@@ -52,7 +52,6 @@ describe( '<AddNewSite>', () => {
 		const cta = await screen.findByRole( 'link', { name: 'Get 25% off' } );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_bf2026_add_site_promo_view' );
 
-		cta.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( cta );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_bf2026_add_site_promo_click' );

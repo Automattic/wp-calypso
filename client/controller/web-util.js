@@ -9,7 +9,7 @@ import { withNavigationComplete } from 'calypso/lib/bilmur-spa/calypso-router';
 let root;
 
 function getLayout( context ) {
-	return withNavigationComplete( context.layout, context.bilmurNavigationKey );
+	return withNavigationComplete( context );
 }
 
 export function render( context ) {

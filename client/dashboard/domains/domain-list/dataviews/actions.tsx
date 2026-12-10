@@ -21,7 +21,7 @@ import type { Action, View } from '@wordpress/dataviews';
 const SiteChangeAddressContent = lazy(
 	() =>
 		import(
-			/* webpackChunkName: "async-load-site-change-address-content" */ '../../../sites/site-change-address-modal/content'
+			/* webpackChunkName: "async-load-site-change-address-content" */ '../components/site-change-address-modal'
 		)
 );
 

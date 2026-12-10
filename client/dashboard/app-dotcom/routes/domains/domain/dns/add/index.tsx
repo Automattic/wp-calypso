@@ -10,11 +10,8 @@ import PageLayout from '../../../../../../components/page-layout';
 import DnsDescription from '../../../../../../domains/dns/components/dns-description';
 import { DomainDnsNameserversNotice } from '../../../../../../domains/dns/components/dns-nameservers-notice';
 import DNSRecordForm from '../../../../../../domains/dns/components/dns-record-form';
-import { DNS_RECORD_CONFIGS } from '../../../../../../domains/dns/records/dns-record-configs';
-import type {
-	DnsRecordTypeFormData,
-	DnsRecordFormData,
-} from '../../../../../../domains/dns/records/dns-record-configs';
+import { DNS_RECORD_CONFIGS } from '../../../../../../domains/dns/dataviews/dns-record-configs';
+import type { DnsRecordTypeFormData, DnsRecordFormData } from '../../../../../../domains/dns/types';
 import type { DnsRecord } from '@automattic/api-core';
 
 export default function DomainAddDNS() {

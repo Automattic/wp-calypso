@@ -4,7 +4,6 @@ exports[`parseAuthorizationQuery > should return transformed data on valid input
 Object {
   "allowSiteConnection": "1",
   "alreadyAuthorized": false,
-  "authApproved": false,
   "blogname": "Just Another WordPress.com Site",
   "clientId": 12345,
   "closeWindowAfterAuthorize": false,

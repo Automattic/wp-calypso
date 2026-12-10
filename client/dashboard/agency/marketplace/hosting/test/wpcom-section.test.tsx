@@ -101,6 +101,7 @@ describe( '<WpcomSection>', () => {
 	} );
 
 	test( 'blocks the development CTA with no free licenses left', () => {
+		mockDevSiteModal();
 		renderSection( { availableDevSites: 0 } );
 
 		expect( devSiteButton() ).toBeDisabled();

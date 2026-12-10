@@ -27,9 +27,10 @@ import {
 	getDeleteDescription,
 } from '../../../utils/domain-actions';
 import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
+import { OverviewSectionHeader } from '../overview-section-header';
 import type { SnackbarBackTo } from '../../../../app/snackbar-back-button';
 
-import '../../style.scss';
+import './style.scss';
 
 function ActionTitle( { children }: { children: string } ) {
 	return <span className="domain-overview-action-title">{ children }</span>;
@@ -85,11 +86,7 @@ export default function Actions( { isDisabled }: { isDisabled?: boolean } ) {
 
 	return (
 		<VStack spacing={ 4 }>
-			<SectionHeader
-				level={ 3 }
-				title={ __( 'Danger zone' ) }
-				className="domain-overview-section-header"
-			/>
+			<OverviewSectionHeader title={ __( 'Danger zone' ) } />
 			<ActionList>
 				{ availableActions.transfer && (
 					<ActionList.ActionItem

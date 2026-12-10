@@ -18,6 +18,7 @@ import {
 	isAgencyClientUser,
 } from 'calypso/state/a8c-for-agencies/agency/selectors';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import { setLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import { CONTACT_URL_HASH_FRAGMENT } from '../a4a-contact-support-widget';
 import ProvideFeedback from '../a4a-feedback/provide-feedback';
@@ -72,6 +73,7 @@ const A4ASidebar = ( {
 	const hasFetched = useSelector( hasFetchedAgency );
 	const isClientUser = useSelector( isAgencyClientUser );
 	const showPromo = hasFetched && ! isClientUser;
+	const currentRoute = useSelector( getCurrentRoute );
 
 	const isNarrowView = useBreakpoint( '<660px' );
 
@@ -124,6 +126,7 @@ const A4ASidebar = ( {
 				<SidebarPromo
 					tone="dark"
 					devToolsHref={ A4A_DEV_TOOLS_LINK }
+					pathname={ currentRoute }
 					recordTracksEvent={ handleRecordTracksEvent }
 				/>
 			) }

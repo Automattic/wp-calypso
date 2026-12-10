@@ -61,6 +61,7 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 					onLeave={ () => {} }
 					logOut={ () => {} }
 					onQuantityChange={ () => {} }
+					notices={ { showNotice: () => {}, removeNotice: () => {} } }
 				>
 					<CheckoutProvider
 						paymentMethods={ paymentMethods }

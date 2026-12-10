@@ -19,7 +19,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { domainDnsAddRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';

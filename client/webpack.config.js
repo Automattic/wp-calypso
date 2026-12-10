@@ -256,6 +256,13 @@ const webpackConfig = {
 				test: /\.m?js$/,
 				resolve: { fullySpecified: false },
 			},
+			// number-formatters imports `@wordpress/date` only so WordPress's dependency
+			// extraction lists `wp-date`; it reads `window.wp.date`, which Calypso never sets.
+			// Bundling the import would add moment and moment-timezone to every entry.
+			{
+				include: findPackage( '@automattic/number-formatters' ),
+				resolve: { alias: { '@wordpress/date': false } },
+			},
 			TranspileConfig.loader( {
 				workerCount,
 				configFile: path.resolve( 'babel.config.js' ),

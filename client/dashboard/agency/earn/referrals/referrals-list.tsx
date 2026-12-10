@@ -1,7 +1,8 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { getReferralFields } from './dataviews/fields';
 import { DEFAULT_LAYOUTS } from './dataviews/views';
 import type { Referral } from '@automattic/api-core';

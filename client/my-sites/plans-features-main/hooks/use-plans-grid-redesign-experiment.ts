@@ -12,7 +12,7 @@ type PlansGridRedesignExperimentResult = {
 	 */
 	usePlansGridRedesignNewDescription: boolean;
 	/**
-	 * When true, show the differentiator header (4 bullet points). Signup with the default intent only.
+	 * When true, show the differentiator header (4 bullet points). Signup with the default or migration intent only.
 	 */
 	showDifferentiatorHeader: boolean;
 	/**
@@ -44,7 +44,8 @@ function usePlansGridRedesignExperiment( {
 		isLoading: false,
 		usePlansGridRedesign: true,
 		usePlansGridRedesignNewDescription: true,
-		showDifferentiatorHeader: isInSignup && intent === defaultWpcomPlansIntent,
+		showDifferentiatorHeader:
+			isInSignup && ( intent === defaultWpcomPlansIntent || intent === 'plans-migration' ),
 		usePlansGridRedesignFeatures: true,
 		showEnterpriseBottomCard: false,
 		showWooCommerceBottomCard: false,

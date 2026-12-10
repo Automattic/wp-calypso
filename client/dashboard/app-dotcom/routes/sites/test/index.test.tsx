@@ -71,6 +71,10 @@ describe( '<Sites>', () => {
 			.get( '/rest/v1.2/upgrades' )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
+			.query( true )
+			.reply( 200, { variations: {}, ttl: 3600 } );
 	} );
 
 	describe( 'header', () => {

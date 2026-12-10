@@ -6,7 +6,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import { DIFM_OFFER_EXPERIMENT } from '../../../../../utils/difm-offer';
+import { DIFM_OFFER_EXPERIMENT } from '../../../utils';
 import DifmOfferDeepLink from '../deep-link';
 import type { Site } from '@automattic/api-core';
 
@@ -41,6 +41,23 @@ function assignExperiment( variationName: string | null ) {
 	);
 }
 
+// Keep ExPlat's request for the assignment pending until `resolveExperiment()` is called.
+function mockPendingExperiment() {
+	let resolveExperiment: () => void = () => {};
+	const experimentLoaded = new Promise< void >( ( resolve ) => {
+		resolveExperiment = resolve;
+	} );
+	const scope = nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
+		.query( true )
+		.reply( async () => {
+			await experimentLoaded;
+			return [ 200, { variations: {}, ttl: 3600 } ];
+		} );
+
+	return { scope, resolveExperiment };
+}
+
 afterEach( () => {
 	nock.cleanAll();
 	window.localStorage.clear();
@@ -72,17 +89,20 @@ describe( 'DifmOfferDeepLink', () => {
 	} );
 
 	test( 'keeps the params while the assignment loads', async () => {
-		nock( 'https://public-api.wordpress.com' )
-			.get( /experiments\/0\.1\.0\/assignments\/calypso/ )
-			.reply( 200, { variations: {}, ttl: 3600 } );
+		const { scope, resolveExperiment } = mockPendingExperiment();
 		window.history.replaceState( null, '', '/?difmOffer=open&source=site-setup' );
 
 		render( <DifmOfferDeepLink site={ mockSite } /> );
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 		// Long enough for a removal to have run.
 		await act( () => new Promise( ( resolve ) => setTimeout( resolve, 20 ) ) );
 
 		expect( window.location.search ).toBe( '?difmOffer=open&source=site-setup' );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+
+		resolveExperiment();
+
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 	} );
 
 	test( 'records the site overview as the source for an unknown source', async () => {

@@ -93,6 +93,20 @@ export const resolvedRenewalDataStore = createValueStore< {
 	sitelessCheckoutType: SitelessCheckoutType;
 } | null >( null );
 
+/**
+ * True while a term the shopper picked in the redesign's plan card hasn't
+ * reached the cart yet, so Pay waits for it rather than offering the total in
+ * between.
+ */
+export const termPickPendingStore = createValueStore< boolean >( false );
+
+/**
+ * True while the contact step is completing (its details being validated and
+ * sent to the cart). The redesign keeps contact fields editable while the cart
+ * updates, but not then: what's sent must be what was checked.
+ */
+export const contactStepCompletingStore = createValueStore< boolean >( false );
+
 export interface WpcomGiftDetails {
 	buyerName: string;
 	buyerEmail: string;
@@ -123,6 +137,8 @@ export function updateWpcomGiftDetails( changes: Partial< WpcomGiftDetails > ): 
 export function resetCheckoutStores(): void {
 	contactDetailsStore.reset();
 	lastPrefilledEmail = '';
+	termPickPendingStore.reset();
+	contactStepCompletingStore.reset();
 	vatDetailsInFormStore.reset();
 	recaptchaClientIdStore.reset();
 	resolvedRenewalDataStore.reset();

@@ -26,11 +26,7 @@ import { useHelpCenter } from '../../../../app/help-center';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { wpcomLink } from '../../../../utils/link';
-import {
-	getTaxName,
-	getDataFormCountryCodes,
-	stripCountryCodeFromVatId,
-} from '../../../../utils/tax';
+import { getTaxName, getDataFormCountryCodes, stripCountryCodeFromVatId } from '../../utils';
 import type { UserTaxDetails, UserTaxFormData } from '@automattic/api-core';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );

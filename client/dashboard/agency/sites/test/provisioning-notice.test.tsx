@@ -59,6 +59,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'says nothing when this browser started no sites', () => {
 		mockAgencySites( [] );
+		mockFeedbackPreference();
 
 		const { container } = render( <ProvisioningSiteNotices /> );
 
@@ -226,6 +227,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 			.get( '/wpcom/v2/agency' )
 			.reply( 200, [ { id: 1 } ] );
 		const scope = nock( API )
+			.persist()
 			.get( '/wpcom/v2/agency/1/sites' )
 			.reply( 200, { error: 'unauthorized' } );
 		mockFeedbackPreference();

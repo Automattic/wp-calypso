@@ -76,6 +76,7 @@ vi.mock( 'calypso/lib/explat', () => ( {
 vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'ONBOARD_STORE',
 	SITE_STORE: 'SITE_STORE',
+	STEPPER_INTERNAL_STORE: 'STEPPER_INTERNAL_STORE',
 } ) );
 
 vi.mock( '@automattic/data-stores', async () => ( {
@@ -187,21 +188,81 @@ describe( 'onboarding flow side effects', () => {
 } );
 
 describe( 'onboarding flow step props', () => {
+	let stepData: Record< string, unknown > | null;
+	let siteUrl: string | undefined;
+
 	const renderStepsProps = ( search: string ) => {
 		( useQuery as Mock ).mockReturnValue( new URLSearchParams( search ) );
+		( useSelect as Mock ).mockImplementation( ( mapSelect: ( select: unknown ) => unknown ) =>
+			mapSelect( ( store: string ) =>
+				store === 'STEPPER_INTERNAL_STORE'
+					? { getStepData: () => stepData }
+					: { getSiteUrl: () => siteUrl, getSelectedDomain: () => undefined }
+			)
+		);
 		return renderHook( () => onboarding.useStepsProps?.call( onboarding ) ).result.current;
 	};
 
+	beforeEach( () => {
+		stepData = null;
+		siteUrl = 'my-site.wordpress.com';
+	} );
+
+	afterEach( () => {
+		( useSelect as Mock ).mockImplementation( () => ( {} ) );
+	} );
+
 	it( 'skips the processing completion of a site-selected hand-off, which signup already recorded', () => {
-		expect( renderStepsProps( '?siteSlug=example.com&ref=site-selected' ) ).toEqual( {
+		expect( renderStepsProps( '?siteSlug=example.com&ref=site-selected' ) ).toMatchObject( {
 			processing: { skipSignupComplete: true },
 		} );
 	} );
 
 	it( 'records the processing completion of an onboarding run', () => {
-		expect( renderStepsProps( '?siteSlug=example.com' ) ).toEqual( {
+		expect( renderStepsProps( '?siteSlug=example.com' ) ).toMatchObject( {
 			processing: { skipSignupComplete: false },
 		} );
+	} );
+
+	// Trying again runs site creation again, which reuses the site it made and fills its cart.
+	it( 'offers to try again after processing failed', () => {
+		stepData = { errorReason: 'processing_failed' };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: true } );
+	} );
+
+	// Without a name, site creation cannot tell its own site apart and would make a second one.
+	it( 'does not offer to try again when the run asked for no site name', () => {
+		stepData = { errorReason: 'processing_failed' };
+		siteUrl = undefined;
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	it( 'does not offer to try again for an error from another step', () => {
+		stepData = { errorReason: 'wow_funnel_handoff_failed' };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+} );
+
+describe( 'onboarding flow error step', () => {
+	it( 'runs site creation again when the user tries again', async () => {
+		const navigate = vi.fn();
+		const { result } = renderHook( () =>
+			onboarding.useStepNavigation.call(
+				onboarding,
+				'error' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+				navigate
+			)
+		);
+
+		await result.current.submit?.( {
+			slug: 'error',
+			providedDependencies: { action: 'retry' },
+		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
+
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, true );
 	} );
 } );
 

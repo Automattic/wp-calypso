@@ -186,9 +186,77 @@ const noSkippedTestFile = {
 	},
 };
 
+const DASHBOARD_DIR = path.join( CLIENT_DIR, 'dashboard' );
+
+// The import order in docs/directory-structure.md: a folder may import folders of its own rank
+// or below. `app/` isn't ranked, so everything may import it.
+const FOLDER_RANKS = new Map(
+	[
+		[ 'app-a4a' ],
+		[ 'app-dotcom' ],
+		[ 'agency', 'agency-client' ],
+		[ 'plugins' ],
+		[ 'sites' ],
+		[ 'billing' ],
+		[ 'domains', 'emails' ],
+		[ 'account' ],
+		[ 'components', 'hooks', 'utils', 'types', 'images' ],
+	].flatMap( ( folders, rank ) => folders.map( ( folder ) => [ folder, rank ] ) )
+);
+
+// The top-level Dashboard folder a path is in, or null outside the Dashboard.
+function getDashboardFolder( filePath ) {
+	const relative = path.relative( DASHBOARD_DIR, filePath );
+	if ( relative.startsWith( '..' ) || path.isAbsolute( relative ) ) {
+		return null;
+	}
+	const [ folder ] = relative.split( path.sep );
+	return folder;
+}
+
+/** @type {import('eslint').Rule.RuleModule} */
+const importOrder = {
+	meta: {
+		type: 'problem',
+		docs: {
+			description:
+				'Disallow imports that go up the Dashboard’s import order, such as `sites/` importing `plugins/`.',
+		},
+		messages: {
+			upward:
+				'`{{ from }}/` can’t import `{{ to }}/`, because imports go one way down the list in docs/directory-structure.md. Move the shared code down to `{{ from }}/` or below, or pass it in from the app config or a prop.',
+		},
+		schema: [],
+	},
+	create( context ) {
+		const from = getDashboardFolder( context.filename );
+		const fromRank = FOLDER_RANKS.get( from );
+		if ( fromRank === undefined ) {
+			return {};
+		}
+		function check( source ) {
+			if ( source?.type !== 'Literal' || typeof source.value !== 'string' ) {
+				return;
+			}
+			const modulePath = resolveModulePath( source.value, context.filename );
+			const to = modulePath && getDashboardFolder( modulePath );
+			if ( FOLDER_RANKS.get( to ) < fromRank ) {
+				context.report( { node: source, messageId: 'upward', data: { from, to } } );
+			}
+		}
+		return {
+			ImportDeclaration: ( node ) => check( node.source ),
+			ExportNamedDeclaration: ( node ) => check( node.source ),
+			ExportAllDeclaration: ( node ) => check( node.source ),
+			ImportExpression: ( node ) => check( node.source ),
+		};
+	},
+};
+
 /** @type {import('eslint').ESLint.Plugin} */
 export default {
 	rules: {
+		'import-order': importOrder,
 		'no-banned-module-mocks': noBannedModuleMocks,
 		'no-router-mocks': noRouterMocks,
 		'no-skipped-test-file': noSkippedTestFile,

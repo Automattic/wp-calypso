@@ -533,3 +533,10 @@ html:has( .name-pulse-search-input ) {
 		var( --available-width, 100vw )
 	);
 }
+
+// `@wordpress/ui` dialogs default to `z-index: auto`, so page content with a
+// z-index, such as the onboarding stepper, paints over the backdrop. Match the
+// `@wordpress/components` modal layer.
+.name-pulse-dialog-portal {
+	--wp-ui-dialog-z-index: 100000;
+}

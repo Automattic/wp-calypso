@@ -22,6 +22,8 @@ import { getTrialMonths } from '../../utils/get-trial-months';
 import poweredByTitanLogo from './powered-by-titan-caps.svg';
 import type { Domain, EmailSubscription, Product } from '@automattic/api-core';
 
+import './style.scss';
+
 interface TitanPlan {
 	tier: TitanPlanTier;
 	product?: Product;

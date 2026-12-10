@@ -1,0 +1,15 @@
+.billing-purchase-info-popover > div.components-popover__content {
+	padding: 8px;
+	min-width: 200px;
+}
+
+// The popover focuses its first link on open, even when opened by mouse.
+// Calypso's global `a:focus` dotted outline ignores `:focus-visible`, so
+// suppress it unless the focus came from the keyboard.
+.billing-purchase-info-popover a:focus:not( :focus-visible ) {
+	outline: none;
+}
+
+.dataviews-view-table__cell-content-wrapper .billing-purchase__inline-status {
+	margin-top: 4px;
+}

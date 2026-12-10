@@ -12,7 +12,10 @@ complex billing area in the Dashboard client. Related billing areas:
 billing/                                 # Screens live in app-dotcom/routes/me/billing/
 ├── purchase-list/                       # Purchase list DataViews
 ├── purchase-status/                     # Expiring, cancelled and renewal notices, and the helpers behind them
-├── license-keys/                        # Akismet and Jetpack license key cards
+├── license-keys/                        # Akismet and Jetpack license key cards, and a site's plugin API keys
+├── purchase/                            # What was bought: subtitles, product link, price card and included features
+├── purchase-actions/                    # Upgrade, renew and other actions on a purchase's screen
+├── auto-renew/                          # Auto-renew toggle and payment method card
 ├── purchase-cancellation/               # Multi-step cancellation flow (most complex area)
 │   └── components/
 │       ├── cancel-purchase-form/        # Survey steps, product-specific options
@@ -20,14 +23,14 @@ billing/                                 # Screens live in app-dotcom/routes/me/
 ├── payment-methods/                     # use-create-* factory hooks (one per payment type), selector, dialogs
 ├── move-purchase/                       # Moving a purchase to another site
 ├── site-level-actions/                  # Renew, cancel or remove all of a site's purchases
-├── receipts/                            # Billing history DataViews and receipt helpers
+├── receipts/                            # Billing history DataViews, receipt sections and helpers
 ├── memberships/                         # Monetize subscriptions DataViews
 ├── tax-details/                         # Tax details form
-└── hooks/                               # Used by several sub-features
+└── hooks/                               # Used by several features
 
 app-dotcom/routes/me/billing/
 ├── purchases/index.tsx                  # Purchase list
-├── purchases/purchase/index.tsx         # Heavy component — see Arch Decision #2
+├── purchases/purchase/index.tsx         # Purchase settings
 ├── purchases/purchase/cancel/           # Cancellation flow screen
 ├── purchases/purchase/payment-method/change/  # Per-purchase payment method change
 └── payment-methods/add/                 # Standalone new card addition
@@ -68,11 +71,7 @@ then a query wrapper in `api-queries`.
    and responsive column visibility via `usePersistentView()`. Transferred purchases
    are fetched separately and disable management actions.
 
-2. **Purchase settings is a heavy component** — The screen's single `index.tsx` handles domain queries,
-   storage queries, auto-renew state, renewal dialogs, and product-specific key displays.
-   This is intentional consolidation, not a candidate for splitting.
-
-3. **Payment method factory pattern** — `use-create-*` hooks return `PaymentMethod` objects
+2. **Payment method factory pattern** — `use-create-*` hooks return `PaymentMethod` objects
    with processors. `use-create-assignable-payment-methods.tsx` filters by
    `allowedPaymentMethodsQuery()` and returns empty array while loading (intentional).
 
@@ -126,7 +125,7 @@ marketplace subscriptions on site.
    renews with its parent plan, so `is_auto_renew_enabled` says nothing useful about it and
    disabling auto-renew is a no-op. Never offer Cancel for one. Only domain connections
    (`domain_map`) can be removed on their own; the rest of a plan's bundle goes with the plan.
-   See `CancelOrRemoveActionButton` in `app-dotcom/routes/me/billing/purchases/purchase/index.tsx`.
+   See `purchase-cancellation/components/cancel-or-remove-action-button/`.
 
 5. **CRITICAL: `flowType` gets silently overridden** — Inside `onSurveyComplete()`,
    `state.cancelIntent === 'refund'` switches `CANCEL_AUTORENEW` → `CANCEL_WITH_REFUND`.

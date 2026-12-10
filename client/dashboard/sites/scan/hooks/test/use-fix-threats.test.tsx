@@ -35,6 +35,7 @@ describe( 'useFixThreats', () => {
 
 	function mockFixStatus( threats: FixThreatsStatusResponse[ 'threats' ] | null = {} ) {
 		return nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ mockSiteId }/alerts/fix` )
 			.query( { 'threat_ids[]': mockThreatIds.map( String ) } )
 			.reply( 200, { ok: true, threats } );

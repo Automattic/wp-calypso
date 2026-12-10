@@ -224,6 +224,7 @@ describe( '<RemoteAbilitiesSection>', () => {
 	} );
 
 	test( 'saved ability-level keys fold into their namespace card instead of creating new cards', () => {
+		mockCatalogFailure( JETPACK_SITE );
 		seed( {
 			remoteGroups: {
 				'write:akismet/check-comment': true,
