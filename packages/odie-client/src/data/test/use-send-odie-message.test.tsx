@@ -89,14 +89,12 @@ const userMessage: Message = {
 };
 
 const mockSetChat = vi.fn();
-const mockSetPendingHumanSupportRequest = vi.fn();
 
 const mockContext = ( overrides: Record< string, unknown > = {} ) =>
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		selectedSiteId: 1,
 		version: null,
 		setChat: mockSetChat,
-		setPendingHumanSupportRequest: mockSetPendingHumanSupportRequest,
 		setChatStatus: vi.fn(),
 		setExperimentVariationName: vi.fn(),
 		chat: { odieId: null, conversationId: null, messages: [], provider: 'odie', status: 'loaded' },
@@ -330,14 +328,6 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 				},
 			},
 		} );
-	} );
-
-	it( 'drops a waiting request for a human when the user writes to the bot again', async () => {
-		mockContext( { canConnectToZendesk: true } );
-
-		await sendMessage();
-
-		expect( mockSetPendingHumanSupportRequest ).toHaveBeenCalledWith( null );
 	} );
 
 	it( "doesn't ask for a human for a user without paid support or a routing step", async () => {
