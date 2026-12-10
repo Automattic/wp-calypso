@@ -132,8 +132,15 @@ describe( '<Omnibar> stats sparkline node', () => {
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
-		expect( await screen.findByText( '1.2K' ) ).toBeVisible();
-		expect( screen.getByText( '35' ) ).toBeVisible();
+		await screen.findByText( '1.2K' );
+		expect( screen.getAllByRole( 'term' ).map( ( term ) => term.textContent ) ).toEqual( [
+			'Views',
+			'Visitors',
+		] );
+		expect( screen.getAllByRole( 'definition' ).map( ( value ) => value.textContent ) ).toEqual( [
+			'1.2K',
+			'35',
+		] );
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
 			'/wp-admin/admin.php?page=stats&range=7'

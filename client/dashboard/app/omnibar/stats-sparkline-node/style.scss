@@ -81,10 +81,14 @@
 }
 
 .omnibar__stats-panel-bars {
-	display: flex;
 	align-items: flex-end;
 	gap: 4px;
 	block-size: 32px;
+
+	// display: flex overrides the hidden attribute's display: none.
+	&:not( [hidden] ) {
+		display: flex;
+	}
 }
 
 .omnibar__stats-panel-bar {
@@ -99,8 +103,11 @@
 }
 
 .omnibar__stats-panel-metrics {
-	display: flex;
 	margin: 0;
+
+	&:not( [hidden] ) {
+		display: flex;
+	}
 
 	> div {
 		display: flex;
