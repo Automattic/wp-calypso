@@ -11,22 +11,23 @@ vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
 describe( 'siteDailyVisitsQuery', () => {
 	beforeEach( () => queryClient.clear() );
 
-	it( 'reads views and visitors by column name, whatever their order', async () => {
+	it( 'reads views and visitors by column name, whatever their order, counting a missing value as zero', async () => {
 		vi.mocked( fetchSiteDailyVisits ).mockResolvedValue( {
 			fields: [ 'period', 'visitors', 'views' ],
 			data: [
-				[ '2026-12-08', 2, 30 ],
-				[ '2026-12-09', 4, 50 ],
+				[ '2026-12-07', 2, 30 ],
+				[ '2026-12-08', 4, 50 ],
+				[ '2026-12-09', 6 ],
 			],
 		} );
 
-		await expect( queryClient.fetchQuery( siteDailyVisitsQuery( 1, 2 ) ) ).resolves.toEqual( {
-			views: [ 30, 50 ],
-			visitors: [ 2, 4 ],
+		await expect( queryClient.fetchQuery( siteDailyVisitsQuery( 1, 3 ) ) ).resolves.toEqual( {
+			views: [ 30, 50, 0 ],
+			visitors: [ 2, 4, 6 ],
 		} );
 	} );
 
-	it( 'fails when a column is missing', async () => {
+	it( 'fails rather than drawing zeros when a column is missing', async () => {
 		vi.mocked( fetchSiteDailyVisits ).mockResolvedValue( {
 			fields: [ 'period', 'views' ],
 			data: [ [ '2026-12-09', 50 ] ],

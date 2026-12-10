@@ -1,11 +1,3 @@
-/**
- * The daily Stats chart a Jetpack site asks for on its `stats` node: how many days, and the Stats link for them.
- */
-export interface AdminBarStatsChart {
-	days: number;
-	url: string;
-}
-
 export interface AdminBarNode {
 	id: string;
 	title: string | false;
@@ -20,6 +12,5 @@ export interface AdminBarNode {
 		route?: string;
 		target?: string;
 		rel?: string;
-		jetpack_stats_chart?: AdminBarStatsChart;
 	};
 }

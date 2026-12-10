@@ -55,6 +55,10 @@
 	display: block;
 	width: auto;
 	height: auto;
+
+	&.is-hidden {
+		display: none;
+	}
 }
 
 .omnibar__stats-panel {

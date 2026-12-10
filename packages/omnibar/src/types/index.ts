@@ -1,4 +1,4 @@
-export type { AdminBarNode, AdminBarStatsChart } from './admin-bar';
+export type { AdminBarNode } from './admin-bar';
 export type {
 	OmnibarHrefResolver,
 	OmnibarNode,

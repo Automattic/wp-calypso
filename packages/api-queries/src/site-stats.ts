@@ -92,7 +92,7 @@ export interface SiteDailyVisits {
 export const siteDailyVisitsQuery = ( siteId: number, days: number ) =>
 	queryOptions( {
 		queryKey: [ 'site', siteId, 'daily-visits', days ],
-		// Like Jetpack's admin bar chart, reuse a copy from the last few minutes, so opening the panel does not refetch.
+		// Reuse a copy from the last few minutes, so opening the panel does not refetch.
 		staleTime: 5 * 60 * 1000,
 		queryFn: async (): Promise< SiteDailyVisits > => {
 			const { fields, data } = await fetchSiteDailyVisits( siteId, days );

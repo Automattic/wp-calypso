@@ -33,27 +33,28 @@ function mockHourlyViews( status: number, body?: object ) {
 		.reply( status, body );
 }
 
+const dailyChart = {
+	days: 7,
+	url: 'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7',
+};
+
 const dailyStatsNode = {
 	...statsNode,
 	title: '<span id="jetpack-stats-admin-bar-chart"></span><span>Stats</span>',
 	meta: {
 		menu_title: 'Stats',
 		class: 'menupop',
-		jetpack_stats_chart: {
-			days: 7,
-			url: 'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7',
-		},
+		jetpack_stats_chart: dailyChart,
 	},
 } as AdminBarNode;
 
 // Stands in for the app's resolver, so a link that skips it keeps the site's URL.
 const resolveHref = ( href: string ) => href.replace( 'https://test-site.wordpress.com', '' );
 
-function mockDailyVisits( status: number, body?: object, times = 1 ) {
+function mockDailyVisits( status: number, body?: object ) {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( `/rest/v1.1/sites/${ siteId }/stats/visits` )
 		.query( { unit: 'day', quantity: 7, stat_fields: 'views,visitors' } )
-		.times( times )
 		.reply( status, body );
 }
 
@@ -125,12 +126,14 @@ describe( '<Omnibar> stats sparkline node', () => {
 			name: 'Stats for the last 7 days',
 		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
+		// The line replaces the Stats text once the days load.
+		await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
 
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
-		expect( ( await screen.findByText( 'Views' ) ).nextSibling ).toHaveTextContent( /^1.2K$/ );
-		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( /^35$/ );
+		expect( await screen.findByText( '1.2K' ) ).toBeVisible();
+		expect( screen.getByText( '35' ) ).toBeVisible();
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
 			'/wp-admin/admin.php?page=stats&range=7'
@@ -138,21 +141,18 @@ describe( '<Omnibar> stats sparkline node', () => {
 	} );
 
 	test( 'keeps the Stats entry and its link when the days fail to load', async () => {
-		// Opening the panel retries the failed request once.
-		mockDailyVisits( 500, undefined, 2 );
+		const firstLoad = mockDailyVisits( 500 );
 		const user = userEvent.setup();
 
-		const { queryClient } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
+		render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
 		const trigger = within( toolbar ).getByRole( 'button', { name: 'Stats for the last 7 days' } );
-		await waitFor( () =>
-			expect( queryClient.getQueryState( [ 'site', siteId, 'daily-visits', 7 ] )?.status ).toBe(
-				'error'
-			)
-		);
-		expect( trigger ).toHaveTextContent( 'Stats' );
+		await waitFor( () => expect( firstLoad.isDone() ).toBe( true ) );
+		expect( within( trigger ).getByText( 'Stats' ) ).toBeVisible();
 
+		// Hovering mounts a second observer, which refetches a query that has no data.
+		mockDailyVisits( 500 );
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Stats are unavailable right now.' ) ).toBeVisible();
@@ -160,5 +160,33 @@ describe( '<Omnibar> stats sparkline node', () => {
 			'href',
 			'/wp-admin/admin.php?page=stats&range=7'
 		);
+	} );
+
+	test.each( [
+		[ 'too few days', { days: 1 } ],
+		[ 'a fractional day count', { days: 7.5 } ],
+		[ 'no Stats link', { url: '' } ],
+		[ 'a day count as text', { days: '7' } ],
+	] )( 'keeps the 48-hour chart when the meta has %s', async ( _, change ) => {
+		mockHourlyViews( 200, { data: [ [ '2026-10-01 00:00:00', 3 ] ] } );
+		const chart = { ...dailyChart, ...change };
+
+		render(
+			<StatsSparklineNodeOmnibar
+				node={
+					{
+						...dailyStatsNode,
+						meta: { ...dailyStatsNode.meta, jetpack_stats_chart: chart },
+					} as AdminBarNode
+				}
+			/>
+		);
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		expect(
+			await within( toolbar ).findByRole( 'button', {
+				name: 'Views over 48 hours. Click for more Stats.',
+			} )
+		).toBeVisible();
 	} );
 } );

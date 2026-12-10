@@ -3,12 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { StatsSparkline } from '../../../components/stats-sparkline';
 import { DailyPanel, DailySparkline } from './daily';
-import type {
-	AdminBarNode,
-	AdminBarStatsChart,
-	OmnibarHrefResolver,
-	OmnibarNode,
-} from '@automattic/omnibar';
+import type { AdminBarNode, OmnibarHrefResolver, OmnibarNode } from '@automattic/omnibar';
 
 import './style.scss';
 
@@ -23,16 +18,32 @@ function StatsSparklineNodeContent( { siteId, label }: { siteId: number; label: 
 	);
 }
 
+interface DailyChart {
+	days: number;
+	url: string;
+}
+
 /**
- * The daily chart Jetpack asks for while the site's `jetpack-stats-admin-bar-seven-day-chart` flag is on, if well formed.
+ * The daily chart Jetpack asks for in the stats node's `jetpack_stats_chart` meta, if its days and URL are usable.
  */
-function getDailyChart( adminBarNode: AdminBarNode ): AdminBarStatsChart | null {
-	const chart = adminBarNode.meta?.jetpack_stats_chart;
-	return chart && Number.isInteger( chart.days ) && chart.days > 1 && chart.url ? chart : null;
+function getDailyChart( adminBarNode: AdminBarNode ): DailyChart | null {
+	const meta = adminBarNode.meta as { jetpack_stats_chart?: unknown } | undefined;
+	const chart = meta?.jetpack_stats_chart;
+	if ( ! chart || typeof chart !== 'object' ) {
+		return null;
+	}
+	const { days, url } = chart as Record< string, unknown >;
+	return typeof days === 'number' &&
+		Number.isInteger( days ) &&
+		days > 1 &&
+		typeof url === 'string' &&
+		url
+		? { days, url }
+		: null;
 }
 
 function buildDailyNode(
-	chart: AdminBarStatsChart,
+	chart: DailyChart,
 	siteId: number,
 	resolveHref: OmnibarHrefResolver
 ): Partial< OmnibarNode > {
@@ -65,10 +76,10 @@ function buildDailyNode(
  */
 export function createStatsSparklineNodeBuilder( {
 	siteId,
-	resolveHref = ( href ) => href,
+	resolveHref,
 }: {
 	siteId?: number | null;
-	resolveHref?: OmnibarHrefResolver;
+	resolveHref: OmnibarHrefResolver;
 } ) {
 	return ( adminBarNode: AdminBarNode ): Partial< OmnibarNode > | null => {
 		if ( ! siteId ) {
