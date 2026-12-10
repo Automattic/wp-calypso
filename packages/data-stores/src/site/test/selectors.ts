@@ -151,7 +151,12 @@ describe( 'getSite', () => {
 		expect( select( store ).getSite( ID ) ).toEqual( apiResponse );
 	} );
 
-	it( 'resolves the state when called with secondary wordpress domain', async () => {
+	// An Atomic site with a custom domain keeps its old `.wordpress.com` address, but its details
+	// show only the custom domain and its `wpcomstaging.com` address.
+	it.each( [
+		[ 'its secondary wordpress domain', 'http://mytestsite123456.wordpress.com' ],
+		[ 'an address its details do not show', 'http://mytestsite123456.wpcomstaging.com' ],
+	] )( 'resolves the state when called with %s', async ( _, unmappedUrl ) => {
 		const slug = 'mytestsite123456.wordpress.com';
 		const apiResponse = {
 			ID: 1,
@@ -159,7 +164,7 @@ describe( 'getSite', () => {
 			description: '',
 			URL: 'http://customdomain.com',
 			options: {
-				unmapped_url: 'http://mytestsite123456.wordpress.com',
+				unmapped_url: unmappedUrl,
 			},
 		};
 
