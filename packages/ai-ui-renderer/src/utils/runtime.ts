@@ -19,6 +19,8 @@ type WithLegacyVersion< Message > = Message extends unknown
 /** An A2UI v1.0 message as wpcom sends it, tagged `v1.0`. A2UI itself now uses `1.0`. */
 export type InteractiveUiMessage = WithLegacyVersion< AgentToRendererMessage >;
 
+type SurfaceError = [ error: A2uiErrorPayload, ownerId: string ];
+
 /** A2UI's renderer data model, which a host sends the agent as `a2uiRendererDataModel` metadata. */
 export interface InteractiveUiDataModel {
 	version: 'v1.0';
@@ -38,6 +40,16 @@ export interface InteractiveUiRuntimeOptions {
 	 * lacks, a render failure or a failed function call.
 	 */
 	onError: ( error: A2uiErrorPayload, ownerId: string ) => void;
+}
+
+/**
+ * The message as A2UI takes it, versioned `1.0`. The agent's messages aren't validated, so a
+ * malformed one passes through for A2UI to reject.
+ */
+function toA2uiMessage( message: InteractiveUiMessage ) {
+	return (
+		message?.version === 'v1.0' ? { ...message, version: SpecVersion.V1_0 } : message
+	) as AgentToRendererMessage;
 }
 
 /**
@@ -72,7 +84,7 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 	const { catalogs, onError } = options;
 	const surfaceOwnerIds = new Map< string, string >();
 	let currentOwnerId = '';
-	let heldSurfaceErrors: [ A2uiErrorPayload, string ][] | undefined;
+	let heldSurfaceErrors: SurfaceError[] | undefined;
 
 	// Relaxed validation still rejects cycles and over-deep layouts, which would never finish
 	// rendering, even across updates.
@@ -144,20 +156,16 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 				}
 
 				const isNewSurface = surfaceId !== undefined && ! processor.getSurface( surfaceId );
-				const surfaceErrors: [ A2uiErrorPayload, string ][] = [];
+				const surfaceErrors: SurfaceError[] = [];
 
 				heldSurfaceErrors = surfaceErrors;
 
 				try {
-					processor.processMessages( [
-						( message?.version === 'v1.0'
-							? { ...message, version: SpecVersion.V1_0 }
-							: message ) as AgentToRendererMessage,
-					] );
+					processor.processMessages( [ toA2uiMessage( message ) ] );
 					applied.push( message );
 				} catch ( error ) {
 					const errorMessage = error instanceof Error ? error.message : String( error );
-					const [ lastSurfaceError ] = surfaceErrors.at( -1 ) ?? [];
+					const lastSurfaceError = surfaceErrors.at( -1 )?.[ 0 ];
 
 					// A2UI also sends this error to the message's surface, last. Drop that copy, so only
 					// the batch reports it.
