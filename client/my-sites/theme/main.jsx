@@ -30,7 +30,7 @@ import {
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { chevronDown, chevronUp, Icon, external } from '@wordpress/icons';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { addQueryArgs, hasQueryArg } from '@wordpress/url';
+import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
@@ -54,20 +54,20 @@ import NavigationHeader from 'calypso/components/navigation-header';
 import PremiumGlobalStylesUpgradeModal from 'calypso/components/premium-global-styles-upgrade-modal';
 import ThemeSiteSelectorModal from 'calypso/components/theme-site-selector-modal';
 import ThemeTierBadge from 'calypso/components/theme-tier/theme-tier-badge';
-import { getProductionSiteId } from 'calypso/dashboard/utils/site-staging-site';
+import { getProductionSiteId } from 'calypso/dashboard/sites/staging-site/utils';
 import { HOSTING_THEME_SELCETED_HASH } from 'calypso/hosting/constants';
 import { withCompleteLaunchpadTasksWithNotice } from 'calypso/launchpad/hooks/with-complete-launchpad-tasks-with-notice';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { ClassicColorSchemeProvider, withColorScheme } from 'calypso/lib/color-scheme';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
-import { ReviewsSummary } from 'calypso/my-sites/marketplace/components/reviews-summary';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
@@ -127,7 +127,6 @@ import {
 import { getIsLoadingCart } from 'calypso/state/themes/selectors/get-is-loading-cart';
 import { getBackPath } from 'calypso/state/themes/themes-ui/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
-import { ReviewsModal } from '../marketplace/components/reviews-modal';
 import EligibilityWarningModal from '../themes/atomic-transfer-dialog';
 import ThemeActiveBadge from './theme-active-badge';
 import ThemeDownloadCard from './theme-download-card';
@@ -291,7 +290,6 @@ class ThemeSheet extends Component {
 		showUnlockStyleUpgradeModal: false,
 		isAtomicTransferCompleted: false,
 		isRedirectingToEditorWebPreview: false,
-		isReviewsModalVisible: false,
 		isSiteSelectorModalVisible: false,
 		isActivationModalVisible: false,
 		isWide: isWithinBreakpoint( '>960px' ),
@@ -358,8 +356,15 @@ class ThemeSheet extends Component {
 	}
 
 	maybeAutoActivate() {
-		const { defaultOption } = this.props;
-		if ( defaultOption?.key === 'activate' && hasQueryArg( window.location.href, 'activating' ) ) {
+		const { defaultOption, siteId, themeId } = this.props;
+		if (
+			defaultOption?.key === 'activate' &&
+			consumeThemeActivationToken(
+				getQueryArg( window.location.href, 'activating' ),
+				themeId,
+				siteId
+			)
+		) {
 			this.onButtonClick();
 		}
 	}
@@ -814,37 +819,6 @@ class ThemeSheet extends Component {
 		);
 	};
 
-	renderReviews = () => {
-		const { name, themeId } = this.props;
-		const { isReviewsModalVisible } = this.state;
-
-		return (
-			<div className="theme__sheet-reviews-summary">
-				<ReviewsModal
-					isVisible={ isReviewsModalVisible }
-					onClose={ () => {
-						this.setState( {
-							isReviewsModalVisible: false,
-						} );
-					} }
-					productName={ name }
-					slug={ themeId }
-					productType="theme"
-				/>
-				<ReviewsSummary
-					slug={ themeId }
-					productName={ name }
-					productType="theme"
-					onReviewsClick={ () => {
-						this.setState( {
-							isReviewsModalVisible: true,
-						} );
-					} }
-				/>
-			</div>
-		);
-	};
-
 	renderStyleVariations = () => {
 		const { isFreePlan, themeTier, shouldLimitGlobalStyles, styleVariations } = this.props;
 
@@ -1262,7 +1236,7 @@ class ThemeSheet extends Component {
 
 			const { isAtomic, siteSlug, themeId } = this.props;
 			if ( ! isAtomic ) {
-				const newSiteSlug = siteSlug.replace( /\b.wordpress.com/, '.wpcomstaging.com' );
+				const newSiteSlug = siteSlug.replace( '.wordpress.com', '.wpcomstaging.com' );
 				return page( `/theme/${ themeId }/${ newSiteSlug }` );
 			}
 		}
@@ -1347,7 +1321,12 @@ class ThemeSheet extends Component {
 					title={ analyticsPageTitle }
 					properties={ { is_logged_in: isLoggedIn } }
 				/>
-				<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
+				<AsyncLoad
+					require={ loadGlobalNotices }
+					placeholder={ null }
+					loadFailureFallback={ null }
+					id="notices"
+				/>
 				{
 					siteId && (
 						<QueryActiveTheme siteId={ siteId } />
@@ -1387,7 +1366,6 @@ class ThemeSheet extends Component {
 						{ this.renderStagingPaidThemeNotice() }
 						{ this.renderNotice() }
 						{ this.renderHeader() }
-						{ this.renderReviews() }
 					</div>
 					<div className="theme__sheet-column-left">{ this.renderSectionContent( section ) }</div>
 					{ ! isRemoved && (

@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { queryClient } from '@automattic/api-queries';
@@ -8,6 +8,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useEffect } from 'react';
+import { vi } from 'vitest';
 import { ColorSchemeProvider, useColorScheme, withColorScheme } from 'calypso/lib/color-scheme';
 import type { ColorScheme } from 'calypso/lib/color-scheme';
 
@@ -16,9 +17,9 @@ const API_BASE = 'https://public-api.wordpress.com';
 const PREFERENCES_PATH = '/rest/v1.1/me/preferences';
 const surfaceBodyClasses = [ 'is-reader-dark-mode', 'is-themes-dark-mode' ];
 
-const mockUpdatePreference = jest.fn();
-const mockOnSaveSuccess = jest.fn();
-const mockChildMount = jest.fn();
+const mockUpdatePreference = vi.fn();
+const mockOnSaveSuccess = vi.fn();
+const mockChildMount = vi.fn();
 
 function mockGetPreferences(
 	preferences: Record< string, unknown >,
@@ -37,32 +38,35 @@ function mockGetPreferences(
 	);
 }
 
+// Records each save's body in `mockUpdatePreference`. The reply waits for `until` when given.
 function mockUpdateColorScheme(
 	scheme: ColorScheme,
-	options: { status?: number; delay?: number } = {}
+	options: { status?: number; delay?: number; until?: Promise< void > } = {}
 ) {
-	const { status = 200, delay = 0 } = options;
-	const scope = nock( API_BASE ).post( PREFERENCES_PATH, ( body ) => {
-		mockUpdatePreference( body );
-		expect( body ).toMatchObject( {
-			calypso_preferences: {
-				[ PREFERENCE_KEY ]: scheme,
-			},
-		} );
-		return true;
-	} );
+	const { status = 200, delay = 0, until } = options;
+	const scope = nock( API_BASE ).post( PREFERENCES_PATH );
 
 	if ( delay ) {
 		scope.delay( delay );
 	}
 
-	return scope.reply(
-		status,
-		status >= 400
-			? { error: 'could_not_save_preferences' }
-			: { calypso_preferences: { [ PREFERENCE_KEY ]: scheme } }
-	);
+	return scope.reply( async ( request: Request ) => {
+		mockUpdatePreference( await request.json() );
+		await until;
+		return [
+			status,
+			status >= 400
+				? { error: 'could_not_save_preferences' }
+				: { calypso_preferences: { [ PREFERENCE_KEY ]: scheme } },
+		];
+	} );
 }
+
+// The body of a save that sets the color scheme to `scheme`.
+const savedScheme = ( scheme: ColorScheme ) =>
+	expect.objectContaining( {
+		calypso_preferences: expect.objectContaining( { [ PREFERENCE_KEY ]: scheme } ),
+	} );
 
 function CurrentScheme() {
 	const { colorScheme, setColorScheme } = useColorScheme();
@@ -261,12 +265,15 @@ test( 'optimistically applies a user-initiated color scheme change', async () =>
 		expect( mockUpdatePreference ).toHaveBeenCalledTimes( 1 );
 		expect( mockOnSaveSuccess ).not.toHaveBeenCalled();
 	} );
+	expect( mockUpdatePreference ).toHaveBeenCalledWith( savedScheme( 'dark' ) );
 } );
 
 test( 'rolls back an optimistic color scheme change when saving fails', async () => {
 	const user = userEvent.setup();
 	mockGetPreferences( { [ PREFERENCE_KEY ]: 'light' } );
-	mockUpdateColorScheme( 'dark', { status: 500 } );
+	// The failing save stays pending until the test has seen the optimistic change.
+	const { promise: released, resolve: release } = Promise.withResolvers< void >();
+	mockUpdateColorScheme( 'dark', { status: 500, until: released } );
 
 	renderColorSchemeProvider();
 
@@ -274,11 +281,13 @@ test( 'rolls back an optimistic color scheme change when saving fails', async ()
 
 	await user.click( screen.getByRole( 'button', { name: 'Dark' } ) );
 	await waitFor( () => expect( screen.getByTestId( 'scheme' ) ).toHaveTextContent( 'dark' ) );
+	release();
 
 	await waitFor( () => {
 		expect( screen.getByTestId( 'scheme' ) ).toHaveTextContent( 'light' );
 		expect( mockOnSaveSuccess ).not.toHaveBeenCalled();
 	} );
+	expect( mockUpdatePreference ).toHaveBeenCalledWith( savedScheme( 'dark' ) );
 } );
 
 test( 'ignores additional color scheme changes while a save is pending', async () => {
@@ -296,6 +305,7 @@ test( 'ignores additional color scheme changes while a save is pending', async (
 	await user.click( screen.getByRole( 'button', { name: 'System' } ) );
 
 	expect( mockUpdatePreference ).toHaveBeenCalledTimes( 1 );
+	expect( mockUpdatePreference ).toHaveBeenCalledWith( savedScheme( 'dark' ) );
 	expect( screen.getByTestId( 'scheme' ) ).toHaveTextContent( 'dark' );
 
 	await waitFor( () => {
@@ -323,6 +333,7 @@ test( 'runs the success callback after saving a user-initiated color scheme chan
 	await waitFor( () => {
 		expect( mockOnSaveSuccess ).toHaveBeenCalledWith( 'dark', 'light' );
 	} );
+	expect( mockUpdatePreference ).toHaveBeenCalledWith( savedScheme( 'dark' ) );
 } );
 
 test( 'does not run the success callback after a failed color scheme change', async () => {
@@ -340,6 +351,7 @@ test( 'does not run the success callback after a failed color scheme change', as
 		expect( screen.getByTestId( 'scheme' ) ).toHaveTextContent( 'light' );
 		expect( mockOnSaveSuccess ).not.toHaveBeenCalled();
 	} );
+	expect( mockUpdatePreference ).toHaveBeenCalledWith( savedScheme( 'dark' ) );
 } );
 
 test( 'does not save when selecting the current color scheme', async () => {

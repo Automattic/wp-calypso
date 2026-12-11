@@ -1,7 +1,7 @@
-import { fetchUser, isWpError, User } from '@automattic/api-core';
+import { fetchUser, isWpError, logoutUser, User } from '@automattic/api-core';
 import { clearQueryClient, disablePersistQueryClient } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { setUser } from '@automattic/calypso-sentry';
+import { captureException, setUser } from '@automattic/calypso-sentry';
 import { isSupportUserSession } from '@automattic/calypso-support-session';
 import { magnificentNonEnLocales } from '@automattic/i18n-utils';
 import {
@@ -16,8 +16,9 @@ import {
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
-import { useAppContext } from '../context';
+import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
 import { OAUTH_CALLBACK_PATH } from './oauth-callback';
+import { getSavedToken, markOAuthFlow } from './token-storage';
 import type { WPError } from '@automattic/api-core';
 
 export const AUTH_QUERY_KEY = [ 'auth', 'user' ];
@@ -55,12 +56,8 @@ interface AuthBounceRecord {
 function trackAuthBounceLoop() {
 	try {
 		const now = Date.now();
-		const storedRecord: unknown = JSON.parse(
-			window.sessionStorage.getItem( AUTH_BOUNCE_COUNT_KEY ) ?? 'null'
-		);
-		const previousRecord = isAuthBounceRecord( storedRecord ) ? storedRecord : null;
-		const withinWindow = previousRecord !== null && now - previousRecord.at < AUTH_LOOP_WINDOW_MS;
-		const count = withinWindow ? previousRecord.count + 1 : 1;
+		const previousRecord = readRecentAuthBounce( now );
+		const count = previousRecord ? previousRecord.count + 1 : 1;
 
 		window.sessionStorage.setItem(
 			AUTH_BOUNCE_COUNT_KEY,
@@ -73,6 +70,22 @@ function trackAuthBounceLoop() {
 		}
 	} catch {
 		// sessionStorage can be unavailable in private contexts or JSON.parse may fail.
+	}
+}
+
+function readRecentAuthBounce( now: number ): AuthBounceRecord | null {
+	const storedRecord: unknown = JSON.parse(
+		window.sessionStorage.getItem( AUTH_BOUNCE_COUNT_KEY ) ?? 'null'
+	);
+	const record = isAuthBounceRecord( storedRecord ) ? storedRecord : null;
+	return record !== null && now - record.at < AUTH_LOOP_WINDOW_MS ? record : null;
+}
+
+function hasRecentAuthBounce(): boolean {
+	try {
+		return readRecentAuthBounce( Date.now() ) !== null;
+	} catch {
+		return false;
 	}
 }
 
@@ -130,12 +143,10 @@ function getOAuthAuthorizeUrl( {
 	state,
 	next = '',
 	isLogout = false,
-	isNewUser = false,
 }: {
 	state: string;
 	next?: string;
 	isLogout?: boolean;
-	isNewUser?: boolean;
 } ): string {
 	const redirectUri = new URL( OAUTH_CALLBACK_PATH, window.location.origin );
 
@@ -152,10 +163,59 @@ function getOAuthAuthorizeUrl( {
 		blog_id: '0',
 		state,
 		...( isLogout === true ? { implicit: 'false' } : {} ),
-		...( isNewUser === true ? { 'new-user': '1' } : {} ),
 	} ).toString();
 
 	return authUri.toString();
+}
+
+function redirectToOAuth() {
+	const state = crypto.randomUUID();
+	sessionStorage.setItem( 'wpcom_oauth_state', state );
+	markOAuthFlow();
+
+	window.location.replace(
+		getOAuthAuthorizeUrl( {
+			state,
+			next: window.location.pathname + window.location.search,
+		} )
+	);
+}
+
+/**
+ * The token an OAuth dashboard sends with every request. Must run before the support session
+ * replaces localStorage, which would hide a saved token.
+ */
+export function getOAuthToken(): string | undefined {
+	return config.isEnabled( 'oauth' ) ? getSavedToken() : undefined;
+}
+
+/**
+ * Sends an OAuth dashboard to get a token. Returns true when it redirects.
+ *
+ * A support session can load the user without a token, so a failed user request can't be the
+ * only thing that starts the OAuth flow: endpoints that only accept OAuth requests would then
+ * refuse a session that otherwise looks signed in.
+ */
+export function requestOAuthToken(): boolean {
+	if ( ! config.isEnabled( 'oauth' ) ) {
+		return false;
+	}
+
+	// A recent bounce means the last trip through OAuth came back without a token, so another one would loop.
+	if ( hasRecentAuthBounce() ) {
+		return false;
+	}
+
+	try {
+		redirectToOAuth();
+	} catch {
+		// Storage can be unavailable; the user fetch below reports the problem instead.
+		return false;
+	}
+
+	trackAuthBounceLoop();
+	bumpStat( 'dashboard-auth', 'bounce:no-token' );
+	return true;
 }
 
 interface AuthContextType {
@@ -215,7 +275,6 @@ function getAuthErrorReason( error: unknown ): string {
  */
 export function AuthProvider( { children }: { children: React.ReactNode } ) {
 	const authErrorHandled = useRef( false );
-	const { supports } = useAppContext();
 	const queryClient = useQueryClient();
 	const {
 		data: user,
@@ -243,43 +302,27 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		};
 	}, [ user ] );
 
-	const handleAuthError = useCallback(
-		( reason: string ) => {
-			// Prevents repeated calls to redirect
-			if ( authErrorHandled.current ) {
-				return;
-			}
+	const handleAuthError = useCallback( ( reason: string ) => {
+		// Prevents repeated calls to redirect
+		if ( authErrorHandled.current ) {
+			return;
+		}
 
-			authErrorHandled.current = true;
+		authErrorHandled.current = true;
 
-			bumpStat( 'dashboard-auth', `bounce:${ reason }` );
-			trackAuthBounceLoop();
+		bumpStat( 'dashboard-auth', `bounce:${ reason }` );
+		trackAuthBounceLoop();
 
-			if ( config.isEnabled( 'oauth' ) ) {
-				const state = crypto.randomUUID();
-				sessionStorage.setItem( 'wpcom_oauth_state', state );
+		if ( config.isEnabled( 'oauth' ) ) {
+			redirectToOAuth();
+			return;
+		}
 
-				// Default to the signup screen rather than the login screen for certain routes.
-				const isNewUser =
-					supports.startStoreRoute === true && window.location.pathname === '/start-store';
-
-				window.location.replace(
-					getOAuthAuthorizeUrl( {
-						state,
-						isNewUser,
-						next: window.location.pathname + window.location.search,
-					} )
-				);
-				return;
-			}
-
-			const currentPath = window.location.href;
-			const path = config( 'wpcom_login_url' ) || wpcomLink( '/log-in' );
-			const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
-			window.location.href = loginUrl;
-		},
-		[ supports.startStoreRoute ]
-	);
+		const currentPath = window.location.href;
+		const path = config( 'wpcom_login_url' ) || wpcomLink( '/log-in' );
+		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
+		window.location.href = loginUrl;
+	}, [] );
 
 	// Subscribe to network errors and when errors occur due to being logged
 	// out, redirect the user to the log in screen.
@@ -340,7 +383,16 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 	return <AuthContext.Provider value={ value }>{ children }</AuthContext.Provider>;
 }
 
-export async function logout( user: User ): Promise< void > {
+/**
+ * Ends the user's session and returns where to send them afterwards. Priority:
+ *
+ * 1. OAuth dashboards with no static logout_url: redirect through the OAuth flow with
+ *    implicit=false, allowing the user to switch accounts.
+ * 2. always_use_logout_url: force the static logout_url from config.
+ * 3. user.logout_URL: end the WordPress.com session that the cookie belongs to.
+ * 4. Fallback: the static logout_url from config, or the dashboard root.
+ */
+async function endSession( user: User ): Promise< string > {
 	let configLogoutUrl = config( 'logout_url' ) as string | false;
 
 	// Apply locale subdomain to static logout URLs (e.g., |subdomain|wordpress.com)
@@ -349,38 +401,118 @@ export async function logout( user: User ): Promise< void > {
 		configLogoutUrl = configLogoutUrl.replace( '|subdomain|', subdomain );
 	}
 
-	// Determine where to send the user after logout. Priority:
-	//
-	// 1. OAuth dashboards with no static logout_url: redirect through the
-	//    OAuth flow with implicit=false, allowing the user to switch accounts.
-	// 2. always_use_logout_url: force the static logout_url from config,
-	//    ignoring the user's API-provided logout URL.
-	// 3. user.logout_URL: the WP.com logout URL from the /me API response.
-	// 4. Fallback: the static logout_url from config, or the dashboard root.
-	let logoutUrl = '';
 	if ( config.isEnabled( 'oauth' ) && ! configLogoutUrl ) {
-		const state = crypto.randomUUID();
-		sessionStorage.setItem( 'wpcom_oauth_state', state );
+		return getAccountChooserUrl();
+	}
+	if ( config.isEnabled( 'always_use_logout_url' ) && configLogoutUrl ) {
+		return configLogoutUrl;
+	}
+	if ( user.logout_URL ) {
+		return await endWpcomSession( user.logout_URL );
+	}
+	return configLogoutUrl || window.location.origin;
+}
 
-		logoutUrl = getOAuthAuthorizeUrl( { state, isLogout: true } );
-	} else if ( config.isEnabled( 'always_use_logout_url' ) && configLogoutUrl ) {
-		logoutUrl = configLogoutUrl;
-	} else if ( user.logout_URL ) {
-		logoutUrl = user.logout_URL;
-	} else {
-		logoutUrl = configLogoutUrl || window.location.origin;
+function getAccountChooserUrl(): string {
+	const state = crypto.randomUUID();
+	sessionStorage.setItem( 'wpcom_oauth_state', state );
+	markOAuthFlow();
+
+	return getOAuthAuthorizeUrl( { state, isLogout: true } );
+}
+
+async function endWpcomSession( logoutUrl: string ): Promise< string > {
+	try {
+		const { redirect_to } = await logoutUser( {
+			logout_nonce: new URL( logoutUrl ).searchParams.get( '_wpnonce' ) ?? '',
+			client_id: String( config( 'wpcom_signup_id' ) ),
+			client_secret: String( config( 'wpcom_signup_key' ) ),
+		} );
+		return redirect_to || wpcomLink( '/log-in' );
+	} catch {
+		return logoutUrl;
+	}
+}
+
+const SESSION_CLEANUP_TIMEOUT_MS = 3000;
+
+/**
+ * Leaves the dashboard once the session is over, dropping what this browser stored for
+ * the user. The dashboard cannot render without a session, so this is a full page load.
+ *
+ * It never rejects and always navigates: someone whose session has already ended must
+ * not be left on a page they cannot use because the cleanup failed or stalled.
+ *
+ * `leave` defaults to a plain page load. Pass one to navigate another way, e.g. past
+ * the router's blockers.
+ */
+export async function redirectAfterSessionEnd(
+	destination: string,
+	leave: ( href: string ) => void = ( href ) => {
+		window.location.href = href;
+	}
+): Promise< void > {
+	let timeout: ReturnType< typeof setTimeout > | undefined;
+	await Promise.race( [
+		clearLocalSession(),
+		new Promise( ( resolve ) => {
+			timeout = setTimeout( resolve, SESSION_CLEANUP_TIMEOUT_MS );
+		} ),
+	] );
+	clearTimeout( timeout );
+
+	leave( destination );
+}
+
+// Each step runs on its own, so one failing doesn't skip the rest: leaving matters more
+// than what is left behind.
+async function clearLocalSession(): Promise< void > {
+	try {
+		disablePersistQueryClient();
+	} catch ( error ) {
+		captureException( error );
 	}
 
-	disablePersistQueryClient();
-	clearQueryClient();
+	try {
+		clearQueryClient();
+	} catch ( error ) {
+		captureException( error );
+	}
 
-	// Dynamically import Calypso v1 cleanup code because it includes a number
-	// of dependencies we don't want included in the Hosting Dashboard bundle.
-	const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
-	disablePersistence();
-	clearStore();
+	try {
+		// Dynamically import Calypso v1 cleanup code because it includes a number
+		// of dependencies we don't want included in the Hosting Dashboard bundle.
+		const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
+		disablePersistence();
+		await clearStore();
+	} catch ( error ) {
+		captureException( error );
+	}
+}
 
-	window.location.href = logoutUrl;
+export async function logout( user: User ): Promise< void > {
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
+
+	await redirectAfterSessionEnd( await endSession( user ) );
+}
+
+/**
+ * Sends an OAuth dashboard back through WordPress.com's authorize screen, where the user
+ * can pick another account. Other dashboards log out instead.
+ */
+export async function switchAccount( user: User ): Promise< void > {
+	if ( ! config.isEnabled( 'oauth' ) ) {
+		return logout( user );
+	}
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
+
+	await redirectAfterSessionEnd( getAccountChooserUrl() );
 }
 
 /**

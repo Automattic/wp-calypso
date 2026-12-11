@@ -124,9 +124,12 @@ export function useRequestClientPayment( {
 	};
 
 	// A development site's license names its own product; the saved term does not apply.
+	// The referral takes one id per license, so a line's count repeats its id.
 	const productIds = license
 		? [ license.productId ]
-		: lines.map( ( { product } ) => getTermProductId( product, term ) );
+		: lines.flatMap( ( { product, item } ) =>
+				Array< number >( item.quantity ).fill( getTermProductId( product, term ) )
+			);
 
 	const validate = async (): Promise< boolean > => {
 		if ( ! emailValidator.validate( email ) ) {
@@ -182,12 +185,8 @@ export function useRequestClientPayment( {
 			} );
 			// The link is copied for both flows.
 			const isLinkCopied = await copyToClipboard( referral.checkout_url );
-			// A development site's plan never went through the cart, which stays as it was.
-			if ( ! license ) {
-				clearStoredCart( 'referral' );
-				updateMarketplaceType( 'regular' );
-			}
-			navigate( {
+			// Emptied once Referrals shows, so the checkout never flashes an empty cart.
+			await navigate( {
 				to: '/referrals',
 				search: {
 					new_referral_order_email: email,
@@ -196,6 +195,11 @@ export function useRequestClientPayment( {
 					link_copied: isLinkCopied,
 				},
 			} );
+			// A development site's plan never went through the cart, which stays as it was.
+			if ( ! license ) {
+				clearStoredCart( 'referral' );
+				updateMarketplaceType( 'regular' );
+			}
 		} catch ( error ) {
 			const { code, message: errorMessage } = ( error ?? {} ) as ApiError;
 			createErrorNotice(

@@ -5,7 +5,6 @@
 const spawnSync = require( 'child_process' ).spawnSync;
 const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
-const ExtensiveLodashReplacementPlugin = require( '@automattic/webpack-extensive-lodash-replacement-plugin' );
 const HtmlWebpackPlugin = require( 'html-webpack-plugin' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
@@ -49,6 +48,8 @@ function buildConfig( env, { entry, outputPath, publicPath, withStats } ) {
 		...webpackConfig,
 		optimization: {
 			concatenateModules: ! shouldEmitStats,
+			// Minify only JavaScript, as webpack did before it minified HTML and CSS by default.
+			minimizeOptions: { html: false, css: false },
 		},
 		plugins: [
 			...webpackConfig.plugins,
@@ -88,7 +89,6 @@ function buildConfig( env, { entry, outputPath, publicPath, withStats } ) {
 						chunkGroups: true,
 					},
 				} ),
-			new ExtensiveLodashReplacementPlugin(),
 		].filter( Boolean ),
 		devtool: isDevelopment ? 'inline-cheap-source-map' : 'source-map',
 	};

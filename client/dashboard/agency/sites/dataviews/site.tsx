@@ -1,13 +1,16 @@
+import { jetpackTestConnectionQuery } from '@automattic/api-queries';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ExternalLink, __experimentalHStack as HStack } from '@wordpress/components';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
-import { titleFieldTextOverflowStyles } from '../../../sites/site-fields';
-import SitePreview from '../../../sites/site-preview';
-import { getSiteVisibility, getVisibilityLabels } from '../../../utils/site-visibility';
+import { Badge, Link as UILink } from '@wordpress/ui';
+import { useInView } from 'react-intersection-observer';
+import { titleFieldTextOverflowStyles } from '../../../components/site-name';
+import SitePreview from '../../../sites/components/site-preview';
+import { getSiteVisibility, getVisibilityLabels } from '../../../sites/visibility/utils';
 import AgencySiteIcon from '../site-icon';
-import { getDisplayUrl, getSiteName, getSiteUrl } from './site-data';
+import { getDisplayUrl, getSiteName, getSiteUrl, isUrlOnlySite } from './site-data';
 import type { AgencySite, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
@@ -39,24 +42,54 @@ export function getSiteNameField(
 		enableSorting: false,
 		enableGlobalSearch: true,
 		getValue: ( { item } ) => getSiteName( item ),
-		render: ( { item } ) => (
-			<HStack justify="flex-start" alignment="center" spacing={ 1 } expanded={ false }>
-				<Link
-					to="/sites/$siteSlug"
-					params={ { siteSlug: item.url } }
-					style={ { color: 'inherit', textDecoration: 'none', ...titleFieldTextOverflowStyles } }
-					onClick={ () => onSiteClick?.( item ) }
-				>
-					{ getSiteName( item ) }
-				</Link>
-				{ item.a4a_is_dev_site && (
-					<span style={ { flexShrink: 0 } }>
-						<Badge intent="draft">{ __( 'Development' ) }</Badge>
-					</span>
-				) }
-			</HStack>
-		),
+		render: ( { item } ) => <Name site={ item } onSiteClick={ onSiteClick } />,
 	};
+}
+
+// Uses the Jetpack connection test: the site fetch also fails when the site's
+// JSON API is off or the user isn't a member of the site.
+function useIsAgencySiteUnreachable( site: AgencySite, isInView: boolean ): boolean {
+	const { data } = useQuery( {
+		...jetpackTestConnectionQuery( site.blog_id, !! site.is_connection_healthy ),
+		staleTime: 1000 * 60,
+		enabled: ! site.is_simple && ! isUrlOnlySite( site ) && isInView,
+	} );
+
+	return data?.connected === false;
+}
+
+function Name( {
+	site,
+	onSiteClick,
+}: {
+	site: AgencySite;
+	onSiteClick?: ( site: AgencySite ) => void;
+} ) {
+	const { ref, inView } = useInView( { triggerOnce: true, fallbackInView: true } );
+	const isUnreachable = useIsAgencySiteUnreachable( site, inView );
+
+	return (
+		<HStack ref={ ref } justify="flex-start" alignment="center" spacing={ 1 } expanded={ false }>
+			<Link
+				to="/sites/$siteSlug"
+				params={ { siteSlug: site.url } }
+				style={ { color: 'inherit', textDecoration: 'none', ...titleFieldTextOverflowStyles } }
+				onClick={ () => onSiteClick?.( site ) }
+			>
+				{ getSiteName( site ) }
+			</Link>
+			{ site.a4a_is_dev_site && (
+				<span style={ { flexShrink: 0 } }>
+					<Badge intent="draft">{ __( 'Development' ) }</Badge>
+				</span>
+			) }
+			{ isUnreachable && (
+				<span style={ { flexShrink: 0 } }>
+					<Badge intent="high">{ __( 'Unreachable' ) }</Badge>
+				</span>
+			) }
+		</HStack>
+	);
 }
 
 export function getSiteUrlField(): Field< AgencySite > {
@@ -67,13 +100,14 @@ export function getSiteUrlField(): Field< AgencySite > {
 		enableGlobalSearch: true,
 		getValue: ( { item } ) => getDisplayUrl( item ),
 		render: ( { item } ) => (
-			<ExternalLink
+			<UILink
+				openInNewTab
 				className="dataviews-url-field"
 				style={ titleFieldTextOverflowStyles }
 				href={ getSiteUrl( item ) }
 			>
 				{ getDisplayUrl( item ) }
-			</ExternalLink>
+			</UILink>
 		),
 	};
 }

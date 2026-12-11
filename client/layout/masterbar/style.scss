@@ -21,9 +21,7 @@ body.is-mobile-app-view {
 		display: none;
 	}
 	/* We are ignoring these lines because without the px value the calc function does not work as expected */
-	/* stylelint-disable-next-line length-zero-no-unit */
 	--masterbar-checkout-height: 0px;
-	/* stylelint-disable-next-line length-zero-no-unit */
 	--masterbar-height: 0px;
 }
 
@@ -121,19 +119,13 @@ body.is-mobile-app-view {
 		&.masterbar--is-akismet,
 		&.masterbar--is-jetpack,
 		&.masterbar--is-a4a,
-		&.masterbar--is-passport {
+		&.masterbar--is-passport,
+		&.masterbar--is-studio {
 			padding-inline-start: 1.5em;
 		}
 
 		@include breakpoint-deprecated( ">960px" ) {
 			background-color: var(--color-checkout-masterbar-background);
-		}
-
-		// The labelled entry point puts an icon beside the text, as in the admin bar.
-		.checkout-skip-button.has-help-entry-label button {
-			display: inline-flex;
-			align-items: center;
-			gap: 2px;
 		}
 	}
 
@@ -285,6 +277,7 @@ body.is-mobile-app-view {
 	.gridicon,
 	svg {
 		fill: var(--color-masterbar-icon);
+		color: var(--color-masterbar-icon);
 		width: 24px;
 		height: 24px;
 	}
@@ -292,6 +285,7 @@ body.is-mobile-app-view {
 	.gridicon {
 		.masterbar--is-checkout & {
 			fill: var(--color-checkout-masterbar-text);
+			color: var(--color-checkout-masterbar-text);
 		}
 	}
 
@@ -313,9 +307,13 @@ body.is-mobile-app-view {
 	&:hover,
 	&.is-open,
 	&:has(+ .masterbar__item-subitems:hover) {
-		svg path,
+		svg:not([stroke]) path,
 		.gridicon {
 			fill: var(--color-masterbar-highlight);
+		}
+
+		svg {
+			color: var(--color-masterbar-highlight);
 		}
 
 		@include breakpoint-deprecated( ">480px" ) {
@@ -633,4 +631,13 @@ body.is-mobile-app-view {
 	100% {
 		opacity: 1;
 	}
+}
+
+.masterbar__studio-logo {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--color-checkout-masterbar-text);
 }

@@ -23,6 +23,16 @@ const NOTICE_BAD_FORMAT = {
 	onDismiss: () => {},
 };
 
+const getUploadFailedNotice = ( fileCount: number, onDismiss: () => void ) => ( {
+	icon: <Icon size={ 24 } icon={ error } />,
+	message:
+		1 === fileCount
+			? __( "We couldn't send this file. Please try again.", __i18n_text_domain__ )
+			: __( "We couldn't send these files. Please try again.", __i18n_text_domain__ ),
+	dismissible: true,
+	onDismiss,
+} );
+
 const SUPPORTED_ATTACHMENT_MIME_TYPES = [
 	'image/png',
 	'image/jpg',
@@ -65,13 +75,14 @@ const getFileType = ( file: File ) => {
 
 const getPlaceholderAttachmentMessage = ( file: File ) => {
 	return zendeskMessageConverter( {
-		id: String( new Date().getTime() ),
+		id: crypto.randomUUID(),
 		role: 'user',
 		type: getFileType( file ),
 		text: '',
 		received: new Date().getTime(),
+		// No `temporary_id`: the file is uploaded already, so this isn't a message waiting to be sent.
+		// A chat refresh keeps only those, so it swaps this placeholder for the file Zendesk returns.
 		metadata: {
-			temporary_id: crypto.randomUUID() as string,
 			local_timestamp: Date.now() / 1000,
 		},
 		source: { type: 'web', id: '', integrationId: '' },
@@ -81,10 +92,18 @@ const getPlaceholderAttachmentMessage = ( file: File ) => {
 };
 
 export const useAttachmentHandler = () => {
-	const { trackEvent, chat, addMessage, isUserEligibleForPaidSupport, hasOpenZendeskChat } =
-		useOdieAssistantContext();
+	const {
+		trackEvent,
+		chat,
+		addMessage,
+		isUserEligibleForPaidSupport,
+		hasOpenZendeskChat,
+		zendeskIntegrationKey,
+	} = useOdieAssistantContext();
 	const [ attachmentPreviewFiles, setAttachmentPreviewFiles ] = useState< File[] >( [] );
 	const [ badFormatNotice, setBadFormatNotice ] = useState< typeof NOTICE_BAD_FORMAT >();
+	const [ uploadErrorNotice, setUploadErrorNotice ] =
+		useState< ReturnType< typeof getUploadFailedNotice > >();
 
 	const { data: authData } = useAuthenticateZendeskMessaging(
 		isUserEligibleForPaidSupport || hasOpenZendeskChat,
@@ -135,23 +154,44 @@ export const useAttachmentHandler = () => {
 
 	const sendAttachments = useCallback( async () => {
 		setBadFormatNotice( undefined );
+		setUploadErrorNotice( undefined );
 		if ( attachmentPreviewFiles.length > 0 ) {
 			if ( authData && chat.conversationId && inferredClientId ) {
-				Promise.all(
-					attachmentPreviewFiles.map( ( file ) =>
-						attachFileToConversation( {
-							authData,
-							file,
-							conversationId: chat.conversationId as string,
-							clientId: inferredClientId,
-						} ).then( () => {
-							addMessage( getPlaceholderAttachmentMessage( file ) );
-							trackEvent( 'send_message_attachment', { type: file.type } );
-						} )
-					)
-				).then( () => {
-					setAttachmentPreviewFiles( [] );
-				} );
+				// Resolves to whether Zendesk accepted the file, and shows the file in the chat
+				// if it did.
+				const uploadFile = async ( file: File ) => {
+					const response = await attachFileToConversation( {
+						authData,
+						file,
+						conversationId: chat.conversationId as string,
+						clientId: inferredClientId,
+						integrationKey: zendeskIntegrationKey,
+					} ).catch( () => undefined );
+					// `fetch` resolves on HTTP errors too, so without this check a file Zendesk
+					// turned down would show as sent.
+					if ( ! response?.ok ) {
+						trackEvent( 'send_message_attachment_failed', {
+							type: file.type,
+							...( response && { status: response.status } ),
+						} );
+						return false;
+					}
+					addMessage( getPlaceholderAttachmentMessage( file ) );
+					trackEvent( 'send_message_attachment', { type: file.type } );
+					return true;
+				};
+				const accepted = await Promise.all( attachmentPreviewFiles.map( uploadFile ) );
+				const sentFiles = attachmentPreviewFiles.filter( ( _file, index ) => accepted[ index ] );
+				// Files that didn't go through stay in the previews for the user to send again.
+				setAttachmentPreviewFiles( ( files ) =>
+					files.filter( ( file ) => ! sentFiles.includes( file ) )
+				);
+				const failedCount = attachmentPreviewFiles.length - sentFiles.length;
+				if ( failedCount > 0 ) {
+					setUploadErrorNotice(
+						getUploadFailedNotice( failedCount, () => setUploadErrorNotice( undefined ) )
+					);
+				}
 			}
 		}
 	}, [
@@ -160,9 +200,11 @@ export const useAttachmentHandler = () => {
 		authData,
 		chat.conversationId,
 		inferredClientId,
+		zendeskIntegrationKey,
 		addMessage,
 		trackEvent,
 		setBadFormatNotice,
+		setUploadErrorNotice,
 	] );
 
 	const onFilesDrop = ( files: File[] ) => {
@@ -231,12 +273,17 @@ export const useAttachmentHandler = () => {
 			input.accept = SUPPORTED_ATTACHMENT_MIME_TYPES.concat( SUPPORTED_ATTACHMENT_EXTENSIONS ).join(
 				', '
 			);
-			input.onchange = ( e ) => {
-				const files = ( e.target as HTMLInputElement ).files;
+			// iOS Safari never fires `change` on a file input that isn't in the document.
+			input.style.display = 'none';
+			document.body.appendChild( input );
+			input.onchange = () => {
+				const files = input.files;
+				input.remove();
 				if ( files?.length ) {
 					handleFileUpload( Array.from( files ) );
 				}
 			};
+			input.addEventListener( 'cancel', () => input.remove() );
 			input.click();
 		},
 		variant: 'ghost' as const,
@@ -259,6 +306,7 @@ export const useAttachmentHandler = () => {
 			/>
 		) : null,
 		badFormatNotice,
+		uploadErrorNotice,
 		handleImagePaste,
 		attachmentAction,
 		isAttachingFile,

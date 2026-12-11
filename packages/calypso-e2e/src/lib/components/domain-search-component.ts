@@ -424,7 +424,8 @@ export class DomainSearchComponent {
 								selectedDomain,
 								cartResponseSummaries,
 								originalError: error,
-							} )
+							} ),
+							{ cause: error }
 						);
 					}
 				}
@@ -543,7 +544,8 @@ export class DomainSearchComponent {
 						null,
 						2
 					) }`,
-				].join( '\n' )
+				].join( '\n' ),
+				{ cause: error }
 			);
 		} finally {
 			this.page.off( 'response', trackCartResponse );
@@ -650,7 +652,7 @@ export class DomainSearchComponent {
 		} );
 
 		try {
-			await button.waitFor();
+			await button.waitFor( { timeout: 30 * 1000 } );
 		} catch ( error ) {
 			// The button carries the free subdomain a second `/domains/suggestions`
 			// call answered with. `search` records a ban it meets mid-search but

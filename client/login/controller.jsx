@@ -1,16 +1,20 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { getUrlParts } from '@automattic/calypso-url';
+import { takeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { isGravPoweredOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { DesktopLoginStart, DesktopLoginFinalize } from 'calypso/login/desktop-login';
+import { consumeDesktopLoginState } from 'calypso/login/desktop-login/state';
 import { SOCIAL_HANDOFF_CONNECT_ACCOUNT } from 'calypso/state/action-types';
 import { isUserLoggedIn, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { fetchOAuth2ClientData } from 'calypso/state/oauth2-clients/actions';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
+import { getConnectionFlowFromRedirectTo } from './connection-flow';
 import { LocalizedMagicLogin } from './magic-login';
 import HandleEmailedLinkForm from './magic-login/handle-emailed-link-form';
 import HandleEmailedLinkFormJetpackConnect from './magic-login/handle-emailed-link-form-jetpack-connect';
 import QrCodeLoginPage from './qr-code-login-page';
+import { isConfirmSubscriptionRedirect } from './redirect-logged-in/confirm-subscription';
 import WPLogin from './wp-login';
 
 const enhanceContextWithLogin = ( context ) => {
@@ -22,25 +26,10 @@ const enhanceContextWithLogin = ( context ) => {
 	} = context;
 
 	// Process a social login handoff from /start/user.
-	if ( query?.email_address && query?.service && query?.access_token && query?.id_token ) {
-		context.store.dispatch( {
-			type: SOCIAL_HANDOFF_CONNECT_ACCOUNT,
-			email: query.email_address,
-			authInfo: {
-				service: query.service,
-				access_token: query.access_token,
-				id_token: query.id_token,
-			},
-		} );
-
-		// Remove state-related data from URL but leave 'email_address'.
-		if ( ! isServerSide ) {
-			const params = new URLSearchParams( new URL( window.location.href ).search );
-			params.delete( 'service' );
-			params.delete( 'access_token' );
-			params.delete( 'id_token' );
-			page.redirect( window.location.pathname + '?' + params.toString() );
-		}
+	const handoff = isServerSide ? null : takeSocialConnectHandoff();
+	if ( handoff ) {
+		const { email, ...authInfo } = handoff;
+		context.store.dispatch( { type: SOCIAL_HANDOFF_CONNECT_ACCOUNT, email, authInfo } );
 	}
 
 	const previousHash = context.state || {};
@@ -129,9 +118,20 @@ export function desktopLogin( context, next ) {
 }
 
 export function desktopLoginFinalize( context, next ) {
+	// The login state lives in the browser, so it is only checked there.
+	if ( context.isServerSide ) {
+		return next();
+	}
+
 	const { hash } = context;
+	// Only finish a login in the Desktop app, and when a `state` comes back, only if it matches
+	// the one stored when the login started. Desktop app releases from before the app sent
+	// a `state` return none, so a missing one is still accepted.
+	const isExpectedState = consumeDesktopLoginState( hash?.state ) || ! hash?.state;
+	const isExpectedLogin = !! window.electron && isExpectedState;
+	const error = hash?.error ?? ( isExpectedLogin ? undefined : 'Unexpected login state' );
 	context.primary = (
-		<DesktopLoginFinalize error={ hash?.error } accessToken={ hash?.access_token } />
+		<DesktopLoginFinalize error={ error } accessToken={ error ? undefined : hash?.access_token } />
 	);
 	next();
 }
@@ -223,15 +223,16 @@ export function magicLoginUse( context, next ) {
 		// redirect_to isn't always given, the URL constructor will throw in this case
 	}
 	const transition = isTransition === 'true';
+	const isJetpack = context.path.includes( '/jetpack' );
+	const isSubscriptionConfirmation = ! isJetpack && isConfirmSubscriptionRedirect( redirect_to );
 
 	const flow =
-		redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' )
+		! isSubscriptionConfirmation &&
+		( redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' ) )
 			? 'jetpack'
 			: null;
 
 	const PrimaryComponent = getHandleEmailedLinkFormComponent( flow );
-
-	const isJetpack = context.path.includes( '/jetpack' );
 
 	context.primary = (
 		<PrimaryComponent
@@ -290,7 +291,8 @@ export function redirectJetpack( context, next ) {
 	const isUserComingFromPricingPage =
 		redirect_to?.includes( 'source=jetpack-plans' ) ||
 		redirect_to?.includes( 'source=jetpack-connect-plans' );
-	const isUserComingFromMigrationPlugin = redirect_to?.includes( 'wpcom-migration' );
+	const { connectorFrom } = getConnectionFlowFromRedirectTo( redirect_to, context.query );
+	const isUserComingFromMigrationPlugin = connectorFrom?.startsWith( 'wpcom-migration' );
 
 	/**
 	 * Send arrivals from the jetpack connect process or jetpack's pricing page

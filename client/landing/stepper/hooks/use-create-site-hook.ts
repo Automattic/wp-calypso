@@ -1,13 +1,17 @@
 import config from '@automattic/calypso-config';
+import { normalizeNewSiteResponse } from '@automattic/data-stores';
 import { getLanguage } from '@automattic/i18n-utils';
 import { addProductsToCart, getNewSiteParams, setThemeOnSite } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { getLocaleSlug } from 'i18n-calypso';
 import wpcom from 'calypso/lib/wp';
-import { useFlowState } from '../declarative-flow/internals/state-manager/store';
+import {
+	useFlowState,
+	type AnyFlowInitialize,
+} from '../declarative-flow/internals/state-manager/store';
 import { getFlowFromURL } from '../utils/get-flow-from-url';
 import type { DomainSuggestion } from '@automattic/api-core';
-import type { NewSiteSuccessResponse, Site } from '@automattic/data-stores';
+import type { RawNewSiteSuccessResponse, Site } from '@automattic/data-stores';
 import type { SiteGoal } from '@automattic/data-stores/src/onboard';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
@@ -55,7 +59,7 @@ export const createSite = async ( {
 
 	const locale = getLocaleSlug();
 
-	const siteCreationResponse: NewSiteSuccessResponse = await wpcom.req.post(
+	const rawSiteCreationResponse: RawNewSiteSuccessResponse = await wpcom.req.post(
 		{
 			path: '/sites/new',
 			apiVersion: '1.1',
@@ -71,9 +75,10 @@ export const createSite = async ( {
 		}
 	);
 
-	const parsedBlogURL = new URL( siteCreationResponse?.blog_details.url );
+	const siteCreationResponse = normalizeNewSiteResponse( rawSiteCreationResponse );
+	const parsedBlogURL = new URL( siteCreationResponse.blog_details.url );
 	const siteSlug = parsedBlogURL.hostname;
-	const siteId = siteCreationResponse?.blog_details.blogid;
+	const siteId = siteCreationResponse.blog_details.blogid;
 	const siteDetails = {
 		siteId,
 		siteSlug,
@@ -88,7 +93,7 @@ export const createSite = async ( {
 	];
 
 	if ( cartItems.length > 0 ) {
-		await addProductsToCart( siteSlug, flowName, cartItems );
+		await addProductsToCart( siteSlug, flowName, cartItems, { cartKey: Number( siteId ) } );
 	}
 
 	return siteDetails;
@@ -96,7 +101,7 @@ export const createSite = async ( {
 
 export const useCreateSite = () => {
 	const flowName = getFlowFromURL();
-	const { get, set } = useFlowState();
+	const { get, set } = useFlowState< AnyFlowInitialize >();
 	const domains = get( 'domains' );
 	const planCartItems = get( 'plans' )?.cartItems;
 	const createdSite = get( 'site' );
@@ -136,7 +141,9 @@ export const useCreateSite = () => {
 				// If the site already exists, we need to fill the cart with the domain and plan items.
 				// Because the user may have changed their mind about the domain or plan.
 				if ( cartItems.length > 0 ) {
-					await addProductsToCart( createdSite.siteSlug, flowName, cartItems );
+					await addProductsToCart( createdSite.siteSlug, flowName, cartItems, {
+						cartKey: Number( createdSite.siteId ),
+					} );
 				}
 				return createdSite;
 			}

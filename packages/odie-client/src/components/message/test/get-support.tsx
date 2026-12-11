@@ -1,49 +1,57 @@
-/**
- * @jest-environment jsdom
- */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { useOdieAssistantContext } from '../../../context';
 import { GetSupport } from '../get-support';
 
-const mockCreateZendeskConversation = jest.fn();
-const mockNavigate = jest.fn();
+const mockCreateZendeskConversation = vi.fn();
+const mockNavigate = vi.fn();
 
 let mockHasReachedLimit = false;
 let mockSupportInteraction: { uuid: string } | null = { uuid: 'int-1' };
+let mockIsLoadingSupportInteraction = false;
 
-jest.mock( '@automattic/i18n-utils', () => ( {
+vi.mock( '@automattic/i18n-utils', () => ( {
 	localizeUrl: ( url: string ) => url,
 	translationExists: () => true,
 } ) );
 
-jest.mock( '@wordpress/components', () => ( {
+vi.mock( '@wordpress/components', () => ( {
 	Icon: () => null,
 } ) );
 
-jest.mock( '@wordpress/icons', () => ( {
+vi.mock( '@wordpress/icons', () => ( {
 	Icon: () => null,
 	chevronRight: 'chevron-right',
 } ) );
 
-jest.mock( 'react-router-dom', () => ( {
+vi.mock( 'react-router-dom', () => ( {
 	useLocation: () => ( { search: '', pathname: '/' } ),
 	useNavigate: () => mockNavigate,
 } ) );
 
-jest.mock( '../../../context', () => ( {
-	useOdieAssistantContext: jest.fn(),
+vi.mock( '../../../context', () => ( {
+	useOdieAssistantContext: vi.fn(),
 } ) );
 
-jest.mock( '../../../data', () => ( {
-	useGetSupportInteractionById: () => ( { data: mockSupportInteraction } ),
+vi.mock( '../../../data', () => ( {
+	useGetSupportInteractionById: () => ( {
+		data: mockIsLoadingSupportInteraction ? undefined : mockSupportInteraction,
+		isLoading: mockIsLoadingSupportInteraction,
+	} ),
 } ) );
 
-jest.mock( '../../../hooks', () => ( {
+vi.mock( '../../../hooks', () => ( {
 	useCreateZendeskConversation: () => mockCreateZendeskConversation,
+	// Without a routing step, asking for a human starts the chat.
+	useRequestHumanSupport:
+		() =>
+		( { flags, ...request }: { flags: unknown; createdFrom: string } ) =>
+			mockCreateZendeskConversation( request ),
 } ) );
 
-jest.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
+vi.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
 	useOpenLiveInteractions: () => ( {
 		mostRecentSupportInteractionId: mockSupportInteraction?.uuid ?? null,
 		hasReachedLimit: mockHasReachedLimit,
@@ -53,25 +61,70 @@ jest.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
 const setContext = ( {
 	isChatLoaded,
 	forceEmailSupport = false,
+	canConnectToZendesk = true,
+	provider = 'odie',
+	pendingHumanSupportRequest = null,
+	humanSupportRouting = null,
 }: {
 	isChatLoaded: boolean;
 	forceEmailSupport?: boolean;
+	canConnectToZendesk?: boolean;
+	provider?: string;
+	pendingHumanSupportRequest?: { createdFrom: string } | null;
+	humanSupportRouting?: { Step: () => null } | null;
 } ) => {
-	( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
-		chat: { provider: 'odie', status: 'loaded' },
+	( useOdieAssistantContext as Mock ).mockReturnValue( {
+		chat: { provider, status: 'loaded' },
 		isUserEligibleForPaidSupport: true,
-		canConnectToZendesk: true,
-		trackEvent: jest.fn(),
+		canConnectToZendesk,
+		trackEvent: vi.fn(),
 		isChatLoaded,
 		forceEmailSupport,
+		pendingHumanSupportRequest,
+		humanSupportRouting,
 	} );
 };
 
 describe( 'GetSupport', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockHasReachedLimit = false;
 		mockSupportInteraction = { uuid: 'int-1' };
+		mockIsLoadingSupportInteraction = false;
+	} );
+
+	it( 'reports the options it shows once, with where each one leads', () => {
+		setContext( { isChatLoaded: true } );
+		const onShow = vi.fn();
+
+		const { rerender } = render( <GetSupport onShow={ onShow } /> );
+		rerender( <GetSupport onShow={ onShow } /> );
+
+		expect( onShow ).toHaveBeenCalledTimes( 1 );
+		expect( onShow ).toHaveBeenCalledWith( [ 'previous-conversation', 'chat' ] );
+	} );
+
+	it( 'waits for the open conversation before reporting the options, since it adds one', () => {
+		mockIsLoadingSupportInteraction = true;
+		setContext( { isChatLoaded: true } );
+		const onShow = vi.fn();
+
+		const { rerender } = render( <GetSupport onShow={ onShow } /> );
+		expect( onShow ).not.toHaveBeenCalled();
+
+		mockIsLoadingSupportInteraction = false;
+		rerender( <GetSupport onShow={ onShow } /> );
+
+		expect( onShow ).toHaveBeenCalledWith( [ 'previous-conversation', 'chat' ] );
+	} );
+
+	it( "doesn't report options once the user is talking to a human", () => {
+		setContext( { isChatLoaded: true, provider: 'zendesk' } );
+		const onShow = vi.fn();
+
+		render( <GetSupport onShow={ onShow } /> );
+
+		expect( onShow ).not.toHaveBeenCalled();
 	} );
 
 	it( 'escalates when the user asks to be connected with someone new', async () => {
@@ -85,6 +138,19 @@ describe( 'GetSupport', () => {
 		} );
 	} );
 
+	it( 'offers nothing while a routing step has the request', () => {
+		setContext( {
+			isChatLoaded: true,
+			pendingHumanSupportRequest: { createdFrom: 'chat_support_button' },
+		} );
+		const onShow = vi.fn();
+
+		render( <GetSupport onShow={ onShow } /> );
+
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect( onShow ).not.toHaveBeenCalled();
+	} );
+
 	// The escalation button is only offered once the Smooch SDK has loaded: until then the
 	// user is routed to email instead.
 	it( 'offers email instead of chat while the chat SDK has not loaded', () => {
@@ -94,6 +160,25 @@ describe( 'GetSupport', () => {
 
 		expect( screen.getByText( 'Send an email' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No, connect me with someone new' ) ).not.toBeInTheDocument();
+	} );
+
+	/** The email form would skip the routing step, which can send the request to a ticket. */
+	it( 'gives the request to the routing step when third-party cookies keep the chat from loading', async () => {
+		mockSupportInteraction = null;
+		setContext( {
+			isChatLoaded: false,
+			canConnectToZendesk: false,
+			humanSupportRouting: { Step: () => null },
+		} );
+
+		render( <GetSupport /> );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Get support' } ) );
+
+		expect( screen.queryByText( 'Send an email' ) ).not.toBeInTheDocument();
+		// The request for a human, which the real hook gives to the step.
+		expect( mockCreateZendeskConversation ).toHaveBeenCalledWith( {
+			createdFrom: 'chat_support_button',
+		} );
 	} );
 
 	// Every combination of the inputs that decide which buttons render, pinning the invariant

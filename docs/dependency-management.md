@@ -48,11 +48,11 @@ yarn add -w <dependency>
 
 Sometimes you'll want to [create a package](https://github.com/Automattic/wp-calypso/blob/HEAD/docs/guide/monorepo.md#a-sample-packagejson) and use it as another workspace's dependency before it's published. To add such dependency, make sure you **specify its exact version** because otherwise, `yarn` will try to resolve it from the `npm` registry and throw the `Not found` error.
 
-Let's say you created a polyfill package and want to add it as a dependency to `packages/calypso-polyfills`. Doing this will make `yarn` resolve to your fresh (unpublished) package and install it as a symlink:
+Let's say you created a package and want to add it as a dependency to another workspace, such as `packages/<package-dir>`. Doing this will make `yarn` resolve to your fresh (unpublished) package and install it as a symlink:
 
 ```
-cd packages/calypso-polyfills
-yarn add @automattic/my-awesome-polyfill@1.0.0
+cd packages/<package-dir>
+yarn add @automattic/my-awesome-package@1.0.0
 ```
 
 That's it! Don't forget to [publish the package](https://github.com/Automattic/wp-calypso/blob/HEAD/docs/guide/monorepo.md#publishing) after merging your PR!
@@ -73,6 +73,8 @@ To delete a dependency of the root project, run:
 ```
 yarn remove -w uuid
 ```
+
+The root `package.json` lists `@babel/code-frame`, `@babel/generator`, `@babel/helper-module-imports`, `@babel/helper-plugin-utils`, `@babel/parser`, `@babel/template`, `@babel/traverse` and `@babel/types` although nothing at the root imports them. They put the Babel 8 copies at the root of `node_modules`. Without them, tools still on Babel 7 (react-docgen and others) keep the 7.x copies there, every Babel 8 plugin gets its own nested 8.x copy, and each webpack Babel worker loads up to 16 copies of `@babel/types`. Remove them once `yarn why @babel/types` shows nothing that asks for 7.x.
 
 ### Update a dependency
 
@@ -101,15 +103,28 @@ yarn up <package>@^<semver-range>
 
 As before, it will update `react-query` and all its dependencies. But in this case, it _will_ change the required range (i.e. it will modify `package.json`)
 
-### List oudated dependencies
+### Packages in the catalog
+
+Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such as the `@wordpress/*` packages, as `"catalog:"`, and the range lives in `.yarnrc.yml`. Don't use `yarn up`, `yarn add` or `yarn upgrade-interactive` for them: they replace `"catalog:"` with a literal range in every workspace they touch and leave the catalog's range behind.
+
+- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, change that version too. Then run `yarn`.
+- If that pin is a `patch:` resolution, carry the patch over to the new version instead of dropping it:
+  1. Set the resolution to the plain new version and run `yarn`.
+  2. Run `yarn patch <package>@npm:<version>` and reapply the old file in `.yarn/patches/` to the folder it prints, e.g. `patch -p1 -d <folder> < .yarn/patches/<old>.patch`.
+  3. Run `yarn patch-commit <folder> > .yarn/patches/<new>.patch`. Don't pass `-s`: it writes `patch:` into every workspace that depends on the package, replacing `"catalog:"`.
+  4. Set the resolution to `patch:<package>@npm%3A<version>#~/.yarn/patches/<new>.patch`, delete the old patch file and run `yarn`.
+- To add one of these packages to a workspace, write `"<package>": "catalog:"` in its `package.json` and run `yarn`.
+- Peer dependencies can't use `"catalog:"`, so write their ranges out. When you change a catalog range, search the workspaces' `peerDependencies` for the package and raise any range that no longer allows the new version.
+
+### List outdated dependencies
 
 Run
 
 ```
-yarn outdated
+yarn upgrade-interactive
 ```
 
-Note that the output includes which sub-package has the dependency. It is possible that the same dependency is present in many sub-packages (or even in the root project).
+It lists the dependencies that have newer versions and lets you pick which to upgrade. Don't pick packages declared as `"catalog:"`; see [Packages in the catalog](#packages-in-the-catalog).
 
 ### List duplicated dependencies
 

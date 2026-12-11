@@ -8,7 +8,7 @@ import {
 } from '@automattic/calypso-products';
 import colorStudio from '@automattic/color-studio';
 import { FormStatus, useFormStatus, Button } from '@automattic/composite-checkout';
-import { formatCurrency } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import {
 	type ResponseCart,
 	type RemoveCouponFromCart,
@@ -16,27 +16,30 @@ import {
 	useShoppingCart,
 } from '@automattic/shopping-cart';
 import {
+	A4ATitanInboxMeta,
+	mergeIdenticalLineItems,
 	doesIntroductoryOfferHaveDifferentTermLengthThanProduct,
 	doesIntroductoryOfferHavePriceIncrease,
 	filterCostOverridesForLineItem,
 	getLabel,
 	groupBundleLineItems,
+	isA4ATitanInboxProduct,
 	isOverrideCodeIntroductoryOffer,
 	LoadingCopy,
 } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
-import { getQueryArg } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
+import {
+	useCanChangePlan,
+	useCheckoutCartKey,
+	useCheckoutLeave,
+	useCheckoutSignupFlow,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { useSelector } from 'calypso/state';
-import {
-	getIsOnboardingAffiliateFlow,
-	getIsOnboardingUnifiedFlow,
-} from 'calypso/state/signup/flow/selectors';
-import useCartKey from '../../use-cart-key';
 import { getAffiliateCouponLabel } from '../../utils';
+import { useWpcomGiftDetails } from '../lib/checkout-stores';
 import { CheckIcon } from './check-icon';
 import type { Theme } from '@automattic/composite-checkout';
 import type {
@@ -137,7 +140,7 @@ function LineItemIntroOfferCostOverrideDetail( {
 	product: ResponseCartProduct;
 	costOverride: LineItemCostOverrideForDisplay;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const translate = useTranslate();
 	if ( ! product.introductory_offer_terms?.enabled ) {
@@ -333,6 +336,19 @@ const ProductTitleAreaForCostOverridesList = styled.div`
 	}
 `;
 
+const ProductMetaForCostOverridesList = styled.div`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 12px;
+`;
+
+const ChangeGiftPlanButton = styled( Button )< { theme?: Theme } >`
+	width: auto;
+	margin-top: 8px;
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 12px;
+	text-decoration: underline;
+`;
+
 const SimplifiedSingleProductAndCostOverridesListWrapper = styled(
 	SingleProductAndCostOverridesListWrapper
 )`
@@ -512,6 +528,10 @@ function SingleProductAndCostOverridesList( {
 	const translate = useTranslate();
 	const costOverridesList = filterCostOverridesForLineItem( product, translate );
 	const label = getLabel( product );
+	const giftRecipientName = useWpcomGiftDetails().recipientName.trim();
+	const onLeave = useCheckoutLeave();
+	const canChangePlan = useCanChangePlan();
+	const { formStatus } = useFormStatus();
 
 	const monthlyPrices = useEquivalentMonthlyTotals( [ product ] );
 
@@ -544,6 +564,28 @@ function SingleProductAndCostOverridesList( {
 					/>
 				) }
 			</ProductTitleAreaForCostOverridesList>
+			{ isA4ATitanInboxProduct( product ) && <A4ATitanInboxMeta product={ product } compact /> }
+			{ product.extra.isWpcomGiftSitelessCheckout && formStatus !== FormStatus.LOADING && (
+				<ProductMetaForCostOverridesList>
+					<div>{ translate( 'One-year gift' ) }</div>
+					{ giftRecipientName && (
+						<div>
+							{ translate( 'For %(recipientName)s', {
+								args: { recipientName: giftRecipientName },
+							} ) }
+						</div>
+					) }
+					{ canChangePlan && (
+						<ChangeGiftPlanButton
+							buttonType="text-button"
+							disabled={ formStatus !== FormStatus.READY }
+							onClick={ () => onLeave( { step: 'plans', hasClearedCart: false } ) }
+						>
+							{ translate( 'Change plan' ) }
+						</ChangeGiftPlanButton>
+					) }
+				</ProductMetaForCostOverridesList>
+			) }
 			{ ! isCartUpdating && (
 				<LineItemCostOverrides
 					product={ product }
@@ -566,11 +608,7 @@ export function CouponCostOverride( {
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
 	const isCartUpdating = FormStatus.VALIDATING === formStatus;
-	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
-	const isOnboardingUnifiedFlow = useSelector( getIsOnboardingUnifiedFlow );
-	const isBFref =
-		typeof window !== 'undefined' &&
-		getQueryArg( window.location.href, 'ref' ) === 'black-friday-2025-lp';
+	const affiliateFlow = useCheckoutSignupFlow()?.affiliateFlow;
 
 	if ( ! responseCart.coupon || ! responseCart.coupon_savings_total_integer ) {
 		return null;
@@ -581,10 +619,7 @@ export function CouponCostOverride( {
 		args: { couponCode: responseCart.coupon },
 	} );
 
-	const label =
-		isBFref || isOnboardingAffiliateFlow || isOnboardingUnifiedFlow
-			? getAffiliateCouponLabel()
-			: couponLabel;
+	const label = affiliateFlow ? getAffiliateCouponLabel() : couponLabel;
 	return (
 		<CostOverridesListStyle>
 			<WPCheckoutCheckIcon />
@@ -694,22 +729,81 @@ export function BundleProductAndCostOverridesList( {
 	);
 }
 
+/**
+ * Identical lines of one product as one row in the order summary: the product
+ * with the total for all of them, and the count with the price of one.
+ */
+function MergedProductAndCostOverridesList( {
+	products,
+	isCartUpdating,
+}: {
+	products: ResponseCartProduct[];
+	isCartUpdating?: boolean;
+} ) {
+	const translate = useTranslate();
+	const [ firstProduct ] = products;
+	const format = ( amount: number ) =>
+		formatCurrency( amount, firstProduct.currency, { isSmallestUnit: true, stripZeros: true } );
+	const totalInteger = products.reduce(
+		( total, product ) => total + getItemSubtotalExcludingCoupon( product ),
+		0
+	);
+
+	return (
+		<SimplifiedSingleProductAndCostOverridesListWrapper className="cost-overrides-list-product-wrapper">
+			<WPCheckoutCheckIcon />
+			<ProductTitleAreaForCostOverridesList>
+				<span className="cost-overrides-list-product__title">{ getLabel( firstProduct ) }</span>
+				{ isCartUpdating ? (
+					<LoadingCopy width="60px" height="16px" noMargin />
+				) : (
+					<SimplifiedLineItemPrice actualAmount={ format( totalInteger ) } />
+				) }
+			</ProductTitleAreaForCostOverridesList>
+			<BundleMemberList>
+				<span>
+					{ translate( 'Quantity: %(count)s at %(price)s each', {
+						args: {
+							count: formatNumber( products.length ),
+							price: format( getItemSubtotalExcludingCoupon( firstProduct ) ),
+						},
+						comment: '%(price)s is the price of one, such as "$149".',
+					} ) }
+				</span>
+			</BundleMemberList>
+		</SimplifiedSingleProductAndCostOverridesListWrapper>
+	);
+}
+
 export function ProductsAndCostOverridesList( {
 	responseCart,
 	isCartUpdating,
+	removeCoupon,
 }: {
 	responseCart: ResponseCart;
 	isCartUpdating?: boolean;
+	removeCoupon?: RemoveCouponFromCart;
 } ) {
 	// Bundle grouping is gated behind the `domain-bundling` feature flag. When off,
 	// every product renders on its own line exactly as before.
-	const groupedLineItems = config.isEnabled( 'domain-bundling' )
+	const bundledLineItems = config.isEnabled( 'domain-bundling' )
 		? groupBundleLineItems( responseCart.products )
 		: responseCart.products.map( ( product ) => ( { type: 'product' as const, product } ) );
+	// Identical lines that ask to be merged show as one row.
+	const groupedLineItems = mergeIdenticalLineItems( bundledLineItems );
 
 	return (
 		<ProductsAndCostOverridesListWrapper className="wp-checkout-order-summary__products-list">
 			{ groupedLineItems.map( ( entry ) => {
+				if ( entry.type === 'merged' ) {
+					return (
+						<MergedProductAndCostOverridesList
+							products={ entry.products }
+							key={ `merged-${ entry.key }` }
+							isCartUpdating={ isCartUpdating }
+						/>
+					);
+				}
 				if ( entry.type === 'bundle' ) {
 					return (
 						<BundleProductAndCostOverridesList
@@ -729,7 +823,7 @@ export function ProductsAndCostOverridesList( {
 					/>
 				);
 			} ) }
-			<CouponCostOverride responseCart={ responseCart } />
+			<CouponCostOverride responseCart={ responseCart } removeCoupon={ removeCoupon } />
 		</ProductsAndCostOverridesListWrapper>
 	);
 }

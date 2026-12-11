@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import {
 	SITE_RECEIVE,
 	SITE_REQUEST,
@@ -11,13 +13,15 @@ import {
 import useNock from 'calypso/test-helpers/use-nock';
 import { deleteSite, receiveSite, receiveSites, requestSites, requestSite } from '../actions';
 
+vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud', { spy: true } );
+
 describe( 'actions', () => {
 	const mySitesPath =
 		'/rest/v1.1/me/sites?site_visibility=all&include_domain_only=true&site_activity=active';
 	let spy;
 
 	beforeEach( () => {
-		spy = jest.fn();
+		spy = vi.fn();
 	} );
 
 	describe( '#receiveSite()', () => {
@@ -110,10 +114,7 @@ describe( 'actions', () => {
 			let isJetpackCloudMock;
 
 			beforeEach( () => {
-				isJetpackCloudMock = jest.spyOn(
-					require( 'calypso/lib/jetpack/is-jetpack-cloud' ),
-					'default'
-				);
+				isJetpackCloudMock = vi.mocked( isJetpackCloud );
 			} );
 
 			afterEach( () => {
@@ -245,6 +246,18 @@ describe( 'actions', () => {
 					error: 'jetpack_not_found',
 					message:
 						'The Jetpack site is inaccessible or returned an error: server error. requested method jetpack.jsonAPI does not exist.',
+				} )
+				.get( '/rest/v1.2/sites/987654321' )
+				.query( { force: 'wpcom' } )
+				.reply( 200, {
+					ID: 987654321,
+					name: 'Jetpack Fatal Error Test Site',
+					capabilities: {},
+				} )
+				.get( '/rest/v1.2/sites/987654321' )
+				.reply( 400, {
+					error: 'server_error',
+					message: 'The Jetpack site is inaccessible or returned an error:  []',
 				} );
 		} );
 
@@ -297,6 +310,22 @@ describe( 'actions', () => {
 			expect( spy ).toHaveBeenCalledWith( {
 				type: SITE_REQUEST_SUCCESS,
 				siteId: 123456789,
+			} );
+		} );
+
+		test( 'should retry with force wpcom when the Jetpack site is inaccessible', async () => {
+			await requestSite( 987654321 )( spy, () => {} );
+
+			expect( spy ).toHaveBeenCalledWith(
+				receiveSite( {
+					ID: 987654321,
+					name: 'Jetpack Fatal Error Test Site',
+					capabilities: {},
+				} )
+			);
+			expect( spy ).toHaveBeenCalledWith( {
+				type: SITE_REQUEST_SUCCESS,
+				siteId: 987654321,
 			} );
 		} );
 

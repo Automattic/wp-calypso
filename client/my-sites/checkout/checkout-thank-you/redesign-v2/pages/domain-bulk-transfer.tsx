@@ -14,7 +14,10 @@ import { useSelector } from 'calypso/state';
 import { getDomainsBySiteId } from 'calypso/state/sites/domains/selectors';
 import { getSite } from 'calypso/state/sites/selectors';
 import ThankYouDomainProduct from '../products/domain-product';
-import type { ReceiptData, ReceiptPurchase } from 'calypso/state/receipts/types';
+import type {
+	ReceiptData,
+	ReceiptPurchase,
+} from 'calypso/my-sites/checkout/checkout-thank-you/receipt';
 
 interface DomainBulkTransferThankYouProps {
 	receipt: ReceiptData;
@@ -27,7 +30,7 @@ export default function DomainBulkTransferThankYou( {
 	receipt,
 	currency,
 }: DomainBulkTransferThankYouProps ) {
-	const { __, _n } = useI18n();
+	const { __ } = useI18n();
 	const blogIds = purchases.map( ( purchase ) => purchase.blogId );
 	const isSingleProductPurchase = purchases.length === 1;
 	const isHundredYearDomain = isSingleProductPurchase && purchases[ 0 ].isHundredYearDomain;
@@ -97,7 +100,7 @@ export default function DomainBulkTransferThankYou( {
 				onClick={ () => handleUserClick( domainManagementRoot() ) }
 				variant="primary"
 			>
-				{ _n( 'Manage your domain', 'Manage your domains', purchases?.length ?? 0 ) }
+				{ isSingleProductPurchase ? __( 'Manage your domain' ) : __( 'Manage your domains' ) }
 			</Button>
 		</>
 	);

@@ -9,7 +9,8 @@ import { SiteIcon } from 'calypso/blocks/site-icon';
 import { getSiteName } from 'calypso/reader/get-helpers';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
-import { recordPermalinkClick } from 'calypso/reader/stats';
+import { getPermalinkClickHandlers } from 'calypso/reader/stats';
+import UnreadIndicator from './unread-indicator';
 
 class PostByline extends Component {
 	static propTypes = {
@@ -23,6 +24,7 @@ class PostByline extends Component {
 		compact: PropTypes.bool,
 		openSuggestedFollows: PropTypes.func,
 		showBylineSecondarySiteLink: PropTypes.bool,
+		isUnread: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -90,14 +92,6 @@ class PostByline extends Component {
 		this.organizeBullets();
 	}
 
-	recordDateClick = () => {
-		recordPermalinkClick( 'timestamp_card', this.props.post );
-	};
-
-	recordStubClick = () => {
-		recordPermalinkClick( 'stub_url_card', this.props.post );
-	};
-
 	render() {
 		const {
 			post,
@@ -109,6 +103,7 @@ class PostByline extends Component {
 			compact,
 			openSuggestedFollows,
 			showBylineSecondarySiteLink,
+			isUnread,
 		} = this.props;
 		const feedId = feed ? feed.feed_ID : post?.feed_ID;
 		const feedIcon = feed ? ( feed.site_icon ?? feed.image ) : null;
@@ -129,6 +124,7 @@ class PostByline extends Component {
 		/* eslint-disable wpcalypso/jsx-gridicon-size */
 		return (
 			<div className="reader-post-card__byline ignore-click">
+				{ isUnread && <UnreadIndicator /> }
 				{ showAvatar && (
 					<SiteIcon iconUrl={ feedIcon || siteIcon } href={ streamUrl } size={ 40 } />
 				) }
@@ -169,7 +165,7 @@ class PostByline extends Component {
 									<>
 										<a
 											className="reader-post-card__byline-secondary-item"
-											onClick={ this.recordStubClick }
+											{ ...getPermalinkClickHandlers( 'stub_url_card', post ) }
 											href={ siteUrl }
 											target="_blank"
 											rel="noopener noreferrer"
@@ -186,7 +182,7 @@ class PostByline extends Component {
 								{ showDate && (
 									<a
 										className="reader-post-card__byline-secondary-item"
-										onClick={ this.recordDateClick }
+										{ ...getPermalinkClickHandlers( 'timestamp_card', post ) }
 										href={ post.URL }
 										target="_blank"
 										rel="noopener noreferrer"

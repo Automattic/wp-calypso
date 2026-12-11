@@ -1,7 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { shouldSkipPlansStep } from '../preselected-plan';
+import {
+	PLAN_ECOMMERCE,
+	PLAN_ECOMMERCE_2_YEARS,
+	PLAN_HOSTING_TRIAL_MONTHLY,
+} from '@automattic/calypso-products';
+import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
+import { getPreselectedPlan, shouldSkipPlansStep } from '../preselected-plan';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 const inCart = ( productSlug: string ) =>
@@ -29,5 +35,57 @@ describe( 'shouldSkipPlansStep', () => {
 		expect( shouldSkipPlansStep( new URLSearchParams( '' ), inCart( 'personal-bundle' ) ) ).toBe(
 			false
 		);
+	} );
+
+	it( 'skips a plan outside the preselectable list only in new-hosted-site', () => {
+		const query = new URLSearchParams( { plan: PLAN_ECOMMERCE_2_YEARS } );
+		const cart = inCart( PLAN_ECOMMERCE_2_YEARS );
+		expect( shouldSkipPlansStep( query, cart ) ).toBe( false );
+		expect( shouldSkipPlansStep( query, cart, NEW_HOSTED_SITE_FLOW ) ).toBe( true );
+	} );
+
+	it( 'does not skip an invalid or trial plan in new-hosted-site', () => {
+		expect(
+			shouldSkipPlansStep(
+				new URLSearchParams( 'plan=not-a-plan' ),
+				inCart( 'not-a-plan' ),
+				NEW_HOSTED_SITE_FLOW
+			)
+		).toBe( false );
+		expect(
+			shouldSkipPlansStep(
+				new URLSearchParams( { plan: PLAN_HOSTING_TRIAL_MONTHLY } ),
+				inCart( PLAN_HOSTING_TRIAL_MONTHLY ),
+				NEW_HOSTED_SITE_FLOW
+			)
+		).toBe( false );
+	} );
+} );
+
+describe( 'getPreselectedPlan for a WooCommerce Playground store', () => {
+	it( 'is Commerce, which the import needs', () => {
+		expect( getPreselectedPlan( new URLSearchParams( 'intent=woocommerce&playground=abc' ) ) ).toBe(
+			PLAN_ECOMMERCE
+		);
+	} );
+
+	it( 'ignores a plan named in the URL', () => {
+		expect(
+			getPreselectedPlan(
+				new URLSearchParams( 'intent=woocommerce&playground=abc&plan=personal-bundle' )
+			)
+		).toBe( PLAN_ECOMMERCE );
+	} );
+
+	it( 'needs both the WooCommerce intent and a Playground', () => {
+		expect( getPreselectedPlan( new URLSearchParams( 'intent=woocommerce' ) ) ).toBeNull();
+		expect( getPreselectedPlan( new URLSearchParams( 'playground=abc' ) ) ).toBeNull();
+	} );
+
+	it( 'skips the plans step once Commerce is in the cart', () => {
+		const query = new URLSearchParams( 'intent=woocommerce&playground=abc' );
+
+		expect( shouldSkipPlansStep( query, inCart( PLAN_ECOMMERCE ) ) ).toBe( true );
+		expect( shouldSkipPlansStep( query, null ) ).toBe( false );
 	} );
 } );

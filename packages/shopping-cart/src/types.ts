@@ -876,6 +876,11 @@ export type DomainBundleRole = 'primary' | 'companion';
 export interface ResponseCartProductExtra {
 	context?: string;
 	source?: string;
+	/**
+	 * The AI agent session that generated the checkout link. Recorded on the
+	 * purchase event so a sale joins exactly to the agent activity behind it.
+	 */
+	ai_session_id?: string;
 	premium?: boolean;
 	new_quantity?: number;
 	domain_to_bundle?: string;
@@ -949,10 +954,29 @@ export interface ResponseCartProductExtra {
 	 */
 	purchaseType?: string;
 
+	/**
+	 * On a manual renewal of a subscription with auto-renew off, whether the
+	 * customer chose to turn auto-renew back on. The server treats a missing
+	 * value as `true`.
+	 */
+	manual_renewal_enable_auto_renew?: boolean;
+
 	afterPurchaseUrl?: string;
 	isJetpackCheckout?: boolean;
 	isAkismetSitelessCheckout?: boolean;
 	isMarketplaceSitelessCheckout?: boolean;
+	isWpcomSitelessCheckout?: boolean;
+	/**
+	 * Marks a product as added by the Studio-branded `/checkout/studio` route. Always
+	 * comes with `isWpcomSitelessCheckout`.
+	 */
+	isStudioSitelessCheckout?: boolean;
+	isWpcomGiftSitelessCheckout?: boolean;
+	gift_buyer_name?: string;
+	gift_buyer_email?: string;
+	gift_recipient_name?: string;
+	gift_recipient_email?: string;
+	gift_message?: string;
 	isA4ASitelessCheckout?: boolean;
 	isA4ADevSiteCheckout?: boolean;
 	referral_id?: number;
@@ -965,10 +989,22 @@ export interface ResponseCartProductExtra {
 	cart_item_index?: number;
 
 	/**
+	 * Order in which the line was added, set by the cart endpoint on every line.
+	 */
+	add_sequence?: number;
+
+	/**
 	 * A4A Pressable PHP Memory add-on target domain.
 	 * Sent with checkout cart items so WPCOM can provision the add-on for the selected Pressable site.
 	 */
 	a4a_pressable_site_domain?: string;
+
+	/**
+	 * A4A Pressable Titan inbox add-on identity, set by the WordPress.com
+	 * backend when it prepares the cart. Checkout uses them for display only.
+	 */
+	titan_domain?: string;
+	titan_plan?: string;
 
 	/**
 	 * Marketplace properties
@@ -989,6 +1025,13 @@ export interface ResponseCartProductExtra {
 	 * This will hide product variant UI elements in checkout ( line item variant dropdown or variant upsells )
 	 */
 	hideProductVariants?: boolean;
+
+	/**
+	 * True when the cart holds one line per unit of a product (kept apart by
+	 * `cart_item_index`) and checkout should show identical lines as one, with
+	 * their count and the price of one.
+	 */
+	mergeIdenticalItems?: boolean;
 }
 
 export interface ResponseCartGiftDetails {
@@ -998,7 +1041,16 @@ export interface ResponseCartGiftDetails {
 }
 
 export type SitelessCheckoutType =
-	'domainonly' | 'jetpack' | 'akismet' | 'marketplace' | 'a4a' | 'unified' | 'wpcom' | undefined;
+	| 'domainonly'
+	| 'jetpack'
+	| 'akismet'
+	| 'marketplace'
+	| 'a4a'
+	| 'unified'
+	| 'wpcom'
+	| 'studio'
+	| 'wpcom-gift'
+	| undefined;
 
 /**
  * Miscellaneous data requested to be added to the shopping cart item in a
@@ -1032,6 +1084,17 @@ export interface RequestCartProductExtra extends ResponseCartProductExtra {
 	 * Marks a product as having been added by the siteless `/checkout/wpcom` route.
 	 */
 	isWpcomSitelessCheckout?: boolean;
+	/**
+	 * Marks a product as added by the Studio-branded `/checkout/studio` route. Always
+	 * comes with `isWpcomSitelessCheckout`.
+	 */
+	isStudioSitelessCheckout?: boolean;
+
+	/**
+	 * Marks a product as added by the `/checkout/gift` route. Never comes with
+	 * `isWpcomSitelessCheckout`: the server reads a gift as its own checkout type.
+	 */
+	isWpcomGiftSitelessCheckout?: boolean;
 
 	isAkismetSitelessCheckout?: boolean;
 	isJetpackCheckout?: boolean;

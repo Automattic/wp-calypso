@@ -1,0 +1,13 @@
+/* Wrapping multi-line fields */
+.site-logs-wrap {
+	overflow: visible;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* Truncate single-line message */
+.site-logs-ellipsis {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

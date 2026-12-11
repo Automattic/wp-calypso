@@ -1,9 +1,6 @@
 import { Page } from 'playwright';
 import { completeJetpackSso } from './jetpack-sso';
 
-export type SettingsTabs =
-	'Security' | 'Performance' | 'Writing' | 'Sharing' | 'Discussion' | 'Traffic' | 'Monetize';
-
 /**
  * Represents the Jetpack Settings page in WP-Admin.
  */
@@ -35,20 +32,10 @@ export class JetpackDashboardPage {
 	}
 
 	/**
-	 * Clicks on the specified Settings tab and waits for it to become active.
-	 *
-	 * @param {SettingsTabs} tab Tab to click on.
+	 * Waits for My Jetpack › Features, where Settings sends a site that has no tab left on it.
 	 */
-	async clickTab( tab: SettingsTabs ) {
-		// Settings tabs use @wordpress/ui.
-		const nav = this.page.getByRole( 'tablist', { name: 'Jetpack settings sections' } );
-
-		await nav.getByRole( 'tab', { name: tab, exact: true } ).click();
-
-		// Verify the clicked tab is now active.
-		await nav
-			.getByRole( 'tab', { name: tab, exact: true } )
-			.and( this.page.locator( '[aria-selected="true"]' ) )
-			.waitFor();
+	async waitForFeaturesInMyJetpack() {
+		await this.page.waitForURL( /[?&]page=my-jetpack\b/ );
+		await this.page.getByRole( 'tab', { name: 'Features', selected: true } ).waitFor();
 	}
 }

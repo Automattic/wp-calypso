@@ -1,20 +1,33 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { vi } from 'vitest';
 import * as appRouterMe from 'calypso/dashboard/app/router/me';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { getJetpackCloudExternalUrl } from '../router';
 
-jest.mock( 'calypso/dashboard/utils/jetpack', () => ( {
-	isJetpackCloud: jest.fn( () => false ),
+vi.mock( '@automattic/calypso-config', async () => {
+	const actual = (
+		await vi.importActual< typeof import( '@automattic/calypso-config' ) >(
+			'@automattic/calypso-config'
+		)
+	).default;
+	const config = ( key: string ) => actual( key );
+	config.isEnabled = ( flag: string ) =>
+		flag === 'purchases/site-transfer' || actual.isEnabled( flag );
+	return { ...config, default: config };
+} );
+vi.mock( 'calypso/dashboard/utils/jetpack', () => ( {
+	isJetpackCloud: vi.fn( () => false ),
 } ) );
 
 /**
  * Re-homing the three section routes moves their descendants too, and those
  * descendants derive their paths from the tree rather than from anything this
  * module spells out. Every link, redirect and `useParams()` call in
- * `client/dashboard/me/billing-purchases` reads these routes directly, so a
- * Dashboard-side rename would silently take the site-level URLs with it.
+ * `client/dashboard/billing` and `client/dashboard/app-dotcom/routes/me/billing`
+ * reads these routes directly, so a Dashboard-side rename would silently take
+ * the site-level URLs with it.
  */
 describe( 'site-level purchases backport router', () => {
 	it.each( [
@@ -28,6 +41,7 @@ describe( 'site-level purchases backport router', () => {
 			appRouterMe.siteActionsRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action',
 		],
+		[ appRouterMe.movePurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
 		[ appRouterMe.receiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
 		[ appRouterMe.addPaymentMethodRoute, '/purchases/payment-methods/$siteSlug/add' ],
 	] )( 'serves %# at the site-level URL', ( route, expected ) => {
@@ -37,7 +51,7 @@ describe( 'site-level purchases backport router', () => {
 
 describe( 'getJetpackCloudExternalUrl', () => {
 	afterEach( () => {
-		jest.mocked( isJetpackCloud ).mockReturnValue( false );
+		vi.mocked( isJetpackCloud ).mockReturnValue( false );
 	} );
 
 	it( 'leaves every path to page.js outside Jetpack Cloud', () => {
@@ -46,7 +60,7 @@ describe( 'getJetpackCloudExternalUrl', () => {
 
 	describe( 'on Jetpack Cloud', () => {
 		beforeEach( () => {
-			jest.mocked( isJetpackCloud ).mockReturnValue( true );
+			vi.mocked( isJetpackCloud ).mockReturnValue( true );
 		} );
 
 		it.each( [

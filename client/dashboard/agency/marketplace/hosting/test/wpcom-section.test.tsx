@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import WpcomSection from '../wpcom-section';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -23,12 +24,12 @@ const plan: AgencyProduct = {
 
 // The development CTA opens the configuration modal in place, which needs an
 // agency to create against and an address to suggest.
-function mockDevSiteModal() {
+function mockDevSiteModal( approvalStatus = 'approved' ) {
 	nock( API )
 		.persist()
 		.get( '/wpcom/v2/agency' )
 		.query( true )
-		.reply( 200, [ { id: 1 } ] );
+		.reply( 200, [ { id: 1, approval_status: approvalStatus } ] );
 	nock( API )
 		.persist()
 		.get( '/wpcom/v2/site-suggestions' )
@@ -50,7 +51,8 @@ function renderSection( props: Partial< React.ComponentProps< typeof WpcomSectio
 			isOwnedSitesReady
 			isAgencyApproved
 			availableDevSites={ 3 }
-			onAddToCart={ jest.fn() }
+			onAddToCart={ vi.fn() }
+			onOpenCart={ vi.fn() }
 			{ ...props }
 		/>
 	);
@@ -61,6 +63,24 @@ const devSiteButton = () => screen.getByRole( 'button', { name: 'Create a develo
 describe( '<WpcomSection>', () => {
 	afterEach( () => {
 		nock.cleanAll();
+		sessionStorage.clear();
+	} );
+
+	test( 'shows when the selected sites are already in the cart', async () => {
+		mockDevSiteModal();
+		sessionStorage.setItem( 'a4a-marketplace-slider-wpcom-quantity', '4' );
+		const onAddToCart = vi.fn();
+		const onOpenCart = vi.fn();
+
+		const { unmount } = renderSection( { cartQuantity: 4, onAddToCart, onOpenCart } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'View in cart' } ) );
+		expect( onOpenCart ).toHaveBeenCalled();
+		expect( onAddToCart ).not.toHaveBeenCalled();
+		unmount();
+
+		renderSection( { cartQuantity: 2, onAddToCart, onOpenCart } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart to 4 sites' } ) );
+		expect( onAddToCart ).toHaveBeenCalledWith( plan, 4 );
 	} );
 
 	test( 'configures the development site in place rather than leaving for the classic page', async () => {
@@ -81,14 +101,26 @@ describe( '<WpcomSection>', () => {
 	} );
 
 	test( 'blocks the development CTA with no free licenses left', () => {
+		mockDevSiteModal();
 		renderSection( { availableDevSites: 0 } );
 
 		expect( devSiteButton() ).toBeDisabled();
 	} );
 
-	test( 'blocks the development CTA until the agency is approved', () => {
+	test( 'opens the approval gate instead of the configuration while the agency is in review', async () => {
+		mockDevSiteModal( 'pending' );
 		renderSection( { isAgencyApproved: false } );
 
-		expect( devSiteButton() ).toBeDisabled();
+		await waitFor( () => expect( devSiteButton() ).toBeEnabled() );
+		await userEvent.click( devSiteButton() );
+
+		expect(
+			await screen.findByRole( 'dialog', {
+				name: 'Development sites unlock once you’re approved',
+			} )
+		).toBeVisible();
+		expect(
+			screen.queryByRole( 'dialog', { name: 'Configure your new site' } )
+		).not.toBeInTheDocument();
 	} );
 } );

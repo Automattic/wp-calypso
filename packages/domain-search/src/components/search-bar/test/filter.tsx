@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { mockGetSuggestionsQuery } from '../../../test-helpers/queries/suggestions';
 import { mockGetAvailableTldsQuery } from '../../../test-helpers/queries/tlds';
 import { TestDomainSearch, TestDomainSearchWithSuggestions } from '../../../test-helpers/renderer';
@@ -24,8 +25,8 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterApplied = jest.fn();
-		const onSearchStart = jest.fn();
+		const onFilterApplied = vi.fn();
+		const onSearchStart = vi.fn();
 
 		render(
 			<TestDomainSearchWithSuggestions query="test" events={ { onFilterApplied, onSearchStart } }>
@@ -37,7 +38,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const tldOption = await screen.findByRole( 'option', { name: '.com' } );
 		await user.click( tldOption );
@@ -74,7 +75,7 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterApplied = jest.fn();
+		const onFilterApplied = vi.fn();
 
 		render(
 			<TestDomainSearchWithSuggestions query="test" events={ { onFilterApplied } }>
@@ -86,7 +87,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const sldCheckbox = await screen.findByRole( 'checkbox', { name: 'Show exact matches only' } );
 		await user.click( sldCheckbox );
@@ -125,8 +126,8 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterReset = jest.fn();
-		const onSearchStart = jest.fn();
+		const onFilterReset = vi.fn();
+		const onSearchStart = vi.fn();
 
 		render(
 			<TestDomainSearch query="test" events={ { onFilterReset, onSearchStart } }>
@@ -138,7 +139,7 @@ describe( 'SearchBar#Filter', () => {
 			name: 'Filter, no filters applied',
 		} );
 
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		const sldCheckbox = await screen.findByRole( 'checkbox', { name: 'Show exact matches only' } );
 		await user.click( sldCheckbox );
@@ -236,7 +237,7 @@ describe( 'SearchBar#Filter', () => {
 				name: 'Filter, no filters applied',
 			} );
 
-			await user.dblClick( filterButton );
+			await user.click( filterButton );
 
 			expect( screen.getByRole( 'option', { name: '.com' } ) ).toBeInTheDocument();
 			expect( screen.getByRole( 'option', { name: '.net' } ) ).toBeInTheDocument();
@@ -265,7 +266,7 @@ describe( 'SearchBar#Filter', () => {
 				tlds: [ 'com', 'net', 'org' ],
 			} );
 
-			const onFilterApplied = jest.fn();
+			const onFilterApplied = vi.fn();
 
 			render(
 				<TestDomainSearchWithSuggestions
@@ -281,7 +282,7 @@ describe( 'SearchBar#Filter', () => {
 				name: 'Filter, no filters applied',
 			} );
 
-			await user.dblClick( filterButton );
+			await user.click( filterButton );
 
 			const tldOption = await screen.findByRole( 'option', { name: '.com' } );
 			await user.click( tldOption );

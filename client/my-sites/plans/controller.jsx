@@ -57,6 +57,12 @@ export function plans( context, next ) {
 			discountEndDate={ context.query.ts }
 			redirectTo={ context.query.redirect_to }
 			pluginSlug={ context.query.plugin }
+			// Purchase attribution (e.g. an agent's upgrade link) that checkout reads
+			// from its own URL; the plans page forwards it to the checkout it opens.
+			checkoutAttribution={ {
+				source: context.query.source,
+				aiSessionId: context.query.ai_session_id,
+			} }
 			redirectToAddDomainFlow={
 				context.query.addDomainFlow !== undefined
 					? context.query.addDomainFlow === 'true'
@@ -114,7 +120,8 @@ export const redirectIfInvalidInterval = ( context, next ) => {
 
 	// Passlist the intervals here to avoid "foo" values passing through
 	if ( intervalType && ! [ 'monthly', 'yearly', '2yearly', '3yearly' ].includes( intervalType ) ) {
-		page.redirect( selectedSite ? `/plans/yearly/${ selectedSite.slug }` : '/plans' );
+		const query = context.querystring ? `?${ context.querystring }` : '';
+		page.redirect( ( selectedSite ? `/plans/yearly/${ selectedSite.slug }` : '/plans' ) + query );
 		return null;
 	}
 

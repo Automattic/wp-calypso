@@ -1,86 +1,133 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { formatCreditsShort } from './credits';
+import type { CreditsPurchaseKind, CreditsPurchaseLink } from './live-credits';
+import type { NoticeConfig } from '@automattic/agenttic-ui';
 
 /** Who may buy, from the `/ai/credits` response. A turn's final update doesn't carry it. */
 export interface CreditsAccess {
 	canBuyCredits?: boolean;
 	canUpgrade?: boolean;
+	isStaging?: boolean;
 }
 
-/** Who to ask, for people who can't upgrade the plan themselves. */
-export type CreditsAskToUpgrade = 'site-admin' | 'plan-owner';
+/** Who to ask, or where credits come from, for people who can't buy for the site themselves. */
+export type CreditsAskToUpgrade = 'site-admin' | 'production-site';
 
 /** The call to action a credits notice shows, as Tracks events report it. */
-export type CreditsCtaType = 'upgrade' | 'contact_admin' | 'contact_plan_owner' | 'none';
+export type CreditsCtaType = CreditsPurchaseKind | 'contact_admin' | 'none';
 
 export interface CreditsPurchaseOptions {
-	upgradeUrl?: string;
+	/** The first offer, Upgrade or Add credits, for someone checkout would sell it to. */
+	purchaseUrl?: string;
+	/** Which purchase `purchaseUrl` starts; set together with it. */
+	purchaseKind?: CreditsPurchaseKind;
+	/** Add credits as a second offer, after Upgrade. */
+	topUpUrl?: string;
 	askToUpgrade?: CreditsAskToUpgrade;
-	/** The dot's details message, shown in place of Upgrade. */
+	/** The meter's details message, shown in place of the purchase button. */
 	purchaseHint?: string;
+}
+
+/** A purchase link, shaped like the chat notice's link action so one object serves the notice and the meter. */
+export interface CreditsPurchaseAction {
+	label: string;
+	href: string;
+	target?: string;
+	rel?: string;
+	/** Runs before the link opens, for example to record the click. */
+	onClick?: () => void;
 }
 
 /** Leaves out any flag that isn't a boolean, as from an older server or one that can't tell. */
 export function parseCreditsAccess( data: unknown ): CreditsAccess {
-	const { can_buy_credits: canBuyCredits, can_upgrade: canUpgrade } =
-		data && typeof data === 'object' ? ( data as Record< string, unknown > ) : {};
+	const {
+		can_buy_credits: canBuyCredits,
+		can_upgrade: canUpgrade,
+		is_staging: isStaging,
+	} = data && typeof data === 'object' ? ( data as Record< string, unknown > ) : {};
 	return {
 		canBuyCredits: typeof canBuyCredits === 'boolean' ? canBuyCredits : undefined,
 		canUpgrade: typeof canUpgrade === 'boolean' ? canUpgrade : undefined,
+		isStaging: typeof isStaging === 'boolean' ? isStaging : undefined,
 	};
 }
 
 /**
- * Upgrade only when checkout would accept it. Everyone the server says can't upgrade a plan
- * that has an upgrade is told who can buy, and nothing shows when the server can't say.
+ * What checkout would sell this person. Any site admin can buy a credits pack, but only the
+ * plan buyer can upgrade, so on a plan that upgrades first the buyer gets Upgrade, then Add
+ * credits, and other admins get Add credits. Everyone else is told to ask a site admin, and
+ * nothing shows when the server doesn't say whether they can buy credits. A staging site
+ * offers nothing and says its credits come from the production site.
  */
 export function getCreditsPurchaseOptions(
-	planUpgradeUrl: string | undefined,
+	planPurchaseLink: CreditsPurchaseLink | undefined,
+	topUpLink: CreditsPurchaseLink | undefined,
 	access: CreditsAccess | undefined
 ): CreditsPurchaseOptions {
-	if ( ! planUpgradeUrl ) {
+	if ( ! planPurchaseLink ) {
 		return {};
 	}
-	if ( access?.canUpgrade === true ) {
-		return { upgradeUrl: planUpgradeUrl };
+	if ( access?.isStaging ) {
+		return {
+			askToUpgrade: 'production-site',
+			purchaseHint: __( 'Credits are shared with your production site.', __i18n_text_domain__ ),
+		};
 	}
-	if ( access?.canUpgrade !== false ) {
+	if ( access?.canBuyCredits === undefined ) {
 		return {};
 	}
-	if ( access.canBuyCredits === false ) {
+	if ( ! access.canBuyCredits ) {
 		return {
 			askToUpgrade: 'site-admin',
 			purchaseHint: __( 'Ask a site admin to add more.', __i18n_text_domain__ ),
 		};
 	}
+	if ( planPurchaseLink.kind === 'upgrade' && access.canUpgrade === true ) {
+		return {
+			purchaseUrl: planPurchaseLink.url,
+			purchaseKind: 'upgrade',
+			topUpUrl: topUpLink?.url,
+		};
+	}
+	const addCreditsLink = planPurchaseLink.kind === 'top_up' ? planPurchaseLink : topUpLink;
+	return addCreditsLink ? { purchaseUrl: addCreditsLink.url, purchaseKind: 'top_up' } : {};
+}
+
+/** The Upgrade or Add credits button. It opens a new tab, so the chat and its draft stay. */
+export function getCreditsPurchaseAction( {
+	purchaseUrl,
+	purchaseKind,
+}: CreditsPurchaseOptions ): CreditsPurchaseAction | undefined {
+	if ( ! purchaseUrl || ! purchaseKind ) {
+		return undefined;
+	}
 	return {
-		askToUpgrade: 'plan-owner',
-		purchaseHint: __(
-			'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.',
-			__i18n_text_domain__
-		),
+		label:
+			purchaseKind === 'top_up'
+				? __( 'Add credits', __i18n_text_domain__ )
+				: __( 'Upgrade', __i18n_text_domain__ ),
+		href: purchaseUrl,
+		target: '_blank',
+		rel: 'noopener noreferrer',
 	};
 }
 
-/** The call to action the notice shows: the Upgrade link, or who to ask. */
+/** The call to action the notice shows: the purchase link, or who to ask. */
 export function getCreditsCtaType(
-	hasUpgradeLink: boolean,
+	purchaseKind: CreditsPurchaseKind | undefined,
 	askToUpgrade?: CreditsAskToUpgrade
 ): CreditsCtaType {
-	if ( hasUpgradeLink ) {
-		return 'upgrade';
+	if ( purchaseKind ) {
+		return purchaseKind;
 	}
 	if ( askToUpgrade === 'site-admin' ) {
 		return 'contact_admin';
-	}
-	if ( askToUpgrade === 'plan-owner' ) {
-		return 'contact_plan_owner';
 	}
 
 	return 'none';
 }
 
-/** The low or zero-balance notice for site credits, with who to ask when the reader can't upgrade. */
+/** The low or zero-balance notice for site credits, with who to ask or where credits come from when the reader can't buy. */
 export function getCreditsNoticeMessage(
 	level: 'low' | 'out',
 	remaining: number,
@@ -93,9 +140,9 @@ export function getCreditsNoticeMessage(
 				__i18n_text_domain__
 			);
 		}
-		if ( askToUpgrade === 'plan-owner' ) {
+		if ( askToUpgrade === 'production-site' ) {
 			return __(
-				'You’ve used all your site credits. Ask the plan owner to upgrade.',
+				'You’ve used all your site credits. Credits are shared with your production site.',
 				__i18n_text_domain__
 			);
 		}
@@ -113,12 +160,12 @@ export function getCreditsNoticeMessage(
 			formatCreditsShort( remaining )
 		);
 	}
-	if ( askToUpgrade === 'plan-owner' ) {
+	if ( askToUpgrade === 'production-site' ) {
 		return sprintf(
 			/* translators: %s: site credits left in short form, e.g. "800" or "8.5k" */
 			_n(
-				'%s credit left. Ask the plan owner to upgrade.',
-				'%s credits left. Ask the plan owner to upgrade.',
+				'%s credit left. Credits are shared with your production site.',
+				'%s credits left. Credits are shared with your production site.',
 				remaining,
 				__i18n_text_domain__
 			),
@@ -130,4 +177,60 @@ export function getCreditsNoticeMessage(
 		_n( '%s credit left.', '%s credits left.', remaining, __i18n_text_domain__ ),
 		formatCreditsShort( remaining )
 	);
+}
+
+/** The zero-balance notice, which stays until the balance changes. */
+export function getCreditsOutNotice(
+	remaining: number,
+	askToUpgrade: CreditsAskToUpgrade | undefined,
+	action: CreditsPurchaseAction | undefined,
+	secondaryAction: CreditsPurchaseAction | undefined
+): NoticeConfig {
+	return {
+		icon: false,
+		message: getCreditsNoticeMessage( 'out', remaining, askToUpgrade ),
+		action,
+		secondaryAction,
+		dismissible: false,
+	};
+}
+
+/**
+ * The card in the thread for a reply refused for no credits, with Add credits as its link, or
+ * Upgrade and Add credits as two links for the plan buyer. Output in the turn means it isn't called
+ * unsent: an edit may have landed. Someone who can't buy gets the title alone, or `hint` under
+ * it when given; the composer's notice says who may buy.
+ */
+export function getCreditsRefusalNotice(
+	action: CreditsPurchaseAction | undefined,
+	hasTurnOutput: boolean,
+	secondaryAction?: CreditsPurchaseAction,
+	hint?: string
+): NoticeConfig {
+	let message = hint ?? '';
+	if ( action && secondaryAction ) {
+		message = __( 'Upgrade or add credits to keep working.', __i18n_text_domain__ );
+	} else if ( action ) {
+		message = __( 'Add credits to keep working.', __i18n_text_domain__ );
+	}
+	return {
+		icon: false,
+		title: hasTurnOutput
+			? __( 'Your request didn’t complete', __i18n_text_domain__ )
+			: __( 'Your message wasn’t sent', __i18n_text_domain__ ),
+		message,
+		action,
+		...( action && secondaryAction && { secondaryAction } ),
+		dismissible: false,
+	};
+}
+
+/** After a reply refused for no credits, once the balance is above 0 again, with Try again where the chat can resend. */
+export function getCreditsBackNotice( action?: NoticeConfig[ 'action' ] ): NoticeConfig {
+	return {
+		icon: false,
+		message: __( 'Your site has credits again.', __i18n_text_domain__ ),
+		action,
+		dismissible: false,
+	};
 }

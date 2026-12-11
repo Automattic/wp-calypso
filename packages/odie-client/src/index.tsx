@@ -1,18 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { AiDisclosureLine } from './components/ai-disclosure-line';
 import { ClosedConversationFooter } from './components/closed-conversation-footer';
 import { MessagesContainer } from './components/message/messages-container';
 import { OdieSendMessageButton } from './components/send-message-input';
 import { useOdieAssistantContext, OdieAssistantProvider } from './context';
 import { useCurrentSupportInteraction } from './data/use-current-support-interaction';
+import { useIsPendingDirectChat } from './hooks/use-is-pending-direct-chat';
 import { useOpenLiveInteractions } from './hooks/use-open-interaction-status-map';
 import { useRefreshChatOnFocus } from './hooks/use-refresh-chat-on-focus';
-import { hasCSATMessage, interactionHasEnded, isStaleOdieChat } from './utils';
+import { useTrackChatPanelClosed } from './hooks/use-track-chat-panel-closed';
+import {
+	hasCSATMessage,
+	interactionHasEnded,
+	isStaleOdieChat,
+	shouldShowAiDisclosureLine,
+} from './utils';
 
 import './style.scss';
 
 export const OdieAssistant: React.FC = () => {
-	const { trackEvent, currentUser, chat } = useOdieAssistantContext();
+	const { trackEvent, currentUser, chat, aiDisclosureLine } = useOdieAssistantContext();
+	const aiDisclosureId = useId();
+	// What the routing step shows in the message box while it waits on the user.
+	const [ inputHint, setInputHint ] = useState< string | null >( null );
 	useRefreshChatOnFocus();
+	useTrackChatPanelClosed();
 	const { data: currentSupportInteraction, isLoading: isLoadingInteraction } =
 		useCurrentSupportInteraction();
 	const chatHasCSATMessage = hasCSATMessage( chat );
@@ -24,6 +36,13 @@ export const OdieAssistant: React.FC = () => {
 		chatHasCSATMessage ||
 		interactionHasEnded( currentSupportInteraction ) ||
 		isStaleOdieChat( chat );
+	const isPendingDirectChat = useIsPendingDirectChat();
+	const showAiDisclosureLine = shouldShowAiDisclosureLine( {
+		chat,
+		interaction: currentSupportInteraction,
+		isChatPending,
+		isPendingDirectChat,
+	} );
 
 	const currentUuid = currentSupportInteraction?.uuid;
 	const { mostRecentSupportInteractionId, openCount } = useOpenLiveInteractions( currentUuid );
@@ -48,8 +67,11 @@ export const OdieAssistant: React.FC = () => {
 
 	return (
 		<div className="chatbox">
+			{ showAiDisclosureLine && (
+				<AiDisclosureLine id={ aiDisclosureId } line={ aiDisclosureLine } />
+			) }
 			<div className="chat-box-message-container" id="odie-messages-container">
-				<MessagesContainer currentUser={ currentUser } />
+				<MessagesContainer currentUser={ currentUser } setInputHint={ setInputHint } />
 			</div>
 			{ ! isChatPending &&
 				( showClosedConversationFooter ? (
@@ -58,12 +80,20 @@ export const OdieAssistant: React.FC = () => {
 						targetInteractionId={ openChatTarget }
 					/>
 				) : (
-					<OdieSendMessageButton />
+					<OdieSendMessageButton
+						aiDisclosureId={ showAiDisclosureLine ? aiDisclosureId : undefined }
+						inputHint={ inputHint }
+					/>
 				) ) }
 		</div>
 	);
 };
 export { GetSupport } from './components/message/get-support';
+export {
+	isOnWooCommerceCom,
+	isWooCommerceComLink,
+} from './components/message/utils/is-woocommerce-com-link';
+export { useCheckoutSupportVariation } from './hooks/use-checkout-support-variation';
 
 export default OdieAssistantProvider;
 export { useOdieAssistantContext } from './context';

@@ -1,18 +1,24 @@
 import { Button, VisuallyHidden, __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
+import { isFqdnQuery } from '../helpers';
 import { useDomainSearch } from '../page/context';
-import { DomainSearchNotice, DomainSuggestion } from '../ui';
-import { NamePulseBundleCard } from './components/bundle-card';
+import { DomainSearchNotice } from '../ui';
+import { NamePulseBundleCard, NamePulseBundleCardPlaceholder } from './components/bundle-card';
 import { NamePulseCart } from './components/cart';
-import { NamePulseExactMatchCard } from './components/exact-match-card';
+import {
+	NamePulseExactMatchCard,
+	NamePulseExactMatchCardPlaceholder,
+} from './components/exact-match-card';
 import { NamePulseSearchNotice } from './components/notice';
 import { NamePulseResultsSection } from './components/results-section';
 import { NamePulseSearchInput } from './components/search-input';
+import { NamePulseSkipSuggestion } from './components/skip-suggestion';
 import { useNamePulseBundle } from './hooks/use-name-pulse-bundle';
 import { NamePulseResultSetContext } from './hooks/use-name-pulse-result-set';
 import { useNamePulseSearch } from './hooks/use-name-pulse-search';
 import { useNamePulseSearchTracking } from './hooks/use-name-pulse-search-tracking';
+import type { DomainAvailabilityStatus } from '@automattic/api-core';
 
 import './components/style.scss';
 
@@ -22,7 +28,7 @@ export const NamePulseResults = () => {
 		query,
 		slots,
 		events,
-		config: { allowsUsingOwnDomain },
+		config: { allowsUsingOwnDomain, skippable, skipSuggestionPlacement },
 	} = useDomainSearch();
 	const search = useNamePulseSearch( query );
 	const {
@@ -43,12 +49,35 @@ export const NamePulseResults = () => {
 		isLoadingKeyword,
 		isLoadingCreative,
 		revealExact,
+		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
-	const bundleCard = bundle ? (
-		<NamePulseBundleCard key={ bundle.bundle_group_id } bundle={ bundle } isWide={ ! exactMatch } />
-	) : null;
+	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
+		<NamePulseSkipSuggestion query={ settledQuery } />
+	);
+	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
+	const { onSearchNoticeSkipClick } = events;
+	const onNoticeSkipClick =
+		skippable && onSearchNoticeSkipClick
+			? ( domainName: string, availabilityStatus: DomainAvailabilityStatus ) => {
+					onSearchNoticeSkipClick( domainName, availabilityStatus );
+					events.onSkip();
+				}
+			: undefined;
+	let bundleCard = null;
+
+	if ( bundle ) {
+		bundleCard = (
+			<NamePulseBundleCard
+				key={ bundle.bundle_group_id }
+				bundle={ bundle }
+				isWide={ ! exactMatch }
+			/>
+		);
+	} else if ( isLoadingBundle ) {
+		bundleCard = <NamePulseBundleCardPlaceholder isWide={ ! exactMatch } />;
+	}
 
 	return (
 		<NamePulseResultSetContext.Provider value={ resultSet }>
@@ -62,9 +91,12 @@ export const NamePulseResults = () => {
 						key={ `notice-${ query }` }
 						notice={ notice }
 						onTransferClick={ allowsUsingOwnDomain ? events.onExternalDomainClick : undefined }
+						onSkipClick={ onNoticeSkipClick }
 					/>
 				) }
+				{ showSkipSuggestionOnTop && skipSuggestion }
 				{ slots?.BeforeResults && <slots.BeforeResults /> }
+				{ ! showSkipSuggestionOnTop && skipSuggestion }
 				<VStack spacing={ 6 } key={ query }>
 					{ hasTldsError && (
 						<DomainSearchNotice status="error">
@@ -74,30 +106,39 @@ export const NamePulseResults = () => {
 							</Button>
 						</DomainSearchNotice>
 					) }
-					{ /* A typed domain shares its row with the bundle; any other search, or a
-				     typed domain that is taken, gets the bundle under Top results. */ }
+					{ /* The exact domain (typed, or the name with the one ending the filter
+				     allows) shares its row with the bundle, or spans it when there is none;
+				     any other search, or a taken name, gets the bundle under Top results. */ }
 					{ exactMatch && (
 						<div className="name-pulse-featured" aria-busy={ ! exactMatch.availability }>
 							{ /* The card replaces its placeholder without moving focus, so the
 						     verdict is announced here. A taken name gets the notice instead. */ }
 							<VisuallyHidden aria-live="polite">
 								{ exactMatch.availability &&
-									sprintf(
-										// translators: %(domain)s is the domain name the user searched for.
-										__( '%(domain)s is available.' ),
-										{ domain: exactMatch.domainName }
-									) }
+									( exactMatch.availability.is_price_limit_exceeded
+										? __(
+												"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+											)
+										: sprintf(
+												// translators: %(domain)s is the domain name the user searched for.
+												__( '%(domain)s is available.' ),
+												{ domain: exactMatch.domainName }
+											) ) }
 							</VisuallyHidden>
 							{ exactMatch.availability ? (
 								<NamePulseExactMatchCard
 									domainName={ exactMatch.domainName }
 									tld={ exactMatch.tld }
 									availability={ exactMatch.availability }
+									isWide={ ! bundle && ! isLoadingBundle }
 								/>
 							) : (
-								<DomainSuggestion.Featured.Placeholder />
+								<NamePulseExactMatchCardPlaceholder
+									domainName={ exactMatch.domainName }
+									tld={ exactMatch.tld }
+								/>
 							) }
-							{ bundleCard ?? ( isLoadingBundle && <DomainSuggestion.Featured.Placeholder /> ) }
+							{ bundleCard }
 						</div>
 					) }
 					{ layout.top.show && ! hasTldsError && (

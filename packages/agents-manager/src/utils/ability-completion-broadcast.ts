@@ -13,8 +13,8 @@
  */
 import { broadcastAbilityCompleted } from './agent-activity-events';
 import { recordAgentsManagerTracksEvent } from './tracks';
-import type { Ability } from '../abilities/types';
 import type { ToolProvider } from '../types';
+import type { Ability } from '@wordpress/abilities';
 
 /**
  * Whether an ability answered that it did not do what it was asked.
@@ -24,7 +24,7 @@ import type { ToolProvider } from '../types';
  * @param result Whatever the ability answered.
  * @returns Whether it reported failure.
  */
-function reportsFailure( result: unknown ): boolean {
+export function reportsFailure( result: unknown ): boolean {
 	const answer = result as { success?: unknown; result?: { success?: unknown } } | undefined;
 
 	return false === ( answer?.result?.success ?? answer?.success );
@@ -47,28 +47,50 @@ function announce( name: string, ok: boolean ): void {
 }
 
 /**
- * Run one ability and announce its completion, however it ends.
- * @param name     The ability name, in either form.
+ * Run one ability and report whether it did what it was asked, however it ends.
  * @param dispatch Runs the ability itself.
+ * @param report   Receives false when the ability throws or reports failure.
  * @returns Whatever the ability answered.
  */
-async function dispatchAndBroadcast(
-	name: string,
-	dispatch: () => Promise< unknown >
+export async function runAndReportOutcome(
+	dispatch: () => Promise< unknown >,
+	report: ( succeeded: boolean ) => void
 ): Promise< unknown > {
+	const reportWithoutThrowing = ( succeeded: boolean ) => {
+		try {
+			report( succeeded );
+		} catch ( error ) {
+			// Tracks runs other code's listeners synchronously; their errors mustn't change the answer.
+			// eslint-disable-next-line no-console
+			console.error( '[AgentsManager] Failed to report an ability outcome:', error );
+		}
+	};
 	let result: unknown;
 
 	try {
 		result = await dispatch();
 	} catch ( error ) {
-		// Announced, not swallowed: the caller still sees the failure.
-		announce( name, false );
+		// Reported, not swallowed: the caller still sees the failure.
+		reportWithoutThrowing( false );
 		throw error;
 	}
 
-	announce( name, ! reportsFailure( result ) );
+	reportWithoutThrowing( ! reportsFailure( result ) );
 
 	return result;
+}
+
+/**
+ * Run one ability and announce its completion, however it ends.
+ * @param name     The ability name, in either form.
+ * @param dispatch Runs the ability itself.
+ * @returns Whatever the ability answered.
+ */
+function dispatchAndBroadcast(
+	name: string,
+	dispatch: () => Promise< unknown >
+): Promise< unknown > {
+	return runAndReportOutcome( dispatch, ( succeeded ) => announce( name, succeeded ) );
 }
 
 /**

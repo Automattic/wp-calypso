@@ -1,31 +1,37 @@
-/**
- * @jest-environment jsdom
- */
+import { vi } from 'vitest';
+import * as viewport from '../src';
 
-let viewport;
-
-const matchesMock = jest.fn( () => 'foo' );
-const addListenerMock = jest.fn();
-const removeListenerMock = jest.fn();
-
-const matchMediaMock = jest.fn( ( query ) => {
-	const mediaListObjectMock = {
-		addListener: ( listener ) => addListenerMock( query, listener ),
-		removeListener: ( listener ) => removeListenerMock( query, listener ),
+// The module reads `window.matchMedia` at evaluation time, so the stub has to
+// be in place before the static import above runs.
+const { matchesMock, addListenerMock, removeListenerMock } = vi.hoisted( () => {
+	const mocks = {
+		matchesMock: vi.fn( () => 'foo' ),
+		addListenerMock: vi.fn(),
+		removeListenerMock: vi.fn(),
 	};
-	// Add matches read-only property.
-	Object.defineProperty( mediaListObjectMock, 'matches', {
-		get: () => matchesMock( query ),
-	} );
-	return mediaListObjectMock;
+
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn( ( query ) => {
+			const mediaListObjectMock = {
+				addListener: ( listener ) => mocks.addListenerMock( query, listener ),
+				removeListener: ( listener ) => mocks.removeListenerMock( query, listener ),
+			};
+			// Add matches read-only property.
+			Object.defineProperty( mediaListObjectMock, 'matches', {
+				get: () => mocks.matchesMock( query ),
+			} );
+			return mediaListObjectMock;
+		} )
+	);
+
+	return mocks;
 } );
 
 describe( 'viewport', () => {
-	beforeAll( async () => {
-		window.matchMedia = matchMediaMock;
-		viewport = await import( '../src' );
+	beforeAll( () => {
 		// Disable console warnings.
-		jest.spyOn( console, 'warn' ).mockImplementation( () => '' );
+		vi.spyOn( console, 'warn' ).mockImplementation( () => '' );
 	} );
 
 	beforeEach( () => {
@@ -35,7 +41,8 @@ describe( 'viewport', () => {
 	} );
 
 	afterAll( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 	} );
 
 	describe( 'isWithinBreakpoint', () => {
@@ -94,7 +101,7 @@ describe( 'viewport', () => {
 			expect( addListenerMock ).not.toHaveBeenCalled();
 		} );
 		test( 'should add a listener for a valid breakpoint', () => {
-			const listener = jest.fn();
+			const listener = vi.fn();
 			const event = { matches: 'bar' };
 			let unsubscribe;
 			expect(
@@ -124,7 +131,7 @@ describe( 'viewport', () => {
 			expect( addListenerMock ).not.toHaveBeenCalled();
 		} );
 		test( 'should add a listener', () => {
-			const listener = jest.fn();
+			const listener = vi.fn();
 			const event = { matches: 'bar' };
 			let unsubscribe;
 			expect( () => ( unsubscribe = viewport.subscribeIsMobile( listener ) ) ).not.toThrow();
@@ -152,7 +159,7 @@ describe( 'viewport', () => {
 			expect( addListenerMock ).not.toHaveBeenCalled();
 		} );
 		test( 'should add a listener', () => {
-			const listener = jest.fn();
+			const listener = vi.fn();
 			const event = { matches: 'bar' };
 			let unsubscribe;
 			expect( () => ( unsubscribe = viewport.subscribeIsDesktop( listener ) ) ).not.toThrow();

@@ -1,6 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import type { AgencyProduct } from '@automattic/api-core';
 
+export const PRESSABLE_AGENCY_URL = 'https://my.pressable.com/agency/auth';
+
 export const PLAN_CATEGORY_STANDARD = 'standard';
 export const PLAN_CATEGORY_ENTERPRISE = 'enterprise';
 export const PLAN_CATEGORY_SIGNATURE = 'signature';
@@ -190,27 +192,3 @@ export const getPlanCategories = ( areSignaturePlans: boolean ) =>
 	areSignaturePlans
 		? { lowCategory: PLAN_CATEGORY_SIGNATURE, highCategory: PLAN_CATEGORY_SIGNATURE_HIGH }
 		: { lowCategory: PLAN_CATEGORY_STANDARD, highCategory: PLAN_CATEGORY_ENTERPRISE };
-
-// Whether the agency can buy a bigger pooled plan than the one it owns, as the
-// plan picker offers it. Premium plans are left out: they are sold through referrals.
-export function hasPressableUpgrade(
-	existingPlan: PressablePlan,
-	catalogPlans: PressablePlan[]
-): boolean {
-	const areSignaturePlans = areSignaturePlansFor( existingPlan, false );
-	const plans = catalogPlans.filter(
-		( plan ) => isSignatureCatalogPlan( plan ) === areSignaturePlans
-	);
-	const { lowCategory, highCategory } = getPlanCategories( areSignaturePlans );
-	const lowOptions = sortPlansForCategory( plans, lowCategory );
-	const highOptions = sortPlansForCategory( plans, highCategory );
-	const canMoveUpLow =
-		! isLowTabDisabled( existingPlan, lowOptions ) &&
-		getMinimumSelectableIndex( lowCategory, lowOptions, existingPlan ) < lowOptions.length;
-	return (
-		canMoveUpLow ||
-		getMinimumSelectableIndex( highCategory, highOptions, existingPlan ) < highOptions.length
-	);
-}
-
-export const PRESSABLE_PROMOTION_TERMS_URL = 'https://pressable.com/legal/hosting-promotion-terms/';

@@ -154,6 +154,35 @@ const getProductInfoMap = (): Record< string, ProductInfo > => ( {
 		],
 		recommendedFor: [],
 	},
+	'jetpack-pro': {
+		benefits: [
+			__( 'Protect your revenue stream and content' ),
+			__( 'Learn about issues before your customers are impacted' ),
+			__( 'Restore your site in one click from desktop or mobile' ),
+			__( 'Fix your site without a developer' ),
+			__( 'Protect Woo order and customer data' ),
+			__( 'Save time manually reviewing spam' ),
+			__( 'Grow your business with video, social, and CRM tools' ),
+			__( 'Best-in-class support from WordPress experts' ),
+		],
+		recommendedFor: [
+			__( 'WooCommerce stores' ),
+			__( 'News organizations' ),
+			__( 'Membership sites' ),
+		],
+		includes: [
+			'jetpack_backup_t1_yearly',
+			'jetpack_scan',
+			'jetpack_anti_spam',
+			'jetpack_videopress',
+			'jetpack_boost_yearly',
+			'jetpack_social_advanced_yearly',
+			'jetpack_search',
+			'jetpack_stats_yearly',
+			'jetpack_ai_yearly',
+			'jetpack_crm',
+		],
+	},
 	'jetpack-scan': {
 		benefits: [
 			__( 'Protect your revenue stream and content' ),
@@ -317,6 +346,25 @@ const getProductInfoMap = (): Record< string, ProductInfo > => ( {
 			__( 'Educators' ),
 			__( 'Blogs' ),
 		],
+	},
+	'woocommerce-subscriptions': {
+		benefits: [
+			__( 'Multiple billing schedules available to suit your store’s needs' ),
+			__( 'Integration with over 25 payment gateways for automatic recurring payments' ),
+			__(
+				'Supports manual renewal payments through any WooCommerce payment gateway, along with automatic email invoices and receipts'
+			),
+			__( 'Supports automatic rebilling on failed subscription payments' ),
+			__( 'Give subscribers the ability to manage their own plan' ),
+			__(
+				'Allow shoppers to gift subscriptions to each other, helping you reach new shoppers and grow recurring revenue with less effort'
+			),
+			__( 'Built-in renewal notifications and automatic emails' ),
+			__(
+				'Detailed reports allow you to keep track of recurring revenue, the number of active subscribers, and more'
+			),
+		],
+		recommendedFor: [],
 	},
 } );
 

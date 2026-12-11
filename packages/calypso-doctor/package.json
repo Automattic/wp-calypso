@@ -19,10 +19,10 @@
 	"bin": "./cli.js",
 	"dependencies": {
 		"chalk": "^4.1.2",
-		"yargs": "^17.0.1"
+		"yargs": "^17.7.3"
 	},
 	"devDependencies": {
-		"@automattic/calypso-eslint-overrides": "workspace:^",
+		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^"
 	}
 }

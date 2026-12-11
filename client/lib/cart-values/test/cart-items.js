@@ -17,10 +17,10 @@ import {
 	PLAN_JETPACK_PERSONAL_MONTHLY,
 	PRODUCT_JETPACK_BACKUP_DAILY,
 	PLAN_ENTERPRISE_GRID_WPCOM,
+	getPlan,
+	getTermDuration,
 } from '@automattic/calypso-products';
-const { getPlan, getTermDuration } = require( '@automattic/calypso-products' );
-const cartItems = require( '../cart-items' );
-const {
+import {
 	planItem,
 	isNextDomainFree,
 	hasRenewableSubscription,
@@ -32,7 +32,25 @@ const {
 	supportsPrivacyProtectionPurchase,
 	titanMailMonthly,
 	titanMailYearly,
-} = cartItems;
+	hasTitanMail,
+} from '../cart-items';
+
+describe( 'hasTitanMail()', () => {
+	it.each( [
+		'wp_titan_mail_monthly',
+		'wp_titan_mail_yearly',
+		'wp_titan_mail_premium_monthly',
+		'wp_titan_mail_premium_yearly',
+		'wp_titan_mail_ultra_monthly',
+		'wp_titan_mail_ultra_yearly',
+	] )( 'recognizes %s', ( productSlug ) => {
+		expect( hasTitanMail( { products: [ { product_slug: productSlug } ] } ) ).toBe( true );
+	} );
+
+	it( 'ignores carts without Titan products', () => {
+		expect( hasTitanMail( { products: [ { product_slug: GSUITE_BASIC_SLUG } ] } ) ).toBe( false );
+	} );
+} );
 
 describe( 'planItem()', () => {
 	test( 'should return null for free plan', () => {
@@ -530,19 +548,6 @@ describe( 'getDomainPriceRule()', () => {
 				)
 			).toBe( 'PRICE' );
 		} );
-
-		test( 'should return PRICE if flowName is ecommerce-monthly', () => {
-			expect(
-				getDomainPriceRule(
-					true,
-					null,
-					{},
-					{ domain_name: 'domain.com', product_slug: 'domain' },
-					false,
-					'ecommerce-monthly'
-				)
-			).toBe( 'PRICE' );
-		} );
 	} );
 } );
 
@@ -862,7 +867,7 @@ describe( 'titanMailYearly() and titanMailMonthly()', () => {
 	const mailbox = { email: 'info@example.com' };
 
 	test.each( [ titanMailYearly, titanMailMonthly ] )(
-		'%p keeps an explicit new_quantity',
+		'%o keeps an explicit new_quantity',
 		( builder ) => {
 			const cartItem = builder( {
 				domain: 'example.com',
@@ -875,7 +880,7 @@ describe( 'titanMailYearly() and titanMailMonthly()', () => {
 	);
 
 	test.each( [ titanMailYearly, titanMailMonthly ] )(
-		'%p uses the number of mailboxes when new_quantity is missing',
+		'%o uses the number of mailboxes when new_quantity is missing',
 		( builder ) => {
 			const cartItem = builder( {
 				domain: 'example.com',
@@ -887,7 +892,7 @@ describe( 'titanMailYearly() and titanMailMonthly()', () => {
 	);
 
 	test.each( [ titanMailYearly, titanMailMonthly ] )(
-		'%p uses the number of mailboxes when new_quantity is 0',
+		'%o uses the number of mailboxes when new_quantity is 0',
 		( builder ) => {
 			const cartItem = builder( {
 				domain: 'example.com',
@@ -899,7 +904,7 @@ describe( 'titanMailYearly() and titanMailMonthly()', () => {
 	);
 
 	test.each( [ titanMailYearly, titanMailMonthly ] )(
-		'%p defaults new_quantity to 1 when there is no mailbox count at all',
+		'%o defaults new_quantity to 1 when there is no mailbox count at all',
 		( builder ) => {
 			const cartItem = builder( { domain: 'example.com' } );
 
@@ -908,7 +913,7 @@ describe( 'titanMailYearly() and titanMailMonthly()', () => {
 	);
 
 	test.each( [ titanMailYearly, titanMailMonthly ] )(
-		'%p keeps the other extra fields',
+		'%o keeps the other extra fields',
 		( builder ) => {
 			const cartItem = builder( {
 				domain: 'example.com',

@@ -33,22 +33,22 @@ import {
 	getTotalLineItemFromCart,
 	getCreditsLineItemFromCart,
 } from '@automattic/wpcom-checkout';
-import { css, keyframes } from '@emotion/react';
+import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useViewportMatch } from '@wordpress/compose';
 import { useTranslate } from 'i18n-calypso';
 import * as React from 'react';
 import { hasFreeCouponTransfersOnly } from 'calypso/lib/cart-values/cart-items';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSubtotalBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
 import { getActivePlanSlug, useCheckoutSite } from '../hooks/use-checkout-site';
-import { useCheckoutUiRedesignExperiment } from '../hooks/use-checkout-ui-redesign-experiment';
 import getAkismetProductFeatures from '../lib/get-akismet-product-features';
 import getJetpackProductFeatures from '../lib/get-jetpack-product-features';
 import getPlanFeatures from '../lib/get-plan-features';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { useSubmitButtonSlot } from '../lib/submit-button-slot';
 import { CheckIcon } from './check-icon';
 import CheckoutPayButtonFooter from './checkout-pay-button-footer';
@@ -77,7 +77,7 @@ export function WPCheckoutOrderSummary( {
 	showFeaturesList?: boolean;
 } ) {
 	const { formStatus } = useFormStatus();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isCartUpdating = FormStatus.VALIDATING === formStatus;
 	return (
@@ -151,14 +151,13 @@ function TaxNotCalculatedLineItem() {
 }
 
 function CheckoutSummaryPriceList() {
-	const cartKey = useCartKey();
-	const { responseCart } = useShoppingCart( cartKey );
+	const cartKey = useCheckoutCartKey();
+	const { responseCart, removeCoupon } = useShoppingCart( cartKey );
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
 	const totalLineItem = getTotalLineItemFromCart( responseCart );
 	const translate = useTranslate();
 	const monthlyPrices = useEquivalentMonthlyTotals( responseCart.products );
-	const [ , isCheckoutUiRedesignV1 ] = useCheckoutUiRedesignExperiment();
 	const { setSlotEl } = useSubmitButtonSlot();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
 	const { formStatus } = useFormStatus();
@@ -175,13 +174,13 @@ function CheckoutSummaryPriceList() {
 			<ProductsAndCostOverridesList
 				responseCart={ responseCart }
 				isCartUpdating={ isCartUpdating }
+				removeCoupon={ hasWpcomGiftProduct( responseCart ) ? removeCoupon : undefined }
 			/>
 			<CheckoutSummaryAmountWrapper className="wp-checkout-order-summary__amount-wrapper">
 				<CheckoutSubtotalSection className="wp-checkout-order-summary__subtotal-section">
 					<CheckoutSummarySubtotal
 						key="checkout-summary-line-item-subtotal"
 						className="wp-checkout-order-summary__subtotal"
-						isCheckoutUiRedesignV1={ isCheckoutUiRedesignV1 }
 					>
 						<span>{ translate( 'Subtotal' ) }</span>
 						{ isCartUpdating ? (
@@ -276,6 +275,9 @@ function CheckoutSummaryPriceList() {
 						</span>
 					) }
 				</CheckoutSummaryTotal>
+				{ hasWpcomGiftProduct( responseCart ) && formStatus !== FormStatus.LOADING && (
+					<WpcomGiftSummaryChecklist />
+				) }
 				{ isLargeViewport && (
 					<>
 						<CheckoutSummaryPayButtonSlot
@@ -287,6 +289,26 @@ function CheckoutSummaryPriceList() {
 				) }
 			</CheckoutSummaryAmountWrapper>
 		</>
+	);
+}
+
+function WpcomGiftSummaryChecklist() {
+	const translate = useTranslate();
+	return (
+		<WpcomGiftSummaryChecklistWrapper className="wp-checkout-order-summary__gift-checklist">
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'No auto-renewal' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Prepaid for one year' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Free domain for the first year, picked by them' ) }
+			</CheckoutSummaryFeaturesListItem>
+		</WpcomGiftSummaryChecklistWrapper>
 	);
 }
 
@@ -351,7 +373,7 @@ export function CheckoutSummaryFeaturesList( props: {
 } ) {
 	const { siteId, nextDomainIsFree } = props;
 
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const hasDomainsInCart = responseCart.products.some(
 		( product ) => isDomainProduct( product ) || isDomainTransfer( product )
@@ -567,7 +589,7 @@ function CheckoutSummaryPlanFeatures( props: {
 	const { hasDomainsInCart, nextDomainIsFree } = props;
 
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const planInCart = responseCart.products.find( ( product ) => isPlan( product ) );
 	const hasRenewalInCart = responseCart.products.some(
@@ -805,6 +827,10 @@ const CheckoutSummaryFeaturesListWrapper = styled.ul`
 	font-size: 14px;
 `;
 
+const WpcomGiftSummaryChecklistWrapper = styled( CheckoutSummaryFeaturesListWrapper )`
+	margin-top: 16px;
+`;
+
 const WPCheckoutCheckIcon = styled( CheckIcon )`
 	fill: ${ ( props ) => props.theme.colors.success };
 	margin-right: 4px;
@@ -878,6 +904,10 @@ const CheckoutSummaryLineItem = styled.div< { isDiscount?: boolean } >`
 	margin-bottom: 4px;
 
 	color: ${ ( props ) => ( props.isDiscount ? props.theme.colors.discount : 'inherit' ) };
+
+	& > span:last-child {
+		white-space: nowrap;
+	}
 `;
 
 export const PriceLoadingIndicator = styled.span< { width?: string; height?: string } >`
@@ -890,21 +920,12 @@ export const PriceLoadingIndicator = styled.span< { width?: string; height?: str
 	vertical-align: middle;
 `;
 
-const CheckoutSummarySubtotal = styled( CheckoutSummaryLineItem )< {
-	isCheckoutUiRedesignV1?: boolean;
-} >`
+const CheckoutSummarySubtotal = styled( CheckoutSummaryLineItem )`
 	color: ${ ( props ) => props.theme.colors.textColorDark };
 	font-weight: ${ ( props ) => props.theme.weights.bold };
 	line-height: 24px;
 	margin-bottom: 0px;
 	font-size: 16px;
-	${ ( { isCheckoutUiRedesignV1 } ) =>
-		isCheckoutUiRedesignV1 &&
-		css`
-			& > span:first-child {
-				font-size: 14px;
-			}
-		` }
 	& .wp-checkout-order-summary__subtotal-price {
 		font-size: 14px;
 
@@ -912,6 +933,7 @@ const CheckoutSummarySubtotal = styled( CheckoutSummaryLineItem )< {
 		flex: 0 0 auto;
 		gap: 4px;
 		margin-left: auto;
+		white-space: nowrap;
 
 		.rtl & {
 			margin-right: auto;
@@ -932,6 +954,7 @@ const CheckoutSummaryTotalDiscount = styled( CheckoutSummaryLineItem )`
 	& .wp-checkout-order-summary__subtotal-discount {
 		color: ${ COLOR_GREEN_60 };
 		font-weight: 500;
+		white-space: nowrap;
 	}
 `;
 
@@ -941,6 +964,10 @@ const CheckoutSummaryTotal = styled( CheckoutSummaryLineItem )`
 	line-height: 26px;
 	margin-bottom: 0px;
 	font-size: 20px;
+
+	.wp-checkout-order-summary__total-price {
+		white-space: nowrap;
+	}
 `;
 
 const LoadingCopy = styled.p`

@@ -36,6 +36,14 @@ html:has( .name-pulse-search-input ) {
 	overflow: hidden;
 	gap: 1px;
 
+	// Rows need two columns from a wider window than cards do: their name, price
+	// and cart button share one line. `:where()` keeps `--single` and `--pair` winning.
+	@media ( max-width: #{ $break-wide - 1px } ) {
+		&:where( :not( .name-pulse-grid--cards ) ) {
+			grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		}
+	}
+
 	@media ( max-width: #{ $break-large - 1px } ) {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
@@ -50,6 +58,18 @@ html:has( .name-pulse-search-input ) {
 		background: $white;
 		box-shadow: 0 0 0 1px $gray-100;
 		min-width: 0;
+	}
+
+	// A filter can leave fewer results than columns; they share the width
+	// instead of leaving the rest of the row empty.
+	&--single {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+
+	&--pair {
+		@media ( min-width: $break-small ) {
+			grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		}
 	}
 
 	// Each result is its own card, so the cells take the frame and the grid
@@ -189,6 +209,14 @@ html:has( .name-pulse-search-input ) {
 		gap: 0.125rem;
 	}
 
+	&__regular-price {
+		margin-inline-end: 0.25rem;
+	}
+
+	&__renewal-price {
+		white-space: nowrap;
+	}
+
 	&__cart.components-button {
 		color: $gray-900;
 		border: 1px solid var( --domain-search-border-color );
@@ -201,9 +229,10 @@ html:has( .name-pulse-search-input ) {
 	}
 
 	// The error CTA is `aria-disabled` so it stays hoverable for its tooltip; the
-	// attribute has to be matched to beat the faded disabled color.
+	// attribute has to be matched to beat the gray disabled colors.
 	&__cart--error.components-button.is-primary[aria-disabled='true'] {
 		color: $white;
+		background: var( --wpds-color-background-interactive-error-strong, #{$alert-red} );
 	}
 
 	&__skeleton {
@@ -334,6 +363,19 @@ html:has( .name-pulse-search-input ) {
 		@include name-pulse-card-footer;
 	}
 
+	&__skeleton {
+		@include name-pulse-card-skeleton;
+
+		&--badge {
+			width: 5.5rem;
+		}
+	}
+
+	.domain-suggestion-match-reason__text &__skeleton--icon {
+		margin-inline-end: 8px;
+		vertical-align: middle;
+	}
+
 	// Same as the bundle card: the price sits above a full-width button.
 	@media ( max-width: #{ $break-small - 1px } ) {
 		&__price-row {
@@ -345,6 +387,34 @@ html:has( .name-pulse-search-input ) {
 		&__cta .components-button {
 			width: 100%;
 			justify-content: center;
+		}
+	}
+}
+
+// Alone in its row, the card moves the price and button beside the name, as
+// the bundle card does under Top results.
+.name-pulse-exact-card--wide {
+	@media ( min-width: $break-small ) {
+		> .components-v-stack {
+			display: grid;
+			grid-template-columns: minmax( 0, 1fr ) auto;
+			column-gap: 24px;
+
+			> * {
+				grid-column: 1 / -1;
+			}
+		}
+
+		.name-pulse-exact-card__domain {
+			grid-column: 1;
+			align-self: center;
+		}
+
+		.name-pulse-exact-card__price-row {
+			grid-column: 2;
+			grid-row: 2;
+			gap: 40px;
+			margin-block-start: 0;
 		}
 	}
 }
@@ -395,17 +465,44 @@ html:has( .name-pulse-search-input ) {
 		margin: 0;
 		padding-block: 2px;
 		overflow-wrap: anywhere;
+
+		// The classic notices Name Pulse reuses bring plain links and buttons.
+		button:not( .components-button ) {
+			color: inherit;
+			background: none;
+			border: none;
+			padding: 0;
+			margin: 0;
+			cursor: pointer;
+			text-decoration: underline;
+			font-size: inherit;
+			line-height: inherit;
+		}
+
+		a:not( .components-button ) {
+			color: inherit;
+			text-decoration: underline;
+			font-size: inherit;
+			line-height: inherit;
+		}
 	}
 
 	&__action {
 		margin: 0;
 		padding-block: 2px;
 		padding-inline-start: 4px;
+	}
 
-		.components-button.is-link {
+	&__message,
+	&__action {
+		.components-button.is-link,
+		.components-external-link {
 			color: inherit;
 			font-size: inherit;
 			line-height: inherit;
+		}
+
+		.components-button.is-link {
 			text-decoration: underline;
 		}
 	}
@@ -426,4 +523,24 @@ html:has( .name-pulse-search-input ) {
 			padding-inline-start: 0;
 		}
 	}
+}
+
+// Calypso's global `a:visited` color outranks the link's own, which leaves
+// the label the color of the button once the contact page has been visited.
+.name-pulse-restricted-premium-dialog__support:visited {
+	color: var( --wp-ui-button-foreground-color );
+}
+
+.name-pulse-premium-badge__popup {
+	max-width: min(
+		var( --wpds-dimension-surface-width-sm, 320px ),
+		var( --available-width, 100vw )
+	);
+}
+
+// `@wordpress/ui` dialogs default to `z-index: auto`, so page content with a
+// z-index, such as the onboarding stepper, paints over the backdrop. Match the
+// `@wordpress/components` modal layer.
+.name-pulse-dialog-portal {
+	--wp-ui-dialog-z-index: 100000;
 }

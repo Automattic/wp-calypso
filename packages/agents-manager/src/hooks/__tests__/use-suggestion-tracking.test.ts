@@ -1,22 +1,20 @@
-/**
- * @jest-environment jsdom
- */
+import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
+import { recordBigSkyTracksEvent } from '../../utils/tracks';
+import { useSuggestionTracking } from '../use-suggestion-tracking';
+import type { Suggestion } from '@automattic/agenttic-ui';
+
 let mockSelectedBlockType: string | undefined;
 
-jest.mock( '../../utils/tracks', () => ( {
-	recordBigSkyTracksEvent: jest.fn(),
+vi.mock( '../../utils/tracks', () => ( {
+	recordBigSkyTracksEvent: vi.fn(),
 } ) );
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useSelect: ( mapSelect: ( select: () => object ) => unknown ) =>
 		mapSelect( () => ( {
 			getSelectedBlock: () => ( mockSelectedBlockType ? { name: mockSelectedBlockType } : null ),
 		} ) ),
 } ) );
-
-import { act, renderHook } from '@testing-library/react';
-import { recordBigSkyTracksEvent } from '../../utils/tracks';
-import { useSuggestionTracking } from '../use-suggestion-tracking';
-import type { Suggestion } from '../../types';
 
 type Options = Parameters< typeof useSuggestionTracking >[ 0 ];
 
@@ -43,7 +41,7 @@ const renderTracking = ( initialProps: Options ) =>
 describe( 'useSuggestionTracking', () => {
 	beforeEach( () => {
 		mockSelectedBlockType = undefined;
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 	} );
 
 	it( 'tracks the reported set with the block context when every chip is contextual', () => {
@@ -113,6 +111,27 @@ describe( 'useSuggestionTracking', () => {
 		expect( recordBigSkyTracksEvent ).toHaveBeenLastCalledWith(
 			'jetpack_big_sky_chat_suggestions_rendered',
 			{ suggestions: '|change-tone|check-grammar|', block_type: 'core/heading' }
+		);
+	} );
+
+	it( 'tracks a click in a message with its own list', () => {
+		const design: Suggestion[] = [
+			'customize-colors',
+			'change-page-layout',
+			'choose-new-fonts',
+			'edit-pages',
+		].map( ( id ) => ( { id, label: id, prompt: id } ) );
+		const { result } = renderTracking( blockOptions() );
+		act( () => result.current.onSuggestionsRendered( design.slice( 0, 3 ) ) );
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
+
+		act( () => result.current.trackSuggestionClick( design[ 0 ], design, true ) );
+
+		expect( recordBigSkyTracksEvent ).toHaveBeenCalledWith(
+			'jetpack_big_sky_chat_suggestion_click',
+			expect.objectContaining( {
+				available_suggestions: '|customize-colors|change-page-layout|choose-new-fonts|edit-pages|',
+			} )
 		);
 	} );
 } );

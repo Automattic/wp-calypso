@@ -5,13 +5,13 @@
  * Adapted from big-sky-plugin for wp-calypso using calypso-analytics.
  */
 
+import { getAgentEnvironment } from '@automattic/agents-manager';
 import { recordTracksEvent as recordTracksEventBase } from '@automattic/calypso-analytics';
 import { select } from '@wordpress/data';
-// ImageStudioEntryPoint is a value import here, not type-only: the Feature Clip
-// wrapper reads the enum member at runtime.
-import { store as imageStudioStore, ImageStudioEntryPoint } from '../store';
+import { store as imageStudioStore, type ImageStudioEntryPoint } from '../store';
 import { ImageStudioMode, type MetadataField } from '../types';
 import { getSessionId } from '../utils/session';
+import { contextProvider } from './client-context';
 import { parseErrorUrl } from './parse-error-url';
 import type { CreditsCtaType } from '@automattic/agents-manager';
 
@@ -24,6 +24,7 @@ type ImageStudioTrackingData = {
 	siteType?: string;
 	isA11n?: boolean;
 	isDevMode?: boolean;
+	isMetered?: boolean;
 	version?: string;
 };
 
@@ -71,10 +72,10 @@ export function getImageStudioBlogId(): number | null {
 	return Number.isFinite( parsedBlogId ) && parsedBlogId > 0 ? parsedBlogId : null;
 }
 
-/** Whether the page says it's in dev mode, or undefined when it doesn't say. */
-export function getImageStudioIsDevMode(): boolean | undefined {
-	const isDevMode = getImageStudioWindowData()?.isDevMode;
-	return typeof isDevMode === 'boolean' ? isDevMode : undefined;
+/** Whether the page says the site is on AI credits, or undefined when it doesn't say. */
+export function getImageStudioIsMetered(): boolean | undefined {
+	const isMetered = getImageStudioWindowData()?.isMetered;
+	return typeof isMetered === 'boolean' ? isMetered : undefined;
 }
 
 export function getImageStudioSiteType(): ImageStudioSiteType {
@@ -163,31 +164,6 @@ function recordImageStudioEvent(
 	recordTracksEvent( eventName, baseProps );
 }
 
-/**
- * Records a Feature Clip event, always carrying the Feature Clip placement.
- *
- * Every event in this family belongs to the post-editor Feature Clip flow,
- * whether it fires from the sidebar panel or from the modal opened out of it.
- * The store can't be relied on for that: the panel and its share actions run
- * before anything opens Image Studio, so the entry point is still null and the
- * event would go out with no placement and no way to filter it.
- *
- * @param eventName  Event name, without the tracks prefix.
- * @param properties Event-specific properties.
- */
-function recordFeatureClipEvent(
-	eventName: string,
-	properties: Record< string, string | number | boolean > = {}
-): void {
-	recordImageStudioEvent( eventName, {
-		...properties,
-		// Last, so the placement is guaranteed rather than merely defaulted. An
-		// event that needs a different one doesn't belong in this family and
-		// should call recordImageStudioEvent directly.
-		placement: ImageStudioEntryPoint.PostEditorFeatureClip,
-	} );
-}
-
 interface TrackImageStudioOpenedOptions {
 	mode: ImageStudioMode;
 	attachmentId?: number;
@@ -252,6 +228,8 @@ type ImageStudioErrorType =
 	| 'draft_cleanup_permission_denied'
 	| 'delete_permanently_failed'
 	| 'save_metadata_failed'
+	| 'attach_to_post_failed'
+	| 'transform_failed'
 	| 'other';
 
 interface TrackImageStudioErrorOptions {
@@ -327,11 +305,18 @@ export function trackImageStudioClosed( { mode }: TrackImageStudioClosedOptions 
 
 /**
  * Tracks when a toolbar tool is accessed
- * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library')
+ * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical')
  * @param action   - Optional action ('open' or 'close') for tools that toggle
  */
 export function trackImageStudioToolClick(
-	toolName: 'annotate' | 'alt_text' | 'media_library',
+	toolName:
+		| 'annotate'
+		| 'alt_text'
+		| 'media_library'
+		| 'rotate_left'
+		| 'rotate_right'
+		| 'flip_horizontal'
+		| 'flip_vertical',
 	action?: 'open' | 'close'
 ): void {
 	const properties: Record< string, string > = {};
@@ -567,22 +552,34 @@ export function trackImageStudioError( {
 	recordImageStudioEvent( 'image_studio_error', properties );
 }
 
-/** What showed the notice: the credits check on open, a re-check after a turn, or a failed request. */
+/**
+ * What showed the notice: the credits check on open, a re-check after a turn or on returning
+ * to the page, or a failed request.
+ */
 export type UpgradeNoticeTrigger = 'open' | 'refresh' | 'error';
 
+/** What opened the credits meter's popover, as the Agent's `credits_meter_opened` event names it. */
+export type CreditsMeterOpenedTrigger = 'click' | 'exhausted' | 'submit_blocked';
+
 /**
- * Details that let the notice events join the Agent's credits events.
+ * The balance behind a credits event, so it joins the Agent's credits events.
  * `none` marks a detail that doesn't apply.
  */
-export interface UpgradeNoticeCredits {
+export interface CreditsMeterDetails {
 	/** Site AI credits, or the old Jetpack AI request quota. */
 	meter: 'site_credits' | 'jetpack_ai';
-	state: 'low' | 'zero';
+	/** `ok` only from the credits popover, which also opens on a healthy balance. */
+	state: 'ok' | 'low' | 'zero';
 	planTier: string;
 	creditsLeft: number | 'none';
-	/** The Upgrade link, who to ask, or `none`. */
+	/** The top-up balance, so a used-up pack sends 0; `none` when there's no top-ups pool. */
+	topUpCreditsLeft: number | 'none';
+}
+
+export interface UpgradeNoticeCredits extends CreditsMeterDetails {
+	/** The Upgrade or Add credits link, who to ask, or `none`. */
 	ctaType: CreditsCtaType;
-	/** The upgrade link's `source`, which checkout copies onto the purchase. */
+	/** The purchase link's `source`, which checkout copies onto the purchase. */
 	ref: string;
 }
 
@@ -591,7 +588,17 @@ interface UpgradeNoticeEvent extends UpgradeNoticeCredits {
 	trigger: UpgradeNoticeTrigger;
 }
 
-function getUpgradeNoticeProperties( event: UpgradeNoticeEvent ) {
+/** What showed the Upgrade or Add credits link: the notice's trigger, or the credits meter's popover. */
+export type UpgradeLinkTrigger = UpgradeNoticeTrigger | 'popover';
+
+interface UpgradeNoticeClickEvent extends UpgradeNoticeCredits {
+	mode: ImageStudioMode;
+	trigger: UpgradeLinkTrigger;
+	/** `secondary` for Add credits shown next to Upgrade, as the Agent's `cta_clicked` event names it. */
+	ctaPosition: 'primary' | 'secondary';
+}
+
+function getUpgradeNoticeProperties( event: UpgradeNoticeEvent | UpgradeNoticeClickEvent ) {
 	return {
 		mode: event.mode,
 		trigger: event.trigger,
@@ -599,6 +606,8 @@ function getUpgradeNoticeProperties( event: UpgradeNoticeEvent ) {
 		state: event.state,
 		plan_tier: event.planTier,
 		credits_left: event.creditsLeft,
+		top_up_credits_left: event.topUpCreditsLeft,
+		agent_environment: getAgentEnvironment( contextProvider ),
 		cta_type: event.ctaType,
 		ref: event.ref,
 	};
@@ -616,17 +625,42 @@ export function trackImageStudioUpgradeNoticeShown( event: UpgradeNoticeEvent ):
 	);
 }
 
+interface CreditsMeterOpenedEvent extends CreditsMeterDetails {
+	mode: ImageStudioMode;
+	trigger: CreditsMeterOpenedTrigger;
+}
+
 /**
- * Tracks a click on the upgrade notice action. For the Jetpack AI quota, also
- * fires the product-wide `jetpack_ai_upgrade_button` event so this surface
- * appears in the same funnel as every other Jetpack AI upgrade button.
- * @param event - The notice's mode, trigger and credit details
+ * Tracks the credits meter's popover opening: a click on the meter, a known balance
+ * running out, or a blocked Send at zero. Mirrors the Agent's
+ * `calypso_agents_manager_credits_meter_opened`.
+ * @param event - The popover's mode, trigger and balance details
  */
-export function trackImageStudioUpgradeNoticeClick( event: UpgradeNoticeEvent ): void {
-	recordImageStudioEvent(
-		'image_studio_upgrade_notice_click',
-		getUpgradeNoticeProperties( event )
-	);
+export function trackImageStudioCreditsMeterOpened( event: CreditsMeterOpenedEvent ): void {
+	recordImageStudioEvent( 'image_studio_credits_meter_opened', {
+		mode: event.mode,
+		trigger: event.trigger,
+		meter: event.meter,
+		state: event.state,
+		plan_tier: event.planTier,
+		credits_left: event.creditsLeft,
+		top_up_credits_left: event.topUpCreditsLeft,
+		agent_environment: getAgentEnvironment( contextProvider ),
+	} );
+}
+
+/**
+ * Tracks a click on the Upgrade or Add credits link, in the notice or in the credits meter's popover.
+ * For the Jetpack AI quota, also fires the product-wide `jetpack_ai_upgrade_button`
+ * event so this surface appears in the same funnel as every other Jetpack AI
+ * upgrade button.
+ * @param event - The link's mode, trigger and credit details
+ */
+export function trackImageStudioUpgradeNoticeClick( event: UpgradeNoticeClickEvent ): void {
+	recordImageStudioEvent( 'image_studio_upgrade_notice_click', {
+		...getUpgradeNoticeProperties( event ),
+		cta_position: event.ctaPosition,
+	} );
 	if ( event.meter === 'jetpack_ai' ) {
 		recordTracksEventBase( 'jetpack_ai_upgrade_button', {
 			placement: 'image-studio-limit-notice',
@@ -669,6 +703,26 @@ export function trackImageStudioFileNavigated( {
 		attachment_id: attachmentId,
 		direction,
 	} );
+}
+
+export type RevisionNavigationDirection = 'previous' | 'next' | 'original';
+
+interface TrackImageStudioRevisionNavigatedOptions {
+	direction: RevisionNavigationDirection;
+	source: 'button' | 'keyboard' | 'prompt';
+}
+
+/**
+ * Tracks when the canvas moves to another revision of the image.
+ * @param options           - Tracking options
+ * @param options.direction - 'previous', 'next' or 'original'
+ * @param options.source    - The chevron buttons, the arrow keys, or a prompt to the agent
+ */
+export function trackImageStudioRevisionNavigated( {
+	direction,
+	source,
+}: TrackImageStudioRevisionNavigatedOptions ): void {
+	recordImageStudioEvent( 'image_studio_revision_navigated', { direction, source } );
 }
 
 interface TrackImageStudioStyleSelectedOptions {
@@ -731,250 +785,4 @@ export function trackImageStudioImageDeletedPermanently( {
 		properties.attachment_id = attachmentId;
 	}
 	recordImageStudioEvent( 'image_studio_file_deleted_permanently', properties );
-}
-
-/**
- * Surface a clip share originated from. Distinguishes the post-editor Feature
- * Clip sidebar from the in-modal Image Studio share row so per-surface share
- * funnels can be computed.
- */
-export type ShareSurface = 'sidebar' | 'modal';
-
-/**
- * Tracks when the Reel share button is clicked, before any pre-checks run.
- * @param options                  - Tracking options
- * @param options.surface          - Where the share originated ('sidebar' | 'modal')
- * @param options.attachmentId     - The video attachment ID
- * @param options.durationSeconds  - Optional duration of the clip in seconds
- */
-export function trackImageStudioReelShareClicked( {
-	surface,
-	attachmentId,
-	durationSeconds,
-}: {
-	surface: ShareSurface;
-	attachmentId: number;
-	durationSeconds?: number | null;
-} ): void {
-	const properties: Record< string, string | number > = {
-		surface,
-		attachment_id: attachmentId,
-	};
-	if ( durationSeconds != null ) {
-		properties.duration_seconds = durationSeconds;
-	}
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_clicked', properties );
-}
-
-/**
- * Tracks when the Reel share is blocked by a missing Instagram Business connection.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareNotConnected( {
-	surface,
-}: {
-	surface: ShareSurface;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_not_connected', { surface } );
-}
-
-/**
- * Tracks when the Reel share is blocked because the IG connection exists but is
- * toggled off for this post in the Jetpack Social sidebar.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareConnectionDisabled( {
-	surface,
-}: {
-	surface: ShareSurface;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_connection_disabled', { surface } );
-}
-
-/**
- * Tracks when the Reel share is blocked because the post isn't published yet.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareNotPublished( {
-	surface,
-}: {
-	surface: ShareSurface;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_post_not_published', { surface } );
-}
-
-/**
- * Tracks when the Reel share is blocked by missing video state (defensive).
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareInvalidState( {
-	surface,
-}: {
-	surface: ShareSurface;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_invalid_state', { surface } );
-}
-
-/**
- * Tracks when the user dismisses the Reel share confirmation dialog.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareCancelled( { surface }: { surface: ShareSurface } ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_cancelled', { surface } );
-}
-
-/**
- * Tracks when shareCurrentPost successfully dispatched the IG submission.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- */
-export function trackImageStudioReelShareDispatched( {
-	surface,
-}: {
-	surface: ShareSurface;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_dispatched', { surface } );
-}
-
-/**
- * Tracks when shareCurrentPost returned false or threw.
- * @param options              - Tracking options
- * @param options.surface      - Where the share originated ('sidebar' | 'modal')
- * @param options.errorMessage - Optional error description from the thunk/exception.
- */
-export function trackImageStudioReelShareFailed( {
-	surface,
-	errorMessage,
-}: {
-	surface: ShareSurface;
-	errorMessage?: string;
-} ): void {
-	const properties: Record< string, string | number > = { surface };
-	if ( errorMessage ) {
-		properties.error_message = errorMessage;
-	}
-	recordFeatureClipEvent( 'image_studio_feature_clip_share_failed', properties );
-}
-
-/**
- * Tracks when the generic share initiates a particular method. Fires once per
- * attempted method, before the work runs.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- * @param options.method  - 'web-share' (Web Share API attempt) or 'web-share-unsupported'
- *                          (canShare rejected files / Web Share unavailable).
- */
-export function trackImageStudioGenericShareClicked( {
-	surface,
-	method,
-}: {
-	surface: ShareSurface;
-	method: 'web-share' | 'web-share-unsupported';
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_generic_share_clicked', { surface, method } );
-}
-
-/**
- * Tracks when the generic share completed successfully.
- * @param options         - Tracking options
- * @param options.surface - Where the share originated ('sidebar' | 'modal')
- * @param options.method  - 'web-share' (the only method that can complete;
- *                          'web-share-unsupported' is a precondition failure).
- */
-export function trackImageStudioGenericShareCompleted( {
-	surface,
-	method,
-}: {
-	surface: ShareSurface;
-	method: 'web-share';
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_generic_share_completed', {
-		surface,
-		method,
-	} );
-}
-
-/**
- * Tracks when the generic share failed.
- * @param options             - Tracking options
- * @param options.surface     - Where the share originated ('sidebar' | 'modal')
- * @param options.method      - 'web-share' or 'web-share-unsupported'
- * @param options.message     - Optional error message
- * @param options.failureKind - Optional categorical reason: 'http' (fetch returned !ok).
- */
-export function trackImageStudioGenericShareFailed( {
-	surface,
-	method,
-	message,
-	failureKind,
-}: {
-	surface: ShareSurface;
-	method: 'web-share' | 'web-share-unsupported';
-	message?: string;
-	failureKind?: 'http';
-} ): void {
-	const properties: Record< string, string | number > = { surface, method };
-	if ( message ) {
-		properties.error_message = message;
-	}
-	if ( failureKind ) {
-		properties.failure_kind = failureKind;
-	}
-	recordFeatureClipEvent( 'image_studio_feature_clip_generic_share_failed', properties );
-}
-
-/**
- * Tracks when a generated Feature Clip is inserted into the post via the
- * sidebar's "Add to post" action — the primary clip → post conversion.
- * @param options              - Tracking options
- * @param options.attachmentId - The video attachment ID added to the post
- */
-export function trackImageStudioFeatureClipAddedToPost( {
-	attachmentId,
-}: {
-	attachmentId: number;
-} ): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_added_to_post', {
-		attachment_id: attachmentId,
-		surface: 'sidebar',
-	} );
-}
-
-/**
- * Tracks when the Feature Clip sidebar panel is rendered in the post editor.
- * Fires once per panel mount — the impression denominator for sidebar
- * engagement rates.
- */
-export function trackImageStudioFeatureClipPanelViewed(): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_panel_viewed' );
-}
-
-/**
- * Tracks when the "generation in progress" close warning is shown — i.e. the
- * user tried to close the modal while a clip was still rendering. The
- * impression denominator for how often closing mid-generation happens.
- */
-export function trackImageStudioFeatureClipCloseWarningShown(): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_close_warning_shown' );
-}
-
-/**
- * Tracks when the user dismisses the close warning to let the clip keep
- * generating ("Cancel").
- */
-export function trackImageStudioFeatureClipCloseWarningKeptGenerating(): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_close_warning_kept_generating' );
-}
-
-/**
- * Tracks when the user confirms the close warning, stopping the in-progress
- * generation and closing the modal ("Stop and close").
- */
-export function trackImageStudioFeatureClipCloseWarningStopped(): void {
-	recordFeatureClipEvent( 'image_studio_feature_clip_close_warning_stopped' );
 }

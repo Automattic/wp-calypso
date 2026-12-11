@@ -20,7 +20,8 @@ import { createBlockRecursively, mergeAttributes, mergeBlocksRecursively } from 
 import { getReorderOperations, getUnmappedParentReorder } from './reorder';
 import type { ReorderOperation } from './reorder';
 import type { BlockData, BlockEdits, BlockInsert, BlockUpdate, ResolveClientId } from './types';
-import type { EditorBlock, UndoLevel } from '../../utils/editor-blocks';
+import type { CanvasMoveReader } from '../../utils/canvas-binding';
+import type { EditorBlock, UndoLevel, WrittenList } from '../../utils/editor-blocks';
 
 export interface ApplyEditsOptions {
 	resolve: ResolveClientId;
@@ -30,6 +31,8 @@ export interface ApplyEditsOptions {
 	onReplaced: ( requestedId: string, clientId: string ) => void;
 	/** The undo level every write lands in. */
 	level: UndoLevel;
+	/** Reads the canvas move for a call no chat made. */
+	getOwnMove?: CanvasMoveReader;
 }
 
 interface ApplyEditsResult {
@@ -52,22 +55,25 @@ const wait = ( ms: number ) => new Promise< void >( ( resolve ) => setTimeout( r
 
 // Every write checks the canvas first, before the undo level marks anything:
 // the batch yields between steps, and the user may leave the page while it does.
-const createWriters = ( level: UndoLevel ) => {
-	const guarded = < Args extends unknown[] >( write: ( ...args: Args ) => void ) => {
-		const inLevel = level.write( write );
+const createWriters = ( { level, getOwnMove }: ApplyEditsOptions ) => {
+	const guarded = < Args extends unknown[] >(
+		write: ( ...args: Args ) => void,
+		writtenList: WrittenList< Args >
+	) => {
+		const inLevel = level.write( write, writtenList );
 
 		return ( ...args: Args ) => {
-			assertCanvasUnmoved();
+			assertCanvasUnmoved( getOwnMove );
 			inLevel( ...args );
 		};
 	};
 
 	return {
-		insert: guarded( insertBlock ),
-		remove: guarded( removeBlock ),
-		replace: guarded( replaceBlock ),
-		replaceChildren: guarded( replaceInnerBlocks ),
-		updateAttributes: guarded( updateBlockAttributes ),
+		insert: guarded( insertBlock, ( _block, _index, rootClientId ) => rootClientId ),
+		remove: guarded( removeBlock, getBlockRootClientId ),
+		replace: guarded( replaceBlock, getBlockRootClientId ),
+		replaceChildren: guarded( replaceInnerBlocks, ( clientId ) => clientId ),
+		updateAttributes: guarded( updateBlockAttributes, getBlockRootClientId ),
 	};
 };
 
@@ -400,7 +406,7 @@ export async function applyEdits(
 	options: ApplyEditsOptions
 ): Promise< ApplyEditsResult > {
 	const { resolve } = options;
-	const writers = createWriters( options.level );
+	const writers = createWriters( options );
 	const recoveredTargetIds = new Set< string >();
 	const insertedClientIds: string[] = [];
 
@@ -421,7 +427,7 @@ export async function applyEdits(
 	}
 
 	// The last write yields before this returns.
-	assertCanvasUnmoved();
+	assertCanvasUnmoved( options.getOwnMove );
 
 	return { recoveredTargetIds, insertedClientIds };
 }

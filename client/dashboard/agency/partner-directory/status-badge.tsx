@@ -2,9 +2,8 @@ import { Badge } from '@wordpress/ui';
 import NotApprovedPopover from './not-approved-popover';
 import type { DirectoryStatusBadge } from './lib';
 
-interface Props {
+interface StatusBadgeProps {
 	badge: DirectoryStatusBadge;
-	showPopoverOnLoad: boolean;
 	expertiseUrl: string;
 	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
 	shouldUseRouterLink?: boolean;
@@ -16,18 +15,16 @@ interface Props {
  */
 export default function StatusBadge( {
 	badge,
-	showPopoverOnLoad,
 	expertiseUrl,
 	recordTracksEvent,
 	shouldUseRouterLink,
-}: Props ) {
+}: StatusBadgeProps ) {
 	if ( badge.key !== 'rejected' ) {
 		return <Badge intent={ badge.intent }>{ badge.label }</Badge>;
 	}
 
 	return (
 		<NotApprovedPopover
-			showOnLoad={ showPopoverOnLoad }
 			expertiseUrl={ expertiseUrl }
 			recordTracksEvent={ recordTracksEvent }
 			shouldUseRouterLink={ shouldUseRouterLink }

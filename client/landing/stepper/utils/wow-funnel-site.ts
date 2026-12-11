@@ -213,6 +213,70 @@ export function adoptWowFunnelSite(
 }
 
 /**
+ * Create a funnel's Simple site, which the server fast-provisions to Atomic. Unlike
+ * startWowFunnelSite(), nothing is remembered or adopted, so every call asks for a new site and a
+ * refusal is the caller's to handle.
+ */
+export async function createWowFunnelSite( {
+	funnelSlug,
+	funnelArgs,
+	siteTitle,
+	fromWfm,
+	// A run that imports an existing site, such as a blueprint, keeps the regular landing.
+	aiLaunchpadEnabled = funnelSlug !== 'blueprint',
+}: {
+	funnelSlug: string;
+	funnelArgs?: Record< string, string >;
+	siteTitle?: string;
+	fromWfm?: boolean;
+	aiLaunchpadEnabled?: boolean;
+} ): Promise< { siteId: number; siteSlug: string } > {
+	try {
+		const site = await createSite(
+			ONBOARDING_FLOW,
+			'', // themeSlugWithRepo — default theme.
+			Visibility.PublicNotIndexed, // coming soon.
+			siteTitle ?? '',
+			'#113AF5', // accent — backend requires a value.
+			false, // useThemeHeadstart.
+			null, // partnerBundle.
+			undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
+			undefined, // domainItem.
+			undefined, // sourceSlug.
+			undefined, // siteIntent.
+			undefined, // siteGoals.
+			null, // gardenName.
+			null, // gardenPartnerName.
+			undefined, // specId.
+			undefined, // ref.
+			undefined, // provisionTarget.
+			aiLaunchpadEnabled,
+			funnelSlug,
+			funnelArgs,
+			fromWfm
+		);
+		// /sites/new returns the blog ID as a string.
+		const siteId = Number( site?.siteId );
+		if ( ! site || ! ( siteId > 0 ) ) {
+			throw new Error( 'Failed to create WoW funnel site' );
+		}
+		return { siteId, siteSlug: site.siteSlug };
+	} catch ( error ) {
+		// Callers show their own message, so this is where the server's reason is kept: the preview
+		// limit, the rate limit, or a failure.
+		const { error: code, statusCode } = ( error ?? {} ) as { error?: string; statusCode?: number };
+		logWowFunnelEvent( 'create_site_error', {
+			funnel: funnelSlug,
+			source: funnelArgs?.source,
+			code,
+			status: statusCode,
+			error: error instanceof Error ? error.message : String( error ),
+		} );
+		throw error;
+	}
+}
+
+/**
  * Create the funnel's site, or take over the one the throttle refused to duplicate.
  *
  * /sites/new allows one unpaid funnel site per customer, so a create can legitimately fail
@@ -241,29 +305,7 @@ async function createSiteOrAdoptPending( {
 	let site;
 
 	try {
-		site = await createSite(
-			ONBOARDING_FLOW,
-			'', // themeSlugWithRepo — default theme.
-			Visibility.PublicNotIndexed, // coming soon.
-			siteTitle ?? '',
-			'#113AF5', // accent — backend requires a value.
-			false, // useThemeHeadstart.
-			null, // partnerBundle.
-			undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
-			undefined, // domainItem.
-			undefined, // sourceSlug.
-			undefined, // siteIntent.
-			undefined, // siteGoals.
-			null, // gardenName.
-			null, // gardenPartnerName.
-			undefined, // specId.
-			undefined, // ref.
-			undefined, // provisionTarget.
-			undefined, // aiLaunchpadEnabled.
-			funnelSlug,
-			funnelArgs,
-			fromWfm
-		);
+		site = await createWowFunnelSite( { funnelSlug, funnelArgs, siteTitle, fromWfm } );
 	} catch ( error ) {
 		creationError = error;
 	}

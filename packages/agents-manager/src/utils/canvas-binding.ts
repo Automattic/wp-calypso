@@ -75,6 +75,9 @@ type BoundCanvas = { key: string; label: string | null; pending: boolean };
  */
 export type CanvasMove = { from: string; to: string | null };
 
+/** Reads the move away from one canvas, or null while it is still open. */
+export type CanvasMoveReader = () => CanvasMove | null;
+
 type EditorSelectStore =
 	| {
 			getCurrentPostId?: () => number | string | undefined;
@@ -162,6 +165,22 @@ function readOpenCanvas(): BoundCanvas | null {
 		key,
 		label: typeof title === 'string' && title.trim() ? title.trim() : null,
 		pending: false,
+	};
+}
+
+function getMoveFrom( canvas: BoundCanvas ): CanvasMove | null {
+	const live = readOpenCanvas();
+
+	if ( live?.key === canvas.key ) {
+		return null;
+	}
+
+	return {
+		from: canvas.label ?? canvas.key,
+		// No live canvas is a move to nowhere, not a reason to wait: see the note
+		// at the top of this module on why a bound request can never be looking at
+		// a canvas that is merely still mounting.
+		to: live ? ( live.label ?? live.key ) : null,
 	};
 }
 
@@ -289,25 +308,23 @@ export function getCanvasMove(): CanvasMove | null {
 		return null;
 	}
 
-	const live = readOpenCanvas();
-
-	if ( live?.key === bound.key ) {
-		return null;
-	}
-
 	// Sent somewhere and not there yet: the mismatch is the navigation in flight,
 	// not the user leaving. Settling above means this only covers the trip.
 	if ( bound.pending ) {
 		return null;
 	}
 
-	return {
-		from: bound.label ?? bound.key,
-		// No live canvas is a move to nowhere, not a reason to wait: see the note
-		// at the top of this module on why a bound request can never be looking at
-		// a canvas that is merely still mounting.
-		to: live ? ( live.label ?? live.key ) : null,
-	};
+	return getMoveFrom( bound );
+}
+
+/**
+ * Creates the reader for a call no chat made, which the binding doesn't cover.
+ * @returns A reader that starts from the canvas open now.
+ */
+export function createCanvasMoveReader(): CanvasMoveReader {
+	const opened = readOpenCanvas();
+
+	return () => ( opened ? getMoveFrom( opened ) : null );
 }
 
 /**
@@ -336,8 +353,9 @@ export function isCurrentRequestBlocked(): boolean {
 
 /**
  * Whether a pending canvas write would land somewhere it was not meant to.
+ * @param getOwnMove Reads the move for a call no chat made, in place of the chat's.
  * @returns The move, or null when the write may proceed.
  */
-export function getBlockingMove(): CanvasMove | null {
-	return blockedMove ?? getCanvasMove();
+export function getBlockingMove( getOwnMove?: CanvasMoveReader ): CanvasMove | null {
+	return getOwnMove ? getOwnMove() : ( blockedMove ?? getCanvasMove() );
 }

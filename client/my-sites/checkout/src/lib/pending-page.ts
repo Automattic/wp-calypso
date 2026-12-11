@@ -1,10 +1,12 @@
 import page from '@automattic/calypso-router';
 import { determineUrlType, isAllowedRedirectUrl, URL_TYPE } from '@automattic/calypso-url';
+import { STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
 import { SUCCESS, ERROR, FAILURE, PROCESSING, ASYNC_PENDING } from '../types/order-transaction';
+import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { OrderTransaction } from '../types/order-transaction';
 import type { Receipt } from '@automattic/api-core';
 
-export interface PendingPageRedirectOptions {
+export interface PendingPageRedirectOptions extends CheckoutReturnUrls {
 	siteSlug?: string | undefined;
 	orderId?: string | number | undefined;
 	receiptId?: string | number | undefined;
@@ -17,11 +19,6 @@ export interface PendingPageRedirectOptions {
 	 * logged in).
 	 */
 	fromSiteSlug?: string;
-	/**
-	 * `fromExternalCheckout` is a boolean that indicates if the checkout is coming from an external checkout (e.g. A4A client checkout).
-	 *  If this is true, we will force to use https://wordpress.com as the origin for the pending page.
-	 */
-	fromExternalCheckout?: boolean;
 	isGravatarDomain?: boolean;
 }
 
@@ -187,8 +184,8 @@ export function absoluteRedirectThroughPending(
  * If `receiptId` is provided, it means the transaction is already complete and
  * may cause the pending page to redirect immediately to the `url`.
  *
- * If `fromExternalCheckout` is true, it means the checkout is coming from an external checkout (e.g. A4A client checkout).
- * In this case, we will force to use https://wordpress.com as the origin for the pending page.
+ * The pending page is on `pendingPageOrigin`, or on the checkout page's own
+ * origin when that is `null`. Only the latter can be a relative URL.
  *
  * You should always specify `urlType` as either 'absolute' or 'relative' but
  * it will default to 'absolute'.
@@ -203,17 +200,16 @@ export function addUrlToPendingPageRedirect(
 		urlType = 'absolute',
 		receiptId = ':receiptId',
 		fromSiteSlug,
-		fromExternalCheckout,
 		isGravatarDomain,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 
-	const { origin = 'https://wordpress.com' } = typeof window !== 'undefined' ? window.location : {};
+	const origin = pendingPageOrigin ?? new URL( getCheckoutUrl() ).origin;
 	const successUrlPath =
 		`/checkout/thank-you/${ siteSlug || 'no-site' }/pending/` +
 		( orderId ? `${ orderId }` : ':orderId' );
-	const successUrlBase = `${
-		fromExternalCheckout ? 'https://wordpress.com' : origin
-	}${ successUrlPath }`;
+	const successUrlBase = `${ origin }${ successUrlPath }`;
 	const successUrlObject = new URL( successUrlBase );
 	successUrlObject.searchParams.set( 'redirect_to', url );
 	successUrlObject.searchParams.set( 'receiptId', String( receiptId ) );
@@ -223,7 +219,7 @@ export function addUrlToPendingPageRedirect(
 	if ( isGravatarDomain ) {
 		successUrlObject.searchParams.set( 'isGravatarDomain', '1' );
 	}
-	if ( urlType === 'relative' && ! fromExternalCheckout ) {
+	if ( urlType === 'relative' && ! pendingPageOrigin ) {
 		return successUrlObject.pathname + successUrlObject.search + successUrlObject.hash;
 	}
 	return successUrlObject.href;
@@ -307,6 +303,8 @@ function isRedirectAllowed( url: string, siteSlug: string | undefined ): boolean
 		'agencies.automattic.com',
 		'agencies-beta.automattic.com',
 		'agencies.localhost',
+		'my.pressable.com',
+		...STUDIO_WEB_HOSTS,
 		...( siteSlug ? [ siteSlug.includes( '::' ) ? siteSlug.split( '::' )[ 0 ] : siteSlug ] : [] ),
 	];
 
@@ -451,7 +449,10 @@ export function getRedirectFromPendingPage( {
 				effectiveReceiptId: receiptId,
 				redirectTo,
 				siteSlug,
-				fromSiteSlug,
+				// `from_site_slug` comes from the URL, so only allow redirects to its
+				// host once the receipt has loaded, proving this is the user's own
+				// purchase. Otherwise anyone could craft an open redirect.
+				fromSiteSlug: receipt ? fromSiteSlug : undefined,
 				purchaseId,
 			} )
 		);

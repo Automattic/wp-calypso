@@ -1,6 +1,5 @@
 import {
 	Button,
-	ExternalLink,
 	Icon,
 	Modal,
 	__experimentalHStack as HStack,
@@ -10,6 +9,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, closeSmall, store } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { Card, CardBody } from '../../../components/card';
 import { isPressableAddon, isWooCommerceProduct } from './lib/product-categories';
 import { getWooPaymentsCardCopy } from './lib/product-copy';
@@ -30,13 +30,15 @@ import type { AgencyProduct } from '@automattic/api-core';
 const CLIENT_PLUGIN_HELP_URL =
 	'https://agencieshelp.automattic.com/knowledge-base/the-automattic-for-agencies-client-plugin/';
 
-interface Props {
+interface ProductDetailsModalProps {
 	product: AgencyProduct;
 	term: TermPricing;
 	isReferralMode: boolean;
 	inCart: boolean;
 	onToggleCart: () => void;
 	onClose: () => void;
+	/** Set when a product in the cart has its count set there. */
+	onOpenCart?: () => void;
 }
 
 export default function ProductDetailsModal( {
@@ -46,7 +48,8 @@ export default function ProductDetailsModal( {
 	inCart,
 	onToggleCart,
 	onClose,
-}: Props ) {
+	onOpenCart,
+}: ProductDetailsModalProps ) {
 	const isWooPayments = product.slug === WOOPAYMENTS_PRODUCT_SLUG;
 	const vendor = getVendorInfo( product.slug );
 	const { description, features } = getProductDescription( product.slug );
@@ -56,8 +59,11 @@ export default function ProductDetailsModal( {
 	const priceInfo = getProductPriceInfo( product, term );
 	const termNote = getTermAvailabilityNote( product, term );
 
+	const opensCart = inCart && !! onOpenCart;
 	let cta: string = inCart ? __( 'Remove from cart' ) : __( 'Add to cart' );
-	if ( isReferralMode ) {
+	if ( opensCart ) {
+		cta = __( 'View in cart' );
+	} else if ( isReferralMode ) {
 		cta = inCart ? __( 'Remove from referral' ) : __( 'Add to referral' );
 	}
 
@@ -65,7 +71,6 @@ export default function ProductDetailsModal( {
 		<Modal
 			title={ getProductTitle( product.name ) }
 			onRequestClose={ onClose }
-			size="large"
 			className="dashboard-marketplace-products__modal"
 			__experimentalHideHeader
 		>
@@ -91,9 +96,9 @@ export default function ProductDetailsModal( {
 											__( 'By <a />' ),
 											{
 												a: (
-													<ExternalLink href={ vendor.vendorUrl }>
+													<Link openInNewTab href={ vendor.vendorUrl }>
 														{ vendor.vendorName }
-													</ExternalLink>
+													</Link>
 												),
 											}
 										) }
@@ -159,16 +164,22 @@ export default function ProductDetailsModal( {
 								__(
 									'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with WooPayments.'
 								),
-								{ a: <ExternalLink href={ CLIENT_PLUGIN_HELP_URL }>{ null }</ExternalLink> }
+								{
+									a: (
+										<Link openInNewTab href={ CLIENT_PLUGIN_HELP_URL }>
+											{ null }
+										</Link>
+									),
+								}
 							) }
 						</Text>
 					) }
 
 					{ wooUrl && (
 						<div className="dashboard-marketplace-products__modal-footer">
-							<ExternalLink href={ wooUrl }>
+							<Link openInNewTab href={ wooUrl }>
 								{ __( 'View all details on WooCommerce.com' ) }
-							</ExternalLink>
+							</Link>
 						</div>
 					) }
 				</VStack>
@@ -194,7 +205,8 @@ export default function ProductDetailsModal( {
 						className="dashboard-marketplace-products__modal-cta"
 						variant={ inCart ? 'secondary' : 'primary' }
 						__next40pxDefaultSize
-						onClick={ onToggleCart }
+						icon={ opensCart ? check : undefined }
+						onClick={ opensCart ? onOpenCart : onToggleCart }
 					>
 						{ cta }
 					</Button>

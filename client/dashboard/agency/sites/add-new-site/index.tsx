@@ -3,6 +3,7 @@ import {
 	agencyDevLicensesQuery,
 	agencyPendingSitesQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useQuery } from '@tanstack/react-query';
@@ -14,19 +15,22 @@ import {
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Icon, globe } from '@wordpress/icons';
+import { useState } from 'react';
 import pressableIcon from 'calypso/assets/images/pressable/pressable-icon.svg';
 import { useAnalytics } from '../../../app/analytics';
-import Column from '../../../sites/add-new-site/column';
-import MenuItem from '../../../sites/add-new-site/menu-item';
+import Column from '../../../sites/site-list/components/add-new-site/column';
+import MenuItem from '../../../sites/site-list/components/add-new-site/menu-item';
+import { ApprovalGate, useIsApprovalGated } from '../../approval-gate';
+import { crossoverLinkProps } from '../../crossover/store';
 import { getMarketplaceHostingSectionRoute } from '../../marketplace/paths';
+import { OWNER_ROLE } from '../../team/constants';
 import A4ALogo from './a4a-logo';
 import DevSiteCard from './dev-site-card';
 import { getAvailablePendingSites, getPressableOwnershipType, isAgencyApproved } from './lib';
 import type { AddNewSiteAction, AddNewSiteProps } from './types';
 // The shared Column and MenuItem above are styled by the dotcom menu's stylesheet.
-import '../../../sites/add-new-site/style.scss';
-
-const EXTERNAL_PRESSABLE_AUTH_URL = 'https://my.pressable.com/agency/auth';
+import '../../../sites/site-list/components/add-new-site/style.scss';
 
 /**
  * `useLinkProps` describes a bare anchor: it widens `children` past the single
@@ -57,6 +61,15 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 	const hasPendingSites = availablePendingSites.length > 0;
 	const pressableOwnership = getPressableOwnershipType( agency );
 	const ownsPressableDirectly = pressableOwnership === 'regular';
+	// The server attaches an import only to a dev site its owner administers,
+	// and the flag matches the classic Migrations entry so both go dark together.
+	const canImportFromPlatform =
+		isEnabled( 'a4a/static-site-import' ) && agency?.user?.role === OWNER_ROLE;
+	// The import lands on a free development site, so it follows the same gates
+	// as creating one: an approved agency with a license left.
+	const isGated = useIsApprovalGated();
+	const [ isImportGateOpen, setIsImportGateOpen ] = useState( false );
+	const canCreateDevSite = !! devLicenses?.available && isAgencyApproved( agency );
 
 	const isDesktop = useViewportMatch( 'medium' );
 	const Wrapper = isDesktop ? HStack : VStack;
@@ -110,6 +123,25 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 					description={ __( 'Install the Jetpack plugin on an existing site.' ) }
 					onClick={ () => selectAction( 'jetpack-connection' ) }
 				/>
+				{ canImportFromPlatform && (
+					<MenuItem
+						icon={ <Icon icon={ globe } /> }
+						title={ __( 'From another platform' ) }
+						description={ __(
+							'Move a Wix, Squarespace, or other site onto a free development site.'
+						) }
+						disabled={ ! isGated && ! canCreateDevSite }
+						accessibleWhenDisabled
+						onClick={
+							isGated
+								? () => setIsImportGateOpen( true )
+								: () => selectAction( 'import-from-platform' )
+						}
+					/>
+				) }
+				{ isImportGateOpen && (
+					<ApprovalGate kind="dev-site" onClose={ () => setIsImportGateOpen( false ) } />
+				) }
 			</Column>
 			<Column title={ __( 'Add a new production site' ) }>
 				<MenuItem
@@ -118,9 +150,8 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 					description={ __( 'Best for large-scale businesses and major eCommerce sites.' ) }
 					{ ...( ownsPressableDirectly
 						? {
-								href: EXTERNAL_PRESSABLE_AUTH_URL,
+								...crossoverLinkProps( 'pressable', () => recordNavigation( 'pressable' ) ),
 								target: '_blank',
-								onClick: () => recordNavigation( 'pressable' ),
 							}
 						: toMenuItemProps( pressableMarketplaceProps ) ) }
 					aria-label={ __( 'Add a new production site on Pressable' ) }

@@ -8,14 +8,22 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import { A4A_MARKETPLACE_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
+import CalypsoCheckoutMain from 'calypso/my-sites/checkout/calypso-checkout-main';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
+import CartMessageCleanup from 'calypso/my-sites/checkout/cart-message-cleanup';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
-import CartMessageCleanup from 'calypso/my-sites/checkout/src/components/cart-message-cleanup';
-import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
 import usePrepareProductsForCart from 'calypso/my-sites/checkout/src/hooks/use-prepare-products-for-cart';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';
-import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
+import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import hasLoadedSites from 'calypso/state/selectors/has-loaded-sites';
 import getSite from 'calypso/state/sites/selectors/get-site';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
@@ -23,6 +31,7 @@ import ClientCheckoutError from './checkout-error';
 import ClientCheckoutPlaceholder from './checkout-placeholder';
 import getPurchasedWPCOMPlanSlug from './lib/get-purchased-wpcom-plan-slug';
 import getSuccessRedirectUrl from './lib/get-success-redirect-url';
+import PressableCheckoutBack from './pressable-checkout-back';
 import usePreparedCart from './use-prepared-cart';
 import type { ShoppingCartItem } from '../types';
 
@@ -50,7 +59,10 @@ function BillingDragonCheckoutContent( {
 } ) {
 	const translate = useTranslate();
 	const [ isFilled, setIsFilled ] = useState( false );
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const [ fillError, setFillError ] = useState< string | null >( null );
+	const [ isCheckoutFormSubmitting, setIsCheckoutFormSubmitting ] = useState( false );
 
 	const dispatch = useDispatch();
 	const agency = useSelector( getActiveAgency );
@@ -71,6 +83,7 @@ function BillingDragonCheckoutContent( {
 
 	// Use site's cart key when site exists, otherwise use 'no-site' for siteless checkout
 	const cartKey = siteId || 'no-site';
+	const user = useSelector( getCurrentUser );
 	const { replaceProductsInCart, responseCart } = useShoppingCart( cartKey );
 
 	// Prepared Cart Flow: the WordPress.com backend already saved the cart (`skip_active_cart=1`
@@ -84,9 +97,9 @@ function BillingDragonCheckoutContent( {
 		isLoading: areProductsPreparing,
 		error: productsError,
 	} = usePrepareProductsForCart( {
+		cartKey,
 		productAliasFromUrl: planSlug,
 		purchaseId: null,
-		siteSlug,
 		sitelessCheckoutType: 'a4a',
 	} );
 
@@ -200,6 +213,8 @@ function BillingDragonCheckoutContent( {
 						isA4ASitelessCheckout: true,
 						agency_id: agency.id,
 						cart_item_index: cartItemIndex++,
+						// The checkout shows a product's licenses as one line.
+						mergeIdenticalItems: true,
 						...( product.site_domain ? { a4a_pressable_site_domain: product.site_domain } : {} ),
 					},
 				};
@@ -263,23 +278,64 @@ function BillingDragonCheckoutContent( {
 		return <ClientCheckoutPlaceholder />;
 	}
 
+	const extra = responseCart.products[ 0 ]?.extra;
+	const pressableExtra =
+		skipActiveCart &&
+		! isPlanCheckout &&
+		extra &&
+		agency &&
+		Number( extra.agency_id ) === agency.id &&
+		'pressableCancelUrl' in extra
+			? extra
+			: undefined;
+	const successUrl =
+		typeof pressableExtra?.afterPurchaseUrl === 'string'
+			? pressableExtra.afterPurchaseUrl
+			: undefined;
+	const cancelUrl =
+		typeof pressableExtra?.pressableCancelUrl === 'string'
+			? pressableExtra.pressableCancelUrl
+			: undefined;
+
 	return (
 		<div className="client-checkout-v2">
-			{ withA8cLogo && (
-				<div className="client-checkout-v2__top-bar">
-					<div className="client-checkout-v2__top-bar-logo">
-						<A4ALogo full size={ 14 } />
-					</div>
+			{ ( withA8cLogo || cancelUrl ) && (
+				<div
+					className={
+						cancelUrl ? 'client-checkout-v2-pressable-top-bar' : 'client-checkout-v2__top-bar'
+					}
+				>
+					{ cancelUrl && (
+						<PressableCheckoutBack
+							cancelUrl={ cancelUrl }
+							isFormSubmitting={ isCheckoutFormSubmitting }
+						/>
+					) }
+					{ withA8cLogo && (
+						<div className="client-checkout-v2__top-bar-logo">
+							<A4ALogo full size={ 14 } />
+						</div>
+					) }
 				</div>
 			) }
-			<CheckoutMain
+			<CalypsoCheckoutMain
+				cartKey={ cartKey }
+				user={ user }
 				sitelessCheckoutType="a4a"
-				redirectTo={ getSuccessRedirectUrl(
-					window.location.origin,
-					shouldClearCartOnSuccess && ! isPlanCheckout,
-					isPlanCheckout ? null : getPurchasedWPCOMPlanSlug( cartItems )
-				) }
-				customizedPreviousPath="/marketplace"
+				getCheckoutUrl={ getCalypsoCheckoutUrl }
+				pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+				signupFlow={ signupFlow }
+				isGravatarDomain={ isGravatarDomain }
+				redirectTo={
+					successUrl ??
+					getSuccessRedirectUrl(
+						window.location.origin,
+						shouldClearCartOnSuccess && ! isPlanCheckout,
+						isPlanCheckout ? null : getPurchasedWPCOMPlanSlug( cartItems )
+					)
+				}
+				previousPath="/marketplace"
+				onFormSubmittingChange={ cancelUrl ? setIsCheckoutFormSubmitting : undefined }
 				siteSlug={ siteSlug ?? '' }
 				siteId={ siteId ?? 0 }
 			/>

@@ -1,9 +1,15 @@
-import { PRODUCT_1GB_SPACE } from '@automattic/calypso-products';
+import {
+	isDotComPlan,
+	isFreeHostingTrial,
+	PLAN_ECOMMERCE,
+	PRODUCT_1GB_SPACE,
+} from '@automattic/calypso-products';
 import { AddOns } from '@automattic/data-stores';
 import { getAddOn } from '@automattic/data-stores/src/add-ons/add-ons-list';
+import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
 import { isPreselectablePlan, supportsStorageAddOn } from 'calypso/lib/signup/legacy-plan-flows';
+import { isPlaygroundStoreRun } from './playground-woo-intent';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
-import type { PreselectablePlan } from 'calypso/lib/signup/legacy-plan-flows';
 
 type StorageAddOnSlug = ( typeof AddOns.STORAGE_ADD_ONS )[ number ];
 
@@ -15,9 +21,26 @@ function isStorageAddOnSlug( slug: string ): slug is StorageAddOnSlug {
  * The plan named by `?plan=`, or null when it is absent or not one the legacy plan flows
  * preselected. Falling back to null keeps the plans grid as the graceful degradation, which
  * is what an unrecognised flow name already did on the `/start` side.
+ *
+ * The new-hosted-site flow accepts any of its valid non-trial plans instead of that allowlist.
+ *
+ * A store saved from the WooCommerce Playground names no plan but always buys Commerce: the
+ * import needs a plan that runs WooCommerce.
  */
-export function getPreselectedPlan( query: URLSearchParams ): PreselectablePlan | null {
+export function getPreselectedPlan( query: URLSearchParams, flow?: string ): string | null {
 	const productSlug = query.get( 'plan' );
+
+	if ( flow === NEW_HOSTED_SITE_FLOW ) {
+		return productSlug &&
+			isDotComPlan( { product_slug: productSlug } ) &&
+			! isFreeHostingTrial( productSlug )
+			? productSlug
+			: null;
+	}
+
+	if ( isPlaygroundStoreRun( query ) ) {
+		return PLAN_ECOMMERCE;
+	}
 
 	return productSlug && isPreselectablePlan( productSlug ) ? productSlug : null;
 }
@@ -67,9 +90,10 @@ export function getPreselectedStorageAddOn(
  */
 export function shouldSkipPlansStep(
 	query: URLSearchParams,
-	planCartItem: MinimalRequestCartProduct | null | undefined
+	planCartItem: MinimalRequestCartProduct | null | undefined,
+	flow?: string
 ): boolean {
-	const plan = getPreselectedPlan( query );
+	const plan = getPreselectedPlan( query, flow );
 
 	return !! plan && planCartItem?.product_slug === plan;
 }

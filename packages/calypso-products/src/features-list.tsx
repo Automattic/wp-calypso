@@ -343,6 +343,7 @@ import {
 	FEATURE_AI_WEBSITE_BUILDER_LIMITED,
 	FEATURE_GUIDED_WEBSITE_BUILDER,
 	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
+	FEATURE_CONNECT_AI_AGENTS,
 	FEATURE_AI_WRITER_DESIGNER,
 	FEATURE_AI_WRITER_DESIGNER_LIMITED,
 	FEATURE_ENHANCED_AI_ASSISTANT_AND_TOOLS,
@@ -1782,14 +1783,19 @@ const FEATURES_LIST: FeatureList = {
 		getSlug: () => FEATURE_COMMISSION_FEE_STANDARD_FEATURES,
 		getTitle: () =>
 			i18n.translate(
-				'Transaction fee for standard payments (+\u00A0standard processing\u00A0fee)'
+				'Fee on paid subscriptions and payments (+\u00A0Stripe processing\u00A0fee)'
+			),
+		getDescription: () =>
+			i18n.translate(
+				'Our share of what you earn from paid subscriptions, paid posts and other payments. It drops as you upgrade, to 0% on Commerce. Stripe’s processing fee is separate.'
 			),
 	},
 	[ FEATURE_COMMISSION_FEE_WOO_FEATURES ]: {
 		getSlug: () => FEATURE_COMMISSION_FEE_WOO_FEATURES,
-		getTitle: () =>
+		getTitle: () => i18n.translate( 'WooCommerce payment features (fees vary by provider)' ),
+		getDescription: () =>
 			i18n.translate(
-				'Transaction fee for standard WooCommerce payments (+ standard processing\u00A0fee)'
+				'Sell and take payments with WooCommerce on any paid plan. Your payment provider, like WooPayments, Stripe or PayPal, charges its own fees, which vary by country, currency and payment method.'
 			),
 	},
 	[ FEATURE_PAYMENT_TRANSACTION_FEES_10 ]: {
@@ -2447,7 +2453,9 @@ const FEATURES_LIST: FeatureList = {
 		getSlug: () => FEATURE_PAID_SUBSCRIBERS_JP,
 		getTitle: () => i18n.translate( 'Paid subscribers' ),
 		getDescription: () =>
-			i18n.translate( 'Turn site visitors into subscribers, with built-in subscription tools.' ),
+			i18n.translate(
+				'Charge readers monthly or yearly for your newsletter or premium posts. Available on every plan, including Free.'
+			),
 	},
 	[ FEATURE_PREMIUM_CONTENT_JP ]: {
 		getSlug: () => FEATURE_PREMIUM_CONTENT_JP,
@@ -3285,6 +3293,14 @@ const FEATURES_LIST: FeatureList = {
 		getDescription: () =>
 			i18n.translate(
 				'Skip the blank screen — create and launch a WordPress.com website in minutes by chatting with AI.'
+			),
+	},
+	[ FEATURE_CONNECT_AI_AGENTS ]: {
+		getSlug: () => FEATURE_CONNECT_AI_AGENTS,
+		getTitle: () => i18n.translate( 'Connect ChatGPT, Claude, or other agents' ),
+		getDescription: () =>
+			i18n.translate(
+				'MCP (Model Context Protocol) lets AI assistants like ChatGPT and Claude work directly with your site. Ask them to edit content, check your stats, or manage your site.'
 			),
 	},
 	[ FEATURE_AI_WRITER_DESIGNER ]: {

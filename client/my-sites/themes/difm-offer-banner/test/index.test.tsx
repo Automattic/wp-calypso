@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useDifmOffer } from 'calypso/dashboard/utils/difm-offer';
+import { type Mock, vi } from 'vitest';
+import { useDifmOffer } from 'calypso/dashboard/sites/difm/hooks/use-difm-offer';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { savePreference } from 'calypso/state/preferences/actions';
 import preferencesReducer from 'calypso/state/preferences/reducer';
@@ -12,23 +13,28 @@ import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DifmOfferBanner from '../index';
 
-jest.mock( 'calypso/dashboard/utils/difm-offer', () => ( {
-	...jest.requireActual( 'calypso/dashboard/utils/difm-offer' ),
-	useDifmOffer: jest.fn(),
+vi.mock( 'calypso/dashboard/sites/difm/hooks/use-difm-offer', async () => ( {
+	...( await vi.importActual<
+		typeof import( 'calypso/dashboard/sites/difm/hooks/use-difm-offer' )
+	>( 'calypso/dashboard/sites/difm/hooks/use-difm-offer' ) ),
+	useDifmOffer: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/analytics/actions', () => ( {
-	recordTracksEvent: jest.fn( () => ( {
+vi.mock( 'calypso/state/analytics/actions', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'calypso/state/analytics/actions' ) >() ),
+	recordTracksEvent: vi.fn( () => ( {
 		type: 'ANALYTICS_EVENT_RECORD',
 	} ) ),
 } ) );
 
 // Store the value locally without the API request, as the real thunk does first.
-jest.mock( 'calypso/state/preferences/actions', () => {
-	const actual = jest.requireActual( 'calypso/state/preferences/actions' );
+vi.mock( 'calypso/state/preferences/actions', async () => {
+	const actual = await vi.importActual< typeof import( 'calypso/state/preferences/actions' ) >(
+		'calypso/state/preferences/actions'
+	);
 	return {
 		...actual,
-		savePreference: jest.fn( ( key, value ) => actual.setPreference( key, value ) ),
+		savePreference: vi.fn( ( key, value ) => actual.setPreference( key, value ) ),
 	};
 } );
 
@@ -71,16 +77,16 @@ function renderBanner(
 }
 
 function mockOffer( result: ReturnType< typeof useDifmOffer > ) {
-	( useDifmOffer as jest.Mock ).mockReturnValue( result );
+	( useDifmOffer as Mock ).mockReturnValue( result );
 }
 
 describe( 'DifmOfferBanner', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	test( 'renders the variation copy for an eligible assigned user', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		renderBanner();
 
 		expect( screen.getByText( 'No time to build your site?' ) ).toBeVisible();
@@ -95,7 +101,7 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'gives the CTA no destination', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		renderBanner();
 
 		const cta = screen.getByRole( 'button', { name: 'See the offer' } );
@@ -103,14 +109,14 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'records the impression and click with the variation', async () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		renderBanner();
 
 		const expectedProperties = expect.objectContaining( {
 			cta_name: 'themes-difm-offer',
 			upsell_id: 'themes-difm-offer',
 			upsell_feature_id: 'difm-offer',
-			variation: 'treatment',
+			variation: 'no_time_to_build',
 		} );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -127,25 +133,25 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'records a hover on the banner with the location', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner();
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 
 		fireEvent.pointerEnter(
 			container.querySelector( '.themes__difm-offer-banner' )?.parentElement as Element
 		);
-		act( () => jest.advanceTimersByTime( 500 ) );
-		jest.useRealTimers();
+		act( () => vi.advanceTimersByTime( 500 ) );
+		vi.useRealTimers();
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_difm_offer_banner_hover', {
 			upsell_id: 'themes-difm-offer',
 			upsell_feature_id: 'difm-offer',
-			variation: 'treatment',
+			variation: 'no_time_to_build',
 		} );
 	} );
 
 	test( 'opens the offer modal and records its events with the Themes source', async () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		renderBanner();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'See the offer' } ) );
@@ -156,14 +162,14 @@ describe( 'DifmOfferBanner', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
 			path: '/themes/:site',
 			source: 'themes',
-			variation: 'treatment',
+			variation: 'no_time_to_build',
 			upsell_id: 'difm-offer-modal',
 			upsell_feature_id: 'difm-offer',
 		} );
 	} );
 
 	test( 'saves the dismissal and hides the banner when closed', async () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner();
 
 		await userEvent.click( container.querySelector( '.banner__close-icon' ) as Element );
@@ -176,7 +182,7 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'records the dismissal with the variation', async () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner();
 
 		await userEvent.click( container.querySelector( '.banner__close-icon' ) as Element );
@@ -187,13 +193,13 @@ describe( 'DifmOfferBanner', () => {
 				cta_name: 'themes-difm-offer',
 				upsell_id: 'themes-difm-offer',
 				upsell_feature_id: 'difm-offer',
-				variation: 'treatment',
+				variation: 'no_time_to_build',
 			} )
 		);
 	} );
 
 	test( 'renders nothing once dismissed', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner( SITE_ID, {
 			remoteValues: { [ DISMISSED_PREFERENCE ]: '2026-10-08T00:00:00.000Z' },
 		} );
@@ -201,7 +207,7 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'renders nothing while preferences load', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner( SITE_ID, { remoteValues: null } );
 		expect( container ).toBeEmptyDOMElement();
 	} );
@@ -213,25 +219,25 @@ describe( 'DifmOfferBanner', () => {
 	} );
 
 	test( 'renders nothing for an ineligible user', () => {
-		mockOffer( { isEligible: false, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: false, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner();
 		expect( container ).toBeEmptyDOMElement();
 	} );
 
 	test( 'renders nothing while the assignment loads', () => {
-		mockOffer( { isEligible: true, isLoading: true, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: true, variation: 'no_time_to_build' } );
 		const { container } = renderBanner();
 		expect( container ).toBeEmptyDOMElement();
 	} );
 
 	test( 'renders nothing while the upsell card shows', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner( SITE_ID, { upsellCardDisplayed: true } );
 		expect( container ).toBeEmptyDOMElement();
 	} );
 
 	test( 'renders nothing without a selected site', () => {
-		mockOffer( { isEligible: true, isLoading: false, variation: 'treatment' } );
+		mockOffer( { isEligible: true, isLoading: false, variation: 'no_time_to_build' } );
 		const { container } = renderBanner( null );
 		expect( container ).toBeEmptyDOMElement();
 	} );

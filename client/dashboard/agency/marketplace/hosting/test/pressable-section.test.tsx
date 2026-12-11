@@ -1,16 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import PressableSection from '../pressable-section';
 import type { PressablePlanCategory } from '../lib/pressable-plans';
 import type { AgencyProduct } from '@automattic/api-core';
 
-jest.mock( '../pressable-usage-card', () => ( {
+vi.mock( '../pressable-usage-card', () => ( {
 	__esModule: true,
 	default: () => <div data-testid="usage-card" />,
 } ) );
@@ -49,13 +50,20 @@ const signatureCatalog = [ signature1, signature11, premium1, premium2 ];
 const legacyCatalog = [ standard1, enterprise4 ];
 
 function renderSection( props: Partial< React.ComponentProps< typeof PressableSection > > = {} ) {
+	nock( API )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 	return render(
 		<PressableSection
 			products={ signatureCatalog }
 			ownership="none"
 			term="yearly"
 			isReferralMode={ false }
-			onAddToCart={ jest.fn() }
+			getCartQuantity={ () => undefined }
+			onAddToCart={ vi.fn() }
+			onOpenCart={ vi.fn() }
 			{ ...props }
 		/>
 	);

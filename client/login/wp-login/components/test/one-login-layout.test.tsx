@@ -1,26 +1,28 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	...jest.requireActual( '@automattic/calypso-analytics' ),
-	recordTracksEvent: jest.fn(),
-} ) );
-
-jest.mock( 'calypso/state/selectors/is-woo-jpc-flow', () => jest.fn( () => false ) );
-
-jest.mock( 'calypso/lib/partner-branding', () => ( {
-	usePartnerBranding: jest.fn( () => ( { hasCustomBranding: false, topBarLogo: undefined } ) ),
-} ) );
-
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { fireEvent, screen } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { usePartnerBranding } from 'calypso/lib/partner-branding';
 import LoginContextProvider from 'calypso/login/login-context';
 import oauth2ClientsReducer from 'calypso/state/oauth2-clients/reducer';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import OneLoginLayout, { ensureHeadingProvided } from '../one-login-layout';
+
+vi.mock( '@automattic/calypso-analytics', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/calypso-analytics' ) >(
+		'@automattic/calypso-analytics'
+	) ),
+	recordTracksEvent: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/state/selectors/is-woo-jpc-flow', () => ( { default: vi.fn( () => false ) } ) );
+
+vi.mock( 'calypso/lib/partner-branding', () => ( {
+	usePartnerBranding: vi.fn( () => ( { hasCustomBranding: false, topBarLogo: undefined } ) ),
+} ) );
 
 describe( 'ensureHeadingProvided', () => {
 	const originalEnv = process.env.NODE_ENV;
@@ -85,12 +87,24 @@ describe( 'OneLoginLayout logo link', () => {
 		);
 
 	afterEach( () => {
-		( recordTracksEvent as jest.Mock ).mockClear();
-		( isWooJPCFlow as unknown as jest.Mock ).mockReturnValue( false );
-		( usePartnerBranding as jest.Mock ).mockReturnValue( {
+		( recordTracksEvent as Mock ).mockClear();
+		( isWooJPCFlow as unknown as Mock ).mockReturnValue( false );
+		( usePartnerBranding as Mock ).mockReturnValue( {
 			hasCustomBranding: false,
 			topBarLogo: undefined,
 		} );
+	} );
+
+	test( 'uses dynamic branding when switching into a mixed-plugin migration account', () => {
+		renderLayout( {
+			isJetpack: true,
+			isUnifiedConnectionFlow: true,
+			connectorPlugins: [ 'wpcom-migration', 'jetpack' ],
+		} );
+		expect( screen.getByRole( 'img', { name: 'Jetpack Connection logo' } ) ).toHaveAttribute(
+			'src',
+			'jetpack-connect.svg'
+		);
 	} );
 
 	test( 'records a login event when the logo is clicked', () => {
@@ -129,18 +143,13 @@ describe( 'OneLoginLayout logo link', () => {
 		expect( screen.queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'does not link the logo for Jetpack connector logins', () => {
-		renderLayout( { linkLogoToHome: true, isFromJetpackConnector: true } );
-		expect( screen.queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'does not link the logo for Jetpack onboarding and connector flows', () => {
+	test( 'does not link the logo on the unified connection flow', () => {
 		renderLayout( { linkLogoToHome: true, isUnifiedConnectionFlow: true } );
 		expect( screen.queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'does not link the logo in the Woo JPC flow', () => {
-		( isWooJPCFlow as unknown as jest.Mock ).mockReturnValue( true );
+		( isWooJPCFlow as unknown as Mock ).mockReturnValue( true );
 		renderLayout( { linkLogoToHome: true } );
 		expect( screen.queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
 	} );
@@ -157,7 +166,7 @@ describe( 'OneLoginLayout logo link', () => {
 	} );
 
 	test( 'does not link the logo with partner branding', () => {
-		( usePartnerBranding as jest.Mock ).mockReturnValue( {
+		( usePartnerBranding as Mock ).mockReturnValue( {
 			hasCustomBranding: true,
 			topBarLogo: undefined,
 		} );

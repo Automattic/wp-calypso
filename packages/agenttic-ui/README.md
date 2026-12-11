@@ -8,6 +8,13 @@ React UI components for AI agent chat interfaces. A pure UI layer designed to wo
 npm install @automattic/agenttic-ui
 ```
 
+### WordPress script builds
+
+Markdown charts, and the `BarChart`, `LineChart` and `ChartBlock` components, load their code the first time one renders, from a file next to `index.js` in `dist/`, so a build that copies the package must ship the whole folder. Until it arrives they render nothing, on the server too, so a test that renders one must wait for it, and an error inside one shows the chart's error message rather than reaching your error boundary. A failed load retries once after half a second; that retry fetches again only where a bundler loads the chunk, since a browser's own `import()` keeps a failure until the page reloads. That code uses `@automattic/charts`, which imports `@wordpress/theme` and `@wordpress/ui`; a bundler still builds it, as a separate chunk. A build that loads `@wordpress/*` packages from WordPress, as `@wordpress/dependency-extraction-webpack-plugin` does by default, breaks on sites before WordPress 7.0 in two ways:
+
+- WordPress doesn't register `wp-theme` there, so it skips any script that depends on it. Bundle `@wordpress/theme` instead.
+- The site's `@wordpress/private-apis` throws when `@wordpress/theme` and `@wordpress/ui` opt in to private APIs. Point their `@wordpress/private-apis` imports at a bundled copy, as the Agents Manager's `webpack.config.js` in wp-calypso does.
+
 ## Key Features
 
 - Pure UI components with no agent communication logic
@@ -220,6 +227,7 @@ interface AgentUIProps {
 	isStreaming?: boolean; // Whether the latest reply is still streaming, when that differs from `isProcessing` (the default)
 	isReplying?: boolean; // Whether reply text is streaming in. When set, it drives the thinking indicator
 	error?: string | null;
+	errorNotice?: NoticeConfig; // An error shown in the message list, alongside or instead of `error`: a notice, or with `title` a message card whose link is `action.href`, or with two links when `secondaryAction` also has an `href`; its text is read out as written when it appears or changes (not by `EmbeddedAgentUI`)
 	onSubmit: ( message: string ) => void;
 	onStop?: () => void;
 
@@ -499,6 +507,7 @@ interface Message {
 	icon?: string;
 	actions?: MessageAction[];
 	disabled?: boolean;
+	startsTurn?: boolean; // Starts a turn though no user message shows before it, such as a reply to a click in a message
 }
 
 interface MessageAction {
@@ -521,6 +530,8 @@ interface Suggestion {
 
 interface NoticeConfig {
 	icon?: React.ReactNode | null | false;
+	// As `errorNotice`, shows a message card with this title, `message` below it and `action.href` as its link, or `action` and `secondaryAction` as two links below `message` when both have `href`.
+	title?: string;
 	message: string;
 	action?:
 		| { label: string; onClick: () => void; href?: never }
@@ -532,6 +543,8 @@ interface NoticeConfig {
 				// Runs before the link opens, for example to record the click.
 				onClick?: () => void;
 		  };
+	// Shown after `action`. A titled message card shows it only when both have `href`.
+	secondaryAction?: NoticeConfig[ 'action' ];
 	dismissible?: boolean;
 	onDismiss?: () => void;
 }
@@ -550,6 +563,10 @@ import '@automattic/agenttic-ui/index.css';
 ### CSS Scoping
 
 All styles are scoped to `.agenttic` class to prevent conflicts.
+
+Add `data-agenttic-isolated` to the wrapper of an embedded UI that styles itself, such as
+interactive UI, to skip the base reset and the message typography for its descendants.
+Element-specific Markdown styles still apply.
 
 ### Customization
 
@@ -596,7 +613,7 @@ full context before restructuring anything.
 ```bash
 # From the wp-calypso root
 yarn workspace @automattic/agenttic-ui run build       # downloads translations; needs network
-yarn workspace @automattic/agenttic-ui run test        # vitest — not part of CI yet
+yarn workspace @automattic/agenttic-ui run test
 yarn workspace @automattic/agenttic-ui run type-check
 yarn workspace @automattic/agenttic-ui run storybook
 ```

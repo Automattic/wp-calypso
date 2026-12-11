@@ -1,5 +1,11 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { EmailAccount, Mailbox, TitanControlPanelContext } from './types';
+import type {
+	EmailAccount,
+	Mailbox,
+	TitanControlPanelContext,
+	TitanDkimRecord,
+	TitanDkimStatus,
+} from './types';
 
 export function fetchMailboxes( siteId: number ): Promise< Mailbox[] > {
 	return wpcom.req
@@ -16,7 +22,7 @@ export function fetchDomainMailboxAccounts(
 ): Promise< EmailAccount[] > {
 	return wpcom.req
 		.get( {
-			path: `/sites/${ siteId }/emails/accounts/${ domain }/mailboxes`,
+			path: `/sites/${ siteId }/emails/accounts/${ encodeURIComponent( domain ) }/mailboxes`,
 			apiNamespace: 'wpcom/v2',
 		} )
 		.then( ( data: { accounts: EmailAccount[] } ) => data.accounts );
@@ -40,4 +46,21 @@ export function fetchTitanControlPanelAutoLoginUrl(
 			context ? { context } : {}
 		)
 		.then( ( data: { auto_login_url: string } ) => data.auto_login_url );
+}
+
+export function fetchTitanDkimRecord( domain: string ): Promise< TitanDkimRecord > {
+	return wpcom.req.get( {
+		path: `/emails/titan/${ encodeURIComponent( domain ) }/dkim-record`,
+		apiNamespace: 'wpcom/v2',
+	} );
+}
+
+export function fetchTitanDkimStatus( { force = false } = {} ): Promise< TitanDkimStatus[] > {
+	return wpcom.req.get(
+		{
+			path: '/emails/titan/dkim-status',
+			apiNamespace: 'wpcom/v2',
+		},
+		force ? { force: 'true' } : {}
+	);
 }

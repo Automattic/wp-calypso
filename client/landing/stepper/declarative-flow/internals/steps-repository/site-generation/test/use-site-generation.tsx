@@ -1,25 +1,47 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from '../build-status-poller';
+import { getBuildWowApiOverride } from '../poller';
 import { useSiteGeneration } from '../use-site-generation';
+import { SiteGenerationView } from '../view';
 
-jest.mock( '../build-status-poller', () => ( {
-	...jest.requireActual( '../build-status-poller' ),
-	pollForBuildWowStatus: jest.fn( () => jest.fn() ),
+vi.mock( '../build-status-poller', async () => ( {
+	...( await vi.importActual< typeof import( '../build-status-poller' ) >(
+		'../build-status-poller'
+	) ),
+	pollForBuildWowStatus: vi.fn( () => vi.fn() ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/utils/build-wow', () => ( {
-	logBuildWowEvent: jest.fn(),
-	requestBuildWowSite: jest.fn(),
+vi.mock( '../poller', async () => ( {
+	...( await vi.importActual< typeof import( '../poller' ) >( '../poller' ) ),
+	getBuildWowApiOverride: vi.fn( () => null ),
 } ) );
 
-const statusPollMock = pollForBuildWowStatus as jest.Mock;
-const logMock = logBuildWowEvent as jest.Mock;
-const requestBuildWowSiteMock = requestBuildWowSite as jest.Mock;
+const { requestPreviewBuildMock, actualIsPreviewBuildStarted } = await vi.hoisted( async () => {
+	const actual = await vi.importActual<
+		typeof import( 'calypso/landing/stepper/utils/build-wow' )
+	>( 'calypso/landing/stepper/utils/build-wow' );
+	return {
+		requestPreviewBuildMock: vi.fn(),
+		actualIsPreviewBuildStarted: actual.isPreviewBuildStarted,
+	};
+} );
+
+vi.mock( 'calypso/landing/stepper/utils/build-wow', () => ( {
+	logBuildWowEvent: vi.fn(),
+	requestBuildWowSite: vi.fn(),
+	isPreviewBuildStarted: actualIsPreviewBuildStarted,
+	requestPreviewBuild: requestPreviewBuildMock,
+} ) );
+
+const statusPollMock = pollForBuildWowStatus as Mock;
+const logMock = logBuildWowEvent as Mock;
+const requestBuildWowSiteMock = requestBuildWowSite as Mock;
 const originalLocation = window.location;
 
 const STEPS = [
@@ -52,17 +74,18 @@ const SERVER_STEPS = ( activeIndex: number ) =>
 
 describe( 'useSiteGeneration', () => {
 	beforeEach( () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		statusPollMock.mockClear();
-		statusPollMock.mockReturnValue( jest.fn() );
+		statusPollMock.mockReturnValue( vi.fn() );
 		logMock.mockClear();
 		requestBuildWowSiteMock.mockReset();
 		requestBuildWowSiteMock.mockResolvedValue( {} );
+		requestPreviewBuildMock.mockReset();
 		window.sessionStorage.clear();
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	it( 'fails with missing-parameters when the site identifier is absent', () => {
@@ -79,7 +102,7 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	it.each( [ undefined, '', 'not a URL', 'data:text/html,untrusted' ] )(
-		'offers recovery when the API destination is %p',
+		'offers recovery when the API destination is %o',
 		( siteEditorUrl ) => {
 			const { result } = renderHook( () =>
 				useSiteGeneration( { siteIdentifier: '123', specId: 'spec-1', steps: STEPS } )
@@ -96,13 +119,13 @@ describe( 'useSiteGeneration', () => {
 			expect( result.current.failureReason ).toBe( 'editor-unavailable' );
 			expect( result.current.retryBuild ).toBeNull();
 			expect( requestBuildWowSiteMock ).not.toHaveBeenCalled();
-			act( () => jest.advanceTimersByTime( 30 * 60 * 1000 ) );
+			act( () => vi.advanceTimersByTime( 30 * 60 * 1000 ) );
 			expect( result.current.failureReason ).toBe( 'editor-unavailable' );
 		}
 	);
 
 	it( 'polls while working and fails with timed-out after the generation deadline', () => {
-		const stopStatusPolling = jest.fn();
+		const stopStatusPolling = vi.fn();
 		statusPollMock.mockReturnValue( stopStatusPolling );
 
 		const { result } = renderHook( () =>
@@ -116,7 +139,7 @@ describe( 'useSiteGeneration', () => {
 		expect( statusPollMock ).toHaveBeenCalledTimes( 1 );
 
 		act( () => {
-			jest.advanceTimersByTime( 30 * 60 * 1000 );
+			vi.advanceTimersByTime( 30 * 60 * 1000 );
 		} );
 
 		expect( result.current.status ).toBe( 'failed' );
@@ -134,12 +157,12 @@ describe( 'useSiteGeneration', () => {
 		);
 
 		act( () => {
-			jest.advanceTimersByTime( 5 * 60 * 1000 - 1 );
+			vi.advanceTimersByTime( 5 * 60 * 1000 - 1 );
 		} );
 		expect( result.current.status ).toBe( 'working' );
 
 		act( () => {
-			jest.advanceTimersByTime( 1 );
+			vi.advanceTimersByTime( 1 );
 		} );
 		expect( result.current.status ).toBe( 'failed' );
 		expect( result.current.failureReason ).toBe( 'timed-out' );
@@ -155,7 +178,7 @@ describe( 'useSiteGeneration', () => {
 		);
 
 		act( () => {
-			jest.advanceTimersByTime( 5 * 60 * 1000 );
+			vi.advanceTimersByTime( 5 * 60 * 1000 );
 		} );
 		expect( result.current.status ).toBe( 'working' );
 	} );
@@ -185,7 +208,7 @@ describe( 'useSiteGeneration', () => {
 		// The stub is scoped here because this is the only test that asserts on
 		// window.location.assign.
 		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: jest.fn() },
+			value: { ...originalLocation, assign: vi.fn() },
 			configurable: true,
 		} );
 
@@ -218,7 +241,7 @@ describe( 'useSiteGeneration', () => {
 
 	it( 'redirects to the generated page with the separately supplied source', () => {
 		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: jest.fn() },
+			value: { ...originalLocation, assign: vi.fn() },
 			configurable: true,
 		} );
 
@@ -248,6 +271,214 @@ describe( 'useSiteGeneration', () => {
 				configurable: true,
 			} );
 		}
+	} );
+
+	it( 'stays on the wait screen when a local status server reports the build live', () => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+		( getBuildWowApiOverride as Mock ).mockReturnValueOnce( 'http://127.0.0.1:4001/api/calypso' );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: 'amber-brook',
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( { build_status: 'live' } );
+			} );
+
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( result.current.status ).toBe( 'working' );
+			expect( result.current.isComplete ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
+			expect( result.current.failureReason ).toBeUndefined();
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'does not time out after a local status server reports the build live', () => {
+		vi.useFakeTimers();
+		( getBuildWowApiOverride as Mock ).mockReturnValueOnce( 'http://127.0.0.1:4001/api/calypso' );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: 'amber-brook',
+					graph: 'dsl',
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( { build_status: 'live' } );
+			} );
+			act( () => {
+				vi.advanceTimersByTime( 31 * 60 * 1000 );
+			} );
+
+			expect( result.current.status ).toBe( 'working' );
+			expect( result.current.isComplete ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
+			expect( result.current.failureReason ).toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'still times out a build that never reports ready', () => {
+		vi.useFakeTimers();
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: 'amber-brook',
+					graph: 'dsl',
+					steps: STEPS,
+				} )
+			);
+
+			act( () => {
+				vi.advanceTimersByTime( 5 * 60 * 1000 + 1 );
+			} );
+
+			expect( result.current.status ).toBe( 'failed' );
+			expect( result.current.failureReason ).toBe( 'timed-out' );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	describe( 'completion presentation', () => {
+		beforeEach( () => {
+			Object.defineProperty( window, 'location', {
+				value: { ...originalLocation, assign: vi.fn() },
+				configurable: true,
+			} );
+		} );
+		afterEach( () => {
+			Object.defineProperty( window, 'location', { value: originalLocation, configurable: true } );
+		} );
+		const response = {
+			build_status: 'live',
+			site_editor_url: 'https://example.wordpress.com/wp-admin/site-editor.php',
+		};
+
+		it( 'shows authoritative completion then redirects within a fixed bound', () => {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '123',
+					steps: STEPS,
+					completionDelayMs: 10000,
+				} )
+			);
+			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
+			expect( result.current.isComplete ).toBe( true );
+			expect( result.current.hostState ).toBe( 'ready' );
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			act( () => vi.advanceTimersByTime( 2599 ) );
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			act( () => vi.advanceTimersByTime( 1 ) );
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			act( () => vi.advanceTimersByTime( 30 * 60 * 1000 ) );
+			expect( result.current.failureReason ).toBeUndefined();
+		} );
+
+		it( 'uses the latest preview eligibility without restarting status polling', () => {
+			const { rerender } = renderHook(
+				( { delay } ) =>
+					useSiteGeneration( {
+						siteIdentifier: '123',
+						steps: STEPS,
+						completionDelayMs: delay,
+					} ),
+				{ initialProps: { delay: 0 } }
+			);
+			rerender( { delay: 2600 } );
+			expect( statusPollMock ).toHaveBeenCalledTimes( 1 );
+			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			act( () => vi.advanceTimersByTime( 2600 ) );
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it.each( [
+			[ true, false ],
+			[ false, false ],
+			[ true, true ],
+			[ false, true ],
+		] )(
+			'keeps stream identity when terminal metadata is omitted: %s, local feed: %s',
+			( omitStream, isLocal ) => {
+				( getBuildWowApiOverride as Mock ).mockReturnValueOnce(
+					isLocal ? 'http://calypso.localhost:4001/api/calypso' : null
+				);
+				const { result } = renderHook( () =>
+					useSiteGeneration( {
+						siteIdentifier: '123',
+						steps: STEPS,
+						completionDelayMs: 2600,
+					} )
+				);
+				const info = {
+					protocol: 1,
+					blogId: 123,
+					runId: 'run-1',
+					capabilities: [ 'preview:dsl-html' ],
+					eventsUrl: 'https://public-api.wordpress.com/events',
+					snapshotUrl: 'https://public-api.wordpress.com/snapshot',
+				};
+				const callbacks = statusPollMock.mock.calls[ 0 ][ 0 ];
+				act( () => callbacks.onStream( info ) );
+				act( () => callbacks.onStream( { ...info, capabilities: [ ...info.capabilities ] } ) );
+				expect( result.current.streamInfo ).toBe( info );
+				act( () => {
+					callbacks.onStream( omitStream ? null : { ...info } );
+					callbacks.onReady( response );
+				} );
+				expect( result.current.streamInfo ).toBe( info );
+				expect( result.current.isComplete ).toBe( true );
+				act( () => vi.advanceTimersByTime( 3000 ) );
+				expect( window.location.assign ).toHaveBeenCalledTimes( isLocal ? 0 : 1 );
+			}
+		);
+
+		it( 'skips completion motion when the document is hidden', () => {
+			const hidden = vi.spyOn( document, 'hidden', 'get' ).mockReturnValue( true );
+			try {
+				renderHook( () =>
+					useSiteGeneration( { siteIdentifier: '123', steps: STEPS, completionDelayMs: 2600 } )
+				);
+				act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
+				expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			} finally {
+				hidden.mockRestore();
+			}
+		} );
+
+		it( 'cancels the pending redirect on unmount', () => {
+			const { unmount } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '123',
+					steps: STEPS,
+					completionDelayMs: 2600,
+				} )
+			);
+			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
+			unmount();
+			act( () => vi.advanceTimersByTime( 3000 ) );
+			expect( window.location.assign ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	it( 'starts on the fallback checklist until the server checklist arrives', () => {
@@ -301,7 +532,7 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	it( 'keeps the active step start time until the server advances', () => {
-		jest.setSystemTime( 1723032220000 );
+		vi.setSystemTime( 1723032220000 );
 		const { result } = renderHook( () =>
 			useSiteGeneration( {
 				siteIdentifier: '123',
@@ -314,7 +545,7 @@ describe( 'useSiteGeneration', () => {
 		expect( result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
 
 		act( () => {
-			jest.advanceTimersByTime( 10000 );
+			vi.advanceTimersByTime( 10000 );
 			onUpdate( { state: 'generating', steps: SERVER_STEPS( 2 ) } );
 		} );
 		expect( result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
@@ -324,7 +555,7 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	it( 'restores the active step timer after a reload', () => {
-		jest.setSystemTime( 1723032220000 );
+		vi.setSystemTime( 1723032220000 );
 		const firstRender = renderHook( () =>
 			useSiteGeneration( {
 				siteIdentifier: '123',
@@ -341,7 +572,7 @@ describe( 'useSiteGeneration', () => {
 		expect( firstRender.result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
 
 		firstRender.unmount();
-		jest.advanceTimersByTime( 12000 );
+		vi.advanceTimersByTime( 12000 );
 
 		const secondRender = renderHook( () =>
 			useSiteGeneration( {
@@ -360,7 +591,7 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	it( 'starts the next observed step at zero', () => {
-		jest.setSystemTime( 1723032220000 );
+		vi.setSystemTime( 1723032220000 );
 		const { result } = renderHook( () =>
 			useSiteGeneration( {
 				siteIdentifier: '123',
@@ -376,7 +607,7 @@ describe( 'useSiteGeneration', () => {
 			} );
 		} );
 
-		jest.advanceTimersByTime( 12000 );
+		vi.advanceTimersByTime( 12000 );
 		act( () => {
 			onUpdate( {
 				state: 'generating',
@@ -464,6 +695,36 @@ describe( 'useSiteGeneration', () => {
 		expect( withoutRetry.current.retryBuild ).toBeNull();
 	} );
 
+	it( 'continues the picked design candidate when retryBuild is called', async () => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				specId: 'spec-1',
+				graph: 'dsl',
+				designCandidate: '2',
+				steps: STEPS,
+			} )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+				state: 'failed',
+				can_retry: true,
+			} );
+		} );
+		await act( async () => {
+			result.current.retryBuild?.();
+		} );
+
+		expect( requestBuildWowSiteMock ).toHaveBeenCalledWith(
+			'123',
+			'spec-1',
+			'dsl',
+			undefined,
+			'2'
+		);
+	} );
+
 	it( 're-queues the build and resumes polling when retryBuild is called', async () => {
 		const { result } = renderHook( () =>
 			useSiteGeneration( {
@@ -491,7 +752,13 @@ describe( 'useSiteGeneration', () => {
 			result.current.retryBuild?.();
 		} );
 
-		expect( requestBuildWowSiteMock ).toHaveBeenCalledWith( '123', 'spec-1', undefined );
+		expect( requestBuildWowSiteMock ).toHaveBeenCalledWith(
+			'123',
+			'spec-1',
+			undefined,
+			undefined,
+			undefined
+		);
 		expect( logMock ).toHaveBeenCalledWith( 'site_generation_retry_requested', {
 			site_identifier: '123',
 			spec_id: 'spec-1',
@@ -559,9 +826,369 @@ describe( 'useSiteGeneration', () => {
 			} );
 		} );
 		act( () => {
-			jest.advanceTimersByTime( 30 * 60 * 1000 );
+			vi.advanceTimersByTime( 30 * 60 * 1000 );
 		} );
 
 		expect( result.current.failureReason ).toBe( 'build-failed' );
+	} );
+
+	it( 'goes to the preview page when the status carries a preview_url', () => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+
+		try {
+			renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: 'https://example.wordpress.com/?share=abc123',
+				} );
+			} );
+
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			const destination = new URL( ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ] );
+			expect( destination.href ).toBe( 'https://example.wordpress.com/?share=abc123' );
+			expect( destination.searchParams.get( 'share' ) ).toBe( 'abc123' );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it.each( [
+		// eslint-disable-next-line no-script-url
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'not a URL',
+		'http://evil.example/',
+	] )( 'never goes to an unsafe preview_url: %s', ( unsafeUrl ) => {
+		Object.defineProperty( window, 'location', {
+			value: {
+				...originalLocation,
+				protocol: 'https:',
+				hostname: 'wordpress.com',
+				assign: vi.fn(),
+			},
+			configurable: true,
+		} );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: unsafeUrl,
+				} );
+			} );
+
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( result.current.failureReason ).toBe( 'editor-unavailable' );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it.each( [
+		// eslint-disable-next-line no-script-url
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'not a URL',
+		'http://evil.example/',
+	] )( 'falls back to the editor for an invalid preview_url: %s', ( unsafeUrl ) => {
+		Object.defineProperty( window, 'location', {
+			value: {
+				...originalLocation,
+				protocol: 'https:',
+				hostname: 'wordpress.com',
+				assign: vi.fn(),
+			},
+			configurable: true,
+		} );
+
+		try {
+			renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					source: 'sites-dashboard',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: unsafeUrl,
+					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+				} );
+			} );
+
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.assign ).toHaveBeenCalledWith(
+				'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard'
+			);
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'stays on the wait screen for a local build even with a preview_url', () => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+		( getBuildWowApiOverride as Mock ).mockReturnValueOnce( 'http://127.0.0.1:4001/api/calypso' );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: 'amber-brook',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: 'https://example.wordpress.com/?share=abc123',
+				} );
+			} );
+
+			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( result.current.status ).toBe( 'working' );
+			expect( result.current.isComplete ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
+			expect( result.current.failureReason ).toBeUndefined();
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'starts the preview build again on retry', async () => {
+		const replaceMock = vi.fn();
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, replace: replaceMock },
+			configurable: true,
+		} );
+		requestPreviewBuildMock.mockResolvedValue( {
+			blog_id: 9001,
+			site_slug: 'retry9001.wordpress.com',
+			state: 'building',
+			reason_code: '',
+		} );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					specId: 'spec-1',
+					graph: 'dsl',
+					designCandidate: '2',
+					ref: 'site-card',
+					source: 'site-overview',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			act( () => {
+				statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+					state: 'failed',
+					can_retry: true,
+				} );
+			} );
+
+			await act( async () => {
+				result.current.retryBuild?.();
+			} );
+
+			expect( requestPreviewBuildMock ).toHaveBeenCalledTimes( 1 );
+			expect( requestPreviewBuildMock ).toHaveBeenCalledWith( 'spec-1', 'dsl', '2' );
+			expect( requestBuildWowSiteMock ).not.toHaveBeenCalled();
+			expect( replaceMock ).toHaveBeenCalledTimes( 1 );
+
+			const redirect = new URL( replaceMock.mock.calls[ 0 ][ 0 ], 'https://wordpress.com' );
+			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+			expect( redirect.searchParams.get( 'build_wow' ) ).toBe( '1' );
+			expect( redirect.searchParams.get( 'siteId' ) ).toBe( '9001' );
+			expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'retry9001.wordpress.com' );
+			expect( redirect.searchParams.get( 'specId' ) ).toBe( 'spec-1' );
+			expect( redirect.searchParams.get( 'graph' ) ).toBe( 'dsl' );
+			expect( redirect.searchParams.get( 'designCandidate' ) ).toBe( '2' );
+			expect( redirect.searchParams.get( 'ref' ) ).toBe( 'site-card' );
+			expect( redirect.searchParams.get( 'source' ) ).toBe( 'site-overview' );
+			expect( redirect.searchParams.get( 'preview' ) ).toBe( '1' );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'sends one preview build for a repeated retry', async () => {
+		const replaceMock = vi.fn();
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, replace: replaceMock },
+			configurable: true,
+		} );
+		requestPreviewBuildMock.mockResolvedValue( {
+			blog_id: 9001,
+			site_slug: 'retry9001.wordpress.com',
+			state: 'building',
+			reason_code: '',
+		} );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					specId: 'spec-1',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			act( () => {
+				statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+					state: 'failed',
+					can_retry: true,
+				} );
+			} );
+
+			await act( async () => {
+				result.current.retryBuild?.();
+			} );
+			expect( result.current.isRetryingBuild ).toBe( true );
+
+			await act( async () => {
+				result.current.retryBuild?.();
+			} );
+
+			expect( requestPreviewBuildMock ).toHaveBeenCalledTimes( 1 );
+			expect( replaceMock ).toHaveBeenCalledTimes( 1 );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	const shareUrl = 'https://example.wordpress.com/?share=abc123';
+	const editorUrl = 'https://custom-domain.com/wp-admin/site-editor.php';
+	const editorDestination = editorUrl + '?source=sites-dashboard';
+	const editorMessage = 'Your site is ready. Opening your editor…';
+
+	it.each( [
+		[ true, shareUrl, shareUrl, 'Your site is ready.' ],
+		[ false, shareUrl, editorDestination, editorMessage ],
+		[ true, undefined, editorDestination, editorMessage ],
+	] as const )(
+		'shows the completion message for the selected destination (preview=%s, share=%s)',
+		( isPreview, previewUrl, expectedUrl, message ) => {
+			Object.defineProperty( window, 'location', {
+				value: { ...originalLocation, assign: vi.fn() },
+				configurable: true,
+			} );
+
+			try {
+				const { result } = renderHook( () =>
+					useSiteGeneration( {
+						siteIdentifier: '4242',
+						source: 'sites-dashboard',
+						isPreview,
+						steps: STEPS,
+					} )
+				);
+
+				const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+				act( () => {
+					onReady( {
+						build_status: 'live',
+						preview_url: previewUrl,
+						site_editor_url: editorUrl,
+					} );
+				} );
+
+				render( <SiteGenerationView state={ result.current } onReload={ vi.fn() } /> );
+				expect( screen.getByText( message ) ).toBeVisible();
+				expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+				expect( window.location.assign ).toHaveBeenCalledWith( expectedUrl );
+			} finally {
+				Object.defineProperty( window, 'location', {
+					value: originalLocation,
+					configurable: true,
+				} );
+			}
+		}
+	);
+
+	it( 'goes to the preview page over the editor when both are valid', () => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+
+		try {
+			renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: 'https://example.wordpress.com/?share=abc123',
+					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+				} );
+			} );
+
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.assign ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/?share=abc123'
+			);
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
 	} );
 } );

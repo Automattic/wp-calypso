@@ -33,21 +33,30 @@
 	"dependencies": {
 		"@automattic/data-stores": "workspace:^",
 		"@automattic/search": "workspace:^",
-		"@wordpress/compose": "^8.2.0",
-		"@wordpress/react-i18n": "^4.48.0"
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
+		"@wordpress/compose": "catalog:",
+		"@wordpress/react-i18n": "catalog:"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^10.48.0",
+		"@wordpress/data": "^11.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@testing-library/dom": "^10.4.1",
-		"@testing-library/jest-dom": "^6.9.1",
-		"@testing-library/react": "^16.3.2",
-		"typescript": "^6.0.3"
+		"@testing-library/dom": "^10.4.2",
+		"@testing-library/jest-dom": "^8.0.0",
+		"@testing-library/react": "^16.3.3",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"@wordpress/data": "catalog:",
+		"jsdom": "^20.0.3",
+		"react": "^18.3.1 || ^19.0.0",
+		"react-dom": "^18.3.1 || ^19.0.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
 	},
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",

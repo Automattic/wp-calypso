@@ -1,0 +1,42 @@
+{
+	"name": "@automattic/calypso-eslint-config",
+	"version": "1.0.0",
+	"private": true,
+	"description": "The ESLint config for wp-calypso, which each directory's eslint.config.mjs builds on.",
+	"author": "Automattic Inc.",
+	"license": "GPL-2.0-or-later",
+	"homepage": "https://github.com/Automattic/wp-calypso",
+	"bugs": "https://github.com/Automattic/wp-calypso/issues",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/Automattic/wp-calypso.git",
+		"directory": "packages/calypso-eslint-config"
+	},
+	"main": "index.mjs",
+	"types": "index.d.ts",
+	"dependencies": {
+		"@automattic/calypso-eslint-overrides": "workspace:^",
+		"@automattic/eslint-plugin-json": "workspace:^",
+		"@eslint/compat": "^2.1.1",
+		"@eslint/markdown": "^9.0.0",
+		"@tanstack/eslint-plugin-query": "^5.100.0",
+		"@typescript-eslint/eslint-plugin": "^8.74.0",
+		"@typescript-eslint/parser": "^8.74.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"@wordpress/eslint-plugin": "catalog:",
+		"eslint": "^10.16.0",
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-plugin-import": "^2.32.0",
+		"eslint-plugin-inclusive-language": "^2.2.1",
+		"eslint-plugin-jest": "^29.17.2",
+		"eslint-plugin-jsdoc": "^65.6.3",
+		"eslint-plugin-jsx-a11y": "^6.10.2",
+		"eslint-plugin-prettier": "^5.5.7",
+		"eslint-plugin-react": "^7.37.5",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"eslint-plugin-wpcalypso": "workspace:^",
+		"globals": "^14.0.0",
+		"prettier": "npm:wp-prettier@3.9.6",
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
+	}
+}

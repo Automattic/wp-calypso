@@ -1,25 +1,43 @@
+import { vi } from 'vitest';
 import {
+	getCreditsBackNotice,
 	getCreditsCtaType,
 	getCreditsNoticeMessage,
+	getCreditsOutNotice,
+	getCreditsRefusalNotice,
+	getCreditsPurchaseAction,
 	getCreditsPurchaseOptions,
 	parseCreditsAccess,
 } from '../credits-access';
 
-jest.mock( '@wordpress/i18n', () => ( {
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
 	sprintf: ( format: string, value: unknown ) => format.replace( '%s', String( value ) ),
 } ) );
 
 const UPGRADE_URL = 'https://wordpress.com/plans/123?source=wp_ai_credits';
-const PLAN_OWNER_HINT =
-	'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.';
+const UPGRADE = { kind: 'upgrade', url: UPGRADE_URL } as const;
+const TOP_UP_URL =
+	'https://wordpress.com/checkout/123/ai-credits-lifetime:-q-100000?source=wp_ai_credits';
+const TOP_UP = { kind: 'top_up', url: TOP_UP_URL } as const;
+const SITE_ADMIN_HINT = {
+	askToUpgrade: 'site-admin',
+	purchaseHint: 'Ask a site admin to add more.',
+} as const;
+const PRODUCTION_SITE_HINT = {
+	askToUpgrade: 'production-site',
+	purchaseHint: 'Credits are shared with your production site.',
+} as const;
 
 describe( 'parseCreditsAccess', () => {
-	it( 'reads both flags from the balance response', () => {
-		expect( parseCreditsAccess( { can_buy_credits: true, can_upgrade: false } ) ).toEqual( {
-			canBuyCredits: true,
+	it( 'reads the flags from the balance response', () => {
+		expect(
+			parseCreditsAccess( { can_buy_credits: false, can_upgrade: false, is_staging: true } )
+		).toStrictEqual( {
+			canBuyCredits: false,
 			canUpgrade: false,
+			isStaging: true,
 		} );
 	} );
 
@@ -34,7 +52,7 @@ describe( 'parseCreditsAccess', () => {
 		} );
 	} );
 
-	it.each( [ undefined, null, 'nope', [ true ] ] )( 'knows nothing from %p', ( data ) => {
+	it.each( [ undefined, null, 'nope', [ true ] ] )( 'knows nothing from %o', ( data ) => {
 		expect( parseCreditsAccess( data ) ).toEqual( {
 			canBuyCredits: undefined,
 			canUpgrade: undefined,
@@ -43,65 +61,103 @@ describe( 'parseCreditsAccess', () => {
 } );
 
 describe( 'getCreditsPurchaseOptions', () => {
-	it( 'offers Upgrade to the plan buyer', () => {
-		expect(
-			getCreditsPurchaseOptions( UPGRADE_URL, { canBuyCredits: true, canUpgrade: true } )
-		).toEqual( { upgradeUrl: UPGRADE_URL } );
-	} );
+	describe( 'on a plan with an upgrade', () => {
+		it( 'offers the plan buyer Upgrade, then Add credits', () => {
+			expect(
+				getCreditsPurchaseOptions( UPGRADE, TOP_UP, { canBuyCredits: true, canUpgrade: true } )
+			).toEqual( { purchaseUrl: UPGRADE_URL, purchaseKind: 'upgrade', topUpUrl: TOP_UP_URL } );
+		} );
 
-	// The server sends `can_upgrade: true` only to admins today; if that changes, the plan answer wins.
-	it( 'offers Upgrade to someone who can upgrade the plan but can’t buy credits', () => {
-		expect(
-			getCreditsPurchaseOptions( UPGRADE_URL, { canBuyCredits: false, canUpgrade: true } )
-		).toEqual( { upgradeUrl: UPGRADE_URL } );
-	} );
+		it.each( [
+			[ 'the server says they can’t upgrade', { canBuyCredits: true, canUpgrade: false } ],
+			[ 'the server can’t tell who bought the plan', { canBuyCredits: true } ],
+		] )( 'offers Add credits to an admin when %s', ( _case, access ) => {
+			expect( getCreditsPurchaseOptions( UPGRADE, TOP_UP, access ) ).toEqual( {
+				purchaseUrl: TOP_UP_URL,
+				purchaseKind: 'top_up',
+			} );
+		} );
 
-	it( 'points someone who can’t buy to a site admin', () => {
-		expect(
-			getCreditsPurchaseOptions( UPGRADE_URL, { canBuyCredits: false, canUpgrade: false } )
-		).toEqual( { askToUpgrade: 'site-admin', purchaseHint: 'Ask a site admin to add more.' } );
-	} );
+		it.each( [
+			[ 'with no plan answer', { canBuyCredits: false } ],
+			[ 'even if the server says they can upgrade', { canBuyCredits: false, canUpgrade: true } ],
+		] )( 'points someone who can’t buy to a site admin, %s', ( _case, access ) => {
+			expect( getCreditsPurchaseOptions( UPGRADE, TOP_UP, access ) ).toEqual( SITE_ADMIN_HINT );
+		} );
 
-	it( 'points an admin who didn’t buy the plan to the plan owner', () => {
-		expect(
-			getCreditsPurchaseOptions( UPGRADE_URL, { canBuyCredits: true, canUpgrade: false } )
-		).toEqual( { askToUpgrade: 'plan-owner', purchaseHint: PLAN_OWNER_HINT } );
-	} );
+		it.each( [
+			[ 'no answer', undefined ],
+			[ 'no flags', {} ],
+			[ 'only a plan answer', { canUpgrade: true } ],
+		] )( 'offers nothing when the server gives %s', ( _case, access ) => {
+			expect( getCreditsPurchaseOptions( UPGRADE, TOP_UP, access ) ).toEqual( {} );
+		} );
 
-	it( 'points to the plan owner when the server says only that the user can’t upgrade', () => {
-		expect( getCreditsPurchaseOptions( UPGRADE_URL, { canUpgrade: false } ) ).toEqual( {
-			askToUpgrade: 'plan-owner',
-			purchaseHint: PLAN_OWNER_HINT,
+		it( 'says a staging site shares its production site’s credits, even for a buyer', () => {
+			expect(
+				getCreditsPurchaseOptions( UPGRADE, TOP_UP, {
+					canBuyCredits: true,
+					canUpgrade: true,
+					isStaging: true,
+				} )
+			).toStrictEqual( PRODUCTION_SITE_HINT );
 		} );
 	} );
 
-	it.each( [
-		[ 'no answer', undefined ],
-		[ 'no flags', {} ],
-		[ 'no plan answer to an admin', { canBuyCredits: true } ],
-		[ 'no plan answer to someone who can’t buy', { canBuyCredits: false } ],
-	] )( 'offers nothing when the server gives %s', ( _case, access ) => {
-		expect( getCreditsPurchaseOptions( UPGRADE_URL, access ) ).toEqual( {} );
+	describe( 'on a plan that sells a credits pack', () => {
+		it.each( [
+			[ 'the plan buyer', { canBuyCredits: true, canUpgrade: true } ],
+			[ 'an admin who didn’t buy the plan', { canBuyCredits: true, canUpgrade: false } ],
+		] )( 'offers Add credits alone to %s', ( _who, access ) => {
+			expect( getCreditsPurchaseOptions( TOP_UP, TOP_UP, access ) ).toEqual( {
+				purchaseUrl: TOP_UP_URL,
+				purchaseKind: 'top_up',
+			} );
+		} );
+
+		it( 'points someone who can’t buy to a site admin', () => {
+			expect( getCreditsPurchaseOptions( TOP_UP, TOP_UP, { canBuyCredits: false } ) ).toEqual(
+				SITE_ADMIN_HINT
+			);
+		} );
 	} );
 
 	it.each( [
 		[ 'the plan buyer', { canBuyCredits: true, canUpgrade: true } ],
 		[ 'someone who can’t buy', { canBuyCredits: false, canUpgrade: false } ],
-		[ 'an admin who didn’t buy the plan', { canBuyCredits: true, canUpgrade: false } ],
-	] )( 'offers %s nothing on a plan without an upgrade', ( _who, access ) => {
-		expect( getCreditsPurchaseOptions( undefined, access ) ).toEqual( {} );
+	] )( 'offers %s nothing on a plan without a purchase link', ( _who, access ) => {
+		expect( getCreditsPurchaseOptions( undefined, TOP_UP, access ) ).toEqual( {} );
+	} );
+} );
+
+describe( 'getCreditsPurchaseAction', () => {
+	it.each( [
+		[ 'Upgrade', 'upgrade', UPGRADE_URL ],
+		[ 'Add credits', 'top_up', TOP_UP_URL ],
+	] as const )( 'labels the link %s and opens it in a new tab', ( label, purchaseKind, url ) => {
+		expect( getCreditsPurchaseAction( { purchaseUrl: url, purchaseKind } ) ).toEqual( {
+			label,
+			href: url,
+			target: '_blank',
+			rel: 'noopener noreferrer',
+		} );
+	} );
+
+	it( 'gives no button without a purchase link', () => {
+		expect( getCreditsPurchaseAction( SITE_ADMIN_HINT ) ).toBeUndefined();
 	} );
 } );
 
 describe( 'getCreditsCtaType', () => {
 	it.each( [
-		[ 'upgrade', true, undefined ],
-		[ 'upgrade', true, 'site-admin' ],
-		[ 'contact_admin', false, 'site-admin' ],
-		[ 'contact_plan_owner', false, 'plan-owner' ],
-		[ 'none', false, undefined ],
-	] as const )( 'reports %s', ( ctaType, hasUpgradeLink, askToUpgrade ) => {
-		expect( getCreditsCtaType( hasUpgradeLink, askToUpgrade ) ).toBe( ctaType );
+		[ 'upgrade', 'upgrade', undefined ],
+		[ 'top_up', 'top_up', undefined ],
+		[ 'upgrade', 'upgrade', 'site-admin' ],
+		[ 'contact_admin', undefined, 'site-admin' ],
+		[ 'none', undefined, 'production-site' ],
+		[ 'none', undefined, undefined ],
+	] as const )( 'reports %s', ( ctaType, purchaseKind, askToUpgrade ) => {
+		expect( getCreditsCtaType( purchaseKind, askToUpgrade ) ).toBe( ctaType );
 	} );
 } );
 
@@ -114,9 +170,9 @@ describe( 'getCreditsNoticeMessage', () => {
 			'You’ve used all your site credits. Ask a site admin to add more.',
 		],
 		[
-			'an admin who didn’t buy the plan',
-			'plan-owner',
-			'You’ve used all your site credits. Ask the plan owner to upgrade.',
+			'a staging site',
+			'production-site',
+			'You’ve used all your site credits. Credits are shared with your production site.',
 		],
 	] as const )( 'tells %s the credits are all used', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'out', 0, askToUpgrade ) ).toBe( message );
@@ -126,9 +182,9 @@ describe( 'getCreditsNoticeMessage', () => {
 		[ 'the plan buyer', undefined, '6k credits left.' ],
 		[ 'someone who can’t buy', 'site-admin', '6k credits left. Ask a site admin to add more.' ],
 		[
-			'an admin who didn’t buy the plan',
-			'plan-owner',
-			'6k credits left. Ask the plan owner to upgrade.',
+			'a staging site',
+			'production-site',
+			'6k credits left. Credits are shared with your production site.',
 		],
 	] as const )( 'tells %s how many credits are left', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'low', 6_000, askToUpgrade ) ).toBe( message );
@@ -138,5 +194,76 @@ describe( 'getCreditsNoticeMessage', () => {
 		expect( getCreditsNoticeMessage( 'low', 1, 'site-admin' ) ).toBe(
 			'1 credit left. Ask a site admin to add more.'
 		);
+	} );
+} );
+
+describe( 'getCreditsOutNotice', () => {
+	it( 'stays until the balance changes, with the purchase actions', () => {
+		const action = { label: 'Upgrade', href: UPGRADE_URL };
+		const secondaryAction = { label: 'Add credits', href: TOP_UP_URL };
+		expect( getCreditsOutNotice( 0, undefined, action, secondaryAction ) ).toEqual( {
+			icon: false,
+			message: 'You’ve used all your site credits.',
+			action,
+			secondaryAction,
+			dismissible: false,
+		} );
+	} );
+
+	it( 'points someone who can’t buy to a site admin, with no action', () => {
+		expect( getCreditsOutNotice( 0, 'site-admin', undefined, undefined ) ).toEqual( {
+			icon: false,
+			message: 'You’ve used all your site credits. Ask a site admin to add more.',
+			action: undefined,
+			secondaryAction: undefined,
+			dismissible: false,
+		} );
+	} );
+} );
+
+describe( 'getCreditsBackNotice', () => {
+	it( 'says so, with no action', () => {
+		expect( getCreditsBackNotice() ).toEqual( {
+			icon: false,
+			message: 'Your site has credits again.',
+			action: undefined,
+			dismissible: false,
+		} );
+	} );
+
+	it( 'offers the action it is given', () => {
+		const action = { label: 'Continue', onClick: () => {} };
+		expect( getCreditsBackNotice( action ).action ).toBe( action );
+	} );
+} );
+
+describe( 'getCreditsRefusalNotice', () => {
+	it( 'titles the refused message and offers the credits pack as its link', () => {
+		const action = { label: 'Add credits', href: TOP_UP_URL };
+		expect( getCreditsRefusalNotice( action, false ) ).toEqual( {
+			icon: false,
+			title: 'Your message wasn’t sent',
+			message: 'Add credits to keep working.',
+			action,
+			dismissible: false,
+		} );
+	} );
+
+	it( 'gives someone who can’t buy the title alone', () => {
+		expect( getCreditsRefusalNotice( undefined, false ) ).toEqual( {
+			icon: false,
+			title: 'Your message wasn’t sent',
+			message: '',
+			action: undefined,
+			dismissible: false,
+		} );
+	} );
+
+	it( 'titles a turn with output as not completed, with the same words and link', () => {
+		const action = { label: 'Add credits', href: TOP_UP_URL };
+		expect( getCreditsRefusalNotice( action, true ) ).toEqual( {
+			...getCreditsRefusalNotice( action, false ),
+			title: 'Your request didn’t complete',
+		} );
 	} );
 } );

@@ -1,19 +1,5 @@
-/* eslint-disable no-restricted-imports */
-import {
-	sitesQuery,
-	paginatedSitesQuery,
-	dashboardSiteFiltersQuery,
-	domainsQuery,
-} from '@automattic/api-queries';
-/* eslint-enable no-restricted-imports */
 import { createContext, useContext } from 'react';
-import type {
-	FetchSitesOptions,
-	FetchPaginatedSitesOptions,
-	FetchDashboardSiteFiltersParams,
-	User,
-} from '@automattic/api-core';
-import type { PostHogOverrides } from '@automattic/posthog';
+import type { User } from '@automattic/api-core';
 
 export type AgencySupports = {
 	overview: boolean;
@@ -50,10 +36,6 @@ export type MeSupports = {
 	apps: boolean;
 };
 
-export type SiteOverviewSupports = {
-	preview: boolean;
-};
-
 export type AppConfig = {
 	name: string;
 	unifiedAdminPageViewApp?: 'msd' | 'a4a';
@@ -75,34 +57,26 @@ export type AppConfig = {
 		me: MeSupports | false;
 		commandPalette: boolean;
 		domainOnlySites: boolean;
-		startStoreRoute?: boolean;
-		siteOverview: SiteOverviewSupports;
 		colorScheme: boolean;
 		darkMode: boolean;
+		/** Opens a backup's details at `/sites/$siteSlug/backups/$rewindId` from an Activity Log backup range. */
+		backupDetailsLinks: boolean;
 	};
-	posthog?: {
-		apiKey: string;
-		overrides?: PostHogOverrides;
-	};
-	optIn: boolean;
 	components: {
-		sites?: () => Promise< { default: React.FC } >;
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		siteSwitcher?: () => Promise< { default: React.FC< any > } >;
 		/** Replaces the WordPress.com omnibar, whose nodes come from the admin bar endpoint. */
 		omnibar?: React.FC< { user?: User } >;
 		/** Replaces the WordPress.com Help Center panel, which the omnibar's help node toggles. */
 		helpCenter?: React.FC;
 	};
-	queries: {
-		sitesQuery: ( fetchSiteOptions?: FetchSitesOptions ) => ReturnType< typeof sitesQuery >;
-		paginatedSitesQuery: (
-			fetchSiteOptions?: FetchPaginatedSitesOptions
-		) => ReturnType< typeof paginatedSitesQuery >;
-		dashboardSiteFiltersQuery: (
-			field: FetchDashboardSiteFiltersParams[ 'fields' ]
-		) => ReturnType< typeof dashboardSiteFiltersQuery >;
-		domainsQuery: () => ReturnType< typeof domainsQuery >;
+	/**
+	 * The checkouts for an agency's development sites, when the app serves them
+	 * itself. Without them, shared screens open the checkouts on agencies.automattic.com.
+	 */
+	agencyCheckouts?: {
+		/** The URL of the checkout that buys the plan that launches the site. */
+		getSiteLaunchUrl: ( siteSlug: string ) => string;
+		/** The route of the checkout that refers the site to a client. */
+		referralRoute: string;
 	};
 };
 
@@ -126,26 +100,11 @@ export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {
 		me: false,
 		commandPalette: false,
 		domainOnlySites: false,
-		startStoreRoute: false,
-		siteOverview: {
-			preview: false,
-		},
 		colorScheme: false,
 		darkMode: false,
+		backupDetailsLinks: false,
 	},
-	optIn: false,
-	components: {
-		sites: () => Promise.resolve( { default: () => null } ),
-		siteSwitcher: () => Promise.resolve( { default: () => null } ),
-	},
-	queries: {
-		sitesQuery: ( fetchSiteOptions?: FetchSitesOptions ) => sitesQuery( 'all', fetchSiteOptions ),
-		paginatedSitesQuery: ( fetchSiteOptions?: FetchPaginatedSitesOptions ) =>
-			paginatedSitesQuery( 'all', fetchSiteOptions ),
-		dashboardSiteFiltersQuery: ( fields: FetchDashboardSiteFiltersParams[ 'fields' ] ) =>
-			dashboardSiteFiltersQuery( 'all', fields ),
-		domainsQuery: () => domainsQuery(),
-	},
+	components: {},
 };
 
 const AppContext = createContext< AppConfig >( APP_CONTEXT_DEFAULT_CONFIG );

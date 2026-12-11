@@ -15,6 +15,7 @@ import {
 	PayPalSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
+import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
 import { isWpccFlow } from 'calypso/signup/is-flow';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -33,6 +34,7 @@ class SocialSignupForm extends Component {
 		isSocialFirst: PropTypes.bool,
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
+		showEnvelopeIcon: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -59,6 +61,8 @@ class SocialSignupForm extends Component {
 			social_account_type: service,
 			client_id: oauth2Client?.id,
 		} );
+
+		saveEmailTrackingConsentForSocialLogin();
 
 		try {
 			if ( redirectToAfterLoginUrl && typeof window !== 'undefined' ) {
@@ -91,6 +95,7 @@ class SocialSignupForm extends Component {
 			setCurrentStep,
 			isSocialFirst,
 			shouldShowEmailButton,
+			showEnvelopeIcon,
 		} = this.props;
 
 		return [
@@ -126,7 +131,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-github"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},
@@ -138,7 +142,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-paypal"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},
@@ -149,6 +152,7 @@ class SocialSignupForm extends Component {
 					<UsernameOrEmailButton
 						key="social-signup-button-email"
 						onClick={ () => setCurrentStep( 'email' ) }
+						showEnvelopeIcon={ showEnvelopeIcon }
 					/>
 				),
 			},

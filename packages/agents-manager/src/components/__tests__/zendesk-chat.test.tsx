@@ -1,24 +1,24 @@
-/**
- * @jest-environment jsdom
- */
-/* eslint-disable import/order -- mocks must be registered before importing ZendeskChat */
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { vi } from 'vitest';
+import ZendeskChat from '../zendesk-chat';
 
-const mockUseManagedZendeskChat = jest.fn();
+const mockUseManagedZendeskChat = vi.fn();
+const mockAgentChatProps = vi.fn();
+const mockOnTypingStatusChange = vi.fn();
 let mockZendeskTicketProductFieldValue: string | undefined = 'woocommerce_core_product';
 let mockSite: { ID: number | string; URL: string } | null = {
 	ID: 123,
 	URL: 'https://example.com',
 };
 
-jest.mock( '@automattic/zendesk-client', () => ( {
+vi.mock( '@automattic/zendesk-client', () => ( {
 	useManagedZendeskChat: ( props: unknown ) => mockUseManagedZendeskChat( props ),
 	ZENDESK_CUSTOM_FIELD_PRODUCT: 25254766,
 	ZENDESK_CUSTOM_FIELD_WEBSITE_URL: 22054927,
 	ZENDESK_SOURCE_URL_TICKET_FIELD_ID: 23752099174548,
 } ) );
 
-jest.mock( '../../contexts', () => ( {
+vi.mock( '../../contexts', () => ( {
 	useAgentsManagerContext: () => ( {
 		site: mockSite,
 		zendeskConversationTags: [ 'woo_support_flow_ai_plugin' ],
@@ -27,29 +27,30 @@ jest.mock( '../../contexts', () => ( {
 	} ),
 } ) );
 
-jest.mock( '../agent-chat', () => ( {
+vi.mock( '../agent-chat', () => ( {
 	__esModule: true,
-	default: () => <div data-testid="agent-chat" />,
+	default: ( props: unknown ) => {
+		mockAgentChatProps( props );
+		return <div data-testid="agent-chat" />;
+	},
 } ) );
 
-jest.mock( '../concluded-conversation-footer', () => ( {
+vi.mock( '../concluded-conversation-footer', () => ( {
 	__esModule: true,
 	default: () => null,
 } ) );
 
-import ZendeskChat from '../zendesk-chat';
-
 describe( 'ZendeskChat', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockZendeskTicketProductFieldValue = 'woocommerce_core_product';
 		mockSite = { ID: 123, URL: 'https://example.com' };
 		mockUseManagedZendeskChat.mockReturnValue( {
 			agentticMessages: [],
-			onSubmit: jest.fn(),
+			onSubmit: vi.fn(),
 			isLoadingConversation: false,
 			isProcessing: false,
-			onTypingStatusChange: jest.fn(),
+			onTypingStatusChange: mockOnTypingStatusChange,
 			imageUpload: undefined,
 			supportedImageTypes: [],
 			notice: undefined,
@@ -63,8 +64,8 @@ describe( 'ZendeskChat', () => {
 				chatHeaderOptions={ [] }
 				isDocked={ false }
 				isOpen
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 			/>
 		);
 
@@ -89,8 +90,8 @@ describe( 'ZendeskChat', () => {
 				chatHeaderOptions={ [] }
 				isDocked={ false }
 				isOpen
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 			/>
 		);
 
@@ -107,8 +108,8 @@ describe( 'ZendeskChat', () => {
 				chatHeaderOptions={ [] }
 				isDocked={ false }
 				isOpen
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 			/>
 		);
 
@@ -125,13 +126,48 @@ describe( 'ZendeskChat', () => {
 				chatHeaderOptions={ [] }
 				isDocked={ false }
 				isOpen
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 			/>
 		);
 
 		expect( mockUseManagedZendeskChat ).toHaveBeenCalledWith(
 			expect.objectContaining( { siteId: undefined } )
 		);
+	} );
+
+	describe( 'typing indicator', () => {
+		function typeInInput( value: string ) {
+			act( () => mockAgentChatProps.mock.calls.at( -1 )![ 0 ].onInputChange( value ) );
+		}
+
+		beforeEach( () => {
+			render(
+				<ZendeskChat
+					chatHeaderOptions={ [] }
+					isDocked={ false }
+					isOpen
+					onClose={ vi.fn() }
+					onExpand={ vi.fn() }
+				/>
+			);
+		} );
+
+		it( 'refreshes the indicator on each non-empty input change', () => {
+			typeInInput( 'H' );
+			typeInInput( 'Hi' );
+
+			expect( mockOnTypingStatusChange ).toHaveBeenCalledTimes( 2 );
+			expect( mockOnTypingStatusChange ).toHaveBeenCalledWith( true );
+			expect( mockAgentChatProps ).toHaveBeenLastCalledWith(
+				expect.objectContaining( { inputValue: 'Hi' } )
+			);
+		} );
+
+		it( 'does not refresh the indicator when the input is cleared', () => {
+			typeInInput( '' );
+
+			expect( mockOnTypingStatusChange ).not.toHaveBeenCalled();
+		} );
 	} );
 } );

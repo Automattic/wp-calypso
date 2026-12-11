@@ -20,14 +20,17 @@ import { BIG_SKY_ABILITY_CATEGORY } from './constants';
 import { editEntityRecordAbility } from './edit-entity-record';
 import { editorNavigateAbility } from './editor-navigate';
 import { getBlockTreeAbility } from './get-block-tree';
+import { getEditorStateAbility } from './get-editor-state';
+import { getGlobalStylesAbility } from './get-global-styles';
 import { openHelpCenterAbility } from './open-help-center';
+import { openPageAbility } from './open-page';
 import { restoreCheckpointAbility } from './restore-checkpoint';
 import { saveChangesAbility } from './save-changes';
 import { setSiteLogoAbility } from './set-site-logo';
 import { showComponentAbility } from './show-component';
 import { showTemplateAbility } from './show-template';
 import { streamPageDesignAbility } from './stream-page-design';
-import type { Ability } from './types';
+import type { Ability } from '@wordpress/abilities';
 
 // The editor abilities AM owns. Adding an ability = add its folder under
 // `abilities/` and list it here.
@@ -38,12 +41,15 @@ export const EDITOR_ABILITIES: Ability[] = [
 	editEntityRecordAbility,
 	editorNavigateAbility,
 	openHelpCenterAbility,
+	openPageAbility,
 	restoreCheckpointAbility,
 	saveChangesAbility,
 	setSiteLogoAbility,
 	showComponentAbility,
 	streamPageDesignAbility,
 	getBlockTreeAbility,
+	getEditorStateAbility,
+	getGlobalStylesAbility,
 	showTemplateAbility,
 ];
 
@@ -84,6 +90,7 @@ export async function registerEditorAbilities(): Promise< void > {
 }
 
 // Re-exported for the facade.
+export { useBlockSuggestions } from '../hooks/use-block-suggestions';
 export { getAgentBlockId } from '../utils/block-ids';
 export { getAvailableCheckpoints } from '../utils/checkpoints';
 export {
@@ -91,6 +98,7 @@ export {
 	preloadEditorContentContext,
 } from '../utils/editor-content-context';
 export { getEditorPostContext } from '../utils/editor-post-context';
+export { getEditorEmptyViewSuggestions } from '../utils/editor-suggestions';
 export { getPageContentMarkup } from '../utils/page-content-markup';
 export { getPageStructure } from '../utils/page-structure';
 

@@ -1,0 +1,32 @@
+import { CheckboxControl } from '@wordpress/ui';
+import { z } from 'zod';
+import { useFieldProps } from '../hooks/use-field-props';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
+import { BooleanValueSchema, ChecksSchema, StringValueSchema } from '../utils/schemas';
+
+export const CheckBox = createInputImplementation(
+	{
+		name: 'CheckBox',
+		schema: z.object( {
+			label: StringValueSchema,
+			value: BooleanValueSchema,
+			'@checks': ChecksSchema,
+		} ),
+	},
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, false );
+		const { fieldProps, touch } = useFieldProps( props.validationErrors );
+
+		return (
+			<CheckboxControl
+				{ ...fieldProps }
+				label={ props.label }
+				checked={ value }
+				onCheckedChange={ ( checked ) => {
+					setValue( checked );
+					touch();
+				} }
+			/>
+		);
+	}
+);

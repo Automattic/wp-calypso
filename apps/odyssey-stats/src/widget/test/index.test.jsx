@@ -1,32 +1,45 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { init } from '..';
 import recordWidgetEvent, { recordWidgetEventThenFollow } from '../record-widget-event';
 
-jest.mock( '@automattic/calypso-polyfills', () => ( {} ) );
-jest.mock( '../../lib/config-api', () => ( {
+vi.mock( '../../lib/config-api', () => ( {
 	__esModule: true,
 	default: ( key ) => ( { blog_id: 123, gmt_offset: 0, i18n_locale_slug: 'en' } )[ key ],
 	optionalConfig: () => undefined,
 } ) );
-jest.mock( '../../lib/set-locale', () => () => Promise.resolve() );
-jest.mock( '../../lib/load-wp-components-style', () => ( {
+vi.mock( '../../lib/set-locale', () => ( { default: () => Promise.resolve() } ) );
+vi.mock( '../../lib/load-wp-components-style', () => ( {
 	loadWpComponentsStyleForWidget: () => Promise.resolve(),
 } ) );
-jest.mock( '../../lib/selectors/get-site-stats-base-url', () => () => 'https://example.com/stats' );
-jest.mock( '../../lib/selectors/get-site-admin-url', () => () => 'https://example.com/wp-admin/' );
-jest.mock( 'calypso/my-sites/stats/hooks/use-wp-admin-theme', () => () => null );
-jest.mock( '../use-stats-link', () => () => ( url ) => url );
-jest.mock( '../mini-chart', () => ( { range } ) => <p>{ `Chart of ${ range.id }` }</p> );
-jest.mock( '../highlights', () => () => null );
-jest.mock( '../modules', () => () => null );
-jest.mock( '../record-widget-event', () => ( {
+vi.mock( '../../lib/selectors/get-site-stats-base-url', () => ( {
+	default: () => 'https://example.com/stats',
+} ) );
+vi.mock( '../../lib/selectors/get-site-admin-url', () => ( {
+	default: () => 'https://example.com/wp-admin/',
+} ) );
+vi.mock( 'calypso/my-sites/stats/hooks/use-wp-admin-theme', () => ( { default: () => null } ) );
+const mockGates = vi.hoisted( () => ( { locked: [] } ) );
+vi.mock( '../stats-gates', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isStatTypeGated: ( siteId, statType ) => mockGates.locked.includes( statType ),
+	getUpgradeUrl: () => 'https://wordpress.com/checkout/example.com/personal-bundle',
+} ) );
+const mockStatsLink = vi.fn( ( url ) => url );
+vi.mock( '../use-stats-link', () => ( { default: () => mockStatsLink } ) );
+vi.mock( '../mini-chart', () => ( {
+	default: ( { range } ) => <p>{ `Chart of ${ range.id }` }</p>,
+} ) );
+vi.mock( '../highlights', () => ( { default: () => null } ) );
+vi.mock( '../modules', () => ( { default: () => null } ) );
+vi.mock( '../record-widget-event', () => ( {
 	__esModule: true,
-	default: jest.fn(),
-	recordWidgetEventThenFollow: jest.fn( () => jest.fn() ),
+	default: vi.fn(),
+	recordWidgetEventThenFollow: vi.fn( () => vi.fn() ),
 } ) );
 
 const STORAGE_KEY = 'jetpack_stats_widget_date_range_123';
@@ -43,8 +56,9 @@ async function renderWidget( menu = '' ) {
 
 describe( 'Stats widget', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		localStorage.clear();
+		mockGates.locked = [];
 	} );
 
 	it( 'opens on the range last chosen on this site', async () => {
@@ -62,7 +76,7 @@ describe( 'Stats widget', () => {
 	} );
 
 	it( 'still renders where site data is blocked', async () => {
-		jest.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
 			throw new Error( 'SecurityError' );
 		} );
 		try {
@@ -113,8 +127,50 @@ describe( 'Stats widget', () => {
 			'href',
 			'https://example.com/stats/stats/day/123'
 		);
+		expect( mockStatsLink ).toHaveBeenCalledWith(
+			'https://example.com/stats/stats/day/123',
+			'/?section=traffic'
+		);
 		expect( recordWidgetEventThenFollow ).toHaveBeenCalledWith( 'explore_more_clicked', {
 			destination: 'stats',
+		} );
+	} );
+
+	describe( 'on a plan that locks longer ranges', () => {
+		beforeEach( () => {
+			mockGates.locked = [
+				'StatsDateControl/last_30_days',
+				'StatsModuleSummaryLinks/quarter',
+				'StatsDateControl/last_12_months',
+			];
+		} );
+
+		it( 'shows the last 7 days in place of a remembered range the plan locks', async () => {
+			localStorage.setItem( STORAGE_KEY, 'last_90_days' );
+			await renderWidget();
+
+			expect( screen.getByText( 'Chart of last_7_days' ) ).toBeInTheDocument();
+			expect(
+				screen.getByRole( 'button', { name: 'Date range: Last 7 days' } )
+			).toBeInTheDocument();
+			// Kept, for when the site has the range again.
+			expect( localStorage.getItem( STORAGE_KEY ) ).toBe( 'last_90_days' );
+		} );
+
+		it( 'locks them in the menu, with an upgrade to checkout', async () => {
+			const user = userEvent.setup();
+			await renderWidget();
+
+			await user.click( screen.getByRole( 'button', { name: 'Date range: Last 7 days' } ) );
+
+			expect( screen.getByRole( 'menuitemradio', { name: 'Last 30 days' } ) ).toHaveAttribute(
+				'aria-disabled',
+				'true'
+			);
+			expect( screen.getByRole( 'menuitem', { name: /^Upgrade/ } ) ).toHaveAttribute(
+				'href',
+				'https://wordpress.com/checkout/example.com/personal-bundle'
+			);
 		} );
 	} );
 } );

@@ -17,6 +17,18 @@
 		--wpds-dimension-padding-2xl: 64px;
 	}
 
+	// DataViews also sizes the sticky actions column and its fade with the token; keep its default there.
+	.dataviews-view-table__actions-column {
+		--wpds-dimension-padding-2xl: 24px;
+	}
+
+	// Components 45 pads the card body with the same token; keep components 44's medium padding.
+	.components-card__body {
+		@include break-medium {
+			padding: 16px 24px;
+		}
+	}
+
 	.hosting-dashboard-layout__body {
 		margin-block-end: 16px;
 

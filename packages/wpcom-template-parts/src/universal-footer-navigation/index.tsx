@@ -31,12 +31,6 @@ import './style.scss';
 
 const useIsomorphicEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const defaultOnLanguageChange: React.ChangeEventHandler< HTMLSelectElement > = ( event ) => {
-	const pathWithoutLocale = removeLocaleFromPathLocaleInFront( window.location.pathname );
-
-	window.location.href = `/${ event.target.value }${ pathWithoutLocale }`;
-};
-
 // Locale list and order per the WPCOM twin's language picker; English last.
 // Exported for the drift test against @automattic/languages.
 export const languageEntries: [ string, string ][] = [
@@ -64,6 +58,16 @@ export const languageEntries: [ string, string ][] = [
 	[ 'zh-tw', '繁體中文' ],
 	[ 'en', 'English' ],
 ];
+
+const defaultOnLanguageChange: React.ChangeEventHandler< HTMLSelectElement > = ( event ) => {
+	const locale = languageEntries.find( ( [ code ] ) => code === event.target.value )?.[ 0 ];
+	if ( ! locale ) {
+		return;
+	}
+	const pathWithoutLocale = removeLocaleFromPathLocaleInFront( window.location.pathname );
+
+	window.location.href = `/${ locale }${ pathWithoutLocale }`;
+};
 
 // eslint-disable-next-line wpcalypso/i18n-unlocalized-url -- Must match the shared QR code; localized /store routes are not part of this destination.
 const APP_DOWNLOAD_URL = 'https://apps.wordpress.com/store?campaign=qrcode-apps';
@@ -236,7 +240,7 @@ const Footer2026Bottom = ( {
 					<div className="lp-block lp-mobile-badge lp-mobile-badge--type-google-play">
 						<a className="lp-mobile-badge__link" href={ GOOGLE_PLAY_URL }>
 							<span className="lp-mobile-badge__content">
-								<GooglePlayIconSvg />
+								<GooglePlayIconSvg redesigned />
 								<span className="lp-mobile-badge__content__label">
 									<span className="lp-mobile-badge__line lp-mobile-badge__line--is-top">
 										{ __( 'Get it on', __i18n_text_domain__ ) }
@@ -303,7 +307,7 @@ const Footer2026Bottom = ( {
 		</div>
 		<ul className="lp-footer-legal" aria-label={ __( 'Legal links', __i18n_text_domain__ ) }>
 			<li className="x-nav-footer--tos">
-				<a href={ localizeUrl( 'https://wordpress.com/tos/' ) }>
+				<a href={ localizeUrl( 'https://automattic.com/tos/' ) }>
 					{ __( 'Terms of service', __i18n_text_domain__ ) }
 				</a>
 			</li>

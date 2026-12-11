@@ -3,20 +3,20 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	Button,
-	ExternalLink,
 	Popover,
 	Tooltip,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { urlToSlug } from '../../../../utils/url';
+import { crossoverLinkProps } from '../../../crossover/store';
 import { findAgencyProduct } from '../lib/get-product-name';
 import { getPurchaseStatus } from '../lib/get-purchase-status';
 import { isCancelledButActive } from '../lib/purchase-placement';
@@ -24,7 +24,6 @@ import type { AgencyProduct, ReferralPurchase } from '@automattic/api-core';
 
 import './purchase-site-details.scss';
 
-const PRESSABLE_AUTH_URL = 'https://my.pressable.com/agency/auth';
 const CANCELLATION_SUPPORT_URL =
 	'https://wordpress.com/support/manage-purchases/cancel-a-purchase/';
 
@@ -68,9 +67,9 @@ function CancellationInfo( { expiry }: { expiry?: string } ) {
 							) }
 						</Text>
 						<Text>
-							<ExternalLink href={ localizeUrl( CANCELLATION_SUPPORT_URL ) }>
+							<Link openInNewTab href={ localizeUrl( CANCELLATION_SUPPORT_URL ) }>
 								{ __( 'Learn more about cancelations' ) }
-							</ExternalLink>
+							</Link>
 						</Text>
 					</VStack>
 				</Popover>
@@ -89,7 +88,11 @@ export default function PurchaseSiteDetails( {
 	const licenseKey = purchase.license?.license_key ?? '';
 
 	if ( licenseKey.startsWith( 'pressable-' ) ) {
-		return <ExternalLink href={ PRESSABLE_AUTH_URL }>{ __( 'Manage in Pressable' ) }</ExternalLink>;
+		return (
+			<Link openInNewTab { ...crossoverLinkProps( 'pressable' ) }>
+				{ __( 'Manage in Pressable' ) }
+			</Link>
+		);
 	}
 
 	if ( purchase.site_assigned ) {

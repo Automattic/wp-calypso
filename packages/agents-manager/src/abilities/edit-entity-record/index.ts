@@ -1,7 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { BIG_SKY_ABILITY_CATEGORY } from '../constants';
 import { editEntityRecordCallback } from './callback';
-import type { Ability } from '../types';
+import { NAVIGATION_ITEM_SCHEMA } from './navigation-item-schema';
+import type { Ability } from '@wordpress/abilities';
 
 const entityRecordSchema = {
 	type: 'object',
@@ -10,21 +11,6 @@ const entityRecordSchema = {
 		excerpt: { type: [ 'string', 'null' ] },
 		content: { type: [ 'string', 'null' ] },
 		status: { type: [ 'string', 'null' ] },
-	},
-	additionalProperties: false,
-};
-
-const navigationItemSchema = {
-	type: 'object',
-	properties: {
-		clientId: { type: 'string' },
-		label: { type: 'string' },
-		url: { type: 'string' },
-		id: { type: [ 'number', 'string' ] },
-		kind: { type: 'string' },
-		type: { type: 'string' },
-		opensInNewTab: { type: 'boolean' },
-		items: { type: 'array', items: { type: 'object' } },
 	},
 	additionalProperties: false,
 };
@@ -39,8 +25,10 @@ export const editEntityRecordAbility: Ability = {
 	name: 'big-sky/edit-entity-record',
 	label: __( 'Manage Entity Records', __i18n_text_domain__ ),
 	category: BIG_SKY_ABILITY_CATEGORY,
-	description: 'Create, edit, or delete WordPress data entity records using the data layer',
+	description:
+		'Create, edit, or delete WordPress data entity records using the data layer, as far as the input schema allows. Edits remain unsaved and reviewable in the editor, and renaming a page also relabels the navigation menu items that point to it. Creating or deleting a record takes effect at once.',
 	meta: {
+		webmcp: { public: true },
 		instructions: `
 			This tool edits global state of the site, affecting both content visible on the site and not.
 			<big_sky_site_metadata>
@@ -157,7 +145,7 @@ export const editEntityRecordAbility: Ability = {
 									type: 'array',
 									description:
 										'Desired final navigation menu items, only for entityName: wp_navigation. Identify existing items by clientId, label, url, or page id. Reorder the array to reorder the menu; omit an item to remove it; nest with items to build a submenu; include label/url to relabel or add items.',
-									items: navigationItemSchema,
+									items: NAVIGATION_ITEM_SCHEMA,
 								},
 							},
 							additionalProperties: true,

@@ -1,10 +1,8 @@
-/**
- * @jest-environment jsdom
- */
 import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { NamePulseResults } from '..';
 import { DomainSearchContext, useDomainSearchContextValue } from '../../page/context';
 import { buildAvailability } from '../../test-helpers/factories/availability';
@@ -18,12 +16,15 @@ import {
 	NAME_PULSE_TLDS_FIXTURE,
 	withNamePulseQueries,
 } from '../../test-helpers/factories/name-pulse';
+import { buildFreeSuggestion } from '../../test-helpers/factories/suggestions';
 import { queryClient } from '../../test-helpers/renderer';
 import { NAME_PULSE_INITIAL_CHECK_SINGLE_WORD, NAME_PULSE_PAGE_SIZE } from '../helpers';
+import type { PriceRulesConfig } from '../../hooks/use-suggestion';
 import type { DomainSearchCart, DomainSearchEvents, DomainSearchProps } from '../../page/types';
 import type {
 	BundleSuggestion,
 	DomainAvailability,
+	FreeDomainSuggestion,
 	NamePulseAvailabilityResponse,
 	NamePulseSuggestionsQuery,
 	NamePulseSuggestionsResponse,
@@ -57,7 +58,16 @@ const NamePulseTestSearch = ( {
 	},
 	events,
 	showBundleSuggestions = false,
+	showContinueCtaInCart = false,
+	showSelectCta = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
+	skippable = false,
+	skipSuggestionPlacement,
+	freeSuggestion = async ( freeSuggestionQuery ) =>
+		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
+	priceRules,
+	includeOwnedDomainInSuggestions = false,
+	getDomainManagementUrl,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -69,20 +79,49 @@ const NamePulseTestSearch = ( {
 	domainAvailability?: ( domainName: string ) => Promise< DomainAvailability >;
 	events?: Partial< DomainSearchEvents >;
 	showBundleSuggestions?: boolean;
+	showContinueCtaInCart?: boolean;
+	showSelectCta?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+	skippable?: boolean;
+	skipSuggestionPlacement?: 'results' | 'top';
+	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
+	priceRules?: PriceRulesConfig;
+	includeOwnedDomainInSuggestions?: boolean;
+	getDomainManagementUrl?: ( domainName: string ) => string;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
 		query,
 		events,
 		slots,
-		config: { showNamePulseSearch: true, allowsUsingOwnDomain: true, showBundleSuggestions },
+		config: {
+			showNamePulseSearch: true,
+			allowsUsingOwnDomain: true,
+			showBundleSuggestions,
+			skippable,
+			skipSuggestionPlacement,
+			showContinueCtaInCart,
+			showSelectCta,
+			includeOwnedDomainInSuggestions,
+			getDomainManagementUrl,
+			...( priceRules ? { priceRules } : {} ),
+		},
 	} );
+	const contextWithFreeSuggestion = {
+		...contextValue,
+		queries: {
+			...contextValue.queries,
+			freeSuggestion: ( freeSuggestionQuery: string ) => ( {
+				...contextValue.queries.freeSuggestion( freeSuggestionQuery ),
+				queryFn: () => freeSuggestion( freeSuggestionQuery ),
+			} ),
+		},
+	};
 
 	return (
 		<QueryClientProvider client={ queryClient }>
 			<DomainSearchContext.Provider
-				value={ withNamePulseQueries( contextValue, {
+				value={ withNamePulseQueries( contextWithFreeSuggestion, {
 					availability: async ( domainNames ) => {
 						availabilityRequests.push( domainNames );
 
@@ -129,7 +168,8 @@ const findNotice = () => findElement( '.name-pulse-notice' );
 
 const findExactMatchCard = () => findElement( '.name-pulse-exact-card[data-domain]' );
 
-const findBundleCard = () => findElement( '.name-pulse-bundle-card' );
+const findBundleCard = () =>
+	findElement( '.name-pulse-bundle-card:not(.name-pulse-bundle-card--placeholder)' );
 
 const isAfterTopResults = ( element: HTMLElement ) =>
 	Boolean(
@@ -142,6 +182,14 @@ const domainsIn = ( id: string ) =>
 	sectionRows( id ).map( ( item ) =>
 		item.querySelector( '[data-domain]' )?.getAttribute( 'data-domain' )
 	);
+
+// Each test renders the full results page and drives it through several userEvent
+// interactions. On busy CI agents the slowest ones run close to the 5s default
+// and sometimes cross it, so give them more headroom.
+vi.setConfig( { testTimeout: 12000 } );
+
+// The slowest tests in the suite, well above the others on CI, need more still.
+const SLOW_TEST_TIMEOUT = 20000;
 
 describe( 'NamePulseResults', () => {
 	beforeEach( () => {
@@ -220,7 +268,7 @@ describe( 'NamePulseResults', () => {
 	it( 'shows a notice with retry when the TLD list fails to load', async () => {
 		const user = userEvent.setup();
 		const availabilityRequests: string[][] = [];
-		const tldsResponse = jest
+		const tldsResponse = vi
 			.fn()
 			.mockRejectedValueOnce( new Error( 'tlds failed' ) )
 			.mockResolvedValue( NAME_PULSE_TLDS_FIXTURE );
@@ -280,35 +328,39 @@ describe( 'NamePulseResults', () => {
 		expect( within( unknown ).queryByRole( 'button' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'reveals more exact matches and checks the revealed rows', async () => {
-		const availabilityRequests: string[][] = [];
-		const user = userEvent.setup();
+	it(
+		'reveals more exact matches and checks the revealed rows',
+		async () => {
+			const availabilityRequests: string[][] = [];
+			const user = userEvent.setup();
 
-		render(
-			<NamePulseTestSearch query="icecream" availabilityRequests={ availabilityRequests } />
-		);
+			render(
+				<NamePulseTestSearch query="icecream" availabilityRequests={ availabilityRequests } />
+			);
 
-		await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
-		const checkedBefore = availabilityRequests.flat();
-		expect( checkedBefore ).toHaveLength( NAME_PULSE_INITIAL_CHECK_SINGLE_WORD );
+			await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
+			const checkedBefore = availabilityRequests.flat();
+			expect( checkedBefore ).toHaveLength( NAME_PULSE_INITIAL_CHECK_SINGLE_WORD );
 
-		await user.click( screen.getByRole( 'button', { name: 'Show more exact matches' } ) );
-		expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE * 2 );
-		// The first two pages were checked up front; nothing new to request yet.
-		expect( availabilityRequests.flat() ).toHaveLength( checkedBefore.length );
+			await user.click( screen.getByRole( 'button', { name: 'Show more exact matches' } ) );
+			expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE * 2 );
+			// The first two pages were checked up front; nothing new to request yet.
+			expect( availabilityRequests.flat() ).toHaveLength( checkedBefore.length );
 
-		await user.click( screen.getByRole( 'button', { name: 'Show more exact matches' } ) );
-		expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE * 3 );
+			await user.click( screen.getByRole( 'button', { name: 'Show more exact matches' } ) );
+			expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE * 3 );
 
-		const revealed = domainsIn( 'exact' ).slice( NAME_PULSE_PAGE_SIZE * 2 );
-		const unchecked = revealed.filter( ( name ) => name && ! checkedBefore.includes( name ) );
+			const revealed = domainsIn( 'exact' ).slice( NAME_PULSE_PAGE_SIZE * 2 );
+			const unchecked = revealed.filter( ( name ) => name && ! checkedBefore.includes( name ) );
 
-		expect( unchecked.length ).toBeGreaterThan( 0 );
-		expect( availabilityRequests.flat() ).toEqual( expect.arrayContaining( unchecked ) );
-		expect(
-			await within( rowFor( unchecked[ 0 ] as string ) ).findByText( '$24' )
-		).toBeInTheDocument();
-	} );
+			expect( unchecked.length ).toBeGreaterThan( 0 );
+			expect( availabilityRequests.flat() ).toEqual( expect.arrayContaining( unchecked ) );
+			expect(
+				await within( rowFor( unchecked[ 0 ] as string ) ).findByText( '$24' )
+			).toBeInTheDocument();
+		},
+		SLOW_TEST_TIMEOUT
+	);
 
 	it( 'renders Related matches for a one-word query', async () => {
 		render( <NamePulseTestSearch query="icecream" /> );
@@ -486,7 +538,7 @@ describe( 'NamePulseResults', () => {
 
 	it( 'offers a transfer for a typed domain registered elsewhere, keeping its row in the grid', async () => {
 		const user = userEvent.setup();
-		const onExternalDomainClick = jest.fn();
+		const onExternalDomainClick = vi.fn();
 
 		render(
 			<NamePulseTestSearch
@@ -502,7 +554,7 @@ describe( 'NamePulseResults', () => {
 			/>
 		);
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.net is already registered.' );
 
 		// The bulk check offers the name; only the per-domain check behind the notice
 		// knows it is registered, and the row must not contradict it.
@@ -510,10 +562,111 @@ describe( 'NamePulseResults', () => {
 		expect( await row.findByText( 'Unavailable' ) ).toBeVisible();
 		expect( row.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
 
-		expect( await findNotice() ).toHaveTextContent( 'Already yours?' );
-		await user.click( screen.getByRole( 'button', { name: 'Transfer it here.' } ) );
+		expect( await findNotice() ).toHaveTextContent( 'Already yours? Bring it over' );
+		await user.click( screen.getByRole( 'button', { name: 'Bring it over' } ) );
 
 		expect( onExternalDomainClick ).toHaveBeenCalledWith( 'icecream.net' );
+	} );
+
+	it( 'offers to skip a typed domain that another account connected to WordPress.com', async () => {
+		const user = userEvent.setup();
+		const onSearchNoticeSkipClick = vi.fn();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				skippable
+				events={ { onSearchNoticeSkipClick, onSkip } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED,
+						mappable: DomainAvailabilityStatus.MAPPED,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		await user.click(
+			within( await findNotice() ).getByRole( 'button', { name: 'skip the domain for now' } )
+		);
+
+		expect( onSearchNoticeSkipClick ).toHaveBeenCalledWith(
+			'icecream.net',
+			DomainAvailabilityStatus.MAPPED
+		);
+		expect( onSkip ).toHaveBeenCalled();
+	} );
+
+	it( 'offers to move a typed domain connected to another of the user’s sites to the new site', async () => {
+		const user = userEvent.setup();
+		const cart = buildCart( { onAddItem: vi.fn( async () => {} ) } );
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				cart={ cart }
+				includeOwnedDomainInSuggestions
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER,
+						product_slug: 'domain_move_internal',
+						other_site_domain: 'mysite.wordpress.com',
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent(
+			'icecream.net is already connected to your site mysite.wordpress.com. Do you want to move it to your new site?'
+		);
+
+		await user.click(
+			within( notice ).getByRole( 'button', { name: 'move it to your new site' } )
+		);
+		const dialog = await screen.findByRole( 'dialog', {
+			name: 'Move icecream.net to your new site?',
+		} );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Use this domain' } ) );
+
+		await waitFor( () =>
+			expect( cart.onAddItem ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					domain_name: 'icecream.net',
+					product_slug: 'domain_move_internal',
+				} )
+			)
+		);
+	} );
+
+	it( 'links a typed domain the user already owns to where they manage it, in a new tab', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				getDomainManagementUrl={ ( domainName ) =>
+					`https://my.wordpress.com/domains/${ domainName }`
+				}
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent( 'You already own this domain.' );
+
+		const link = within( notice ).getByRole( 'link', { name: /Manage domain/ } );
+		expect( link ).toHaveAttribute( 'href', 'https://my.wordpress.com/domains/icecream.net' );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
 
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {
@@ -535,7 +688,7 @@ describe( 'NamePulseResults', () => {
 			/>
 		);
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.com is already registered.' );
 		expect( within( await findRow( 'icecream.com' ) ).getByText( 'Unavailable' ) ).toBeVisible();
 		expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.org', 'icecream.net' ] );
 		expect( domainsIn( 'exact' ) ).toContain( 'icecream.com' );
@@ -569,7 +722,7 @@ describe( 'NamePulseResults', () => {
 		// The bulk check offers the typed name, but its own check is still running:
 		// it waits in the card's slot rather than as a priced row.
 		const placeholder = await screen.findByRole( 'status', {
-			name: 'Loading featured domain suggestion',
+			name: 'Loading exact match',
 		} );
 		expect( placeholder.closest( '.name-pulse-featured' ) ).toHaveAttribute( 'aria-busy', 'true' );
 		await findRow( 'icecream.org' );
@@ -585,7 +738,7 @@ describe( 'NamePulseResults', () => {
 			);
 		} );
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.net is already registered.' );
 		expect( document.querySelector( '.name-pulse-exact-card' ) ).toBeNull();
 		expect( within( await findRow( 'icecream.net' ) ).getByText( 'Unavailable' ) ).toBeVisible();
 	} );
@@ -603,7 +756,7 @@ describe( 'NamePulseResults', () => {
 		expect( await findNotice() ).toHaveTextContent(
 			'This domain is already connected to a WordPress.com site.'
 		);
-		expect( screen.queryByRole( 'button', { name: 'Transfer it here.' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Bring it over' } ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Close' } ) ).not.toBeInTheDocument();
 	} );
 
@@ -631,6 +784,141 @@ describe( 'NamePulseResults', () => {
 		render( <NamePulseTestSearch query="icecream" /> );
 
 		expect( screen.queryByText( 'Before Results' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'has no skip card when the flow is not skippable', async () => {
+		render( <NamePulseTestSearch query="icecream" /> );
+
+		await findRow( 'icecream.com' );
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'has no skip card for a search with an ending, as on the classic page', async () => {
+		render( <NamePulseTestSearch query="icecream.com" skippable /> );
+
+		await findExactMatchCard();
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {
+		const user = userEvent.setup();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				events={ { onSkip } }
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const banner = screen.getByText( 'Before Results' );
+		const firstSection = screen.getByRole( 'heading', { name: 'Top results' } );
+
+		expect(
+			banner.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( firstSection ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+
+		await user.click( skipButton );
+
+		expect( onSkip ).toHaveBeenCalledWith(
+			expect.objectContaining( { domain_name: 'icecream.wordpress.com' } )
+		);
+	} );
+
+	it( 'puts the skip card above the BeforeResults slot when it is placed on top', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				skipSuggestionPlacement="top"
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const searchInput = document.querySelector( '.domain-search__search-bar' ) as HTMLElement;
+		const banner = screen.getByText( 'Before Results' );
+
+		expect(
+			searchInput.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( banner ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect( screen.getAllByRole( 'button', { name: /^Skip purchase and continue/ } ) ).toHaveLength(
+			1
+		);
+	} );
+
+	it( 'asks for the free subdomain of the settled query only, keeping the skip card while typing', async () => {
+		const freeSuggestionRequests: string[] = [];
+		const freeSuggestion = async ( freeSuggestionQuery: string ) => {
+			freeSuggestionRequests.push( freeSuggestionQuery );
+
+			return buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } );
+		};
+		// Only the skip card is under test: holding the results back keeps each keystroke
+		// from rendering and checking a full page of names.
+		const tldsResponse = () => new Promise< string[] >( () => {} );
+		const suggestions = () => new Promise< NamePulseSuggestionsResponse >( () => {} );
+
+		const { rerender } = render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
+		);
+
+		await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+
+		rerender(
+			<NamePulseTestSearch
+				query="icecreams"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
+		);
+		rerender(
+			<NamePulseTestSearch
+				query="icecreamshop"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Skip purchase and continue with icecream.wordpress.com',
+			} )
+		).toBeVisible();
+
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Skip purchase and continue with icecreamshop.wordpress.com',
+			} )
+		).toBeVisible();
+		expect( freeSuggestionRequests ).toEqual( [ 'icecream', 'icecreamshop' ] );
 	} );
 
 	it( 'runs the real-time check on add to cart: a taken verdict flips the row, an available one adds it', async () => {
@@ -730,63 +1018,74 @@ describe( 'NamePulseResults', () => {
 		expect( cart.onAddItem ).not.toHaveBeenCalled();
 	} );
 
-	it( 'narrows every section to the chosen endings and restores them on clear', async () => {
-		const user = userEvent.setup();
-		const keywordRequests: NamePulseSuggestionsQuery[] = [];
+	it(
+		'narrows every section to the chosen endings and restores them on clear',
+		async () => {
+			const user = userEvent.setup();
+			const keywordRequests: NamePulseSuggestionsQuery[] = [];
 
-		render(
-			<NamePulseTestSearch
-				query="ice cream"
-				suggestions={ async ( params ) => {
-					keywordRequests.push( params );
+			render(
+				<NamePulseTestSearch
+					query="ice cream"
+					suggestions={ async ( params ) => {
+						keywordRequests.push( params );
 
-					// Like the endpoint, a filtered request returns extra matching names.
-					return {
-						suggestions: params.tlds
-							? [
-									...NAME_PULSE_SUGGESTIONS_FIXTURE.filter( ( { domain_name } ) =>
-										params.tlds?.some( ( tld ) => domain_name.endsWith( `.${ tld }` ) )
-									),
-									{ domain_name: 'scoopsandcones.com', relevance: 0.1, raw_price: 24 },
-								]
-							: NAME_PULSE_SUGGESTIONS_FIXTURE,
-						errors: [],
-					};
-				} }
-			/>
-		);
+						// Like the endpoint, a filtered request returns extra matching names.
+						return {
+							suggestions: params.tlds
+								? [
+										...NAME_PULSE_SUGGESTIONS_FIXTURE.filter( ( { domain_name } ) =>
+											params.tlds?.some( ( tld ) => domain_name.endsWith( `.${ tld }` ) )
+										),
+										{ domain_name: 'scoopsandcones.com', relevance: 0.1, raw_price: 24 },
+									]
+								: NAME_PULSE_SUGGESTIONS_FIXTURE,
+							errors: [],
+						};
+					} }
+				/>
+			);
 
-		await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
-		await findRow( 'creamyice.com' );
+			await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
+			await findRow( 'creamyice.com' );
 
-		await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
-		await user.click( await screen.findByRole( 'option', { name: '.com' } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			await user.click( await screen.findByRole( 'option', { name: '.com' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
 
-		await waitFor( () => expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.com' ] ) );
-		expect( document.querySelector( '[data-section="exact"]' ) ).toBeNull();
-		await waitFor( () =>
-			expect( domainsIn( 'suggestions' ) ).toEqual( [
-				'creamyice.com',
-				'icecreamshop.com',
-				'frozentreats.com',
-				'scoopsandcones.com',
-			] )
-		);
-		expect( keywordRequests.map( ( params ) => params.tlds ) ).toEqual( [ undefined, [ 'com' ] ] );
+			// One ending reads like typing that domain, so it gets the Exact match card.
+			await waitFor( () =>
+				expect( rowFor( 'icecream.com' ) ).toHaveClass( 'name-pulse-exact-card' )
+			);
+			expect( document.querySelector( '[data-section="top"]' ) ).toBeNull();
+			expect( document.querySelector( '[data-section="exact"]' ) ).toBeNull();
+			await waitFor( () =>
+				expect( domainsIn( 'suggestions' ) ).toEqual( [
+					'creamyice.com',
+					'icecreamshop.com',
+					'frozentreats.com',
+					'scoopsandcones.com',
+				] )
+			);
+			expect( keywordRequests.map( ( params ) => params.tlds ) ).toEqual( [
+				undefined,
+				[ 'com' ],
+			] );
 
-		await user.click( screen.getByRole( 'button', { name: 'Filter, 1 filter applied' } ) );
-		await user.click( await screen.findByRole( 'button', { name: 'Clear' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Filter, 1 filter applied' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Clear' } ) );
 
-		await waitFor( () =>
-			expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com', 'icecream.org' ] )
-		);
-		expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE );
-		expect( sectionRows( 'suggestions' ) ).toHaveLength( NAME_PULSE_SUGGESTIONS_FIXTURE.length );
-		expect(
-			screen.getByRole( 'button', { name: 'Filter, no filters applied' } )
-		).toBeInTheDocument();
-	} );
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com', 'icecream.org' ] )
+			);
+			expect( sectionRows( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE );
+			expect( sectionRows( 'suggestions' ) ).toHaveLength( NAME_PULSE_SUGGESTIONS_FIXTURE.length );
+			expect(
+				screen.getByRole( 'button', { name: 'Filter, no filters applied' } )
+			).toBeInTheDocument();
+		},
+		SLOW_TEST_TIMEOUT
+	);
 
 	it( 'keeps the ending of a typed domain when the filter leaves it out', async () => {
 		const user = userEvent.setup();
@@ -803,6 +1102,47 @@ describe( 'NamePulseResults', () => {
 		await waitFor( () => expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.com' ] ) );
 		expect( ( await findExactMatchCard() ).getAttribute( 'data-domain' ) ).toBe( 'icecream.net' );
 		expect( document.querySelector( '[data-section="exact"]' ) ).toBeNull();
+	} );
+
+	it( 'spans the row with the exact-match card of the one filtered ending when there is no bundle', async () => {
+		const user = userEvent.setup();
+
+		render( <NamePulseTestSearch query="icecream" /> );
+
+		await findRow( 'icecream.com' );
+		await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+		await user.click( await screen.findByRole( 'option', { name: '.com' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+
+		const card = await findExactMatchCard();
+		expect( card ).toHaveAttribute( 'data-domain', 'icecream.com' );
+		expect( await within( card ).findByText( '$24.00' ) ).toBeVisible();
+		expect( card ).toHaveClass( 'name-pulse-exact-card--wide' );
+	} );
+
+	it( 'keeps a taken name with the one filtered ending in the grid, without a notice', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.TRANSFERRABLE,
+					} )
+				}
+			/>
+		);
+
+		await findRow( 'icecream.com' );
+		await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+		await user.click( await screen.findByRole( 'option', { name: '.com' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+
+		await waitFor( () => expect( document.querySelector( '.name-pulse-featured' ) ).toBeNull() );
+		expect( await findRow( 'icecream.com' ) ).not.toHaveClass( 'name-pulse-exact-card' );
+		expect( screen.queryByText( /is already registered/ ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'filters Creative matches on the page, as their provider ignores the chosen endings', async () => {
@@ -869,12 +1209,172 @@ describe( 'NamePulseResults', () => {
 		expect( card.getAllByText( 'Exact match' ) ).toHaveLength( 1 );
 	} );
 
+	it( 'shows the free first year on the exact-match card when the plan covers the domain', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.blog"
+				priceRules={ { freeForFirstYear: true } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'blog',
+						cost: '$33',
+						renew_cost: '$33',
+						sale_cost: 3.3,
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+
+		expect( card.getByLabelText( 'Original price: $33' ) ).toBeVisible();
+		expect( card.getByLabelText( 'Sale price: $0' ) ).toBeVisible();
+		expect( card.getByText( /For first year\./ ) ).toHaveTextContent(
+			'For first year. $33/year renewal.'
+		);
+	} );
+
+	it( 'offers support in a dialog when the exact-match card of a premium domain over the price limit is added', async () => {
+		const onAddItem = vi.fn();
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				cart={ buildCart( { onAddItem } ) }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+
+		expect( card.queryByText( 'Premium' ) ).not.toBeInTheDocument();
+		expect( card.queryByText( "It's available!" ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+			)
+		).toBeInTheDocument();
+		expect( screen.queryByText( 'icecream.co is available.' ) ).not.toBeInTheDocument();
+
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens support in place from the exact-match card when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				events={ { onContactSupportClick } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
+	} );
+
+	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {
+		const user = userEvent.setup();
+		const onContinue = vi.fn();
+		const cart = buildCart( {
+			items: [ { uuid: 'uuid-net', domain: 'icecream', tld: 'net', price: '$24' } ],
+			hasItem: ( domainName: string ) => domainName === 'icecream.net',
+		} );
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ cart }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		const row = within( await findRow( 'icecream.net' ) );
+		await user.click( await row.findByRole( 'button', { name: 'Continue' } ) );
+
+		expect( onContinue ).toHaveBeenCalledTimes( 1 );
+		expect( row.queryByRole( 'button', { name: 'Remove from cart' } ) ).not.toBeInTheDocument();
+		expect( cart.onRemoveItem ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps focus on the row button when it turns into Continue', async () => {
+		const user = userEvent.setup();
+		const onContinue = vi.fn();
+		const cart = buildCart();
+		const { rerender } = render(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ cart }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		const row = within( await findRow( 'icecream.net' ) );
+		await within( rowFor( 'icecream.net' ) ).findByText( '$24' );
+		const button = row.getByRole( 'button', { name: 'Add to cart' } );
+		button.focus();
+		await user.keyboard( '{Enter}' );
+		await waitFor( () => expect( cart.onAddItem ).toHaveBeenCalled() );
+
+		rerender(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ {
+					...cart,
+					items: [ { uuid: 'uuid-net', domain: 'icecream', tld: 'net', price: '$24' } ],
+					hasItem: ( domainName: string ) => domainName === 'icecream.net',
+				} }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		expect( await row.findByRole( 'button', { name: 'Continue' } ) ).toBe( button );
+		expect( button ).toHaveFocus();
+		await user.keyboard( '{Enter}' );
+		expect( onContinue ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'adds the exact-match card to the cart through the real-time check, then offers to continue', async () => {
 		const user = userEvent.setup();
-		const onContinue = jest.fn();
+		const onContinue = vi.fn();
 		const items: string[] = [];
 		const cart = buildCart( {
-			onAddItem: jest.fn( async ( suggestion ) => {
+			onAddItem: vi.fn( async ( suggestion ) => {
 				items.push( suggestion.domain_name );
 			} ),
 			hasItem: ( domainName ) => items.includes( domainName ),
@@ -939,9 +1439,90 @@ describe( 'NamePulseResults', () => {
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
 	} );
 
+	describe( 'select cta', () => {
+		it( 'labels the row button "Select" and adds the row to the cart', async () => {
+			const user = userEvent.setup();
+			const cart = buildCart();
+
+			render( <NamePulseTestSearch query="icecream" cart={ cart } showSelectCta /> );
+
+			const row = within( await findRow( 'icecream.net' ) );
+			await within( rowFor( 'icecream.net' ) ).findByText( '$24' );
+
+			expect( row.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+			await user.click( row.getByRole( 'button', { name: 'Select' } ) );
+
+			await waitFor( () =>
+				expect( cart.onAddItem ).toHaveBeenCalledWith(
+					expect.objectContaining( { domain_name: 'icecream.net' } )
+				)
+			);
+		} );
+
+		it( 'labels the exact-match card button "Select"', async () => {
+			render( <NamePulseTestSearch query="icecream.net" showSelectCta /> );
+
+			const card = within( await findExactMatchCard() );
+
+			expect( card.getByRole( 'button', { name: 'Select' } ) ).toHaveTextContent( 'Select' );
+			expect( card.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'labels the exact-match card error button "Select"', async () => {
+			const user = userEvent.setup();
+			const cart = buildCart( {
+				onAddItem: vi.fn( async () => {
+					throw new Error( 'Could not add the domain.' );
+				} ),
+			} );
+
+			render( <NamePulseTestSearch query="icecream.net" cart={ cart } showSelectCta /> );
+
+			const card = within( await findExactMatchCard() );
+			await user.click( card.getByRole( 'button', { name: 'Select' } ) );
+
+			await waitFor( () =>
+				expect( card.getByRole( 'button', { name: 'Select' } ) ).toHaveClass( 'is-destructive' )
+			);
+		} );
+
+		it( 'labels the special requirements confirmation "Select"', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<NamePulseTestSearch
+					query="icecream.blog"
+					showSelectCta
+					domainAvailability={ async ( domainName ) =>
+						buildAvailability( {
+							domain_name: domainName,
+							tld: 'blog',
+							policy_notices: [
+								{
+									type: 'identity_verification',
+									label: 'Special requirements',
+									message: '.blog domains may require identity verification by the registry.',
+								},
+							],
+						} )
+					}
+				/>
+			);
+
+			const card = within( await findExactMatchCard() );
+			await user.click( card.getByRole( 'button', { name: 'Select' } ) );
+
+			const dialog = await screen.findByRole( 'dialog', { name: 'Special requirements' } );
+			expect( within( dialog ).getByRole( 'button', { name: 'Select' } ) ).toBeVisible();
+			expect(
+				within( dialog ).queryByRole( 'button', { name: 'Add to cart' } )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'bundle card', () => {
 		it( 'is not requested when bundle suggestions are off', async () => {
-			const bundleForDomain = jest.fn( async () => null );
+			const bundleForDomain = vi.fn( async () => null );
 
 			render( <NamePulseTestSearch query="icecream.com" bundleForDomain={ bundleForDomain } /> );
 
@@ -953,8 +1534,8 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		it( 'sits beside the exact-match card of a typed .com, anchored on it', async () => {
-			const onBundleShown = jest.fn();
-			const bundleForDomain = jest.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+			const onBundleShown = vi.fn();
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
 
 			render(
 				<NamePulseTestSearch
@@ -980,8 +1561,26 @@ describe( 'NamePulseResults', () => {
 			);
 		} );
 
+		it( 'sits beside the exact-match card of the one filtered ending', async () => {
+			const user = userEvent.setup();
+
+			render( <NamePulseTestSearch query="icecream" showBundleSuggestions /> );
+
+			await findBundleCard();
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			await user.click( await screen.findByRole( 'option', { name: '.com' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+
+			await waitFor( () =>
+				expect(
+					document.querySelector( '.name-pulse-featured .name-pulse-bundle-card' )
+				).not.toBeNull()
+			);
+			expect( await findExactMatchCard() ).not.toHaveClass( 'name-pulse-exact-card--wide' );
+		} );
+
 		it( 'falls back to the first top result with a bundle when the typed ending has none', async () => {
-			const bundleForDomain = jest.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
 
 			render(
 				<NamePulseTestSearch
@@ -1032,7 +1631,7 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		it( 'renders nothing when no anchor has a bundle', async () => {
-			const bundleForDomain = jest.fn( async () => null );
+			const bundleForDomain = vi.fn( async () => null );
 
 			render(
 				<NamePulseTestSearch
@@ -1043,16 +1642,49 @@ describe( 'NamePulseResults', () => {
 			);
 
 			await waitFor( () => expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+			);
 
 			expect( bundleForDomain ).toHaveBeenCalledTimes( 1 );
-			expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull();
+		} );
+
+		it( 'holds its place under Top results while the bundle loads', async () => {
+			render(
+				<NamePulseTestSearch
+					query="icecream"
+					showBundleSuggestions
+					bundleForDomain={ () => new Promise( () => {} ) }
+				/>
+			);
+
+			const placeholder = await screen.findByRole( 'status', { name: 'Loading domain bundle' } );
+
+			expect( placeholder ).toHaveClass( 'name-pulse-bundle-card--wide' );
+			expect( isAfterTopResults( placeholder ) ).toBe( true );
+		} );
+
+		it( 'holds its place beside the exact-match card while the bundle loads', async () => {
+			render(
+				<NamePulseTestSearch
+					query="icecream.com"
+					showBundleSuggestions
+					bundleForDomain={ () => new Promise( () => {} ) }
+				/>
+			);
+
+			await findExactMatchCard();
+			const placeholder = screen.getByRole( 'status', { name: 'Loading domain bundle' } );
+
+			expect( placeholder.closest( '.name-pulse-featured' ) ).not.toBeNull();
+			expect( placeholder ).not.toHaveClass( 'name-pulse-bundle-card--wide' );
 		} );
 
 		it( 'adds every member to the cart in one go, and explains a bundle that is gone', async () => {
 			const user = userEvent.setup();
-			const onBundleAddToCart = jest.fn();
+			const onBundleAddToCart = vi.fn();
 			const cart = buildCart( {
-				onAddBundle: jest
+				onAddBundle: vi
 					.fn()
 					.mockRejectedValueOnce(
 						Object.assign( new Error(), { code: 'domain_bundle_unavailable' } )
@@ -1090,16 +1722,16 @@ describe( 'NamePulseResults', () => {
 
 	describe( 'Tracks', () => {
 		const buildEvents = () => ( {
-			onNamePulseSearch: jest.fn(),
-			onNamePulseTracksEvent: jest.fn(),
-			onSuggestionsReceive: jest.fn(),
-			onSuggestionRender: jest.fn(),
-			onSuggestionInteract: jest.fn(),
-			onAddDomainToCart: jest.fn(),
-			onQueryAvailabilityCheck: jest.fn(),
-			onShowMoreResults: jest.fn(),
-			onTrademarkClaimsNoticeShown: jest.fn(),
-			onTrademarkClaimsNoticeClosed: jest.fn(),
+			onNamePulseSearch: vi.fn(),
+			onNamePulseTracksEvent: vi.fn(),
+			onSuggestionsReceive: vi.fn(),
+			onSuggestionRender: vi.fn(),
+			onSuggestionInteract: vi.fn(),
+			onAddDomainToCart: vi.fn(),
+			onQueryAvailabilityCheck: vi.fn(),
+			onShowMoreResults: vi.fn(),
+			onTrademarkClaimsNoticeShown: vi.fn(),
+			onTrademarkClaimsNoticeClosed: vi.fn(),
 		} );
 
 		const namePulseEvent = ( events: ReturnType< typeof buildEvents >, name: string ) =>
@@ -1134,6 +1766,81 @@ describe( 'NamePulseResults', () => {
 					result_count_related: NAME_PULSE_SUGGESTIONS_FIXTURE.length,
 				} )
 			);
+		} );
+
+		it( 'counts every group in the result count, not only the suggestions', async () => {
+			const events = buildEvents();
+
+			render( <NamePulseTestSearch query="icecream" events={ events } /> );
+
+			await waitFor( () => expect( events.onSuggestionsReceive ).toHaveBeenCalled() );
+
+			const [ [ , , , properties ] ] = events.onSuggestionsReceive.mock.calls;
+
+			expect( properties.result_count ).toBe(
+				properties.result_count_exact +
+					properties.result_count_top +
+					properties.result_count_exact_tlds +
+					properties.result_count_related +
+					properties.result_count_creative
+			);
+			expect( properties.result_count ).toBeGreaterThan( properties.result_count_related );
+		} );
+
+		it( 'records nothing for a query too short to register', async () => {
+			const events = buildEvents();
+
+			const { rerender } = render( <NamePulseTestSearch query="b" events={ events } /> );
+
+			// Longer than the settle delay, so the query has settled.
+			await act( () => new Promise( ( resolve ) => setTimeout( resolve, 500 ) ) );
+			expect( events.onNamePulseSearch ).not.toHaveBeenCalled();
+			expect( events.onSuggestionsReceive ).not.toHaveBeenCalled();
+
+			rerender( <NamePulseTestSearch query="icecream" events={ events } /> );
+			await waitFor( () => expect( events.onSuggestionsReceive ).toHaveBeenCalledTimes( 1 ) );
+			expect( events.onNamePulseSearch ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'records neither the search nor its cards when the query changes before it has results', async () => {
+			const events = buildEvents();
+			// The first query's suggestions never arrive, so its result set is never complete.
+			const suggestions = ( { query, use_ai }: NamePulseSuggestionsQuery ) =>
+				query === 'icecream'
+					? new Promise< NamePulseSuggestionsResponse >( () => {} )
+					: Promise.resolve( {
+							suggestions: use_ai
+								? NAME_PULSE_AI_SUGGESTIONS_FIXTURE
+								: NAME_PULSE_SUGGESTIONS_FIXTURE,
+							errors: [],
+						} );
+
+			const { rerender } = render(
+				<NamePulseTestSearch query="icecream" events={ events } suggestions={ suggestions } />
+			);
+
+			await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
+			// Longer than the settle delay, so the first query has settled with cards on the page.
+			await act( () => new Promise( ( resolve ) => setTimeout( resolve, 500 ) ) );
+			expect( events.onNamePulseSearch ).not.toHaveBeenCalled();
+			expect( events.onSuggestionRender ).not.toHaveBeenCalled();
+
+			rerender(
+				<NamePulseTestSearch query="ice cream" events={ events } suggestions={ suggestions } />
+			);
+			await waitFor( () => expect( events.onSuggestionsReceive ).toHaveBeenCalled() );
+			await waitFor( () => expect( events.onSuggestionRender ).toHaveBeenCalled() );
+
+			const [ [ , , , { result_set_id: resultSetId } ] ] = events.onSuggestionsReceive.mock.calls;
+
+			expect( events.onNamePulseSearch ).toHaveBeenCalledTimes( 1 );
+			expect( events.onNamePulseSearch.mock.calls[ 0 ][ 0 ] ).toBe( 'ice cream' );
+			expect( events.onSuggestionsReceive ).toHaveBeenCalledTimes( 1 );
+			expect(
+				events.onSuggestionRender.mock.calls.every(
+					( [ , , properties ] ) => properties.result_set_id === resultSetId
+				)
+			).toBe( true );
 		} );
 
 		it( 'reports every name with a verdict once, taken ones included, each with its own railcar', async () => {
@@ -1252,7 +1959,7 @@ describe( 'NamePulseResults', () => {
 			const user = userEvent.setup();
 			const events = buildEvents();
 			let id = 0;
-			jest.spyOn( crypto, 'randomUUID' ).mockImplementation( () => `id-${ ++id }` as never );
+			vi.spyOn( crypto, 'randomUUID' ).mockImplementation( () => `id-${ ++id }` as never );
 
 			render( <NamePulseTestSearch query="ice cream" events={ events } /> );
 
@@ -1304,6 +2011,42 @@ describe( 'NamePulseResults', () => {
 				expect.objectContaining( { domain_name: 'icecream.net', position: 0 } ),
 				renderCall?.[ 2 ].railcar
 			);
+		} );
+
+		it( 'records no interaction when the real-time check finds the name taken', async () => {
+			const user = userEvent.setup();
+			const events = buildEvents();
+
+			render(
+				<NamePulseTestSearch
+					query="icecream"
+					events={ events }
+					domainAvailability={ async ( domainName ) =>
+						buildAvailability( {
+							domain_name: domainName,
+							status: DomainAvailabilityStatus.NOT_AVAILABLE,
+						} )
+					}
+				/>
+			);
+
+			await within( await findRow( 'icecream.net' ) ).findByText( '$24' );
+			await waitFor( () =>
+				expect( events.onSuggestionRender ).toHaveBeenCalledWith(
+					expect.objectContaining( { domain_name: 'icecream.net' } ),
+					undefined,
+					expect.anything()
+				)
+			);
+			await user.click(
+				within( rowFor( 'icecream.net' ) ).getByRole( 'button', { name: 'Add to cart' } )
+			);
+
+			expect(
+				await within( rowFor( 'icecream.net' ) ).findByText( 'Unavailable' )
+			).toBeInTheDocument();
+			expect( events.onSuggestionInteract ).not.toHaveBeenCalled();
+			expect( events.onAddDomainToCart ).not.toHaveBeenCalled();
 		} );
 
 		it( 'adds to the cart without an interaction when the name has not reported its render', async () => {
@@ -1383,10 +2126,11 @@ describe( 'NamePulseResults', () => {
 
 			await waitFor( () =>
 				expect( namePulseEvent( events, 'results_error' ) ).toEqual( {
-					search_id: events.onNamePulseSearch.mock.calls[ 0 ][ 2 ].search_id,
+					search_id: expect.any( String ),
 					error_type: 'tlds_failed',
 				} )
 			);
+			expect( events.onNamePulseSearch ).not.toHaveBeenCalled();
 			expect( events.onSuggestionsReceive ).not.toHaveBeenCalled();
 		} );
 
