@@ -110,7 +110,8 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 
 	// Redirects between URLs of this page don't remount it, so track which URL the card was added on.
 	const [ cardAddedUrl, setCardAddedUrl ] = useState< string | null >( null );
-	const hasAddedCard = cardAddedUrl === window.location.href;
+	const currentUrl = window.location.href;
+	const hasAddedCard = cardAddedUrl === currentUrl;
 	const hasIssuedLicenses = useRef( false );
 	const redirectedTo = useRef< string | null >( null );
 
@@ -228,7 +229,7 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 		// Do not update the dependency array with products since
 		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, hasAddedCard ] );
+	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, hasAddedCard, currentUrl ] );
 
 	useEffect( () => {
 		if ( stripeLoadingError ) {

@@ -14,6 +14,7 @@ import type { ComponentType, ReactNode } from 'react';
 const mocks = vi.hoisted( () => ( {
 	issueAndAssignLicenses: vi.fn(),
 	issueLicenses: vi.fn(),
+	hasStableCallback: false,
 } ) );
 
 vi.mock( '@automattic/calypso-router', () => ( {
@@ -63,9 +64,11 @@ vi.mock( '@wordpress/data', async () => ( {
 
 vi.mock( 'calypso/jetpack-cloud/sections/partner-portal/hooks', () => ( {
 	useReturnUrl: vi.fn(),
-	// A new function every render, as in the real hook.
+	// A new function every render by default, as in the real hook.
 	useIssueAndAssignLicenses: () => ( {
-		issueAndAssignLicenses: ( ...args: unknown[] ) => mocks.issueAndAssignLicenses( ...args ),
+		issueAndAssignLicenses: mocks.hasStableCallback
+			? mocks.issueAndAssignLicenses
+			: ( ...args: unknown[] ) => mocks.issueAndAssignLicenses( ...args ),
 		isReady: true,
 	} ),
 } ) );
@@ -129,6 +132,7 @@ describe.each( [
 ] )( '%s license issuing', ( _name, Component ) => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		mocks.hasStableCallback = false;
 	} );
 
 	it.each( [
@@ -149,20 +153,24 @@ describe.each( [
 		expect( page.redirect ).toHaveBeenCalledWith( target );
 	} );
 
-	it( 'keeps redirecting a partner with a card through nested return URLs', () => {
-		const nested =
-			'/partner-portal/payment-methods/add?products=jetpack-scan:1&return=/partner-portal';
-		visit( `products=jetpack-backup-t1:2&return=${ encodeURIComponent( nested ) }` );
+	it.each( [ false, true ] )(
+		'keeps redirecting a partner with a card through nested return URLs (stable callback: %s)',
+		( hasStableCallback ) => {
+			mocks.hasStableCallback = hasStableCallback;
+			const nested =
+				'/partner-portal/payment-methods/add?products=jetpack-scan:1&return=/partner-portal';
+			visit( `products=jetpack-backup-t1:2&return=${ encodeURIComponent( nested ) }` );
 
-		const { rerender } = renderPage( Component, true );
-		expect( page.redirect ).toHaveBeenLastCalledWith( nested );
+			const { rerender } = renderPage( Component, true );
+			expect( page.redirect ).toHaveBeenLastCalledWith( nested );
 
-		window.history.replaceState( {}, '', nested );
-		rerender( <Component /> );
+			window.history.replaceState( {}, '', nested );
+			rerender( <Component /> );
 
-		expectNothingIssued();
-		expect( page.redirect ).toHaveBeenLastCalledWith( '/partner-portal' );
-	} );
+			expectNothingIssued();
+			expect( page.redirect ).toHaveBeenLastCalledWith( '/partner-portal' );
+		}
+	);
 
 	it( 'does not issue products from a URL the partner was redirected to after adding a card', async () => {
 		visit( 'return=/partner-portal/payment-methods/add' );
