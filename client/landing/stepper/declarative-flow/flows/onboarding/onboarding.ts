@@ -101,6 +101,7 @@ import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboardi
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
+import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
 import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
 import {
@@ -469,17 +470,25 @@ const onboarding: FlowV2< typeof initialize > = {
 		// hand-off's processing pass must not record a second one.
 		const isSiteSelectedHandOff = useQuery().get( 'ref' ) === SITE_SELECTED_REF;
 
-		// Trying again runs site creation again, which reuses the site this run made only when the
-		// run asked for a name. Without one, it would make a second site.
+		// Trying again runs site creation again, which only helps once this run has made its site:
+		// it then reuses that site and fills its cart again. Before that, it would ask for the same
+		// name again, and a refused name such as `blog_name_exists` would only be refused again. A
+		// run that asked for no name cannot tell its site apart, so it would make a second site.
+		const createdSite = useFlowState< typeof initialize >().get( 'createdSite' );
 		const canRetryProcessing = useSelect(
-			( select ) =>
-				( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()?.errorReason ===
-					getProcessingErrorReason( ProcessingResult.FAILURE ) &&
-				!! getRequestedSiteName(
+			( select ) => {
+				const requestedName = getRequestedSiteName(
 					( select( ONBOARD_STORE ) as OnboardSelect ).getSiteUrl(),
 					( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDomain()
-				),
-			[]
+				);
+				return (
+					( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+						?.errorReason === getProcessingErrorReason( ProcessingResult.FAILURE ) &&
+					!! requestedName &&
+					createdSite?.requestedName === requestedName
+				);
+			},
+			[ createdSite?.requestedName ]
 		);
 
 		return {
