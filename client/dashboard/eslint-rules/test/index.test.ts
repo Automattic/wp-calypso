@@ -70,6 +70,11 @@ ruleTester.run( 'no-router-mocks', plugin.rules![ 'no-router-mocks' ], {
 		{ code: "vi.mock( '../../app/router/sites' );", filename: testFile( 'domains' ) },
 		{ code: "vi.mock( '../sites' );", filename: testFile( 'app/router' ) },
 		{ code: "vi.mock( 'calypso/dashboard/app/router/sites' );", filename: testFile( 'sites' ) },
+		{ code: "vi.mock( '../route' );", filename: testFile( 'app-dotcom/routes/plugins' ) },
+		{
+			code: "vi.mock( '../../../app-dotcom/routes/tree' );",
+			filename: testFile( 'plugins/a' ),
+		},
 	].map( ( test ) => ( { ...test, errors: [ { messageId: 'routerMock' } ] } ) ),
 } );
 
