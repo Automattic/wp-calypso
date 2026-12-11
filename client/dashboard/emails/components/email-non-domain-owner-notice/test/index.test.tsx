@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DomainStatus } from '@automattic/api-core';
 import { within } from '@testing-library/react';
@@ -114,10 +114,9 @@ describe( '<EmailNonDomainOwnerNotice>', () => {
 				'href',
 				expect.stringContaining( 'redirect_to=' )
 			);
-			expect( view.getByRole( 'link', { name: `reach out to ${ OWNER }` } ) ).toHaveAttribute(
-				'href',
-				`https://privatewho.is/?s=${ DOMAIN_NAME }`
-			);
+			expect(
+				view.getByRole( 'link', { name: `reach out to ${ OWNER } (opens in a new tab)` } )
+			).toHaveAttribute( 'href', `https://privatewho.is/?s=${ DOMAIN_NAME }` );
 			expect( view.queryByText( /because the domain has expired/ ) ).not.toBeInTheDocument();
 		}
 	);

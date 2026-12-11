@@ -1,50 +1,36 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { GoogleWorkspaceSlugs, TitanMailSlugs } from '@automattic/api-core';
-import { domainQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { waitFor, within } from '@testing-library/react';
 import nock from 'nock';
-import { render } from '../../../../../../test-utils';
-import { useDomainFromUrlParam } from '../../../../../../emails/hooks/use-domain-from-url-param';
-import ChooseEmailSolution from '../index';
+import { vi } from 'vitest';
+import { defaultUser } from '../../../../../../test-utils';
+import {
+	mockPreferences,
+	mockSite,
+	renderRoute,
+	testSite,
+} from '../../../../../../test-utils/render-route';
 import type { Domain, User } from '@automattic/api-core';
-
-jest.mock( '../../../../../../emails/hooks/use-domain-from-url-param' );
-
-jest.mock( '../../../../../../app/router/emails', () => ( {
-	addMailboxRoute: { to: '/emails/add-mailbox/$domain/$provider/$interval' },
-	chooseEmailSolutionRoute: { useSearch: () => ( {} ) },
-} ) );
+import '..';
 
 const DOMAIN_NAME = 'example.com';
-const SITE_ID = 123;
 const user = {
-	ID: 1,
+	...defaultUser,
 	username: 'domainowner',
 	is_valid_google_apps_country: true,
 } as User;
 
-function useDomainForTest() {
-	const { data: domain, isFetched, isLoading } = useSuspenseQuery( domainQuery( DOMAIN_NAME ) );
-	return {
-		domain,
-		domainName: DOMAIN_NAME,
-		isDomainFetched: isFetched,
-		isLoadingDomain: isLoading,
-		site: undefined,
-	};
-}
-
 function mockApi( overrides: Partial< Domain > = {} ) {
 	const domainRequest = nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.2/domain-details/${ DOMAIN_NAME }` )
+		.persist()
+		.get( `/rest/v1.2/domain-details/${ DOMAIN_NAME }/` )
 		.query( true )
 		.reply( 200, {
 			domain: DOMAIN_NAME,
-			blog_id: SITE_ID,
+			blog_id: testSite.ID,
 			subtype: { id: 'domain_registration', label: 'Domain registration' },
 			owner: user.username,
 			current_user_is_owner: true,
@@ -60,7 +46,8 @@ function mockApi( overrides: Partial< Domain > = {} ) {
 		} );
 
 	const productsRequest = nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.1/sites/${ SITE_ID }/products` )
+		.persist()
+		.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
 		.query( true )
 		.reply( 200, {
 			[ TitanMailSlugs.TITAN_MAIL_YEARLY_SLUG ]: {
@@ -78,19 +65,24 @@ function mockApi( overrides: Partial< Domain > = {} ) {
 	return { domainRequest, productsRequest };
 }
 
+function renderChooseEmailSolution() {
+	return renderRoute( `/emails/choose-email-solution/${ DOMAIN_NAME }`, { user } );
+}
+
 describe( '<ChooseEmailSolution>', () => {
 	beforeEach( () => {
-		jest.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-		jest.mocked( useDomainFromUrlParam ).mockImplementation( useDomainForTest );
+		vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
+		mockPreferences();
+		mockSite();
 	} );
 
 	afterEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 	} );
 
 	test( 'explains expiration to the owner while keeping email purchases disabled', async () => {
 		const { productsRequest } = mockApi();
-		const { container } = render( <ChooseEmailSolution />, { user } );
+		const { container } = renderChooseEmailSolution();
 		const view = within( container );
 
 		expect( await view.findByText( /because the domain has expired/ ) ).toBeVisible();
@@ -108,7 +100,7 @@ describe( '<ChooseEmailSolution>', () => {
 			current_user_cannot_add_email_reason: null,
 			expired: false,
 		} );
-		const { container } = render( <ChooseEmailSolution />, { user } );
+		const { container } = renderChooseEmailSolution();
 		const view = within( container );
 
 		expect( await view.findByText( '60' ) ).toBeVisible();
@@ -130,9 +122,9 @@ describe( '<ChooseEmailSolution>', () => {
 				maximum_mailbox_count: 1,
 			},
 		} );
-		const { router, container } = render( <ChooseEmailSolution />, { user } );
+		const { router, container } = renderChooseEmailSolution();
 		const view = within( container );
-		const navigate = jest.spyOn( router, 'navigate' ).mockResolvedValue( undefined );
+		const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue( undefined );
 
 		await waitFor( () =>
 			expect( navigate ).toHaveBeenCalledWith(

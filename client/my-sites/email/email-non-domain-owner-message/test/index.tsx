@@ -1,21 +1,22 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import { useDomainOwnerUserName } from 'calypso/components/data/query-domain-owner-username';
 import { EmailNonDomainOwnerMessage } from '../index';
 import type { SiteDetails } from '@automattic/data-stores';
 import type { ResponseDomain } from 'calypso/lib/domains/types';
 import type { ComponentProps } from 'react';
 
-jest.mock( 'calypso/components/data/query-domain-owner-username', () => ( {
-	useDomainOwnerUserName: jest.fn(),
+vi.mock( 'calypso/components/data/query-domain-owner-username', () => ( {
+	useDomainOwnerUserName: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/track-component-view', () => () => null );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/track-component-view', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
 const DOMAIN_NAME = 'example.com';
@@ -59,8 +60,8 @@ const messageContexts: Pick< MessageProps, 'source' | 'usePromoCard' >[] = [
 
 describe( '<EmailNonDomainOwnerMessage>', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
-		jest.mocked( useDomainOwnerUserName ).mockReturnValue( OWNER );
+		vi.clearAllMocks();
+		vi.mocked( useDomainOwnerUserName ).mockReturnValue( OWNER );
 	} );
 
 	test.each( messageContexts )(
@@ -93,7 +94,7 @@ describe( '<EmailNonDomainOwnerMessage>', () => {
 	} );
 
 	test( 'explains expiration when the owner username is unavailable', () => {
-		jest.mocked( useDomainOwnerUserName ).mockReturnValue( '' );
+		vi.mocked( useDomainOwnerUserName ).mockReturnValue( '' );
 
 		renderMessage();
 
