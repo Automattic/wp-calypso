@@ -310,8 +310,8 @@ function getCalypsoReturnUrl( siteFragment: string, page: URL ): string {
 
 /**
  * Returns checkout to the page Add credits was clicked on. `cancel_to` takes only Calypso and
- * Dashboard pages, while `checkoutBackUrl` and `redirect_to` also take the site's own host, so a
- * wp-admin page elsewhere, or a site given by ID, returns through Calypso.
+ * Dashboard pages, while `checkoutBackUrl` and `redirect_to` also take the site's own host, where
+ * a wp-admin page keeps its address. Other pages, or a site given by ID, return through Calypso.
  */
 function getCreditsReturnQuery(
 	site: string | number,

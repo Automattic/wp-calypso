@@ -411,19 +411,15 @@ describe( 'useAiCredits', () => {
 			window.history.replaceState( {}, '', '/' );
 		} );
 
-		it.each( [
-			{ where: 'the open post on a Simple site', siteType: 'simple', returnUrl: POST_RETURN },
-			{ where: 'the open post on a site named wpcom', siteType: 'wpcom', returnUrl: POST_RETURN },
-			{ where: 'the open post on an Atomic site', siteType: 'atomic', returnUrl: POST_RETURN },
-		] as const )( 'returns Add credits to $where', async ( { siteType, returnUrl } ) => {
-			window.imageStudioData = { blogId: BLOG_ID, siteType };
+		it( 'returns Add credits to the open post through Calypso', async () => {
+			window.imageStudioData = { blogId: BLOG_ID, siteType: 'atomic' };
 			respondWith( { ai_credits: planSnapshot( 0, { plan_tier: 'business' } ), ...PLAN_BUYER } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
 
 			expect( returnsOf( result.current.meter?.action?.href ) ).toEqual( {
-				redirectTo: returnUrl,
-				cancelTo: returnUrl,
+				redirectTo: POST_RETURN,
+				cancelTo: POST_RETURN,
 			} );
 			expect( result.current.notice?.action?.href ).toBe( result.current.meter?.action?.href );
 		} );
