@@ -1,40 +1,12 @@
-import { UserResponse } from '@automattic/api-core';
-import { Popover } from '@wordpress/components';
 import clsx from 'clsx';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import UserHovercard from 'calypso/blocks/user-avatar/user-hovercard';
+import React, { useCallback, useRef } from 'react';
+import { useUserHovercard } from 'calypso/blocks/user-avatar/user-hovercard/use-user-hovercard';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import * as stats from 'calypso/reader/stats';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
 import type { TrackPostData } from 'calypso/state/reader/analytics/types';
 
 import './style.scss';
-
-type HovercardPlacement = 'bottom-start' | 'top-start' | 'right' | 'left';
-
-function getHovercardPlacement(
-	anchor: HTMLElement,
-	user: UserResponse | null
-): HovercardPlacement {
-	const hasPrimaryBlog = !! user?.primary_blog;
-	const hasRecommendedBlogs = !! user?.recommended_blogs_count;
-	let hovercardHeight = 330;
-	if ( hasPrimaryBlog && hasRecommendedBlogs ) {
-		hovercardHeight = 650;
-	} else if ( hasPrimaryBlog ) {
-		hovercardHeight = 450;
-	}
-
-	const offset = 5;
-	const rect = anchor.getBoundingClientRect();
-	if ( window.innerHeight - rect.bottom - offset >= hovercardHeight ) {
-		return 'bottom-start';
-	}
-	if ( rect.top - offset >= hovercardHeight ) {
-		return 'top-start';
-	}
-	return window.innerWidth - rect.right - offset >= rect.left - offset ? 'right' : 'left';
-}
 
 interface ReaderAuthorLinkProps {
 	author: ReaderLinkAuthor;
@@ -65,57 +37,20 @@ export interface ReaderLinkAuthor {
 export default function ReaderAuthorLink( props: ReaderAuthorLinkProps ) {
 	const { author, post, children, className, onClick } = props;
 	const anchorRef = useRef< HTMLElement | null >( null );
-	const [ isHovered, setIsHovered ] = useState( false );
-	const [ placement, setPlacement ] = useState< HovercardPlacement >( 'bottom-start' );
-	const hoverTimerRef = useRef< ReturnType< typeof setTimeout > | null >( null );
-
 	const setAnchorRef = useCallback( ( node: HTMLElement | null ) => {
 		anchorRef.current = node;
 	}, [] );
 
-	const clearHoverTimer = useCallback( () => {
-		if ( hoverTimerRef.current ) {
-			clearTimeout( hoverTimerRef.current );
-			hoverTimerRef.current = null;
-		}
-	}, [] );
-
-	useEffect( () => clearHoverTimer, [ clearHoverTimer ] );
-
-	const handleShowHovercard = useCallback( () => {
-		clearHoverTimer();
-		hoverTimerRef.current = setTimeout( () => setIsHovered( true ), 200 );
-	}, [ clearHoverTimer ] );
-
-	const handleHideHovercard = useCallback( () => {
-		clearHoverTimer();
-		hoverTimerRef.current = setTimeout( () => setIsHovered( false ), 100 );
-	}, [ clearHoverTimer ] );
-
-	const handleCloseHovercard = useCallback( () => {
-		clearHoverTimer();
-		setIsHovered( false );
-	}, [ clearHoverTimer ] );
-
-	useEffect( () => {
-		if ( ! isHovered ) {
-			return;
-		}
-		const handleKeyDown = ( event: KeyboardEvent ) => {
-			if ( event.key === 'Escape' ) {
-				handleCloseHovercard();
-			}
-		};
-		document.addEventListener( 'keydown', handleKeyDown );
-		return () => document.removeEventListener( 'keydown', handleKeyDown );
-	}, [ isHovered, handleCloseHovercard ] );
-
-	const computePlacement = useCallback( ( loadedUser: UserResponse | null ) => {
-		if ( ! anchorRef.current ) {
-			return;
-		}
-		setPlacement( getHovercardPlacement( anchorRef.current, loadedUser ) );
-	}, [] );
+	const hasHovercard = Boolean( author.wpcom_login || author.wpcom_id );
+	const hovercardUser = hasHovercard
+		? { ...author, display_name: author.display_name || author.name }
+		: null;
+	const { handleShowHovercard, handleHideHovercard, handleCloseHovercard, hovercardPopover } =
+		useUserHovercard( {
+			anchorRef,
+			user: hovercardUser,
+			enabled: hasHovercard,
+		} );
 
 	const recordAuthorClick = () => {
 		handleCloseHovercard();
@@ -138,7 +73,6 @@ export default function ReaderAuthorLink( props: ReaderAuthorLinkProps ) {
 	}
 
 	const classes = clsx( 'reader-author-link', className );
-	const hasHovercard = Boolean( author.wpcom_login || author.wpcom_id );
 	const hoverProps = hasHovercard
 		? {
 				ref: setAnchorRef,
@@ -146,26 +80,6 @@ export default function ReaderAuthorLink( props: ReaderAuthorLinkProps ) {
 				onMouseLeave: handleHideHovercard,
 			}
 		: {};
-
-	const hovercardPopover =
-		hasHovercard && isHovered && anchorRef.current ? (
-			<Popover
-				anchor={ anchorRef.current }
-				variant="unstyled"
-				offset={ 5 }
-				placement={ placement }
-				flip={ false }
-				focusOnMount={ false }
-				noArrow
-				onMouseEnter={ clearHoverTimer }
-				onMouseLeave={ handleHideHovercard }
-			>
-				<UserHovercard
-					user={ { ...author, display_name: author.display_name || author.name } }
-					onUserLoaded={ computePlacement }
-				/>
-			</Popover>
-		) : null;
 
 	const trigger = authorLinkUrl ? (
 		<a className={ classes } href={ authorLinkUrl } onClick={ recordAuthorClick } { ...hoverProps }>

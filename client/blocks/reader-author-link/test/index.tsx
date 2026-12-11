@@ -106,6 +106,8 @@ describe( 'ReaderAuthorLink', () => {
 	} );
 
 	describe( 'user hovercard', () => {
+		const wpcomAuthor: ReaderLinkAuthor = { name: 'Matt', wpcom_login: 'matt' };
+
 		beforeEach( () => {
 			vi.useFakeTimers();
 		} );
@@ -114,11 +116,9 @@ describe( 'ReaderAuthorLink', () => {
 			vi.useRealTimers();
 		} );
 
-		test( 'shows hovercard after 200ms hover for wpcom_login and stays open while hovering the popover', async () => {
+		test( 'shows hovercard after 200ms hover for wpcom_login with display_name fallback', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			render(
-				<ReaderAuthorLink author={ { name: 'Matt', wpcom_login: 'matt' } }>Matt</ReaderAuthorLink>
-			);
+			render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
 
 			const link = screen.getByRole( 'link', { name: 'Matt' } );
 			expect( link ).toHaveAttribute( 'href', '/reader/users/matt' );
@@ -129,13 +129,23 @@ describe( 'ReaderAuthorLink', () => {
 
 			act( () => vi.advanceTimersByTime( 200 ) );
 			const hovercard = screen.getByTestId( 'user-hovercard' );
+			expect( hovercard ).toBeVisible();
 			expect( hovercard ).toHaveAttribute( 'data-wpcom-login', 'matt' );
 			expect( hovercard ).toHaveAttribute( 'data-display-name', 'Matt' );
+		} );
+
+		test( 'keeps hovercard open while hovering the popover and hides 100ms after leaving', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
+
+			const link = screen.getByRole( 'link', { name: 'Matt' } );
+			await user.hover( link );
+			act( () => vi.advanceTimersByTime( 200 ) );
 
 			await user.unhover( link );
 			await user.hover( screen.getByTestId( 'popover' ) );
 			act( () => vi.advanceTimersByTime( 100 ) );
-			expect( screen.getByTestId( 'user-hovercard' ) ).toBeInTheDocument();
+			expect( screen.getByTestId( 'user-hovercard' ) ).toBeVisible();
 
 			await user.unhover( screen.getByTestId( 'popover' ) );
 			act( () => vi.advanceTimersByTime( 100 ) );
@@ -154,6 +164,7 @@ describe( 'ReaderAuthorLink', () => {
 			act( () => vi.advanceTimersByTime( 200 ) );
 
 			const hovercard = screen.getByTestId( 'user-hovercard' );
+			expect( hovercard ).toBeVisible();
 			expect( hovercard ).toHaveAttribute( 'data-wpcom-id', '42' );
 		} );
 
@@ -167,33 +178,55 @@ describe( 'ReaderAuthorLink', () => {
 			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'does not show hovercard on keyboard focus, and dismisses on Escape or link click', async () => {
+		test( 'does not show hovercard on keyboard focus', () => {
+			render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
+
+			const link = screen.getByRole( 'link', { name: 'Matt' } );
+			act( () => link.focus() );
+			act( () => vi.advanceTimersByTime( 200 ) );
+
+			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'dismisses open hovercard on Escape without propagating to document capture listeners', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const documentCaptureListener = vi.fn();
+			document.addEventListener( 'keydown', documentCaptureListener, true );
+
+			try {
+				render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
+
+				await user.hover( screen.getByRole( 'link', { name: 'Matt' } ) );
+				act( () => vi.advanceTimersByTime( 200 ) );
+				expect( screen.getByTestId( 'user-hovercard' ) ).toBeVisible();
+
+				await user.keyboard( '{Escape}' );
+				expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
+				expect( documentCaptureListener ).not.toHaveBeenCalled();
+
+				// Once closed, Escape propagates normally again.
+				await user.keyboard( '{Escape}' );
+				expect( documentCaptureListener ).toHaveBeenCalledTimes( 1 );
+			} finally {
+				document.removeEventListener( 'keydown', documentCaptureListener, true );
+			}
+		} );
+
+		test( 'dismisses open hovercard when clicking the author link', async () => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 			const onClick = vi.fn();
 			render(
-				<ReaderAuthorLink author={ { name: 'Matt', wpcom_login: 'matt' } } onClick={ onClick }>
+				<ReaderAuthorLink author={ wpcomAuthor } onClick={ onClick }>
 					Matt
 				</ReaderAuthorLink>
 			);
 
 			const link = screen.getByRole( 'link', { name: 'Matt' } );
-			act( () => link.focus() );
-			act( () => vi.advanceTimersByTime( 200 ) );
-			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
-
-			await user.hover( link );
-			act( () => vi.advanceTimersByTime( 200 ) );
-			expect( screen.getByTestId( 'user-hovercard' ) ).toBeInTheDocument();
-
-			await user.keyboard( '{Escape}' );
-			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
-
-			await user.unhover( link );
-			await user.hover( link );
-			act( () => vi.advanceTimersByTime( 200 ) );
-			expect( screen.getByTestId( 'user-hovercard' ) ).toBeInTheDocument();
-
 			link.addEventListener( 'click', ( event ) => event.preventDefault() );
+			await user.hover( link );
+			act( () => vi.advanceTimersByTime( 200 ) );
+			expect( screen.getByTestId( 'user-hovercard' ) ).toBeVisible();
+
 			await user.click( link );
 			expect( onClick ).toHaveBeenCalledTimes( 1 );
 			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
