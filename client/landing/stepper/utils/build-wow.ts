@@ -45,6 +45,8 @@ export function getDesignCandidate( value: unknown ): string | undefined {
  */
 export const BUILD_WOW_STREAMING_FLAG = 'site-spec/build-wow-streaming';
 
+export const PREVIEW_BUILD_FLAG = 'site-spec/preview-build';
+
 type BuildWowAtomicState = {
 	is_atomic?: boolean;
 	is_transfer_active?: boolean;
@@ -61,6 +63,19 @@ export type BuildWowResponse = {
 		status?: string;
 	};
 };
+
+export type PreviewBuildResponse = {
+	blog_id?: number;
+	site_slug?: string;
+	state?: 'building' | 'failed' | string;
+	reason_code?: string;
+};
+
+export function isPreviewBuildStarted(
+	response: PreviewBuildResponse
+): response is PreviewBuildResponse & { blog_id: number } {
+	return Boolean( response.blog_id && response.blog_id > 0 && response.state !== 'failed' );
+}
 
 type SiteResponse = {
 	is_wpcom_atomic?: boolean;
@@ -200,6 +215,27 @@ export async function requestBuildWowSite(
 			...( blueprintId ? { blueprint_id: blueprintId } : {} ),
 			// The design candidate the widget picked; the server builds it on the DSL graph.
 			...( specId && designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
+		}
+	);
+}
+
+export async function requestPreviewBuild(
+	specId: string,
+	graph?: BuildWowGraph,
+	designCandidate?: string
+): Promise< PreviewBuildResponse > {
+	const streamEvents = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
+
+	return wpcom.req.post(
+		{
+			path: '/big-sky/preview-build',
+			apiNamespace: 'wpcom/v2',
+		},
+		{
+			spec_id: specId,
+			...( graph ? { graph } : {} ),
+			...( streamEvents ? { stream_events: true } : {} ),
+			...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
 		}
 	);
 }

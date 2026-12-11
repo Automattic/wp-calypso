@@ -22,8 +22,6 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
-import { useDispatch } from 'calypso/state';
-import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
 import useAddProductsFromUrl from '../hooks/use-add-products-from-url';
 import useCheckoutFlowTrackKey from '../hooks/use-checkout-flow-track-key';
@@ -32,6 +30,7 @@ import {
 	type CheckoutReturnUrls,
 	type CheckoutLeaveRequest,
 	type CheckoutQuantityChange,
+	type CheckoutNotices,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -163,6 +162,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	 * change, even if they're the same (see `useCheckoutQuantityChange()`).
 	 */
 	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
+	/** Shows the buyer notices, like payment errors (see `useCheckoutNotices()`). */
+	notices: CheckoutNotices;
 }
 
 export default function CheckoutMain( {
@@ -200,6 +201,7 @@ export default function CheckoutMain( {
 	onLeave,
 	logOut,
 	onQuantityChange,
+	notices,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -254,8 +256,6 @@ export default function CheckoutMain( {
 	} )();
 
 	const { stripe, stripeConfiguration, isStripeLoading, stripeLoadingError } = useStripe();
-	const reduxDispatch = useDispatch();
-
 	const updatedSiteSlug = getCheckoutSiteSlug( {
 		siteSlug,
 		sitelessCheckoutType,
@@ -265,13 +265,13 @@ export default function CheckoutMain( {
 	const showErrorMessageBriefly = useCallback(
 		( error: TranslateResult ) => {
 			debug( 'error', error );
-			reduxDispatch(
-				errorNotice( error || translate( 'An error occurred during your purchase.' ), {
-					duration: 5000,
-				} )
-			);
+			notices.showNotice( {
+				status: 'error',
+				content: error || translate( 'An error occurred during your purchase.' ),
+				duration: 5000,
+			} );
 		},
-		[ reduxDispatch, translate ]
+		[ notices, translate ]
 	);
 
 	const countriesList = useCountryList();
@@ -442,12 +442,11 @@ export default function CheckoutMain( {
 		cartProductPrepError,
 	].filter( isValueTruthy );
 	useActOnceOnStrings( errorsToDisplay, () => {
-		reduxDispatch(
-			errorNotice(
-				errorsToDisplay.map( ( message ) => <p key={ message }>{ message }</p> ),
-				{ id: 'checkout-cart-error' }
-			)
-		);
+		notices.showNotice( {
+			id: 'checkout-cart-error',
+			status: 'error',
+			content: errorsToDisplay.map( ( message ) => <p key={ message }>{ message }</p> ),
+		} );
 	} );
 
 	const responseCartErrors = responseCart.messages?.errors ?? [];
@@ -896,7 +895,11 @@ export default function CheckoutMain( {
 			if ( getCheckoutRedesignIdeas( checkoutRedesignVariant ).hasPaymentErrorRecovery ) {
 				paymentErrorStore.set( { message: transactionError, paymentMethodId } );
 			} else {
-				reduxDispatch( errorNotice( errorNoticeText, { id: 'checkout-payment-error' } ) );
+				notices.showNotice( {
+					id: 'checkout-payment-error',
+					status: 'error',
+					content: errorNoticeText,
+				} );
 			}
 
 			recordTracksEvent( 'calypso_checkout_payment_error', {
@@ -913,12 +916,15 @@ export default function CheckoutMain( {
 				error_message: String( transactionError ),
 			} );
 		},
-		[ reduxDispatch, translate, checkoutRedesignVariant ]
+		[ notices, translate, checkoutRedesignVariant ]
 	);
 
 	const handlePaymentRedirect = useCallback( () => {
-		reduxDispatch( infoNotice( translate( 'Redirecting to payment partner…' ) ) );
-	}, [ reduxDispatch, translate ] );
+		notices.showNotice( {
+			status: 'info',
+			content: translate( 'Redirecting to payment partner…' ),
+		} );
+	}, [ notices, translate ] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
@@ -950,6 +956,7 @@ export default function CheckoutMain( {
 			onLeave={ onLeave }
 			logOut={ logOut }
 			onQuantityChange={ onQuantityChange }
+			notices={ notices }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

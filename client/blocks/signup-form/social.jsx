@@ -131,7 +131,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-github"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},
@@ -143,7 +142,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-paypal"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

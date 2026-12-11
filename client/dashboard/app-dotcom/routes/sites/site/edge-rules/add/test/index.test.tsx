@@ -1,0 +1,643 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import { queryClient } from '@automattic/api-queries';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import AddEdgeRule from '..';
+import { render } from '../../../../../../../test-utils';
+import type { EdgeRuleCatalog, Site } from '@automattic/api-core';
+
+const site = {
+	ID: 1,
+	slug: 'test-site.wordpress.com',
+	is_wpcom_atomic: true,
+	plan: {
+		product_slug: 'business-bundle',
+		product_name_short: 'Business',
+		is_free: false,
+		features: { active: [ 'atomic', 'edge-rules' ] },
+	},
+} as Site;
+
+const conditionsSchema = { type: 'array' };
+
+const catalog: EdgeRuleCatalog = {
+	catalog: [
+		{
+			rule_key: 'managed.security_fence',
+			tier: 'managed',
+			name: 'Security fence',
+			description: 'Blocks requests.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: {
+				properties: {
+					action: { type: 'string', enum: [ 'block', 'challenge' ] },
+					conditions: conditionsSchema,
+				},
+			},
+		},
+		{
+			rule_key: 'managed.ip_allowlist',
+			tier: 'managed',
+			name: 'IP allowlist',
+			description: 'Lets trusted IP addresses skip rules.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: {
+				properties: {
+					action: { type: 'string', enum: [ 'allow', 'skip_challenge' ] },
+					ips: { type: 'array' },
+					conditions: conditionsSchema,
+				},
+			},
+		},
+		{
+			rule_key: 'managed.block_ai_crawlers',
+			tier: 'managed',
+			name: 'Block AI crawlers',
+			description: 'Blocks AI crawlers.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: { properties: {} },
+		},
+		{
+			rule_key: 'managed.block_bad_asns',
+			tier: 'managed',
+			name: 'Block known bad ASNs',
+			description: 'Blocks bad networks.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: { properties: {} },
+		},
+		{
+			rule_key: 'managed.redirect',
+			tier: 'managed',
+			name: 'Redirect',
+			description: 'Redirects matching requests.',
+			phase: 'redirect',
+			phase_label: 'Redirect',
+			scopes: [ 'site', 'domain' ],
+			risk: 'medium',
+			verification: 'response_observable',
+			version: 1,
+			input_schema: {
+				properties: {
+					target_url: { type: 'string' },
+					status_code: { type: 'integer', enum: [ 301, 302, 307, 308 ] },
+					preserve_query: { type: 'boolean' },
+					conditions: conditionsSchema,
+				},
+			},
+		},
+		{
+			rule_key: 'managed.cache_bypass',
+			tier: 'managed',
+			name: 'Cache bypass',
+			description: 'Skips the edge cache.',
+			phase: 'cache',
+			phase_label: 'Cache',
+			scopes: [ 'site', 'domain' ],
+			risk: 'medium',
+			verification: 'response_observable',
+			version: 1,
+			input_schema: { properties: { conditions: conditionsSchema } },
+		},
+	],
+	matchers: {
+		fields: {
+			'http.path': {
+				ops: [ 'eq', 'neq', 'in', 'starts_with' ],
+				keyed: false,
+				description: 'Path',
+			},
+			'http.cookie': { ops: [ 'eq', 'exists' ], keyed: true, description: 'Cookie' },
+			'ip.src': { ops: [ 'eq', 'neq', 'in', 'in_cidr' ], keyed: false, description: 'IP' },
+			'geo.country': { ops: [ 'eq', 'neq', 'in' ], keyed: false, description: 'Country' },
+		},
+		operators: {},
+		condition_logic: [ 'all', 'any' ],
+		limits: {},
+		rule_order: { min: 0, max: 1000, default: 0, description: '' },
+	},
+};
+
+const api = () => nock( 'https://public-api.wordpress.com' );
+
+const visitorIp = '203.0.113.10';
+
+function mockGeo() {
+	api().get( '/geo/' ).query( true ).reply( 200, { country_short: 'PL', country_long: 'Poland' } );
+}
+
+function validResponse( definition: object ) {
+	return { valid: true, normalized_rule_definition: definition, warnings: [] };
+}
+
+function mockValidate( ruleKey: string, definition: nock.DataMatcherMap ) {
+	return api()
+		.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+			rule_key: ruleKey,
+			rule_definition: definition,
+			scope: 'site',
+		} )
+		.reply( 200, validResponse( definition ) );
+}
+
+function mockPage( { edgeCacheActive = true } = {} ) {
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api()
+		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
+		.query( true )
+		.reply( 200, catalog );
+	api()
+		.get( `/rest/v1.2/sites/${ site.ID }/domains` )
+		.query( true )
+		.reply( 200, {
+			domains: [ { domain: 'test-site.wordpress.com' }, { domain: 'example.com' } ],
+		} );
+	api()
+		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-cache/active` )
+		.query( true )
+		.reply( 200, edgeCacheActive );
+}
+
+const redirectDefinition = {
+	version: 1,
+	input: {
+		conditions: [ { field: 'http.path', op: 'eq', value: '/old' } ],
+		target_url: '/new',
+		status_code: 301,
+		preserve_query: true,
+	},
+};
+
+describe( '<AddEdgeRule>', () => {
+	beforeEach( () => {
+		window.app = { ...window.app, clientIp: visitorIp };
+	} );
+
+	afterEach( () => {
+		queryClient.clear();
+		vi.restoreAllMocks();
+		delete window.app;
+	} );
+
+	test( 'offers one entry per v1 rule type, with its impact', async () => {
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		expect( await screen.findByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: /^Redirect/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: /^Cache bypass/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: /^IP allowlist/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: /^Block or challenge/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: /^Block AI crawlers/ } ) ).toBeVisible();
+		expect(
+			screen.queryByRole( 'button', { name: /Block known bad networks/ } )
+		).not.toBeInTheDocument();
+		expect( screen.getAllByText( 'Medium impact' ) ).toHaveLength( 2 );
+		expect( screen.getAllByText( 'High impact' ) ).toHaveLength( 3 );
+	} );
+
+	test( 'asks for confirmation before adding a rule that could block you', async () => {
+		const user = userEvent.setup();
+		mockPage();
+		mockGeo();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
+		expect( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) ).toBeChecked();
+		expect( screen.getByLabelText( 'Matches on' ) ).toHaveValue( 'geo.country' );
+		await user.type( screen.getByLabelText( 'Value' ), 'PL, DE' );
+
+		const validate = mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'geo.country', op: 'in', values: [ 'PL', 'DE' ] } ],
+				action: 'block',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
+
+		expect( await screen.findByText( 'This rule could block you' ) ).toBeVisible();
+		expect(
+			screen.getByText( /You seem to be visiting from the IP address 203\.0\.113\.10, in Poland\./ )
+		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeDisabled();
+
+		await user.click(
+			screen.getByRole( 'checkbox', { name: 'I understand this rule could block me' } )
+		);
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeEnabled();
+	} );
+
+	test( 'asks again after a confirmed rule changes', async () => {
+		const user = userEvent.setup();
+		mockPage();
+		mockGeo();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
+		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+
+		const conditions = [ { field: 'geo.country', op: 'in', values: [ 'PL' ] } ];
+		mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: { conditions, action: 'block' },
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click(
+			await screen.findByRole( 'checkbox', { name: 'I understand this rule could block me' } )
+		);
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeEnabled();
+
+		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+		await user.type( screen.getByLabelText( 'Value' ), ', DE' );
+		const changed = [ { field: 'geo.country', op: 'in', values: [ 'PL', 'DE' ] } ];
+		mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: { conditions: changed, action: 'block' },
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect(
+			await screen.findByRole( 'checkbox', { name: 'I understand this rule could block me' } )
+		).not.toBeChecked();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeDisabled();
+	} );
+
+	test( 'says when it can’t tell whether a rule matches you', async () => {
+		const user = userEvent.setup();
+		mockPage();
+		api().get( '/geo/' ).query( true ).reply( 500 );
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
+		await user.type( screen.getByLabelText( 'Value' ), 'CN' );
+
+		mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN' ] } ],
+				action: 'block',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByText( 'This rule might block you' ) ).toBeVisible();
+		expect( screen.getByText( /We couldn’t check whether this rule matches/ ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeDisabled();
+	} );
+
+	test( 'leaves your IP address out of a rule that could block you', async () => {
+		const user = userEvent.setup();
+		mockPage();
+		mockGeo();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
+		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+
+		mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'geo.country', op: 'in', values: [ 'PL' ] } ],
+				action: 'block',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByText( 'This rule could block you' );
+
+		const validate = mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: {
+				conditions: [
+					{ field: 'geo.country', op: 'in', values: [ 'PL' ] },
+					{ field: 'ip.src', op: 'eq', value: visitorIp, negate: true },
+				],
+				action: 'block',
+			},
+		} );
+		await user.click(
+			screen.getByRole( 'button', { name: `Don’t apply it to my IP address (${ visitorIp })` } )
+		);
+
+		await waitFor( () => expect( validate.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( screen.queryByText( 'This rule could block you' ) ).not.toBeInTheDocument()
+		);
+		expect( screen.getByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeEnabled();
+	} );
+
+	test( 'doesn’t warn about a rule that only challenges', async () => {
+		const user = userEvent.setup();
+		mockPage();
+		mockGeo();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
+		await user.click(
+			screen.getByRole( 'radio', {
+				name: 'Challenge: make the visitor pass a browser check first',
+			} )
+		);
+		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
+
+		const validate = mockValidate( 'managed.security_fence', {
+			version: 1,
+			input: {
+				conditions: [ { field: 'geo.country', op: 'in', values: [ 'PL' ] } ],
+				action: 'challenge',
+			},
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+
+		expect( validate.isDone() ).toBe( true );
+		expect( screen.queryByText( 'This rule could block you' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toBeEnabled();
+	} );
+
+	test( 'adds your IP address to an allowlist that needs no conditions', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^IP allowlist/ } ) );
+		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByText( 'Enter at least one IP address.' ) ).toBeVisible();
+
+		await user.type( screen.getByLabelText( 'IP addresses' ), '198.51.100.0/24' );
+		const addMyIp = screen.getByRole( 'button', {
+			name: `Add my IP address (${ visitorIp })`,
+		} );
+		await user.click( addMyIp );
+		expect( screen.getByLabelText( 'IP addresses' ) ).toHaveValue(
+			`198.51.100.0/24, ${ visitorIp }`
+		);
+		expect( addMyIp ).toBeDisabled();
+
+		const validate = mockValidate( 'managed.ip_allowlist', {
+			version: 1,
+			input: { action: 'allow', ips: [ '198.51.100.0/24', visitorIp ] },
+		} );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+	} );
+
+	test( 'adds an AI crawler block with nothing to set up', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Block AI crawlers/ } ) );
+		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'There’s nothing to set up. The list of known AI crawlers is kept up to date for you.'
+			)
+		).toBeVisible();
+
+		const validate = mockValidate( 'managed.block_ai_crawlers', { version: 1, input: {} } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+	} );
+
+	test( 'adds a redirect after validating it', async () => {
+		const user = userEvent.setup();
+		vi.spyOn( Date, 'now' ).mockReturnValue( 1_700_000_000_000 );
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Redirect/ } ) );
+		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
+
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByText( 'Enter the URL or path to redirect to.' ) ).toBeVisible();
+		expect( screen.getByText( 'Enter a value.' ) ).toBeVisible();
+
+		await user.type( screen.getByLabelText( 'Redirect to' ), '/new' );
+		await user.selectOptions( screen.getByLabelText( 'How' ), 'eq' );
+		await user.type( screen.getByLabelText( 'Value' ), '/old' );
+
+		const validate = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.redirect',
+				rule_definition: redirectDefinition,
+				scope: 'site',
+			} )
+			.reply( 200, {
+				valid: true,
+				normalized_rule_definition: redirectDefinition,
+				warnings: [],
+			} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+		expect(
+			screen.getAllByText( 'Redirect requests where the path is /old to /new' )[ 0 ]
+		).toBeVisible();
+
+		await user.type(
+			screen.getByLabelText( 'Why are you adding this rule? (optional)' ),
+			'Old page moved'
+		);
+
+		let body: unknown;
+		const create = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+			.reply( 202, async ( request: Request ) => {
+				body = await request.json();
+				return { response_ticket: 't1', rule: null };
+			} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+
+		await waitFor( () => expect( create.isDone() ).toBe( true ) );
+		expect( body ).toEqual( {
+			rule_key: 'managed.redirect',
+			rule_name: `redirect-${ ( 1_700_000_000_000 ).toString( 36 ) }`,
+			rule_definition: redirectDefinition,
+			scope: 'site',
+			description: 'Old page moved',
+		} );
+	} );
+
+	test( 'stays on Review and explains a save error that no field owns', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
+		await user.type( screen.getByLabelText( 'Value' ), '/cart' );
+
+		const definition = {
+			version: 1,
+			input: { conditions: [ { field: 'http.path', op: 'starts_with', value: '/cart' } ] },
+		};
+		api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate` )
+			.reply( 200, { valid: true, normalized_rule_definition: definition, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+
+		const create = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
+			.reply( 409, {
+				code: 'quota_exceeded',
+				message: 'This site has reached its limit of 20 rules.',
+				data: { status: 409 },
+			} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Add rule' } ) );
+
+		expect(
+			await screen.findByText( 'This site has reached its limit of 20 rules.' )
+		).toBeVisible();
+		expect( create.isDone() ).toBe( true );
+		expect( screen.getByRole( 'heading', { name: 'Review' } ) ).toBeVisible();
+	} );
+
+	test( 'shows server validation errors next to their field', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Redirect/ } ) );
+		await user.type( screen.getByLabelText( 'Redirect to' ), 'ftp://nope' );
+		await user.type( screen.getByLabelText( 'Value' ), '/old' );
+
+		const validate = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate` )
+			.reply( 400, {
+				code: 'edge_rule_validation_failed',
+				message: 'Validation failed.',
+				data: {
+					status: 400,
+					errors: [
+						{
+							field: 'input.target_url',
+							message: 'target_url must be an absolute http(s) URL or a path.',
+						},
+					],
+				},
+			} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect(
+			await screen.findByText( 'target_url must be an absolute http(s) URL or a path.' )
+		).toBeVisible();
+		expect( validate.isDone() ).toBe( true );
+		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
+	} );
+
+	test( 'asks for the name of a keyed field', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
+		await user.selectOptions( screen.getByLabelText( 'Matches on' ), 'http.cookie' );
+
+		expect( screen.getByLabelText( 'Cookie name' ) ).toBeVisible();
+		expect( screen.getByLabelText( 'How' ) ).toHaveValue( 'eq' );
+		expect( screen.getByText( 'Not set up yet' ) ).toBeVisible();
+
+		await user.type( screen.getByLabelText( 'Cookie name' ), 'session' );
+		await user.type( screen.getByLabelText( 'Value' ), 'abc' );
+		expect( screen.queryByText( 'Not set up yet' ) ).not.toBeInTheDocument();
+		await user.clear( screen.getByLabelText( 'Cookie name' ) );
+
+		await user.selectOptions( screen.getByLabelText( 'How' ), 'exists' );
+		expect( screen.queryByLabelText( 'Value' ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		expect( screen.getByText( 'Enter a name.' ) ).toBeVisible();
+	} );
+
+	test( 'explains that cache rules do nothing while edge cache is off', async () => {
+		const user = userEvent.setup();
+		mockPage( { edgeCacheActive: false } );
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
+
+		expect( await screen.findByText( 'Edge cache is off' ) ).toBeVisible();
+	} );
+
+	test( 'warns that a domain rule goes away with its domain', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
+		await user.click( screen.getByRole( 'radio', { name: 'One domain' } ) );
+
+		expect(
+			screen.getByText( 'If you remove this domain from your site, this rule is deleted with it.' )
+		).toBeVisible();
+		await waitFor( () =>
+			expect( screen.getByLabelText( 'Domain' ) ).toHaveValue( 'test-site.wordpress.com' )
+		);
+	} );
+
+	test( 'goes back to a step from the summary', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+
+		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
+		await user.click(
+			screen.getByRole( 'button', { name: 'Cache bypass (Change the rule type)' } )
+		);
+
+		expect( screen.getByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
+	} );
+} );

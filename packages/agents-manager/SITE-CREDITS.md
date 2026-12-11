@@ -11,21 +11,21 @@ Chats outside the dock that show the site's AI credits, such as Image Studio, us
 
 ## Purchase links
 
-`getCreditsPurchaseLink( status, site, isSimpleSite, aiSessionId? )` picks the dock's link by the site's plan. It takes the site's domain or ID, and returns `undefined` for an unknown plan.
+`getCreditsPurchaseLink( status, site, aiSessionId? )` picks the dock's link by the site's plan. It takes the site's domain or ID, and returns `undefined` for an unknown plan.
 
 | Plan               | Link        | Destination                          |
 | ------------------ | ----------- | ------------------------------------ |
 | Personal, Premium  | Upgrade     | The plans page                       |
 | Business, Commerce | Add credits | Checkout for one 100,000-credit pack |
 
-`getTopUpPurchaseLink( site, isSimpleSite, aiSessionId? )` gives the Add credits link for any plan, for the second offer below.
+`getTopUpPurchaseLink( site, aiSessionId? )` gives the Add credits link for any plan, for the second offer below.
 
 Both links carry:
 
 - **`source`**: `CREDITS_UPGRADE_SOURCE`, which Tracks events also send as `ref`.
 - **`ai_session_id`**: the session the chat's click event sends, which joins a purchase to the click and the conversation behind it. Checkout saves it on the purchase, and the plans page passes it on to checkout. A missing or empty session, or `none`, leaves it out.
 
-Add credits also carries a return address, as Jetpack AI's upgrade link does: the post open in a Simple site's editor, or else the site's home. Checkout gets it as both `redirect_to` and `cancel_to`. Upgrade carries neither: the plans page would pass `redirect_to` on to checkout, which then skips its own pages after a plan purchase, and only its downgrade and renewal buttons read `cancel_to`.
+Add credits also carries a return address: the page it was clicked on, without `plan_upgraded`. On Calypso and the Dashboard, checkout gets that page as `redirect_to` and `cancel_to`. On a wp-admin page whose host is the site's domain, it gets the page as `redirect_to` and `checkoutBackUrl`, while `cancel_to`, which takes no wp-admin page, goes through Calypso as below. Anywhere else, and for a site given by ID, both go through Calypso: `/post/<site>/<id>` for a post, `/site-editor/<site>` with the page's query for the site editor, or else the site's home. Upgrade carries neither: the plans page would pass `redirect_to` on to checkout, which then skips its own pages after a plan purchase, and only its downgrade and renewal buttons read `cancel_to`.
 
 ## Who can buy
 
@@ -43,13 +43,13 @@ Someone who can't buy gets `askToUpgrade: 'site-admin'` and a `purchaseHint` for
 
 ## Calls to action
 
-- `getCreditsPurchaseAction( options )` turns `getCreditsPurchaseOptions()`'s result into a button labelled Upgrade or Add credits that opens in a new tab. The chat notice's `action` and `CreditsMeter`'s `action` both take it; add an `onClick` to record the click. Build the second offer from `{ purchaseUrl: topUpUrl, purchaseKind: 'top_up' }` for their `secondaryAction`. The low, zero-balance and top-ups notices, the popover, `/credits` and the refusal card show both.
-- `getCreditsNoticeMessage( level, remaining, askToUpgrade? )` gives the low (`low`), zero-balance (`out`) or top-ups (`top_ups`) notice, naming who to ask, or that a staging site's credits come from its production site.
+- `getCreditsPurchaseAction( options )` turns `getCreditsPurchaseOptions()`'s result into a button labelled Upgrade or Add credits that opens in a new tab. The chat notice's `action` and `CreditsMeter`'s `action` both take it; add an `onClick` to record the click. Build the second offer from `{ purchaseUrl: topUpUrl, purchaseKind: 'top_up' }` for their `secondaryAction`. The low and zero-balance notices, the popover, `/credits` and the refusal card show both.
+- `getCreditsNoticeMessage( level, remaining, askToUpgrade? )` gives the low (`low`) or zero-balance (`out`) notice, naming who to ask, or that a staging site's credits come from its production site.
 
 ## Top-ups
 
-- `isCreditsOnTopUps( status )` says a paid site's plan credits are used up while top-ups remain. Plan credits are spent first, so the combined balance is then the top-ups left, even when the snapshot's top-up fields were unreadable.
-- Image Studio uses `getCreditsTopUpsNotice( remaining, askToUpgrade, action, secondaryAction, onDismiss )` to show “Now using top-ups: 25k left.”, with the purchase buttons or who to ask, and a close button, when plan credits run out and the combined balance is healthy. Closing it lasts until the modal opens again.
+- Once plan credits run out, the chat and Image Studio show no notice while top-ups keep the combined balance healthy. The ring and popover show the top-ups left, and the low notice shows once the combined balance is low.
+- `getCreditsAdded( previous, purchased )` and `getTopUpCreditsPurchased( snapshot, siteId )` (read through the balance parser) spot a top-up between two balances; the first balance only sets the baseline. `getCreditsAddedNotice( amount, action? )` gives the “100,000 credits added” confirmation, which the chat and Image Studio show for `CREDITS_ADDED_NOTICE_DURATION` (5 seconds) unless a low or zero-balance notice takes its place.
 - The Agent composer confirms a top-up for five seconds when a balance update reports more purchased credits than the last update for the same visit that could read them. While the confirmation offers Continue (after a credits refusal whose question can be resent), the five seconds start when the next turn starts or the thread is emptied. It shows the amount added without a purchase link, and announces it to screen readers each time the composer shows it, for example on reopening the chat. The composer shows its low-credit warning when the combined balance is below the usual threshold, even during the confirmation. The meter and popover still show the top-up balance.
 
 ## Refusals

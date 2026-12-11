@@ -1,20 +1,18 @@
+import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { Button } from '@automattic/components';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { getQueryArg } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
 import JetpackLogo from 'calypso/components/jetpack-logo';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { useDispatch, useSelector } from 'calypso/state';
-import {
-	JETPACK_DASHBOARD_CHECKOUT_REDIRECT_MODAL_DISMISSED as preferenceName,
-	getJetpackDashboardPreference as getPreference,
-} from 'calypso/state/jetpack-agency-dashboard/selectors';
-import { isAgencyUser } from 'calypso/state/partner-portal/partner/selectors';
-import { setPreference } from 'calypso/state/preferences/actions';
+import { useCheckoutUser } from '../../hooks/use-checkout-host';
 import { CheckIcon } from '../check-icon';
 
 import './style.scss';
+
+const preferenceName = 'agency-program-checkout-redirect-modal-dismissed';
 
 interface Props {
 	redirectTo?: string;
@@ -23,13 +21,14 @@ interface Props {
 
 export default function JetpackProRedirectModal( { redirectTo, productSourceFromUrl }: Props ) {
 	const translate = useTranslate();
-	const dispatch = useDispatch();
-
-	const isDismissed = useSelector( ( state ) => getPreference( state, preferenceName ) );
+	const user = useCheckoutUser();
+	const { mutate: setDismissed } = useMutation(
+		userPreferenceOptimisticMutation( preferenceName )
+	);
 
 	// Function to set the preference to dismiss the modal and record the event.
 	const dismissAndRecordEvent = () => {
-		dispatch( setPreference( preferenceName, true ) );
+		setDismissed( true );
 		recordTracksEvent( 'jetpack_dashboard_agency_checkout_redirect_modal_dismiss' );
 	};
 
@@ -48,26 +47,29 @@ export default function JetpackProRedirectModal( { redirectTo, productSourceFrom
 
 	const redirectURLPage = getQueryArg( redirectTo ?? '', 'page' );
 
-	const isAgencyPartner = useSelector( isAgencyUser );
+	const isAgencyPartner = user?.jetpack_partner_types?.includes( 'agency' ) ?? false;
 
 	const isJetpackSource =
 		productSourceFromUrl === 'jetpack-plans' ||
 		redirectURLPage === 'my-jetpack' ||
 		redirectURLPage === 'jetpack';
 
-	// Function to record the event when the modal is displayed.
-	// It is in a separate useEffect to avoid unecessary re-renders.
-	useEffect( () => {
-		if ( isAgencyPartner && ! isDismissed && isJetpackSource ) {
-			recordTracksEvent( 'jetpack_dashboard_agency_checkout_redirect_modal_show' );
-		}
-		// We only want to run this once
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [] );
+	const { data: isDismissed, isPending: isDismissedPending } = useQuery( {
+		...userPreferenceQuery( preferenceName ),
+		enabled: isAgencyPartner && isJetpackSource,
+	} );
 
 	// Show the banner only if the user is agency partner, has not dismissed the banner and
 	// is coming from the Jetpack Plans page or Jetpack page in WP.com
-	if ( ! isAgencyPartner || isDismissed || ! isJetpackSource ) {
+	const isVisible = isAgencyPartner && isJetpackSource && ! isDismissedPending && ! isDismissed;
+
+	useEffect( () => {
+		if ( isVisible ) {
+			recordTracksEvent( 'jetpack_dashboard_agency_checkout_redirect_modal_show' );
+		}
+	}, [ isVisible ] );
+
+	if ( ! isVisible ) {
 		return null;
 	}
 

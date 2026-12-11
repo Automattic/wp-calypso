@@ -11,7 +11,7 @@ import {
 	canSwitchAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
 import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
-import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar';
+import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar-menu';
 import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
 import {

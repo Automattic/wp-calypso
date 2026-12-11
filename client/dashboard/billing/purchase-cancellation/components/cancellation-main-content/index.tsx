@@ -7,6 +7,7 @@ import {
 	DisplayVariant,
 } from '../../../../utils/purchase';
 import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
+import { willShowDomainOptionsRadioButtons } from '../../utils/will-show-domain-options-radio-buttons';
 import CancelPurchaseDomainOptions from '../domain-options';
 import CancelPurchaseFeatureList from '../feature-list';
 import GSuiteAccessMessage from '../gsuite-access-message';
@@ -40,19 +41,6 @@ interface CancellationMainContentProps {
 	onKeepSubscriptionClick: () => void;
 	onCancelClick?: () => void;
 }
-
-// Helper function to determine if radio buttons will be shown
-const willShowDomainOptionsRadioButtons = (
-	includedDomainPurchase: Purchase,
-	purchase: Purchase
-) => {
-	return (
-		includedDomainPurchase.is_domain_registration &&
-		purchase.is_refundable &&
-		!! includedDomainPurchase.cost_to_unbundle_display &&
-		includedDomainPurchase.is_within_initial_refund_window
-	);
-};
 
 export default function CancellationMainContent( {
 	purchase,

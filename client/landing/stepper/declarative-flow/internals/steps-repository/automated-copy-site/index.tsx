@@ -12,17 +12,12 @@ import {
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import type { Step } from '../../types';
+import type { SiteCopyInitialization } from '@automattic/api-core';
 
 const TIME_CHECK_TRANSFER_STATUS = 3000;
 const TRANSFER_TIMEOUT = 1000 * 300;
 
 const wait = ( ms: number ) => new Promise( ( res ) => setTimeout( res, ms ) );
-
-interface CopySiteInitialization {
-	status: 'not_started' | 'initializing' | 'started' | 'failed';
-	transfer_id: number | null;
-	error_code: string | null;
-}
 
 const AutomatedCopySite: Step = function AutomatedCopySite( { navigation } ) {
 	const { submit, exitFlow } = navigation;
@@ -80,7 +75,7 @@ const AutomatedCopySite: Step = function AutomatedCopySite( { navigation } ) {
 				}
 
 				if ( ! transferId ) {
-					const initialization: CopySiteInitialization = await wpcom.req
+					const initialization: SiteCopyInitialization = await wpcom.req
 						.get( {
 							path: `/sites/${ site.ID }/copy-from-site`,
 							apiNamespace: 'wpcom/v2',
@@ -95,6 +90,9 @@ const AutomatedCopySite: Step = function AutomatedCopySite( { navigation } ) {
 							code: initialization.error_code || '',
 						} );
 						throw new Error( __( 'Error copying site' ) );
+					}
+					if ( initialization.status === 'completed' ) {
+						break;
 					}
 					if ( initialization.status !== 'started' || ! initialization.transfer_id ) {
 						continue;

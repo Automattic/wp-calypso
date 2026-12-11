@@ -20,7 +20,7 @@ import InlineSupportLink from '../../../../components/inline-support-link';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { SectionHeader } from '../../../../components/section-header';
-import { getSshKeyLabel, MAX_SSH_KEYS } from '../../../../utils/ssh';
+import { getSshKeyLabel, hasReachedSshKeyLimit, MAX_SSH_KEYS } from '../../utils';
 import AddSshKeyModal from '../add-ssh-key-modal';
 import EditSshKeyModal from '../edit-ssh-key-modal';
 import SshKeyItem from '../ssh-key-item';
@@ -53,7 +53,7 @@ export default function SshKeys() {
 	const { recordTracksEvent } = useAnalytics();
 	const { data: sshKeys } = useSuspenseQuery( sshKeysQuery() );
 	const keyCount = sshKeys.length;
-	const hasReachedLimit = keyCount >= MAX_SSH_KEYS;
+	const hasReachedLimit = hasReachedSshKeyLimit( sshKeys );
 
 	const [ isAddModalOpen, setIsAddModalOpen ] = useState( false );
 	const [ sshKeyToEdit, setSshKeyToEdit ] = useState< UserSshKey | null >( null );

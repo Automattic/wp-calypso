@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { mockDomain, renderRoute } from '../../../../test-utils/render-route';
+import { mockDomain, renderRoute } from '../../../../../../test-utils/render-route';
 import '..';
 import type { Domain, DomainMappingSetupInfo, DomainMappingStatus } from '@automattic/api-core';
 

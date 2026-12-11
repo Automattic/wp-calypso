@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { backup, wordpress } from '@wordpress/icons';
 import { lazy, Suspense } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { siteDomainsRoute } from '../../../app/router/sites';
+import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { canManageSite } from '../../../utils/site-permissions';
@@ -22,7 +22,7 @@ const SiteLeaveContentInfo = lazy(
 	() => import( '../../site-actions/components/site-leave-modal/content-info' )
 );
 const SiteRestoreContentInfo = lazy(
-	() => import( '../../site-actions/components/site-restore-modal/content-info' )
+	() => import( '../../site-actions/components/site-restore-modal' )
 );
 
 const noop = () => undefined;

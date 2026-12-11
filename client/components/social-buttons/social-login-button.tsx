@@ -34,7 +34,6 @@ export type SocialLoginButtonProps = {
 	icon: ( props: { isDisabled: boolean } ) => ReactNode;
 	responseHandler: ( response: ExchangeCodeForTokenResponse ) => void;
 	onClick?: ( event: MouseEvent< HTMLButtonElement >, redirectUri: string ) => void;
-	socialServiceResponse?: ExchangeCodeForTokenResponse | null;
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
 	overrideRedirectUri?: string;
@@ -48,7 +47,6 @@ export const SocialLoginButton = ( {
 	icon,
 	responseHandler,
 	onClick,
-	socialServiceResponse,
 	userHasDisconnected,
 	isLogin,
 	overrideRedirectUri,
@@ -143,15 +141,6 @@ export const SocialLoginButton = ( {
 		const urlParts = url.split( '?' );
 		return urlParts[ 0 ];
 	};
-
-	useEffect( () => {
-		if ( requestService === service && socialServiceResponse?.access_token ) {
-			responseHandler( {
-				access_token: socialServiceResponse.access_token,
-				service,
-			} );
-		}
-	}, [ socialServiceResponse, requestService, service, responseHandler ] );
 
 	useEffect( () => {
 		if ( code && requestService === service && ! userHasDisconnected ) {

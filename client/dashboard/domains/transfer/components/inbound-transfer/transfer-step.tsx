@@ -4,13 +4,13 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLink from '../../../../components/router-link';
 import SegmentedBar, { type SegmentedBarSegment } from '../../../../components/segmented-bar';
 import { Text } from '../../../../components/text';
-import { shouldShowRemoveAction } from '../../../utils/domain-actions';
+import { shouldShowRemoveAction } from '../../../overview/utils/domain-actions';
 import type { ReactNode } from 'react';
 
 interface InboundTransferStepProps {

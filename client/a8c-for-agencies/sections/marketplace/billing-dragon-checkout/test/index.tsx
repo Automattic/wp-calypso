@@ -55,7 +55,7 @@ vi.mock( 'calypso/my-sites/checkout/calypso-shopping-cart-provider', () => ( {
 vi.mock( 'calypso/my-sites/checkout/checkout-query-client-provider', () => ( {
 	default: passthrough,
 } ) );
-vi.mock( 'calypso/my-sites/checkout/src/components/cart-message-cleanup', () => ( {
+vi.mock( 'calypso/my-sites/checkout/cart-message-cleanup', () => ( {
 	default: () => null,
 } ) );
 vi.mock( 'calypso/my-sites/checkout/calypso-checkout-main', () => ( {

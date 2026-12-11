@@ -11,6 +11,7 @@ import {
 import ImporterLogo, { hasImporterLogo } from 'calypso/my-sites/importer/importer-logo';
 import { formatSourceAddress } from './format-source-address';
 import { TruncatedAddress } from './truncated-address';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 import type { ReactNode } from 'react';
 
 import './confirm.scss';
@@ -27,11 +28,18 @@ export type MigrationSource = {
 	/** WordPress sources are migrated; static sources are imported. */
 	kind: 'wordpress' | 'static';
 	platform: PlatformInfo;
-	/** Only for a source picked as WordPress by hand, which the analyzer didn't confirm. */
-	issue?: { type: 'unreachable' } | { type: 'unconfirmed'; detected: PlatformInfo };
+	/**
+	 * For a source picked as WordPress by hand, what the analyzer couldn't confirm. For a static
+	 * source, why its import couldn't start.
+	 */
+	issue?:
+		| { type: 'unreachable' }
+		| { type: 'unconfirmed'; detected: PlatformInfo }
+		| { type: StaticImportIssue };
 };
 
-type Problem = 'same-site' | 'destination-failed' | 'unreachable' | 'unconfirmed';
+type Problem =
+	'same-site' | 'destination-failed' | 'unreachable' | 'unconfirmed' | StaticImportIssue;
 type SiteDetail = { text: TranslateResult; tone?: 'error' | 'warning' };
 type Action = { label: TranslateResult; onClick: () => void };
 
@@ -83,6 +91,7 @@ export const SiteMigrationConfirm = ( {
 	onChangeDestination,
 	onContinue,
 	onRetryDestination,
+	onContactSupport,
 }: {
 	topBar: ReactNode;
 	from: string;
@@ -97,6 +106,7 @@ export const SiteMigrationConfirm = ( {
 	onChangeDestination?: () => void;
 	onContinue: () => void;
 	onRetryDestination?: () => void;
+	onContactSupport?: () => void;
 } ) => {
 	const translate = useTranslate();
 	const hasDestination = !! destinationSiteSlug || destinationFailed;
@@ -116,9 +126,9 @@ export const SiteMigrationConfirm = ( {
 	} else if ( destinationFailed ) {
 		problem = 'destination-failed';
 	}
-	// Nothing gets replaced until there's a destination we can use.
+	// Nothing gets replaced until there's a destination we can use and a source we can copy.
 	const isDestinationBlocked = problem === 'same-site' || problem === 'destination-failed';
-	const willReplace = hasDestination && ! isDestinationBlocked;
+	const willReplace = hasDestination && ! isDestinationBlocked && problem !== 'refused';
 
 	let platform = source.platform;
 	if ( problem === 'unreachable' ) {
@@ -155,6 +165,11 @@ export const SiteMigrationConfirm = ( {
 			: translate( 'Automatically created' ),
 	};
 	let primaryAction: Action | undefined = continueAction;
+	let secondaryAction: Action | undefined;
+	const contactSupportAction = onContactSupport && {
+		label: translate( 'Contact us' ),
+		onClick: onContactSupport,
+	};
 
 	switch ( problem ) {
 		case 'same-site':
@@ -206,9 +221,7 @@ export const SiteMigrationConfirm = ( {
 							comment: 'The platform the site seems to be built on, e.g. Wix.',
 						} )
 					: translate( 'We couldn’t confirm this is a WordPress site' ),
-				description: translate(
-					'We can only copy active WordPress sites using this migration tool.'
-				),
+				description: translate( 'We can only copy active WordPress sites this way.' ),
 			};
 			sourceDetail = {
 				text: platform.name
@@ -221,6 +234,40 @@ export const SiteMigrationConfirm = ( {
 			};
 			primaryAction = continueAnywayAction;
 			break;
+		case 'refused':
+			title = translate( 'We can’t copy this site' );
+			notice = {
+				intent: 'error',
+				title: translate( 'Its content isn’t allowed on WordPress.com' ),
+				description: translate( 'Change the address to copy another site.' ),
+			};
+			sourceDetail = { text: translate( 'Can’t be copied' ), tone: 'error' };
+			primaryAction = onChangeSource && {
+				label: translate( 'Change the address' ),
+				onClick: onChangeSource,
+			};
+			secondaryAction = contactSupportAction;
+			break;
+		case 'unavailable':
+			notice = {
+				intent: 'error',
+				title: translate( 'We couldn’t start copying your site' ),
+				description: translate( 'Try again in a moment.' ),
+			};
+			primaryAction = { label: translate( 'Try again' ), onClick: onContinue };
+			secondaryAction = contactSupportAction;
+			break;
+		case 'moving':
+			notice = {
+				intent: 'warning',
+				title: translate( 'We’re already copying this site' ),
+				description: translate(
+					'It’s being copied to another of your sites. Once that’s done, you can copy it here.'
+				),
+			};
+			sourceDetail = { text: translate( 'Being copied elsewhere' ), tone: 'warning' };
+			primaryAction = { label: translate( 'Try again' ), onClick: onContinue };
+			break;
 	}
 
 	const describeCopy = () => {
@@ -231,13 +278,15 @@ export const SiteMigrationConfirm = ( {
 		}
 		return platform.name
 			? translate(
-					'Your site runs on %(platform)s. We’ll copy its pages, images and design to WordPress.com.',
+					'Your site runs on %(platform)s. We’ll copy its pages, images and design to WordPress.com. Your current site stays live and unchanged.',
 					{
 						args: { platform: platform.name },
 						comment: 'The platform the site is built on, e.g. Wix.',
 					}
 				)
-			: translate( 'We’ll copy its pages, images and design to WordPress.com.' );
+			: translate(
+					'We’ll copy its pages, images and design to WordPress.com. Your current site stays live and unchanged.'
+				);
 	};
 	// What we'll copy, once nothing needs the customer's attention.
 	const subTitle = problem ? undefined : describeCopy();
@@ -342,13 +391,22 @@ export const SiteMigrationConfirm = ( {
 								</ul>
 							</div>
 						) }
-						{ primaryAction && (
-							<Step.PrimaryButton
-								className="site-migration-confirm__primary"
-								onClick={ primaryAction.onClick }
-							>
-								{ primaryAction.label }
-							</Step.PrimaryButton>
+						{ ( primaryAction || secondaryAction ) && (
+							<div className="site-migration-confirm__actions">
+								{ primaryAction && (
+									<Step.PrimaryButton
+										className="site-migration-confirm__primary"
+										onClick={ primaryAction.onClick }
+									>
+										{ primaryAction.label }
+									</Step.PrimaryButton>
+								) }
+								{ secondaryAction && (
+									<Step.LinkButton onClick={ secondaryAction.onClick }>
+										{ secondaryAction.label }
+									</Step.LinkButton>
+								) }
+							</div>
 						) }
 					</div>
 					<SitePreviewPanel

@@ -1,15 +1,9 @@
 import { updateUsernameMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	RadioControl,
-	__experimentalVStack as VStack,
-	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	privateApis,
-} from '@wordpress/components';
+import { Button, RadioControl, __experimentalVStack as VStack } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { InputLayout, ValidatedInputControl } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import {
@@ -35,12 +29,6 @@ interface UsernameUpdateFormProps {
 
 type UsernameConfirmFormData = { username_confirm: string };
 
-const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-	'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-	'@wordpress/components'
-);
-const { ValidatedInputControl } = unlock( privateApis );
-
 const UsernameConfirmEdit = ( {
 	data,
 	field,
@@ -48,20 +36,17 @@ const UsernameConfirmEdit = ( {
 	validity,
 }: DataFormControlProps< UsernameConfirmFormData > ) => (
 	<ValidatedInputControl
-		__next40pxDefaultSize
 		id="username_confirm"
 		name="username_confirm"
-		prefix={ <InputControlPrefixWrapper>@</InputControlPrefixWrapper> }
+		prefix={ <InputLayout.Slot>@</InputLayout.Slot> }
 		autoCapitalize="off"
 		autoComplete="off"
 		autoCorrect="off"
 		customValidity={ validity?.custom }
 		label={ field.label }
-		help={ field.description }
+		description={ typeof field.description === 'string' ? field.description : undefined }
 		value={ field.getValue( { item: data } ) ?? '' }
-		onChange={ ( value?: string ) =>
-			onChange( field.setValue( { item: data, value: value ?? '' } ) )
-		}
+		onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 		disabled={ field.isDisabled( { item: data, field } ) }
 	/>
 );

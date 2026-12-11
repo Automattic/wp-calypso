@@ -12,10 +12,12 @@ export const useBeforeUnload = (): void => {
 			// Read current state directly from Redux store (no closure issues)
 			const selectors = select( imageStudioStore );
 			const hasUnsavedChanges = selectors.getHasUnsavedChanges();
+			// A rotate or flip still saves its copy on the server if the page unloads mid-request.
+			const isTransforming = selectors.getIsImageStudioAiProcessingSource( 'transform' );
 			const isExitConfirmed = selectors.getIsExitConfirmed();
 
-			// Only block if there are unsaved changes AND user hasn't already confirmed exit
-			if ( hasUnsavedChanges && ! isExitConfirmed ) {
+			// Only block if there are unsaved changes or a running transform AND user hasn't already confirmed exit
+			if ( ( hasUnsavedChanges || isTransforming ) && ! isExitConfirmed ) {
 				e.preventDefault();
 				e.returnValue = ''; // Chrome requires this
 			}

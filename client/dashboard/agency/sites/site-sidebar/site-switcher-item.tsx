@@ -6,7 +6,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
-import { SidebarMenuSwitcherItem } from '../../../components/sidebar';
+import { SidebarMenuSwitcherItem } from '../../../components/sidebar-menu';
 import { Text } from '../../../components/text';
 import { getDisplayUrl, getSiteName, getSiteUrl } from '../dataviews/site-data';
 import AgencySiteIcon from '../site-icon';

@@ -47,7 +47,9 @@ export const goToUnifiedCheckout = ( {
 	persistSignupDestination( destination );
 
 	const currentQuery = new URLSearchParams( window.location.search );
-	window.location.assign(
+	// Checkout takes the page's place in history, as with `goToCheckout()`, so leaving it back to the
+	// page doesn't leave checkout behind that page's Back.
+	window.location.replace(
 		addQueryArgs( `/checkout/unified/${ encodeURIComponent( plan ) }`, {
 			...Object.fromEntries(
 				[ 'coupon', 'ref', 'source' ]

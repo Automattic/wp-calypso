@@ -17,7 +17,7 @@ import {
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
 	UPSELL_STEP,
-} from '../components/cancel-purchase-form/steps';
+} from '../constants';
 import { getDowngradePlanForPurchase } from './get-downgrade-plan-for-purchase';
 import { getOfferDiscountBasedOnPurchasePrice } from './get-offer-discount-based-on-purchase-price';
 import type { CancelPurchaseState } from '../types';

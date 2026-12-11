@@ -3,6 +3,7 @@ import { Primitive } from 'utility-types';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 /**
  * Builds a path helper function that can be used to build paths with query params and path params.
@@ -73,6 +74,7 @@ export const plansPath = buildPathHelper<
 			siteId?: number;
 			siteSlug?: string;
 			preview?: '';
+			importIssue?: '';
 		};
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
@@ -87,8 +89,8 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
-			/** An import SSI started for a source and destination; blank once either changes. */
-			importSessionId?: '';
+			/** Why a static source's import couldn't start; blank once the source or destination changes. */
+			importIssue?: StaticImportIssue | '';
 			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
 			preview?: '';
 		};
@@ -105,10 +107,27 @@ export const preparePath = buildPathHelper<
 			siteSlug: string;
 			/** The customer chose a preview, so confirming again builds one rather than opening plans. */
 			preview?: '1';
+			importIssue?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_PREPARE.slug
 >( STEPS.SITE_MIGRATION_PREPARE.slug );
+
+export const staticMigrationProgressPath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** The site is a preview built for this move rather than one the customer bought. */
+			isPreview: 'true' | '';
+			/** Launch the site once the move lands on it: set when this move's checkout created the site. */
+			launch: 'true' | '';
+		};
+	},
+	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
+>( STEPS.STATIC_MIGRATION_PROGRESS.slug );
 
 export const processingPath = buildPathHelper<
 	{

@@ -1,5 +1,9 @@
 import { DnsTemplates } from '@automattic/api-core';
-import { __experimentalVStack as VStack, TabPanel } from '@wordpress/components';
+import {
+	__experimentalSpacer as Spacer,
+	__experimentalVStack as VStack,
+	TabPanel,
+} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -119,7 +123,11 @@ export default function EmailSetup() {
 						level={ 3 }
 					/>
 					<TabPanel tabs={ tabs } orientation={ isMobile ? 'horizontal' : 'vertical' }>
-						{ ( tab ) => <p>{ tab.content }</p> }
+						{ ( tab ) => (
+							<Spacer marginTop={ 4 } marginBottom={ 0 }>
+								{ tab.content }
+							</Spacer>
+						) }
 					</TabPanel>
 				</VStack>
 			</CardBody>

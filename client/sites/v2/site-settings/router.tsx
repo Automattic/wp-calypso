@@ -3,14 +3,30 @@ import { Router, createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
-import * as appRouterSites from 'calypso/dashboard/app/router/sites';
+import { siteSettingsAgencyRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/agency/route';
+import { siteSettingsAIToolsRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/ai-tools/route';
+import { siteSettingsCachingRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/caching/route';
+import { siteSettingsDatabaseRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/database/route';
+import { siteSettingsDefensiveModeRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/defensive-mode/route';
+import { siteSettingsHundredYearPlanRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/hundred-year-plan/route';
+import { siteSettingsPHPRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/php/route';
+import { siteSettingsPrimaryDataCenterRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/primary-data-center/route';
+import { siteSettingsRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/route';
+import { siteSettingsSftpSshRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/sftp-ssh/route';
+import { siteSettingsSiteVisibilityRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/site-visibility/route';
+import { siteSettingsStaticFile404Route } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/static-file-404/route';
+import { siteSettingsSubscriptionGiftingRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/subscription-gifting/route';
+import { siteSettingsTransferSiteRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/transfer-site/route';
+import { siteSettingsWebApplicationFirewallRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/web-application-firewall/route';
+import { siteSettingsWordPressRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/wordpress/route';
+import { siteSettingsWpcomLoginRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/settings/wpcom-login/route';
 import { rootRoute, dashboardSitesCompatibilityRoute, siteRoute } from '../router';
 import { getRouterOptions, createBrowserHistoryAndMemoryRouterSync } from '../utils/router';
 import type { AppConfig } from 'calypso/dashboard/app/context';
 import type { ErrorInfo } from 'react';
 
 const settingsRoute = createRoute( {
-	...appRouterSites.siteSettingsRoute.options,
+	...siteSettingsRoute.options,
 	getParentRoute: () => siteRoute,
 } );
 
@@ -26,7 +42,7 @@ const settingsIndexRoute = createRoute( {
 );
 
 const siteVisibilityRoute = createRoute( {
-	...appRouterSites.siteSettingsSiteVisibilityRoute.options,
+	...siteSettingsSiteVisibilityRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/site-visibility' ).then( ( d ) =>
@@ -37,7 +53,7 @@ const siteVisibilityRoute = createRoute( {
 );
 
 const aiToolsLayoutRoute = createRoute( {
-	...appRouterSites.siteSettingsAIToolsRoute.options,
+	...siteSettingsAIToolsRoute.options,
 	getParentRoute: () => settingsRoute,
 } );
 
@@ -89,7 +105,7 @@ const aiToolsSetupRoute = createRoute( {
 );
 
 const subscriptionGiftingRoute = createRoute( {
-	...appRouterSites.siteSettingsSubscriptionGiftingRoute.options,
+	...siteSettingsSubscriptionGiftingRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/subscription-gifting' ).then(
@@ -101,7 +117,7 @@ const subscriptionGiftingRoute = createRoute( {
 );
 
 const wordpressRoute = createRoute( {
-	...appRouterSites.siteSettingsWordPressRoute.options,
+	...siteSettingsWordPressRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/wordpress' ).then( ( d ) =>
@@ -112,7 +128,7 @@ const wordpressRoute = createRoute( {
 );
 
 const phpRoute = createRoute( {
-	...appRouterSites.siteSettingsPHPRoute.options,
+	...siteSettingsPHPRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/php' ).then( ( d ) =>
@@ -124,7 +140,7 @@ const phpRoute = createRoute( {
 
 const databaseRoute = createRoute( {
 	// Bypass type issue by omitting the loader.
-	...Object.assign( {}, appRouterSites.siteSettingsDatabaseRoute.options, { loader: undefined } ),
+	...Object.assign( {}, siteSettingsDatabaseRoute.options, { loader: undefined } ),
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/database' ).then( ( d ) =>
@@ -135,7 +151,7 @@ const databaseRoute = createRoute( {
 );
 
 const agencyRoute = createRoute( {
-	...appRouterSites.siteSettingsAgencyRoute.options,
+	...siteSettingsAgencyRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/agency' ).then( ( d ) =>
@@ -146,7 +162,7 @@ const agencyRoute = createRoute( {
 );
 
 const hundredYearPlanRoute = createRoute( {
-	...appRouterSites.siteSettingsHundredYearPlanRoute.options,
+	...siteSettingsHundredYearPlanRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/hundred-year-plan' ).then(
@@ -158,7 +174,7 @@ const hundredYearPlanRoute = createRoute( {
 );
 
 const primaryDataCenterRoute = createRoute( {
-	...appRouterSites.siteSettingsPrimaryDataCenterRoute.options,
+	...siteSettingsPrimaryDataCenterRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/primary-data-center' ).then(
@@ -170,7 +186,7 @@ const primaryDataCenterRoute = createRoute( {
 );
 
 const staticFile404Route = createRoute( {
-	...appRouterSites.siteSettingsStaticFile404Route.options,
+	...siteSettingsStaticFile404Route.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/static-file-404' ).then( ( d ) =>
@@ -181,7 +197,7 @@ const staticFile404Route = createRoute( {
 );
 
 const cachingRoute = createRoute( {
-	...appRouterSites.siteSettingsCachingRoute.options,
+	...siteSettingsCachingRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/caching' ).then( ( d ) =>
@@ -192,7 +208,7 @@ const cachingRoute = createRoute( {
 );
 
 const defensiveModeRoute = createRoute( {
-	...appRouterSites.siteSettingsDefensiveModeRoute.options,
+	...siteSettingsDefensiveModeRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/defensive-mode' ).then( ( d ) =>
@@ -203,7 +219,7 @@ const defensiveModeRoute = createRoute( {
 );
 
 const sftpSshRoute = createRoute( {
-	...appRouterSites.siteSettingsSftpSshRoute.options,
+	...siteSettingsSftpSshRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/sftp-ssh' ).then( ( d ) =>
@@ -215,7 +231,7 @@ const sftpSshRoute = createRoute( {
 
 const transferSiteRoute = createRoute( {
 	// Bypass type issue by omitting the loader.
-	...Object.assign( {}, appRouterSites.siteSettingsTransferSiteRoute.options, {
+	...Object.assign( {}, siteSettingsTransferSiteRoute.options, {
 		loader: undefined,
 	} ),
 	getParentRoute: () => settingsRoute,
@@ -228,7 +244,7 @@ const transferSiteRoute = createRoute( {
 );
 
 const webApplicationFirewallRoute = createRoute( {
-	...appRouterSites.siteSettingsWebApplicationFirewallRoute.options,
+	...siteSettingsWebApplicationFirewallRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/web-application-firewall' ).then(
@@ -240,7 +256,7 @@ const webApplicationFirewallRoute = createRoute( {
 );
 
 const wpcomLoginRoute = createRoute( {
-	...appRouterSites.siteSettingsWpcomLoginRoute.options,
+	...siteSettingsWpcomLoginRoute.options,
 	getParentRoute: () => settingsRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/wpcom-login' ).then( ( d ) =>

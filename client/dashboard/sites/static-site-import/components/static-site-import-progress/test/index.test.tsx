@@ -354,6 +354,21 @@ describe( 'StaticSiteImportProgress', () => {
 		expect( screen.getAllByRole( 'listitem' )[ 3 ] ).toHaveTextContent( label );
 	} );
 
+	test.each( [
+		[ true, 'We’re copying busybearscleaning.com into a private preview on WordPress.com.' ],
+		[ false, 'We’re copying busybearscleaning.com onto your WordPress.com site.' ],
+	] )( 'says where the copy goes (preview: %s)', ( isPreview, description ) => {
+		const siteImport = {
+			status: 'moving',
+			session: session( 'capture_queued' ) as StaticSiteImportSession,
+		} as StaticSiteImportState;
+		render( <StaticSiteImportProgress siteImport={ siteImport } isPreview={ isPreview } /> );
+
+		expect(
+			screen.getByText( `${ description } Your current site stays live and unchanged.` )
+		).toBeVisible();
+	} );
+
 	test( 'shows the old site’s home page once capture has a picture of it', () => {
 		currentStepOf(
 			'building',

@@ -2,8 +2,8 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { DisplayVariant } from '../../../../utils/purchase';
 import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
+import { ATOMIC_REVERT_STEP } from '../../constants';
 import { getButtonLabels } from '../../utils/get-confirmation-copy';
-import { ATOMIC_REVERT_STEP } from '../cancel-purchase-form/steps';
 import type { CancelPurchaseState } from '../../types';
 import type { Purchase, AtomicTransfer } from '@automattic/api-core';
 

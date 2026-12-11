@@ -8,7 +8,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { bell, comment, commentAuthorAvatar, lock, payment, settings } from '@wordpress/icons';
 import { useAppContext } from '../../../app/context';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar';
+import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
 
 import './style.scss';
 

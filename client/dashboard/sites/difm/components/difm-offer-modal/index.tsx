@@ -1,10 +1,10 @@
 import { DotcomPlans } from '@automattic/api-core';
 import { useId, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { DifmOfferReviews } from '../difm-offer-reviews';
 import { DifmOfferModalFrame, DifmOfferProgress } from './frame';
 import { OfferStep } from './offer-step';
 import { RequestStep } from './request-step';
-import { DifmOfferReviews } from './reviews';
 import type { DifmOfferVariation } from '../../utils';
 import type { DifmOfferSource, Site } from '@automattic/api-core';
 

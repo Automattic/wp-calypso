@@ -18,7 +18,7 @@ class DomainEmail {
 		}
 
 		this._domain = domainId;
-		this._subpath = root + this._domain + '/email/';
+		this._subpath = root + encodeURIComponent( this._domain ) + '/email/';
 		this.wpcom = wpcom;
 	}
 
@@ -31,7 +31,12 @@ class DomainEmail {
 	 */
 	forward( destination, query, fn ) {
 		const body = { destination: destination };
-		return this.wpcom.req.post( this._subpath + this._email, query, body, fn );
+		return this.wpcom.req.post(
+			this._subpath + encodeURIComponent( this._email ),
+			query,
+			body,
+			fn
+		);
 	}
 
 	/**
@@ -64,7 +69,11 @@ class DomainEmail {
 	 * @returns {Function} request handler
 	 */
 	delete( mailbox, query, fn ) {
-		return this.wpcom.req.del( this._subpath + mailbox + '/delete', query, fn );
+		return this.wpcom.req.del(
+			this._subpath + encodeURIComponent( mailbox ) + '/delete',
+			query,
+			fn
+		);
 	}
 }
 

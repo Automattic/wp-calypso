@@ -4,7 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { formatDistanceToNowStrict } from 'date-fns';
 import UnknownError from '../../../app/500';
-import { domainRoute } from '../../../app/router/domains';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
 import Notice, { RouterNoticeActionLink } from '../../../components/notice';
 import { isTldInMaintenance } from '../../../utils/domain';
 

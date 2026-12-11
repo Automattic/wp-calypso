@@ -1,5 +1,9 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { SiteEngagementStatsResponse, SiteHourlyViewsResponse } from './types';
+import type {
+	SiteDailyVisitsResponse,
+	SiteEngagementStatsResponse,
+	SiteHourlyViewsResponse,
+} from './types';
 
 export async function fetchSiteEngagementStats(
 	siteId: number
@@ -26,5 +30,16 @@ export async function fetchSiteHourlyViews( siteId: number ): Promise< SiteHourl
 		unit: 'hour',
 		quantity: 48,
 		stat_fields: 'views',
+	} );
+}
+
+export async function fetchSiteDailyVisits(
+	siteId: number,
+	days: number
+): Promise< SiteDailyVisitsResponse > {
+	return wpcom.req.get( `/sites/${ siteId }/stats/visits`, {
+		unit: 'day',
+		quantity: days,
+		stat_fields: 'views,visitors',
 	} );
 }

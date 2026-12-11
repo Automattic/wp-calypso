@@ -48,6 +48,7 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-dashboard-welcome-notice-seen': '',
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
+	'agency-program-checkout-redirect-modal-dismissed': false,
 };
 
 const staticPreferenceStatIds: Record< string, string > = {
@@ -85,6 +86,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'a4a-dashboard-welcome-notice-seen': 'a4adwel',
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
 	'a4a-library-read-resources': 'a4aread',
+	'agency-program-checkout-redirect-modal-dismissed': 'jpprorm',
 };
 
 const dynamicPreferenceStatPrefixes: Record< string, string > = {
@@ -97,9 +99,11 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'hosting-dashboard-wp-beta-notice-dismissed': 'wpbeta',
 	'hosting-dashboard-domain-dns-default-a-records-notice-dismissed': 'dnsarec',
 	'hosting-dashboard-domain-dns-default-cname-notice-dismissed': 'dnscnam',
+	'cancel-flow-start': 'cncstrt',
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',
+	'site-copy-completed-notice-dismissed': 'copydone',
 };
 
 function getUserPreferenceMutationStatId(

@@ -1,5 +1,6 @@
 import { HelpCenter } from '@automattic/data-stores';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -32,8 +33,26 @@ vi.mock( 'smooch', () => ( {
 vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 vi.mock( '../../../hooks', () => ( { useSendChatMessage: vi.fn() } ) );
 vi.mock( '../../chat-footer', () => ( {
-	AgentUIFooter: ( { value, placeholder }: { value: string; placeholder: string } ) => (
-		<textarea aria-label="Chat input" value={ value } placeholder={ placeholder } readOnly />
+	AgentUIFooter: ( {
+		value,
+		placeholder,
+		onChange,
+		onSubmit,
+	}: {
+		value: string;
+		placeholder: string;
+		onChange: ( value: string ) => void;
+		onSubmit: () => void;
+	} ) => (
+		<>
+			<textarea
+				aria-label="Chat input"
+				value={ value }
+				placeholder={ placeholder }
+				onChange={ ( event ) => onChange( event.target.value ) }
+			/>
+			<button onClick={ onSubmit }>Send</button>
+		</>
 	),
 } ) );
 vi.mock( '../../email-fallback-notice', () => ( { EmailFallbackNotice: () => null } ) );
@@ -54,6 +73,7 @@ HelpCenter.register();
 
 const QUERY = 'How do I add a domain?';
 const sendMessage = vi.fn().mockResolvedValue( undefined );
+const setPendingHumanSupportRequest = vi.fn();
 
 function makeChat( overrides: Partial< Chat > = {} ): Chat {
 	return {
@@ -74,6 +94,7 @@ function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
 		forceEmailSupport: false,
 		isChatRestricted: false,
 		isUserEligibleForPaidSupport,
+		setPendingHumanSupportRequest,
 	} as unknown as ReturnType< typeof useOdieAssistantContext > );
 }
 
@@ -238,5 +259,31 @@ describe( 'OdieSendMessageButton placeholder', () => {
 			'placeholder',
 			'Answer the questions above'
 		);
+	} );
+} );
+
+describe( 'OdieSendMessageButton request for a human', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		vi.mocked( useSendChatMessage ).mockReturnValue( { sendMessage, abort: vi.fn() } );
+		mockState.textarea = null;
+	} );
+
+	/**
+	 * Writing to the bot dropped a request the routing step was still asking about, so the user
+	 * waited for nobody. Once the step is done (no hint), writing moves on from it.
+	 */
+	it.each( [
+		[ 'keeps', 'while the routing step asks its questions', 'Answer the questions above', false ],
+		[ 'drops', 'once the routing step is done', undefined, true ],
+	] )( '%s the request when the user writes %s', async ( _verb, _when, inputHint, isDropped ) => {
+		mockChat( makeChat() );
+		renderInput( '/odie', { inputHint } );
+
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Chat input' } ), 'Hello' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+
+		expect( sendMessage ).toHaveBeenCalledWith( expect.objectContaining( { content: 'Hello' } ) );
+		expect( setPendingHumanSupportRequest.mock.calls ).toEqual( isDropped ? [ [ null ] ] : [] );
 	} );
 } );

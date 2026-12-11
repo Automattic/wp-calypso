@@ -7,14 +7,15 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import { purchasesRoute } from '../../../../../app/router/me';
 import { useMonetizeFieldDefinitions } from '../../../../../billing/memberships/dataviews';
 import { getMonetizeSubscriptionsPageTitle } from '../../../../../billing/memberships/utils';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { purchasesRoute } from '../purchases/route';
 
 const defaultPerPage = 10;
 
@@ -55,9 +56,11 @@ function MonetizeSubscriptions() {
 	} );
 
 	const monetizeDataFields = useMonetizeFieldDefinitions();
-	const { data: monetizeSubscriptions, isLoading: isLoadingMonetize } = useQuery(
-		monetizeSubscriptionsQuery()
-	);
+	const {
+		data: monetizeSubscriptions,
+		isLoading: isLoadingMonetize,
+		isSuccess: hasLoadedMonetize,
+	} = useQuery( monetizeSubscriptionsQuery() );
 
 	const { data: adjustedMonetizeSubscriptions, paginationInfo } = useMemo( () => {
 		return filterSortAndPaginate( monetizeSubscriptions ?? [], currentView, monetizeDataFields );
@@ -86,18 +89,36 @@ function MonetizeSubscriptions() {
 			}
 		>
 			<div ref={ ref }>
-				<DataViewsCard>
-					<DataViews
-						data={ adjustedMonetizeSubscriptions }
-						isLoading={ isLoadingMonetize }
-						fields={ monetizeDataFields }
-						view={ currentView }
-						onChangeView={ setView }
-						defaultLayouts={ { table: {} } }
-						getItemId={ getItemId }
-						paginationInfo={ paginationInfo }
+				{ hasLoadedMonetize && ! monetizeSubscriptions?.length ? (
+					<DataViewsEmptyStateLayout
+						title={ __( 'No memberships or donations yet' ) }
+						description={ __(
+							'Paid memberships and donations to other WordPress.com sites will appear here.'
+						) }
 					/>
-				</DataViewsCard>
+				) : (
+					<DataViewsCard>
+						<DataViews
+							data={ adjustedMonetizeSubscriptions }
+							isLoading={ isLoadingMonetize }
+							fields={ monetizeDataFields }
+							view={ currentView }
+							onChangeView={ setView }
+							defaultLayouts={ { table: {} } }
+							getItemId={ getItemId }
+							paginationInfo={ paginationInfo }
+							empty={
+								currentView.search ? (
+									<DataViewsEmptyStateLayout
+										isBorderless
+										title={ __( 'No memberships or donations match your search' ) }
+										description={ __( 'Try a different search term.' ) }
+									/>
+								) : undefined
+							}
+						/>
+					</DataViewsCard>
+				) }
 			</div>
 		</PageLayout>
 	);

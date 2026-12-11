@@ -22,10 +22,8 @@ vi.mock( '@automattic/calypso-config', async () => {
 
 let mockSearch: { domainName?: string } = {};
 
-vi.mock( '../../../../app/router/emails', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/emails' ) >(
-		'../../../../app/router/emails'
-	);
+vi.mock( '../route', async () => {
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
 		emailsRoute: {

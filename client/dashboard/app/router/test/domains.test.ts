@@ -7,9 +7,11 @@ import { isSupportSession } from '@automattic/calypso-support-session';
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
+import { domainTransferIndexRoute } from '../../../app-dotcom/routes/domains/domain/transfer/route';
+import { createDomainsRoutes } from '../../../app-dotcom/routes/tree';
 import { DomainPermissionError } from '../../../utils/domain-permissions';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
-import { createDomainsRoutes, domainRoute, domainTransferIndexRoute } from '../domains';
 import { rootRoute } from '../root';
 
 vi.mock( '@automattic/calypso-support-session', async ( importOriginal ) => ( {

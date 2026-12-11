@@ -2,11 +2,11 @@
 
 ## Top Level
 
-- `app/`: the shell, with what every page needs and no area owns. Routes live in `app/router/` and lazy-load each screen.
+- `app/`: the shell, with what every page needs and no area owns. `app/router/` holds the root route and builds the route tree.
 - `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
 - `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
-- `docs/`, `eslint-rules/`, `test-utils.tsx`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
+- `docs/`, `eslint-rules/`, `test-utils/`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
 
 `agency/` and `agency-client/` predate this layout. Don't copy them.
 
@@ -14,13 +14,16 @@
 
 Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, with a route parameter's folder named for the thing it identifies. A route folder holds only:
 
+- `route.ts`: the route for the folder's URL, and its index route when it has one (`route.tsx` if it has JSX)
 - `index.tsx`: the screen
 - `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
 - `style.scss`: the screen's stylesheet, when only that screen uses it
-- `test/`: `index.test.tsx` for the screen, `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
+- `test/`: `index.test.tsx` for the screen (`index.test.ts` if it has no JSX), `layout.test.tsx` for the layout and `route.test.ts` for the route's wiring
 - the folders of the URLs below it
 
 Everything else a screen uses lives in an area.
+
+`app-dotcom/routes/tree.tsx` puts the routes together.
 
 ## Areas
 
@@ -46,7 +49,7 @@ A component that renders no markup of its own uses `index.ts` instead of `index.
 
 A helper subcomponent that needs styles imports its own stylesheet, named after it: `<subcomponent>.tsx` imports `<subcomponent>.scss`.
 
-A concept that's only one component goes in the area's `components/` until it grows.
+A component's `index.tsx` can also export the subcomponents meant to be used inside it, such as a menu's items, each by name rather than with `export *`.
 
 Put code at the narrowest scope that uses it, in the area that owns its data rather than the one that shows it.
 
@@ -64,4 +67,4 @@ Imports go down this list, never up. The `dashboard/import-order` lint rule enfo
 8. `account/`
 9. `components/`, `hooks/`, `utils/`, `types/`, `images/`
 
-Anything may import `app/`. In `app/`, only the shell files that put areas together import areas.
+Anything may import `app/`, and the `route.ts` and `tree.tsx` files under `app-dotcom/routes/`, which define the routes. In `app/`, only the shell files that put areas together import areas.

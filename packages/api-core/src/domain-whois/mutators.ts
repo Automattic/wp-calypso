@@ -11,7 +11,7 @@ export function updateDomainWhois(
 	transferLock: boolean
 ): Promise< DomainContactValidationResponse > {
 	return wpcom.req.post( {
-		path: `/domains/${ domainName }/whois`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/whois`,
 		apiVersion: '1.1',
 		body: {
 			whois: domainContactDetails,

@@ -185,7 +185,7 @@ $content-block-padding: 32px;
 	font-size: 2rem;
 	font-weight: var( --dashboard-h1__font-weight );
 	line-height: 1.25;
-	text-wrap: balance;
+	text-wrap: pretty;
 
 	@include break-large {
 		font-size: 2.75rem;
@@ -195,7 +195,7 @@ $content-block-padding: 32px;
 }
 
 .static-site-import-fullscreen__description {
-	text-wrap: balance;
+	text-wrap: pretty;
 
 	@include break-large {
 		font-size: 1rem;
@@ -221,11 +221,4 @@ $content-block-padding: 32px;
 		// it, with its address bar, inside the panel.
 		max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
 	}
-}
-
-// A stage that hasn't started yet.
-.static-site-import-fullscreen
-	.static-site-import-stage-progress__stage:not( .is-done, .is-current )
-	.static-site-import-stage-progress__label {
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
 }

@@ -10,8 +10,9 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { pencil as edit, trash } from '@wordpress/icons';
 import { useMemo } from 'react';
-import { domainRoute, domainDnsEditRoute } from '../../../app/router/domains';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
+import { domainDnsEditRoute } from '../../../app-dotcom/routes/domains/domain/dns/edit/route';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
 import { ButtonStack } from '../../../components/button-stack';
 import type { DnsRecord } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';

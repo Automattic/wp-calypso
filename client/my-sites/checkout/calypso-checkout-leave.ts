@@ -1,4 +1,5 @@
 import {
+	isNewSiteMigrationFlow,
 	isTailoredSignupFlow,
 	SITE_MIGRATION_FLOW,
 	STATIC_SITE_IMPORT_FLOW,
@@ -100,8 +101,14 @@ export const leaveCheckout = ( {
 		return;
 	}
 
+	// A site move's checkout gives way to the step it came from, so that step's Back doesn't return here.
+	const goTo = ( url: string ) =>
+		isNewSiteMigrationFlow( getQueryArg( window.location.href, 'flow' )?.toString() ?? null )
+			? window.location.replace( url )
+			: ( window.location.href = url );
+
 	if ( forceCheckoutBackUrl ) {
-		window.location.href = forceCheckoutBackUrl;
+		goTo( forceCheckoutBackUrl );
 		return;
 	}
 
@@ -132,7 +139,7 @@ export const leaveCheckout = ( {
 				// We use window.location.href instead of navigate() because navigate() uses page.show()
 				// which silently fails for /setup/ Stepper routes. Since we're leaving checkout entirely,
 				// the SPA optimization from navigate() provides no meaningful benefit.
-				window.location.href = allowedUrl;
+				goTo( allowedUrl );
 				return;
 			}
 			// If cancel_to is invalid (e.g., external URL), fall through to default close URL.

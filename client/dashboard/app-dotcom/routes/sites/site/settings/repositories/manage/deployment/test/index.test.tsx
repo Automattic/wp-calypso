@@ -82,7 +82,7 @@ async function submit( user: ReturnType< typeof userEvent.setup > ) {
 }
 
 describe( '<ConfigureRepository>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 

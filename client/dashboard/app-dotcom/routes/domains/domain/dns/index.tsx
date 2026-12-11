@@ -17,9 +17,9 @@ import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainDnsAddRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
@@ -39,6 +39,8 @@ import {
 	hasDefaultCnameRecord,
 	hasDefaultEmailRecords,
 } from '../../../../../domains/dns/utils/default-records';
+import { domainRoute } from '../route';
+import { domainDnsAddRoute } from './add/route';
 import type { DnsRecord } from '@automattic/api-core';
 import type { ViewTable, View } from '@wordpress/dataviews';
 
@@ -427,13 +429,17 @@ export default function DomainDns() {
 			<DomainDnsNameserversNotice domainName={ domainName } domain={ domain } />
 			{ renderDefaultARecordsNotice() }
 			{ renderDefaultCnameRecordNotice() }
-			<DataViewsCard>
-				{ ! isLoading && <PerformanceTrackerStop /> }
-				{ dnsData?.records?.length === 0 && ! isLoading ? (
-					<div style={ { padding: '20px', textAlign: 'center' } }>
-						{ __( 'No DNS records found for this domain.' ) }
-					</div>
-				) : (
+			{ ! isLoading && <PerformanceTrackerStop /> }
+			{ dnsData?.records?.length === 0 && ! isLoading ? (
+				<DataViewsEmptyStateLayout
+					isCompact
+					title={ __( 'This domain has no DNS records' ) }
+					description={ __(
+						'Add a record, or restore the default records from the three dots menu.'
+					) }
+				/>
+			) : (
+				<DataViewsCard>
 					<DataViews< DnsRecord >
 						data={ filteredData || [] }
 						fields={ fields }
@@ -446,15 +452,26 @@ export default function DomainDns() {
 						isLoading={ isLoading }
 						defaultLayouts={ DEFAULT_LAYOUTS }
 						empty={
-							<p>
-								{ view.search
-									? __( 'No DNS records match your search.' )
-									: __( 'No DNS records match the selected filters.' ) }
-							</p>
+							view.search || view.filters?.length ? (
+								<DataViewsEmptyStateLayout
+									isBorderless
+									isCompact
+									title={
+										view.search
+											? __( 'No DNS records match your search' )
+											: __( 'No DNS records match your filters' )
+									}
+									description={
+										view.search
+											? __( 'Try a different search term.' )
+											: __( 'Try different filters, or reset them.' )
+									}
+								/>
+							) : undefined
 						}
 					/>
-				) }
-			</DataViewsCard>
+				</DataViewsCard>
+			) }
 			{ domain.has_wpcom_nameservers && <EmailSetup /> }
 			<RestoreDefaultARecords
 				onConfirm={ handleRestoreDefaultARecords }

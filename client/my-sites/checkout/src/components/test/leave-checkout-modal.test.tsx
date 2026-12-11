@@ -11,7 +11,11 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { useCheckoutCartKey, useIsGiftCheckout } from '../../hooks/use-checkout-host';
+import {
+	useCheckoutCartKey,
+	useCheckoutSignupFlow,
+	useIsGiftCheckout,
+} from '../../hooks/use-checkout-host';
 import { useCheckoutLeaveModal } from '../leave-checkout-modal';
 import type {
 	CartKey,
@@ -28,6 +32,7 @@ const { onLeave } = vi.hoisted( () => ( { onLeave: vi.fn() } ) );
 vi.mock( '../../hooks/use-checkout-host', () => ( {
 	useCheckoutCartKey: vi.fn(),
 	useCheckoutLeave: () => onLeave,
+	useCheckoutSignupFlow: vi.fn( () => null ),
 	useCheckoutSiteId: () => null,
 	useCheckoutSitelessType: () => null,
 	useCheckoutUser: () => null,
@@ -336,6 +341,7 @@ describe( 'useCheckoutLeaveModal Tracks events', () => {
 
 describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 	beforeEach( () => {
+		vi.mocked( useCheckoutSignupFlow ).mockReturnValue( null );
 		( useCheckoutCartKey as Mock ).mockReset();
 		onLeave.mockReset();
 		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
@@ -390,6 +396,40 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 		} );
 
 		expect( onLeave ).toHaveBeenCalledWith( { step: 'domains', hasClearedCart: false } );
+	} );
+
+	it( 'leaves a site move for the step without asking, keeping the cart', async () => {
+		vi.mocked( useCheckoutSignupFlow ).mockReturnValue( {
+			name: 'site-migration',
+			isSignup: true,
+			steps: null,
+			affiliateFlow: null,
+		} );
+		const { getCart, setCart } = createFakeCartBackend( {
+			[ NEW_SITE_CART_KEY ]: [ planProduct ],
+		} );
+		const client = createShoppingCartManagerClient( { getCart, setCart } );
+		const Wrapper = buildWrapper( client );
+
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
+			wrapper: Wrapper,
+		} );
+
+		await waitFor( () =>
+			expect(
+				client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products
+			).toHaveLength( 1 )
+		);
+
+		act( () => {
+			result.current.clickStepBack( 'plans' );
+		} );
+
+		expect( result.current.isModalVisible ).toBe( false );
+		expect( onLeave ).toHaveBeenCalledWith( { step: 'plans', hasClearedCart: false } );
+		expect( client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products ).toHaveLength(
+			1
+		);
 	} );
 
 	it( 'does not leak the step into a later plain close', async () => {

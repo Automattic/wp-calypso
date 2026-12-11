@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Fields } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
-import { monetizeSubscriptionRoute } from '../../../app/router/me';
+import { monetizeSubscriptionRoute } from '../../../app-dotcom/routes/me/billing/monetize-subscriptions/subscription/route';
 import {
 	MonetizeSubscriptionIcon,
 	MonetizeSubscriptionTerms,

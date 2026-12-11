@@ -12,7 +12,6 @@ import React from 'react';
 import { type Mock, vi } from 'vitest';
 import * as Tracks from 'calypso/lib/analytics/tracks';
 import { navigate } from 'calypso/lib/navigate';
-import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import * as PrePurchaseNotices from '../components/prepurchase-notices';
@@ -45,7 +44,6 @@ vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
-vi.mock( 'calypso/state/notices/actions' );
 vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 	const { useEffect } = await vi.importActual< typeof import( 'react' ) >( 'react' );
 	return {
@@ -56,8 +54,19 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 	};
 } );
 
+// Every keystroke re-renders the whole checkout, so enter each value in one input event.
+async function enterText(
+	user: ReturnType< typeof userEvent.setup >,
+	input: HTMLElement,
+	text: string
+) {
+	await user.click( input );
+	await user.paste( text );
+}
+
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
+	const notices = { showNotice: vi.fn(), removeNotice: vi.fn() };
 
 	const mockSetCartEndpoint = mockSetCartEndpointWith( {
 		currency: initialCart.currency,
@@ -70,12 +79,6 @@ describe( 'CheckoutMain', () => {
 		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'yearly' ),
 		} ) );
-		( errorNotice as Mock ).mockImplementation( ( value ) => {
-			return {
-				type: 'errorNotice',
-				value,
-			};
-		} );
 		mockGetSiteDomainsEndpoint( [] );
 		( isMarketplaceProduct as Mock ).mockImplementation( () => false );
 
@@ -464,12 +467,15 @@ describe( 'CheckoutMain', () => {
 					setCart={ setCart }
 					cartChanges={ { products: [] } }
 					additionalProps={ { productAliasFromUrl: ':product', sitelessCheckoutType } }
+					notices={ notices }
 				/>
 			);
 
 			await waitFor( () => {
-				expect( errorNotice ).toHaveBeenCalledWith(
-					[
+				expect( notices.showNotice ).toHaveBeenCalledWith( {
+					id: 'checkout-cart-error',
+					status: 'error',
+					content: [
 						expect.objectContaining( {
 							props: expect.objectContaining( {
 								children:
@@ -477,8 +483,7 @@ describe( 'CheckoutMain', () => {
 							} ),
 						} ),
 					],
-					{ id: 'checkout-cart-error' }
-				);
+				} );
 			} );
 			expect( setCart ).not.toHaveBeenCalled();
 		}
@@ -613,10 +618,10 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), 'Ana' );
-		await user.type( screen.getByLabelText( 'Your email' ), 'ana@example.com' );
-		await user.type( screen.getByLabelText( 'Their name' ), 'Lena' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
@@ -638,10 +643,10 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), ' Ana ' );
-		await user.type( screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
-		await user.type( screen.getByLabelText( 'Their name' ), ' Lena ' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), ' Ana ' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), ' Lena ' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'From: Ana (ana@example.com)' ) ).toBeVisible();
@@ -1039,6 +1044,7 @@ describe( 'CheckoutMain', () => {
 				additionalProps={ additionalProps }
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
+				notices={ notices }
 			/>
 		);
 		await waitFor( async () => {
@@ -1051,7 +1057,7 @@ describe( 'CheckoutMain', () => {
 		).toBeInTheDocument();
 		// There are two versions of the "Gift" label: one shown at small width and one at wide width.
 		expect( ( await screen.findAllByText( 'Gift' ) ).length ).toBeGreaterThan( 0 );
-		expect( errorNotice ).not.toHaveBeenCalled();
+		expect( notices.showNotice ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [
@@ -1202,12 +1208,13 @@ describe( 'CheckoutMain', () => {
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				setCart={ () => Promise.reject( new Error( 'The cart could not be updated' ) ) }
+				notices={ notices }
 			/>
 		);
 		await waitFor( () => {
-			expect( errorNotice ).toHaveBeenCalledWith( expect.anything(), {
-				id: 'checkout-cart-error',
-			} );
+			expect( notices.showNotice ).toHaveBeenCalledWith(
+				expect.objectContaining( { id: 'checkout-cart-error', status: 'error' } )
+			);
 		} );
 	} );
 } );

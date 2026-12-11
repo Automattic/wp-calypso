@@ -18,8 +18,8 @@ import {
 	useCalypsoIsGravatarDomain,
 } from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
+import CartMessageCleanup from 'calypso/my-sites/checkout/cart-message-cleanup';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
-import CartMessageCleanup from 'calypso/my-sites/checkout/src/components/cart-message-cleanup';
 import usePrepareProductsForCart from 'calypso/my-sites/checkout/src/hooks/use-prepare-products-for-cart';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';
