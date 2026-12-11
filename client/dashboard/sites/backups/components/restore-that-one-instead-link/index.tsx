@@ -4,14 +4,14 @@ import {
 	siteSettingsQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Tooltip } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { cloneElement, useCallback } from 'react';
+import { Icon, info } from '@wordpress/icons';
+import { useCallback } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
+import { Infotip } from '../../../../components/infotip';
 import RouterLink from '../../../../components/router-link';
 import { formatDate, formatDateWithOffset, getSiteTimeZone } from '../../../../utils/datetime';
-import type { ReactElement, ReactNode } from 'react';
 
 // The Activity Log entries a successful backup ends with.
 const BACKUP_COMPLETE_ACTIVITIES = [
@@ -89,24 +89,6 @@ function useBackupCompletedAt( siteId: number, period: number | null ): Date | n
 	return entry ? new Date( Number( entry.rewind_id ) * 1000 ) : null;
 }
 
-/**
- * The link, with the backup's date and time in a tooltip on hover and focus once they're known.
- * createInterpolateElement() passes the link text in as children.
- */
-function LinkWithTooltip( {
-	link,
-	tooltip,
-	children,
-}: {
-	link: ReactElement;
-	tooltip?: string;
-	children?: ReactNode;
-} ) {
-	// Always in the Tooltip, which shows nothing without text: wrapping the link only once the time
-	// loads would remount it, and lose focus if it had it.
-	return <Tooltip text={ tooltip }>{ cloneElement( link, undefined, children ) }</Tooltip>;
-}
-
 export function RestoreThatOneInsteadLink( {
 	siteId,
 	siteSlug,
@@ -138,8 +120,8 @@ export function RestoreThatOneInsteadLink( {
 		},
 	};
 
-	// The backup's date and time, in a tooltip: in the sentence they made the link too long to read.
-	let title: string | undefined;
+	// The backup's date and time, in an infotip: in the sentence they made the link too long to read.
+	let backupTime: string | undefined;
 	if ( completedAt && siteSettings ) {
 		const timeZone = getSiteTimeZone(
 			siteSettings.timezone_string || undefined,
@@ -149,17 +131,29 @@ export function RestoreThatOneInsteadLink( {
 			timeZone
 				? formatDate( completedAt, locale, { ...options, timeZone } )
 				: formatDateWithOffset( completedAt, siteSettings.gmt_offset ?? 0, locale, options );
-		title = sprintf(
-			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time and time zone, e.g. "2:30 PM GMT-06:00". Shown when hovering the link to that backup.
+		backupTime = sprintf(
+			// translators: %1$s is a backup's date, e.g. "October 17, 2026"; %2$s its time and time zone, e.g. "2:30 PM GMT-06:00". Shown when hovering the icon after the link to that backup.
 			__( 'Backup from %1$s at %2$s' ),
 			format( { dateStyle: 'long' } ),
 			format( { timeStyle: 'short', timeZoneName: 'longOffset' } )
 		);
 	}
 
-	return createInterpolateElement(
-		// translators: Follows the warning that the backup being viewed has known threats.
-		__( 'Instead, restore the <link>latest backup without known threats</link>.' ),
-		{ link: <LinkWithTooltip link={ <RouterLink { ...target } /> } tooltip={ title } /> }
+	return (
+		<>
+			{ createInterpolateElement(
+				// translators: Follows the warning that the backup being viewed has known threats.
+				__( 'Instead, restore the <link>latest backup without known threats</link>.' ),
+				{ link: <RouterLink { ...target } /> }
+			) }{ ' ' }
+			<Infotip
+				title={ __( 'More info' ) }
+				description={ backupTime }
+				aria-label={ __( 'More info' ) }
+				style={ { verticalAlign: 'middle' } }
+			>
+				<Icon icon={ info } size={ 16 } />
+			</Infotip>
+		</>
 	);
 }

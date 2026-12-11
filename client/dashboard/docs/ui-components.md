@@ -40,6 +40,13 @@ Use the provided `Card` component (`client/dashboard/components/card`) instead o
 
 Our custom `Card` component serves as a wrapper around the WordPress Card to reduce padding on small screen and ensure consistent spacing.
 
+## Tooltip and Infotip
+
+Don't use `Tooltip` from `@wordpress/components`, which is deprecated.
+
+- To show the name of a control or an icon, use `Tooltip` from `@wordpress/ui`. Only people who see the screen and use a mouse or a keyboard get its text, so the control needs the same accessible name.
+- To explain something, such as a status or why a button is disabled, use `Infotip` (`client/dashboard/components/infotip`). It opens a popover on hover, tap, click or Enter, and screen readers announce it. For a `Badge`, use the badge's own `infotip` prop with `InfotipPopup`.
+
 ## Additional Layout Components
 
 In addition to the core components, the dashboard includes several reusable layout components that help structure the UI. They are found in the `/client/dashboard/components` directory:

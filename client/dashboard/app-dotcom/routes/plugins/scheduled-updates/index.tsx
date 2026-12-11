@@ -1,6 +1,6 @@
 import { useLocale } from '@automattic/i18n-utils';
 import { useNavigate } from '@tanstack/react-router';
-import { FormToggle, Icon, Tooltip } from '@wordpress/components';
+import { FormToggle, Icon } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews, type Field, filterSortAndPaginate, Operator, View } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -18,6 +18,7 @@ import ConfirmModal from '../../../../components/confirm-modal';
 import { DataViewsCard } from '../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import EmptyState from '../../../../components/empty-state';
+import { Infotip } from '../../../../components/infotip';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -107,16 +108,13 @@ const getFields = (
 					} }
 				>
 					{ item.plugins.length }&nbsp;
-					<Tooltip text={ item.plugins.join( ', ' ) }>
-						<span
-							style={ {
-								alignItems: 'center',
-								display: 'flex',
-							} }
-						>
-							<Icon icon={ info } size={ 16 } />
-						</span>
-					</Tooltip>
+					<Infotip
+						title={ __( 'Plugins' ) }
+						description={ item.plugins.join( ', ' ) }
+						aria-label={ __( 'Plugins' ) }
+					>
+						<Icon icon={ info } size={ 16 } />
+					</Infotip>
 				</span>
 			),
 			filterBy: { operators: [] },

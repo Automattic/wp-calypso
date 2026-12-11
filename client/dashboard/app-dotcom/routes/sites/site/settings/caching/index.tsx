@@ -13,18 +13,18 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
-	Tooltip,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../../../components/action-list';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
+import { Infotip } from '../../../../../../components/infotip';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
@@ -52,6 +52,40 @@ const form = {
 	layout: { type: 'regular' as const },
 	fields: [ 'active' ],
 };
+
+function ClearCacheButton( {
+	label,
+	onClick,
+	isBusy,
+	disabled,
+	rateLimitReason,
+}: {
+	label: string;
+	onClick: () => void;
+	isBusy: boolean;
+	disabled: boolean;
+	rateLimitReason?: string;
+} ) {
+	const isRateLimited = !! rateLimitReason;
+	return (
+		<Infotip
+			title={ label }
+			description={ rateLimitReason }
+			render={
+				<Button
+					variant="secondary"
+					size="compact"
+					isBusy={ isBusy }
+					disabled={ disabled && ! isRateLimited }
+					aria-disabled={ isRateLimited || undefined }
+					onClick={ isRateLimited ? undefined : onClick }
+				/>
+			}
+		>
+			{ label }
+		</Infotip>
+	);
+}
 
 export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -195,23 +229,6 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 		const isClearingAllCachesRateLimited =
 			isClearingEdgeCacheRateLimited && isClearingObjectCacheRateLimited;
 
-		const wrapMaybeDisabledButtonWithTooltip = (
-			isButtonDisabled: boolean,
-			tooltipText: string,
-			button: JSX.Element
-		) => {
-			if ( ! isButtonDisabled ) {
-				return button;
-			}
-
-			// We must wrap the disabled button in a div so that the hover event reaches the Tooltip component.
-			return (
-				<Tooltip text={ tooltipText } placement="top">
-					<div>{ button }</div>
-				</Tooltip>
-			);
-		};
-
 		return (
 			<VStack spacing={ 4 }>
 				<ActionList
@@ -221,66 +238,61 @@ export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
 					<ActionList.ActionItem
 						title={ __( 'Global edge cache' ) }
 						description={ __( 'Edge caching enables faster content delivery.' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingEdgeCacheRateLimited,
-							__(
-								'You cleared the global edge cache recently. Please wait a minute and try again.'
-							),
-							<Button
-								variant="secondary"
-								size="compact"
+						actions={
+							<ClearCacheButton
+								label={ __( 'Clear' ) }
 								onClick={ handleClearEdgeCache }
 								isBusy={ edgeCacheClearMutation.isPending && ! isClearingAllCaches }
 								disabled={
-									! isEdgeCacheEnabled ||
-									edgeCacheClearMutation.isPending ||
-									isClearingEdgeCacheRateLimited ||
-									isClearingAllCaches
+									! isEdgeCacheEnabled || edgeCacheClearMutation.isPending || isClearingAllCaches
 								}
-							>
-								{ __( 'Clear' ) }
-							</Button>
-						) }
+								rateLimitReason={
+									isClearingEdgeCacheRateLimited
+										? __(
+												'You cleared the global edge cache recently. Please wait a minute and try again.'
+											)
+										: undefined
+								}
+							/>
+						}
 					/>
 
 					<ActionList.ActionItem
 						title={ __( 'Object cache' ) }
 						description={ __( 'Data is cached using Memcached to reduce database lookups.' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingObjectCacheRateLimited,
-							__( 'You cleared the object cache recently. Please wait a minute and try again.' ),
-							<Button
-								variant="secondary"
-								size="compact"
+						actions={
+							<ClearCacheButton
+								label={ __( 'Clear' ) }
 								onClick={ handleClearObjectCache }
 								isBusy={ objectCacheClearMutation.isPending && ! isClearingAllCaches }
-								disabled={
-									objectCacheClearMutation.isPending ||
-									isClearingObjectCacheRateLimited ||
-									isClearingAllCaches
+								disabled={ objectCacheClearMutation.isPending || isClearingAllCaches }
+								rateLimitReason={
+									isClearingObjectCacheRateLimited
+										? __(
+												'You cleared the object cache recently. Please wait a minute and try again.'
+											)
+										: undefined
 								}
-							>
-								{ __( 'Clear' ) }
-							</Button>
-						) }
+							/>
+						}
 					/>
 				</ActionList>
 				<ActionList>
 					<ActionList.ActionItem
 						title={ __( 'Clear all caches' ) }
-						actions={ wrapMaybeDisabledButtonWithTooltip(
-							isClearingAllCachesRateLimited,
-							__( 'You cleared all caches recently. Please wait a minute and try again.' ),
-							<Button
-								variant="secondary"
-								size="compact"
+						actions={
+							<ClearCacheButton
+								label={ __( 'Clear all' ) }
 								onClick={ handleClearAllCaches }
 								isBusy={ isClearingAllCaches }
-								disabled={ isClearingAllCachesRateLimited || isClearingAllCaches }
-							>
-								{ __( 'Clear all' ) }
-							</Button>
-						) }
+								disabled={ isClearingAllCaches }
+								rateLimitReason={
+									isClearingAllCachesRateLimited
+										? __( 'You cleared all caches recently. Please wait a minute and try again.' )
+										: undefined
+								}
+							/>
+						}
 					/>
 				</ActionList>
 			</VStack>

@@ -4,10 +4,10 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	Icon,
-	Tooltip,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { next, wordpress } from '@wordpress/icons';
+import { Infotip } from '../../../components/infotip';
 import { Text } from '../../../components/text';
 import { TitanPlanTier } from '../../types';
 import { getTitanTierFromSlug, getTitanTierName } from '../../utils/titan-tiers';
@@ -137,43 +137,40 @@ const statusField: Field< Email > = {
 
 		if ( item.status === 'domain_activating' ) {
 			return (
-				<Tooltip
-					text={ __(
+				<Infotip
+					title={ __( 'Activating' ) }
+					description={ __(
 						'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
 					) }
 				>
-					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
-						{ __( 'Activating' ) }
-					</Text>
-				</Tooltip>
+					<Text intent="warning">{ __( 'Activating' ) }</Text>
+				</Infotip>
 			);
 		}
 
 		if ( item.status === 'domain_not_connected' ) {
 			return (
-				<Tooltip
-					text={ __(
+				<Infotip
+					title={ __( 'Domain removed' ) }
+					description={ __(
 						'This domain is no longer on WordPress.com. Your mailbox keeps working as long as the domain’s email DNS records stay in place.'
 					) }
 				>
-					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
-						{ __( 'Domain removed' ) }
-					</Text>
-				</Tooltip>
+					<Text intent="warning">{ __( 'Domain removed' ) }</Text>
+				</Infotip>
 			);
 		}
 
 		if ( item.status === 'mx_records_missing' ) {
 			return (
-				<Tooltip
-					text={ __(
+				<Infotip
+					title={ __( 'Not receiving email' ) }
+					description={ __(
 						'The MX records of this domain do not point to Professional Email, so these mailboxes do not receive email. Add the Professional Email MX records at your DNS host.'
 					) }
 				>
-					<Text intent="error" tabIndex={ 0 } className="emails-status-with-tooltip">
-						{ __( 'Not receiving email' ) }
-					</Text>
-				</Tooltip>
+					<Text intent="error">{ __( 'Not receiving email' ) }</Text>
+				</Infotip>
 			);
 		}
 
@@ -200,11 +197,9 @@ const statusField: Field< Email > = {
 
 		if ( item.status === 'deletion_refused' ) {
 			return (
-				<Tooltip text={ item.deletionRefusedMessage }>
-					<Text intent="error" tabIndex={ 0 } className="emails-status-with-tooltip">
-						{ __( 'Action required' ) }
-					</Text>
-				</Tooltip>
+				<Infotip title={ __( 'Action required' ) } description={ item.deletionRefusedMessage }>
+					<Text intent="error">{ __( 'Action required' ) }</Text>
+				</Infotip>
 			);
 		}
 
