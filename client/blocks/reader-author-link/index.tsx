@@ -4,6 +4,8 @@ import { useUserHovercard } from 'calypso/blocks/user-avatar/user-hovercard/use-
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import * as stats from 'calypso/reader/stats';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import type { TrackPostData } from 'calypso/state/reader/analytics/types';
 
 import './style.scss';
@@ -20,30 +22,38 @@ interface ReaderAuthorLinkProps {
 export interface ReaderLinkAuthor {
 	ID?: number;
 	URL?: string;
-	avatar_URL?: string;
 	display_name?: string;
 	name?: string;
 	login?: string;
-	profile_URL?: string;
 	wpcom_id?: number;
 	wpcom_login?: string;
 }
 
 /**
- * A link to a author's external site for a given post.
+ * Renders a post author's link (or span when no URL is available) and, for
+ * logged-in viewers hovering a WordPress.com author, the Reader user hovercard.
  *
- * This component does not dictate the content of the link, only the href and click behavior.
+ * This component does not dictate the content of the link.
  */
 export default function ReaderAuthorLink( props: ReaderAuthorLinkProps ) {
 	const { author, post, children, className, onClick } = props;
+	const isLoggedIn = useSelector( isUserLoggedIn );
 	const anchorRef = useRef< HTMLElement | null >( null );
 	const setAnchorRef = useCallback( ( node: HTMLElement | null ) => {
 		anchorRef.current = node;
 	}, [] );
 
-	const hasHovercard = Boolean( author.wpcom_login || author.wpcom_id );
+	const authorName = author.name;
+	const isBlocked = ! authorName || isAuthorNameBlocked( authorName );
+	const hasHovercard = Boolean(
+		isLoggedIn && ! isBlocked && ( author.wpcom_login || author.wpcom_id )
+	);
 	const hovercardUser = hasHovercard
-		? { ...author, display_name: author.display_name || author.name }
+		? {
+				wpcom_id: author.wpcom_id,
+				wpcom_login: author.wpcom_login,
+				display_name: author.display_name || author.name,
+			}
 		: null;
 	const { handleShowHovercard, handleHideHovercard, handleCloseHovercard, hovercardPopover } =
 		useUserHovercard( {
@@ -66,9 +76,8 @@ export default function ReaderAuthorLink( props: ReaderAuthorLinkProps ) {
 		? getUserProfileUrl( author.wpcom_login )
 		: ( props.siteUrl ?? author.URL );
 
-	const authorName = author.name;
 	// If the author name is blocked, don't return anything
-	if ( ! authorName || isAuthorNameBlocked( authorName ) ) {
+	if ( isBlocked ) {
 		return null;
 	}
 

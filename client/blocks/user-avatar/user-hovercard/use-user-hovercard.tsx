@@ -71,6 +71,16 @@ export function useUserHovercard( {
 		setIsHovered( false );
 	}, [ clearHoverTimer ] );
 
+	const userKey = user
+		? `${ user.wpcom_id ?? '' }:${ user.wpcom_login ?? '' }:${ user.ID ?? '' }:${
+				user.profile_URL ?? ''
+			}:${ user.avatar_URL ?? '' }`
+		: '';
+
+	useEffect( () => {
+		handleCloseHovercard();
+	}, [ enabled, userKey, handleCloseHovercard ] );
+
 	const isVisible = Boolean( enabled && user && isHovered );
 
 	useEffect( () => {
@@ -80,10 +90,18 @@ export function useUserHovercard( {
 		// Run on window capture so Escape closes the hovercard before document-level
 		// shortcut handlers (e.g. ReaderFullPost) close the post.
 		const handleKeyDown = ( event: KeyboardEvent ) => {
-			if ( event.key === 'Escape' ) {
-				event.stopPropagation();
-				handleCloseHovercard();
+			if ( event.key !== 'Escape' ) {
+				return;
 			}
+			const target = event.target as HTMLElement | null;
+			if (
+				target?.isContentEditable ||
+				target?.closest?.( 'input, textarea, select, [contenteditable="true"]' )
+			) {
+				return;
+			}
+			event.stopPropagation();
+			handleCloseHovercard();
 		};
 		window.addEventListener( 'keydown', handleKeyDown, true );
 		return () => window.removeEventListener( 'keydown', handleKeyDown, true );
