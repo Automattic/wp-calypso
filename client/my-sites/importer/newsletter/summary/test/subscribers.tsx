@@ -200,14 +200,14 @@ describe( '<SubscriberSummary>', () => {
 		).toBeVisible();
 	} );
 
-	it( 'surfaces failed paid subscribers and decodes their error reasons', () => {
+	it( 'surfaces failed paid subscribers with friendly known reasons and decoded unknown reasons', () => {
 		render(
 			<SubscriberSummary
 				status="done"
 				stepContent={ stepContent( {
-					email_count: '5',
+					email_count: '6',
 					paid_subscribed_count: '3',
-					paid_failed_subscribed_count: '2',
+					paid_failed_subscribed_count: '3',
 					paid_failed_emails: [
 						{
 							email: 'alice@example.com',
@@ -218,30 +218,35 @@ describe( '<SubscriberSummary>', () => {
 							error:
 								'The provided email &quot;bob@example.com&quot; does not match the subscription customer&#039;s email &quot;sub_123&quot;',
 						},
+						{
+							email: 'carol@example.com',
+							error: 'Custom Stripe error: &quot;card_declined&quot;',
+						},
 					],
 				} ) }
 			/>
 		);
 
-		expect( statFor( 'Not imported' ) ).toBe( '2' );
+		expect( statFor( 'Not imported' ) ).toBe( '3' );
 		expect(
 			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
 		).toBeVisible();
 		expect(
 			screen.getByText(
-				'2 paid subscribers couldn’t be imported. Review the details below and check their subscriptions in Stripe.'
+				'3 paid subscribers couldn’t be imported. Review the details below and check their subscriptions in Stripe.'
 			)
 		).toBeVisible();
+		expect( screen.getByRole( 'list', { name: 'Items that need your attention' } ) ).toBeVisible();
 		expect( screen.getByText( 'alice@example.com' ) ).toBeVisible();
 		expect(
-			screen.getByText( 'No Stripe customer found with email: "alice@example.com"' )
+			screen.getByText( 'No matching Stripe customer was found for this email address.' )
 		).toBeVisible();
 		expect( screen.getByText( 'bob@example.com' ) ).toBeVisible();
 		expect(
-			screen.getByText(
-				'The provided email "bob@example.com" does not match the subscription customer\'s email "sub_123"'
-			)
+			screen.getByText( 'The email address does not match the Stripe subscription customer.' )
 		).toBeVisible();
+		expect( screen.getByText( 'carol@example.com' ) ).toBeVisible();
+		expect( screen.getByText( 'Custom Stripe error: "card_declined"' ) ).toBeVisible();
 	} );
 
 	it( 'lists failed paid subscriber emails when the server omits error reasons', () => {
