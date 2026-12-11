@@ -312,6 +312,7 @@ describe( 'SetupYourSiteAIStep', () => {
 			clickCustomDesign();
 
 			expect( navigation.submit ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'button', { name: 'Create a custom design' } ) ).toBeDisabled();
 			expect(
 				screen.getByRole( 'button', { name: 'Start with a pre-made design' } )
 			).toBeEnabled();
