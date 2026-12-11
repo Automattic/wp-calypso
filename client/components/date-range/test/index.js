@@ -1,17 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
-import MockDate from 'mockdate';
 import moment from 'moment';
 import { createRef } from 'react';
+import { vi } from 'vitest';
 import { DateRange } from '../index.jsx';
 
-jest.mock( '@wordpress/compose', () => ( {
-	...jest.requireActual( '@wordpress/compose' ),
+vi.mock( '@wordpress/compose', async () => ( {
+	...( await vi.importActual( '@wordpress/compose' ) ),
 	debounce: ( fn ) => fn,
 } ) );
 
@@ -32,7 +32,7 @@ function renderInContentArea( props = {}, initialRect = {} ) {
 	);
 	const result = render( renderDateRange() );
 	const contentArea = result.container.querySelector( '.main' );
-	jest.spyOn( contentArea, 'getBoundingClientRect' ).mockImplementation( () => contentAreaRect );
+	vi.spyOn( contentArea, 'getBoundingClientRect' ).mockImplementation( () => contentAreaRect );
 
 	return {
 		...result,
@@ -64,7 +64,7 @@ describe( 'DateRange', () => {
 		// will return a known deterministic date. This important
 		// for the component to render the expected calendars when
 		// an initial date is not passed to it in a test.
-		MockDate.set( moment.utc( '2018-06-01' ) );
+		vi.setSystemTime( moment.utc( '2018-06-01' ) );
 	} );
 
 	test( 'should render', () => {
@@ -845,6 +845,6 @@ describe( 'DateRange', () => {
 	} );
 
 	afterEach( () => {
-		MockDate.reset();
+		vi.useRealTimers();
 	} );
 } );

@@ -35,8 +35,8 @@ const TAB_KEYS: Record< string, InboxTab > = {
 };
 
 /**
- * Registers the Conversations inbox shortcuts, with the same input and modifier
- * guards as `useStreamKeyboardShortcuts`. Keys pressed inside any popover are
+ * Registers the Conversations inbox shortcuts, ignoring keys typed into form
+ * fields or pressed with a modifier. Keys pressed inside any popover are
  * ignored, except `i` inside the shortcuts popover so it can close itself.
  */
 export function useInboxKeyboardShortcuts( {
@@ -116,12 +116,17 @@ export function useInboxKeyboardShortcuts( {
 					handlers.onPrevious();
 					break;
 				case 'ArrowRight':
-					event.preventDefault();
-					handlers.onNextTab();
-					break;
 				case 'ArrowLeft':
+					// The tab list moves the focus through its own tabs.
+					if ( target?.closest?.( '[role="tablist"]' ) ) {
+						break;
+					}
 					event.preventDefault();
-					handlers.onPreviousTab();
+					if ( event.key === 'ArrowRight' ) {
+						handlers.onNextTab();
+					} else {
+						handlers.onPreviousTab();
+					}
 					break;
 				case 'l':
 					handlers.onToggleLike();

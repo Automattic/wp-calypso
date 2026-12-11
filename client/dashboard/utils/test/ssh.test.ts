@@ -1,7 +1,13 @@
-import { getSshKeyComment, isSshKeyValid } from '../ssh';
+import {
+	getSshKeyComment,
+	hasReachedSshKeyLimit,
+	isSshKeyExpired,
+	isSshKeyValid,
+	MAX_SSH_KEYS,
+} from '../ssh';
 
 describe( 'isSshKeyValid', () => {
-	it.each( [
+	test.each( [
 		'ssh-rsa AAAAB3NzaC1yc2E user@host',
 		'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 user@host',
 		'ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTY= user@host',
@@ -10,7 +16,7 @@ describe( 'isSshKeyValid', () => {
 		expect( isSshKeyValid( key ) ).toBe( true );
 	} );
 
-	it.each( [
+	test.each( [
 		'',
 		'ssh-dss AAAAB3NzaC1kc3M user@host',
 		'ssh-ed25519',
@@ -22,26 +28,55 @@ describe( 'isSshKeyValid', () => {
 } );
 
 describe( 'getSshKeyComment', () => {
-	it( 'returns the comment after the key', () => {
+	test( 'returns the comment after the key', () => {
 		expect( getSshKeyComment( 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5 user@host' ) ).toBe( 'user@host' );
 	} );
 
-	it( 'keeps comments with spaces', () => {
+	test( 'keeps comments with spaces', () => {
 		expect( getSshKeyComment( '  ssh-rsa AAAAB3NzaC1yc2E  Work   laptop \n' ) ).toBe(
 			'Work laptop'
 		);
 	} );
 
-	it( 'cuts long comments to the label length limit', () => {
+	test( 'cuts long comments to the label length limit', () => {
 		expect( getSshKeyComment( `ssh-rsa AAAAB3NzaC1yc2E ${ 'a'.repeat( 60 ) }` ) ).toHaveLength(
 			50
 		);
 	} );
 
-	it.each( [ '', 'ssh-rsa AAAAB3NzaC1yc2E', 'not-a-key AAAA user@host' ] )(
+	test.each( [ '', 'ssh-rsa AAAAB3NzaC1yc2E', 'not-a-key AAAA user@host' ] )(
 		'returns an empty string for %p',
 		( key ) => {
 			expect( getSshKeyComment( key ) ).toBe( '' );
 		}
 	);
+} );
+
+describe( 'isSshKeyExpired', () => {
+	const now = new Date( '2026-12-08T12:00:00Z' ).getTime();
+
+	test( 'is false for a key without an expiry date', () => {
+		expect( isSshKeyExpired( {}, now ) ).toBe( false );
+	} );
+
+	test( 'is false for a key that expires later', () => {
+		expect( isSshKeyExpired( { expires_at: '2026-12-09T12:00:00+00:00' }, now ) ).toBe( false );
+	} );
+
+	test( 'is true for a key whose expiry date has passed', () => {
+		expect( isSshKeyExpired( { expires_at: '2026-12-07T12:00:00+00:00' }, now ) ).toBe( true );
+	} );
+} );
+
+describe( 'hasReachedSshKeyLimit', () => {
+	const userKeys = Array.from( { length: MAX_SSH_KEYS - 1 }, () => ( {} ) );
+
+	test( 'counts keys the user added', () => {
+		expect( hasReachedSshKeyLimit( userKeys ) ).toBe( false );
+		expect( hasReachedSshKeyLimit( [ ...userKeys, {} ] ) ).toBe( true );
+	} );
+
+	test( 'leaves Studio keys out', () => {
+		expect( hasReachedSshKeyLimit( [ ...userKeys, { managed_by: 'studio' } ] ) ).toBe( false );
+	} );
 } );

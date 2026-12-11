@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import config from '@automattic/calypso-config';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
-import { isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
+import {
+	getLanguageSlugs,
+	isDefaultLocale,
+	isTranslatedIncompletely,
+} from '@automattic/i18n-utils';
 import { pick } from '@automattic/js-utils';
 import debugFactory from 'debug';
 import Lru from 'lru';
@@ -27,6 +31,7 @@ import { dehydrateQueryClient } from 'calypso/state/query-client-ssr';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getCurrentLocaleVariant from 'calypso/state/selectors/get-current-locale-variant';
 import { serialize } from 'calypso/state/utils';
+import { getCachedRuntimeStyles } from './runtime-styles';
 
 const debug = debugFactory( 'calypso:server-render' );
 
@@ -228,6 +233,10 @@ function render( element, key, req ) {
 
 const cachedLanguageManifest = {};
 const getLanguageManifest = ( langSlug ) => {
+	if ( ! getLanguageSlugs().includes( langSlug ) ) {
+		return null;
+	}
+
 	const key = `${ langSlug }`;
 
 	if ( ! cachedLanguageManifest[ key ] ) {
@@ -256,11 +265,14 @@ export function attachI18n( context ) {
 		localeSlug = config( 'i18n_default_locale_slug' );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) ) {
+	const shouldLoadTranslations =
+		! isDefaultLocale( localeSlug ) && getLanguageSlugs().includes( localeSlug );
+
+	if ( shouldLoadTranslations ) {
 		context.i18nLocaleScript = getLanguageFileUrl( localeSlug, 'js', context.languageRevisions );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) && context.useTranslationChunks ) {
+	if ( shouldLoadTranslations && context.useTranslationChunks ) {
 		context.entrypoint.language = {};
 
 		const languageManifest = getLanguageManifest( localeSlug );
@@ -325,7 +337,12 @@ export function serverRender( req, res ) {
 		cacheKey = getCacheKey( req );
 		debug( `SSR render with cache key ${ cacheKey }.` );
 
-		context.renderedLayout = render( context.layout, req.error?.message ?? cacheKey, req );
+		const key = req.error?.message ?? cacheKey;
+		context.renderedLayout = render( context.layout, key, req );
+		context.runtimeStyles = getCachedRuntimeStyles(
+			`layout:${ key }`,
+			() => context.renderedLayout
+		);
 	}
 
 	performanceMark( req.context, 'dehydrateQueryClient', true );

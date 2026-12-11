@@ -19,7 +19,6 @@ import {
 } from 'calypso/my-sites/backup/controller';
 import WPCOMUpsellPage from 'calypso/my-sites/backup/wpcom-backup-upsell';
 import { navigation, siteSelection, sites } from 'calypso/my-sites/controller';
-import isJetpackSectionEnabledForSite from 'calypso/state/selectors/is-jetpack-section-enabled-for-site';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import {
 	backupMainPath,
@@ -33,9 +32,7 @@ import {
 const notFoundIfNotEnabled = ( context, next ) => {
 	const state = context.store.getState();
 	const siteId = getSelectedSiteId( state );
-	const showJetpackSection = isJetpackSectionEnabledForSite( state, siteId );
-
-	if ( ! isJetpackCloud() && ! showJetpackSection ) {
+	if ( ! isJetpackCloud() && ! siteId ) {
 		return notFound( context, next );
 	}
 

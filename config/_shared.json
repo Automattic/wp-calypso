@@ -16,7 +16,6 @@
 	"hostname_allowlist": false,
 	"hostname_overrides": false,
 	"i18n_default_locale_slug": "en",
-	"lasagna_url": "wss://rt-api.wordpress.com/socket",
 	"login_url": false,
 	"logout_url": false,
 	"wpcom_url": "https://wordpress.com",
@@ -37,7 +36,6 @@
 	"github_app_slug": "wordpress-com-for-developers",
 	"github_oauth_client_id": "Iv1.a72902e7053ea8aa",
 	"google_oauth_client_id": "108380595987-j91sm1alavcdgd81i2655kp8q1lbtvrc.apps.googleusercontent.com",
-	"ciab_posthog_api_key": "phc_tHmeIeJcb4zGfiX4akJwyGq7lioUpCoHd65LKbVPcoR",
 	"facebook_app_id": "611241942420191",
 	"livechat_support_locales": [ "en", "en-gb" ],
 	"dsp_stripe_pub_key": "pk_live_51LYYzQF53KN4RFN0oHFYHpzmHGpuUAXZ6ygDAFxM4XkRArRsET0orrofmsynkd9DhFaOGEsDZ3RC4f8mgI0zhEyN000X8i0Mqx",
@@ -161,7 +159,6 @@
 	"wpcom_signup_id": false,
 	"wpcom_signup_key": false,
 	"statsd_analytics_response_time_max_logs_per_second": 50,
-	"google_maps_and_places_api_key": "AIzaSyAJN-ceOpTLP1CSQdyoRLS4VT9Zlsibkeg",
 	"push_notification_vapid_key": "BDQlTOrVTrxRM0i-gCsrxjxOyul281c5WVdfstXaqZqTSpjSI9M-E99CvwwJRWDkZ0goa8VSqUCgwiexxcDuXCs",
 	"enable_all_sections": true,
 	"sections": {
@@ -223,10 +220,11 @@
 	"dolly_telegram_request_access": "",
 	"dolly_telegram_widget_size": "medium",
 	"dolly_telegram_show_userpic": false,
+	"bilmur_spa_beacon_origin": "",
+	"bilmur_spa_url": "https://s0.wp.com/wp-content/js/bilmur-spa.min.js",
 	"bilmur_url": "https://s0.wp.com/wp-content/js/bilmur.min.js",
 	"blackbox_url": "https://blackbox-api.wp.com/v1/dist/v.js",
 	"blackbox_api_key": "1b4f123e7dae4d83bbd18170c4358f8e",
-	"blackbox_signup_api_key": "ee892f3691e15bbc28b5cc1f18f05262",
 	"site_spec": {
 		"script_url": "https://widgets.wp.com/site-spec/v1.23.0/index.js",
 		"css_url": "https://widgets.wp.com/site-spec/v1.23.0/style.css"

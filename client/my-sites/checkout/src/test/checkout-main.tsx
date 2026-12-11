@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
@@ -9,13 +9,19 @@ import { render, screen, within, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
+import { type Mock, vi } from 'vitest';
+import * as Tracks from 'calypso/lib/analytics/tracks';
 import { navigate } from 'calypso/lib/navigate';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import * as PrePurchaseNotices from '../components/prepurchase-notices';
-import { contactDetailsActions, resetCheckoutStores } from '../lib/checkout-stores';
+import {
+	contactDetailsActions,
+	resolvedRenewalDataStore,
+	resetCheckoutStores,
+	wpcomGiftDetailsStore,
+} from '../lib/checkout-stores';
+import { saveWpcomGiftDetailsForLogin } from '../lib/wpcom-gift-details';
 import {
 	domainProduct,
 	planWithoutDomain,
@@ -29,27 +35,28 @@ import {
 	mockGetSiteDomainsEndpoint,
 	mockGetSupportedCountriesEndpoint,
 	mockLogStashEndpoint,
+	mockPayPalConfigurationEndpoint,
 } from './util';
 import { MockCheckout } from './util/mock-checkout';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
-jest.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-jest.mock( 'calypso/my-sites/checkout/use-cart-key' );
-jest.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
-jest.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
-jest.mock( 'calypso/lib/navigate' );
-jest.mock( 'calypso/state/notices/actions' );
-jest.mock( 'calypso/blocks/login/blackbox-challenge', () => {
-	const { useEffect } = jest.requireActual( 'react' );
-	return ( { onSubmitBlockedChange } ) => {
-		useEffect( () => onSubmitBlockedChange?.( false ), [ onSubmitBlockedChange ] );
-		return null;
+vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
+vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
+vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
+vi.mock( 'calypso/lib/navigate' );
+vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
+	const { useEffect } = await vi.importActual< typeof import( 'react' ) >( 'react' );
+	return {
+		default: function MockBlackboxChallenge( { onSubmitBlockedChange } ) {
+			useEffect( () => onSubmitBlockedChange?.( false ), [ onSubmitBlockedChange ] );
+			return null;
+		},
 	};
 } );
 
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
-	const mainCartKey = 123456;
+	const notices = { showNotice: vi.fn(), removeNotice: vi.fn() };
 
 	const mockSetCartEndpoint = mockSetCartEndpointWith( {
 		currency: initialCart.currency,
@@ -58,22 +65,16 @@ describe( 'CheckoutMain', () => {
 
 	beforeEach( () => {
 		resetCheckoutStores();
-		jest.clearAllMocks();
-		( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+		vi.clearAllMocks();
+		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'yearly' ),
 		} ) );
-		( errorNotice as jest.Mock ).mockImplementation( ( value ) => {
-			return {
-				type: 'errorNotice',
-				value,
-			};
-		} );
 		mockGetSiteDomainsEndpoint( [] );
-		( isMarketplaceProduct as jest.Mock ).mockImplementation( () => false );
-		( useCartKey as jest.Mock ).mockImplementation( () => mainCartKey );
+		( isMarketplaceProduct as Mock ).mockImplementation( () => false );
 
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
+		mockPayPalConfigurationEndpoint();
 		mockGetVatInfoEndpoint( {} );
 		mockGetSupportedCountriesEndpoint( countryList );
 		mockMatchMediaOnWindow();
@@ -104,8 +105,8 @@ describe( 'CheckoutMain', () => {
 				</>
 			);
 		}
-		const notices = jest.spyOn( PrePurchaseNotices, 'default' ).mockImplementation( FormControls );
-		const onFormSubmittingChange = jest.fn();
+		const notices = vi.spyOn( PrePurchaseNotices, 'default' ).mockImplementation( FormControls );
+		const onFormSubmittingChange = vi.fn();
 		const user = userEvent.setup();
 		try {
 			render(
@@ -207,18 +208,56 @@ describe( 'CheckoutMain', () => {
 		expect( navigate ).not.toHaveBeenCalled();
 	} );
 
+	it( 'records a Tracks event each time the checkout summary is toggled', async () => {
+		const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+		const toggleEvents = () =>
+			recordTracksEvent.mock.calls.filter(
+				( [ eventName ] ) => eventName === 'calypso_checkout_summary_toggle'
+			);
+		const user = userEvent.setup();
+		try {
+			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
+			const summaryButton = await screen.findByRole( 'button', { name: /Purchase Details/ } );
+			expect( toggleEvents() ).toEqual( [] );
+
+			await user.click( summaryButton );
+			expect( toggleEvents() ).toEqual( [
+				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
+			] );
+
+			await user.click( summaryButton );
+			expect( toggleEvents() ).toEqual( [
+				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
+				[ 'calypso_checkout_summary_toggle', { is_open: false } ],
+			] );
+		} finally {
+			recordTracksEvent.mockRestore();
+		}
+	} );
+
 	it( 'omits the plan step for opted-in Commerce checkout', async () => {
 		const originalUrl = window.location.href;
 		window.history.replaceState(
 			null,
 			'',
-			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&steps_current=2&steps_total=2&redirect_to=/setup/transferring-hosted-site'
+			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&redirect_to=/setup/transferring-hosted-site'
 		);
 		const ViewportWidthProvider = useViewportMatch.__experimentalWidthProvider;
 		try {
 			render(
 				<ViewportWidthProvider value={ 1280 }>
-					<MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } />
+					<MockCheckout
+						initialCart={ initialCart }
+						setCart={ mockSetCartEndpoint }
+						additionalProps={ {
+							signupFlow: {
+								name: null,
+								isSignup: false,
+								steps: { current: 2, total: 2 },
+								affiliateFlow: null,
+							},
+						} }
+					/>
 				</ViewportWidthProvider>
 			);
 			expect( await screen.findByText( 'Select a domain' ) ).toBeVisible();
@@ -258,13 +297,15 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'redirects to the plans page if the cart is empty after removing the last product', async () => {
+	it( 'leaves checkout if the cart is empty after removing the last product', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -274,17 +315,19 @@ describe( 'CheckoutMain', () => {
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
 		await waitFor( () => {
-			expect( navigate ).toHaveBeenCalledWith( '/plans/foo.com' );
+			expect( onLeave ).toHaveBeenCalledWith( { hasClearedCart: true } );
 		} );
 	} );
 
-	it( 'does not redirect to the plans page after removing a product when it is not the last', async () => {
+	it( 'does not leave checkout after removing a product when it is not the last', async () => {
 		const cartChanges = { products: [ planWithoutDomain, domainProduct ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -293,9 +336,8 @@ describe( 'CheckoutMain', () => {
 		);
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'Restore' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does show the option to restore a removed product', async () => {
@@ -350,18 +392,19 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'does not redirect to the plans page if the cart is empty when it loads', async () => {
+	it( 'does not leave checkout if the cart is empty when it loads', async () => {
 		const cartChanges = { products: [] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'You have no items in your cart' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not redirect if the cart is empty when it loads but the url has a plan alias', async () => {
@@ -407,19 +450,22 @@ describe( 'CheckoutMain', () => {
 	it.each( [ undefined, 'jetpack' ] )(
 		'shows an error for an empty product slug in %s checkout without updating the cart',
 		async ( sitelessCheckoutType ) => {
-			const setCart = jest.fn( mockSetCartEndpoint );
+			const setCart = vi.fn( mockSetCartEndpoint );
 			render(
 				<MockCheckout
 					initialCart={ initialCart }
 					setCart={ setCart }
 					cartChanges={ { products: [] } }
 					additionalProps={ { productAliasFromUrl: ':product', sitelessCheckoutType } }
+					notices={ notices }
 				/>
 			);
 
 			await waitFor( () => {
-				expect( errorNotice ).toHaveBeenCalledWith(
-					[
+				expect( notices.showNotice ).toHaveBeenCalledWith( {
+					id: 'checkout-cart-error',
+					status: 'error',
+					content: [
 						expect.objectContaining( {
 							props: expect.objectContaining( {
 								children:
@@ -427,8 +473,7 @@ describe( 'CheckoutMain', () => {
 							} ),
 						} ),
 					],
-					{ id: 'checkout-cart-error' }
-				);
+				} );
 			} );
 			expect( setCart ).not.toHaveBeenCalled();
 		}
@@ -485,6 +530,162 @@ describe( 'CheckoutMain', () => {
 					expect( container ).toHaveTextContent( 'R$42' );
 				} );
 		} );
+	} );
+
+	it( 'shows the gift version of the page for a gift checkout', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		expect(
+			await screen.findByText(
+				'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
+			)
+		).toBeVisible();
+		expect( await screen.findByText( 'Gift details' ) ).toBeVisible();
+		expect( screen.getByText( 'Billing information' ) ).toBeVisible();
+		expect( screen.getByText( 'Payment' ) ).toBeVisible();
+		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Change plan' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'lets a gift checkout remove its coupon from the summary', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { couponCode: 'MYCOUPONCODE', coupon_savings_total_integer: 10 } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
+	} );
+
+	it( 'offers to change the gift plan when the buyer can go back to the plans', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { canChangePlan: true } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Change plan' ) ).toBeInTheDocument();
+	} );
+
+	it( 'does not continue past the gift details with an invalid recipient email', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		await user.type( await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await user.type( screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await user.type( screen.getByLabelText( 'Their name' ), 'Lena' );
+		await user.type( screen.getByLabelText( 'Their email' ), 'lena' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
+		expect( screen.getByText( 'For Lena' ) ).toBeInTheDocument();
+	} );
+
+	it( 'prefills the logged-out billing email from the gift details step and clears gift details on unmount', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		const { unmount } = render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { isLoggedOutCart: true } }
+			/>
+		);
+
+		await user.type( await screen.findByLabelText( 'Your name' ), ' Ana ' );
+		await user.type( screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
+		await user.type( screen.getByLabelText( 'Their name' ), ' Lena ' );
+		await user.type( screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'From: Ana (ana@example.com)' ) ).toBeVisible();
+		expect( screen.getByText( 'To: Lena (lena@example.com)' ) ).toBeVisible();
+		expect( screen.getByLabelText( 'Email' ) ).toHaveValue( 'ana@example.com' );
+
+		unmount();
+		expect( wpcomGiftDetailsStore.get().recipientName ).toBe( '' );
+	} );
+
+	it( 'restores saved gift details when returning from the login form', async () => {
+		saveWpcomGiftDetailsForLogin( {
+			buyerName: 'Ana',
+			buyerEmail: 'ana@example.com',
+			recipientName: 'Lena',
+			recipientEmail: 'lena@example.com',
+			message: 'Happy birthday!',
+		} );
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { isUserComingFromLoginForm: true } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Their name' ) ).toHaveValue( 'Lena' );
+		expect( screen.getByLabelText( 'Personal message' ) ).toHaveValue( 'Happy birthday!' );
+	} );
+
+	it( 'does not show the gift version of the page for other checkouts', async () => {
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ planWithoutDomain ] } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Enter your billing information' ) ).toBeVisible();
+		expect( screen.queryByText( 'One-year gift' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Gift details' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'No auto-renewal' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'What happens next' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'adds the product to the siteless cart when the url has an akismet product', async () => {
@@ -826,13 +1027,14 @@ describe( 'CheckoutMain', () => {
 			isGiftPurchase: true,
 		};
 
-		( useCartKey as jest.Mock ).mockImplementation( () => 'no-site' );
 		render(
 			<MockCheckout
+				cartKey="no-site"
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
+				notices={ notices }
 			/>
 		);
 		await waitFor( async () => {
@@ -845,8 +1047,81 @@ describe( 'CheckoutMain', () => {
 		).toBeInTheDocument();
 		// There are two versions of the "Gift" label: one shown at small width and one at wide width.
 		expect( ( await screen.findAllByText( 'Gift' ) ).length ).toBeGreaterThan( 0 );
-		expect( errorNotice ).not.toHaveBeenCalled();
+		expect( notices.showNotice ).not.toHaveBeenCalled();
 	} );
+
+	it.each( [
+		[ [ 'isAkismetSitelessCheckout' ], 'akismet_siteless_checkout', 'akismet' ],
+		[ [ 'isMarketplaceSitelessCheckout' ], 'marketplace_siteless_checkout', 'marketplace' ],
+		[ [ 'isWpcomSitelessCheckout' ], 'wpcom_siteless_checkout', 'wpcom' ],
+		// The server sends both flags on a Studio product.
+		[
+			[ 'isWpcomSitelessCheckout', 'isStudioSitelessCheckout' ],
+			'wpcom_siteless_checkout',
+			'studio',
+		],
+	] )(
+		'takes the siteless type of a renewal by subscription ID from the cart flags %s',
+		async ( cartFlags, expectedCheckoutFlow, expectedSitelessCheckoutType ) => {
+			const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+			// The server flags a renewal of a purchase on a holding site; the URL has no product.
+			const setCartWithHoldingSiteRenewal: typeof mockSetCartEndpoint = ( cartKey, requestCart ) =>
+				mockSetCartEndpoint( cartKey, {
+					...requestCart,
+					products: requestCart.products.map( ( product ) =>
+						product.extra.purchaseType === 'renewal'
+							? {
+									...product,
+									product_slug: 'personal-bundle',
+									extra: {
+										...product.extra,
+										...Object.fromEntries( cartFlags.map( ( flag ) => [ flag, true ] ) ),
+									},
+								}
+							: product
+					),
+				} );
+			try {
+				const { unmount } = render(
+					<MockCheckout
+						cartKey="no-site"
+						cartChanges={ { products: [] } }
+						additionalProps={ {
+							purchaseId: '12345',
+							productAliasFromUrl: undefined,
+							siteId: 0,
+							siteSlug: 'no-site',
+							sitelessCheckoutType: undefined,
+						} }
+						initialCart={ initialCart }
+						setCart={ setCartWithHoldingSiteRenewal }
+					/>
+				);
+
+				expect(
+					await screen.findByText( /WordPress.com Personal/, {
+						ignore: '.cost-overrides-list-product__title',
+					} )
+				).toBeInTheDocument();
+				await waitFor( () => {
+					expect( recordTracksEvent ).toHaveBeenCalledWith(
+						'calypso_checkout_page_view',
+						expect.objectContaining( { checkout_flow: expectedCheckoutFlow } )
+					);
+				} );
+				// The checkout header brands itself from this.
+				expect( resolvedRenewalDataStore.get() ).toEqual( {
+					sitelessCheckoutType: expectedSitelessCheckoutType,
+				} );
+
+				// A later checkout must not take this renewal's brand.
+				unmount();
+				expect( resolvedRenewalDataStore.get() ).toBeNull();
+			} finally {
+				recordTracksEvent.mockRestore();
+			}
+		}
+	);
 
 	it( 'adds the coupon to the cart when the url has a coupon code', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
@@ -880,14 +1155,6 @@ describe( 'CheckoutMain', () => {
 					expect( container ).toHaveTextContent( 'R$10' );
 				} );
 		} );
-	} );
-
-	it( 'displays loading while cart key is undefined (eg: when cart store has pending updates)', async () => {
-		( useCartKey as jest.Mock ).mockImplementation( () => undefined );
-		await act( async () => {
-			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
-		} );
-		expect( screen.getByText( 'Loading checkout' ) ).toBeInTheDocument();
 	} );
 
 	it( 'Disables email field in A4A express checkout', async () => {
@@ -931,12 +1198,13 @@ describe( 'CheckoutMain', () => {
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				setCart={ () => Promise.reject( new Error( 'The cart could not be updated' ) ) }
+				notices={ notices }
 			/>
 		);
 		await waitFor( () => {
-			expect( errorNotice ).toHaveBeenCalledWith( expect.anything(), {
-				id: 'checkout-cart-error',
-			} );
+			expect( notices.showNotice ).toHaveBeenCalledWith(
+				expect.objectContaining( { id: 'checkout-cart-error', status: 'error' } )
+			);
 		} );
 	} );
 } );

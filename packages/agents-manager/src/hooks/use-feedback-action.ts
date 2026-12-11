@@ -78,15 +78,19 @@ export async function submitFeedback(
 	messageId: string,
 	feedback: string,
 	previousMessages?: PreviousMessage[],
-	traceId?: string
+	traceId?: string,
+	metadata?: Record< string, string >
 ): Promise< void > {
 	const headers = await authProvider();
 	const url = `${ FEEDBACK_API_BASE }/${ encodeURIComponent( sessionId ) }/text`;
 
-	const data: Record< string, string | PreviousMessage[] > = {
+	const data: Record< string, string | PreviousMessage[] | Record< string, string > > = {
 		message_id: messageId,
 		feedback,
 	};
+	if ( metadata ) {
+		data.metadata = metadata;
+	}
 	if ( traceId ) {
 		data.trace_id = traceId;
 	}
@@ -109,7 +113,9 @@ export async function submitFeedback(
 		}
 	} catch ( error ) {
 		const message = error instanceof Error ? error.message : 'Unknown error';
-		throw new Error( `[useFeedbackAction] Feedback submission failed: ${ message }` );
+		throw new Error( `[useFeedbackAction] Feedback submission failed: ${ message }`, {
+			cause: error,
+		} );
 	}
 }
 

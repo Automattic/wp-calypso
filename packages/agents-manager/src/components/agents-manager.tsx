@@ -207,10 +207,8 @@ function AgentSetup( {
 	}
 
 	useWebMcpTools( {
-		toolProvider: loadedProvidersRef.current?.toolProvider,
-		scope: `${ siteKey }:${ currentRoute ?? '' }:${ window.location.pathname }${
-			window.location.search
-		}`,
+		providers: loadedProvidersRef.current,
+		scope: `${ siteKey }:${ currentRoute ?? '' }`,
 	} );
 
 	useEffect( () => {
@@ -282,6 +280,19 @@ function AgentSetup( {
 			// navigation, away or back to here.
 			if ( isSameAgent && isChatViewShowing && ! isReturningToChatView && hasLiveAgent ) {
 				return;
+			}
+
+			// A conversation switch: stop the previous reply now, not after the
+			// config wait below.
+			if (
+				hasLiveAgent &&
+				getAgentManager().getAgentSessionId( agentId ) !== ( sessionId || null )
+			) {
+				await discardAgent();
+
+				if ( isSuperseded ) {
+					return;
+				}
 			}
 
 			let providers = loadedProvidersRef.current;

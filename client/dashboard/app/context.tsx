@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
 import type { User } from '@automattic/api-core';
-import type { PostHogOverrides } from '@automattic/posthog';
 
 export type AgencySupports = {
 	overview: boolean;
@@ -60,19 +59,24 @@ export type AppConfig = {
 		domainOnlySites: boolean;
 		colorScheme: boolean;
 		darkMode: boolean;
-	};
-	posthog?: {
-		apiKey: string;
-		overrides?: PostHogOverrides;
+		/** Opens a backup's details at `/sites/$siteSlug/backups/$rewindId` from an Activity Log backup range. */
+		backupDetailsLinks: boolean;
 	};
 	components: {
-		sites?: () => Promise< { default: React.FC } >;
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		siteSwitcher?: () => Promise< { default: React.FC< any > } >;
 		/** Replaces the WordPress.com omnibar, whose nodes come from the admin bar endpoint. */
 		omnibar?: React.FC< { user?: User } >;
 		/** Replaces the WordPress.com Help Center panel, which the omnibar's help node toggles. */
 		helpCenter?: React.FC;
+	};
+	/**
+	 * The checkouts for an agency's development sites, when the app serves them
+	 * itself. Without them, shared screens open the checkouts on agencies.automattic.com.
+	 */
+	agencyCheckouts?: {
+		/** The URL of the checkout that buys the plan that launches the site. */
+		getSiteLaunchUrl: ( siteSlug: string ) => string;
+		/** The route of the checkout that refers the site to a client. */
+		referralRoute: string;
 	};
 };
 
@@ -98,11 +102,9 @@ export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {
 		domainOnlySites: false,
 		colorScheme: false,
 		darkMode: false,
+		backupDetailsLinks: false,
 	},
-	components: {
-		sites: () => Promise.resolve( { default: () => null } ),
-		siteSwitcher: () => Promise.resolve( { default: () => null } ),
-	},
+	components: {},
 };
 
 const AppContext = createContext< AppConfig >( APP_CONTEXT_DEFAULT_CONFIG );

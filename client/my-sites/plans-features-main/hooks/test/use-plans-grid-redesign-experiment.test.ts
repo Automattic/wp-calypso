@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
 import usePlansGridRedesignExperiment from '../use-plans-grid-redesign-experiment';
@@ -21,6 +21,14 @@ describe( 'usePlansGridRedesignExperiment', () => {
 		);
 
 		expect( result.current ).toEqual( REDESIGN_RESULT );
+	} );
+
+	test( 'shows the differentiator header in a migration’s signup', () => {
+		const { result } = renderHook( () =>
+			usePlansGridRedesignExperiment( { isInSignup: true, intent: 'plans-migration' } )
+		);
+
+		expect( result.current.showDifferentiatorHeader ).toBe( true );
 	} );
 
 	test( 'hides the differentiator header on logged-in plans pages', () => {

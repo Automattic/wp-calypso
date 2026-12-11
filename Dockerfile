@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.20
 
 ARG cache_mode=seed
-ARG node_version=24.22.1
+ARG node_version=24.23.0
 ARG cache_seed_image=registry.a8c.com/calypso/cache-seed:latest
 
 ###################
@@ -46,8 +46,6 @@ ENV IS_CI=true
 
 RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
 
-# For Sentry uploads
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 # Build a "base" layer
 #
 # This layer should never change unless env-config.sh
@@ -90,13 +88,8 @@ FROM deps AS builder
 # Make sure shell options, like pipefail, are set for the build.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Information for Sentry Releases.
-ARG manual_sentry_release=false
 ARG is_default_branch=false
-ARG sentry_auth_token=''
-ENV MANUAL_SENTRY_RELEASE $manual_sentry_release
 ENV IS_DEFAULT_BRANCH $is_default_branch
-ENV SENTRY_AUTH_TOKEN $sentry_auth_token
 
 ARG commit_sha="(unknown)"
 ARG workers=4
@@ -130,7 +123,8 @@ ENV NODE_ENV production
 # Delete sourcemaps in the same layer as the build so trunk's hidden-source-map
 # artifacts do not have to be committed and then whiteouted in a later snapshot.
 RUN yarn run build 2>&1 | tee /tmp/build_log.txt \
-     && find /calypso/build /calypso/public -name "*.*.map" -delete
+     && find /calypso/build /calypso/public -name "*.*.map" -delete \
+     && rm -rf /calypso/build/strings /calypso/build/dependency-strings
 
 # This will output a service message to TeamCity if the build cache was invalidated as seen in the build_log file.
 RUN ./bin/check-log-for-cache-invalidation.sh /tmp/build_log.txt

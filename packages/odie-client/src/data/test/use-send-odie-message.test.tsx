@@ -1,84 +1,84 @@
-/**
- * @jest-environment jsdom
- */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useOdieAssistantContext } from '../../context';
+import { useOdieChat } from '../use-odie-chat';
 import { useSendOdieMessage } from '../use-send-odie-message';
-import type { Message } from '../../types';
+import type { Message, SupportInteraction } from '../../types';
 import type { ReactNode } from 'react';
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/data-stores', () => ( {
 	HelpCenter: { register: () => 'automattic/help-center' },
 } ) );
 
-jest.mock( '@automattic/zendesk-client', () => ( {
+vi.mock( '@automattic/zendesk-client', () => ( {
 	isTestModeEnvironment: () => false,
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useSelect: ( selector: ( select: unknown ) => unknown ) =>
 		selector( () => ( { getCurrentUser: () => ( { ID: 1 } ) } ) ),
-	useDispatch: () => ( { setLoggedOutOdieChat: jest.fn() } ),
+	useDispatch: () => ( { setLoggedOutOdieChat: vi.fn() } ),
 } ) );
 
-jest.mock( 'react-router-dom', () => ( {
+vi.mock( 'react-router-dom', () => ( {
 	useLocation: () => ( { search: '', pathname: '/odie' } ),
-	useNavigate: () => jest.fn(),
+	useNavigate: () => vi.fn(),
 } ) );
 
-jest.mock( 'wpcom-proxy-request', () => ( {
-	__esModule: true,
-	default: jest.fn(),
+vi.mock( 'wpcom-proxy-request', () => ( {
+	default: vi.fn(),
 	canAccessWpcomApis: () => true,
 } ) );
 
-jest.mock( '../../context', () => ( {
-	useOdieAssistantContext: jest.fn(),
+vi.mock( '../../context', () => ( {
+	useOdieAssistantContext: vi.fn(),
 } ) );
 
-const mockRequestHumanSupport = jest.fn();
+const mockRequestHumanSupport = vi.fn();
 
-jest.mock( '../../hooks', () => ( {
-	useCreateZendeskConversation: () => jest.fn(),
+vi.mock( '../../hooks', () => ( {
+	useCreateZendeskConversation: () => vi.fn(),
 	useRequestHumanSupport: () => mockRequestHumanSupport,
 } ) );
 
-jest.mock( '../../hooks/use-logged-out-session', () => ( {
+vi.mock( '../../hooks/use-logged-out-session', () => ( {
 	useLoggedOutSession: () => ( { isLoggedOutSession: false } ),
 } ) );
 
-jest.mock( '../../hooks/use-open-interaction-status-map', () => ( {
+vi.mock( '../../hooks/use-open-interaction-status-map', () => ( {
 	useOpenInteractionStatusMap: () => ( {} ),
 } ) );
 
-const mockGetOpenLiveInteractions = jest.fn( () => ( {
+const mockGetOpenLiveInteractions = vi.fn( () => ( {
 	mostRecentSupportInteractionId: null as string | null,
 	hasReachedLimit: false,
 } ) );
 
-jest.mock( '../../utils/get-open-live-interactions', () => ( {
+vi.mock( '../../utils/get-open-live-interactions', () => ( {
 	getOpenLiveInteractions: () => mockGetOpenLiveInteractions(),
 } ) );
 
-jest.mock( '../../utils/is-agents-manager-available', () => ( {
+vi.mock( '../../utils/is-agents-manager-available', () => ( {
 	getIsAgentsManagerAvailable: () => false,
 } ) );
 
-jest.mock( '../use-current-support-interaction', () => ( {
-	useCurrentSupportInteraction: () => ( { data: undefined } ),
+let mockCurrentSupportInteraction: SupportInteraction | undefined;
+
+vi.mock( '../use-current-support-interaction', () => ( {
+	useCurrentSupportInteraction: () => ( { data: mockCurrentSupportInteraction } ),
 } ) );
 
-jest.mock( '../request-logged-out-wpcom-odie', () => ( {
-	requestLoggedOutWpcomOdie: jest.fn(),
+vi.mock( '../request-logged-out-wpcom-odie', () => ( {
+	requestLoggedOutWpcomOdie: vi.fn(),
 } ) );
 
 // The hook imports useManageSupportInteraction from the data barrel.
-jest.mock( '../index', () => ( {
+vi.mock( '../index', () => ( {
 	useManageSupportInteraction: () => ( {
-		addEventToInteraction: jest.fn(),
-		startNewInteraction: jest.fn().mockResolvedValue( { uuid: 'interaction-1' } ),
+		addEventToInteraction: vi.fn(),
+		startNewInteraction: vi.fn().mockResolvedValue( { uuid: 'interaction-1' } ),
 	} ),
 } ) );
 
@@ -88,22 +88,22 @@ const userMessage: Message = {
 	type: 'message',
 };
 
-const mockSetChat = jest.fn();
-const mockSetPendingHumanSupportRequest = jest.fn();
+const mockSetChat = vi.fn();
+const mockSetPendingHumanSupportRequest = vi.fn();
 
 const mockContext = ( overrides: Record< string, unknown > = {} ) =>
-	( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
+	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		selectedSiteId: 1,
 		version: null,
 		setChat: mockSetChat,
 		setPendingHumanSupportRequest: mockSetPendingHumanSupportRequest,
-		setChatStatus: jest.fn(),
-		setExperimentVariationName: jest.fn(),
+		setChatStatus: vi.fn(),
+		setExperimentVariationName: vi.fn(),
 		chat: { odieId: null, conversationId: null, messages: [], provider: 'odie', status: 'loaded' },
 		isUserEligibleForPaidSupport: false,
 		canConnectToZendesk: false,
 		forceEmailSupport: false,
-		trackEvent: jest.fn(),
+		trackEvent: vi.fn(),
 		newInteractionsBotSlug: 'wpcom-workflow-support_chat',
 		newLoggedOutInteractionsBotSlug: 'wpcom-workflow-chat_loggedout',
 		externalChatProvider: null,
@@ -124,16 +124,20 @@ const sendMessage = async () => {
 		await result.current.mutateAsync( userMessage );
 	} );
 
-	return ( wpcomRequest as jest.Mock ).mock.calls[ 0 ][ 0 ].body;
+	return ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body;
 };
 
 describe( 'useSendOdieMessage – checkout support variation', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
-		( wpcomRequest as jest.Mock ).mockResolvedValue( {
+		vi.clearAllMocks();
+		( wpcomRequest as Mock ).mockResolvedValue( {
 			chat_id: 5,
 			messages: [ { message_id: 1, content: 'Yes, PayPal works.', role: 'bot', type: 'message' } ],
 		} );
+	} );
+
+	afterEach( () => {
+		mockCurrentSupportInteraction = undefined;
 	} );
 
 	it( 'sends the variation in the request context', async () => {
@@ -155,12 +159,100 @@ describe( 'useSendOdieMessage – checkout support variation', () => {
 
 		expect( body.context ).not.toHaveProperty( 'checkoutSupportVariation' );
 	} );
+
+	// Without the version, Odie ran hybrid chats on the default bot, the one control gets. Asking
+	// another bot for it, or switching a chat that started on another version, would break the chat.
+	it.each( [
+		{ chat: "hybrid's new chat", variation: 'hybrid', expected: '7.2.5' },
+		{ chat: "control's new chat", variation: 'control', expected: undefined },
+		{
+			chat: "hybrid's new chat with another bot",
+			variation: 'hybrid',
+			botSlug: 'wpcom-plan-support',
+			expected: undefined,
+		},
+		{ chat: "hybrid's ongoing chat", variation: 'hybrid', odieId: '123', expected: undefined },
+	] )(
+		'asks for bot version $expected in $chat',
+		async ( { variation, botSlug, odieId, expected } ) => {
+			mockContext( {
+				checkoutSupportVariation: variation,
+				...( botSlug && { newInteractionsBotSlug: botSlug } ),
+			} );
+			if ( odieId ) {
+				mockCurrentSupportInteraction = {
+					uuid: 'interaction-1',
+					bot_slug: 'wpcom-workflow-support_chat',
+					events: [ { event_source: 'odie', event_external_id: odieId } ],
+				} as SupportInteraction;
+			}
+
+			const body = await sendMessage();
+
+			expect( body.version ).toBe( expected );
+		}
+	);
+} );
+
+describe( 'useSendOdieMessage – the reply event', () => {
+	const replyWithFlags = ( flags: Record< string, unknown > | null ) =>
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			chat_id: 5,
+			messages: [
+				{
+					message_id: 1,
+					content: 'Yes, PayPal works.',
+					role: 'bot',
+					type: 'message',
+					context: { site_id: null, flags },
+				},
+			],
+		} );
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+	} );
+
+	it( 'records that the bot handed the chat to a human', async () => {
+		const trackEvent = vi.fn();
+		replyWithFlags( { forward_to_human_support: true } );
+		mockContext( { trackEvent } );
+
+		await sendMessage();
+
+		expect( trackEvent ).toHaveBeenCalledWith( 'bot_reply_received', {
+			forward_to_human_support: true,
+		} );
+	} );
+
+	// Most replies come back with `flags: null`.
+	it( 'records a reply without flags as not handing off', async () => {
+		const trackEvent = vi.fn();
+		replyWithFlags( null );
+		mockContext( { trackEvent } );
+
+		await sendMessage();
+
+		expect( trackEvent ).toHaveBeenCalledWith( 'bot_reply_received', {
+			forward_to_human_support: false,
+		} );
+	} );
+
+	it( "doesn't record an empty reply", async () => {
+		const trackEvent = vi.fn();
+		( wpcomRequest as Mock ).mockResolvedValue( { chat_id: 5, messages: [] } );
+		mockContext( { trackEvent } );
+
+		await sendMessage();
+
+		expect( trackEvent ).not.toHaveBeenCalledWith( 'bot_reply_received', expect.anything() );
+	} );
 } );
 
 describe( 'useSendOdieMessage – asking for a human', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
-		( wpcomRequest as jest.Mock ).mockResolvedValue( {
+		vi.clearAllMocks();
+		( wpcomRequest as Mock ).mockResolvedValue( {
 			chat_id: 5,
 			messages: [
 				{
@@ -190,7 +282,12 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 		expect( mockRequestHumanSupport ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				createdFrom: 'automatic_escalation',
-				flags: { isEmergency: true, emergencyType: 'checkout_broken', routeToEmail: false },
+				flags: {
+					isEmergency: true,
+					emergencyType: 'checkout_broken',
+					routeToEmail: false,
+					isUnknownCharge: false,
+				},
 			} )
 		);
 	} );
@@ -249,5 +346,57 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 		await sendMessage();
 
 		expect( mockRequestHumanSupport ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'useSendOdieMessage – the cached chat', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockContext();
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			chat_id: 123,
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.', role: 'bot', type: 'message' } ],
+		} );
+	} );
+
+	afterEach( () => {
+		mockCurrentSupportInteraction = undefined;
+	} );
+
+	it.each( [
+		{ chat: 'a chat', botSlug: 'wpcom-workflow-support_chat' },
+		{ chat: 'a legacy chat without a bot slug', botSlug: '' },
+	] )( 'refetches $chat after a message is sent', async ( { botSlug } ) => {
+		mockCurrentSupportInteraction = {
+			uuid: 'interaction-1',
+			bot_slug: botSlug,
+			events: [ { event_source: 'odie', event_external_id: '123' } ],
+		} as SupportInteraction;
+
+		const queryClient = new QueryClient( {
+			defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+		} );
+		const wrapper = ( { children }: { children: ReactNode } ) => (
+			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+		);
+		const { result } = renderHook(
+			() => ( {
+				// The chat id is a number, as `useGetCombinedChat` passes it.
+				chat: useOdieChat( 123 ),
+				sendOdieMessage: useSendOdieMessage( new AbortController().signal ),
+			} ),
+			{ wrapper }
+		);
+		const getChatRequests = () =>
+			( wpcomRequest as Mock ).mock.calls.filter( ( [ request ] ) => request.method === 'GET' );
+
+		await waitFor( () => expect( result.current.chat.isSuccess ).toBe( true ) );
+		expect( getChatRequests() ).toHaveLength( 1 );
+
+		await act( async () => {
+			await result.current.sendOdieMessage.mutateAsync( userMessage );
+		} );
+
+		await waitFor( () => expect( getChatRequests() ).toHaveLength( 2 ) );
 	} );
 } );

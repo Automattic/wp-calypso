@@ -5,11 +5,14 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
 import { getRootDomain } from '../../helpers/get-root-domain';
+import { isConnectedDomainMoveToNewSite } from '../../helpers/is-connected-domain-move-to-new-site';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import { isFqdnShownAsSuggestion } from '../../helpers/is-fqdn-shown-as-suggestion';
 import { isSubdomainWithUnavailableRootDomain } from '../../helpers/is-subdomain-with-unavailable-root-domain';
 import { isSupportedPremiumDomain } from '../../helpers/is-supported-premium-domain';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchNotice } from '../../ui';
+import { ConnectedDomainMoveNotice } from './connected-domain-move-notice';
 
 const AVAILABLE_DOMAIN_STATUSES = [
 	DomainAvailabilityStatus.AVAILABLE,
@@ -74,20 +77,13 @@ const shouldReturnGenericMappedMessage = ( availability: DomainAvailability ): b
 	);
 };
 
-const isConnectedToOtherAccount = ( availability: DomainAvailability ): boolean => {
-	return (
-		availability.status === DomainAvailabilityStatus.REGISTERED ||
-		( availability.status === DomainAvailabilityStatus.MAPPED &&
-			availability.mappable === DomainAvailabilityStatus.MAPPED )
-	);
-};
-
 export const SearchNotice = () => {
 	const {
 		query,
 		queries,
 		events,
 		currentSiteUrl,
+		currentSiteId,
 		config: { includeOwnedDomainInSuggestions, skippable },
 	} = useDomainSearch();
 	const { error: suggestionError } = useQuery( queries.domainSuggestions( query ) );
@@ -97,6 +93,16 @@ export const SearchNotice = () => {
 
 	const isMutating = useIsMutating();
 	const { onSearchNoticeSkipClick } = events;
+
+	const movableConnectedDomain =
+		availability &&
+		isConnectedDomainMoveToNewSite(
+			availability,
+			includeOwnedDomainInSuggestions,
+			!! currentSiteUrl || !! currentSiteId
+		)
+			? availability
+			: undefined;
 
 	const notice = useMemo( () => {
 		if (
@@ -166,14 +172,19 @@ export const SearchNotice = () => {
 	] );
 
 	// A failed suggestions request still renders the exact-match card when the FQDN is
-	// available, so its error would contradict the card.
+	// available, or the move offer for a connected domain, so its error would contradict them.
 	const isFqdnShown =
 		!! availability && isFqdnShownAsSuggestion( availability, includeOwnedDomainInSuggestions );
 	const errorMessage =
-		( isFqdnShown ? undefined : suggestionError?.message ) ?? availabilityError?.message;
+		( isFqdnShown || movableConnectedDomain ? undefined : suggestionError?.message ) ??
+		availabilityError?.message;
 
 	if ( errorMessage ) {
 		return <DomainSearchNotice status="error">{ errorMessage }</DomainSearchNotice>;
+	}
+
+	if ( movableConnectedDomain ) {
+		return <ConnectedDomainMoveNotice availability={ movableConnectedDomain } />;
 	}
 
 	if ( ! notice ) {

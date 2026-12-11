@@ -1,7 +1,9 @@
 /**
  * Smoke tests the Jetpack Settings screen in wp-admin.
  *
- * This test is basic and only checks that each Settings tab can be selected.
+ * Jetpack moved every setting out of this screen, so on WordPress.com sites with hosting features
+ * it has no tab left and sends anyone who opens it, from an old link or a bookmark, to
+ * My Jetpack › Features. This test checks that it lands there.
  *
  * Keywords: Jetpack, Smoke Test
  */
@@ -9,7 +11,6 @@
 import {
 	DataHelper,
 	JetpackDashboardPage,
-	SettingsTabs,
 	TestAccount,
 	completeJetpackSso,
 	envToFeatureKey,
@@ -22,7 +23,9 @@ test.describe(
 	DataHelper.createSuiteTitle( 'Jetpack: Dashboard Smoke Test' ),
 	{ tag: [ tags.JETPACK_WPCOM_INTEGRATION ] },
 	() => {
-		test( 'As a user, I can navigate the Jetpack Settings tabs', async ( { page } ) => {
+		test( 'As a user, I land on My Jetpack Features when I open Jetpack Settings', async ( {
+			page,
+		} ) => {
 			test.skip( envVariables.TEST_ON_ATOMIC !== true, 'Only runs on Atomic sites' );
 
 			// Must resolve inside the test: a throw at describe scope aborts collection for the entire run.
@@ -50,23 +53,9 @@ test.describe(
 				await jetpackDashboardPage.visit( testAccount.getSiteURL( { protocol: false } ) );
 			} );
 
-			for ( const tab of [
-				'Performance',
-				'Writing',
-				'Sharing',
-				'Discussion',
-				'Traffic',
-			] as SettingsTabs[] ) {
-				await test.step( `Click on ${ tab } tab in the Settings view`, async () => {
-					await jetpackDashboardPage.clickTab( tab );
-				} );
-			}
-
-			if ( envVariables.ATOMIC_VARIATION !== 'private' ) {
-				await test.step( 'Click on Monetize tab in the Settings view', async () => {
-					await jetpackDashboardPage.clickTab( 'Monetize' );
-				} );
-			}
+			await test.step( 'Land on Features in My Jetpack', async () => {
+				await jetpackDashboardPage.waitForFeaturesInMyJetpack();
+			} );
 		} );
 	}
 );

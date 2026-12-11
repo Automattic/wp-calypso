@@ -1,61 +1,46 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { isMobile } from '@automattic/viewport';
-import { screen, render } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import configureStore from 'redux-mock-store';
-import AppBanner, { getiOSDeepLink, buildDeepLinkFragment } from 'calypso/blocks/app-banner';
-import {
-	GUTENBERG,
-	NOTES,
-	READER,
-	STATS,
-	getCurrentSection,
-} from 'calypso/blocks/app-banner/utils';
+import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import { AppBanner, getiOSDeepLink, buildDeepLinkFragment } from 'calypso/blocks/app-banner';
+import { HOME, NOTES, READER, STATS, getCurrentSection } from 'calypso/blocks/app-banner/utils';
 
-jest.mock( '@automattic/viewport' );
+vi.mock( 'calypso/components/animated-icon', () => ( { default: () => null } ) );
+vi.mock( 'calypso/lib/analytics/track-component-view', () => ( { default: () => null } ) );
 
-describe( 'when showing launchpad', () => {
-	let originalWindowLocation;
-	beforeAll( () => {
-		originalWindowLocation = window.location;
-		delete window.location;
-		isMobile.mockReturnValue( true );
-		window.location = {
-			href: 'https://wordpress.com/?showLaunchpad=true',
-		};
-	} );
+const DESKTOP_USER_AGENT =
+	'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const IPHONE_USER_AGENT =
+	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const ANDROID_USER_AGENT =
+	'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
-	afterAll( () => {
-		isMobile.mockRestore();
-		window.location = originalWindowLocation;
-	} );
-
-	test( 'renders nothing', () => {
-		const mockStore = configureStore();
-		const store = mockStore( {
-			ui: {
-				appBannerVisibility: true,
-				layoutFocus: {
-					current: 'not-sidebar',
-				},
-				section: {
-					name: GUTENBERG,
-				},
-			},
-			preferences: {
-				remoteValues: [ 'something' ],
-			},
-		} );
+describe( 'AppBanner', () => {
+	const renderBanner = ( userAgent ) =>
 		render(
-			<Provider store={ store }>
-				<AppBanner />
-			</Provider>
+			<AppBanner
+				shouldDisplayAppBanner
+				currentSection={ HOME }
+				translate={ ( text ) => text }
+				userAgent={ userAgent }
+			/>
 		);
 
-		expect( screen.queryByText( 'Rich mobile publishing.' ) ).toBeNull();
+	test( 'does not render on a desktop browser', () => {
+		renderBanner( DESKTOP_USER_AGENT );
+		expect( screen.queryByText( 'Open in the Jetpack app' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'renders on an iPhone', () => {
+		renderBanner( IPHONE_USER_AGENT );
+		expect( screen.getByText( 'Open in the Jetpack app' ) ).toBeVisible();
+	} );
+
+	test( 'renders on an Android phone', () => {
+		renderBanner( ANDROID_USER_AGENT );
+		expect( screen.getByText( 'Open in the Jetpack app' ) ).toBeVisible();
 	} );
 } );
 

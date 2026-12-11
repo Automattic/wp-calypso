@@ -1,8 +1,10 @@
 import {
 	cancelAndRefundPurchaseMutation,
+	downgradeInfoQuery,
 	purchaseCancelFeaturesQuery,
 	purchaseQuery,
 	setDelayedDowngradeMutation,
+	siteFeaturesQuery,
 	sitePlanChangeFeaturesQuery,
 	userPurchasesQuery,
 } from '@automattic/api-queries';
@@ -65,6 +67,7 @@ import clsx from 'clsx';
 import { localize, useTranslate, type TranslateResult } from 'i18n-calypso';
 import { ReactNode } from 'react';
 import { useSelector, useDispatch as useReduxDispatch } from 'react-redux';
+import AsyncLoad from 'calypso/components/async-load';
 import QueryActivePromotions from 'calypso/components/data/query-active-promotions';
 import QueryProductsList from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -74,7 +77,12 @@ import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { retargetViewPlans } from 'calypso/lib/analytics/ad-tracking';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { planItem as getCartItemForPlan } from 'calypso/lib/cart-values/cart-items';
+import {
+	BLACK_FRIDAY_2026_COUPON,
+	isBlackFriday2026Active,
+} from 'calypso/lib/promotions/black-friday-2026';
 import scrollIntoViewport from 'calypso/lib/scroll-into-viewport';
+import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { addQueryArgs } from 'calypso/lib/url';
 import { managePurchase } from 'calypso/me/purchases/paths';
 import PlanNotice from 'calypso/my-sites/plans-features-main/components/plan-notice';
@@ -82,8 +90,10 @@ import {
 	shouldForceDefaultPlansBasedOnIntent,
 	hideEscapeHatchForIntent,
 	ensureCompatibleIntervalType,
+	reverseGridPlanOrder,
 } from 'calypso/my-sites/plans-features-main/components/utils/utils';
 import { useFreeTrialPlanSlugs } from 'calypso/my-sites/plans-features-main/hooks/use-free-trial-plan-slugs';
+import usePlanDifferentiatorsExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plan-differentiators-experiment';
 import usePlanTypeDestinationCallback from 'calypso/my-sites/plans-features-main/hooks/use-plan-type-destination-callback';
 import usePlansGridRedesignExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plans-grid-redesign-experiment';
 import { getCurrentUserName } from 'calypso/state/current-user/selectors';
@@ -129,6 +139,15 @@ import type {
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { IAppState } from 'calypso/state/types';
 import './style.scss';
+
+// Matches `CREDITS_UPGRADE_SOURCE` in `@automattic/agents-manager`.
+const AI_CREDITS_UPGRADE_SOURCE = 'wp_ai_credits';
+
+const loadBlackFriday2026Banner = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-blocks-black-friday-2026-banner" */ 'calypso/blocks/black-friday-2026-banner'
+	);
+
 const PlanComparisonHeader = styled.h1`
 	.plans .step-container .step-container__content &&,
 	&& {
@@ -166,6 +185,8 @@ export interface PlansFeaturesMainProps {
 	removePaidDomain?: () => void;
 	setSiteUrlAsFreeDomainSuggestion?: ( freeDomainSuggestion: { domain_name: string } ) => void;
 	isDomainTransfer?: boolean;
+	isDomainMove?: boolean;
+	isConnectedDomainMove?: boolean;
 	intervalType?: Extract< UrlFriendlyTermType, 'monthly' | 'yearly' | '2yearly' | '3yearly' >;
 	/**
 	 * An array of intervals to be displayed in the plan type selector. Defaults to [ 'yearly', '2yearly', '3yearly', 'monthly' ]
@@ -244,6 +265,8 @@ const PlansFeaturesMain = ( {
 	removePaidDomain,
 	setSiteUrlAsFreeDomainSuggestion,
 	isDomainTransfer,
+	isDomainMove,
+	isConnectedDomainMove,
 	onUpgradeClick,
 	hidePlanTypeSelector,
 	redirectTo,
@@ -387,19 +410,31 @@ const PlansFeaturesMain = ( {
 		downgradeMode = 'checkout';
 	}
 
-	// The product the user is downgrading to, and the refund specific to that
-	// downgrade target. `refund_options` carries the per-target refund amount,
-	// which differs from the purchase's full `refund_amount`.
+	// The product the user is downgrading to, and the refund for changing to it
+	// now, which differs from the purchase's full `refund_amount`.
 	const downgradeTargetProductId = pendingDowngradePlanSlug
 		? getPlan( pendingDowngradePlanSlug )?.getProductId()
 		: undefined;
-	const downgradeRefundAmount =
-		currentPurchase?.refund_options?.find(
-			( option ) => option.to_product_id === downgradeTargetProductId
-		)?.refund_amount ?? 0;
+	const { data: downgradeInfo, isLoading: isDowngradeInfoLoading } = useQuery( {
+		...downgradeInfoQuery( currentPlanPurchaseId ?? 0, downgradeTargetProductId ?? 0 ),
+		enabled: !! currentPlanPurchaseId && !! downgradeTargetProductId && downgradeMode === 'instant',
+		// The dialog stays open with its loader until the redirect after the change,
+		// when a refetch would quote a change that has already been made.
+		refetchOnWindowFocus: false,
+		staleTime: Infinity,
+	} );
+	// The plans list offers a change now without pricing it, so the quote can still
+	// refuse it, eg: when the new plan costs more than the refund. Such a change can
+	// only be scheduled for the renewal.
+	const isChangeNowRefused = downgradeMode === 'instant' && downgradeInfo?.can_change_now === false;
+	if ( isChangeNowRefused ) {
+		downgradeMode = 'delayed';
+	}
 	const downgradeRefundText =
-		currentPurchase && downgradeRefundAmount > 0
-			? formatCurrency( downgradeRefundAmount, currentPurchase.currency_code )
+		downgradeInfo?.can_change_now && downgradeInfo.refund_integer > 0
+			? formatCurrency( downgradeInfo.refund_integer, downgradeInfo.refund_currency, {
+					isSmallestUnit: true,
+				} )
 			: undefined;
 
 	// The date a delayed downgrade will take effect. `renew_date` is the next
@@ -453,6 +488,15 @@ const PlansFeaturesMain = ( {
 		}
 	};
 
+	const getSafeDowngradeRedirect = () => {
+		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
+		if ( typeof redirectTarget !== 'string' ) {
+			return null;
+		}
+		const siteHostname = siteSlug?.split( '::' )[ 0 ];
+		return getSafeUrl( redirectTarget, siteHostname && `https://${ siteHostname }` );
+	};
+
 	// Refund-window mode: perform the downgrade instantly via the cancel endpoint.
 	const confirmInstantDowngrade = () => {
 		const toProductId = downgradeTargetProductId;
@@ -498,11 +542,8 @@ const PlansFeaturesMain = ( {
 					// only on the URL, not the `redirectTo` prop, so check both. The target
 					// carries a `:purchaseId` placeholder (as checkout's pending page does),
 					// which we substitute with the newly-provisioned purchase.
-					const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
-					if (
-						typeof redirectTarget === 'string' &&
-						( newPurchase || ! redirectTarget.includes( ':purchaseId' ) )
-					) {
+					const redirectTarget = getSafeDowngradeRedirect();
+					if ( redirectTarget && ( newPurchase || ! redirectTarget.includes( ':purchaseId' ) ) ) {
 						window.location.href = newPurchase
 							? redirectTarget.replaceAll( ':purchaseId', String( newPurchase.ID ) )
 							: redirectTarget;
@@ -547,6 +588,7 @@ const PlansFeaturesMain = ( {
 		// both the prop and the current URL.
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( coupon ) {
 			checkoutQuery.coupon = coupon;
@@ -556,6 +598,9 @@ const PlansFeaturesMain = ( {
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
@@ -581,8 +626,8 @@ const PlansFeaturesMain = ( {
 					// Redirect back to the purchase settings page (or the caller's
 					// redirect_to) with a param so the notice layer can show a
 					// confirmation message.
-					const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
-					if ( typeof redirectTarget === 'string' ) {
+					const redirectTarget = getSafeDowngradeRedirect();
+					if ( redirectTarget ) {
 						// :purchaseId is a placeholder normally filled by the checkout
 						// pending page; substitute it here since we skip checkout.
 						const resolved = redirectTarget.replace(
@@ -638,6 +683,8 @@ const PlansFeaturesMain = ( {
 		paidDomainName,
 		intent: intentFromProps,
 		selectedThemeType,
+		isDomainMove,
+		isConnectedDomainMove,
 	} );
 
 	const toggleShowPlansComparisonGrid = () => {
@@ -760,6 +807,19 @@ const PlansFeaturesMain = ( {
 				! isPersonalPlan( selectedPlan ) &&
 				( 'interval' === planTypeSelector || ! previousRoute.startsWith( '/plans/' ) ) ) );
 
+	// The server knows which plans include features the plan definitions here don't list.
+	const isFilteringByFeature = isDisplayingPlansNeededForFeature && ! selectedPlan && !! siteId;
+	const { data: siteFeatures, isLoading: isSiteFeaturesLoading } = useQuery( {
+		...siteFeaturesQuery( siteId ?? 0 ),
+		enabled: isFilteringByFeature,
+		// The grid waits for this, and falls back to the plan definitions without it.
+		retry: 1,
+	} );
+	const plansWithSelectedFeature =
+		isFilteringByFeature && selectedFeature
+			? siteFeatures?.available?.[ selectedFeature ]
+			: undefined;
+
 	const showEscapeHatch =
 		intentFromSiteMeta.intent &&
 		! isInSignup &&
@@ -782,7 +842,17 @@ const PlansFeaturesMain = ( {
 		usePlansGridRedesignNewDescription,
 	} = usePlansGridRedesignExperiment( { isInSignup, intent } );
 
+	const {
+		isLoading: isPlanDifferentiatorsExperimentLoading,
+		useReversedPlanOrder,
+		useMcpFeature,
+	} = usePlanDifferentiatorsExperiment( { flowName, intent, isInSignup, siteId } );
+
 	const eligibleForFreeHostingTrial = useSelector( isUserEligibleForFreeHostingTrial );
+
+	// The WordPress Agent's Upgrade button opens the plans page with this source when the site runs
+	// out of AI credits, so the grid shows what each plan includes.
+	const showAiCredits = checkoutAttribution?.source === AI_CREDITS_UPGRADE_SOURCE;
 
 	// Prefetch the list of features lost in the downgrade before opening the
 	// confirmation modal. The downgrade button stays in its busy state (the action
@@ -969,12 +1039,16 @@ const PlansFeaturesMain = ( {
 		} );
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( typeof redirectTarget === 'string' ) {
 			checkoutQuery.redirect_to = redirectTarget;
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		window.location.href = addQueryArgs(
 			checkoutQuery,
@@ -1041,7 +1115,7 @@ const PlansFeaturesMain = ( {
 	] );
 
 	// we need all the plans that are available to pick for comparison grid (these should extend into plans-ui data store selectors)
-	const gridPlansForComparisonGrid = useGridPlansForComparisonGrid( {
+	const gridPlansForComparisonGridRaw = useGridPlansForComparisonGrid( {
 		allFeaturesList: getFeaturesList(),
 		coupon,
 		eligibleForFreeHostingTrial,
@@ -1052,6 +1126,7 @@ const PlansFeaturesMain = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1063,7 +1138,16 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		usePlansGridRedesignNewDescription,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
+		showAiCredits,
 	} );
+
+	const gridPlansForComparisonGrid = useMemo(
+		() =>
+			useReversedPlanOrder && gridPlansForComparisonGridRaw
+				? reverseGridPlanOrder( gridPlansForComparisonGridRaw )
+				: gridPlansForComparisonGridRaw,
+		[ gridPlansForComparisonGridRaw, useReversedPlanOrder ]
+	);
 
 	// we need only the visible ones for features grid (these should extend into plans-ui data store selectors)
 	const gridPlansForFeaturesGridRaw = useGridPlansForFeaturesGrid( {
@@ -1081,6 +1165,7 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1091,7 +1176,10 @@ const PlansFeaturesMain = ( {
 		reflectStorageSelectionInPlanPrices: true,
 		usePlansGridRedesignFeatures,
 		usePlansGridRedesignNewDescription,
+		useMcpFeature,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
+		hideFreeDomainBadge: isDomainMove,
+		showAiCredits,
 	} );
 
 	// A site-meta intent (e.g. newsletter) can leave nothing to upgrade to once the
@@ -1143,7 +1231,7 @@ const PlansFeaturesMain = ( {
 	const gridPlansForFeaturesGrid = useMemo( () => {
 		const bottomGridPlanSlug = bottomGridPlanForFeaturesGrid?.planSlug;
 
-		return (
+		const gridPlans =
 			gridPlansForFeaturesGridRaw?.filter( ( { planSlug } ) => {
 				if ( planSlug === bottomGridPlanSlug ) {
 					return false;
@@ -1158,13 +1246,15 @@ const PlansFeaturesMain = ( {
 				}
 
 				return true;
-			} ) ?? null
-		);
+			} ) ?? null;
+
+		return useReversedPlanOrder && gridPlans ? reverseGridPlanOrder( gridPlans ) : gridPlans;
 	}, [
 		bottomGridPlanForFeaturesGrid,
 		gridPlansForFeaturesGridRaw,
 		deemphasizeFreePlan,
 		showWooCommerceBottomCard,
+		useReversedPlanOrder,
 	] );
 
 	const isVisualSplitEnabled =
@@ -1300,7 +1390,10 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const masterbarElement = document.querySelector< HTMLDivElement >( 'header.masterbar' );
+		const findMasterbar = () =>
+			document.querySelector< HTMLElement >( 'header.masterbar, #wpcom-omnibar' );
+
+		let masterbarElement = findMasterbar();
 
 		if ( ! masterbarElement ) {
 			return;
@@ -1311,15 +1404,19 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const observer = new ResizeObserver(
-			( [ masterbar ]: Parameters< ResizeObserverCallback >[ 0 ] ) => {
-				const currentHeight = masterbar.contentRect.height;
+		const observer = new ResizeObserver( () => {
+			if ( masterbarElement && ! masterbarElement.isConnected ) {
+				observer.unobserve( masterbarElement );
+				masterbarElement = findMasterbar();
 
-				if ( currentHeight !== masterbarHeight ) {
-					setMasterbarHeight( currentHeight );
+				if ( masterbarElement ) {
+					observer.observe( masterbarElement );
+					return;
 				}
 			}
-		);
+
+			setMasterbarHeight( masterbarElement?.offsetHeight ?? 0 );
+		} );
 
 		observer.observe( masterbarElement );
 
@@ -1390,7 +1487,9 @@ const PlansFeaturesMain = ( {
 		! isLoadingGridPlans &&
 		! resolvedSubdomainName.isLoading &&
 		! isRenewalPricingExperimentLoading &&
-		! isPlansGridRedesignExperimentLoading;
+		! isPlansGridRedesignExperimentLoading &&
+		! isPlanDifferentiatorsExperimentLoading &&
+		! isSiteFeaturesLoading;
 
 	useEffect( () => {
 		if ( isPlansGridReady ) {
@@ -1437,6 +1536,7 @@ const PlansFeaturesMain = ( {
 			// curated intent keeps for itself. Leaving this un-gated pairs experiment rows and group
 			// titles with a control list.
 			isExperimentVariant: ! hasTailoredFeatureList( intent ),
+			useMcpFeature,
 		} );
 	}
 
@@ -1528,6 +1628,7 @@ const PlansFeaturesMain = ( {
 					generatedWPComSubdomain={ resolvedSubdomainName }
 					selectedThemeType={ selectedThemeType }
 					isDomainTransfer={ isDomainTransfer || false }
+					isConnectedDomainMove={ isConnectedDomainMove || false }
 					onClose={ () => setIsModalOpen( false ) }
 					onFreePlanSelected={ ( isDomainRetained ) => {
 						if ( ! isDomainRetained ) {
@@ -1581,12 +1682,14 @@ const PlansFeaturesMain = ( {
 					purchaseId={ currentPlan?.purchaseId }
 					isInstantDowngrade={ downgradeMode === 'instant' }
 					isDelayedDowngrade={ downgradeMode === 'delayed' }
+					isChangeNowRefused={ isChangeNowRefused }
 					renewalDate={ downgradeRenewalDate }
 					isTermChange={ isPendingDowngradeTermChange }
 					renewalPriceText={
 						downgradeRenewalPriceText ? String( downgradeRenewalPriceText ) : undefined
 					}
 					refundText={ downgradeRefundText }
+					isRefundLoading={ isDowngradeInfoLoading }
 					isConfirming={ cancelAndRefundMutation.isPending || isDowngrading }
 					isRechargeable={ currentPurchase?.is_rechargeable ?? false }
 					changePaymentMethodUrl={
@@ -1773,6 +1876,7 @@ const PlansFeaturesMain = ( {
 													featureGroupMap={ featureGroupMapForComparisonGrid }
 													enableTermSavingsPriceDisplay={ enableTermSavingsPriceDisplay }
 													showSimplifiedBillingDescription={ isInSignup }
+													showAiCredits={ showAiCredits }
 												/>
 											) }
 											<ComparisonGridToggle
@@ -1788,6 +1892,10 @@ const PlansFeaturesMain = ( {
 					</>
 				) }
 			</div>
+			{ /* Only where the grid prices the sale coupon, so the bar never promises a discount it doesn't show. */ }
+			{ isPlansGridReady && isBlackFriday2026Active() && coupon === BLACK_FRIDAY_2026_COUPON && (
+				<AsyncLoad require={ loadBlackFriday2026Banner } placeholder={ null } />
+			) }
 			{ isPlansGridReady && renderSiblingWhenLoaded?.() }
 		</>
 	);

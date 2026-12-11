@@ -1,10 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import config from '@automattic/calypso-config';
+import { transferDomainToSite } from '@automattic/api-core';
 import { Site } from '@automattic/data-stores';
-import { createSite } from '@automattic/onboarding';
+import { addProductsToCart, createSite } from '@automattic/onboarding';
+import { CartActionConnectionError, CartActionResponseError } from '@automattic/shopping-cart';
 import { render, waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useFlowState } from '../../../state-manager/store';
 import CreateSite from '../index';
 
@@ -16,31 +19,53 @@ let mockBlueprint: string | null = null;
 let mockSiteUrl = 'my-site.wordpress.com';
 let mockQueryParams = new URLSearchParams( '' );
 let mockIsSimplifiedOnboarding = false;
+let mockDomainCartItems: Record< string, unknown >[] = [];
+let mockPlanCartItem: Record< string, unknown > | null = null;
+
+const registeredMove = {
+	product_slug: 'domain_move_internal',
+	meta: 'owned-domain.com',
+	extra: { move_source_site_id: 555 },
+};
 
 // The step passes createSite's aiLaunchpadEnabled parameter last (see its call in ../index.tsx).
-const getAiLaunchpadEnabledArg = () => ( createSite as jest.Mock ).mock.calls[ 0 ].at( -1 );
+const getAiLaunchpadEnabledArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -1 );
+const getSignupRefArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -3 );
 
-jest.mock( '@automattic/calypso-products', () => ( { isEcommerce: () => false } ) );
+vi.mock( '@automattic/calypso-products', () => ( {
+	isEcommerce: () => false,
+	isDomainMoveInternal: ( { product_slug }: { product_slug: string } ) =>
+		product_slug === 'domain_move_internal',
+} ) );
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/api-core', () => ( { transferDomainToSite: vi.fn() } ) );
+
+vi.mock( '@automattic/data-stores', () => ( {
 	Site: { Visibility: { PublicIndexed: 1, PublicNotIndexed: 0 } },
 	Onboard: { SiteIntent: { Sell: 'sell', Build: 'build' } },
 } ) );
 
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
 	AI_SITE_BUILDER_FLOW: 'ai-site-builder',
 	SITE_MIGRATION_FLOW: 'site-migration',
+	STUDENT_FLOW: 'student',
+	DIRECT_TO_CART_FLOW: 'direct-to-cart',
 	EDUCATION_FLOW: 'education',
 	ENTREPRENEUR_FLOW: 'entrepreneur',
+	NEWSLETTER_FLOW: 'newsletter',
+	ONBOARDING_FLOW: 'onboarding',
+	STATIC_SITE_IMPORT_FLOW: 'static-site-import',
+	WRITE_NEW_SITE_FLOW: 'write-new-site',
+	WRITE_ON_FLOW: 'write-on',
 	StepContainer: () => null,
 	Step: { Loading: () => null },
-	addProductsToCart: jest.fn(),
-	createSite: jest.fn( async () => ( {
+	addProductsToCart: vi.fn(),
+	createSite: vi.fn( async () => ( {
 		siteId: 111,
 		siteSlug: 'brand-new.wordpress.com',
 		domainItem: undefined,
 	} ) ),
-	setThemeOnSite: jest.fn(),
+	setThemeOnSite: vi.fn(),
 	isAIBuilderOnboardingFlow: () => false,
 	isCopySiteFlow: () => false,
 	isEntrepreneurFlow: () => false,
@@ -51,11 +76,11 @@ jest.mock( '@automattic/onboarding', () => ( {
 	isNewSiteMigrationFlow: () => false,
 } ) );
 
-jest.mock( '@tanstack/react-query', () => ( {
+vi.mock( '@tanstack/react-query', () => ( {
 	useQueryClient: () => ( { getQueryData: mockReadFlowState } ),
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( {
 		setPendingAction: ( action: () => Promise< unknown > ) => {
 			pendingAction = action;
@@ -64,8 +89,8 @@ jest.mock( '@wordpress/data', () => ( {
 	useSelect: () => ( {
 		domainItem: undefined,
 		domainCartItem: undefined,
-		domainCartItems: [],
-		planCartItem: null,
+		domainCartItems: mockDomainCartItems,
+		planCartItem: mockPlanCartItem,
 		productCartItems: [],
 		selectedSiteTitle: 'My site',
 		siteUrl: mockSiteUrl,
@@ -77,57 +102,60 @@ jest.mock( '@wordpress/data', () => ( {
 	} ),
 } ) );
 
-jest.mock( '@wordpress/react-i18n', () => ( { useI18n: () => ( { __: ( s: string ) => s } ) } ) );
+vi.mock( '@wordpress/react-i18n', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { useI18n: () => ( { __: ( s: string ) => s } ) } )
+);
 
-jest.mock( 'calypso/components/data/document-head', () => () => null );
-jest.mock( 'calypso/components/loading', () => () => null );
-jest.mock( 'calypso/data/ecommerce/use-add-ecommerce-trial-mutation', () => () => ( {
-	mutateAsync: jest.fn(),
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/loading', () => ( { default: () => null } ) );
+vi.mock( 'calypso/data/ecommerce/use-add-ecommerce-trial-mutation', () => ( {
+	default: () => ( {
+		mutateAsync: vi.fn(),
+	} ),
 } ) );
-jest.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 	useQuery: () => mockQueryParams,
 } ) );
-jest.mock( 'calypso/landing/stepper/stores', () => ( { ONBOARD_STORE: 'ONBOARD_STORE' } ) );
-jest.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( { ONBOARD_STORE: 'ONBOARD_STORE' } ) );
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
 	getWowFunnelArgs: () => ( {} ),
 	getWowFunnelFromWfm: () => false,
 	getWowFunnelSlug: () => '',
-	logWowFunnelEvent: jest.fn(),
+	logWowFunnelEvent: vi.fn(),
 	wowFunnelSiteIsPaid: () => false,
 } ) );
-jest.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
-	startWowFunnelSite: jest.fn(),
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+	startWowFunnelSite: vi.fn(),
 } ) );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
-jest.mock( 'calypso/lib/wp', () => ( { req: { get: jest.fn(), post: jest.fn() } } ) );
-jest.mock( 'calypso/signup/storageUtils', () => ( {
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { req: { get: vi.fn(), post: vi.fn() } } )
+);
+vi.mock( 'calypso/signup/storageUtils', () => ( {
 	retrieveSignupDestination: () => null,
 	getSignupCompleteFlowName: () => null,
 	wasSignupCheckoutPageUnloaded: () => false,
 	getSignupCompleteSlug: () => null,
 } ) );
-jest.mock( 'calypso/state', () => ( { useSelector: () => undefined } ) );
-jest.mock( 'calypso/state/imports/url-analyzer/selectors', () => ( { getUrlData: jest.fn() } ) );
-jest.mock( '../../../../../hooks/use-simplified-onboarding', () => ( {
+vi.mock( 'calypso/state', () => ( { useSelector: () => undefined } ) );
+vi.mock( 'calypso/state/imports/url-analyzer/selectors', () => ( { getUrlData: vi.fn() } ) );
+vi.mock( '../../../../../hooks/use-simplified-onboarding', () => ( {
 	useSimplifiedOnboarding: () => [ false, mockIsSimplifiedOnboarding ],
 } ) );
-jest.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
+vi.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
 	shouldUseStepContainerV2: () => true,
 } ) );
-jest.mock( '../../../state-manager/store', () => ( { useFlowState: jest.fn() } ) );
-jest.mock( '../../playground/lib/constants', () => ( {
-	SESSION_KEY_FROM_PLAYGROUND_PUBLISH: 'from-playground-publish',
-} ) );
-jest.mock( '../early-provisioning', () => ( {
+vi.mock( '../../../state-manager/store', () => ( { useFlowState: vi.fn() } ) );
+vi.mock( '../early-provisioning', () => ( {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC: 'wpcom-atomic',
 	getEarlyCreatedSiteId: () => null,
-	pollForAtomicProvisioning: jest.fn(),
+	pollForAtomicProvisioning: vi.fn(),
 } ) );
 
 // Mounts the step and hands back the action it registered, which is what the processing step runs.
 const runStep = async ( { flow = 'onboarding' }: { flow?: string } = {} ) => {
 	const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-	render( <StepComponent navigation={ { submit: jest.fn() } } flow={ flow } /> );
+	render( <StepComponent navigation={ { submit: vi.fn() } } flow={ flow } /> );
 
 	await waitFor( () => expect( pendingAction ).toBeDefined() );
 
@@ -142,9 +170,10 @@ describe( 'create-site', () => {
 		mockSiteUrl = 'my-site.wordpress.com';
 		mockQueryParams = new URLSearchParams( '' );
 		mockIsSimplifiedOnboarding = false;
-		sessionStorage.clear();
-		jest.clearAllMocks();
-		( useFlowState as jest.Mock ).mockImplementation( () => ( {
+		mockDomainCartItems = [];
+		mockPlanCartItem = null;
+		vi.clearAllMocks();
+		( useFlowState as Mock ).mockImplementation( () => ( {
 			get: ( key: string ) => flowStateStore[ key ],
 			sessionId: 'migration-session',
 			queryKey: [ 'stepper-state-item', 'site-migration', 'migration-session', 'v1' ],
@@ -181,30 +210,23 @@ describe( 'create-site', () => {
 		expect( result ).toMatchObject( { siteId: 222, siteSlug: 'already-made.wordpress.com' } );
 	} );
 
-	it.each( [ true, false ] )(
-		'reuses an unnamed migration site only with the flag enabled (%s)',
-		async ( enabled ) => {
-			jest
-				.spyOn( config, 'isEnabled' )
-				.mockImplementation( ( flag ) => flag === 'migration/reprint-flow' && enabled );
-			mockSiteUrl = '';
-			( useFlowState as jest.Mock ).mockImplementation( () => ( {
-				get: () => undefined,
-				sessionId: 'migration-session',
-				queryKey: [ 'migration-session' ],
-				set: ( key: string, value: unknown ) => {
-					flowStateStore = { [ key ]: value };
-				},
-			} ) );
-			await runStep( { flow: 'site-migration' } );
-			const handoff = { from: 'https://source.example.com' };
-			flowStateStore.migrationHandoff = handoff;
-			await pendingAction!();
-			expect( createSite ).toHaveBeenCalledTimes( enabled ? 1 : 2 );
-			expect( flowStateStore.migrationHandoff ).toEqual( enabled ? handoff : undefined );
-			jest.restoreAllMocks();
-		}
-	);
+	it( 'reuses an unnamed migration site', async () => {
+		mockSiteUrl = '';
+		( useFlowState as Mock ).mockImplementation( () => ( {
+			get: () => undefined,
+			sessionId: 'migration-session',
+			queryKey: [ 'migration-session' ],
+			set: ( key: string, value: unknown ) => {
+				flowStateStore = { [ key ]: value };
+			},
+		} ) );
+		await runStep( { flow: 'site-migration' } );
+		const sourceUrl = 'https://source.example.com';
+		flowStateStore.migrationSourceUrl = sourceUrl;
+		await pendingAction!();
+		expect( createSite ).toHaveBeenCalledTimes( 1 );
+		expect( flowStateStore.migrationSourceUrl ).toEqual( sourceUrl );
+	} );
 
 	// Nothing scopes the record to one run — the onboarding flow doesn't declare
 	// `__experimentalUseSessions`, so its state is keyed on the flow alone and outlives the signup
@@ -228,7 +250,7 @@ describe( 'create-site', () => {
 	// action again whenever it mounts again, so this is the double-POST seen in production.
 	it( 'asks /sites/new once when a second run starts while the first is still creating', async () => {
 		let finishFirstCreate: ( site: unknown ) => void = () => {};
-		( createSite as jest.Mock ).mockImplementationOnce(
+		( createSite as Mock ).mockImplementationOnce(
 			() =>
 				new Promise( ( resolve ) => {
 					finishFirstCreate = resolve;
@@ -236,7 +258,7 @@ describe( 'create-site', () => {
 		);
 
 		const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-		render( <StepComponent navigation={ { submit: jest.fn() } } flow="onboarding" /> );
+		render( <StepComponent navigation={ { submit: vi.fn() } } flow="onboarding" /> );
 		await waitFor( () => expect( pendingAction ).toBeDefined() );
 
 		const firstRun = pendingAction!();
@@ -264,10 +286,10 @@ describe( 'create-site', () => {
 	// every later run for the same name — Back from the error step, or another mount of the
 	// processing step — joins the old rejection instead of asking again.
 	it( 'asks /sites/new again after a failed creation instead of joining the stale rejection', async () => {
-		( createSite as jest.Mock ).mockRejectedValueOnce( new Error( 'boom' ) );
+		( createSite as Mock ).mockRejectedValueOnce( new Error( 'boom' ) );
 
 		const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-		render( <StepComponent navigation={ { submit: jest.fn() } } flow="onboarding" /> );
+		render( <StepComponent navigation={ { submit: vi.fn() } } flow="onboarding" /> );
 		await waitFor( () => expect( pendingAction ).toBeDefined() );
 
 		await expect( pendingAction!() ).rejects.toThrow( 'boom' );
@@ -279,8 +301,131 @@ describe( 'create-site', () => {
 		expect( createSite ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	// A move on the Free plan costs nothing, so the step moves the domain without a checkout.
+	it( 'moves a registered domain to the new site on the Free plan, without checkout', async () => {
+		mockDomainCartItems = [ registeredMove ];
+
+		await expect( runStep() ).resolves.toMatchObject( { goToCheckout: false } );
+
+		expect( transferDomainToSite ).toHaveBeenCalledWith( 'owned-domain.com', 555, 111 );
+		expect( addProductsToCart ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves a domain move in the cart when a plan is in the cart', async () => {
+		mockDomainCartItems = [ registeredMove ];
+		mockPlanCartItem = { product_slug: 'personal-bundle' };
+
+		await expect( runStep() ).resolves.toMatchObject( { goToCheckout: true } );
+
+		expect( transferDomainToSite ).not.toHaveBeenCalled();
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'brand-new.wordpress.com',
+			'onboarding',
+			[ mockPlanCartItem, registeredMove ],
+			{ cartKey: 111, throwOnError: true }
+		);
+	} );
+
+	// The cart helper ignores a cart key that is not a number and looks up the slug again.
+	it( 'passes the cart key as a number when /sites/new sends the blog ID as a string', async () => {
+		( createSite as Mock ).mockResolvedValueOnce( {
+			siteId: '111',
+			siteSlug: 'brand-new.wordpress.com',
+			domainItem: undefined,
+		} );
+		mockPlanCartItem = { product_slug: 'personal-bundle' };
+
+		await runStep();
+
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'brand-new.wordpress.com',
+			'onboarding',
+			[ mockPlanCartItem ],
+			{ cartKey: 111, throwOnError: true }
+		);
+	} );
+
+	// Checkout opens the site's cart, so an empty one sends the user to an empty checkout.
+	describe( 'when the products cannot be added to the cart', () => {
+		beforeEach( () => {
+			mockPlanCartItem = { product_slug: 'personal-bundle' };
+		} );
+
+		it( 'adds them on a second try after the cart could not be reached', async () => {
+			( addProductsToCart as Mock ).mockRejectedValueOnce(
+				new CartActionConnectionError( 'request timed out', 'timeout' )
+			);
+
+			await expect( runStep() ).resolves.toMatchObject( { goToCheckout: true } );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'rejects when the second try fails too', async () => {
+			const error = new CartActionConnectionError( 'request timed out', 'timeout' );
+			( addProductsToCart as Mock ).mockRejectedValueOnce( error ).mockRejectedValueOnce( error );
+
+			await expect( runStep() ).rejects.toBe( error );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		// A refusal names the item the server will not take, and asking again gets the same answer.
+		it( 'rejects without a second try when the server refused an item', async () => {
+			const error = new CartActionResponseError( 'That domain is not available.', 'domain_taken' );
+			( addProductsToCart as Mock ).mockRejectedValueOnce( error );
+
+			await expect( runStep() ).rejects.toBe( error );
+
+			expect( addProductsToCart ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		// The error step's Try again runs the step again, so the products land in the same site.
+		it( 'adds them to the site it already made when the step runs again', async () => {
+			( addProductsToCart as Mock )
+				.mockRejectedValueOnce( new CartActionConnectionError( 'request timed out', 'timeout' ) )
+				.mockRejectedValueOnce( new CartActionConnectionError( 'request timed out', 'timeout' ) );
+
+			await expect( runStep() ).rejects.toThrow( 'request timed out' );
+			await expect( pendingAction!() ).resolves.toMatchObject( { siteId: 111 } );
+
+			expect( createSite ).toHaveBeenCalledTimes( 1 );
+			expect( addProductsToCart ).toHaveBeenLastCalledWith(
+				'brand-new.wordpress.com',
+				'onboarding',
+				[ mockPlanCartItem ],
+				{ cartKey: 111, throwOnError: true }
+			);
+		} );
+	} );
+
+	// The site works without the domain, so a failed move must not stop the signup.
+	it( 'finishes the signup and records the failure when the move fails', async () => {
+		mockDomainCartItems = [ registeredMove ];
+		( transferDomainToSite as Mock ).mockRejectedValueOnce( { error: 'dispute_flag' } );
+
+		await expect( runStep() ).resolves.toMatchObject( { siteCreated: true } );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_signup_free_plan_domain_move_failed',
+			{ flow: 'onboarding', error: 'dispute_flag' }
+		);
+	} );
+
+	it( 'does not call the move without the site the domain is on now', async () => {
+		mockDomainCartItems = [ { ...registeredMove, extra: {} } ];
+
+		await expect( runStep() ).resolves.toMatchObject( { siteCreated: true } );
+
+		expect( transferDomainToSite ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_signup_free_plan_domain_move_failed',
+			{ flow: 'onboarding', error: 'missing_move_source' }
+		);
+	} );
+
 	it( 'rejects with "Failed to create site" when /sites/new returns nothing', async () => {
-		( createSite as jest.Mock ).mockResolvedValueOnce( undefined );
+		( createSite as Mock ).mockResolvedValueOnce( undefined );
 
 		await expect( runStep() ).rejects.toThrow( 'Failed to create site' );
 	} );
@@ -290,9 +435,7 @@ describe( 'create-site', () => {
 		mockQueryParams = new URLSearchParams( 'blog_post=https://example.blog/a-post/' );
 		await runStep();
 		await waitFor( () => expect( createSite ).toHaveBeenCalled() );
-		expect( ( createSite as jest.Mock ).mock.calls[ 0 ][ 2 ] ).toBe(
-			Site.Visibility.PublicIndexed
-		);
+		expect( ( createSite as Mock ).mock.calls[ 0 ][ 2 ] ).toBe( Site.Visibility.PublicIndexed );
 	} );
 
 	// Without this, imported posts land next to the theme's demo content and a "build" checklist.
@@ -302,7 +445,7 @@ describe( 'create-site', () => {
 		await runStep();
 		await waitFor( () => expect( createSite ).toHaveBeenCalled() );
 
-		const args = ( createSite as jest.Mock ).mock.calls[ 0 ];
+		const args = ( createSite as Mock ).mock.calls[ 0 ];
 		expect( args[ 5 ] ).toBe( false ); // useThemeHeadstart
 		expect( args[ 10 ] ).toBe( '' ); // siteIntent
 		expect( getAiLaunchpadEnabledArg() ).toBe( false );
@@ -315,8 +458,17 @@ describe( 'create-site', () => {
 			expect( getAiLaunchpadEnabledArg() ).toBe( true );
 		} );
 
-		it( 'does not enable it for other flows', async () => {
-			await runStep( { flow: 'newsletter' } );
+		it.each( [ 'newsletter', 'student' ] )(
+			'enables it for the %s flow, which creates a fresh site',
+			async ( flow ) => {
+				await runStep( { flow } );
+				await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+				expect( getAiLaunchpadEnabledArg() ).toBe( true );
+			}
+		);
+
+		it( 'does not enable it for flows outside the rollout', async () => {
+			await runStep( { flow: 'hundred-year-plan' } );
 			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
 			expect( getAiLaunchpadEnabledArg() ).toBe( false );
 		} );
@@ -342,11 +494,30 @@ describe( 'create-site', () => {
 			expect( getAiLaunchpadEnabledArg() ).toBe( false );
 		} );
 
-		it( 'does not enable it for a playground-publish run', async () => {
-			sessionStorage.setItem( 'from-playground-publish', '1' );
+		it( 'does not enable it for a WooCommerce Playground store', async () => {
+			mockQueryParams = new URLSearchParams( 'playground=some-playground&intent=woocommerce' );
 			await runStep();
 			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
 			expect( getAiLaunchpadEnabledArg() ).toBe( false );
 		} );
+	} );
+
+	describe( 'Playground store signup ref', () => {
+		it( 'marks a site created for a WooCommerce Playground store', async () => {
+			mockQueryParams = new URLSearchParams( 'playground=some-playground&intent=woocommerce' );
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getSignupRefArg() ).toBe( 'playground-publish' );
+		} );
+
+		it.each( [ '', 'playground=some-playground', 'intent=woocommerce' ] )(
+			'leaves any other site unmarked (%s)',
+			async ( search ) => {
+				mockQueryParams = new URLSearchParams( search );
+				await runStep();
+				await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+				expect( getSignupRefArg() ).toBeUndefined();
+			}
+		);
 	} );
 } );

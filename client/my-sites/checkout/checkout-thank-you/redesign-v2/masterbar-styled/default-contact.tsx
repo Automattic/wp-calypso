@@ -1,6 +1,7 @@
 import { Gridicon } from '@automattic/components';
 import styled from '@emotion/styled';
 import { Button } from '@wordpress/components';
+import CalypsoCheckoutHostProvider from 'calypso/my-sites/checkout/calypso-checkout-host-provider';
 import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
 
 const ContactContainer = styled.div`
@@ -47,7 +48,17 @@ const ContactContainer = styled.div`
 `;
 
 export function DefaultMasterbarContact() {
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	return (
+		<CalypsoCheckoutHostProvider>
+			<DefaultMasterbarContactContent />
+		</CalypsoCheckoutHostProvider>
+	);
+}
+
+function DefaultMasterbarContactContent() {
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout: false,
+	} );
 
 	return (
 		<ContactContainer>

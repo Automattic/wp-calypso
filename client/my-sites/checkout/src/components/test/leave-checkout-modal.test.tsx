@@ -1,27 +1,6 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-
-// Mock module dependencies before importing the hook so the mocks are wired
-// up when the hook's module evaluates its imports.
-jest.mock( '../../../use-cart-key', () => ( {
-	__esModule: true,
-	default: jest.fn(),
-} ) );
-
-jest.mock( '../../hooks/use-valid-checkout-back-url', () => ( {
-	__esModule: true,
-	default: jest.fn(),
-} ) );
-
-jest.mock( '../../lib/leave-checkout', () => ( {
-	__esModule: true,
-	leaveCheckout: jest.fn(),
-} ) );
-
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
-} ) );
 
 import {
 	createShoppingCartManagerClient,
@@ -30,12 +9,13 @@ import {
 	ShoppingCartProvider,
 } from '@automattic/shopping-cart';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { createStore } from 'redux';
+import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import useCartKey from '../../../use-cart-key';
-import useValidCheckoutBackUrl from '../../hooks/use-valid-checkout-back-url';
-import { leaveCheckout } from '../../lib/leave-checkout';
+import {
+	useCheckoutCartKey,
+	useCheckoutSignupFlow,
+	useIsGiftCheckout,
+} from '../../hooks/use-checkout-host';
 import { useCheckoutLeaveModal } from '../leave-checkout-modal';
 import type {
 	CartKey,
@@ -47,8 +27,23 @@ import type {
 } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
+const { onLeave } = vi.hoisted( () => ( { onLeave: vi.fn() } ) );
+
+vi.mock( '../../hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: vi.fn(),
+	useCheckoutLeave: () => onLeave,
+	useCheckoutSignupFlow: vi.fn( () => null ),
+	useCheckoutSiteId: () => null,
+	useCheckoutSitelessType: () => null,
+	useCheckoutUser: () => null,
+	useIsGiftCheckout: vi.fn( () => false ),
+} ) );
+
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
+} ) );
+
 const NEW_SITE_CART_KEY: CartKey = 1234;
-const NEW_SITE_SLUG = 'mynewsite.wordpress.com';
 
 const domainProduct: ResponseCartProduct = {
 	...getEmptyResponseCartProduct(),
@@ -126,39 +121,17 @@ function createFakeCartBackend( initialCarts: Partial< Record< CartKey, FakeCart
 	return { getCart, setCart, carts, setCallsByKey };
 }
 
-function createMinimalStore() {
-	const initialState = {
-		route: {
-			path: { previous: '' },
-			query: { previous: {}, initial: {} },
-		},
-		currentUser: { id: 1, user: { ID: 1 } },
-		ui: { selectedSiteId: null },
-		sites: { items: {} },
-	};
-	return createStore( ( state = initialState ) => state );
-}
-
 function buildWrapper( client: ReturnType< typeof createShoppingCartManagerClient > ) {
-	const store = createMinimalStore();
 	return function Wrapper( { children }: { children: ReactNode } ) {
-		return (
-			<Provider store={ store }>
-				<ShoppingCartProvider managerClient={ client }>{ children }</ShoppingCartProvider>
-			</Provider>
-		);
+		return <ShoppingCartProvider managerClient={ client }>{ children }</ShoppingCartProvider>;
 	};
 }
 
 describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( NEW_SITE_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
-			'/start/domain/domain-only?skippedCheckout=1'
-		);
+		( useCheckoutCartKey as Mock ).mockReset();
+		onLeave.mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
 	} );
 
 	it( 'flushes every cart-clear request before navigating away', async () => {
@@ -180,7 +153,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		// origin.
 		//
 		// Assertion captures the cart-clear state at the exact moment
-		// `leaveCheckout` is invoked, which is the boundary where navigation
+		// the host's `onLeave` is invoked, which is the boundary where navigation
 		// would start in production. With the correct implementation, all
 		// three carts have been written by that point.
 
@@ -192,11 +165,11 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		const Wrapper = buildWrapper( client );
 
 		let cartsWrittenAtLeaveTime: CartKey[] = [];
-		( leaveCheckout as jest.Mock ).mockImplementation( () => {
+		onLeave.mockImplementation( () => {
 			cartsWrittenAtLeaveTime = [ ...setCallsByKey ];
 		} );
 
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 
@@ -212,13 +185,11 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 			await result.current.clearCartAndLeave();
 		} );
 
-		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( { userHasClearedCart: true } )
-		);
+		expect( onLeave ).toHaveBeenCalledTimes( 1 );
+		expect( onLeave ).toHaveBeenCalledWith( { step: undefined, hasClearedCart: true } );
 
 		// Core regression assertion: at the moment we hand control to
-		// `leaveCheckout` (i.e. when the production navigation would fire),
+		// the host's `onLeave` (i.e. when the production navigation would fire),
 		// every cart involved must already have been cleared on the server.
 		expect( cartsWrittenAtLeaveTime.sort() ).toEqual(
 			[ NEW_SITE_CART_KEY, 'no-site', 'no-user' ].sort()
@@ -229,51 +200,11 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		expect( carts.get( NEW_SITE_CART_KEY )?.products ).toHaveLength( 0 );
 	} );
 
-	it( 'redirects to the domains back URL when one is supplied', async () => {
-		// A flow that provides `checkoutBackUrlDomains` (e.g. AI Site Builder
-		// onboarding) wants emptying the cart to return the user to the domain
-		// step rather than the default plan-step back URL.
-		( useValidCheckoutBackUrl as jest.Mock ).mockImplementation(
-			( _siteSlug: string, _siteId: number | undefined, queryArgName = 'checkoutBackUrl' ) =>
-				queryArgName === 'checkoutBackUrlDomains'
-					? 'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/domains'
-					: 'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/plans'
-		);
-
-		const { getCart, setCart } = createFakeCartBackend( {
-			[ NEW_SITE_CART_KEY ]: [ domainProduct, planProduct ],
-		} );
-		const client = createShoppingCartManagerClient( { getCart, setCart } );
-		const Wrapper = buildWrapper( client );
-
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
-			wrapper: Wrapper,
-		} );
-
-		await waitFor( () =>
-			expect(
-				client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products
-			).toHaveLength( 2 )
-		);
-
-		await act( async () => {
-			await result.current.clearCartAndLeave();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				userHasClearedCart: true,
-				forceCheckoutBackUrl:
-					'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/domains',
-			} )
-		);
-	} );
-
 	it( 'skips the redundant siteless clears when checkout is already on a siteless cart', async () => {
 		// When the user is checking out directly against `'no-site'` (no
 		// "New site" branch involved), the hook must not re-clear the same
 		// cart twice. Only one POST per distinct cart key should fire.
-		( useCartKey as jest.Mock ).mockReturnValue( 'no-site' );
+		( useCheckoutCartKey as Mock ).mockReturnValue( 'no-site' );
 
 		const { getCart, setCart, setCallsByKey } = createFakeCartBackend( {
 			'no-site': [ domainProduct ],
@@ -281,7 +212,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		const client = createShoppingCartManagerClient( { getCart, setCart } );
 		const Wrapper = buildWrapper( client );
 
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 
@@ -293,7 +224,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 			await result.current.clearCartAndLeave();
 		} );
 
-		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
+		expect( onLeave ).toHaveBeenCalledTimes( 1 );
 
 		const noSiteWrites = setCallsByKey.filter( ( key ) => key === 'no-site' );
 		expect( noSiteWrites ).toHaveLength( 1 );
@@ -305,12 +236,10 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 
 describe( 'useCheckoutLeaveModal Tracks events', () => {
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( recordTracksEvent as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( NEW_SITE_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue( undefined );
+		( useCheckoutCartKey as Mock ).mockReset();
+		onLeave.mockReset();
+		( recordTracksEvent as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
 	} );
 
 	async function renderWithCart(
@@ -321,7 +250,7 @@ describe( 'useCheckoutLeaveModal Tracks events', () => {
 			getCart: backend.getCart,
 			setCart: backend.setCart,
 		} );
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: buildWrapper( client ),
 		} );
 		await waitFor( () =>
@@ -394,7 +323,7 @@ describe( 'useCheckoutLeaveModal Tracks events', () => {
 			'calypso_masterbar_checkout_close_modal_clear_failed',
 			{ error: expect.any( String ) }
 		);
-		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
+		expect( onLeave ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'records no modal events when leaving with an empty cart', async () => {
@@ -404,28 +333,26 @@ describe( 'useCheckoutLeaveModal Tracks events', () => {
 			result.current.clickClose();
 		} );
 
-		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
-		expect( recordTracksEvent ).not.toHaveBeenCalled();
+		expect( onLeave ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_masterbar_close_clicked' );
 	} );
 } );
 
 describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( NEW_SITE_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
-			'https://mynewsite.wordpress.com/setup/onboarding/plans'
-		);
+		vi.mocked( useCheckoutSignupFlow ).mockReturnValue( null );
+		( useCheckoutCartKey as Mock ).mockReset();
+		onLeave.mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
 	} );
 
-	it( 'leaves directly to the step destination when the cart is empty', async () => {
+	it( 'leaves directly for the step when the cart is empty', async () => {
 		const { getCart, setCart } = createFakeCartBackend( { [ NEW_SITE_CART_KEY ]: [] } );
 		const client = createShoppingCartManagerClient( { getCart, setCart } );
 		const Wrapper = buildWrapper( client );
 
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 		await waitFor( () =>
@@ -433,25 +360,21 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 		);
 
 		await act( async () => {
-			result.current.clickStepBack( 'https://mynewsite.wordpress.com/setup/onboarding/domains' );
+			result.current.clickStepBack( 'domains' );
 		} );
 
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				forceCheckoutBackUrl: 'https://mynewsite.wordpress.com/setup/onboarding/domains',
-			} )
-		);
+		expect( onLeave ).toHaveBeenCalledWith( { step: 'domains', hasClearedCart: false } );
 		expect( result.current.isModalVisible ).toBe( false );
 	} );
 
-	it( 'opens the modal when the cart has products, then leaves to the step destination', async () => {
+	it( 'opens the modal when the cart has products, then leaves for the step', async () => {
 		const { getCart, setCart } = createFakeCartBackend( {
 			[ NEW_SITE_CART_KEY ]: [ domainProduct, planProduct ],
 		} );
 		const client = createShoppingCartManagerClient( { getCart, setCart } );
 		const Wrapper = buildWrapper( client );
 
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 
@@ -462,35 +385,65 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 		);
 
 		act( () => {
-			result.current.clickStepBack( 'https://mynewsite.wordpress.com/setup/onboarding/domains' );
+			result.current.clickStepBack( 'domains' );
 		} );
 
 		expect( result.current.isModalVisible ).toBe( true );
-		expect( leaveCheckout ).not.toHaveBeenCalled();
+		expect( onLeave ).not.toHaveBeenCalled();
 
 		await act( async () => {
 			result.current.closeAndLeave();
 		} );
 
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				forceCheckoutBackUrl: 'https://mynewsite.wordpress.com/setup/onboarding/domains',
-			} )
+		expect( onLeave ).toHaveBeenCalledWith( { step: 'domains', hasClearedCart: false } );
+	} );
+
+	it( 'leaves a site move for the step without asking, keeping the cart', async () => {
+		vi.mocked( useCheckoutSignupFlow ).mockReturnValue( {
+			name: 'site-migration',
+			isSignup: true,
+			steps: null,
+			affiliateFlow: null,
+		} );
+		const { getCart, setCart } = createFakeCartBackend( {
+			[ NEW_SITE_CART_KEY ]: [ planProduct ],
+		} );
+		const client = createShoppingCartManagerClient( { getCart, setCart } );
+		const Wrapper = buildWrapper( client );
+
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
+			wrapper: Wrapper,
+		} );
+
+		await waitFor( () =>
+			expect(
+				client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products
+			).toHaveLength( 1 )
+		);
+
+		act( () => {
+			result.current.clickStepBack( 'plans' );
+		} );
+
+		expect( result.current.isModalVisible ).toBe( false );
+		expect( onLeave ).toHaveBeenCalledWith( { step: 'plans', hasClearedCart: false } );
+		expect( client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products ).toHaveLength(
+			1
 		);
 	} );
 
-	it( 'does not leak the step-back URL into a later plain close', async () => {
-		// Regression: clicking a step opens the modal and stores the step-back
-		// URL. If the user dismisses that modal (no navigation) and later hits
-		// the plain close button, the close must use the default back URL — not
-		// the stale step-back URL from the earlier `clickStepBack`.
+	it( 'does not leak the step into a later plain close', async () => {
+		// Regression: clicking a step opens the modal and stores the step. If
+		// the user dismisses that modal (no navigation) and later hits the plain
+		// close button, the close must not ask for the stale step from the
+		// earlier `clickStepBack`.
 		const { getCart, setCart } = createFakeCartBackend( {
 			[ NEW_SITE_CART_KEY ]: [ domainProduct, planProduct ],
 		} );
 		const client = createShoppingCartManagerClient( { getCart, setCart } );
 		const Wrapper = buildWrapper( client );
 
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 
@@ -500,9 +453,9 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 			).toHaveLength( 2 )
 		);
 
-		// Step back to domains opens the modal and records the step URL.
+		// Step back to domains opens the modal and records the step.
 		act( () => {
-			result.current.clickStepBack( 'https://mynewsite.wordpress.com/setup/onboarding/domains' );
+			result.current.clickStepBack( 'domains' );
 		} );
 		expect( result.current.isModalVisible ).toBe( true );
 
@@ -511,8 +464,8 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 			result.current.setIsModalVisible( false );
 		} );
 
-		// Plain close re-opens the modal; confirming must use the default back
-		// URL, not the stale domains step URL.
+		// Plain close re-opens the modal; confirming must not ask for the stale
+		// domains step.
 		act( () => {
 			result.current.clickClose();
 		} );
@@ -522,15 +475,11 @@ describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 			result.current.closeAndLeave();
 		} );
 
-		// Exactly one navigation must fire, with the default URL. Asserting the
-		// call count closes the loophole where an erroneous earlier leave with
-		// the stale step URL would still satisfy a bare `toHaveBeenCalledWith`.
-		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				forceCheckoutBackUrl: 'https://mynewsite.wordpress.com/setup/onboarding/plans',
-			} )
-		);
+		// Exactly one leave must fire, without a step. Asserting the call count
+		// closes the loophole where an erroneous earlier leave with the stale
+		// step would still satisfy a bare `toHaveBeenCalledWith`.
+		expect( onLeave ).toHaveBeenCalledTimes( 1 );
+		expect( onLeave ).toHaveBeenCalledWith( { step: undefined, hasClearedCart: false } );
 	} );
 } );
 
@@ -542,32 +491,23 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		receiver_blog_url: 'giftedsite.wordpress.com',
 	};
 
-	function setReferrer( value: string ) {
-		Object.defineProperty( document, 'referrer', { value, configurable: true } );
-	}
-
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( GIFT_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue( undefined );
-		// The hook reads the gift checkout route off the path, the way
-		// `getProductSlugFromContext` does.
-		window.history.replaceState( {}, '', '/checkout/personal-bundle/gift/123' );
+		( useCheckoutCartKey as Mock ).mockReset();
+		onLeave.mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( GIFT_CART_KEY );
+		( useIsGiftCheckout as Mock ).mockReturnValue( true );
 	} );
 
 	afterEach( () => {
-		// Remove the own property so the jsdom prototype getter is visible again.
-		delete ( document as { referrer?: string } ).referrer;
-		window.history.replaceState( {}, '', '/' );
+		( useIsGiftCheckout as Mock ).mockReturnValue( false );
+		vi.useRealTimers();
 	} );
 
 	async function renderGiftHook( seed: Partial< ResponseCart > ) {
 		const { getCart, setCart } = createFakeCartBackend( { [ GIFT_CART_KEY ]: seed } );
 		const client = createShoppingCartManagerClient( { getCart, setCart } );
 		const Wrapper = buildWrapper( client );
-		const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+		const rendered = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: Wrapper,
 		} );
 		await waitFor( () =>
@@ -578,110 +518,6 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		);
 		return rendered;
 	}
-
-	it( 'sends Back to the referring page on the gifted site', async () => {
-		setReferrer( 'https://giftedsite.wordpress.com/2026/08/27/hello-world/' );
-		const { result } = await renderGiftHook( {
-			gift_details: giftDetails,
-			is_gift_purchase: true,
-		} );
-
-		await act( async () => {
-			result.current.clickClose();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/2026/08/27/hello-world/',
-			} )
-		);
-	} );
-
-	it( 'sends Back to the gifted site when the referrer is elsewhere', async () => {
-		setReferrer( '' );
-		const { result } = await renderGiftHook( {
-			gift_details: giftDetails,
-			is_gift_purchase: true,
-		} );
-
-		await act( async () => {
-			result.current.clickClose();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( { forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/' } )
-		);
-	} );
-
-	it( 'sends Back to the gifted site after emptying the cart', async () => {
-		setReferrer( '' );
-		const { result } = await renderGiftHook( {
-			gift_details: giftDetails,
-			is_gift_purchase: true,
-			products: [ planProduct ],
-		} );
-
-		await act( async () => {
-			await result.current.clearCartAndLeave();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				userHasClearedCart: true,
-				forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/',
-			} )
-		);
-	} );
-
-	it( 'lets an explicit checkoutBackUrl win over the gifted site', async () => {
-		setReferrer( 'https://giftedsite.wordpress.com/' );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
-			'https://wordpress.com/plans/explicit'
-		);
-		const { result } = await renderGiftHook( {
-			gift_details: giftDetails,
-			is_gift_purchase: true,
-		} );
-
-		await act( async () => {
-			result.current.clickClose();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( { forceCheckoutBackUrl: 'https://wordpress.com/plans/explicit' } )
-		);
-	} );
-
-	it( 'lets a step-back destination win over the gifted site', async () => {
-		setReferrer( 'https://giftedsite.wordpress.com/' );
-		const { result } = await renderGiftHook( {
-			gift_details: giftDetails,
-			is_gift_purchase: true,
-		} );
-
-		await act( async () => {
-			result.current.clickStepBack( 'https://wordpress.com/setup/onboarding/domains' );
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				forceCheckoutBackUrl: 'https://wordpress.com/setup/onboarding/domains',
-			} )
-		);
-	} );
-
-	it( 'leaves non-gift carts alone', async () => {
-		setReferrer( 'https://giftedsite.wordpress.com/' );
-		const { result } = await renderGiftHook( {} );
-
-		await act( async () => {
-			result.current.clickClose();
-		} );
-
-		expect( leaveCheckout ).toHaveBeenCalledWith(
-			expect.objectContaining( { forceCheckoutBackUrl: undefined } )
-		);
-	} );
 
 	describe( 'when the cart is still loading', () => {
 		/**
@@ -702,7 +538,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 					products: newCart.products as ResponseCartProduct[],
 				} ),
 			} );
-			const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+			const rendered = renderHook( () => useCheckoutLeaveModal(), {
 				wrapper: buildWrapper( client ),
 			} );
 			expect( client.forCartKey( GIFT_CART_KEY ).getState().isLoading ).toBe( true );
@@ -722,14 +558,12 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		}
 
 		it( 'keeps "Back" disabled while the cart is loading', () => {
-			setReferrer( '' );
 			const { result } = renderGiftHookWithPendingCart();
 
 			expect( result.current.isLeaveDisabled ).toBe( true );
 		} );
 
-		it( 'enables "Back" once the cart arrives, and then uses the gifted site', async () => {
-			setReferrer( '' );
+		it( 'enables "Back" once the cart arrives', async () => {
 			const { result, resolveCart } = renderGiftHookWithPendingCart();
 
 			await resolveCart( { gift_details: giftDetails, is_gift_purchase: true } );
@@ -739,9 +573,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 				result.current.clickClose();
 			} );
 
-			expect( leaveCheckout ).toHaveBeenCalledWith(
-				expect.objectContaining( { forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/' } )
-			);
+			expect( onLeave ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 
@@ -776,7 +608,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 					};
 				},
 			} );
-			const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+			const rendered = renderHook( () => useCheckoutLeaveModal(), {
 				wrapper: buildWrapper( client ),
 			} );
 			await waitFor( () =>
@@ -808,7 +640,6 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		}
 
 		it( 'keeps "Back" disabled until the cart comes back with the gift', async () => {
-			setReferrer( '' );
 			const { result, releaseCart } = await renderGiftHookWithPendingProducts();
 
 			expect( result.current.isLeaveDisabled ).toBe( true );
@@ -820,9 +651,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 				result.current.closeAndLeave();
 			} );
 
-			expect( leaveCheckout ).toHaveBeenCalledWith(
-				expect.objectContaining( { forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/' } )
-			);
+			expect( onLeave ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 
@@ -830,14 +659,14 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		// A logged-in gifter's 'no-site' cart can still hold an item from an
 		// earlier signup. It settles non-empty and looks answerable, but the
 		// gifted site's URL has not arrived, so "Back" must keep waiting.
-		setReferrer( '' );
 		const { result } = await renderGiftHook( { products: [ domainProduct ] } );
 
 		expect( result.current.isLeaveDisabled ).toBe( true );
 	} );
 
 	it( 'enables "Back" when the cart fails to load so checkout is never a dead end', async () => {
-		setReferrer( '' );
+		// The cart retries a failed fetch after a delay before reporting the error.
+		vi.useFakeTimers();
 		const client = createShoppingCartManagerClient( {
 			getCart: async () => {
 				throw new Error( 'network down' );
@@ -846,13 +675,15 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 				throw new Error( 'network down' );
 			},
 		} );
-		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+		const { result } = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: buildWrapper( client ),
 		} );
 
 		expect( result.current.isLeaveDisabled ).toBe( true );
 
-		await waitFor( () => expect( result.current.isLeaveDisabled ).toBe( false ) );
+		await act( () => vi.runAllTimersAsync() );
+
+		expect( result.current.isLeaveDisabled ).toBe( false );
 	} );
 } );
 
@@ -860,10 +691,8 @@ describe( 'useCheckoutLeaveModal isLeaveDisabled outside a gift checkout', () =>
 	const CART_KEY: CartKey = 'no-site';
 
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue( undefined );
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( CART_KEY );
 		window.history.replaceState( {}, '', '/checkout/mysite.wordpress.com' );
 	} );
 
@@ -896,7 +725,7 @@ describe( 'useCheckoutLeaveModal isLeaveDisabled outside a gift checkout', () =>
 				};
 			},
 		} );
-		const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+		const rendered = renderHook( () => useCheckoutLeaveModal(), {
 			wrapper: buildWrapper( client ),
 		} );
 		await waitFor( () =>

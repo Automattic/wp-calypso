@@ -1,15 +1,22 @@
 import { agencyQuery, activeAgencyQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { home, globe, people, tag, trendingUp, currencyDollar } from '@wordpress/icons';
+import { getFeatureName as getAmplifyFeatureName } from '../../agency/amplify/constants';
+import SidebarPromo from '../../agency/components/sidebar-promo';
 import { crossoverLinkProps } from '../../agency/crossover/store';
-import { canSwitchAgencyDashboard } from '../../agency/lib/dashboard-opt-in';
+import {
+	canOpenAgencyDashboardPage,
+	canSwitchAgencyDashboard,
+} from '../../agency/lib/dashboard-opt-in';
 import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
-import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar';
-import { a4aLink } from '../../utils/link';
+import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar-menu';
+import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
 import {
 	agencyPartnerDirectoryRoute,
+	agencyAmplifyRoute,
 	agencySitesRoute,
 	agencyTeamRoute,
 	agencyTiersRoute,
@@ -47,9 +54,7 @@ export default function AgencySidebar() {
 		!! supports.agency.plugins && hasAnyCapability( capabilities, 'a4a_read_managed_sites' );
 	const canAccessDevTools = !! supports.agency.devTools && canAccess( devToolsRoute );
 	const canAccessMigrations = !! supports.agency.earn && canAccess( earnMigrationsRoute );
-	const canAccessAmplify =
-		!! ( supports.agency.amplify && activeAgency?.amplify?.allowed ) &&
-		hasAnyCapability( capabilities, 'a4a_read_amplify' );
+	const canAccessAmplify = !! supports.agency.amplify && canAccess( agencyAmplifyRoute );
 	const accessibleMarketplaceSections = marketplaceSections.filter( ( section ) =>
 		isMarketplaceSectionAvailable( section, agencySupports, capabilities )
 	);
@@ -77,7 +82,7 @@ export default function AgencySidebar() {
 		canAccessMigrations ||
 		canAccessAmplify;
 	const canAccessGrow = canAccessLibrary || canAccessPartnerDirectory || canAccessTiers;
-	const canAccessDashboardOptIn = canSwitchAgencyDashboard( activeAgency );
+	const canAccessDashboardOptIn = canOpenAgencyDashboardPage( activeAgency );
 	const canAccessAgency =
 		canAccessTeam || canAccessMcp || canAccessBilling || canAccessDashboardOptIn;
 
@@ -91,7 +96,7 @@ export default function AgencySidebar() {
 					label={ __( 'Clients' ) }
 					icon={ people }
 					to="/sites"
-					activePaths={ [ '/dev-tools', '/migrations' ] }
+					activePaths={ [ '/dev-tools', '/migrations', '/prospect-reports' ] }
 				>
 					{ canAccessSites && <SidebarMenuItem to="/sites">{ __( 'Sites' ) }</SidebarMenuItem> }
 					{ /* Plugins lives in the WP.com dashboard; the gate mirrors the classic app's. */ }
@@ -107,7 +112,7 @@ export default function AgencySidebar() {
 						<SidebarMenuItem to="/migrations">{ __( 'Migrations' ) }</SidebarMenuItem>
 					) }
 					{ canAccessAmplify && (
-						<SidebarMenuItem href={ a4aLink( '/amplify' ) }>{ __( 'Amplify' ) }</SidebarMenuItem>
+						<SidebarMenuItem to="/prospect-reports">{ getAmplifyFeatureName() }</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }
@@ -176,10 +181,29 @@ export default function AgencySidebar() {
 						</SidebarMenuItem>
 					) }
 					{ canAccessDashboardOptIn && (
-						<SidebarMenuItem to="/agency/dashboard">{ __( 'Classic dashboard' ) }</SidebarMenuItem>
+						<SidebarMenuItem to="/agency/dashboard">
+							{ canSwitchAgencyDashboard( activeAgency )
+								? __( 'Classic dashboard' )
+								: __( 'Feedback' ) }
+						</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }
 		</>
 	);
+}
+
+/**
+ * Sits outside the sidebar navigator so it stays put across screens. `Sidebar`
+ * renders it in every dashboard variant, hence the non-suspense query.
+ */
+export function AgencySidebarPromo() {
+	const { supports } = useAppContext();
+	const { recordTracksEvent } = useAnalytics();
+	const { data: agency } = useQuery( { ...agencyQuery(), enabled: !! supports.agency } );
+	const pathname = useRouterState( { select: ( state ) => state.location.pathname } );
+	if ( ! supports.agency || ! agency || agency.isClientUser ) {
+		return null;
+	}
+	return <SidebarPromo pathname={ pathname } recordTracksEvent={ recordTracksEvent } />;
 }

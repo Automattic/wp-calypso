@@ -541,14 +541,6 @@ const sections = [
 	},
 	{
 		name: 'reader',
-		paths: [ '/reader/shelves', '/reader/shelves/:id' ],
-		module: 'calypso/reader/shelves',
-		group: 'reader',
-		enableLoggedOut: false,
-		trackLoadPerformance: true,
-	},
-	{
-		name: 'reader',
 		paths: [
 			'/reader/atmosphere',
 			'/reader/atmosphere/connect',
@@ -625,7 +617,6 @@ const sections = [
 		module: 'calypso/gutenberg/editor',
 		group: 'gutenberg',
 		trackLoadPerformance: true,
-		enableLoggedOut: true,
 		meta: [ { name: 'robots', content: 'noindex' } ],
 	},
 	{
@@ -1008,7 +999,7 @@ const sections = [
 	},
 	{
 		name: 'a8c-for-agencies-amplify',
-		paths: [ '/amplify' ],
+		paths: [ '/prospect-reports', '/amplify' ],
 		module: 'calypso/a8c-for-agencies/sections/amplify',
 		group: 'a8c-for-agencies',
 	},

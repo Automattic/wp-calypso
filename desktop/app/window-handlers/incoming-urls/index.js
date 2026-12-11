@@ -1,6 +1,7 @@
 const { app } = require( 'electron' );
 const Config = require( '../../lib/config' );
 const log = require( '../../lib/logger' )( 'desktop:incoming-urls' );
+const { finishLoginAttempt } = require( '../../lib/login-state' );
 
 module.exports = function ( { view, mainWindow } ) {
 	// Mac.
@@ -60,6 +61,14 @@ function handleUrl( view, url ) {
 	// If the hash is not present, something must have gone wrong, so we redirect back to the login page.
 	if ( ! u.hash ) {
 		void view.webContents.loadURL( Config.loginURL() );
+		return;
+	}
+
+	// Only accept a token for a login this app started, so that a crafted link
+	// can't sign the app in to someone else's account.
+	const state = new URLSearchParams( u.hash.slice( 1 ) ).get( 'state' );
+	if ( ! finishLoginAttempt( state ) ) {
+		log.info( 'Ignoring a token URL that does not match a pending login' );
 		return;
 	}
 

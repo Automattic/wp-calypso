@@ -24,7 +24,7 @@ import type { ErrorInfo } from 'react';
  * Calypso bundle (it is built on the `my.wordpress.com` Dashboard environment
  * instead), so nothing else observes these objects. If that ever stops being
  * true, this has to become an options-copy plus a route indirection inside
- * `client/dashboard/me/billing-purchases`.
+ * `client/dashboard/billing`.
  */
 function rehome< TRoute extends AnyRoute >(
 	route: TRoute,
@@ -132,7 +132,7 @@ export const getRouter = ( config: AppConfig ) => {
 	const router = createRouter( {
 		...getRouterOptions( config ),
 		routeTree: createRouteTree(),
-		defaultOnCatch: ( error: Error, errorInfo: ErrorInfo ) => {
+		defaultOnCatch: ( error: unknown, errorInfo: ErrorInfo ) => {
 			handleOnCatch( error, errorInfo, router, {
 				severity: calypsoConfig( 'env_id' ) === 'production' ? 'error' : 'debug',
 				dashboard_backport: true,

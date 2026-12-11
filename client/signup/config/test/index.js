@@ -1,23 +1,41 @@
+import fs from 'fs';
+import path from 'path';
 import { isEmpty } from '@automattic/js-utils';
+import { vi } from 'vitest';
 import flows from '../flows';
 import { generateFlows } from '../flows-pure';
-import { getStepModuleMap } from '../step-components';
+import { getStepModuleLoaders, getStepModuleMap } from '../step-components';
 import steps from '../steps';
 import { generateSteps } from '../steps-pure';
 
-jest.mock( 'calypso/lib/signup/step-actions', () => ( {} ) );
-jest.mock( 'calypso/components/file-picker/component-file-picker', () => <div></div> );
-jest.mock( 'calypso/lib/explat', () => {
+vi.mock( 'calypso/lib/signup/step-actions', () => ( {
+	addPlanToCart: vi.fn(),
+	addWithThemePlanToCart: vi.fn(),
+	addWithPluginPlanToCart: vi.fn(),
+	createAccount: vi.fn(),
+	createSiteOrDomain: vi.fn(),
+	createSiteWithCart: vi.fn(),
+	isPlanFulfilled: vi.fn(),
+	isMailboxFulfilled: vi.fn(),
+	createSiteAndAddDIFMToCart: vi.fn(),
+	submitWebsiteContent: vi.fn(),
+} ) );
+vi.mock( 'calypso/components/file-picker/component-file-picker', () => ( {
+	default: <div></div>,
+} ) );
+vi.mock( 'calypso/lib/explat', () => {
 	() => {
 		return [ false, null ];
 	};
 } );
-jest.mock( '@automattic/calypso-config', () => ( {
-	isEnabled: () => true,
-} ) );
+vi.mock( '@automattic/calypso-config', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		isEnabled: () => true,
+	} )
+);
 
 describe( 'index', () => {
-	// eslint-disable-next-line jest/expect-expect
+	// eslint-disable-next-line vitest/expect-expect
 	test( 'should not have overlapping step/flow names', () => {
 		const flowNames = Object.keys( flows.getFlows() );
 		const overlappingNames = Object.keys( steps ).filter( ( name ) => flowNames.includes( name ) );
@@ -41,25 +59,39 @@ describe( 'index', () => {
 		} );
 	} );
 
-	test( 'All step components should have a step implementation', async () => {
-		const stepModuleMap = getStepModuleMap();
-		const allModules = new Set( Object.values( stepModuleMap ) );
-		const nonExistentModules = [];
+	test( 'All step modules should have a loader', () => {
+		const mappedModules = new Set( Object.values( getStepModuleMap() ) );
+		const loadedModules = new Set( Object.keys( getStepModuleLoaders() ) );
+
+		expect( [ ...mappedModules ].filter( ( name ) => ! loadedModules.has( name ) ) ).toEqual( [] );
+		expect( [ ...loadedModules ].filter( ( name ) => ! mappedModules.has( name ) ) ).toEqual( [] );
+	} );
+
+	// Loads every step module, which takes a while on a cold cache while other tests run.
+	test( 'Every step module loader should resolve its module', async () => {
+		const unresolvedModules = [];
 		await Promise.all(
-			Array.from( allModules ).map( async ( module ) => {
-				const path = `calypso/signup/steps/${ module }`;
+			Object.entries( getStepModuleLoaders() ).map( async ( [ moduleName, load ] ) => {
 				try {
-					await import( path );
+					await load();
 				} catch ( e ) {
 					if ( e.message.includes( 'Cannot find module' ) ) {
-						console.error( e );
-						nonExistentModules.push( path );
+						unresolvedModules.push( moduleName );
 					}
 				}
 			} )
 		);
 
-		expect( nonExistentModules ).toEqual( [] );
+		expect( unresolvedModules ).toEqual( [] );
+	}, 30_000 );
+
+	test( 'Every step directory should have a loader, and every loader a step directory', () => {
+		const stepDirectories = fs
+			.readdirSync( path.join( __dirname, '../../steps' ), { withFileTypes: true } )
+			.filter( ( entry ) => entry.isDirectory() )
+			.map( ( entry ) => entry.name );
+
+		expect( Object.keys( getStepModuleLoaders() ).sort() ).toEqual( stepDirectories.sort() );
 	} );
 
 	/**
@@ -170,5 +202,31 @@ describe( 'index', () => {
 			.map( ( [ flowName ] ) => flowName );
 
 		expect( flowsWithMandatoryIntervalType ).toEqual( [] );
+	} );
+
+	test( 'with-theme sends a paid Personal theme signup to the theme thank-you page', () => {
+		const { destination } = flows.getFlow( 'with-theme', false );
+
+		expect(
+			destination( {
+				siteSlug: 'example.wordpress.com',
+				themeParameter: 'example-theme',
+				themeType: 'personal',
+				cartItems: [ { product_slug: 'personal-bundle' } ],
+			} )
+		).toBe( '/marketplace/thank-you/example.wordpress.com?onboarding=&themes=example-theme' );
+	} );
+
+	test( 'with-theme sends a Personal theme signup without a cart to the design picker', () => {
+		const { destination } = flows.getFlow( 'with-theme', false );
+
+		expect(
+			destination( {
+				siteSlug: 'example.wordpress.com',
+				themeParameter: 'example-theme',
+				themeType: 'personal',
+				cartItems: null,
+			} )
+		).toBe( '/setup/site-setup/design-setup?siteSlug=example.wordpress.com' );
 	} );
 } );

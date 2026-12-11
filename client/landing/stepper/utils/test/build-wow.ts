@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import {
 	getBuildWowGraph,
@@ -6,24 +7,26 @@ import {
 	getBuildWowSiteIdentifier,
 	getBuildWowSiteSpecUrl,
 	isBuildWowSiteEditorReady,
+	isPreviewBuildStarted,
 	requestBuildWowSite,
+	requestPreviewBuild,
 } from '../build-wow';
 
-jest.mock( '@automattic/calypso-config', () => ( {
+vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
-	default: { isEnabled: jest.fn( () => false ) },
+	default: { isEnabled: vi.fn( () => false ) },
 } ) );
 
-jest.mock( 'calypso/lib/logstash', () => ( {
-	logToLogstash: jest.fn( () => Promise.resolve() ),
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn( () => Promise.resolve() ),
 } ) );
 
-jest.mock( 'calypso/lib/wp', () => ( {
+vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
 	default: {
 		req: {
-			get: jest.fn(),
-			post: jest.fn(),
+			get: vi.fn(),
+			post: vi.fn(),
 		},
 	},
 } ) );
@@ -133,7 +136,7 @@ describe( 'build-wow utilities', () => {
 	} );
 
 	it( 'sends the design candidate only on the call that queues a build', async () => {
-		const post = wpcom.req.post as jest.Mock;
+		const post = wpcom.req.post as Mock;
 		post.mockReset();
 		post.mockResolvedValue( {} );
 
@@ -149,7 +152,7 @@ describe( 'build-wow utilities', () => {
 	} );
 
 	it( 'sends the graph only on the call that queues a build', async () => {
-		const post = wpcom.req.post as jest.Mock;
+		const post = wpcom.req.post as Mock;
 		post.mockReset();
 		post.mockResolvedValue( {} );
 
@@ -166,16 +169,16 @@ describe( 'build-wow utilities', () => {
 	} );
 
 	describe( 'live feed opt-in', () => {
-		const post = wpcom.req.post as jest.Mock;
+		const post = wpcom.req.post as Mock;
 
 		beforeEach( () => {
 			post.mockReset();
 			post.mockResolvedValue( {} );
-			jest.mocked( config.isEnabled ).mockReturnValue( true );
+			vi.mocked( config.isEnabled ).mockReturnValue( true );
 		} );
 
 		afterEach( () => {
-			jest.mocked( config.isEnabled ).mockReturnValue( false );
+			vi.mocked( config.isEnabled ).mockReturnValue( false );
 		} );
 
 		it( 'asks for the feed where streaming is on, whoever builds', async () => {
@@ -196,11 +199,101 @@ describe( 'build-wow utilities', () => {
 		} );
 
 		it( 'does not ask for the feed where streaming is off', async () => {
-			jest.mocked( config.isEnabled ).mockReturnValue( false );
+			vi.mocked( config.isEnabled ).mockReturnValue( false );
 
 			await requestBuildWowSite( '123', 'spec-1' );
 
 			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( { spec_id: 'spec-1' } );
+		} );
+	} );
+
+	describe( 'requestPreviewBuild', () => {
+		const post = wpcom.req.post as Mock;
+
+		beforeEach( () => {
+			post.mockReset();
+			post.mockResolvedValue( {} );
+			vi.mocked( config.isEnabled ).mockReturnValue( false );
+		} );
+
+		afterEach( () => {
+			vi.mocked( config.isEnabled ).mockReturnValue( false );
+		} );
+
+		it( 'sends a preview build to the account-level route', async () => {
+			await requestPreviewBuild( 'spec-1' );
+
+			expect( post ).toHaveBeenCalledTimes( 1 );
+			expect( post ).toHaveBeenCalledWith(
+				{
+					path: '/big-sky/preview-build',
+					apiNamespace: 'wpcom/v2',
+				},
+				{ spec_id: 'spec-1' }
+			);
+			expect( Object.keys( post.mock.calls[ 0 ][ 1 ] ) ).toEqual( [ 'spec_id' ] );
+		} );
+
+		it( 'asks for the feed on a preview build only where streaming is on', async () => {
+			vi.mocked( config.isEnabled ).mockReturnValue( true );
+
+			await requestPreviewBuild( 'spec-1' );
+
+			expect( config.isEnabled ).toHaveBeenCalledWith( 'site-spec/build-wow-streaming' );
+			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+				spec_id: 'spec-1',
+				stream_events: true,
+			} );
+
+			vi.mocked( config.isEnabled ).mockReturnValue( false );
+
+			await requestPreviewBuild( 'spec-2' );
+
+			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'stream_events' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+		} );
+
+		it( 'sends the graph and design candidate on a preview build', async () => {
+			await requestPreviewBuild( 'spec-1', 'dsl', '3' );
+
+			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+				spec_id: 'spec-1',
+				graph: 'dsl',
+				design_candidate: 3,
+			} );
+			expect( typeof post.mock.calls[ 0 ][ 1 ].design_candidate ).toBe( 'number' );
+
+			await requestPreviewBuild( 'spec-2' );
+
+			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'graph' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+			expect( 'design_candidate' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+		} );
+
+		it.each( [
+			[
+				'missing blog_id',
+				{ site_slug: 'stub4242.wordpress.com', state: 'building', reason_code: '' },
+			],
+			[
+				'failed state',
+				{
+					blog_id: 4242,
+					site_slug: 'stub4242.wordpress.com',
+					state: 'failed',
+					reason_code: 'build_not_started',
+				},
+			],
+		] )( 'reports whether a preview build started (%s)', ( _label, notStarted ) => {
+			expect(
+				isPreviewBuildStarted( {
+					blog_id: 4242,
+					site_slug: 'stub4242.wordpress.com',
+					state: 'building',
+					reason_code: '',
+				} )
+			).toBe( true );
+			expect( isPreviewBuildStarted( notStarted ) ).toBe( false );
 		} );
 	} );
 } );

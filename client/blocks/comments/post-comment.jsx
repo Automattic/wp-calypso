@@ -11,13 +11,11 @@ import { translate } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
-import ConversationCaterpillar from 'calypso/blocks/conversation-caterpillar';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { decodeEntities } from 'calypso/lib/formatting';
 import { navigate } from 'calypso/lib/navigate';
 import { createAccountUrl } from 'calypso/lib/paths';
-import withDimensions from 'calypso/lib/with-dimensions';
-import { PLACEHOLDER_STATE, POST_COMMENT_DISPLAY_TYPES } from 'calypso/reader/comments/constants';
+import { PLACEHOLDER_STATE } from 'calypso/reader/comments/constants';
 import { getStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent, recordPermalinkClick } from 'calypso/reader/stats';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
@@ -25,6 +23,7 @@ import { getCurrentUser, isUserLoggedIn } from 'calypso/state/current-user/selec
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { registerLastActionRequiresLogin } from 'calypso/state/reader-ui/actions';
 import CommentActions from './comment-actions';
+import { CommentLabelsContext } from './comment-labels-context';
 import PostCommentForm from './form';
 import PostCommentContent from './post-comment-content';
 import PostCommentWithError from './post-comment-with-error';
@@ -32,24 +31,9 @@ import PostTrackback from './post-trackback';
 
 const noop = () => {};
 
-/**
- * A PostComment is the visual representation for a comment within a tree of comments.
- * Each comment may have a different displayType.  It will be one of:
- *  1. full: display the full content.  no max-height.
- *  2. excerpt: show 3 lines.  max-height clipping is involved.  if the content overflows
- *       then show a "Read More" button that will the comment to full
- *  3. singleLine: show only 1 line of the comment and then show a Read More if the content overflows.
- *  4. hidden: do not show at all.  this is implied by a lack of displayType.
- *
- * - An individual PostComment determines its displayType by looking at the prop commentsToShow.
- *      displayType = commentsToShow[ commentId ] || hidden;
- * - If a PostComment has caterpillars enabled, it will show a caterpillar if it has hidden children.
- *
- * As of the time of this comment writing, ReaderFullPost uses exclusively 'full' comments, whereas
- *   conversations tool uses a mix depending on the situation.
- */
-
 class PostComment extends PureComponent {
+	static contextType = CommentLabelsContext;
+
 	static propTypes = {
 		commentsTree: PropTypes.object.isRequired,
 		commentId: PropTypes.oneOfType( [
@@ -63,26 +47,8 @@ class PostComment extends PureComponent {
 		onCommentSubmit: PropTypes.func,
 		maxDepth: PropTypes.number,
 		showNestingReplyArrow: PropTypes.bool,
-		showReadMoreInActions: PropTypes.bool,
 		hidePingbacksAndTrackbacks: PropTypes.bool,
 		isInlineComment: PropTypes.bool,
-		expandComments: PropTypes.func,
-		comments: PropTypes.array,
-
-		/**
-		 * If commentsToShow is not provided then it is assumed that all child comments should be displayed.
-		 * If it is provided then it should have the following shape:
-		 * {
-		 *   [ commentId ]: POST_COMMENT_DISPLAY_TYPE // (full, excerpt, singleLine, etc.)
-		 * }
-		 * - it specifies exactly which comments to display and with which displayType.
-		 * - if a comment's id is not in the object it is assumed that it should be hidden
-		 *
-		 */
-		commentsToShow: PropTypes.object,
-
-		enableCaterpillar: PropTypes.bool,
-
 		// connect()ed props:
 		currentUser: PropTypes.object,
 		shouldHighlightNew: PropTypes.bool,
@@ -98,18 +64,14 @@ class PostComment extends PureComponent {
 		maxChildrenToShow: 5,
 		onCommentSubmit: noop,
 		showNestingReplyArrow: false,
-		showReadMoreInActions: false,
 		hidePingbacksAndTrackbacks: false,
 		shouldHighlightNew: false,
 		highlightedCommentIds: [],
 		collapsibleThreads: false,
-		expandComments: noop,
-		comments: [],
 	};
 
 	state = {
 		showReplies: false,
-		showFull: false,
 		isCollapsed: false,
 	};
 
@@ -194,42 +156,15 @@ class PostComment extends PureComponent {
 		);
 	};
 
-	// has hidden child --> true
-	shouldRenderCaterpillar = () => {
-		const { enableCaterpillar, commentsToShow, commentId } = this.props;
-		const childIds = this.getAllChildrenIds( commentId );
-
-		return enableCaterpillar && commentsToShow && childIds.some( ( id ) => ! commentsToShow[ id ] );
-	};
-
-	// has visisble child --> true
-	shouldRenderReplies = () => {
-		const { commentsToShow, commentId } = this.props;
-		const childIds = this.getAllChildrenIds( commentId );
-
-		return commentsToShow && childIds.some( ( id ) => commentsToShow[ id ] );
-	};
-
 	renderRepliesList() {
-		const {
-			commentsToShow,
-			depth,
-			commentId,
-			commentsTree,
-			maxChildrenToShow,
-			enableCaterpillar,
-			post,
-			maxDepth,
-		} = this.props;
+		const { depth, commentId, commentsTree, maxChildrenToShow, post, maxDepth } = this.props;
 
 		const commentChildrenIds = commentsTree?.[ commentId ]?.children;
 		// Hide children if more than maxChildrenToShow, but not if replying
 		const exceedsMaxChildrenToShow =
 			commentChildrenIds && commentChildrenIds.length < maxChildrenToShow;
 		const canCollapse = this.canCollapse();
-		const showReplies =
-			this.state.showReplies || exceedsMaxChildrenToShow || enableCaterpillar || canCollapse;
-		const childDepth = ! commentsToShow || commentsToShow[ commentId ] ? depth + 1 : depth;
+		const showReplies = this.state.showReplies || exceedsMaxChildrenToShow || canCollapse;
 
 		// No children to show
 		if ( ! commentChildrenIds || commentChildrenIds.length < 1 ) {
@@ -237,15 +172,7 @@ class PostComment extends PureComponent {
 		}
 
 		if ( canCollapse && this.state.isCollapsed ) {
-			const count = this.getAllChildrenIds( commentId ).length;
-			return (
-				<p className="comments__collapsed-replies">
-					{ translate( '%(count)s reply', '%(count)s replies', {
-						count,
-						args: { count: formatNumber( count ) },
-					} ) }
-				</p>
-			);
+			return null;
 		}
 
 		const showRepliesText = translate(
@@ -267,7 +194,7 @@ class PostComment extends PureComponent {
 		);
 
 		let replyVisibilityText = null;
-		if ( ! exceedsMaxChildrenToShow && ! enableCaterpillar && ! canCollapse ) {
+		if ( ! exceedsMaxChildrenToShow && ! canCollapse ) {
 			replyVisibilityText = this.state.showReplies ? hideRepliesText : showRepliesText;
 		}
 
@@ -284,14 +211,11 @@ class PostComment extends PureComponent {
 							// eslint-disable-next-line no-use-before-define
 							<ConnectedPostComment
 								showNestingReplyArrow={ this.props.showNestingReplyArrow }
-								showReadMoreInActions={ this.props.showReadMoreInActions }
-								enableCaterpillar={ enableCaterpillar }
-								depth={ childDepth }
+								depth={ depth + 1 }
 								maxDepth={ maxDepth }
 								key={ childId }
 								commentId={ childId }
 								commentsTree={ commentsTree }
-								commentsToShow={ commentsToShow }
 								post={ post }
 								onReplyClick={ this.props.onReplyClick }
 								onReplyCancel={ this.props.onReplyCancel }
@@ -303,8 +227,6 @@ class PostComment extends PureComponent {
 								highlightedCommentIds={ this.props.highlightedCommentIds }
 								collapsibleThreads={ this.props.collapsibleThreads }
 								isInlineComment={ this.props.isInlineComment }
-								expandComments={ this.props.expandComments }
-								comments={ this.props.comments }
 							/>
 						) ) }
 					</ol>
@@ -377,7 +299,7 @@ class PostComment extends PureComponent {
 			<strong className={ className } id={ `comment-${ commentId }` }>
 				{ authorName }
 
-				{ isExternalUrl && (
+				{ isExternalUrl && ! this.context && (
 					<a
 						className="comments__external-link"
 						href={ authorUrl }
@@ -392,42 +314,16 @@ class PostComment extends PureComponent {
 		);
 	};
 
-	onReadMore = () => {
-		this.setState( { showFull: true } );
-		this.props.post &&
-			this.props.expandComments( {
-				siteId: this.props.post.site_ID,
-				commentIds: [ this.props.commentId ],
-				postId: this.props.post.ID,
-				displayType: POST_COMMENT_DISPLAY_TYPES.full,
-			} );
-		recordAction( 'comment_read_more_click' );
-		recordGaEvent( 'Clicked Comment Read More' );
-		this.props.recordReaderTracksEvent(
-			'calypso_reader_comment_read_more_click',
-			{
-				comment_id: this.props.commentId,
-			},
-			{
-				post: this.props.post,
-			}
-		);
-	};
-
 	render() {
 		const {
 			commentsTree,
 			commentId,
 			depth,
-			enableCaterpillar,
 			maxDepth,
-			post,
-			commentsToShow,
-			overflowY,
-			showReadMoreInActions,
 			hidePingbacksAndTrackbacks,
 			shouldHighlightNew,
 			highlightedCommentIds,
+			currentUser,
 		} = this.props;
 
 		const comment = commentsTree?.[ commentId ]?.data;
@@ -435,15 +331,7 @@ class PostComment extends PureComponent {
 
 		if ( ! comment || ( hidePingbacksAndTrackbacks && isPingbackOrTrackback ) ) {
 			return null;
-		} else if ( commentsToShow && ! commentsToShow[ commentId ] ) {
-			// this comment should be hidden so just render children
-			return this.shouldRenderReplies() && <div>{ this.renderRepliesList() }</div>;
 		}
-
-		const displayType =
-			this.state.showFull || ! enableCaterpillar
-				? POST_COMMENT_DISPLAY_TYPES.full
-				: commentsToShow[ commentId ];
 
 		// todo: connect this constants to the state (new selector)
 		const haveReplyWithError = ( commentsTree?.[ this.props.commentId ]?.children ?? [] ).some(
@@ -473,14 +361,28 @@ class PostComment extends PureComponent {
 		const { commentAuthorUrl, commentAuthorName } = this.getAuthorDetails( commentId );
 		const { commentAuthorUrl: parentAuthorUrl, commentAuthorName: parentAuthorName } =
 			this.getAuthorDetails( parentCommentId );
-
-		// highlight comments not older than 10s
-		const isHighlighted =
-			shouldHighlightNew && new Date().getTime() - new Date( comment.date ).getTime() < 10000;
+		const respondee =
+			parentAuthorName &&
+			this.renderAuthorTag( {
+				className: 'comments__comment-respondee-link',
+				authorName: parentAuthorName,
+				authorUrl: parentAuthorUrl,
+				commentId: parentCommentId,
+			} );
 
 		const isNew = highlightedCommentIds.includes( commentId );
+		// The animation runs once when the class is added, so unread comments flash as they mount.
+		// The reader's own comment isn't new to them, and it mounts twice: as a placeholder, then
+		// under its saved ID.
+		const isHighlighted =
+			isNew ||
+			( shouldHighlightNew &&
+				comment.author?.ID !== currentUser?.ID &&
+				new Date().getTime() - new Date( comment.date ).getTime() < 10000 );
 		const canCollapse = this.canCollapse();
 		const { isCollapsed } = this.state;
+		const collapsedCount =
+			canCollapse && isCollapsed ? this.getAllChildrenIds( commentId ).length : 0;
 
 		const postCommentClassnames = clsx( 'comments__comment', {
 			[ 'depth-' + depth ]: depth <= maxDepth && depth <= 3, // only indent up to 3
@@ -501,13 +403,17 @@ class PostComment extends PureComponent {
 					} ) }
 					{ this.props.showNestingReplyArrow && parentAuthorName && (
 						<span className="comments__comment-respondee">
-							<Gridicon icon="chevron-right" size={ 16 } />
-							{ this.renderAuthorTag( {
-								className: 'comments__comment-respondee-link',
-								authorName: parentAuthorName,
-								authorUrl: parentAuthorUrl,
-								commentId: parentCommentId,
-							} ) }
+							{ this.context ? (
+								translate( 'to {{author/}}', {
+									components: { author: respondee },
+									comment: 'Names the commenter a reply answers, as in "Petra to Bram".',
+								} )
+							) : (
+								<>
+									<Gridicon icon="chevron-right" size={ 16 } />
+									{ respondee }
+								</>
+							) }
 						</span>
 					) }
 					<div className="comments__comment-timestamp">
@@ -531,12 +437,29 @@ class PostComment extends PureComponent {
 							size="small"
 							className="comments__comment-collapse-toggle"
 							icon={ isCollapsed ? chevronDown : chevronUp }
-							label={ isCollapsed ? translate( 'Show replies' ) : translate( 'Hide replies' ) }
+							label={
+								isCollapsed
+									? translate( 'Show %(count)s reply', 'Show %(count)s replies', {
+											count: collapsedCount,
+											args: { count: formatNumber( collapsedCount ) },
+										} )
+									: translate( 'Hide replies' )
+							}
+							showTooltip
 							aria-expanded={ ! isCollapsed }
 							disabled={ this.hasPendingReply() }
 							accessibleWhenDisabled
 							onClick={ this.handleToggleCollapsedClick }
-						/>
+						>
+							{ isCollapsed && (
+								<span className="comments__collapsed-replies">
+									{ translate( '%(count)s reply', '%(count)s replies', {
+										count: collapsedCount,
+										args: { count: formatNumber( collapsedCount ) },
+									} ) }
+								</span>
+							) }
+						</Button>
 					) }
 				</div>
 
@@ -546,12 +469,7 @@ class PostComment extends PureComponent {
 					</p>
 				) : null }
 
-				<PostCommentContent
-					content={ comment.content }
-					setWithDimensionsRef={ this.props.setWithDimensionsRef }
-					isPlaceholder={ comment.isPlaceholder }
-					className={ displayType }
-				/>
+				<PostCommentContent content={ comment.content } isPlaceholder={ comment.isPlaceholder } />
 
 				<CommentActions
 					post={ this.props.post || {} }
@@ -560,23 +478,9 @@ class PostComment extends PureComponent {
 					handleReply={ this.handleReply }
 					onLikeToggle={ this.onLikeToggle }
 					onReplyCancel={ this.props.onReplyCancel }
-					showReadMore={ overflowY && ! this.state.showFull && showReadMoreInActions }
-					onReadMore={ this.onReadMore }
 				/>
 
 				{ haveReplyWithError ? null : this.renderCommentForm() }
-				{ this.shouldRenderCaterpillar() && (
-					<ConversationCaterpillar
-						blogId={ post.site_ID }
-						postId={ post.ID }
-						parentCommentId={ commentId }
-						comments={ this.props.comments }
-						commentsTree={ commentsTree }
-						commentsToShow={ commentsToShow }
-						expandComments={ this.props.expandComments }
-						recordReaderTracksEvent={ this.props.recordReaderTracksEvent }
-					/>
-				) }
 				{ this.renderRepliesList() }
 			</li>
 		);
@@ -589,6 +493,6 @@ const ConnectedPostComment = connect(
 		isLoggedIn: isUserLoggedIn( state ),
 	} ),
 	{ recordReaderTracksEvent, registerLastActionRequiresLogin }
-)( withDimensions( PostComment ) );
+)( PostComment );
 
 export default ConnectedPostComment;

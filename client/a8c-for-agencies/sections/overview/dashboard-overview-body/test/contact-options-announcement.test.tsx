@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import { getLeadMatchingProfileQueryKey } from 'calypso/a8c-for-agencies/data/partner-directory/use-lead-matching-profile';
 import {
 	API,
@@ -51,14 +52,15 @@ test( 'announces missing saved contact options only to listed classic partners w
 				: state
 	);
 	const view = renderWithProvider(
-		<AnalyticsProvider client={ { recordTracksEvent: jest.fn(), recordPageView: jest.fn() } }>
+		<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
 			<DashboardOverviewBody />
 		</AnalyticsProvider>,
 		{ store, queryClient }
 	);
-	const announcement = () => screen.queryByRole( 'link', { name: 'Update your details' } );
+	const announcement = () => screen.queryByText( 'Update your details' );
 	expect( announcement() ).not.toBeInTheDocument();
-	expect( await screen.findByRole( 'link', { name: 'Update your details' } ) ).toHaveAttribute(
+	await screen.findByText( 'Update your details' );
+	expect( screen.getByRole( 'link', { name: 'Update your details' } ) ).toHaveAttribute(
 		'href',
 		'/partner-directory/lead-matching'
 	);
@@ -78,12 +80,12 @@ test( 'announces missing saved contact options only to listed classic partners w
 	setLeadMatching( {
 		lead_matching_profile: { ...completeProfile, contact: { ...contact, booking_link: '' } },
 	} );
-	expect( await screen.findByRole( 'link', { name: 'Update your details' } ) ).toBeVisible();
+	expect( await screen.findByText( 'Update your details' ) ).toBeVisible();
 
 	setLeadMatching( { lead_matching_profile: null } );
 	await waitFor( () => expect( announcement() ).not.toBeInTheDocument() );
 	setLeadMatching( {} );
-	expect( await screen.findByRole( 'link', { name: 'Update your details' } ) ).toBeVisible();
+	expect( await screen.findByText( 'Update your details' ) ).toBeVisible();
 
 	const setAgency = ( changes: Partial< typeof agency > ) => {
 		act( () => store.dispatch( { type: 'update-agency', agency: { ...agency, ...changes } } ) );
@@ -91,7 +93,7 @@ test( 'announces missing saved contact options only to listed classic partners w
 	setAgency( { profile: { ...agency.profile, partner_directory_application: null } } );
 	await waitFor( () => expect( announcement() ).not.toBeInTheDocument() );
 	setAgency( {} );
-	expect( await screen.findByRole( 'link', { name: 'Update your details' } ) ).toBeVisible();
+	expect( await screen.findByText( 'Update your details' ) ).toBeVisible();
 	setAgency( { partner_directory: { allowed: false } } );
 	await waitFor( () => expect( announcement() ).not.toBeInTheDocument() );
 	view.unmount();

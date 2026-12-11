@@ -11,32 +11,41 @@ import {
 	ToggleControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
-import { Notice } from '../../components/notice';
+import { Notice, NoticeActionLinkButton } from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import { SectionHeader } from '../../components/section-header';
 import { Text } from '../../components/text';
 import { a4aLink } from '../../utils/link';
-import { isOnNewAgencyDashboard } from '../lib/dashboard-opt-in';
+import { canSwitchAgencyDashboard, isOnNewAgencyDashboard } from '../lib/dashboard-opt-in';
 import { OWNER_ROLE } from '../team/constants';
 import DashboardFeedbackCard from './feedback-card';
 
 /**
  * Agency > Classic dashboard: which dashboard the whole agency uses. Only the owner can change it,
- * and switching back asks first, since it moves everyone on the team.
+ * and switching back asks first, since it moves everyone on the team. Agencies placed on the new
+ * dashboard can't switch, so they only get the feedback form.
  */
 export default function AgencyDashboardOptIn() {
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 	const { data: agency } = useSuspenseQuery( activeAgencyQuery() );
-	const { mutate, isPending } = useMutation( agencyDashboardOptInMutation( agency?.id ) );
+	const { mutate, isPending } = useMutation(
+		withSnackbar( agencyDashboardOptInMutation( agency?.id ), {
+			// Switching back leaves for the classic dashboard, so only turning it on confirms.
+			success: ( _data, choice ) =>
+				choice === 'opt-in' ? __( 'New dashboard turned on.' ) : undefined,
+			error: ( _error, choice ) =>
+				choice === 'opt-in'
+					? __( 'Failed to turn on the new dashboard.' )
+					: __( 'Failed to switch to the classic dashboard.' ),
+		} )
+	);
 	const [ isConfirmOpen, setIsConfirmOpen ] = useState( false );
 	const [ reason, setReason ] = useState( '' );
 	const { mutate: fileSurvey, isPending: isFilingSurvey } = useMutation(
@@ -48,6 +57,22 @@ export default function AgencyDashboardOptIn() {
 	const isOptedIn = isOnNewAgencyDashboard( agency );
 	const previousDashboardUrl = a4aLink( '/overview' );
 
+	if ( ! canSwitchAgencyDashboard( agency ) ) {
+		return (
+			<PageLayout
+				size="small"
+				header={
+					<PageHeader
+						title={ __( 'Feedback' ) }
+						description={ __( 'Help us make the dashboard work better for your agency.' ) }
+					/>
+				}
+			>
+				{ agency && <DashboardFeedbackCard agencyId={ agency.id } /> }
+			</PageLayout>
+		);
+	}
+
 	const handleToggle = ( enabled: boolean ) => {
 		recordTracksEvent( 'calypso_a4a_dashboard_opt_in_toggle_click', { enabled } );
 
@@ -56,14 +81,7 @@ export default function AgencyDashboardOptIn() {
 			return;
 		}
 
-		mutate( 'opt-in', {
-			onSuccess: () => {
-				createSuccessNotice( __( 'New dashboard turned on.' ), { type: 'snackbar' } );
-			},
-			onError: () => {
-				createErrorNotice( __( 'Failed to turn on the new dashboard.' ), { type: 'snackbar' } );
-			},
-		} );
+		mutate( 'opt-in' );
 	};
 
 	const handleCancelSwitchBack = () => {
@@ -94,11 +112,6 @@ export default function AgencyDashboardOptIn() {
 					},
 					{ onSettled: goToPreviousDashboard }
 				);
-			},
-			onError: () => {
-				createErrorNotice( __( 'Failed to switch to the classic dashboard.' ), {
-					type: 'snackbar',
-				} );
 			},
 		} );
 	};
@@ -141,14 +154,13 @@ export default function AgencyDashboardOptIn() {
 						title={ __( 'Prefer the classic dashboard?' ) }
 						variant="info"
 						actions={
-							<Button
-								variant="primary"
-								__next40pxDefaultSize
+							<NoticeActionLinkButton
+								variant="solid"
 								href={ previousDashboardUrl }
 								onClick={ () => recordTracksEvent( 'calypso_a4a_dashboard_opt_in_return_click' ) }
 							>
 								{ __( 'Go to the classic dashboard' ) }
-							</Button>
+							</NoticeActionLinkButton>
 						}
 					>
 						{ __( 'Your team will use the classic dashboard until you turn the new one back on.' ) }

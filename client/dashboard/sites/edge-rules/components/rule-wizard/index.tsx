@@ -1,0 +1,419 @@
+import {
+	siteDomainsQuery,
+	siteEdgeCacheStatusQuery,
+	siteEdgeRuleCatalogQuery,
+	siteEdgeRuleCreateMutation,
+	siteEdgeRuleUpdateMutation,
+	siteEdgeRuleValidateMutation,
+} from '@automattic/api-queries';
+import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import {
+	Button,
+	__experimentalHStack as HStack,
+	__experimentalHeading as Heading,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
+import { __, sprintf } from '@wordpress/i18n';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Breadcrumbs from '../../../../app/breadcrumbs';
+import { useLocale } from '../../../../app/locale';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { ButtonStack } from '../../../../components/button-stack';
+import { Card, CardBody } from '../../../../components/card';
+import { Notice } from '../../../../components/notice';
+import { PageHeader } from '../../../../components/page-header';
+import PageLayout from '../../../../components/page-layout';
+import { Text } from '../../../../components/text';
+import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
+import {
+	buildRuleDefinition,
+	generateRuleName,
+	getDefaultFormData,
+	getFormDataFromRule,
+	getRequiredFieldErrors,
+	getRuleFormErrors,
+	getWizardCatalogEntries,
+	hasErrors,
+} from '../../utils/rule-form';
+import ChooseStep from './choose-step';
+import ReviewStep from './review-step';
+import SetupStep from './setup-step';
+import SummaryPanel from './summary-panel';
+import type { SummaryItem } from './summary-panel';
+import type { RuleFormData, RuleFormErrors } from '../../utils/rule-form';
+import type { EdgeRule, EdgeRuleDefinition, Site } from '@automattic/api-core';
+
+const STEP_COUNT = 3;
+
+const NO_ERRORS: RuleFormErrors = { fields: {}, general: [] };
+
+function getStepTitle( step: number ) {
+	switch ( step ) {
+		case 1:
+			return __( 'Choose a rule' );
+		case 2:
+			return __( 'Set it up' );
+		default:
+			return __( 'Review' );
+	}
+}
+
+function getWarningMessages( warnings: unknown[] = [] ): string[] {
+	return warnings
+		.map( ( warning ) => {
+			if ( typeof warning === 'string' ) {
+				return warning;
+			}
+			if ( typeof warning === 'object' && warning !== null && 'message' in warning ) {
+				return String( warning.message );
+			}
+			return '';
+		} )
+		.filter( Boolean );
+}
+
+/**
+ * Adds a rule, or edits one when `rule` is given. Editing starts at step 2: a rule's
+ * type and the domains it applies to can't change.
+ */
+export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRule } ) {
+	const isEditing = !! rule;
+	const firstStep = isEditing ? 2 : 1;
+	const locale = useLocale();
+	const navigate = useNavigate();
+	const isDesktop = useViewportMatch( 'medium' );
+
+	const { data: catalog } = useSuspenseQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+	const { data: domains = [] } = useQuery( {
+		...siteDomainsQuery( site.ID ),
+		select: ( list ) => list.map( ( domain ) => domain.domain ),
+	} );
+	const { data: isEdgeCacheActive } = useQuery( siteEdgeCacheStatusQuery( site.ID ) );
+
+	const entries = useMemo( () => getWizardCatalogEntries( catalog.catalog ), [ catalog ] );
+	const matchers = catalog.matchers?.fields ?? {};
+	const keyedFields = Object.keys( matchers ).filter( ( field ) => matchers[ field ].keyed );
+
+	const [ step, setStep ] = useState( firstStep );
+	const [ data, setData ] = useState< RuleFormData >( () =>
+		rule ? getFormDataFromRule( rule ) : getDefaultFormData()
+	);
+	const [ errors, setErrors ] = useState< RuleFormErrors >( NO_ERRORS );
+	const [ validated, setValidated ] = useState< {
+		definition: EdgeRuleDefinition;
+		warnings: string[];
+	} | null >( null );
+
+	const entry = entries.find( ( item ) => item.rule_key === data.ruleKey );
+
+	const stepHeadingRef = useRef< HTMLHeadingElement >( null );
+	const isFirstRender = useRef( true );
+	useEffect( () => {
+		if ( isFirstRender.current ) {
+			isFirstRender.current = false;
+			return;
+		}
+		stepHeadingRef.current?.focus();
+	}, [ step ] );
+
+	const validateMutation = useMutation( siteEdgeRuleValidateMutation( site.ID ) );
+	const createMutation = useMutation(
+		withSnackbar( siteEdgeRuleCreateMutation( site.ID ), { success: __( 'Rule added.' ) } )
+	);
+	const updateMutation = useMutation(
+		withSnackbar( siteEdgeRuleUpdateMutation( site.ID ), { success: __( 'Rule updated.' ) } )
+	);
+	const isBusy = validateMutation.isPending || createMutation.isPending || updateMutation.isPending;
+
+	const listPath = `/sites/${ site.slug }/edge-rules`;
+
+	const edit = ( edits: Partial< RuleFormData > ) => {
+		setData( ( current ) => ( { ...current, ...edits } ) );
+		setValidated( null );
+	};
+
+	const goToStep = ( next: number ) => {
+		setErrors( NO_ERRORS );
+		setStep( next );
+	};
+
+	const showServerErrors = ( error: unknown ) => {
+		const serverErrors = getRuleFormErrors( error );
+		setErrors( serverErrors );
+		if ( Object.keys( serverErrors.fields ).length > 0 ) {
+			setStep( 2 );
+		}
+	};
+
+	const onChoose = ( ruleKey: string ) => {
+		if ( ruleKey !== data.ruleKey ) {
+			setData( { ...getDefaultFormData( ruleKey ), description: data.description } );
+			setValidated( null );
+		}
+		goToStep( 2 );
+	};
+
+	const onContinue = () => {
+		if ( ! entry ) {
+			return;
+		}
+		const requiredErrors = getRequiredFieldErrors( data, keyedFields );
+		if ( hasErrors( requiredErrors ) ) {
+			setErrors( requiredErrors );
+			return;
+		}
+
+		const definition = buildRuleDefinition( data, entry, keyedFields );
+		validateMutation.mutate(
+			{
+				rule_key: data.ruleKey,
+				rule_definition: definition,
+				scope: data.scope,
+				...( data.scope === 'domain' && { domain_name: data.domainName } ),
+			},
+			{
+				onSuccess: ( response ) => {
+					if ( ! response.valid ) {
+						setErrors( {
+							fields: {},
+							general: [ __( 'This rule isn’t valid. Check its settings and try again.' ) ],
+						} );
+						return;
+					}
+					setValidated( {
+						definition: response.normalized_rule_definition ?? definition,
+						warnings: getWarningMessages( response.warnings ),
+					} );
+					goToStep( 3 );
+				},
+				onError: showServerErrors,
+			}
+		);
+	};
+
+	const onSave = () => {
+		if ( ! validated ) {
+			return;
+		}
+		const description = data.description.trim();
+		const onSuccess = () => navigate( { to: listPath } );
+
+		if ( rule ) {
+			updateMutation.mutate(
+				{
+					rule: rule.atomic_edge_rule_id,
+					data: { rule_definition: validated.definition, description },
+				},
+				{ onSuccess, onError: showServerErrors }
+			);
+			return;
+		}
+
+		createMutation.mutate(
+			{
+				rule_key: data.ruleKey,
+				rule_name: generateRuleName( data.ruleKey ),
+				rule_definition: validated.definition,
+				scope: data.scope,
+				...( data.scope === 'domain' && { domain_name: data.domainName } ),
+				...( description && { description } ),
+			},
+			{ onSuccess, onError: showServerErrors }
+		);
+	};
+
+	const scopeLabel =
+		data.scope === 'domain' && data.domainName
+			? sprintf(
+					/* translators: %s: domain name */
+					__( 'Applies to %s' ),
+					data.domainName
+				)
+			: __( 'Applies to all domains' );
+
+	const sentence = entry
+		? describeRule(
+				{
+					rule_key: data.ruleKey,
+					rule_name: '',
+					rule_definition: validated?.definition ?? buildRuleDefinition( data, entry, keyedFields ),
+				},
+				locale
+			)
+		: '';
+
+	const summaryItems: SummaryItem[] = [
+		{
+			label: __( 'Rule' ),
+			value: data.ruleKey ? getRuleTypeLabel( data.ruleKey ) : __( 'Not chosen yet' ),
+			step: 1,
+			stepLabel: __( 'Change the rule type' ),
+		},
+		...( data.ruleKey && step > 1
+			? [
+					{
+						label: __( 'What it does' ),
+						value: hasErrors( getRequiredFieldErrors( data, keyedFields ) )
+							? __( 'Not set up yet' )
+							: sentence,
+						step: 2,
+						stepLabel: __( 'Change the rule’s settings' ),
+					},
+					{
+						label: __( 'Apply to' ),
+						value:
+							data.scope === 'domain' && data.domainName ? data.domainName : __( 'All domains' ),
+						step: 2,
+						stepLabel: __( 'Change which domains the rule applies to' ),
+					},
+				]
+			: [] ),
+	];
+
+	const renderStep = () => {
+		if ( step === 1 ) {
+			return <ChooseStep entries={ entries } onChoose={ onChoose } />;
+		}
+		if ( ! entry ) {
+			return (
+				<Notice variant="error">
+					{ __( 'This rule type isn’t available anymore. Choose another one.' ) }
+				</Notice>
+			);
+		}
+		if ( step === 2 ) {
+			return (
+				<SetupStep
+					data={ data }
+					entry={ entry }
+					matchers={ matchers }
+					domains={ domains }
+					isEditing={ isEditing }
+					isEdgeCacheOff={ isEdgeCacheActive === false }
+					errors={ errors.fields }
+					disabled={ isBusy }
+					onChange={ edit }
+				/>
+			);
+		}
+		return (
+			<ReviewStep
+				sentence={ sentence }
+				scopeLabel={ scopeLabel }
+				warnings={ validated?.warnings ?? [] }
+				description={ data.description }
+				disabled={ isBusy }
+				onDescriptionChange={ ( description ) =>
+					setData( ( current ) => ( { ...current, description } ) )
+				}
+			/>
+		);
+	};
+
+	const Layout = isDesktop ? HStack : VStack;
+
+	return (
+		<PageLayout
+			header={
+				<PageHeader
+					prefix={ <Breadcrumbs length={ 2 } /> }
+					title={ isEditing ? __( 'Edit edge rule' ) : __( 'Add edge rule' ) }
+				/>
+			}
+		>
+			<Layout alignment="topLeft" spacing={ 6 }>
+				<VStack spacing={ 4 } style={ { flex: 2, minWidth: 0 } }>
+					<Card>
+						<CardBody>
+							<VStack spacing={ 6 }>
+								<VStack spacing={ 1 }>
+									<Text variant="muted" size={ 12 }>
+										{ sprintf(
+											/* translators: %1$d: current step number, %2$d: number of steps */
+											__( 'Step %1$d of %2$d' ),
+											step,
+											STEP_COUNT
+										) }
+									</Text>
+									<Heading
+										ref={ stepHeadingRef }
+										tabIndex={ -1 }
+										level={ 2 }
+										size={ 20 }
+										weight={ 500 }
+									>
+										{ getStepTitle( step ) }
+									</Heading>
+								</VStack>
+								{ errors.general.length > 0 && (
+									<Notice variant="error">
+										<VStack spacing={ 1 }>
+											{ errors.general.map( ( message ) => (
+												<span key={ message }>{ message }</span>
+											) ) }
+										</VStack>
+									</Notice>
+								) }
+								{ renderStep() }
+								<ButtonStack justify="flex-end">
+									{ step > firstStep ? (
+										<Button
+											variant="tertiary"
+											disabled={ isBusy }
+											onClick={ () => goToStep( step - 1 ) }
+											__next40pxDefaultSize
+										>
+											{ __( 'Back' ) }
+										</Button>
+									) : (
+										<Button
+											variant="tertiary"
+											disabled={ isBusy }
+											onClick={ () => navigate( { to: listPath } ) }
+											__next40pxDefaultSize
+										>
+											{ __( 'Cancel' ) }
+										</Button>
+									) }
+									{ step === 2 && (
+										<Button
+											variant="primary"
+											isBusy={ validateMutation.isPending }
+											disabled={ isBusy || ! entry }
+											onClick={ onContinue }
+											__next40pxDefaultSize
+										>
+											{ __( 'Continue' ) }
+										</Button>
+									) }
+									{ step === 3 && (
+										<Button
+											variant="primary"
+											isBusy={ createMutation.isPending || updateMutation.isPending }
+											disabled={ isBusy || ! validated }
+											onClick={ onSave }
+											__next40pxDefaultSize
+										>
+											{ isEditing ? __( 'Save changes' ) : __( 'Add rule' ) }
+										</Button>
+									) }
+								</ButtonStack>
+							</VStack>
+						</CardBody>
+					</Card>
+				</VStack>
+				<div style={ { flex: 1, minWidth: 0, width: isDesktop ? undefined : '100%' } }>
+					<SummaryPanel
+						items={ summaryItems }
+						currentStep={ step }
+						firstStep={ firstStep }
+						disabled={ isBusy }
+						onStepClick={ goToStep }
+					/>
+				</div>
+			</Layout>
+		</PageLayout>
+	);
+}

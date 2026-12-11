@@ -1,6 +1,7 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { Icon } from '@wordpress/components';
 import { envelope, receipt, backup } from '@wordpress/icons';
+import { fn } from 'storybook/test';
 import { SummaryButtonBadgeProps } from './types';
 import SummaryButton from './index';
 
@@ -40,8 +41,8 @@ const meta: Meta< typeof SummaryButton > = {
 			description: 'Pre-defined badge sets to display',
 		},
 	},
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
+	args: {
+		onClick: fn(),
 	},
 };
 

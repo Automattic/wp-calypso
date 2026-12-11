@@ -9,9 +9,11 @@ import {
 	fetchPlugins,
 	fetchCategoryPlugins,
 	fetchPlugin,
+	validateCategoryPage,
 	validatePlugin,
 	skipIfLoggedIn,
 	setBrowsePluginsNoindex,
+	setStructuredData,
 } from './controller-logged-out';
 
 export default function ( router ) {
@@ -26,6 +28,7 @@ export default function ( router ) {
 		setupPreferences,
 		fetchPlugins,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		browsePlugins,
 		makeLayout
 	);
@@ -33,10 +36,12 @@ export default function ( router ) {
 	router(
 		`/${ langParam }/plugins/browse/:category`,
 		skipIfLoggedIn,
+		validateCategoryPage,
 		ssrSetupLocale,
 		setupPreferences,
 		fetchCategoryPlugins,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		setBrowsePluginsNoindex,
 		browsePlugins,
 		makeLayout
@@ -50,6 +55,7 @@ export default function ( router ) {
 		setupPreferences,
 		fetchPlugin,
 		setEnglishCanonicalUrl,
+		setStructuredData,
 		browsePluginsOrPlugin,
 		makeLayout
 	);

@@ -115,12 +115,8 @@ p.import-from-wpcom-modal__instruction {
 	}
 
 	.dataviews-wrapper tr.dataviews-view-table__row {
-		.components-checkbox-control__input {
+		.dataviews-selection-checkbox {
 			opacity: 1;
-		}
-
-		.components-checkbox-control__label {
-			cursor: pointer;
 		}
 
 		td {
@@ -143,6 +139,12 @@ p.import-from-wpcom-modal__instruction {
 	.wpcom-sites-table__icon {
 		width: 24px;
 		height: 24px;
+	}
+
+	// DataViews lets clicks pass through the edge cells for their fades; with no fade showing, the row click handler needs them.
+	.dataviews-view-table:not(.has-columns-before) tbody tr::before,
+	.dataviews-view-table:not(.has-columns-after) tbody tr::after {
+		pointer-events: auto;
 	}
 }
 

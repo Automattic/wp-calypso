@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { getLeadMatchingProfileQueryKey } from 'calypso/a8c-for-agencies/data/partner-directory/use-lead-matching-profile';
 import { useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';
@@ -22,7 +23,9 @@ import type { AgencyLeadMatchingProfile, AgencyLeadMatchingResponse } from '../.
 
 const API = 'https://public-api.wordpress.com';
 
-Element.prototype.scrollIntoView = jest.fn();
+Element.prototype.scrollIntoView = vi.fn();
+
+afterEach( () => nock.cleanAll() );
 
 function SavedForm() {
 	const profile = useSelector( getActiveAgency )?.lead_matching?.profile;
@@ -88,8 +91,8 @@ test( 'hydrates and saves contact-only changes on an incomplete profile, then cl
 		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
 		.twice()
-		.reply( 200, ( _uri, body ) => {
-			savedProfile = body as AgencyLeadMatchingProfile;
+		.reply( 200, async ( request: Request ) => {
+			savedProfile = ( await request.json() ) as AgencyLeadMatchingProfile;
 			return { agency_id: 123, lead_matching_profile: savedProfile };
 		} );
 	const view = renderForm( profile );
@@ -99,8 +102,8 @@ test( 'hydrates and saves contact-only changes on an incomplete profile, then cl
 	expect( booking ).toHaveValue( profile.contact.booking_link );
 	await user.clear( phone );
 	await user.paste( '+44 (20) 8765 4321 ext 1234567890' );
-	await userEvent.clear( booking );
-	await userEvent.type( booking, 'booking.example.com/intro?source=A4A' );
+	await user.clear( booking );
+	await user.paste( 'booking.example.com/intro?source=A4A' );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Update preferences' } ) );
 	await waitFor( () => expect( phone ).toHaveValue( '02087654321 ext 1234567890' ) );
 	expect( savedProfile.contact?.phone ).toBe( '+442087654321 ext 1234567890' );
@@ -120,23 +123,24 @@ test( 'hydrates and saves contact-only changes on an incomplete profile, then cl
 	expect( screen.getByRole( 'textbox', { name: /Booking link/ } ) ).toHaveValue( '' );
 } );
 
-test( 'saves preferences while retaining skipped contacts and failed saves in the draft', async () => {
+test( 'keeps contact fields the server skipped in the draft after a partial save', async () => {
+	const user = userEvent.setup();
 	const profile = createDefaultLeadMatchingProfile();
 	profile.contact = { phone: '+442012345678 ext 12', booking_link: 'https://book.example.com' };
 	profile.geography_and_language.supported_languages = [ 'en' ];
 	const queryClient = new QueryClient();
+	let partialBody: AgencyLeadMatchingProfile | undefined;
 	const partialScope = nock( API )
-		.put( '/wpcom/v2/agency/123/lead-matching', ( body ) => {
-			expect( body.contact ).toEqual( { phone: '+44abc1234', booking_link: 'https://not a URL' } );
-			expect( body.geography_and_language.supported_languages ).toEqual( [ 'en' ] );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
-			agency_id: 123,
-			lead_matching_profile: { ...( body as AgencyLeadMatchingProfile ), contact: {} },
-			ignored_contact_fields: [ 'phone', 'booking_link' ],
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			partialBody = ( await request.json() ) as AgencyLeadMatchingProfile;
+			return {
+				agency_id: 123,
+				lead_matching_profile: { ...partialBody, contact: {} },
+				ignored_contact_fields: [ 'phone', 'booking_link' ],
+			};
+		} );
 	const scope = nock( API )
 		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
@@ -144,15 +148,22 @@ test( 'saves preferences while retaining skipped contacts and failed saves in th
 	renderForm( profile, queryClient );
 	const phone = screen.getByRole( 'textbox', { name: 'Phone number (optional)' } );
 	const booking = screen.getByRole( 'textbox', { name: /Booking link/ } );
-	await userEvent.clear( phone );
-	await userEvent.type( phone, '+44abc1234{Enter}' );
-	await userEvent.clear( booking );
-	await userEvent.type( booking, 'not a URL{Enter}' );
+	await user.clear( phone );
+	await user.paste( '+44abc1234' );
+	await user.keyboard( '{Enter}' );
+	await user.clear( booking );
+	await user.paste( 'not a URL' );
+	await user.keyboard( '{Enter}' );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Update preferences' } ) );
 	expect(
 		await screen.findByText( /Preferences saved, but.*Phone number, Booking link/ )
 	).toBeVisible();
 	expect( partialScope.isDone() ).toBe( true );
+	expect( partialBody?.contact ).toEqual( {
+		phone: '+44abc1234',
+		booking_link: 'https://not a URL',
+	} );
+	expect( partialBody?.geography_and_language.supported_languages ).toEqual( [ 'en' ] );
 	expect( phone ).toHaveValue( '+44abc1234' );
 	expect( booking ).toHaveValue( 'https://not a URL' );
 	expect( screen.queryByText( 'Saved', { exact: true } ) ).not.toBeInTheDocument();
@@ -164,9 +175,21 @@ test( 'saves preferences while retaining skipped contacts and failed saves in th
 		'en',
 	] );
 	expect( scope.isDone() ).toBe( false );
-	await userEvent.clear( phone );
-	await userEvent.type( phone, '+1234' );
-	await userEvent.clear( booking );
+} );
+
+test( 'keeps a typed phone number in the draft after a failed save, then requires a region', async () => {
+	const user = userEvent.setup();
+	const profile = createDefaultLeadMatchingProfile();
+	profile.contact = { phone: '+442012345678 ext 12', booking_link: 'https://book.example.com' };
+	profile.geography_and_language.supported_languages = [ 'en' ];
+	const scope = nock( API )
+		.put( '/wpcom/v2/agency/123/lead-matching' )
+		.query( true )
+		.reply( 400, { code: 'invalid_contact', message: 'Invalid contact' } );
+	renderForm( profile );
+	const phone = screen.getByRole( 'textbox', { name: 'Phone number (optional)' } );
+	await user.clear( phone );
+	await user.type( phone, '+1234' );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Update preferences' } ) );
 	await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 	expect( await screen.findByText( 'Couldn’t save changes' ) ).toBeVisible();

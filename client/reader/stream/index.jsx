@@ -728,7 +728,7 @@ class ReaderStream extends Component {
 		let baseClassnames = clsx( 'following', this.props.className );
 		const SidebarContent =
 			typeof this.props.streamSidebar === 'function'
-				? this.props.streamSidebar( wideDisplay )
+				? this.props.streamSidebar( wideDisplay, items )
 				: null;
 
 		if ( hasNoPosts ) {
@@ -939,13 +939,8 @@ const withStreamPosts = ( WrappedComponent ) =>
 		// `saved` only changes when the user saves or unsaves, which refetches it. A
 		// poll would still hold a post the user just unsaved and offer it back as new.
 		const shouldPoll =
-			! [
-				'search',
-				'custom_recs_posts_with_images',
-				'discover',
-				'shelf_discover',
-				'saved',
-			].includes( streamType ) && ! props.forcePlaceholders;
+			! [ 'search', 'custom_recs_posts_with_images', 'discover', 'saved' ].includes( streamType ) &&
+			! props.forcePlaceholders;
 
 		const {
 			pendingCount,

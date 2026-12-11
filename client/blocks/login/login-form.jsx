@@ -119,6 +119,7 @@ export class LoginForm extends Component {
 		isUserAccountEmailUpdateRedirect: PropTypes.bool,
 		loginButtonText: PropTypes.string,
 		lostPasswordLink: PropTypes.node,
+		isSocialAboveForm: PropTypes.bool,
 		isGravatarFixedAccountLogin: PropTypes.bool.isRequired,
 		isGravPoweredClient: PropTypes.bool,
 	};
@@ -208,7 +209,7 @@ export class LoginForm extends Component {
 			nextProps.socialAccountIsLinking
 		) {
 			this.setState( { usernameOrEmail: nextProps.socialAccountLinkEmail } );
-			this.props.getAuthAccountType( nextProps.socialAccountLinkEmail );
+			this.props.getAuthAccountType( nextProps.socialAccountLinkEmail, this.props.blackbox );
 		}
 
 		if ( this.props.hasAccountTypeLoaded && ! nextProps.hasAccountTypeLoaded ) {
@@ -361,7 +362,7 @@ export class LoginForm extends Component {
 			// the DOM as a workaround.
 			const usernameOrEmail = this.usernameOrEmail.value;
 
-			this.props.getAuthAccountType( usernameOrEmail );
+			this.props.getAuthAccountType( usernameOrEmail, this.props.blackbox );
 
 			this.setState( {
 				usernameOrEmail,
@@ -443,7 +444,7 @@ export class LoginForm extends Component {
 		event.preventDefault();
 		document.activeElement.blur();
 		if ( ! this.props.hasAccountTypeLoaded ) {
-			this.props.getAuthAccountType( this.state.usernameOrEmail );
+			this.props.getAuthAccountType( this.state.usernameOrEmail, this.props.blackbox );
 			return;
 		}
 		this.recordWooCommerceLoginTracks( 'email' );
@@ -714,6 +715,7 @@ export class LoginForm extends Component {
 			isSocialFirst,
 			isUserAccountEmailUpdateRedirect,
 			lostPasswordLink,
+			isSocialAboveForm,
 		} = this.props;
 
 		const isLastUsedPassword =
@@ -744,7 +746,7 @@ export class LoginForm extends Component {
 					components: {
 						tosLink: (
 							<a
-								href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+								href={ localizeUrl( 'https://automattic.com/tos/' ) }
 								target="_blank"
 								rel="noopener noreferrer"
 							/>
@@ -788,6 +790,23 @@ export class LoginForm extends Component {
 			);
 		};
 
+		const usernameLabel = (
+			<FormLabel
+				htmlFor="usernameOrEmail"
+				hasCoreStylesNoCaps
+				className={ clsx( {
+					'has-last-used-badge': isLastUsedPassword,
+				} ) }
+			>
+				{ this.renderUsernameorEmailLabel() }
+				{ isLastUsedPassword && (
+					<Badge intent="informational" className="login__form-last-used-badge">
+						{ this.props.translate( 'Last used' ) }
+					</Badge>
+				) }
+			</FormLabel>
+		);
+
 		return (
 			<Card className="login__form">
 				{ isWoo && <ErrorNotice /> }
@@ -798,20 +817,14 @@ export class LoginForm extends Component {
 
 					{ this.isPasswordView() && this.renderChangeUsername() }
 
-					<FormLabel
-						htmlFor="usernameOrEmail"
-						hasCoreStylesNoCaps
-						className={ clsx( {
-							'has-last-used-badge': isLastUsedPassword,
-						} ) }
-					>
-						{ this.renderUsernameorEmailLabel() }
-						{ isLastUsedPassword && (
-							<Badge intent="informational" className="login__form-last-used-badge">
-								{ this.props.translate( 'Last used' ) }
-							</Badge>
-						) }
-					</FormLabel>
+					{ isSocialAboveForm && lostPasswordLink ? (
+						<div className="login__form-username-label-row">
+							{ usernameLabel }
+							{ lostPasswordLink }
+						</div>
+					) : (
+						usernameLabel
+					) }
 
 					<FormTextInput
 						autoCapitalize="off"
@@ -900,7 +913,7 @@ export class LoginForm extends Component {
 					>
 						{ /* Only while the password is shown: `is-hidden` keeps the block in the DOM,
 						   and a link there would still take focus. */ }
-						{ lostPasswordLink && ! isPasswordHidden ? (
+						{ lostPasswordLink && ! isPasswordHidden && ! isSocialAboveForm ? (
 							<div className="login__form-password-label-row">
 								<FormLabel htmlFor="password" hasCoreStylesNoCaps>
 									{ this.props.translate( 'Password' ) }
@@ -980,31 +993,45 @@ export class LoginForm extends Component {
 			! isCoreProfilerLostPasswordFlow &&
 			! isGravatarFixedAccountLogin;
 
+		const socialLoginForm = shouldShowSocialLoginForm && (
+			<SocialLoginForm
+				lastUsedAuthenticationMethod={
+					showLastUsedAuthenticationMethod ? this.state.lastUsedAuthenticationMethod : ''
+				}
+				handleLogin={ this.handleSocialLogin }
+				trackLoginAndRememberRedirect={ this.trackLoginAndRememberRedirect }
+				resetLastUsedAuthenticationMethod={ this.resetLastUsedAuthenticationMethod }
+				socialServiceResponse={ this.props.socialServiceResponse }
+				isSocialFirst={ isSocialFirst }
+				magicLoginLink={ ! isWooJPC ? this.getMagicLoginPageLink() : null }
+				qrLoginLink={ this.props.isSocialAboveForm ? null : this.getQrLoginLink() }
+				isJetpack={ isJetpack }
+				allowedSocialServices={ this.props.allowedSocialServices }
+				oauth2Client={ this.props.oauth2Client }
+				isWoo={ this.props.isWoo }
+				currentRoute={ this.props.currentRoute }
+				from={ this.props.currentQuery?.from }
+			/>
+		);
+
+		if ( this.props.isSocialAboveForm && socialLoginForm ) {
+			return (
+				<>
+					{ socialLoginForm }
+					<FormDivider />
+					{ this.renderLoginCard() }
+				</>
+			);
+		}
+
 		return (
 			<>
 				{ this.renderLoginCard() }
 
-				{ shouldShowSocialLoginForm && (
+				{ socialLoginForm && (
 					<Fragment>
 						<FormDivider />
-						<SocialLoginForm
-							lastUsedAuthenticationMethod={
-								showLastUsedAuthenticationMethod ? this.state.lastUsedAuthenticationMethod : ''
-							}
-							handleLogin={ this.handleSocialLogin }
-							trackLoginAndRememberRedirect={ this.trackLoginAndRememberRedirect }
-							resetLastUsedAuthenticationMethod={ this.resetLastUsedAuthenticationMethod }
-							socialServiceResponse={ this.props.socialServiceResponse }
-							isSocialFirst={ isSocialFirst }
-							magicLoginLink={ ! isWooJPC ? this.getMagicLoginPageLink() : null }
-							qrLoginLink={ this.getQrLoginLink() }
-							isJetpack={ isJetpack }
-							allowedSocialServices={ this.props.allowedSocialServices }
-							oauth2Client={ this.props.oauth2Client }
-							isWoo={ this.props.isWoo }
-							currentRoute={ this.props.currentRoute }
-							from={ this.props.currentQuery?.from }
-						/>
+						{ socialLoginForm }
 					</Fragment>
 				) }
 			</>
@@ -1068,8 +1095,6 @@ export default connect(
 			hasAccountTypeLoaded: accountType !== null,
 			isFormDisabled: isFormDisabledSelector( state ),
 			oauth2Client,
-			isFromAutomatticForAgenciesPlugin:
-				'automattic-for-agencies-client' === getCurrentQueryArguments( state )?.from,
 			allowedSocialServices: getPartnerAllowedSocialServices( oauth2Client ),
 			isWooJPC: isWooJPCFlow( state ),
 			isWoo: getIsWoo( state ),
@@ -1082,7 +1107,6 @@ export default connect(
 				props.userEmail ||
 				getInitialQueryArguments( state )?.email_address ||
 				getParamFromUrlOrOauth2Redirect( state, 'email_address' ),
-			socialService: getInitialQueryArguments( state )?.service,
 			wccomFrom: getWccomFrom( state ),
 			currentQuery,
 			isBlazePro: getIsBlazePro( state ),
@@ -1104,4 +1128,11 @@ export default connect(
 		createSocialUserFailed,
 		loginSocialUser,
 	}
-)( localize( withBlackboxProtection( LoginForm, { feature: 'blackbox-login' } ) ) );
+)(
+	localize(
+		withBlackboxProtection( LoginForm, {
+			feature: 'blackbox-login',
+			flow: 'login',
+		} )
+	)
+);

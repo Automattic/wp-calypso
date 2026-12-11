@@ -1,19 +1,28 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, screen } from '@testing-library/react';
 import deepFreeze from 'deep-freeze';
 import { createRef } from 'react';
+import { vi } from 'vitest';
 import loginReducer from 'calypso/state/login/reducer';
 import siteConnectionReducer from 'calypso/state/site-connection/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { clearAuthApproval, isAuthApprovalPersisted } from '../persistence-utils';
 import { JetpackSignup } from '../signup.jsx';
 
-jest.mock( 'calypso/components/data/document-head', () => () => 'DocumentHead' );
-jest.mock( 'calypso/components/social-buttons/google', () => () => 'GoogleSocialButton' );
-jest.mock( 'calypso/components/social-buttons/apple', () => () => 'AppleLoginButton' );
-jest.mock( 'calypso/components/social-buttons/github', () => () => 'GitHubLoginButton' );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => 'DocumentHead' } ) );
+vi.mock( 'calypso/signup/wpcom-login-form', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/social-buttons/google', () => ( {
+	default: () => 'GoogleSocialButton',
+} ) );
+vi.mock( 'calypso/components/social-buttons/apple', () => ( {
+	default: () => 'AppleLoginButton',
+} ) );
+vi.mock( 'calypso/components/social-buttons/github', () => ( {
+	default: () => 'GitHubLoginButton',
+} ) );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, {
@@ -39,7 +48,6 @@ const DEFAULT_PROPS = deepFreeze( {
 		userAlreadyConnected: false,
 	},
 	authQuery: {
-		authApproved: false,
 		blogname: 'Example Blog',
 		clientId: CLIENT_ID,
 		from: 'banner-44-slide-1-dashboard',
@@ -233,7 +241,7 @@ describe( 'JetpackSignup', () => {
 	} );
 
 	test( 'handleSubmitSignup forwards from and plugins from authQuery into the signup extra bag', async () => {
-		const createAccount = jest.fn().mockResolvedValue( {} );
+		const createAccount = vi.fn().mockResolvedValue( {} );
 		const signupRef = createRef();
 
 		render(
@@ -262,6 +270,24 @@ describe( 'JetpackSignup', () => {
 				} ),
 			} )
 		);
+	} );
+
+	test( 'records the approval for the new account and site after signup', async () => {
+		const createAccount = vi
+			.fn()
+			.mockResolvedValue( { username: 'newuser', bearerToken: 'token' } );
+		const signupRef = createRef();
+
+		render(
+			<JetpackSignup ref={ signupRef } { ...DEFAULT_PROPS } createAccount={ createAccount } />
+		);
+
+		await act( async () => {
+			signupRef.current.handleSubmitSignup( null, { extra: {} } );
+		} );
+
+		expect( isAuthApprovalPersisted( CLIENT_ID, '1', 'newuser' ) ).toBe( true );
+		clearAuthApproval();
 	} );
 
 	describe( 'isUnifiedConnectionFlow', () => {

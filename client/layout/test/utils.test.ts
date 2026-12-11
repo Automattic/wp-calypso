@@ -83,6 +83,30 @@ describe( 'layout/utils', () => {
 
 				expect( result ).toBe( false );
 			} );
+
+			it( 'should return true for gift checkout and pending redirects to the gift thank-you', () => {
+				expect( isInStepContainerV2FlowContext( '/checkout/gift/personal-bundle', '' ) ).toBe(
+					true
+				);
+				expect(
+					isInStepContainerV2FlowContext(
+						'/checkout/thank-you/no-site/pending/123',
+						'redirect_to=%2Fcheckout%2Fthank-you%2Fwpcom-gift%2F%3AreceiptId'
+					)
+				).toBe( true );
+			} );
+
+			it( 'should return false for gift claim and gift thank-you paths', () => {
+				expect( isInStepContainerV2FlowContext( '/checkout/gift/claim/123/abc', '' ) ).toBe(
+					false
+				);
+				expect( isInStepContainerV2FlowContext( '/checkout/gift/thank-you/example.com', '' ) ).toBe(
+					false
+				);
+				expect( isInStepContainerV2FlowContext( '/checkout/thank-you/wpcom-gift/123', '' ) ).toBe(
+					false
+				);
+			} );
 		} );
 
 		describe( 'other paths', () => {
