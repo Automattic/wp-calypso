@@ -1,7 +1,6 @@
 import { OFFSITE_REDIRECT } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { domainRoute } from '../../../../app/router/domains';
-import { emailsRoute } from '../../../../app/router/emails';
 import { MetadataItem } from '../../../../components/metadata-list';
 import RouterLink from '../../../../components/router-link';
 import { isJetpackCloud } from '../../../../utils/jetpack';
@@ -33,7 +32,7 @@ export function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Email settings' );
 		return (
 			<MetadataItem>
-				<RouterLink to={ emailsRoute.to }>{ text }</RouterLink>
+				<RouterLink to="/emails">{ text }</RouterLink>
 			</MetadataItem>
 		);
 	}

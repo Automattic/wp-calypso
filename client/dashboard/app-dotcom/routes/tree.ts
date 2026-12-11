@@ -1,3 +1,13 @@
+import { emailRedirectRoute } from './email/route';
+import { addEmailForwarderRoute } from './emails/add-forwarder/route';
+import { addMailboxRoute } from './emails/add-mailbox/domain/provider/interval/route';
+import { chooseDomainRoute } from './emails/choose-domain/route';
+import { chooseEmailSolutionRoute } from './emails/choose-email-solution/domain/route';
+import { chooseEmailPlanRoute } from './emails/choose-email-solution/route';
+import { emailsDomainRedirectRoute } from './emails/domain/route';
+import { mailboxesReadyRoute } from './emails/mailboxes-ready/domain/route';
+import { emailsIndexRoute, emailsRoute } from './emails/route';
+import { setUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { notificationsRoute } from './notifications/route';
 import { pluginRoute } from './plugins/manage/plugin/route';
 import { pluginsManageIndexRoute, pluginsManageRoute } from './plugins/manage/route';
@@ -25,3 +35,20 @@ export const createPluginsRoutes = () => {
 };
 
 export const createNotificationsRoutes = () => [ notificationsRoute ];
+
+export const createEmailsRoutes = () => {
+	return [
+		emailRedirectRoute,
+		emailsRoute.addChildren( [
+			emailsIndexRoute,
+			chooseDomainRoute,
+			chooseEmailPlanRoute,
+			chooseEmailSolutionRoute,
+			addMailboxRoute,
+			setUpMailboxRoute,
+			addEmailForwarderRoute,
+			mailboxesReadyRoute,
+			emailsDomainRedirectRoute,
+		] ),
+	];
+};
