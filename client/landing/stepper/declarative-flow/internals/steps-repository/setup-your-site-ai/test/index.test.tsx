@@ -299,6 +299,24 @@ describe( 'SetupYourSiteAIStep', () => {
 			}
 		);
 
+		it( 'holds the custom design card while the site, and so its plan, is still loading', () => {
+			mockUseSiteData.mockReturnValue( {
+				site: null,
+				siteSlug: 'example.wordpress.com',
+				siteId: 0,
+			} );
+			mockIsLoadingSite = true;
+
+			renderStep();
+
+			clickCustomDesign();
+
+			expect( navigation.submit ).not.toHaveBeenCalled();
+			expect(
+				screen.getByRole( 'button', { name: 'Start with a pre-made design' } )
+			).toBeEnabled();
+		} );
+
 		it( 'keeps the Woo hosting solutions form on build-with-ai', () => {
 			mockQueryParams = new URLSearchParams( { ref: WOO_HOSTING_SOLUTIONS_REF } );
 
