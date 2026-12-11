@@ -130,6 +130,12 @@ $surface-background: var( --a2ui-color-surface, light-dark( $white, $gray-900 ) 
 		--wpds-color-foreground-interactive-neutral: var( --wp-components-color-foreground );
 		--wpds-color-foreground-interactive-neutral-active: var( --wp-components-color-foreground );
 		--wpds-color-background-surface-neutral-strong: var( --wp-components-color-background );
+		--wpds-color-background-indicator-neutral: var( --wp-components-color-foreground );
+		--wpds-color-background-track-neutral: color-mix(
+			in srgb,
+			var( --wp-components-color-foreground ) 20%,
+			transparent
+		);
 		--wpds-color-background-interactive-neutral: var( --wp-components-color-background );
 		--wpds-color-background-interactive-neutral-active: var( --wp-components-color-background );
 		--wpds-color-background-interactive-neutral-disabled: var(
