@@ -1,16 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render } from '@testing-library/react';
+import { vi } from 'vitest';
 import { AuthFormHeader } from '../auth-form-header';
 
-jest.mock( 'calypso/blocks/site', () => () => 'Site' );
+vi.mock( 'calypso/blocks/site', () => ( { default: () => 'Site' } ) );
 
 const CLIENT_ID = 98765;
 const SITE_SLUG = 'an.example.site';
 const DEFAULT_PROPS = {
 	authQuery: {
-		authApproved: false,
 		blogname: 'Example Blog',
 		clientId: CLIENT_ID,
 		from: 'banner-44-slide-1-dashboard',

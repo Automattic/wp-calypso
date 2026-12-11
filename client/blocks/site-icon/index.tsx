@@ -1,6 +1,7 @@
 import './style.scss';
 import { Gridicon, Spinner } from '@automattic/components';
 import clsx from 'clsx';
+import { useState } from 'react';
 import { InView } from 'react-intersection-observer';
 import { connect } from 'react-redux';
 import QuerySites from 'calypso/components/data/query-sites';
@@ -11,7 +12,7 @@ import getSiteIconId from 'calypso/state/selectors/get-site-icon-id';
 import getSiteIconUrl from 'calypso/state/selectors/get-site-icon-url';
 import isTransientMedia from 'calypso/state/selectors/is-transient-media';
 import { getSite } from 'calypso/state/sites/selectors';
-import type { JSX } from 'react';
+import type { JSX, SyntheticEvent } from 'react';
 
 export type Site = {
 	ID?: number;
@@ -36,6 +37,7 @@ type SiteIconProps = {
 	lazy?: boolean;
 	variant?: SiteIconVariant;
 	onClick?: () => void;
+	hideSmallIcon?: boolean;
 };
 
 export function SiteIcon( {
@@ -52,9 +54,28 @@ export function SiteIcon( {
 	lazy = false,
 	variant = 'blank',
 	onClick = () => {},
+	hideSmallIcon = false,
 }: SiteIconProps ) {
+	// The source that `hideSmallIcon` found too small or broken, so the placeholder shows instead.
+	const [ hiddenSrc, setHiddenSrc ] = useState< string | null >( null );
+
 	iconUrl = iconUrl?.replace( /\/$/, '' ); // Remove trailing slash from URL as it may lead to 404 errors when adding size parameters.
-	const iconSrc = resizeImageUrl( iconUrl, imgSize, null );
+	const resizedSrc = resizeImageUrl( iconUrl, imgSize, null );
+	const iconSrc = resizedSrc && resizedSrc !== hiddenSrc ? resizedSrc : null;
+
+	// Photon never upscales, so a small favicon arrives at its real size. Stretched across a
+	// large tile it looks blurry, so show the placeholder instead. An SVG without intrinsic
+	// dimensions reports 0 and scales cleanly, so keep it.
+	const hideIfSmall = ( event?: SyntheticEvent< HTMLImageElement > ) => {
+		const image = event?.currentTarget;
+		const largest = image ? Math.max( image.naturalWidth, image.naturalHeight ) : 0;
+		if ( largest > 0 && largest < size ) {
+			setHiddenSrc( resizedSrc );
+		}
+	};
+	const smallIconHandlers = hideSmallIcon
+		? { onLoad: hideIfSmall, onError: () => setHiddenSrc( resizedSrc ) }
+		: {};
 
 	const classes = clsx( 'site-icon', {
 		[ `is-${ variant }` ]: ! iconSrc,
@@ -72,7 +93,13 @@ export function SiteIcon( {
 	const children = (
 		<>
 			{ iconSrc ? (
-				<MediaImage component={ Image } className="site-icon__img" src={ iconSrc } alt={ alt } />
+				<MediaImage
+					component={ Image }
+					className="site-icon__img"
+					src={ iconSrc }
+					alt={ alt }
+					{ ...smallIconHandlers }
+				/>
 			) : (
 				icon
 			) }

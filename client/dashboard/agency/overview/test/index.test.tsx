@@ -53,6 +53,7 @@ function SaveProfile() {
 
 function renderOverview( agency = makeAgency(), withSave = false ) {
 	nock( API ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, [ agency ] );
+	nock( API ).get( '/wpcom/v2/agency/123/announcements' ).query( true ).reply( 200, [] ).persist();
 	nock( API )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
@@ -77,6 +78,14 @@ afterEach( () => {
 	nock.cleanAll();
 } );
 
+test( 'shows an ampersand in the agency name', async () => {
+	const agency = { ...makeAgency(), name: 'Design &amp; Development', user: { capabilities: [] } };
+	renderOverview( agency );
+	expect(
+		await screen.findByRole( 'heading', { name: 'Design & Development', level: 1 } )
+	).toBeVisible();
+} );
+
 test( 'shows empty and partial saved preferences, then hides after a successful native save', async () => {
 	nock( API )
 		.get( matchingPath )
@@ -85,7 +94,6 @@ test( 'shows empty and partial saved preferences, then hides after a successful 
 	const { recordTracksEvent } = renderOverview( makeAgency(), true );
 	const link = await screen.findByRole( 'link', { name: 'Set up preferences' } );
 	expect( link ).toHaveAttribute( 'href', '/partner-directory/lead-matching/preferences' );
-	link.addEventListener( 'click', ( event ) => event.preventDefault(), { once: true } );
 	await userEvent.click( link );
 	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_overview_lead_matching_click', {
 		agency_id: 123,
@@ -112,7 +120,8 @@ test( 'requires a qualifying tier and saved agency availability for the native c
 	nock( API )
 		.get( matchingPath )
 		.query( true )
-		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } );
+		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } )
+		.persist();
 	renderOverview();
 	expect( await screen.findByRole( 'link', { name: 'Finish preferences' } ) ).toBeVisible();
 
@@ -151,4 +160,30 @@ test( 'hides cached preferences after a failed native refetch', async () => {
 		await queryClient.refetchQueries( { queryKey: matchingKey } );
 	} );
 	await waitFor( () => expect( profileLink() ).not.toBeInTheDocument() );
+} );
+
+test( 'links VIP Pro and Premier partners to the enterprise hosting referral', async () => {
+	const referLink = () =>
+		screen.queryByRole( 'link', { name: 'Refer your client to VIP hosting' } );
+	const agency = { ...makeAgency(), user: { capabilities: [] } } as Agency;
+	renderOverview( agency );
+	await screen.findByRole( 'button', { name: 'Contact sales & support' } );
+	expect( referLink() ).not.toBeInTheDocument();
+
+	const setTier = ( id: string ) => {
+		act( () =>
+			queryClient.setQueryData( activeAgencyQuery().queryKey, {
+				...agency,
+				tier: { id },
+			} as Agency )
+		);
+	};
+	setTier( 'vip-pro-agency-partner' );
+	expect(
+		await screen.findByRole( 'link', { name: 'Refer your client to VIP hosting' } )
+	).toHaveAttribute( 'href', '/hosting/refer-enterprise-hosting' );
+	setTier( 'premier-partner' );
+	expect( referLink() ).toBeVisible();
+	setTier( 'agency-partner' );
+	await waitFor( () => expect( referLink() ).not.toBeInTheDocument() );
 } );

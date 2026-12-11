@@ -10,7 +10,6 @@ import { creditSnapshot } from './fixtures/credit-snapshot';
 import { localNumber } from './fixtures/local-number';
 import type { CreditsPlanTier } from '../credits';
 
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -20,7 +19,7 @@ vi.mock( '@wordpress/i18n', () => ( {
 it( 'adapts the real draft allowance to one exact paid pool with its server reset date', () => {
 	const snapshot = creditSnapshot();
 	expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( snapshot ) ).toEqual( {
+	expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toEqual( {
 		plan: 'paid',
 		percent: 98,
 		remaining: 2450,
@@ -38,12 +37,14 @@ it( 'adapts the real draft allowance to one exact paid pool with its server rese
 } );
 it( 'gives other chats the meter status for a valid snapshot and nothing for an unknown one', () => {
 	const snapshot = creditSnapshot();
-	expect( parseLiveCreditsStatus( snapshot, 123 ) ).toEqual( buildLiveCreditsStatus( snapshot ) );
-	expect( parseLiveCreditsStatus( snapshot, 456 ) ).toBeUndefined();
+	expect( parseLiveCreditsStatus( snapshot, 123, 'en' ) ).toEqual(
+		buildLiveCreditsStatus( snapshot, 'en' )
+	);
+	expect( parseLiveCreditsStatus( snapshot, 456, 'en' ) ).toBeUndefined();
 } );
 describe( 'getCreditsPurchaseLink', () => {
 	const statusOn = ( planTier: CreditsPlanTier | undefined ) => ( {
-		...buildLiveCreditsStatus( creditSnapshot() ),
+		...buildLiveCreditsStatus( creditSnapshot(), 'en' ),
 		planTier,
 	} );
 
@@ -214,10 +215,16 @@ it.each( [
 	};
 	const parsed = parseCreditSnapshot( snapshot, 123 );
 	expect( parsed ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+	expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 		plan: 'paid',
 		remaining: 2450,
 		pools: [ { dateLabel: `Resets ${ date } (UTC)` } ],
+	} );
+} );
+it( 'formats the reset date in the given language', () => {
+	const snapshot = { ...creditSnapshot(), resets_at: '2027-01-05T00:00:00Z' };
+	expect( buildLiveCreditsStatus( snapshot, 'ja' ) ).toMatchObject( {
+		pools: [ { dateLabel: 'Resets 1月5日 (UTC)' } ],
 	} );
 } );
 it.each( [ 'wpcom-site-plan-period-v2', 'wpcom-site-monthly-v2', '', null ] )(
@@ -245,7 +252,7 @@ it.each( [ 'personal', 'premium', 'business', 'commerce' ] as const )(
 		const snapshot = creditSnapshot( { plan_tier } );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			plan: 'paid',
 			planTier: plan_tier,
 			remaining: 2450,
@@ -254,7 +261,7 @@ it.each( [ 'personal', 'premium', 'business', 'commerce' ] as const )(
 );
 it( 'retains legacy balances without inferring a tier from the allowance', () => {
 	const parsed = parseCreditSnapshot( creditSnapshot(), 123 );
-	const status = buildLiveCreditsStatus( parsed! );
+	const status = buildLiveCreditsStatus( parsed!, 'en' );
 	expect( parsed ).not.toHaveProperty( 'plan_tier' );
 	expect( status ).not.toHaveProperty( 'planTier' );
 	expect( status ).toMatchObject( { plan: 'paid', remaining: 2450 } );
@@ -277,12 +284,36 @@ it.each( [
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( creditSnapshot() );
 		expect( parsed ).not.toHaveProperty( 'plan_tier' );
-		const status = buildLiveCreditsStatus( parsed! );
+		const status = buildLiveCreditsStatus( parsed!, 'en' );
 		expect( status ).not.toHaveProperty( 'planTier' );
 		expect( status ).toMatchObject( { plan: 'paid', remaining: 2450 } );
 		expect( snapshot.plan_tier ).toBe( plan_tier );
 	}
 );
+describe( 'upgrade plan', () => {
+	it( 'names the plan an upgrade leads to and its monthly credits', () => {
+		const snapshot = creditSnapshot( {
+			plan_tier: 'personal',
+			upgrade_plan_tier: 'premium',
+			upgrade_credits_limit: 30000,
+			upgrade_plan_name: 'Premium',
+		} );
+		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
+		expect( buildLiveCreditsStatus( snapshot, 'en' ).upgrade ).toEqual( {
+			monthlyCredits: 30000,
+			planName: 'Premium',
+		} );
+	} );
+
+	it.each( [
+		[ 'no more credits than now', { upgrade_plan_tier: 'commerce', upgrade_credits_limit: 2500 } ],
+		[ 'no allowance', { upgrade_plan_tier: 'premium' } ],
+	] )( 'drops an upgrade plan with %s and keeps the balance', ( _label, upgrade ) => {
+		const parsed = parseCreditSnapshot( { ...creditSnapshot(), ...upgrade }, 123 );
+		expect( parsed ).toEqual( creditSnapshot() );
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).not.toHaveProperty( 'upgrade' );
+	} );
+} );
 it.each( [ false, true ] )(
 	'accepts exhausted completion and blocked rejection (blocked=%s)',
 	( blocked ) => {
@@ -293,13 +324,16 @@ it.each( [ false, true ] )(
 			blocked,
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( snapshot ).remaining ).toBe( 0 );
+		expect( buildLiveCreditsStatus( snapshot, 'en' ).remaining ).toBe( 0 );
 	}
 );
 it( 'preserves the exact positive balance instead of treating display rounding as exhaustion', () => {
 	const snapshot = creditSnapshot( { credits_used: 2499, credits_remaining: 1 } );
 	expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( snapshot ) ).toMatchObject( { percent: 0.04, remaining: 1 } );
+	expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toMatchObject( {
+		percent: 0.04,
+		remaining: 1,
+	} );
 } );
 describe( 'combined balance', () => {
 	// No plan credits left, but top-ups: the server counts the site as not exhausted.
@@ -312,7 +346,10 @@ describe( 'combined balance', () => {
 	it( 'keeps the plan balance when an older snapshot has no combined balance', () => {
 		const parsed = parseCreditSnapshot( creditSnapshot(), 123 );
 		expect( parsed ).not.toHaveProperty( 'credits_available' );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( { percent: 98, remaining: 2450 } );
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
+			percent: 98,
+			remaining: 2450,
+		} );
 		expect(
 			parseCreditSnapshot(
 				creditSnapshot( { credits_used: 2500, credits_remaining: 0, exhausted: true } ),
@@ -324,12 +361,15 @@ describe( 'combined balance', () => {
 	it( 'accepts a combined balance equal to the plan balance', () => {
 		const snapshot = creditSnapshot( { credits_available: 2450 } );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( snapshot ) ).toMatchObject( { percent: 98, remaining: 2450 } );
+		expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toMatchObject( {
+			percent: 98,
+			remaining: 2450,
+		} );
 	} );
 
 	it( 'reads top-ups as spendable once the plan credits run out', () => {
 		expect( parseCreditSnapshot( topUpsOnly, 123 ) ).toEqual( topUpsOnly );
-		const status = buildLiveCreditsStatus( topUpsOnly );
+		const status = buildLiveCreditsStatus( topUpsOnly, 'en' );
 		expect( status ).toMatchObject( {
 			percent: 0,
 			remaining: 67000,
@@ -347,7 +387,7 @@ describe( 'combined balance', () => {
 			exhausted: true,
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( isCreditsExhausted( buildLiveCreditsStatus( snapshot ) ) ).toBe( true );
+		expect( isCreditsExhausted( buildLiveCreditsStatus( snapshot, 'en' ) ) ).toBe( true );
 	} );
 
 	it.each( [
@@ -395,7 +435,7 @@ describe( 'top-ups', () => {
 	it( 'adds a balance-only top-ups pool after the plan pool', () => {
 		const parsed = parseCreditSnapshot( withTopUps, 123 );
 		expect( parsed ).toEqual( withTopUps );
-		const status = buildLiveCreditsStatus( parsed! );
+		const status = buildLiveCreditsStatus( parsed!, 'en' );
 		expect( status ).toEqual( {
 			plan: 'paid',
 			percent: 72,
@@ -422,7 +462,7 @@ describe( 'top-ups', () => {
 		} );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ).pools[ 1 ] ).toEqual( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ).pools[ 1 ] ).toEqual( {
 			id: 'topups',
 			label: 'Top-ups',
 			remaining: 0,
@@ -464,7 +504,7 @@ describe( 'top-ups', () => {
 		const snapshot = creditSnapshot( { ...plan, ...topUps } );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			remaining: snapshot.credits_available,
 			pools: [ planPool ],
 		} );
@@ -490,7 +530,7 @@ describe( 'top-ups', () => {
 		const snapshot = { ...withTopUps, ...overrides };
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( withoutTopUps( snapshot ) );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			remaining: snapshot.credits_available ?? 10800,
 			pools: [ planPool ],
 		} );

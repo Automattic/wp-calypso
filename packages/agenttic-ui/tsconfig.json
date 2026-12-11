@@ -29,8 +29,8 @@
 		"declarationMap": true,
 		"sourceMap": true,
 		"jsx": "react-jsx",
-		"types": [ "vitest/globals" ]
+		"types": [ "node", "vitest/globals" ]
 	},
-	"include": [ "src/**/*", "src/test/setup.ts" ],
+	"include": [ "src/**/*" ],
 	"exclude": [ "node_modules", "dist" ]
 }

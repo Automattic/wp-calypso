@@ -1,7 +1,6 @@
 import { merge, omit } from '@automattic/js-utils';
 import isEqual from 'fast-deep-equal/es6';
 import {
-	MEDIA_DELETE,
 	SITE_LEAVE_RECEIVE,
 	SITE_DELETE_RECEIVE,
 	JETPACK_DISCONNECT_RECEIVE,
@@ -9,7 +8,6 @@ import {
 	JETPACK_SITES_FEATURES_FETCH,
 	JETPACK_SITES_FEATURES_FETCH_FAILURE,
 	JETPACK_SITES_FEATURES_FETCH_SUCCESS,
-	SITE_PURCHASES_UPDATE,
 	SITE_RECEIVE,
 	SITE_REQUEST,
 	SITE_REQUEST_FAILURE,
@@ -35,6 +33,28 @@ import launch from './launch/reducers';
 import { plans } from './plans/reducer';
 import { products } from './products/reducer';
 import { sitesSchema, hasAllSitesListSchema } from './schema';
+
+function toHttpUrl( value ) {
+	try {
+		const url = new URL( value );
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+	} catch {
+		return '';
+	}
+}
+
+// See withSafeAdminUrl() in @automattic/api-core for why.
+function withSafeAdminUrl( site ) {
+	const adminUrl = site.options?.admin_url;
+	if ( ! adminUrl ) {
+		return site;
+	}
+	const safeAdminUrl = toHttpUrl( adminUrl );
+	if ( safeAdminUrl === adminUrl ) {
+		return site;
+	}
+	return { ...site, options: { ...site.options, admin_url: safeAdminUrl } };
+}
 
 /**
  * Tracks all known site objects, indexed by site ID.
@@ -77,7 +97,7 @@ export const items = withSchemaValidation( sitesSchema, ( state = null, action )
 
 			const initialNextState = SITES_RECEIVE === action.type ? {} : state;
 
-			return ( sites ?? [] ).reduce( ( memo, site ) => {
+			return ( sites ?? [] ).map( withSafeAdminUrl ).reduce( ( memo, site ) => {
 				// Bypass if site object hasn't changed
 				if ( isEqual( memo[ site.ID ], site ) ) {
 					return memo;
@@ -229,19 +249,6 @@ export const items = withSchemaValidation( sitesSchema, ( state = null, action )
 			);
 		}
 
-		case MEDIA_DELETE: {
-			const { siteId, mediaIds } = action;
-			const siteIconId = state[ siteId ]?.icon?.media_id;
-			if ( siteIconId && mediaIds.includes( siteIconId ) ) {
-				return {
-					...state,
-					[ siteId ]: omit( state[ siteId ], 'icon' ),
-				};
-			}
-
-			return state;
-		}
-
 		case SITE_PLUGIN_UPDATED: {
 			const { siteId } = action;
 			const siteUpdates = state[ siteId ]?.updates;
@@ -276,19 +283,6 @@ export const items = withSchemaValidation( sitesSchema, ( state = null, action )
 						...frontPageOptions,
 					},
 				} ),
-			};
-		}
-
-		// Partial updates for purchases of the site as `site.products`.
-		case SITE_PURCHASES_UPDATE: {
-			const { siteId, purchases } = action;
-
-			return {
-				...state,
-				[ siteId ]: {
-					...state[ siteId ],
-					products: purchases,
-				},
 			};
 		}
 	}

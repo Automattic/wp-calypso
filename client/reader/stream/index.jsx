@@ -728,7 +728,7 @@ class ReaderStream extends Component {
 		let baseClassnames = clsx( 'following', this.props.className );
 		const SidebarContent =
 			typeof this.props.streamSidebar === 'function'
-				? this.props.streamSidebar( wideDisplay )
+				? this.props.streamSidebar( wideDisplay, items )
 				: null;
 
 		if ( hasNoPosts ) {

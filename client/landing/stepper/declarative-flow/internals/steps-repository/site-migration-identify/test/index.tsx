@@ -1,12 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { setTimeout as realSetTimeout } from 'timers';
-import config from '@automattic/calypso-config';
 import { act, configure, getConfig, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
+import { vi } from 'vitest';
 import { useSiteSlug } from 'calypso/landing/stepper/hooks/use-site-slug';
 import SiteMigrationIdentify from '..';
 import { UrlData } from '../../../../../../../blocks/import/types';
@@ -15,21 +16,20 @@ import { RenderStepOptions, mockStepProps, renderStep } from '../../test/helpers
 
 const mockFlowState = new Map< string, unknown >();
 
-jest.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store', () => ( {
-	useFlowState: jest.fn( () => ( {
-		get: jest.fn( ( key: string ) => mockFlowState.get( key ) ),
-		set: jest.fn( ( key: string, value: unknown ) => mockFlowState.set( key, value ) ),
+vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store', () => ( {
+	useFlowState: vi.fn( () => ( {
+		get: vi.fn( ( key: string ) => mockFlowState.get( key ) ),
+		set: vi.fn( ( key: string, value: unknown ) => mockFlowState.set( key, value ) ),
 	} ) ),
 } ) );
-jest.mock( 'calypso/landing/stepper/hooks/use-site-slug' );
-jest.mock(
-	'../../site-migration-instructions/site-preview/hooks/use-site-preview-mshot-image-handler',
-	() => ( {
-		useSitePreviewMShotImageHandler: () => ( {
-			createScreenshots: jest.fn(),
-		} ),
-	} )
-);
+vi.mock( 'calypso/landing/stepper/hooks/use-site-slug' );
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useViewportMatch: vi.fn( () => false ),
+} ) );
+vi.mock( '../../components/site-preview/mshot', () => ( {
+	createSitePreviewScreenshot: vi.fn(),
+} ) );
 
 const mockApi = () => nock( 'https://public-api.wordpress.com:443' );
 
@@ -58,7 +58,6 @@ const API_RESPONSE_WITH_OTHER_PLATFORM: UrlData = {
 
 const MOCK_WORDPRESS_SITE_SLUG = 'test-example.wordpress.com';
 const getInput = () => screen.getByLabelText( /Site address/ );
-const originalIsEnabled = config.isEnabled;
 
 describe( 'SiteMigrationIdentify', () => {
 	let user: ReturnType< typeof userEvent.setup >;
@@ -81,27 +80,70 @@ describe( 'SiteMigrationIdentify', () => {
 	} );
 	afterAll( () => configure( { asyncUtilTimeout, unstable_advanceTimersWrapper: advanceTimers } ) );
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		vi.mocked( useViewportMatch ).mockReturnValue( false );
 		mockFlowState.clear();
 		mockFlowState.set( 'flow', { entryPoint: 'goals' } );
-		jest.useFakeTimers( { doNotFake: [ 'nextTick', 'setImmediate' ] } );
-		user = userEvent.setup( { advanceTimers: jest.advanceTimersByTime } );
-		jest
-			.spyOn( config, 'isEnabled' )
-			.mockImplementation(
-				( flag ) => flag !== 'migration/reprint-flow' && originalIsEnabled( flag )
-			);
+		vi.useFakeTimers( { toNotFake: [ 'nextTick', 'setImmediate' ] } );
+		user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 	} );
 	afterEach( () => {
 		nock.cleanAll();
-		jest.useRealTimers();
-		jest.restoreAllMocks();
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
+
+	describe( 'renderV2', () => {
+		const renderV2 = ( props?: Partial< StepProps > ) =>
+			renderStep( <SiteMigrationIdentify { ...mockStepProps( props ) } renderV2 /> );
+
+		it( 'shows the brand panel beside the form on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			renderV2();
+
+			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
+			expect(
+				screen.queryByText( 'Enter your current site address below to get started.' )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.getByText( 'Millions of sites run on WordPress' ) ).toBeVisible();
+		} );
+
+		it( 'keeps a single column without the panel on smaller screens', () => {
+			renderV2();
+
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'Millions of sites run on WordPress' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'opens the platform list from "See other ways to move"', async () => {
+			const submit = vi.fn();
+			renderV2( { navigation: { submit } } );
+
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'skip_platform_identification' } );
+		} );
+
+		it( 'keeps the original design without it, even on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			render();
+
+			expect(
+				screen.getByText( 'Enter your current site address below to get started.' )
+			).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'button', { name: 'pick your current platform from a list' } )
+			).toBeVisible();
+			expect( screen.queryByText( 'Millions of sites run on WordPress' ) ).not.toBeInTheDocument();
+		} );
 	} );
 
 	it( 'allows retrying failed submissions and restores the form on cached Back', async () => {
-		jest.mocked( useSiteSlug ).mockReturnValue( MOCK_WORDPRESS_SITE_SLUG );
+		vi.mocked( useSiteSlug ).mockReturnValue( MOCK_WORDPRESS_SITE_SLUG );
 
-		const submit = jest.fn().mockImplementationOnce( () => {
+		const submit = vi.fn().mockImplementationOnce( () => {
 			throw new Error( 'Navigation failed' );
 		} );
 		const { rerender } = render( { navigation: { submit } } );
@@ -118,7 +160,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.type( getInput(), 'https://example.com' );
 
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		await waitFor( () => {
 			expect( submit ).toHaveBeenCalledWith(
@@ -139,9 +181,9 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.clear( getInput() );
 		await user.type( getInput(), 'https://example.com' );
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await waitFor( () => expect( submit ).toHaveBeenCalledTimes( 2 ) );
-		expect( screen.getByRole( 'heading', { name: 'Scanning your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Checking your site' );
 
 		act( () => window.dispatchEvent( new PageTransitionEvent( 'pageshow', { persisted: true } ) ) );
 		expect( getInput() ).toBeVisible();
@@ -150,7 +192,7 @@ describe( 'SiteMigrationIdentify', () => {
 	} );
 
 	it( 'continues the flow when the platform is unknown', async () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		render( { navigation: { submit } } );
 
 		mockApi()
@@ -160,7 +202,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.type( getInput(), 'https://example.com' );
 
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { platform: 'unknown' } ) )
@@ -168,7 +210,7 @@ describe( 'SiteMigrationIdentify', () => {
 	} );
 
 	it( 'calls submit with the "skip" action when the user clicks on "choose a content platform"', async () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		render( { navigation: { submit } } );
 
 		await user.click(
@@ -182,26 +224,8 @@ describe( 'SiteMigrationIdentify', () => {
 		);
 	} );
 
-	it( 'shows an error when the api analyzer returns error', async () => {
-		const submit = jest.fn();
-		render( { navigation: { submit } } );
-
-		mockApi()
-			.get( '/wpcom/v2/imports/analyze-url' )
-			.query( { site_url: 'https://example.com' } )
-			.reply( 500, new Error( 'Internal Server Error' ) );
-
-		await user.type( getInput(), 'https://example.com' );
-
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
-
-		await waitFor( () =>
-			expect( screen.getByText( /Please enter a valid website / ) ).toBeVisible()
-		);
-	} );
-
 	it( 'sets the input value to the site url when the "from" param is set', () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		render(
 			{ navigation: { submit } },
 			{ initialEntry: '/some-path?from=existent-site.com&start=true&platform=wordpress' }
@@ -211,20 +235,10 @@ describe( 'SiteMigrationIdentify', () => {
 		expect( submit ).not.toHaveBeenCalled();
 	} );
 
-	it.each( [
-		{ enteredUrl: 'example.com', isReprintFlow: false },
-		{ enteredUrl: 'https://example.com/blog/?tag=test#section', isReprintFlow: false },
-		{ enteredUrl: 'example.com', isReprintFlow: true },
-		{ enteredUrl: 'https://example.com/blog/?tag=test#section', isReprintFlow: true },
-	] )(
-		'restores $enteredUrl after a redirect with Reprint enabled: $isReprintFlow',
-		async ( { enteredUrl, isReprintFlow } ) => {
-			jest
-				.mocked( config.isEnabled )
-				.mockImplementation( ( flag ) =>
-					flag === 'migration/reprint-flow' ? isReprintFlow : originalIsEnabled( flag )
-				);
-			const submit = jest.fn();
+	it.each( [ 'example.com', 'https://example.com/blog/?tag=test#section' ] )(
+		'restores %s after a redirect',
+		async ( enteredUrl ) => {
+			const submit = vi.fn();
 			const resolvedUrl = 'https://redirected.example.com';
 			const { unmount } = render( { navigation: { submit } } );
 
@@ -237,7 +251,7 @@ describe( 'SiteMigrationIdentify', () => {
 				.reply( 200, { hosting_provider: { slug: 'unknown' } } );
 
 			await user.type( getInput(), enteredUrl );
-			await user.click( screen.getByRole( 'button', { name: /Check my site|Continue/ } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith(
 					expect.objectContaining( { from: resolvedUrl, platform: 'wordpress', host: 'unknown' } )
@@ -252,7 +266,7 @@ describe( 'SiteMigrationIdentify', () => {
 	);
 
 	it( 'remembers an edited address when returning to the identification step', async () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		mockFlowState.set( 'migrationSourceUrl', 'https://previous.example.com' );
 		const { unmount } = render(
 			{ navigation: { submit } },
@@ -269,7 +283,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 		await user.clear( getInput() );
 		await user.type( getInput(), 'https://example.com' );
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await waitFor( () => expect( submit ).toHaveBeenCalled() );
 
 		unmount();
@@ -279,7 +293,7 @@ describe( 'SiteMigrationIdentify', () => {
 	} );
 
 	it( 'sends again the same value set on the url', async () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		render(
 			{ navigation: { submit } },
 			{ initialEntry: '/some-path?from=https://existent-site.com' }
@@ -290,35 +304,27 @@ describe( 'SiteMigrationIdentify', () => {
 			.query( { site_url: 'https://existent-site.com' } )
 			.reply( 200, API_RESPONSE_WITH_OTHER_PLATFORM );
 
-		await user.click( screen.getByRole( 'button', { name: /Check my site/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { platform: 'unknown' } ) )
 		);
 	} );
 
-	it.each( [ false, true ] )(
-		'shows the source placeholder without a hosting pitch (reprint: %s)',
-		( enabled ) => {
-			jest
-				.spyOn( config, 'isEnabled' )
-				.mockImplementation( ( flag ) =>
-					flag === 'migration/reprint-flow' ? enabled : originalIsEnabled( flag )
-				);
-			const submit = jest.fn();
-			render( { navigation: { submit } } );
+	it( 'shows the source placeholder without a hosting pitch', () => {
+		const submit = vi.fn();
+		render( { navigation: { submit } } );
 
-			expect( getInput() ).toHaveAttribute( 'placeholder', 'your-existing-site.com' );
-			expect( screen.queryByText( /Why should you host with us/ ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( /Blazing fast speeds/ ) ).not.toBeInTheDocument();
-		}
-	);
+		expect( getInput() ).toHaveAttribute( 'placeholder', 'your-existing-site.com' );
+		expect( screen.queryByText( /Why should you host with us/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /Blazing fast speeds/ ) ).not.toBeInTheDocument();
+	} );
 
 	it( 'links the logo to the homepage as its way out, without a Back button', () => {
 		render(
 			{
 				navigation: {
-					goBack: jest.fn(),
-					submit: jest.fn(),
+					goBack: vi.fn(),
+					submit: vi.fn(),
 				},
 			},
 			{ initialEntry: '/some-path?ref=goals' }
@@ -332,7 +338,7 @@ describe( 'SiteMigrationIdentify', () => {
 		expect( screen.queryByRole( 'button', { name: 'Change address' } ) ).not.toBeInTheDocument();
 	} );
 
-	describe( 'with migration/reprint-flow enabled', () => {
+	describe( 'checking the source', () => {
 		const mockAnalysis = ( body: object, status = 200, url = 'https://example.com' ) =>
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
@@ -347,16 +353,8 @@ describe( 'SiteMigrationIdentify', () => {
 			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		};
 
-		beforeEach( () => {
-			jest
-				.spyOn( config, 'isEnabled' )
-				.mockImplementation(
-					( flag ) => flag === 'migration/reprint-flow' || originalIsEnabled( flag )
-				);
-		} );
-
 		it( 'rejects known destination addresses and lets the user correct the source', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep(
 				<SiteMigrationIdentify
 					{ ...mockStepProps( { navigation: { submit } } ) }
@@ -381,13 +379,13 @@ describe( 'SiteMigrationIdentify', () => {
 				await user.clear( getInput() );
 				await checkSite( url );
 				expect( screen.getByRole( 'alert' ) ).toHaveTextContent(
-					'This is your destination site. Enter the address of the site you want to migrate from.'
+					'This is your destination site. Enter the address of the site you want to copy.'
 				);
 				expect( getInput() ).not.toHaveAttribute( 'readonly' );
 				await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 			}
 			await act( async () => {
-				jest.advanceTimersByTime( 2000 );
+				vi.advanceTimersByTime( 2000 );
 				await realTick();
 			} );
 			expect( analysis.isDone() ).toBe( false );
@@ -403,7 +401,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'blocks the destination when checking on arrival or opening the platform list', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep(
 				<SiteMigrationIdentify
 					{ ...mockStepProps( { navigation: { submit } } ) }
@@ -418,8 +416,8 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'changes the address during a check without leaving the step', async () => {
-			const goBack = jest.fn();
-			const submit = jest.fn();
+			const goBack = vi.fn();
+			const submit = vi.fn();
 			render( { navigation: { goBack, submit } } );
 			const analysis = mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
@@ -428,6 +426,9 @@ describe( 'SiteMigrationIdentify', () => {
 			await checkSite();
 			await waitFor( () => expect( analysis.isDone() ).toBe( true ) );
 
+			// Only a slow check offers it.
+			expect( screen.queryByRole( 'button', { name: 'Change address' } ) ).not.toBeInTheDocument();
+			await act( async () => vi.advanceTimersByTime( 5000 ) );
 			await user.click( screen.getByRole( 'button', { name: 'Change address' } ) );
 
 			expect( getInput() ).not.toHaveAttribute( 'readonly' );
@@ -438,7 +439,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'keeps the platform list available on the simplified address screen', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
 			expect( screen.queryByText( /Why should you host with us/ ) ).not.toBeInTheDocument();
@@ -452,7 +453,7 @@ describe( 'SiteMigrationIdentify', () => {
 		it.each( [ '', 'https://example.com' ] )(
 			'leaves the address "%s" editable without analyzing until Continue',
 			async ( from ) => {
-				const submit = jest.fn();
+				const submit = vi.fn();
 				const analysis = mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
 				const host = mockHost();
 				render(
@@ -462,7 +463,7 @@ describe( 'SiteMigrationIdentify', () => {
 					}
 				);
 				await act( async () => {
-					jest.advanceTimersByTime( 3000 );
+					vi.advanceTimersByTime( 3000 );
 					await realTick();
 				} );
 				expect( getInput() ).toHaveValue( from );
@@ -486,7 +487,7 @@ describe( 'SiteMigrationIdentify', () => {
 		] as const )(
 			'checks hosting without overriding manual WordPress selection (prefill: "%s", WordPress.com: %s)',
 			async ( from, isWpcom ) => {
-				const submit = jest.fn();
+				const submit = vi.fn();
 				const analysis = mockAnalysis(
 					{
 						...API_RESPONSE_WORDPRESS_PLATFORM,
@@ -540,7 +541,7 @@ describe( 'SiteMigrationIdentify', () => {
 		] )(
 			'preserves manual WordPress selection when checking fails (%s)',
 			async ( status, response ) => {
-				const submit = jest.fn();
+				const submit = vi.fn();
 				render(
 					{ navigation: { submit } },
 					{ initialEntry: '/some-path?manualPlatform=wordpress' }
@@ -563,7 +564,7 @@ describe( 'SiteMigrationIdentify', () => {
 		);
 
 		it( 'lets users change their selected platform while keeping the address', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render(
 				{ navigation: { submit } },
 				{ initialEntry: '/some-path?from=https://example.com&manualPlatform=wordpress' }
@@ -580,7 +581,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'preserves the current address when opening the platform list before checking', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render(
 				{ navigation: { submit } },
 				{ initialEntry: '/some-path?from=https://old.example.com' }
@@ -601,7 +602,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'keeps an unchecked edit after choosing WordPress from the platform list', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			mockFlowState.set( 'migrationSourceUrl', 'first.example.com' );
 			const { unmount } = render(
 				{ navigation: { submit } },
@@ -627,7 +628,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'stays empty after clearing the field and choosing WordPress from the platform list', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			mockFlowState.set( 'migrationSourceUrl', 'first.example.com' );
 			const { unmount } = render(
 				{ navigation: { submit } },
@@ -646,7 +647,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'edits the supplied address and waits for platform and hosting checks before continuing', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render(
 				{ navigation: { submit } },
 				{ initialEntry: '/some-path?from=https://old.example.com' }
@@ -657,14 +658,22 @@ describe( 'SiteMigrationIdentify', () => {
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
 				.query( { site_url: 'example.com' } )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completePlatform = () => callback( null, API_RESPONSE_WORDPRESS_PLATFORM );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completePlatform = () => resolve( API_RESPONSE_WORDPRESS_PLATFORM );
+						} )
+				);
 			mockApi()
 				.get( '/wpcom/v2/site-profiler/hosting-provider/example.com' )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completeHost = () => callback( null, { hosting_provider: { slug: 'bluehost' } } );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completeHost = () => resolve( { hosting_provider: { slug: 'bluehost' } } );
+						} )
+				);
 			await user.clear( getInput() );
 			await user.type( getInput(), 'example.com{Enter}' );
 
@@ -702,12 +711,12 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'checks a handed-over address right away', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
 			mockHost();
 			renderStep(
 				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
-				{ initialEntry: '/some-path?from=https://example.com&start=true&platform=wordpress' }
+				{ initialEntry: '/some-path?from=https://example.com&start=true' }
 			);
 
 			expect( getInput() ).toBeVisible();
@@ -724,8 +733,67 @@ describe( 'SiteMigrationIdentify', () => {
 			);
 		} );
 
+		it( 'passes on what a link already looked up, behind Stepper’s loader', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=wix&host=wix&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'wix',
+				host: 'wix',
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'passes on a static platform the link’s lookup couldn’t name', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=unknown&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'unknown',
+				host: undefined,
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'looks up an address with the flow’s blank platform', () => {
+			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
+			mockHost();
+			renderStep( <SiteMigrationIdentify { ...mockStepProps() } checkOnArrival />, {
+				initialEntry: '/some-path?from=https://example.com&start=true&platform=',
+			} );
+
+			expect( getInput() ).toHaveValue( 'https://example.com' );
+			expect( getInput() ).toHaveAttribute( 'readonly' );
+		} );
+
 		it( 'leaves a handed-over address in the form unless the flow asks for a check', () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render(
 				{ navigation: { submit } },
 				{ initialEntry: '/some-path?from=https://example.com&start=true&platform=wordpress' }
@@ -737,7 +805,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'keeps a quick check on screen for a moment before its outcome', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			const url = 'https://quick.example.com';
 			const analysis = mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
@@ -752,14 +820,14 @@ describe( 'SiteMigrationIdentify', () => {
 			// Let both answers arrive without moving the clock, however long the machine takes.
 			while ( ! ( analysis.isDone() && host.isDone() ) ) {
 				await act( async () => {
-					jest.advanceTimersByTime( 0 );
+					vi.advanceTimersByTime( 0 );
 					await realTick();
 				} );
 			}
 			// Then move the clock up to just short of the hold in small steps, with real ticks for the answers to land.
 			for ( let elapsed = 0; elapsed < 1400; elapsed += 50 ) {
 				await act( async () => {
-					jest.advanceTimersByTime( 50 );
+					vi.advanceTimersByTime( 50 );
 					for ( let tick = 0; tick < 10; tick++ ) {
 						await realTick();
 					}
@@ -769,14 +837,14 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
 			expect( submit ).not.toHaveBeenCalled();
 
-			await act( async () => jest.advanceTimersByTime( 100 ) );
+			await act( async () => vi.advanceTimersByTime( 100 ) );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { from: url } ) )
 			);
 		} );
 
 		it( 'shows the form for an invalid landing page address', () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep(
 				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
 				{ initialEntry: '/some-path?from=not%20a%20url&start=true' }
@@ -787,8 +855,68 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( submit ).not.toHaveBeenCalled();
 		} );
 
+		it( 'asks for the site address instead of checking a WordPress.com page', async () => {
+			const submit = vi.fn();
+			const analysis = mockAnalysis( { platform: 'unknown' }, 200, 'wordpress.com/log-in' );
+			render( { navigation: { submit } } );
+
+			await checkSite( 'wordpress.com/log-in' );
+
+			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
+			expect( getInput() ).not.toHaveAttribute( 'readonly' );
+			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).not.toHaveClass( 'is-busy' );
+			await act( async () => {
+				vi.advanceTimersByTime( 2000 );
+				await realTick();
+			} );
+			expect( submit ).not.toHaveBeenCalled();
+			expect( analysis.isDone() ).toBe( false );
+		} );
+
+		it( 'explains a handed-over WordPress.com page without checking it', async () => {
+			const submit = vi.fn();
+			const analysis = mockAnalysis(
+				{ platform: 'unknown' },
+				200,
+				'https://wordpress.com/home/example.com'
+			);
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry: `/some-path?from=${ encodeURIComponent(
+						'https://wordpress.com/home/example.com'
+					) }&start=true`,
+				}
+			);
+
+			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
+			expect( getInput() ).toHaveValue( 'https://wordpress.com/home/example.com' );
+			expect( getInput() ).not.toHaveAttribute( 'readonly' );
+			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).not.toHaveClass( 'is-busy' );
+			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
+			await act( async () => {
+				vi.advanceTimersByTime( 2000 );
+				await realTick();
+			} );
+			expect( submit ).not.toHaveBeenCalled();
+			expect( analysis.isDone() ).toBe( false );
+		} );
+
+		it( 'does not continue a hand-picked WordPress source that is a WordPress.com page', async () => {
+			const submit = vi.fn();
+			render(
+				{ navigation: { submit } },
+				{ initialEntry: '/some-path?from=wordpress.com%2Flog-in&manualPlatform=wordpress' }
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+			expect( screen.getByText( /WordPress\.com page, not your site/ ) ).toBeVisible();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
 		it( 'explains generic analysis failures and allows retrying the same address', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } }, { initialEntry: '/some-path?hide_importer_link=true' } );
 			mockAnalysis( {}, 500 );
 			await checkSite();
@@ -825,7 +953,7 @@ describe( 'SiteMigrationIdentify', () => {
 			{ status: 500, body: { code: 'http_request_failed' } },
 			{ status: 400, body: { code: 'rest_invalid_param' } },
 		] )( 'shows the unreachable outcome for %j', async ( { status, body } ) => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( body, status );
 			await checkSite();
@@ -840,7 +968,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'continues a WordPress source whose homepage is a 404', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( { ...API_RESPONSE_WORDPRESS_PLATFORM, site_health: 'not_found' } );
 			mockHost();
@@ -853,7 +981,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'continues HTTP WordPress sources, since the migration can reach them without TLS', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis(
 				{ ...API_RESPONSE_WORDPRESS_PLATFORM, url: 'http://example.com/', site_health: 'ok' },
@@ -873,7 +1001,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'retains the failed address when opening the platform list', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( { code: 'http_request_failed' }, 500, 'example.com' );
 			await checkSite( 'example.com' );
@@ -888,7 +1016,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'does not complete or reopen an outcome when Change address cancels a retry', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( { code: 'http_request_failed' }, 500 );
 			await checkSite();
@@ -897,12 +1025,17 @@ describe( 'SiteMigrationIdentify', () => {
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
 				.query( { site_url: 'https://example.com' } )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completeRetry = () => callback( null, API_RESPONSE_WORDPRESS_PLATFORM );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completeRetry = () => resolve( API_RESPONSE_WORDPRESS_PLATFORM );
+						} )
+				);
 			await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
 			await waitFor( () => expect( completeRetry ).toEqual( expect.any( Function ) ) );
+			await act( async () => vi.advanceTimersByTime( 5000 ) );
 			await user.click( screen.getByRole( 'button', { name: 'Change address' } ) );
 			await act( async () => completeRetry?.() );
 			expect( getInput() ).toBeVisible();
@@ -913,7 +1046,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'continues without the hosting provider when its lookup takes too long', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( { ...API_RESPONSE_WORDPRESS_PLATFORM, site_health: 'ok' } );
 			// Never answers.
@@ -924,7 +1057,7 @@ describe( 'SiteMigrationIdentify', () => {
 			await waitFor( () => expect( host.isDone() ).toBe( true ) );
 			expect( submit ).not.toHaveBeenCalled();
 
-			await act( async () => jest.advanceTimersByTime( 5000 ) );
+			await act( async () => vi.advanceTimersByTime( 5000 ) );
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith(
 					expect.objectContaining( { from: 'https://example.com', host: undefined } )
@@ -933,7 +1066,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'continues a healthy source when only the hosting check fails', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( { ...API_RESPONSE_WORDPRESS_PLATFORM, site_health: 'ok' } );
 			mockHost( 500 );
@@ -949,7 +1082,7 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 
 		it( 'passes the WordPress.com detection result to avoid offering a full-site copy', async () => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			render( { navigation: { submit } } );
 			mockAnalysis( {
 				...API_RESPONSE_WORDPRESS_PLATFORM,
@@ -965,16 +1098,9 @@ describe( 'SiteMigrationIdentify', () => {
 		} );
 	} );
 
-	it.each( [
-		{ enabled: false, platform: 'wordpress' },
-		{ enabled: true, platform: 'squarespace' },
-	] )( 'keeps legacy HTTP continuation for %j', async ( { enabled, platform } ) => {
-		jest
-			.spyOn( config, 'isEnabled' )
-			.mockImplementation( ( flag ) =>
-				flag === 'migration/reprint-flow' ? enabled : originalIsEnabled( flag )
-			);
-		const submit = jest.fn();
+	it( 'keeps HTTP continuation for a blocked non-WordPress source', async () => {
+		const platform = 'squarespace';
+		const submit = vi.fn();
 		render( { navigation: { submit } } );
 		mockApi()
 			.get( '/wpcom/v2/imports/analyze-url' )
@@ -989,9 +1115,7 @@ describe( 'SiteMigrationIdentify', () => {
 			.get( '/wpcom/v2/site-profiler/hosting-provider/example.com' )
 			.reply( 200, { hosting_provider: { slug: 'bluehost' } } );
 		await user.type( getInput(), 'http://example.com' );
-		await user.click(
-			screen.getByRole( 'button', { name: enabled ? 'Continue' : 'Check my site' } )
-		);
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith(
 				expect.objectContaining( { from: 'http://example.com/', platform } )
@@ -1004,7 +1128,7 @@ describe( 'SiteMigrationIdentify', () => {
 			{
 				navigation: {
 					goBack: undefined,
-					submit: jest.fn(),
+					submit: vi.fn(),
 				},
 			},
 			{ initialEntry: '/some-path' }

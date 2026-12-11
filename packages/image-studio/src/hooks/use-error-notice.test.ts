@@ -323,6 +323,7 @@ describe( 'useErrorNotice', () => {
 				mode: ImageStudioMode.Generate,
 				trigger: 'error',
 				...jetpackAiQuotaCredits,
+				ctaPosition: 'primary',
 			} );
 		} );
 
@@ -391,7 +392,10 @@ describe( 'useErrorNotice', () => {
 			};
 			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith( expected );
 			mockAddNotice.mock.calls[ 0 ][ 2 ][ 0 ].onClick();
-			expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( expected );
+			expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
+				...expected,
+				ctaPosition: 'primary',
+			} );
 		} );
 
 		it( 'does not track impressions for non-upgrade URL errors', () => {

@@ -2,11 +2,13 @@
  * @vitest-environment jsdom
  */
 
+import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { getFeatureName } from '../../../agency/amplify/constants';
 import { render } from '../../../test-utils';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
+import { createRouteTree } from '../../router';
 import AgencySidebar from '../agency';
 import type { AgencySupports } from '../../context';
 
@@ -33,6 +35,11 @@ const config = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agency: agencySupports },
 };
+
+// A route only gets its `fullPath`, which the marketplace links use, once a router builds the tree.
+beforeAll( () => {
+	createRouter( { routeTree: createRouteTree( config ), context: { config } } );
+} );
 
 function mockAgency(
 	capabilities: string[],

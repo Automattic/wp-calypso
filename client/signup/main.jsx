@@ -30,6 +30,7 @@ import {
 	recordSignupPlanChange,
 	SIGNUP_DOMAIN_ORIGIN,
 } from 'calypso/lib/analytics/signup';
+import { hasHttpProtocol } from 'calypso/lib/navigate';
 import {
 	isWooOAuth2Client,
 	isGravatarOAuth2Client,
@@ -50,9 +51,7 @@ import {
 } from 'calypso/state/current-user/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
-import getIsWoo from 'calypso/state/selectors/get-is-woo';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
-import isDomainOnlySite from 'calypso/state/selectors/is-domain-only-site';
 import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/selectors';
 import { submitSignupStep, removeStep, addStep } from 'calypso/state/signup/progress/actions';
 import { getSignupProgress } from 'calypso/state/signup/progress/selectors';
@@ -441,7 +440,7 @@ class Signup extends Component {
 
 		// If the filtered destination is different from the flow destination (e.g. changes to checkout), then save the flow destination so the user ultimately arrives there
 		if ( destination !== filteredDestination ) {
-			persistSignupDestination( destination );
+			persistSignupDestination( hasHttpProtocol( destination ) ? destination : '/' );
 			setSignupCompleteSlug( dependencies.siteSlug );
 			setSignupCompleteFlowName( this.props.flowName );
 		}
@@ -669,7 +668,10 @@ class Signup extends Component {
 		}
 	};
 
-	handleDestination( dependencies, destination ) {
+	handleDestination( dependencies, flowDestination ) {
+		// The flows check their own destinations. This keeps a new flow from running a `javascript:` URL.
+		const destination = hasHttpProtocol( flowDestination ) ? flowDestination : '/';
+
 		if ( this.props.isLoggedIn ) {
 			// don't use page.js for external URLs (eg redirect to new site after signup)
 			if ( /^https?:\/\//.test( destination ) ) {
@@ -1059,7 +1061,6 @@ export default connect(
 			domainsWithPlansOnly: getCurrentUser( state )
 				? currentUserHasFlag( state, NON_PRIMARY_DOMAINS_TO_FREE_USERS ) // this is intentional, not a mistake
 				: true,
-			isDomainOnlySite: isDomainOnlySite( state, siteId ),
 			progress: getSignupProgress( state ),
 			signupDependencies,
 			isLoggedIn: isUserLoggedIn( state ),
@@ -1076,7 +1077,6 @@ export default connect(
 			isGravatar: isGravatarOAuth2Client( oauth2Client ),
 			wccomFrom: getWccomFrom( state ),
 			hostingFlow,
-			isWoo: getIsWoo( state ),
 		};
 	},
 	{

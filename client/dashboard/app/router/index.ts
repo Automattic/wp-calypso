@@ -3,18 +3,21 @@ import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
 import NotFound from '../404';
 import UnknownError from '../500';
+import { trackNavigations } from '../bilmur-spa';
 import { handleOnCatch, initLogger } from '../logger';
+import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
 import { createDomainsRoutes } from './domains';
 import { createEmailsRoutes } from './emails';
 import { createMeRoutes } from './me';
+import { createNotificationsRoutes } from './notifications';
 import { createPluginsRoutes } from './plugins';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
-import type { SiteTypeFeature } from '../../utils/site-type-feature-support';
+import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';
 import type { ErrorInfo } from 'react';
@@ -42,6 +45,10 @@ declare module '@tanstack/react-router' {
 		 */
 		isFullscreen?: boolean;
 	}
+
+	interface HistoryState {
+		notificationsNoteId?: string;
+	}
 }
 
 interface RouteContext {
@@ -67,7 +74,7 @@ const catchAllRoute = createRoute( {
 	component: NotFound,
 } );
 
-const createRouteTree = ( config: AppConfig ) => {
+export const createRouteTree = ( config: AppConfig ) => {
 	const children = [];
 
 	children.push( indexRoute );
@@ -98,6 +105,10 @@ const createRouteTree = ( config: AppConfig ) => {
 
 	if ( config.supports.me ) {
 		children.push( ...createMeRoutes( config ) );
+	}
+
+	if ( config.supports.notifications ) {
+		children.push( ...createNotificationsRoutes() );
 	}
 
 	children.push( catchAllRoute );
@@ -132,6 +143,8 @@ export const getRouter = ( config: AppConfig ) => {
 	} );
 
 	initLogger( router );
+	initDeadClickMonitor( router );
+	trackNavigations( router );
 
 	// `onResolved` is emitted from a layout effect, i.e. after React commits. A
 	// commit-phase crash aborts before that, so the route is recorded here

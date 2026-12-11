@@ -1,3 +1,8 @@
+---
+name: stepper-flow
+description: Build a Stepper signup flow from existing steps and customize step behavior.
+---
+
 # /stepper-flow
 
 Build a new Stepper signup flow from a plain-English description.
@@ -271,12 +276,6 @@ Before browser testing, verify the generated code compiles:
 
 ```bash
 cd /path/to/wp-calypso && yarn typecheck-client 2>&1 | tail -20
-```
-
-If `yarn typecheck-client` crashes with a V8 out-of-memory trace (long `InterpreterEntryTrampoline` stack), re-run with a larger heap and filter for actual errors:
-
-```bash
-NODE_OPTIONS="--max-old-space-size=8192" yarn typecheck-client 2>&1 | grep -E "(error TS|<flow-name>)" | head -30
 ```
 
 If there are TypeScript errors in the generated files, fix them before continuing.

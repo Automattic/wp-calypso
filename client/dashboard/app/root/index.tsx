@@ -12,6 +12,7 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from 'react';
+import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
@@ -19,19 +20,21 @@ import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
 import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
 import { bumpStat } from '../analytics';
-import { CheckoutSuccessFlashMessage } from '../checkout-success-flash-message';
+import { CheckoutSuccessFlashMessage } from '../checkout-success-flash/checkout-success-flash-message';
+import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-success-flash-message';
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import DefaultHelpCenter from '../help-center/help-center';
-import { useTrackVisitedAreas } from '../hooks/use-visit-counter';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
+import { getInboxLocation, type NotificationsPanelView } from '../notifications/panel-view';
 import { useOmnibarEvent } from '../omnibar/events';
 import { useSyncOmnibarSite } from '../omnibar/site';
 import ResponsiveSidebar from '../responsive-sidebar';
 import { ResurrectedWelcomeModalGate } from '../resurrected-welcome-modal';
 import Snackbars from '../snackbars';
+import { useTrackVisitedAreas } from '../survicate/use-visit-counter';
 import './style.scss';
 
 const WebpackBuildMonitor = lazy(
@@ -107,6 +110,14 @@ function Root() {
 		} ),
 	} );
 
+	const isNotificationsInboxShown = useRouterState( {
+		select: ( state ) => state.matches.some( ( match ) => match.routeId === '/notifications' ),
+	} );
+	const openNotificationsInbox = useCallback(
+		( view: NotificationsPanelView ) => router.navigate( getInboxLocation( view ) ),
+		[ router ]
+	);
+
 	const [ navigationTime, setNavigationTime ] = useState< 'none' | 'slow' | 'veryslow' >( 'none' );
 	const isSlowNavigation = isNavigating && navigationTime === 'slow';
 	const isVerySlowNavigation = isNavigating && navigationTime === 'veryslow';
@@ -162,7 +173,7 @@ function Root() {
 					<ResponsiveSidebar isOpen={ isSidebarOpen } onClose={ closeSidebar } />
 				) }
 				<div className="dashboard-root__content">
-					<main>
+					<main ref={ setRouteRegion }>
 						<CatchNotFound fallback={ NotFound }>
 							<Outlet />
 						</CatchNotFound>
@@ -189,11 +200,20 @@ function Root() {
 			{ ( isInitialLoad || isVerySlowNavigation ) && <LoadingLogo className="wpcom-site__logo" /> }
 			{ renderBody() }
 			{ supports.commandPalette && <CommandPalette /> }
-			{ supports.notifications && <Notifications anchor /> }
+			{ supports.notifications && (
+				<Notifications
+					anchor
+					isInboxShown={ isNotificationsInboxShown }
+					onOpenInbox={
+						isEnabled( 'notifications/full-view' ) ? openNotificationsInbox : undefined
+					}
+				/>
+			) }
 			{ supports.help && <HelpCenter /> }
 			<AgentsManagerLoader pathname={ pathname } />
 			<Snackbars />
 			<CheckoutSuccessFlashMessage />
+			<RenewalSuccessFlashMessage />
 			{ isResurrectedWelcomeModalEnabled && (
 				<ResurrectedWelcomeModalGate onEligibilityResolved={ handleResurrectedModalEligibility } />
 			) }

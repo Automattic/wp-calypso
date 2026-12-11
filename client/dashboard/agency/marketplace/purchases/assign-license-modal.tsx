@@ -4,7 +4,6 @@ import {
 	paginatedAgencySitesQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { speak } from '@wordpress/a11y';
 import {
 	Button,
@@ -14,26 +13,28 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { useLocale } from '../../../app/locale';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
-import { DataViews, DataViewsCard } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
 import InlineSupportLink from '../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../components/notice';
+import RouterLink from '../../../components/router-link';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
+import ModalStickyFooter from '../../components/modal-sticky-footer';
 import { openWooDownload } from './woo-download/store';
 import type { AgencySite } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
 
 import './style.scss';
 
-// Few enough rows that the modal fits on a laptop screen without scrolling.
+// The site list's `min-block-size` in style.scss holds a full page of this many rows.
 const SITES_PER_PAGE = 5;
 
 // Both guides explain that the agency owner must be a connected admin on the site.
@@ -54,6 +55,29 @@ const getAssignErrorTitle = ( error: AssignError ) =>
 		'woocommerce-not-installed': __( 'WooCommerce isn’t installed' ),
 		'woocommerce-not-connected': __( 'Store isn’t connected to WooCommerce.com' ),
 	} )[ error ];
+
+// The assign errors the modal explains inline, rather than in a snackbar.
+const getAssignError = (
+	error: Error & { code?: string },
+	isWooExtension: boolean
+): AssignError | null => {
+	if ( error.code === 'partner_not_connected_to_site' ) {
+		return 'user-not-connected';
+	}
+	// Woo extensions only provision on a store that runs WooCommerce and is
+	// connected to WooCommerce.com, which a Jetpack connection doesn't cover.
+	if (
+		isWooExtension &&
+		/provision|woocommerce/i.test( `${ error.code ?? '' } ${ error.message }` )
+	) {
+		// The API only says why in the message: the store isn't connected to
+		// WooCommerce.com, or (otherwise) WooCommerce isn't there to provision on.
+		return /woocommerce\.com/i.test( error.message )
+			? 'woocommerce-not-connected'
+			: 'woocommerce-not-installed';
+	}
+	return null;
+};
 
 const getSiteUrl = ( site: AgencySite ) =>
 	( site.url_with_scheme ?? `https://${ site.url }` ).replace( /\/$/, '' );
@@ -89,7 +113,6 @@ export default function AssignLicenseModal( {
 	const { user } = useAuth();
 	const locale = useLocale();
 	const issuedDate = formatDate( parseDateAsUTC( issuedAt ), locale );
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id;
 	const [ view, setView ] = useState< View >( DEFAULT_SITES_VIEW );
@@ -121,7 +144,23 @@ export default function AssignLicenseModal( {
 		),
 		enabled: !! agencyId,
 	} );
-	const assign = useMutation( jetpackAgencyLicenseAssignMutation( agencyId ) );
+	const assign = useMutation(
+		withSnackbar( jetpackAgencyLicenseAssignMutation( agencyId ), {
+			// Woo extensions go on to their download step instead.
+			success: isWooExtension
+				? undefined
+				: sprintf(
+						/* translators: %1$s is the product name, %2$s is the site URL. */
+						__( '%1$s has been assigned to %2$s.' ),
+						productName,
+						selectedSite?.url ?? ''
+					),
+			error: ( error: Error & { code?: string } ) =>
+				getAssignError( error, isWooExtension )
+					? undefined
+					: error.message || __( 'Failed to assign the license. Please try again.' ),
+		} )
+	);
 
 	const sites = data?.sites ?? [];
 	const totalItems = data?.total ?? 0;
@@ -174,42 +213,14 @@ export default function AssignLicenseModal( {
 						} );
 						return;
 					}
-					createSuccessNotice(
-						sprintf(
-							/* translators: %1$s is the product name, %2$s is the site URL. */
-							__( '%1$s has been assigned to %2$s.' ),
-							productName,
-							selectedSite.url
-						),
-						{ type: 'snackbar' }
-					);
 					closeModal?.();
 					onAssigned?.();
 				},
 				onError: ( error: Error & { code?: string } ) => {
-					if ( error.code === 'partner_not_connected_to_site' ) {
-						setAssignError( 'user-not-connected' );
-						return;
+					const inlineError = getAssignError( error, isWooExtension );
+					if ( inlineError ) {
+						setAssignError( inlineError );
 					}
-					// Woo extensions only provision on a store that runs WooCommerce and is
-					// connected to WooCommerce.com, which a Jetpack connection doesn't cover.
-					if (
-						isWooExtension &&
-						/provision|woocommerce/i.test( `${ error.code ?? '' } ${ error.message }` )
-					) {
-						// The API only says why in the message: the store isn't connected to
-						// WooCommerce.com, or (otherwise) WooCommerce isn't there to provision on.
-						setAssignError(
-							/woocommerce\.com/i.test( error.message )
-								? 'woocommerce-not-connected'
-								: 'woocommerce-not-installed'
-						);
-						return;
-					}
-					createErrorNotice(
-						error.message || __( 'Failed to assign the license. Please try again.' ),
-						{ type: 'snackbar' }
-					);
 				},
 			}
 		);
@@ -345,7 +356,7 @@ export default function AssignLicenseModal( {
 							__(
 								'If you don’t see the site in the list, connect it first via the <a>Sites Dashboard</a>.'
 							),
-							{ a: <Link to="/sites" /> }
+							{ a: <RouterLink to="/sites" /> }
 						) }
 					</Text>
 				</VStack>
@@ -376,25 +387,27 @@ export default function AssignLicenseModal( {
 					</DataViewsCard>
 				</VStack>
 			</VStack>
-			<ButtonStack justify="flex-end">
-				<Button
-					__next40pxDefaultSize
-					variant="tertiary"
-					onClick={ closeModal }
-					disabled={ assign.isPending }
-				>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					disabled={ ! selectedSite || assign.isPending }
-					isBusy={ assign.isPending }
-					onClick={ handleAssign }
-				>
-					{ __( 'Assign to selected site' ) }
-				</Button>
-			</ButtonStack>
+			<ModalStickyFooter>
+				<ButtonStack justify="flex-end">
+					<Button
+						__next40pxDefaultSize
+						variant="tertiary"
+						onClick={ closeModal }
+						disabled={ assign.isPending }
+					>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						disabled={ ! selectedSite || assign.isPending }
+						isBusy={ assign.isPending }
+						onClick={ handleAssign }
+					>
+						{ __( 'Assign to selected site' ) }
+					</Button>
+				</ButtonStack>
+			</ModalStickyFooter>
 		</VStack>
 	);
 }

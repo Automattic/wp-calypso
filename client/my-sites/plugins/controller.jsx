@@ -18,6 +18,7 @@ import { isSiteOnECommerceTrial, getCurrentPlan } from 'calypso/state/sites/plan
 import { getSiteAdminUrl, getSiteOption } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { ALLOWED_CATEGORIES } from './categories/use-categories';
+import { getCategoryPage } from './category-pagination';
 import { UNLISTED_PLUGINS } from './constants';
 import PlanSetup from './jetpack-plugins-setup';
 import { MailPoetUpgradePage } from './mailpoet-upgrade';
@@ -27,10 +28,19 @@ import PluginNotFound from './plugin-not-found';
 import PluginBrowser from './plugins-browser';
 import PluginsDashboard from './plugins-dashboard';
 import { RelatedPluginsPage } from './related-plugins-page';
-function renderSinglePlugin( context, siteUrl ) {
-	const pluginSlug = decodeURIComponent( context.params.plugin );
 
-	if ( UNLISTED_PLUGINS.includes( pluginSlug ) ) {
+function decodePluginSlug( context ) {
+	try {
+		return decodeURIComponent( context.params.plugin );
+	} catch {
+		return null;
+	}
+}
+
+function renderSinglePlugin( context, siteUrl ) {
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null || UNLISTED_PLUGINS.includes( pluginSlug ) ) {
 		// Render empty view
 		context.primary = createElement( PluginNotFound );
 	} else {
@@ -74,8 +84,11 @@ function renderPluginsBrowser( context ) {
 
 	context.primary = createElement( PluginBrowser, {
 		path: context.path,
+		pathname: context.pathname,
+		lang: context.params.lang,
 		category,
 		search: searchTerm,
+		page: getCategoryPage( context.query.page ),
 	} );
 }
 
@@ -232,7 +245,12 @@ function plugin( context, next ) {
 
 export function relatedPlugins( context, next ) {
 	const siteUrl = getSiteFragment( context.path );
-	const pluginSlug = decodeURIComponent( context.params.plugin );
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null ) {
+		context.primary = createElement( PluginNotFound );
+		return next();
+	}
 
 	context.primary = createElement( RelatedPluginsPage, {
 		path: context.path,
@@ -266,10 +284,9 @@ export function browsePlugins( context, next ) {
 
 export function jetpackCanUpdate( context, next ) {
 	const selectedSites = getSelectedOrAllSitesWithPlugins( context.store.getState() );
-	let redirectToPlugins = false;
 
 	if ( 'updates' === context.params.pluginFilter && selectedSites.length ) {
-		redirectToPlugins = ! selectedSites.some( function ( site ) {
+		const redirectToPlugins = ! selectedSites.some( function ( site ) {
 			return site && site.jetpack && site.canUpdateFiles;
 		} );
 

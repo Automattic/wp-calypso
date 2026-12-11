@@ -19,6 +19,7 @@ import Smooch from 'smooch';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
 import { useSendChatMessage } from '../../hooks';
+import { useIsWaitingForFirstMessage } from '../../hooks/use-is-pending-direct-chat';
 import { AgentUIFooter } from '../chat-footer';
 import { EmailFallbackNotice } from '../email-fallback-notice';
 import { useMessageSizeErrorNotice } from '../notices';
@@ -55,17 +56,22 @@ const AiDisclosure = ( { id }: { id: string } ) => {
 
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
-	cantTransferToZendesk: boolean
+	cantTransferToZendesk: boolean,
+	inputHint: string | null
 ) => {
 	if ( cantTransferToZendesk ) {
 		return __( 'Oops, something went wrong', __i18n_text_domain__ );
 	}
-	return shouldDisableInputField
-		? __( 'Just a moment…', __i18n_text_domain__ )
-		: __( 'Ask anything…', __i18n_text_domain__ );
+	if ( shouldDisableInputField ) {
+		return __( 'Just a moment…', __i18n_text_domain__ );
+	}
+	return inputHint ?? __( 'Ask anything…', __i18n_text_domain__ );
 };
 
-export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
+export const OdieSendMessageButton = ( {
+	aiDisclosureId,
+	inputHint = null,
+}: { aiDisclosureId?: string; inputHint?: string | null } = {} ) => {
 	const divContainerRef = useRef< HTMLDivElement >( null );
 	const {
 		trackEvent,
@@ -80,6 +86,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 			! canConnectToZendesk ) ??
 		false;
 	const { sendMessage } = useSendChatMessage();
+	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
 	const [ searchParams ] = useSearchParams();
 	// Until a chat with a human has started, a message would go to the AI instead, so hold it.
 	const isStartingHumanChat =
@@ -121,7 +128,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 	}, [ queryFromParam, isExistingChat ] );
 
 	// I'm only using adjustHeight from agenttic-ui
-	const { textareaRef } = useInput( {
+	const { textareaRef, adjustHeight } = useInput( {
 		value: inputValue,
 		setValue: () => {},
 		onSubmit: () => {},
@@ -147,6 +154,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		showAttachmentButton,
 		AttachmentDropZone,
 		badFormatNotice,
+		uploadErrorNotice,
 	} = useAttachmentHandler();
 
 	const hasAttachments = !! attachmentPreviews;
@@ -156,7 +164,8 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		setInputValue,
 		hasAttachments,
 		isChatBusy,
-		chat,
+		// The first message of a chat that waited for it goes to a person, so it counts as one to a person.
+		chat: isWaitingForFirstMessage ? { ...chat, provider: 'zendesk' } : chat,
 		sendAttachments,
 		textareaRef,
 		trackEvent,
@@ -169,7 +178,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 	}, [ textareaRef ] );
 
 	// Prioritize connection status notice over message size notice
-	const notice = connectionNotice || messageSizeNotice || badFormatNotice;
+	const notice = connectionNotice || messageSizeNotice || badFormatNotice || uploadErrorNotice;
 
 	useEffect( () => {
 		function handleBlur() {
@@ -187,7 +196,17 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		}
 	}, [ textareaRef, isLiveChat ] );
 
-	const textAreaPlaceholder = getTextAreaPlaceholder( isChatBusy, cantTransferToZendesk );
+	const textAreaPlaceholder = getTextAreaPlaceholder(
+		isChatBusy,
+		cantTransferToZendesk,
+		inputHint
+	);
+
+	// The box is sized to its text when the text changes. A longer placeholder, like the routing step's
+	// hint, needs room too, or it's cut off after the first line.
+	useEffect( () => {
+		adjustHeight();
+	}, [ textAreaPlaceholder, adjustHeight ] );
 
 	const customActions = showAttachmentButton ? [ attachmentAction ] : undefined;
 

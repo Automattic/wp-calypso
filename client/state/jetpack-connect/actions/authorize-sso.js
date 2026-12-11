@@ -24,7 +24,9 @@ export function authorizeSSO( siteId, ssoNonce, siteUrl ) {
 		} );
 
 		return wpcom.req
-			.post( `/jetpack-blogs/${ siteId }/sso-authorize`, { sso_nonce: ssoNonce } )
+			.post( `/jetpack-blogs/${ encodeURIComponent( siteId ) }/sso-authorize`, {
+				sso_nonce: ssoNonce,
+			} )
 			.then( ( data ) => {
 				dispatch( recordTracksEvent( 'calypso_jpc_authorize_sso_success' ) );
 				dispatch( {

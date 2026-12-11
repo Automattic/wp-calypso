@@ -34,6 +34,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import FormattedHeader from 'calypso/components/formatted-header';
 import MarketingMessage from 'calypso/components/marketing-message';
 import Notice from 'calypso/components/notice';
+import PromoBanner from 'calypso/components/promo-banner';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { NavigationControls } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
@@ -205,6 +206,22 @@ export interface UnifiedPlansStepProps {
 	useStepContainerV2?: boolean;
 
 	/**
+	 * Offers a Skip button that leaves the step without picking a plan.
+	 */
+	onSkip?: () => void;
+
+	/**
+	 * The Skip button's text, in place of "Skip".
+	 */
+	skipLabel?: string;
+
+	/**
+	 * Offers Skip as a promo banner with this text, instead of the Skip button. Dismissing it brings
+	 * the button back.
+	 */
+	skipPromo?: string;
+
+	/**
 	 * Whether this step is being used in a signup flow context.
 	 * Defaults to true to preserve existing behavior.
 	 */
@@ -273,9 +290,14 @@ function UnifiedPlansStep( {
 	onIntentChange,
 	isInSignup = true,
 	isStepperUpgradeFlow = false,
+	onSkip,
+	skipLabel,
+	skipPromo,
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
+	const [ isSkipPromoDismissed, setIsSkipPromoDismissed ] = useState( false );
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
+	const showSkipPromo = !! onSkip && !! skipPromo && ! isSkipPromoDismissed;
 	const handlePlansReady = useCallback( () => setIsContentReady( true ), [] );
 	const [ isDesktop, setIsDesktop ] = useState< boolean | undefined >( isDesktopViewport() );
 	const dispatch = reduxUseDispatch();
@@ -756,7 +778,7 @@ function UnifiedPlansStep( {
 
 		return (
 			<>
-				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ headerText } /> }
+				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ getHeaderText() } /> }
 				{ /*
 				 * The layout mounts hidden (CSS: visibility:hidden + position:absolute) so
 				 * PlansFeaturesMain's data-fetching hooks run immediately. Step.Loading
@@ -770,6 +792,17 @@ function UnifiedPlansStep( {
 				{ ! isContentReady && <Step.Loading /> }
 				<div aria-hidden={ ! isContentReady ? true : undefined }>
 					<MarketingMessage path="signup/plans" />
+					{ showSkipPromo && isContentReady && (
+						<PromoBanner
+							onClick={ () => {
+								recordTracksEvent( 'calypso_signup_plans_skip_promo_click', { flow: flowName } );
+								onSkip?.();
+							} }
+							onDismiss={ () => setIsSkipPromoDismissed( true ) }
+						>
+							{ skipPromo }
+						</PromoBanner>
+					) }
 					<Step.WideLayout
 						headingColumnWidth={ 6 }
 						className={ clsx( 'step-container-v2--plans', {
@@ -783,7 +816,7 @@ function UnifiedPlansStep( {
 									) : undefined
 								}
 								rightElement={
-									stepCounter || isOnboardingFlow( flowName ) ? (
+									stepCounter || isOnboardingFlow( flowName ) || onSkip ? (
 										<>
 											{ stepCounter && (
 												<Step.StepCounter
@@ -795,6 +828,9 @@ function UnifiedPlansStep( {
 												<Step.LinkButton onClick={ toggleHelpCenter }>
 													{ translate( 'Need help?' ) }
 												</Step.LinkButton>
+											) }
+											{ onSkip && ! showSkipPromo && (
+												<Step.SkipButton onClick={ onSkip }>{ skipLabel }</Step.SkipButton>
 											) }
 										</>
 									) : undefined
@@ -861,6 +897,8 @@ function UnifiedPlansStep( {
 						recordTracksEvent={ recordTracksEvent }
 						hideBack={ wrapperProps.hideBack }
 						goBack={ wrapperProps.goBack }
+						onSkip={ onSkip }
+						skipLabelText={ skipLabel }
 					/>
 				) : (
 					<AsyncLoad

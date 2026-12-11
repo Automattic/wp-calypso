@@ -16,6 +16,7 @@ import {
 	mcpLegacySubpageRedirectRoute,
 	meRoute,
 	purchaseSettingsIndexRoute,
+	purchasesIndexRoute,
 } from '../me';
 import { rootRoute } from '../root';
 
@@ -76,11 +77,16 @@ function hasRoutePath( routes: unknown[], path: string ): boolean {
 }
 
 // The notifications screen is a lazy route, so load it up front for the tests that navigate there.
-beforeAll( () => import( '../../../me/notifications' ) );
+beforeAll( () => import( '../../../app-dotcom/routes/me/notifications' ) );
 
 beforeEach( () => {
 	mockIsDashboardBackport.mockReturnValue( false );
 	queryClient.clear();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
 } );
 
 test( 'registers the appearance route in the Dashboard backport so deep links can redirect', () => {
@@ -118,6 +124,25 @@ test( 'does not register the appearance route when color scheme is not supported
 			'appearance'
 		)
 	).toBe( false );
+} );
+
+function validatePurchasesSearch( search: Record< string, unknown > ) {
+	const validateSearch = purchasesIndexRoute.options.validateSearch as (
+		search: Record< string, unknown >
+	) => Record< string, unknown >;
+	return validateSearch( search );
+}
+
+test( 'keeps a failed renewal payment filter on the purchases list', () => {
+	expect( validatePurchasesSearch( { renewalPayment: 'failed' } ) ).toEqual(
+		expect.objectContaining( { renewalPayment: 'failed' } )
+	);
+} );
+
+test( 'drops other renewal payment values on the purchases list', () => {
+	expect( validatePurchasesSearch( { renewalPayment: 'ok' } ) ).toEqual(
+		expect.objectContaining( { renewalPayment: undefined } )
+	);
 } );
 
 test( 'loads the purchase settings when the user cannot read media storage', async () => {

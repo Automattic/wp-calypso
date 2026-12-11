@@ -33,7 +33,7 @@ export const logError = ( error: Record< string, string > & { message: string } 
 		};
 
 		if ( typeof window === 'undefined' ) {
-			// Bunyan logger will log to the console in development mode.
+			// The server logger prints readable lines to the console in development mode.
 			getLogger().error( logStashError );
 		} else if ( isDevelopmentMode ) {
 			// eslint-disable-next-line no-console

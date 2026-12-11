@@ -9,7 +9,8 @@ import {
 import { check } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
 import { Card, CardBody, CardMedia } from '../../../components/card';
-import type { CSSProperties } from 'react';
+import NewTabLabel from '../../components/new-tab-label';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type DevToolImagePosition = 'center' | 'bottom-left' | 'bottom-right';
 
@@ -30,8 +31,10 @@ interface DevToolSectionProps {
 		href: string;
 		onClick: () => void;
 	};
-	image: string;
-	imagePosition: DevToolImagePosition;
+	image?: string;
+	imagePosition?: DevToolImagePosition;
+	/** Custom media shown in place of `image`, e.g. a static illustration. */
+	media?: ReactNode;
 }
 
 export default function DevToolSection( {
@@ -42,7 +45,8 @@ export default function DevToolSection( {
 	features,
 	cta,
 	image,
-	imagePosition,
+	imagePosition = 'center',
+	media,
 }: DevToolSectionProps ) {
 	return (
 		<Card size="large">
@@ -52,9 +56,13 @@ export default function DevToolSection( {
 					aspectRatio: '8 / 5',
 					backgroundColor: 'var( --dashboard-resource-media__background-color )',
 					...IMAGE_POSITION_STYLES[ imagePosition ],
+					// CardMedia hides overflow, so let custom media grow past 8 / 5 on narrow cards.
+					...( media && { minHeight: 'min-content', paddingBlock: 24 } ),
 				} }
 			>
-				<img src={ image } alt="" style={ { width: 'auto', maxWidth: '100%', height: '84%' } } />
+				{ media ?? (
+					<img src={ image } alt="" style={ { width: 'auto', maxWidth: '100%', height: '84%' } } />
+				) }
 			</CardMedia>
 			<CardBody>
 				<VStack spacing={ 4 } alignment="flex-start">
@@ -88,14 +96,14 @@ export default function DevToolSection( {
 						) ) }
 					</VStack>
 					<Button
+						__next40pxDefaultSize
 						variant="primary"
-						size="compact"
 						href={ cta.href }
 						target="_blank"
 						rel="noreferrer"
 						onClick={ cta.onClick }
 					>
-						{ cta.label }
+						<NewTabLabel>{ cta.label }</NewTabLabel>
 					</Button>
 				</VStack>
 			</CardBody>

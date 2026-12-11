@@ -9,12 +9,18 @@
 		"types": [ "vitest/globals", "@testing-library/jest-dom/vitest" ],
 		"moduleResolution": "bundler"
 	},
-	"include": [ "src", "src/*.json", "types" ],
+	"include": [ "src", "src/*.json" ],
 	"references": [
 		{ "path": "../agenttic-client" },
 		{ "path": "../agenttic-ui" },
 		{ "path": "../ai-ui-renderer" },
 		{ "path": "../viewport" },
-		{ "path": "../support-articles" }
+		{ "path": "../support-articles" },
+		{ "path": "../calypso-analytics" },
+		{ "path": "../components" },
+		{ "path": "../data-stores" },
+		{ "path": "../i18n-utils" },
+		{ "path": "../urls" },
+		{ "path": "../zendesk-client" }
 	]
 }

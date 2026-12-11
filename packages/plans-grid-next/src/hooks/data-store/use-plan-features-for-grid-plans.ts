@@ -1,11 +1,9 @@
-import { isEnabled } from '@automattic/calypso-config';
 import {
 	FEATURE_AD_FREE_EXPERIENCE,
 	FEATURE_ADVANCED_SEO_TOOLS,
 	FEATURE_BLAZE_AD_CREDITS,
 	FEATURE_CONNECT_AI_AGENTS,
 	FEATURE_CUSTOM_DOMAIN,
-	FEATURE_DEV_TOOLS,
 	FEATURE_EARLY_ONBOARDING_CALLS,
 	FEATURE_EMAIL_MARKETING,
 	FEATURE_GUIDED_WEBSITE_BUILDER,
@@ -34,6 +32,7 @@ import {
 import { useMemo } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
+import { withAiCreditsForPlanCard } from '../../lib/ai-credits';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import useHighlightedFeatures from './use-highlighted-features';
 import type {
@@ -68,14 +67,6 @@ function getPricingDifferentiationFeatureBadgeText(
 		return translate( 'New' );
 	}
 	return undefined;
-}
-
-// Dev tools no longer set Business apart once they're on every paid plan, so lead with the
-// staging site instead.
-function getDevToolsPromoFeature(): Feature {
-	return isEnabled( 'hosting/dev-tools-all-paid-plans' )
-		? FEATURE_SITE_STAGING_SITES
-		: FEATURE_DEV_TOOLS;
 }
 
 function getPlansGridRedesignFeatureSlugsForPlan(
@@ -115,7 +106,7 @@ function getPlansGridRedesignFeatureSlugsForPlan(
 			FEATURE_EMAIL_MARKETING,
 			FEATURE_BLAZE_AD_CREDITS,
 			FEATURE_REALTIME_BACKUPS_JP,
-			getDevToolsPromoFeature(),
+			FEATURE_SITE_STAGING_SITES,
 			FEATURE_EARLY_ONBOARDING_CALLS,
 		];
 	}
@@ -137,7 +128,7 @@ function getPlansGridRedesignFeatureSlugsForPlan(
 			FEATURE_EMAIL_MARKETING,
 			FEATURE_BLAZE_AD_CREDITS,
 			FEATURE_REALTIME_BACKUPS_JP,
-			getDevToolsPromoFeature(),
+			FEATURE_SITE_STAGING_SITES,
 			FEATURE_EARLY_ONBOARDING_CALLS,
 			FEATURE_WOOCOMMERCE_HOSTING,
 			FEATURE_SELL_60_COUNTRIES,
@@ -235,6 +226,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
 	hideFreeDomainBadge,
+	showAiCredits,
 }: {
 	gridPlans: Omit< GridPlan, 'features' >[];
 	allFeaturesList: FeatureList;
@@ -246,6 +238,7 @@ export type UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures?: boolean;
 	useMcpFeature?: boolean;
 	hideFreeDomainBadge?: boolean;
+	showAiCredits?: boolean;
 } ) => { [ planSlug: string ]: PlanFeaturesForGridPlan };
 
 /**
@@ -264,6 +257,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 	usePlansGridRedesignFeatures,
 	useMcpFeature,
 	hideFreeDomainBadge,
+	showAiCredits,
 } ) => {
 	const translate = useTranslate();
 	const highlightedFeatures = useHighlightedFeatures( { intent: intent ?? null, isInSignup } );
@@ -410,6 +404,10 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 					);
 				}
 
+				if ( showAiCredits ) {
+					wpcomFeatures = withAiCreditsForPlanCard( wpcomFeatures, planSlug, translate );
+				}
+
 				const annualPlansOnlyFeatures = planConstantObj.getAnnualPlansOnlyFeatures?.() || [];
 				const wpcomFeaturesTransformed: TransformedFeatureObject[] = [];
 				const jetpackFeaturesTransformed = jetpackFeatures.map( ( feature ) => {
@@ -530,6 +528,7 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
 		hideFreeDomainBadge,
+		showAiCredits,
 		translate,
 	] );
 };

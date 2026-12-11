@@ -4,6 +4,7 @@ import { defineConfig } from 'eslint/config';
 import jest from 'eslint-plugin-jest';
 import reactPlugin from 'eslint-plugin-react';
 import parent from '../eslint.config.mjs';
+import dashboardRules from './eslint-rules/index.mjs';
 
 const snackbarMetaRestriction = {
 	// Spreading an api-queries factory and then setting `meta` replaces the
@@ -13,24 +14,18 @@ const snackbarMetaRestriction = {
 		'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
 };
 
-const bannedModuleMocks = [ '@tanstack/react-query', '@automattic/api-queries' ].map(
-	( module ) => {
-		// Matches the module and its subpaths, but not sibling packages such as
-		// `@tanstack/react-query-persist-client`. Selector regexes can't contain
-		// a literal slash, hence `\x2F`.
-		const name = `/^${ module.replace( '/', '\\x2F' ) }(\\x2F|$)/`;
-		return {
-			// `vi.mock()` and `vi.doMock()` also take the module as `import( '…' )`.
-			selector: `CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock|importMock)$/]:matches([arguments.0.value=${ name }], [arguments.0.source.value=${ name }])`,
-			message: `Mocking \`${ module }\` replaces the code under test. Mock the network request with \`nock\`, or pass a \`QueryClient\` holding the data to \`render()\` from test-utils. See docs/testing.md.`,
-		};
-	}
-);
+const handWrittenNoticeRestriction = {
+	selector:
+		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
+	message:
+		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
+};
 
 export default defineConfig( [
 	...parent,
 	{
 		name: 'calypso/dashboard',
+		plugins: { dashboard: dashboardRules },
 		rules: {
 			'wpcalypso/no-conditional-text-nodes-with-siblings': 'error',
 			'wpcalypso/no-return-text-nodes': 'error',
@@ -47,6 +42,7 @@ export default defineConfig( [
 								'calypso/data/*',
 								'!calypso/data/data-center',
 								'!calypso/data/php-versions',
+								// Allowed: calypso/lib/bilmur-spa/module
 								// Allowed: calypso/lib/explat
 								// Allowed: calypso/lib/color-scheme/* (leaf modules, not the barrel)
 								// Allowed: calypso/lib/interval/use-interval (temporary)
@@ -55,6 +51,9 @@ export default defineConfig( [
 								// Allowed: calypso/lib/wp
 								'!calypso/lib',
 								'calypso/lib/*',
+								'!calypso/lib/bilmur-spa',
+								'calypso/lib/bilmur-spa/*',
+								'!calypso/lib/bilmur-spa/module',
 								'!calypso/lib/color-scheme',
 								'!calypso/lib/explat',
 								'!calypso/lib/interval',
@@ -62,6 +61,8 @@ export default defineConfig( [
 								'!calypso/lib/use-site-launch-gating-variant',
 								'!calypso/lib/load-dev-helpers',
 								'!calypso/lib/logstash',
+								// Allowed: calypso/lib/promotions (temporary, Black Friday 2026)
+								'!calypso/lib/promotions',
 								'!calypso/lib/version-compare',
 								'!calypso/lib/wp',
 								// Allowed: calypso/assets/icons
@@ -96,6 +97,8 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -235,7 +238,8 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction ],
+			'dashboard/import-order': 'error',
+			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
 	{
@@ -260,8 +264,8 @@ export default defineConfig( [
 	},
 	{
 		name: 'calypso/dashboard/vitest',
-		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils.tsx' ],
-		plugins: { vitest },
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils/**/*.{ts,tsx}' ],
+		plugins: { vitest, 'dashboard-tests': dashboardRules },
 		rules: {
 			...Object.fromEntries(
 				Object.keys( jest.rules ).map( ( rule ) => [ `jest/${ rule }`, 'off' ] )
@@ -275,8 +279,54 @@ export default defineConfig( [
 					message: 'The Dashboard tests run on Vitest. Use `vi` from `vitest` instead.',
 				},
 			],
-			// Replaces the rule's options above, so the snackbar restriction is repeated.
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, ...bannedModuleMocks ],
+			'dashboard-tests/no-banned-module-mocks': 'error',
+			'dashboard-tests/no-router-mocks': 'error',
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest/skipped-test-files',
+		// The files under `test/` that test/dashboard/vitest.config.mts doesn't include.
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}' ],
+		ignores: [ '**/test/*.test.{js,jsx,ts,tsx}' ],
+		rules: {
+			'dashboard-tests/no-skipped-test-file': 'error',
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest/router-mock-exceptions',
+		// These files mocked the router before it was banned. This list should only shrink:
+		// to take a file off it, build the real route tree as docs/testing.md explains.
+		files: [
+			'agency/earn/referrals/test/new-referral-feedback.test.tsx',
+			'agency/earn/referrals/test/new-referral-notice.test.tsx',
+			'agency/marketplace/products/test/cart-menu.test.tsx',
+			'agency/marketplace/referral-checkout/test/index.test.tsx',
+			'agency/sites/site/test/overview.test.tsx',
+			'app-dotcom/routes/domains/domain/diagnostics/test/index.test.tsx',
+			'app-dotcom/routes/domains/domain/dns/add/test/index.test.tsx',
+			'app-dotcom/routes/domains/domain/dns/test/index.test.tsx',
+			'app-dotcom/routes/domains/domain/forwarding/test/index.test.tsx',
+			'app-dotcom/routes/domains/domain/glue-records/test/index.test.tsx',
+			'app-dotcom/routes/domains/domain/test/index.test.tsx',
+			'app-dotcom/routes/domains/test/index.test.tsx',
+			'app-dotcom/routes/emails/test/index.test.tsx',
+			'app-dotcom/routes/me/billing/purchases/purchase/cancel/test/index.test.tsx',
+			'app-dotcom/routes/me/billing/purchases/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
+			'app/test/layout.test.tsx',
+			'billing/purchase-cancellation/components/cancel-purchase-form/test/index.test.tsx',
+			'billing/purchase-status/components/purchase-notice/test/index.test.tsx',
+			'domains/components/domain-sidebar/test/index.test.tsx',
+			'domains/overview/components/danger-zone/test/index.test.tsx',
+			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
+			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
+			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',
+		],
+		rules: {
+			'dashboard-tests/no-router-mocks': 'off',
 		},
 	},
 ] );

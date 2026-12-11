@@ -6,11 +6,13 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
+import { initTracks, recordPanelOpen } from '../standalone/tracks';
 
 import './style.scss';
 
@@ -22,6 +24,9 @@ const locale = match ? match[ 1 ] : 'en';
 const features =
 	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
 const isViewSettingsEnabled = features.includes( 'view-settings' );
+const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
+const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
+const isFullViewEnabled = features.includes( 'full-view' );
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -121,6 +126,12 @@ const NotesWrapper = ( { wpcom } ) => {
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
 
+	useEffect( () => {
+		if ( isShowing ) {
+			recordPanelOpen();
+		}
+	}, [ isShowing ] );
+
 	// The card sits inside a wider iframe, so the host can't detect clicks on
 	// the empty area around it. Dismiss from inside instead: close on any click
 	// outside the two panes. (Not gated on `isShowing` — when the panel is
@@ -131,12 +142,15 @@ const NotesWrapper = ( { wpcom } ) => {
 				return;
 			}
 			// The panes' own popovers (the Actions menu with its Settings /
-			// Keyboard shortcuts items, and the shortcuts popover) portal to the
-			// iframe body, outside the panes. Treat them as inside, otherwise this
-			// mousedown closes the panel before the menu item's click fires and
-			// those actions appear to do nothing.
+			// Keyboard shortcuts items, and the shortcuts popover) and modals (Mark
+			// all as read asks first in one) portal to the iframe body, outside the
+			// panes. Treat them as inside, otherwise this mousedown closes the panel
+			// before the menu item's or button's click fires and those actions
+			// appear to do nothing.
 			if (
-				event.target.closest( '.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover' )
+				event.target.closest(
+					'.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover, .components-modal__screen-overlay'
+				)
 			) {
 				return;
 			}
@@ -212,6 +226,9 @@ const NotesWrapper = ( { wpcom } ) => {
 			isDismissible={ isMobileViewport }
 			constrainTabbing
 			isViewSettingsEnabled={ isViewSettingsEnabled }
+			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
 		/>
 	);
 };
@@ -249,18 +266,8 @@ const render = ( wpcom ) => {
 	root.render( <NotesWrapper wpcom={ wpcom } /> );
 };
 
-const setTracksUser = ( wpcom ) => {
-	wpcom.req
-		.get( '/me', { fields: 'ID,username' } )
-		.then( ( { ID, username } ) => {
-			window._tkq = window._tkq || [];
-			window._tkq.push( [ 'identifyUser', ID, username ] );
-		} )
-		.catch( () => {} );
-};
-
 const init = ( wpcom ) => {
-	setTracksUser( wpcom );
+	initTracks( wpcom );
 	render( wpcom );
 };
 

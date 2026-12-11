@@ -1,11 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import deepFreeze from 'deep-freeze';
 import { translate } from 'i18n-calypso';
+import { vi } from 'vitest';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import * as isUserConnectedActions from 'calypso/state/jetpack-connect/actions/is-user-connected';
 import purchasesReducer from 'calypso/state/purchases/reducer';
@@ -15,10 +16,19 @@ import { renderWithProvider } from '../../../client/test-helpers/testing-library
 import { JetpackAuthorize } from '../authorize';
 import { JPC_A4A_PATH, JPC_PATH_PLANS } from '../constants';
 import { OFFER_RESET_FLOW_TYPES } from '../flow-types';
+import {
+	clearAuthApproval,
+	isAuthApprovalPersisted,
+	isCalypsoStartedConnection,
+	persistAuthApproval,
+	persistSession,
+} from '../persistence-utils';
 
 const noop = () => {};
 const CLIENT_ID = 98765;
 const SITE_SLUG = 'an.example.site';
+const USERNAME = 'auser';
+const STATE = '1';
 const DEFAULT_PROPS = deepFreeze( {
 	authAttempts: 0,
 	authorizationData: {
@@ -32,7 +42,6 @@ const DEFAULT_PROPS = deepFreeze( {
 	},
 	authorize: noop,
 	authQuery: {
-		authApproved: false,
 		blogname: 'Example Blog',
 		clientId: CLIENT_ID,
 		closeWindowAfterLogin: false,
@@ -48,10 +57,9 @@ const DEFAULT_PROPS = deepFreeze( {
 		site: `http://${ SITE_SLUG }`,
 		siteIcon: '',
 		siteUrl: `http://${ SITE_SLUG }`,
-		state: '1',
+		state: STATE,
 		userEmail: `email@${ SITE_SLUG }`,
 	},
-	calypsoStartedConnection: false,
 	hasExpiredSecretError: false,
 	hasXmlrpcError: false,
 	isAlreadyOnSitesList: false,
@@ -64,6 +72,7 @@ const DEFAULT_PROPS = deepFreeze( {
 	translate: ( string ) => string,
 	user: {
 		display_name: "A User's Name",
+		username: USERNAME,
 	},
 	partnerSlug: null,
 	selectedPlanSlug: null,
@@ -71,13 +80,6 @@ const DEFAULT_PROPS = deepFreeze( {
 	userAlreadyConnected: false,
 	userHasUnattachedLicenses: false,
 } );
-
-const APPROVE_SSO_CLIENT_ID = 99821;
-
-jest.mock( '../persistence-utils', () => ( {
-	...jest.requireActual( '../persistence-utils' ),
-	isSsoApproved: ( clientId ) => clientId === APPROVE_SSO_CLIENT_ID,
-} ) );
 
 function renderWithRedux( ui ) {
 	return renderWithProvider( ui, {
@@ -93,11 +95,12 @@ function renderWithRedux( ui ) {
 let windowOpenSpy;
 
 beforeEach( () => {
-	windowOpenSpy = jest.spyOn( global.window, 'open' ).mockImplementation( jest.fn() );
+	windowOpenSpy = vi.spyOn( global.window, 'open' ).mockImplementation( vi.fn() );
 } );
 
 afterEach( () => {
 	windowOpenSpy?.mockRestore();
+	clearAuthApproval();
 } );
 
 describe( 'JetpackAuthorize', () => {
@@ -520,55 +523,6 @@ describe( 'JetpackAuthorize', () => {
 		} );
 	} );
 
-	describe( 'isSso', () => {
-		const isSso = new JetpackAuthorize().isSso;
-		const queryDataSiteId = 12349876;
-
-		test( 'returns true for valid SSO', () => {
-			document.cookie = `jetpack_sso_approved=${ queryDataSiteId };`;
-			const props = {
-				authQuery: {
-					from: 'sso',
-					clientId: APPROVE_SSO_CLIENT_ID,
-				},
-			};
-			expect( isSso( props ) ).toBe( true );
-		} );
-
-		test( 'returns false with non-sso from', () => {
-			document.cookie = `jetpack_sso_approved=${ queryDataSiteId };`;
-			const props = {
-				authQuery: {
-					from: 'elsewhere',
-					clientId: queryDataSiteId,
-				},
-			};
-			expect( isSso( props ) ).toBe( false );
-		} );
-
-		test( 'returns false without approved cookie', () => {
-			document.cookie = 'jetpack_sso_approved=;';
-			const props = {
-				authQuery: {
-					from: 'sso',
-					clientId: queryDataSiteId,
-				},
-			};
-			expect( isSso( props ) ).toBe( false );
-		} );
-
-		test( 'returns false with no cookie or queryDataSiteId', () => {
-			document.cookie = 'jetpack_sso_approved=;';
-			const props = {
-				authQuery: {
-					from: 'sso',
-					clientId: null,
-				},
-			};
-			expect( isSso( props ) ).toBe( false );
-		} );
-	} );
-
 	describe( 'isWooRedirect', () => {
 		const isWooRedirect = new JetpackAuthorize().isWooRedirect;
 
@@ -597,28 +551,28 @@ describe( 'JetpackAuthorize', () => {
 		let authorizeMock;
 
 		beforeEach( () => {
-			authorizeMock = jest.fn();
+			authorizeMock = vi.fn();
 		} );
 
-		test( 'should authorize if isSso', () => {
-			const authQuery = {
-				...DEFAULT_PROPS.authQuery,
-				from: 'sso',
-				clientId: APPROVE_SSO_CLIENT_ID,
-			};
+		test( 'should not auto-authorize after an SSO login, even with an old SSO approval cookie', () => {
+			document.cookie = `jetpack_sso_approved=${ CLIENT_ID }:${ USERNAME }; path=/`;
 
-			renderWithRedux(
-				<JetpackAuthorize
-					{ ...DEFAULT_PROPS }
-					authorize={ authorizeMock }
-					authQuery={ authQuery }
-				/>
-			);
+			try {
+				renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						authorize={ authorizeMock }
+						authQuery={ { ...DEFAULT_PROPS.authQuery, from: 'sso' } }
+					/>
+				);
 
-			expect( authorizeMock ).toHaveBeenCalled();
+				expect( authorizeMock ).not.toHaveBeenCalled();
+			} finally {
+				document.cookie = 'jetpack_sso_approved=; max-age=0; path=/';
+			}
 		} );
 
-		test( 'should auto-authorize for WOO services', () => {
+		test( 'should not auto-authorize for WOO services', () => {
 			const authQuery = {
 				...DEFAULT_PROPS.authQuery,
 				from: 'woocommerce-services-auto-authorize',
@@ -632,7 +586,7 @@ describe( 'JetpackAuthorize', () => {
 				/>
 			);
 
-			expect( authorizeMock ).toHaveBeenCalled();
+			expect( authorizeMock ).not.toHaveBeenCalled();
 		} );
 
 		test( 'should not auto-authorize for WOO onboarding', () => {
@@ -652,7 +606,7 @@ describe( 'JetpackAuthorize', () => {
 			expect( authorizeMock ).not.toHaveBeenCalled();
 		} );
 
-		test( 'should auto-authorize for the old WOO setup wizard', () => {
+		test( 'should not auto-authorize for the old WOO setup wizard', () => {
 			const authQuery = {
 				...DEFAULT_PROPS.authQuery,
 				from: 'woocommerce-setup-wizard',
@@ -666,7 +620,117 @@ describe( 'JetpackAuthorize', () => {
 				/>
 			);
 
+			expect( authorizeMock ).not.toHaveBeenCalled();
+		} );
+
+		test( 'should not auto-authorize when the connection was started in Calypso', () => {
+			persistSession( `http://${ SITE_SLUG }` );
+
+			try {
+				renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } authorize={ authorizeMock } /> );
+
+				expect( authorizeMock ).not.toHaveBeenCalled();
+			} finally {
+				document.cookie = 'jetpack_connect_session_url=; max-age=0; path=/';
+			}
+		} );
+
+		test( 'should auto-authorize when this user approved this site', () => {
+			persistAuthApproval( CLIENT_ID, STATE, USERNAME );
+
+			renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } authorize={ authorizeMock } /> );
+
 			expect( authorizeMock ).toHaveBeenCalled();
+		} );
+
+		test( 'shows the account on the Woo DNA Approve screen', () => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					translate={ translate }
+					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'woocommerce-services-auto-authorize',
+						woodna_service_name: 'WooCommerce Shipping',
+					} }
+				/>
+			);
+
+			expect( screen.getByText( "A User's Name" ) ).toBeVisible();
+			expect( screen.getByText( 'auser@example.com' ) ).toBeVisible();
+			expect( screen.queryByText( 'Connecting your account' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'hides the account while auto-authorizing a Woo DNA connection the user approved', () => {
+			persistAuthApproval( CLIENT_ID, STATE, USERNAME );
+
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorize={ authorizeMock }
+					translate={ translate }
+					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'woocommerce-services-auto-authorize',
+						woodna_service_name: 'WooCommerce Shipping',
+					} }
+				/>
+			);
+
+			expect( authorizeMock ).toHaveBeenCalled();
+			expect( screen.getByText( 'Connecting your account' ) ).toBeVisible();
+			expect( screen.queryByText( "A User's Name" ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'auser@example.com' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'hides the account once a Woo DNA connection succeeds', () => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					translate={ translate }
+					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
+					authorizationData={ { ...DEFAULT_PROPS.authorizationData, authorizeSuccess: true } }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'woocommerce-services-auto-authorize',
+						woodna_service_name: 'WooCommerce Shipping',
+					} }
+				/>
+			);
+
+			expect( screen.getByText( 'Account connected successfully' ) ).toBeVisible();
+			expect( screen.queryByText( 'auser@example.com' ) ).not.toBeInTheDocument();
+		} );
+
+		test.each( [
+			[ 'another site', CLIENT_ID + 1, STATE, USERNAME ],
+			[ 'another local user of the same site', CLIENT_ID, '2', USERNAME ],
+			[ 'another WordPress.com user', CLIENT_ID, STATE, 'someoneelse' ],
+		] )(
+			'should not auto-authorize when the approval was for %s',
+			( _, clientId, state, username ) => {
+				persistAuthApproval( clientId, state, username );
+
+				renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } authorize={ authorizeMock } /> );
+
+				expect( authorizeMock ).not.toHaveBeenCalled();
+			}
+		);
+
+		test( 'should not auto-authorize an approved site that is already authorized', () => {
+			persistAuthApproval( CLIENT_ID, STATE, USERNAME );
+
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorize={ authorizeMock }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, alreadyAuthorized: true } }
+				/>
+			);
+
+			expect( authorizeMock ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -850,7 +914,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'should check the user connection again when the authorize step restarts', () => {
-			const isUserConnectedSpy = jest
+			const isUserConnectedSpy = vi
 				.spyOn( isUserConnectedActions, 'isUserConnected' )
 				.mockReturnValue( { type: 'TEST_IS_USER_CONNECTED' } );
 
@@ -1048,13 +1112,15 @@ describe( 'JetpackAuthorize', () => {
 			expect( windowOpenSpy ).toHaveBeenCalledWith( redirectAfterAuth, expect.any( String ) );
 		} );
 
-		test( 'a standard entry-point name without a return URL falls back to the plans page', async () => {
-			await approve( {
-				authQuery: { from: 'jetpack_premium_analytics_onboarding', redirectAfterAuth: null },
-			} );
+		test.each( [
+			[ 'a standard entry-point name', { from: 'jetpack_premium_analytics_onboarding' } ],
+			[ 'SSO', { from: 'sso' } ],
+			[ 'a site with a paid product', { from: 'my-jetpack' }, { siteHasJetpackPaidProduct: true } ],
+		] )( '%s without a return URL goes to wp-admin', async ( _, authQuery, props = {} ) => {
+			await approve( { ...props, authQuery: { ...authQuery, redirectAfterAuth: null } } );
 
 			expect( windowOpenSpy ).toHaveBeenCalledWith(
-				`${ JPC_PATH_PLANS }/${ SITE_SLUG }`,
+				`http://${ SITE_SLUG }/wp-admin/`,
 				expect.any( String )
 			);
 		} );
@@ -1089,7 +1155,7 @@ describe( 'JetpackAuthorize', () => {
 
 		test( 'should redirect to url that returns from props.logoutUser', async () => {
 			const redirectTo = 'http://www.example.com/redirect';
-			const logoutUser = jest.fn().mockResolvedValue( {
+			const logoutUser = vi.fn().mockResolvedValue( {
 				redirect_to: redirectTo,
 			} );
 			renderWithRedux(
@@ -1148,6 +1214,171 @@ describe( 'JetpackAuthorize', () => {
 			expect( global.window.location.href ).toBe(
 				'https://example.com/log-in/jetpack?redirect_to=http%3A%2F%2Fwwww.example.com&from=woocommerce-core-profiler'
 			);
+		} );
+	} );
+
+	describe( 'return URL', () => {
+		test( 'SSO returns to the site after connecting without a return URL', () => {
+			const authQuery = {
+				...DEFAULT_PROPS.authQuery,
+				from: 'sso',
+				redirectAfterAuth: null,
+				siteUrl: `http://${ SITE_SLUG }/`,
+			};
+			const { rerender } = renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } />
+			);
+
+			rerender(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					authorizationData={ { ...DEFAULT_PROPS.authorizationData, authorizeSuccess: true } }
+				/>
+			);
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith(
+				`http://${ SITE_SLUG }/wp-admin/`,
+				expect.any( String )
+			);
+		} );
+	} );
+
+	describe( 'Tracks', () => {
+		const authQuery = {
+			...DEFAULT_PROPS.authQuery,
+			from: 'my_jetpack_header',
+			plugins: [ 'jetpack', 'woocommerce' ],
+		};
+
+		test( "the screen views carry the site's plugins", () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			for ( const event of [ 'calypso_jpc_authorize_form_view', 'calypso_jpc_auth_view' ] ) {
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					event,
+					expect.objectContaining( { from: 'my_jetpack_header', plugins: 'jetpack,woocommerce' } )
+				);
+			}
+		} );
+
+		test( 'the approve click carries from, site and plugins', async () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_jpc_approve_click',
+				expect.objectContaining( {
+					from: 'my_jetpack_header',
+					site: CLIENT_ID,
+					plugins: 'jetpack,woocommerce',
+				} )
+			);
+		} );
+
+		test( 'leaves plugins out when the site sent none', async () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...authQuery, plugins: [] } }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
+
+			const approve = recordTracksEvent.mock.calls.find(
+				( [ event ] ) => event === 'calypso_jpc_approve_click'
+			);
+			expect( approve[ 1 ].plugins ).toBeUndefined();
+		} );
+
+		test( 'the approve click records the approval for this user and site', async () => {
+			renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } /> );
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
+
+			expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( true );
+		} );
+	} );
+
+	describe( 'XML-RPC error', () => {
+		test.each( [
+			[ 'goes to', `http://${ SITE_SLUG }/wp-admin/admin.php`, 1 ],
+			[ 'ignores', `javascript://${ SITE_SLUG }/%0aalert(1)`, 0 ],
+		] )( '"Try again" %s the site\'s redirect_uri %s', async ( _, redirectUri, opens ) => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						authorizeError: { message: 'transport error' },
+						authorizationCode: 'code',
+					} }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, redirectUri } }
+					hasXmlrpcError
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			expect( windowOpenSpy ).toHaveBeenCalledTimes( opens );
+		} );
+	} );
+
+	describe( 'expired secret', () => {
+		afterEach( () => {
+			document.cookie = 'jetpack_connect_session_url=; max-age=0; path=/';
+			window.history.replaceState( null, '', '/' );
+		} );
+
+		test( '"Try again" re-issues the secret on the site, keeping from, skip_pricing and the return URL', async () => {
+			window.history.replaceState( null, '', '/?skip_pricing=1' );
+			const redirectAfterAuth = `http://${ SITE_SLUG }/wp-admin/admin.php?page=my-jetpack&step=onboarding`;
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						authorizeError: { message: 'expired_secret' },
+					} }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'my_jetpack_onboarding',
+						redirectAfterAuth,
+					} }
+					hasExpiredSecretError
+					site={ null }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			expect( windowOpenSpy ).toHaveBeenCalledTimes( 1 );
+			const url = new URL( windowOpenSpy.mock.calls[ 0 ][ 0 ] );
+			expect( url.origin + url.pathname ).toBe( `http://${ SITE_SLUG }/wp-admin/admin.php` );
+			expect( url.searchParams.get( 'connect_url_redirect' ) ).toBe( 'true' );
+			expect( url.searchParams.get( 'from' ) ).toBe( 'my_jetpack_onboarding' );
+			expect( url.searchParams.get( 'redirect_after_auth' ) ).toBe( redirectAfterAuth );
+			expect( url.searchParams.get( 'skip_pricing' ) ).toBe( '1' );
+			expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( true );
+			expect( isCalypsoStartedConnection( `http://${ SITE_SLUG }` ) ).toBe( true );
 		} );
 	} );
 } );

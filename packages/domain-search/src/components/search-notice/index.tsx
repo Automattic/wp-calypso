@@ -1,11 +1,12 @@
 import { DomainAvailability, DomainAvailabilityStatus } from '@automattic/api-core';
-import { isDomainMoveInternal } from '@automattic/calypso-products';
 import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
 import { getRootDomain } from '../../helpers/get-root-domain';
+import { isConnectedDomainMoveToNewSite } from '../../helpers/is-connected-domain-move-to-new-site';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import { isFqdnShownAsSuggestion } from '../../helpers/is-fqdn-shown-as-suggestion';
 import { isSubdomainWithUnavailableRootDomain } from '../../helpers/is-subdomain-with-unavailable-root-domain';
 import { isSupportedPremiumDomain } from '../../helpers/is-supported-premium-domain';
@@ -64,23 +65,6 @@ const shouldHideAvailabilityNotice = (
 	return false;
 };
 
-/**
- * Whether a domain connected to another of the user's sites can be moved to the site being
- * created. Only offered without a current site, where the move goes to the new site, and in
- * flows that offer moves at all (domain-only flows don't).
- */
-const isConnectedDomainMoveToNewSite = (
-	availability: DomainAvailability,
-	includeOwnedDomainInSuggestions: boolean,
-	hasCurrentSite: boolean
-): availability is DomainAvailability & { other_site_domain: string } =>
-	includeOwnedDomainInSuggestions &&
-	! hasCurrentSite &&
-	availability.status === DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER &&
-	!! availability.product_slug &&
-	isDomainMoveInternal( { product_slug: availability.product_slug } ) &&
-	!! availability.other_site_domain;
-
 const shouldReturnGenericMappedMessage = ( availability: DomainAvailability ): boolean => {
 	const isDomainMapped = DomainAvailabilityStatus.MAPPED === availability.mappable;
 
@@ -90,14 +74,6 @@ const shouldReturnGenericMappedMessage = ( availability: DomainAvailability ): b
 		availability.status !== DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER &&
 		availability.status !== DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER_REGISTRABLE &&
 		availability.status !== DomainAvailabilityStatus.MAPPED_SAME_SITE_REGISTRABLE
-	);
-};
-
-const isConnectedToOtherAccount = ( availability: DomainAvailability ): boolean => {
-	return (
-		availability.status === DomainAvailabilityStatus.REGISTERED ||
-		( availability.status === DomainAvailabilityStatus.MAPPED &&
-			availability.mappable === DomainAvailabilityStatus.MAPPED )
 	);
 };
 

@@ -4,8 +4,8 @@ import clsx from 'clsx';
 import { getLocaleSlug, localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
+import { formatStorage, getStorageUsagePercent } from 'calypso/dashboard/sites/storage/utils';
 import { getIntlLocale } from 'calypso/dashboard/utils/locale';
-import { formatStorage, getStorageUsagePercent } from 'calypso/dashboard/utils/site-storage';
 
 const ALERT_PERCENT = 80;
 const WARN_PERCENT = 60;

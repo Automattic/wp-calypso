@@ -1,33 +1,32 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { envelope, globe, layout, plugins } from '@wordpress/icons';
-import { useRef } from 'react';
+import MeSidebar from '../../account/components/account-sidebar';
 import ReferralSidebar from '../../agency/earn/referrals/referral-sidebar';
 import AgencySiteSidebar from '../../agency/sites/site-sidebar';
 import RouterLinkButton from '../../components/router-link-button';
-import { SidebarExpandableMenuItem, SidebarMenu, SidebarMenuItem } from '../../components/sidebar';
+import {
+	SidebarExpandableMenuItem,
+	SidebarMenu,
+	SidebarMenuItem,
+} from '../../components/sidebar-menu';
 import SidebarNavigator from '../../components/sidebar-navigator';
-import DomainSidebar from '../../domains/domain-sidebar';
-import MeSidebar from '../../me/me-sidebar';
-import SiteSidebar from '../../sites/site-sidebar';
+import DomainSidebar from '../../domains/components/domain-sidebar';
+import SiteSidebar from '../../sites/components/site-sidebar';
 import { wpcomLink } from '../../utils/link';
 import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
 import AgencySidebar, { AgencySidebarPromo } from './agency';
 import AgencyClientSidebar from './agency-client';
-import { useSidebarScrollSync } from './use-sidebar-scroll-sync';
+import { BlackFridaySidebarPromo } from './black-friday-sidebar-promo';
 
 import './sidebar.scss';
 
-export default function Sidebar( { scrollSyncEnabled = false }: { scrollSyncEnabled?: boolean } ) {
+export default function Sidebar() {
 	const { Logo, name } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
-	const sidebarRef = useRef< HTMLDivElement >( null );
-	const navigatorRef = useRef< HTMLDivElement >( null );
-
-	useSidebarScrollSync( { enabled: scrollSyncEnabled, sidebarRef, navigatorRef } );
 
 	return (
-		<div ref={ sidebarRef } className="dashboard-responsive-sidebar__sidebar">
+		<div className="dashboard-responsive-sidebar__sidebar">
 			{ Logo && (
 				<div className="dashboard-responsive-sidebar__logo">
 					<RouterLinkButton
@@ -41,7 +40,7 @@ export default function Sidebar( { scrollSyncEnabled = false }: { scrollSyncEnab
 					/>
 				</div>
 			) }
-			<SidebarNavigator ref={ navigatorRef }>
+			<SidebarNavigator>
 				<SidebarNavigator.Screen path="/">
 					<PrimaryMenuSidebar />
 				</SidebarNavigator.Screen>
@@ -62,6 +61,7 @@ export default function Sidebar( { scrollSyncEnabled = false }: { scrollSyncEnab
 				</SidebarNavigator.Screen>
 			</SidebarNavigator>
 			<AgencySidebarPromo />
+			<BlackFridaySidebarPromo />
 		</div>
 	);
 }

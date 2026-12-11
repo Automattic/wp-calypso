@@ -59,7 +59,7 @@ export async function createAccount( {
 	siteId: number | undefined;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
-	let newSiteParams = null;
+	let newSiteParams;
 	try {
 		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
 	} catch ( err ) {
@@ -131,7 +131,7 @@ export async function createAccount( {
 		const errorMessage = ( error as Error )?.message
 			? getErrorMessage( error as Error )
 			: ( error as string );
-		throw new Error( errorMessage );
+		throw new Error( errorMessage, { cause: error } );
 	}
 }
 

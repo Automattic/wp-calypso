@@ -49,15 +49,11 @@ import {
 	envVariables,
 	getTestAccountByFeature,
 	GitHubLoginPage,
-	ImportContentFromAnotherPlatformOrFilePage,
 	ImportContentFromMediumPage,
 	ImportContentFromSquarespacePage,
 	ImportContentFromSubstackPage,
 	ImportContentFromWordPressPage,
 	ImportContentPage,
-	ImportLetsFindYourSitePage,
-	ImportLetUsMigrateYourSitePage,
-	ImportPlansPage,
 	IncognitoPage,
 	JetpackTrafficPage,
 	LaunchCelebrationComponent,
@@ -111,6 +107,7 @@ import {
 import { useBlackboxTestKeyForCollect } from './blackbox-test-key';
 import { snoozeAccountRecoveryInterstitial } from './dashboard-helpers';
 import { getAccount } from './get-account';
+import { serveLocalBlockEditorBuild } from './wpcom-block-editor-build';
 
 // ID and feature class of the "Set up ChatGPT" sidebar campaign, live until 2026-11-24.
 const SIDEBAR_CAMPAIGN_JITM = 'wpcom_free_site_mcp_202610';
@@ -369,10 +366,6 @@ export const test = base.extend<
 		 */
 		pageImportContent: ImportContentPage;
 		/**
-		 * Page object representing the Import Plans page.
-		 */
-		pageImportPlans: ImportPlansPage;
-		/**
 		 * Page object representing the Import Content from Medium page.
 		 */
 		pageImportContentFromMedium: ImportContentFromMediumPage;
@@ -388,18 +381,6 @@ export const test = base.extend<
 		 * Page object representing the Import Content from WordPress page.
 		 */
 		pageImportContentFromWordPress: ImportContentFromWordPressPage;
-		/**
-		 * Page object representing the Import Content from Another Platform or File page.
-		 */
-		pageImportContentFromAnotherPlatformOrFile: ImportContentFromAnotherPlatformOrFilePage;
-		/**
-		 * Page object representing the Let's Find Your Site page for importing content.
-		 */
-		pageImportLetsFindYourSite: ImportLetsFindYourSitePage;
-		/**
-		 * Page object representing the Let Us Migrate Your Site page for importing content.
-		 */
-		pageImportLetUsMigrateYourSite: ImportLetUsMigrateYourSitePage;
 		/**
 		 * Playwright `Page` representing an incognito browser context with no signed in state.
 		 */
@@ -544,9 +525,11 @@ export const test = base.extend<
 		}
 
 		const flushThrottleWatchers = await watchForThrottle( page.context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild( page.context() );
 
 		await use( page );
 
+		await stopServingBuild();
 		await flushThrottleWatchers();
 	},
 	...( Object.fromEntries(
@@ -660,11 +643,6 @@ export const test = base.extend<
 		const importContentPage = new ImportContentPage( page );
 		await use( importContentPage );
 	},
-	pageImportContentFromAnotherPlatformOrFile: async ( { page }, use ) => {
-		const importContentFromAnotherPlatformOrFilePage =
-			new ImportContentFromAnotherPlatformOrFilePage( page );
-		await use( importContentFromAnotherPlatformOrFilePage );
-	},
 	pageImportContentFromMedium: async ( { page }, use ) => {
 		const importContentFromMediumPage = new ImportContentFromMediumPage( page );
 		await use( importContentFromMediumPage );
@@ -681,23 +659,14 @@ export const test = base.extend<
 		const importContentFromWordPressPage = new ImportContentFromWordPressPage( page );
 		await use( importContentFromWordPressPage );
 	},
-	pageImportLetsFindYourSite: async ( { page }, use ) => {
-		const letsFindYourSitePage = new ImportLetsFindYourSitePage( page );
-		await use( letsFindYourSitePage );
-	},
-	pageImportLetUsMigrateYourSite: async ( { page }, use ) => {
-		const importLetUsMigrateYourSitePage = new ImportLetUsMigrateYourSitePage( page );
-		await use( importLetUsMigrateYourSitePage );
-	},
-	pageImportPlans: async ( { page }, use ) => {
-		const importPlansPage = new ImportPlansPage( page );
-		await use( importPlansPage );
-	},
-	pageIncognito: async ( { browser }, use ) => {
+	pageIncognito: async ( { browser, viewportName }, use ) => {
+		process.env.VIEWPORT_NAME = viewportName;
 		const incognitoPage = new IncognitoPage( browser );
 		await incognitoPage.spawn();
 		const flushThrottleWatchers = await watchForThrottle( incognitoPage.getPage().context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild( incognitoPage.getPage().context() );
 		await use( incognitoPage );
+		await stopServingBuild();
 		await flushThrottleWatchers();
 		await incognitoPage.close();
 	},
@@ -805,7 +774,11 @@ export const test = base.extend<
 			const activationLink = links.find( ( link: string ) =>
 				link.includes( 'activate' )
 			) as string;
-			await page.goto( activationLink );
+			// Activation lands on My Home, which can move on to wp-admin after it loads. In the
+			// test's page, that late redirect would abort whatever the test opens first.
+			const activationPage = await page.context().newPage();
+			await activationPage.goto( activationLink );
+			await activationPage.close();
 			await apiWaitForEmailVerification( restAPIClient, testUser.email );
 			// Fresh accounts have no recovery method set up, so the dashboard's
 			// account-recovery interstitial would mount over every route and block

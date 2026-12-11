@@ -1,6 +1,6 @@
 /**
- * Publishes the site editor's router history for the `editor-navigate`
- * ability, whose callback is a plain function and cannot read React context.
+ * Publishes the site editor's router history for the ability callbacks, which
+ * are plain functions and cannot read React context.
  */
 
 import { useEffect } from '@wordpress/element';

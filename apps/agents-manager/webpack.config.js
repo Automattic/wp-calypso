@@ -69,6 +69,13 @@ function getIndividualConfig( options = {} ) {
 						filename: 'images/[name].[contenthash:8][ext]',
 					},
 				},
+				{
+					// @wordpress/ui and @wordpress/theme (bundled, via @automattic/charts) opt in to
+					// private APIs under names WordPress before 7.0 rejects with a throw. They only
+					// unlock each other, so they share a bundled private-apis; the rest use core's.
+					test: /node_modules\/@wordpress\/(ui|theme)\/build-module\/lock-unlock\.mjs$/,
+					use: path.join( __dirname, 'bundle-private-apis-loader.js' ),
+				},
 			],
 		},
 		resolve: {
@@ -107,12 +114,18 @@ function getIndividualConfig( options = {} ) {
 					if ( request === '@wordpress/react-i18n' ) {
 						return null;
 					}
-					// TODO: Remove this override when @wordpress/abilities ships with
-					// WordPress core (expected in WP 7.0).
+					// TODO: Remove this override, and the bundled registry in
+					// `packages/agents-manager/src/webmcp/registry-ability-provider.ts`, once every
+					// site that loads these bundles runs WordPress 7.0 or later.
 					// Bundle @wordpress/abilities so bundles work on sites where the
 					// package isn't registered as a script — WP_Scripts silently skips
 					// scripts with unregistered dependencies.
 					if ( request === '@wordpress/abilities' ) {
+						return null;
+					}
+					// Bundled for the same reason: @automattic/charts imports it, and not every
+					// site that loads these bundles registers `wp-theme`.
+					if ( request === '@wordpress/theme' ) {
 						return null;
 					}
 					// No branch for @wordpress/router or @wordpress/private-apis —
@@ -156,6 +169,8 @@ function getReaderConfig( options = {} ) {
 			...webpackConfig.output,
 			path: outputPath,
 			filename: '[name].min.js',
+			// Unset the base config's unnamed `window` target: it copies the exports and a permanent `__esModule` onto window.
+			libraryTarget: undefined,
 			chunkLoadingGlobal: 'webpackChunkJetpackReaderChat',
 			uniqueName: 'JetpackReaderChat',
 		},
@@ -202,6 +217,11 @@ function getReaderConfig( options = {} ) {
 			new webpack.DefinePlugin( {
 				__i18n_text_domain__: JSON.stringify( 'default' ),
 				'process.env.NODE_DEBUG': JSON.stringify( process.env.NODE_DEBUG || false ),
+			} ),
+			// Paths from the repo root, so the app's own files match their references in the POT.
+			new GenerateChunksMapPlugin( {
+				output: path.resolve( './dist/chunks-map-reader-chat.json' ),
+				base_dir: path.join( __dirname, '../..' ),
 			} ),
 			new ReadableJsAssetsWebpackPlugin(),
 			// Emit the cache-busting manifest without externalizing any dependencies.

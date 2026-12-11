@@ -4,7 +4,6 @@ import {
 	agencyPendingSitesQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
@@ -18,14 +17,22 @@ import {
 	isRouteAllowedByCapabilities,
 	marketplaceRoute,
 } from '../../app/router/agency';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../components/dataviews';
+import { DataViews } from '../../components/dataviews';
+import { DataViewsCard } from '../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
-import { DEFAULT_PER_PAGE, DEFAULT_CONFIG, recordViewChanges } from '../../sites/dataviews/views';
+import RouterLink from '../../components/router-link';
+import {
+	DEFAULT_PER_PAGE,
+	DEFAULT_CONFIG,
+	recordViewChanges,
+} from '../../sites/site-list/dataviews/views';
 import { AgencyNotices } from '../components/agency-notices';
 import { DevSiteConfigurationModal } from '../marketplace/purchases/site-configuration-modal';
 import AddNewSite from './add-new-site';
 import ConnectSiteModal from './add-new-site/connect-site-modal';
+import ImportFromPlatformModal from './add-new-site/import-from-platform-modal';
 import ImportFromWPCOMModal from './add-new-site/import-from-wpcom-modal';
 import { useAgencyFields, useAgencyActions } from './dataviews';
 import { hasWpcomLicenseWithoutSite } from './lib';
@@ -106,7 +113,9 @@ function NeedsSetupDescription( { count }: { count: number } ) {
 		),
 		{
 			count: <>{ count }</>,
-			link: <Link to="/purchases" search={ { status: 'unassigned', search: 'WordPress.com' } } />,
+			link: (
+				<RouterLink to="/purchases" search={ { status: 'unassigned', search: 'WordPress.com' } } />
+			),
 		}
 	);
 }
@@ -200,6 +209,9 @@ export default function AgencySites() {
 				<ConnectSiteModal action={ activeModal } onClose={ closeModal } />
 			) }
 			{ activeModal === 'import-from-wpcom' && <ImportFromWPCOMModal onClose={ closeModal } /> }
+			{ activeModal === 'import-from-platform' && (
+				<ImportFromPlatformModal onClose={ closeModal } />
+			) }
 			{ ! isLoading && <PerformanceTrackerStop /> }
 			<DataViewsCard>
 				<DataViews< AgencySite >

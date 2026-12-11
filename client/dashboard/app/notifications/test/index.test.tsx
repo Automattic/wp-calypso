@@ -73,8 +73,7 @@ vi.mock( '@wordpress/compose', () => ( {
 	createHigherOrderComponent: ( component: unknown ) => component,
 	useViewportMatch: vi.fn( () => false ),
 } ) );
-vi.mock( '@wordpress/i18n', () => ( { __: ( value: string ) => value } ) );
-vi.mock( '@wordpress/icons', () => ( { bell: {}, bellUnread: {} } ) );
+vi.mock( '@wordpress/icons', () => ( { bell: {} } ) );
 vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( { createNotice: mockCreateNotice } ),
 } ) );
@@ -91,8 +90,8 @@ const preferencesQueryKey = userPreferenceQuery(
 ).queryKey;
 let queryClient: QueryClient;
 let unmatchedRequests: string[];
-const recordUnmatchedRequest = ( req: { path?: string } ) => {
-	unmatchedRequests.push( req.path ?? '' );
+const recordUnmatchedRequest = ( request: Request ) => {
+	unmatchedRequests.push( new URL( request.url ).pathname );
 };
 
 /**
