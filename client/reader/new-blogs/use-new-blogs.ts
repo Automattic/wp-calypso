@@ -75,6 +75,7 @@ function getOrCreateVisitSession(
 	}
 	const existing = sessions.get( storageKey );
 	if ( existing && now - existing.lastActiveAt < VISIT_WINDOW_MS ) {
+		existing.lastActiveAt = now;
 		return existing;
 	}
 	const fresh: VisitSession = {

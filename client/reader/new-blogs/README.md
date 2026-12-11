@@ -50,7 +50,7 @@ A/B isn't measuring one recommendation design against another on Discover.
 - Return visits advance past cards the reader already saw or opened (persisted per
   user under `reader-new-blogs-history-v1:<userId>`) and exclude blogs the reader
   already follows. The seen/opened snapshot stays stable across SPA back navigation
-  within the same visit (30 minutes of inactivity) so opening a post or toggling
+  within the same visit (30 minutes of inactivity on Recent) so opening a post or toggling
   Subscribe does not swap out sibling cards until a page reload or later visit. Once
   every eligible card has been seen, return visits rotate least-recently-seen
   unopened cards first; if every card in the snapshot has been opened, dismissed, or
