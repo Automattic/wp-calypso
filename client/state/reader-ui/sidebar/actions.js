@@ -1,6 +1,8 @@
 import { recordAction, recordGaEvent, recordTrack } from 'calypso/reader/stats';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
-import { savePreference } from 'calypso/state/preferences/actions';
+import { savePreference, setPreference } from 'calypso/state/preferences/actions';
+import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
+import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import {
 	READER_SIDEBAR_CONNECTIONS_TOGGLE,
 	READER_SIDEBAR_LISTS_TOGGLE,
@@ -20,10 +22,51 @@ import {
 
 import 'calypso/state/reader-ui/init';
 
-function persistSidebarPreference( dispatch, getState, key, value ) {
-	if ( getCurrentUserId( getState() ) ) {
-		return dispatch( savePreference( key, value ) );
+const saveQueues = new WeakMap();
+
+function getSaveQueue( dispatch ) {
+	let queue = saveQueues.get( dispatch );
+	if ( ! queue ) {
+		queue = {
+			pending: new Map(),
+			chain: Promise.resolve(),
+		};
+		saveQueues.set( dispatch, queue );
 	}
+	return queue;
+}
+
+// Serialize sidebar preference writes per store so rapid toggles never let an
+// earlier /me/preferences response overwrite or clear a newer pending toggle.
+function persistSidebarPreference( dispatch, getState, key, value ) {
+	if ( ! getCurrentUserId( getState() ) ) {
+		return;
+	}
+
+	const queue = getSaveQueue( dispatch );
+	dispatch( setPreference( key, value ) );
+	queue.pending.set( key, value );
+
+	const flush = async () => {
+		while ( queue.pending.size > 0 ) {
+			const [ nextKey, nextValue ] = queue.pending.entries().next().value;
+			queue.pending.delete( nextKey );
+			await dispatch( savePreference( nextKey, nextValue ) );
+			if ( queue.pending.has( nextKey ) ) {
+				dispatch( setPreference( nextKey, queue.pending.get( nextKey ) ) );
+			}
+		}
+	};
+
+	queue.chain = queue.chain.then( flush, flush );
+	return queue.chain;
+}
+
+export function openReaderSidebarConnections() {
+	return {
+		type: READER_SIDEBAR_CONNECTIONS_TOGGLE,
+		isOpen: true,
+	};
 }
 
 export function openReaderSidebarLists() {
@@ -82,6 +125,11 @@ export function toggleReaderSidebarOrganization( { organizationId } ) {
 			organizationId,
 			openOrganizations: next,
 		} );
+		// Wait until remote preferences have loaded before writing the shared array
+		// so an early toggle on a fresh device cannot wipe out other open orgs.
+		if ( ! hasReceivedRemotePreferences( getState() ) ) {
+			return;
+		}
 		return persistSidebarPreference(
 			dispatch,
 			getState,
@@ -111,10 +159,8 @@ export function toggleReaderSidebarFollowing() {
 }
 
 export function toggleReaderSidebarConnections() {
-	recordAction( 'sidebar_toggle_connections_menu' );
-	recordGaEvent( 'Toggle Connections Menu' );
-	recordTrack( 'calypso_reader_sidebar_connections_toggle' );
 	return ( dispatch, getState ) => {
+		dispatch( recordReaderTracksEvent( 'calypso_reader_sidebar_connections_toggle' ) );
 		const isOpen = ! isConnectionsOpen( getState() );
 		dispatch( {
 			type: READER_SIDEBAR_CONNECTIONS_TOGGLE,

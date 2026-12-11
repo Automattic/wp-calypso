@@ -1,20 +1,26 @@
 import nock from 'nock';
-import { applyMiddleware, combineReducers, createStore } from 'redux';
-import { thunk as thunkMiddleware } from 'redux-thunk';
+import { AnyAction, applyMiddleware, combineReducers, createStore } from 'redux';
+import { thunk as thunkMiddleware, type ThunkDispatch } from 'redux-thunk';
 import { vi } from 'vitest';
+import wpcom from 'calypso/lib/wp';
 import { USER_SETTING_KEY } from 'calypso/state/preferences/constants';
 import preferencesReducer from 'calypso/state/preferences/reducer';
 import readerUiReducer from 'calypso/state/reader-ui/reducer';
 import { deserialize } from 'calypso/state/utils';
 import {
+	openReaderSidebarConnections,
+	openReaderSidebarLists,
+	openReaderSidebarTags,
 	toggleReaderSidebarConnections,
 	toggleReaderSidebarFollowing,
 	toggleReaderSidebarLists,
 	toggleReaderSidebarOrganization,
 	toggleReaderSidebarTags,
 } from '../actions';
-import { SIDEBAR_PREFERENCE_KEYS } from '../constants';
 import {
+	hasConnectionsOpenPreference,
+	hasListsOpenPreference,
+	hasTagsOpenPreference,
 	isConnectionsOpen,
 	isFollowingOpen,
 	isListsOpen,
@@ -29,8 +35,14 @@ vi.mock( 'calypso/reader/stats', () => ( {
 	recordTrack: vi.fn(),
 } ) );
 
+vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
+	recordReaderTracksEvent: () => ( { type: 'MOCK_TRACKS_EVENT' } ),
+} ) );
+
 const API_BASE = 'https://public-api.wordpress.com';
 const USER_ID = 123;
+
+type TestDispatch = ThunkDispatch< AppState, unknown, AnyAction >;
 
 function createTestStore( {
 	userId = USER_ID as number | null,
@@ -62,113 +74,191 @@ function createTestStore( {
 		initialState.readerUi = readerUiState;
 	}
 
-	return createStore( rootReducer, initialState, applyMiddleware( thunkMiddleware ) );
+	const store = createStore( rootReducer, initialState, applyMiddleware( thunkMiddleware ) );
+	return {
+		store,
+		dispatch: store.dispatch as TestDispatch,
+		getState: () => store.getState() as AppState,
+	};
 }
+
+const BOOLEAN_SECTIONS = [
+	{
+		name: 'Recent',
+		wireKey: 'reader-sidebar-recent-open',
+		reducerKey: 'isFollowingOpen',
+		toggle: toggleReaderSidebarFollowing,
+		selector: isFollowingOpen,
+	},
+	{
+		name: 'Social feeds',
+		wireKey: 'reader-sidebar-connections-open',
+		reducerKey: 'isConnectionsOpen',
+		toggle: toggleReaderSidebarConnections,
+		selector: isConnectionsOpen,
+	},
+	{
+		name: 'Lists',
+		wireKey: 'reader-sidebar-lists-open',
+		reducerKey: 'isListsOpen',
+		toggle: toggleReaderSidebarLists,
+		selector: isListsOpen,
+	},
+	{
+		name: 'Tags',
+		wireKey: 'reader-sidebar-tags-open',
+		reducerKey: 'isTagsOpen',
+		toggle: toggleReaderSidebarTags,
+		selector: isTagsOpen,
+	},
+] as const;
 
 describe( 'reader-ui sidebar toggle persistence', () => {
 	afterEach( () => {
 		nock.cleanAll();
+		vi.restoreAllMocks();
 	} );
 
-	test.each( [
-		{
-			name: 'Recent',
-			key: SIDEBAR_PREFERENCE_KEYS.following,
-			toggle: toggleReaderSidebarFollowing,
-			selector: isFollowingOpen,
-		},
-		{
-			name: 'Social feeds',
-			key: SIDEBAR_PREFERENCE_KEYS.connections,
-			toggle: toggleReaderSidebarConnections,
-			selector: isConnectionsOpen,
-		},
-		{
-			name: 'Lists',
-			key: SIDEBAR_PREFERENCE_KEYS.lists,
-			toggle: toggleReaderSidebarLists,
-			selector: isListsOpen,
-		},
-		{
-			name: 'Tags',
-			key: SIDEBAR_PREFERENCE_KEYS.tags,
-			toggle: toggleReaderSidebarTags,
-			selector: isTagsOpen,
-		},
-	] )(
-		'saves $name open and closed state to account preferences and restores it on reload',
-		async ( { key, toggle, selector } ) => {
+	test.each( BOOLEAN_SECTIONS )(
+		'saves $name toggles to account preferences with the expected wire key',
+		async ( { wireKey, toggle, selector } ) => {
 			const openScope = nock( API_BASE )
 				.post( '/rest/v1.1/me/preferences', {
-					[ USER_SETTING_KEY ]: { [ key ]: true },
+					[ USER_SETTING_KEY ]: { [ wireKey ]: true },
 				} )
 				.reply( 200, {
-					[ USER_SETTING_KEY ]: { [ key ]: true },
+					[ USER_SETTING_KEY ]: { [ wireKey ]: true },
 				} );
 			const closeScope = nock( API_BASE )
 				.post( '/rest/v1.1/me/preferences', {
-					[ USER_SETTING_KEY ]: { [ key ]: false },
+					[ USER_SETTING_KEY ]: { [ wireKey ]: false },
 				} )
 				.reply( 200, {
-					[ USER_SETTING_KEY ]: { [ key ]: false },
+					[ USER_SETTING_KEY ]: { [ wireKey ]: false },
 				} );
 
-			const store = createTestStore();
-			expect( selector( store.getState() as AppState ) ).toBe( false );
+			const { dispatch, getState } = createTestStore();
+			expect( selector( getState() ) ).toBe( false );
 
-			await store.dispatch( toggle() as never );
-			expect( selector( store.getState() as AppState ) ).toBe( true );
+			await dispatch( toggle() );
+			expect( selector( getState() ) ).toBe( true );
 			expect( openScope.isDone() ).toBe( true );
 
-			const reloadedOpenStore = createTestStore( { remoteValues: { [ key ]: true } } );
-			expect( selector( reloadedOpenStore.getState() as AppState ) ).toBe( true );
-
-			await store.dispatch( toggle() as never );
-			expect( selector( store.getState() as AppState ) ).toBe( false );
+			await dispatch( toggle() );
+			expect( selector( getState() ) ).toBe( false );
 			expect( closeScope.isDone() ).toBe( true );
-
-			const reloadedClosedStore = createTestStore( { remoteValues: { [ key ]: false } } );
-			expect( selector( reloadedClosedStore.getState() as AppState ) ).toBe( false );
 		}
 	);
 
-	test( 'saves organization toggle IDs to account preferences and restores them on reload', async () => {
-		const key = SIDEBAR_PREFERENCE_KEYS.organizations;
+	test.each( BOOLEAN_SECTIONS )(
+		'prefers explicit saved $name preference (including false) over persisted readerUi state',
+		( { wireKey, reducerKey, selector } ) => {
+			const openPrefStore = createTestStore( {
+				remoteValues: { [ wireKey ]: true },
+				readerUiState: deserialize( readerUiReducer, {
+					sidebar: { [ reducerKey ]: false },
+				} ),
+			} );
+			expect( selector( openPrefStore.getState() ) ).toBe( true );
+
+			const closedPrefStore = createTestStore( {
+				remoteValues: { [ wireKey ]: false },
+				readerUiState: deserialize( readerUiReducer, {
+					sidebar: { [ reducerKey ]: true },
+				} ),
+			} );
+			expect( selector( closedPrefStore.getState() ) ).toBe( false );
+		}
+	);
+
+	test( 'saves organization open IDs and lets saved preferences override persisted readerUi state', async () => {
+		const wireKey = 'reader-sidebar-organizations-open';
 		const openOrg1 = nock( API_BASE )
 			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 1 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 1 ] },
 			} )
 			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 1 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 1 ] },
 			} );
 		const openOrg2 = nock( API_BASE )
 			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 1, 2 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 1, 2 ] },
 			} )
 			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 1, 2 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 1, 2 ] },
 			} );
 		const closeOrg1 = nock( API_BASE )
 			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 2 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 2 ] },
 			} )
 			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ key ]: [ 2 ] },
+				[ USER_SETTING_KEY ]: { [ wireKey ]: [ 2 ] },
 			} );
 
-		const store = createTestStore();
+		const { dispatch, getState } = createTestStore();
 
-		await store.dispatch( toggleReaderSidebarOrganization( { organizationId: 1 } ) as never );
-		await store.dispatch( toggleReaderSidebarOrganization( { organizationId: 2 } ) as never );
-		await store.dispatch( toggleReaderSidebarOrganization( { organizationId: 1 } ) as never );
+		await dispatch( toggleReaderSidebarOrganization( { organizationId: 1 } ) );
+		expect( isOrganizationOpen( getState(), 1 ) ).toBe( true );
 
+		await dispatch( toggleReaderSidebarOrganization( { organizationId: 2 } ) );
+		expect( isOrganizationOpen( getState(), 2 ) ).toBe( true );
+
+		await dispatch( toggleReaderSidebarOrganization( { organizationId: 1 } ) );
+		expect( isOrganizationOpen( getState(), 1 ) ).toBe( false );
+		expect( isOrganizationOpen( getState(), 2 ) ).toBe( true );
 		expect( openOrg1.isDone() ).toBe( true );
 		expect( openOrg2.isDone() ).toBe( true );
 		expect( closeOrg1.isDone() ).toBe( true );
 
-		const reloadedStore = createTestStore( { remoteValues: { [ key ]: [ 2 ] } } );
-		expect( isOrganizationOpen( reloadedStore.getState() as AppState, 1 ) ).toBe( false );
-		expect( isOrganizationOpen( reloadedStore.getState() as AppState, 2 ) ).toBe( true );
+		const reloadedClosedStore = createTestStore( {
+			remoteValues: { [ wireKey ]: [] },
+			readerUiState: deserialize( readerUiReducer, {
+				sidebar: { openOrganizations: [ 1 ] },
+			} ),
+		} );
+		expect( isOrganizationOpen( reloadedClosedStore.getState(), 1 ) ).toBe( false );
+	} );
+
+	test( 'serializes rapid toggles on the same key so an earlier response cannot overwrite the final state', async () => {
+		const wireKey = 'reader-sidebar-recent-open';
+		const pendingCalls: Array< {
+			payload: Record< string, unknown >;
+			resolve: ( value: unknown ) => void;
+		} > = [];
+		const putSpy = vi
+			.spyOn( wpcom.req, 'put' )
+			.mockImplementation( ( _path: unknown, payload: unknown ) => {
+				return new Promise( ( resolve ) => {
+					pendingCalls.push( { payload: payload as Record< string, unknown >, resolve } );
+				} );
+			} );
+
+		const { dispatch, getState } = createTestStore();
+
+		const firstSave = dispatch( toggleReaderSidebarFollowing() );
+		await Promise.resolve();
+		expect( putSpy ).toHaveBeenCalledTimes( 1 );
+
+		const secondSave = dispatch( toggleReaderSidebarFollowing() );
+		expect( isFollowingOpen( getState() ) ).toBe( false );
+		expect( putSpy ).toHaveBeenCalledTimes( 1 );
+
+		pendingCalls[ 0 ].resolve( pendingCalls[ 0 ].payload );
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect( isFollowingOpen( getState() ) ).toBe( false );
+		expect( putSpy ).toHaveBeenCalledTimes( 2 );
+
+		pendingCalls[ 1 ].resolve( pendingCalls[ 1 ].payload );
+		await Promise.all( [ firstSave, secondSave ] );
+
+		expect( isFollowingOpen( getState() ) ).toBe( false );
+		expect( pendingCalls.map( ( call ) => call.payload ) ).toEqual( [
+			{ [ USER_SETTING_KEY ]: { [ wireKey ]: true } },
+			{ [ USER_SETTING_KEY ]: { [ wireKey ]: false } },
+		] );
 	} );
 
 	test( 'falls back to persisted readerUi state when no account preference exists and defaults missing isConnectionsOpen to false', () => {
@@ -181,21 +271,58 @@ describe( 'reader-ui sidebar toggle persistence', () => {
 			},
 		} );
 
-		const store = createTestStore( {
+		const { getState } = createTestStore( {
 			remoteValues: {},
 			readerUiState: deserialized,
 		} );
 
-		expect( isFollowingOpen( store.getState() as AppState ) ).toBe( true );
-		expect( isConnectionsOpen( store.getState() as AppState ) ).toBe( false );
-		expect( isOrganizationOpen( store.getState() as AppState, 1 ) ).toBe( true );
+		expect( isFollowingOpen( getState() ) ).toBe( true );
+		expect( isConnectionsOpen( getState() ) ).toBe( false );
+		expect( isOrganizationOpen( getState(), 1 ) ).toBe( true );
 	} );
 
 	test( 'keeps logged-out toggles local without sending a preference request', async () => {
-		const store = createTestStore( { userId: null } );
+		const prefScope = nock( API_BASE ).post( '/rest/v1.1/me/preferences' ).reply( 200, {} );
+		const { store, dispatch, getState } = createTestStore( { userId: null } );
 
-		await store.dispatch( toggleReaderSidebarFollowing() as never );
+		await dispatch( toggleReaderSidebarFollowing() );
 
-		expect( isFollowingOpen( store.getState() as AppState ) ).toBe( true );
+		expect( isFollowingOpen( getState() ) ).toBe( true );
+		expect( prefScope.isDone() ).toBe( false );
+		expect( store.getState().preferences.localValues ).toEqual( {} );
+		expect( store.getState().preferences.lastSaveError ).toBeNull();
+	} );
+
+	test( 'opens sections locally without writing preferences and detects saved false preferences', () => {
+		const prefScope = nock( API_BASE ).post( '/rest/v1.1/me/preferences' ).reply( 200, {} );
+		const { dispatch, getState } = createTestStore();
+
+		expect( hasConnectionsOpenPreference( getState() ) ).toBe( false );
+		expect( hasListsOpenPreference( getState() ) ).toBe( false );
+		expect( hasTagsOpenPreference( getState() ) ).toBe( false );
+
+		dispatch( openReaderSidebarConnections() );
+		dispatch( openReaderSidebarConnections() );
+		dispatch( openReaderSidebarLists() );
+		dispatch( openReaderSidebarTags() );
+
+		expect( isConnectionsOpen( getState() ) ).toBe( true );
+		expect( isListsOpen( getState() ) ).toBe( true );
+		expect( isTagsOpen( getState() ) ).toBe( true );
+		expect( prefScope.isDone() ).toBe( false );
+		expect( hasConnectionsOpenPreference( getState() ) ).toBe( false );
+		expect( hasListsOpenPreference( getState() ) ).toBe( false );
+		expect( hasTagsOpenPreference( getState() ) ).toBe( false );
+
+		const savedFalseStore = createTestStore( {
+			remoteValues: {
+				'reader-sidebar-connections-open': false,
+				'reader-sidebar-lists-open': false,
+				'reader-sidebar-tags-open': false,
+			},
+		} );
+		expect( hasConnectionsOpenPreference( savedFalseStore.getState() ) ).toBe( true );
+		expect( hasListsOpenPreference( savedFalseStore.getState() ) ).toBe( true );
+		expect( hasTagsOpenPreference( savedFalseStore.getState() ) ).toBe( true );
 	} );
 } );

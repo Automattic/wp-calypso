@@ -27,6 +27,7 @@ import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
 import { getTagStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import {
 	openReaderSidebarLists,
@@ -114,6 +115,12 @@ export class ReaderSidebar extends Component {
 		this.openExpandableMenuForCurrentTagOrList();
 	}
 
+	componentDidUpdate( prevProps ) {
+		if ( ! prevProps.hasReceivedRemotePreferences && this.props.hasReceivedRemotePreferences ) {
+			this.openExpandableMenuForCurrentTagOrList();
+		}
+	}
+
 	handleClick = ( event ) => {
 		if ( ! event.isDefaultPrevented() && event.target.closest( 'a,span' ) ) {
 			this.props.setNextLayoutFocus( 'content' );
@@ -131,6 +138,10 @@ export class ReaderSidebar extends Component {
 	}
 
 	openExpandableMenuForCurrentTagOrList = () => {
+		if ( ! this.props.hasReceivedRemotePreferences ) {
+			return;
+		}
+
 		const pathParts = this.props.path.split( '/' );
 
 		if ( this.props.path.startsWith( '/tag/' ) ) {
@@ -390,6 +401,7 @@ export default withSubscribedLists(
 				( state ) => {
 					return {
 						hasListsPreference: hasListsOpenPreference( state ),
+						hasReceivedRemotePreferences: hasReceivedRemotePreferences( state ),
 						hasTagsPreference: hasTagsOpenPreference( state ),
 						isListsOpen: isListsOpen( state ),
 						isFollowingOpen: isFollowingOpen( state ),

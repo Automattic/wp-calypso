@@ -62,6 +62,10 @@ export function isTagsOpen( state: AppState ): boolean {
 	return Boolean( state.readerUi?.sidebar?.isTagsOpen );
 }
 
+export function hasConnectionsOpenPreference( state: AppState ): boolean {
+	return typeof getPreference( state, SIDEBAR_PREFERENCE_KEYS.connections ) === 'boolean';
+}
+
 export function hasListsOpenPreference( state: AppState ): boolean {
 	return typeof getPreference( state, SIDEBAR_PREFERENCE_KEYS.lists ) === 'boolean';
 }

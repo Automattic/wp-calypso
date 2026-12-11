@@ -61,6 +61,7 @@ describe( 'ReaderSidebar', () => {
 		isListsOpen: false,
 		isTagsOpen: false,
 		hasListsPreference: false,
+		hasReceivedRemotePreferences: true,
 		hasTagsPreference: false,
 		openListsVisibility: vi.fn(),
 		openTagsVisibility: vi.fn(),
@@ -160,45 +161,64 @@ describe( 'ReaderSidebar', () => {
 	} );
 
 	describe( 'openExpandableMenuForCurrentTagOrList', () => {
-		it( 'keeps Tags and Lists closed on their routes when a saved preference already exists', () => {
-			const tagSidebar = new ReaderSidebar( {
-				...defaultProps,
+		const routeCases = [
+			{
+				section: 'Tags',
 				path: '/tag/wordpress',
-				isTagsOpen: false,
-				hasTagsPreference: true,
-			} );
-			tagSidebar.setState = vi.fn();
-			tagSidebar.openExpandableMenuForCurrentTagOrList();
-
-			expect( defaultProps.openTagsVisibility ).not.toHaveBeenCalled();
-			expect( defaultProps.toggleTagsVisibility ).not.toHaveBeenCalled();
-
-			const listSidebar = new ReaderSidebar( {
-				...defaultProps,
+				prefProp: 'hasTagsPreference',
+				openProp: 'openTagsVisibility',
+				toggleProp: 'toggleTagsVisibility',
+			},
+			{
+				section: 'Lists',
 				path: '/reader/list/alice/favorites',
-				isListsOpen: false,
-				hasListsPreference: true,
-			} );
-			listSidebar.setState = vi.fn();
-			listSidebar.openExpandableMenuForCurrentTagOrList();
+				prefProp: 'hasListsPreference',
+				openProp: 'openListsVisibility',
+				toggleProp: 'toggleListsVisibility',
+			},
+		] as const;
 
-			expect( defaultProps.openListsVisibility ).not.toHaveBeenCalled();
-			expect( defaultProps.toggleListsVisibility ).not.toHaveBeenCalled();
-		} );
+		it.each( routeCases )(
+			'keeps $section closed on its route when a saved preference already exists or preferences have not loaded',
+			( { path, prefProp, openProp, toggleProp } ) => {
+				const savedClosedSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					[ prefProp ]: true,
+				} );
+				savedClosedSidebar.setState = vi.fn();
+				savedClosedSidebar.openExpandableMenuForCurrentTagOrList();
 
-		it( 'opens Tags locally without persisting when no saved preference exists', () => {
-			const tagSidebar = new ReaderSidebar( {
-				...defaultProps,
-				path: '/tag/wordpress',
-				isTagsOpen: false,
-				hasTagsPreference: false,
-			} );
-			tagSidebar.setState = vi.fn();
-			tagSidebar.openExpandableMenuForCurrentTagOrList();
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
 
-			expect( defaultProps.openTagsVisibility ).toHaveBeenCalledTimes( 1 );
-			expect( defaultProps.toggleTagsVisibility ).not.toHaveBeenCalled();
-		} );
+				const unloadingSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					hasReceivedRemotePreferences: false,
+				} );
+				unloadingSidebar.setState = vi.fn();
+				unloadingSidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each( routeCases )(
+			'delegates $section route auto-open to the non-persisting open action when no preference is saved',
+			( { path, openProp, toggleProp } ) => {
+				const sidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+				} );
+				sidebar.setState = vi.fn();
+				sidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).toHaveBeenCalledTimes( 1 );
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
 	} );
 
 	describe( 'handleSidebarMenuClick', () => {
