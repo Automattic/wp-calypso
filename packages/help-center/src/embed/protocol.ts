@@ -10,6 +10,11 @@ export const EMBED_MESSAGE_SOURCE = 'wpcom-help-center';
  */
 export const EMBED_APP_ID = 'window';
 
+/**
+ * Part of the Help Center's header it is dragged by, as a panel and as a frame.
+ */
+export const DRAG_HANDLE_SELECTOR = '.help-center-header__text';
+
 export type HelpCenterEmbedMode = 'iframe' | 'popup';
 
 /**
@@ -30,6 +35,11 @@ export type HelpCenterEmbedContext = {
 	currentRoute?: string;
 };
 
+/**
+ * A place in the app's page, in its own pixels.
+ */
+export type HelpCenterEmbedRect = { left: number; top: number; width: number; height: number };
+
 export type HelpCenterEmbedHostMessage =
 	| { type: 'hello'; context?: HelpCenterEmbedContext }
 	| { type: 'open'; intent?: HelpCenterEmbedIntent }
@@ -46,6 +56,8 @@ export type HelpCenterEmbedAppMessage =
 	| { type: 'unavailable' }
 	// What the host shows: `shown` is how a frame opens by itself, as the panel does on a new page.
 	| { type: 'state'; shown: boolean; minimized: boolean; unreadCount: number }
+	// Where in the frame its header can be dragged by, or nowhere: the host moves the frame.
+	| { type: 'handle'; rect?: HelpCenterEmbedRect }
 	// The person closed the Help Center from inside it.
 	| { type: 'close' };
 

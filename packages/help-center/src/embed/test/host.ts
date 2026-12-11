@@ -216,6 +216,54 @@ describe( 'the Help Center embed host', () => {
 		expect( host.getState().shown ).toBe( false );
 	} );
 
+	it( 'lets the person drag the frame by the handle the app points out, inside the window', () => {
+		host.open();
+		receive( { type: 'ready' } );
+		const container = document.querySelector( '.help-center-embed' ) as HTMLElement;
+		const handle = container.querySelector( '.help-center-embed__handle' ) as HTMLElement;
+		const point = ( type: string, clientX = 0, clientY = 0 ) =>
+			handle.dispatchEvent( new MouseEvent( type, { clientX, clientY, button: 0 } ) );
+		// jsdom lays nothing out: a frame 100px from the left edge of a 1280x1000 window.
+		Object.defineProperty( document.documentElement, 'clientWidth', {
+			configurable: true,
+			value: 1280,
+		} );
+		Object.defineProperty( document.documentElement, 'clientHeight', {
+			configurable: true,
+			value: 1000,
+		} );
+		vi.spyOn( container, 'getBoundingClientRect' ).mockReturnValue( {
+			left: 100,
+			top: 100,
+			right: 510,
+			bottom: 900,
+		} as DOMRect );
+
+		expect( handle.hidden ).toBe( true );
+		receive( { type: 'handle', rect: { left: 52, top: 0, width: 260, height: 56 } } );
+		expect( handle.hidden ).toBe( false );
+		expect( handle.style.width ).toBe( '260px' );
+
+		point( 'pointerdown', 200, 120 );
+		point( 'pointermove', 230, 160 );
+		expect( container.style.transform ).toBe( 'translate(30px,40px)' );
+
+		// No further left than the window's edge.
+		point( 'pointermove', -270, 160 );
+		expect( container.style.transform ).toBe( 'translate(-70px,40px)' );
+
+		point( 'pointerup' );
+		point( 'pointermove', 500, 500 );
+		expect( container.style.transform ).toBe( 'translate(-70px,40px)' );
+
+		// A minimized Help Center is docked, and its header is a button.
+		receive( { type: 'state', shown: true, minimized: true, unreadCount: 0 } );
+		expect( handle.hidden ).toBe( true );
+
+		Reflect.deleteProperty( document.documentElement, 'clientWidth' );
+		Reflect.deleteProperty( document.documentElement, 'clientHeight' );
+	} );
+
 	it( 'follows the app when the person minimizes or closes the Help Center', () => {
 		host.open();
 		receive( { type: 'ready' } );

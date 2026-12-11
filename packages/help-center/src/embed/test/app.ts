@@ -74,6 +74,24 @@ describe( 'the embedded Help Center app', () => {
 		expect( onMessage ).toHaveBeenLastCalledWith( expect.objectContaining( { type: 'open' } ) );
 	} );
 
+	it( 'says where it can be dragged by to its host alone, and only when that changes', () => {
+		const rect = { left: 52, top: 0, width: 260, height: 56 };
+		post.mockClear();
+
+		app.setDragHandle( rect );
+		expect( post ).not.toHaveBeenCalled();
+
+		receive( { type: 'hello' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			{ source: EMBED_MESSAGE_SOURCE, type: 'handle', rect },
+			SITE_ORIGIN
+		);
+
+		post.mockClear();
+		app.setDragHandle( { ...rect } );
+		expect( post ).not.toHaveBeenCalled();
+	} );
+
 	it( 'only tells another host that it will not run, and takes nothing from it', () => {
 		post.mockClear();
 

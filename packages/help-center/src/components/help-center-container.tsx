@@ -19,6 +19,7 @@ import Draggable, { DraggableProps } from 'react-draggable';
  * Internal Dependencies
  */
 import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { DRAG_HANDLE_SELECTOR } from '../embed/protocol';
 import { useActionHooks } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { HELP_CENTER_STORE } from '../stores';
@@ -90,6 +91,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 	const classNames = clsx( 'help-center__container', isMobile ? 'is-mobile' : 'is-desktop', {
 		'is-minimized': isMinimized,
 		'is-full-screen': fullScreen,
+		'is-window': fullScreen && ! hasPanelControls,
 	} );
 
 	useActionHooks();
@@ -151,7 +153,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 				draggable={ ! isMobile && ! isMinimized }
 				// react-draggable's nodeRef type predates React 19's nullable ref objects.
 				nodeRef={ nodeRef as RefObject< HTMLElement > }
-				handle=".help-center-header__text"
+				handle={ DRAG_HANDLE_SELECTOR }
 				bounds="body"
 			>
 				<Card

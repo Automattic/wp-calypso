@@ -6,6 +6,7 @@ import {
 	type HelpCenterEmbedHostMessage,
 	type HelpCenterEmbedIntent,
 	type HelpCenterEmbedMode,
+	type HelpCenterEmbedRect,
 } from './protocol';
 
 /**
@@ -91,12 +92,14 @@ const STYLE_ID = 'help-center-embed-style';
 const STYLE = `
 .help-center-embed{position:fixed;z-index:999990;inset-block-end:50px;inset-inline-end:50px;width:410px;height:80vh;max-height:800px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.1),0 4px 8px 0 rgba(0,0,0,.2);transition:height .2s ease-in-out,inset-block-end .2s ease-in-out}
 .help-center-embed[hidden]{display:none}
-.help-center-embed.is-minimized{height:56px;inset-block-end:0;border-end-start-radius:0;border-end-end-radius:0}
+.help-center-embed.is-minimized{height:56px;inset-block-end:0;border-end-start-radius:0;border-end-end-radius:0;transform:none!important}
 .help-center-embed__frame{display:block;width:100%;height:100%;border:0}
+.help-center-embed__handle{position:absolute;cursor:move;touch-action:none}
+.help-center-embed__handle[hidden]{display:none}
 .help-center-embed__fallback{box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1e1e1e}
 .help-center-embed__fallback p{margin:0}
 .help-center-embed__fallback button{padding:8px 16px;border:0;border-radius:2px;background:#3858e9;color:#fff;font:inherit;cursor:pointer}
-@media (max-width:480px){.help-center-embed{inset:0;width:auto;height:auto;max-height:none;border-radius:0;transition:none}.help-center-embed.is-minimized{inset-block-start:auto;height:56px}}
+@media (max-width:480px){.help-center-embed{inset:0;width:auto;height:auto;max-height:none;border-radius:0;transition:none;transform:none!important}.help-center-embed.is-minimized{inset-block-start:auto;height:56px}}
 `;
 
 function readStorage( storage: 'localStorage' | 'sessionStorage', key: string ): string | null {
@@ -180,11 +183,15 @@ export function createHelpCenterEmbedHost(
 	const context = options.context;
 	let container: HTMLDivElement | undefined;
 	let frame: HTMLIFrameElement | undefined;
+	// Lies over the frame's header, because a drag has to be followed from this page.
+	let handle: HTMLDivElement | undefined;
 	let isFrameAlive = false;
 	let isAppReady = false;
 	// Set from the host's own open until the app confirms it: until then its "closed" is old news.
 	let isAwaitingOpen = false;
 	let pendingIntent: HelpCenterEmbedIntent | undefined;
+	// How far the person dragged the frame from its corner.
+	let offset = { x: 0, y: 0 };
 	let aliveTimer: ReturnType< typeof setTimeout > | undefined;
 	let readyTimer: ReturnType< typeof setTimeout > | undefined;
 	let isDestroyed = false;
@@ -212,6 +219,10 @@ export function createHelpCenterEmbedHost(
 		if ( container ) {
 			container.hidden = ! state.shown;
 			container.classList.toggle( 'is-minimized', state.minimized );
+		}
+
+		if ( handle && state.minimized ) {
+			handle.hidden = true;
 		}
 
 		if ( options.preload ) {
@@ -275,6 +286,7 @@ export function createHelpCenterEmbedHost(
 
 		frame?.remove();
 		frame = undefined;
+		handle = undefined;
 		isAppReady = false;
 		isAwaitingOpen = false;
 
@@ -332,7 +344,8 @@ export function createHelpCenterEmbedHost(
 			clearTimeout( aliveTimer );
 			aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_LOAD_GRACE );
 		} );
-		container.replaceChildren( frame );
+		handle = createHandle();
+		container.replaceChildren( frame, handle );
 
 		clearTimers();
 		aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_ALIVE_TIMEOUT );
@@ -341,6 +354,89 @@ export function createHelpCenterEmbedHost(
 				fallBackToWindow( 0 );
 			}
 		}, APP_READY_TIMEOUT );
+	}
+
+	/**
+	 * Makes the part of this page the person drags the frame by. Out of the way until the app
+	 * says where its header's own handle is.
+	 */
+	function createHandle(): HTMLDivElement {
+		const element = document.createElement( 'div' );
+		let last: { x: number; y: number } | undefined;
+
+		element.className = 'help-center-embed__handle';
+		element.hidden = true;
+		element.setAttribute( 'aria-hidden', 'true' );
+		element.addEventListener( 'pointerdown', ( event ) => {
+			if ( event.button === 0 ) {
+				last = { x: event.clientX, y: event.clientY };
+				// Keeps the moves coming when the pointer gets ahead of the frame.
+				element.setPointerCapture?.( event.pointerId );
+				event.preventDefault();
+			}
+		} );
+		element.addEventListener( 'pointermove', ( event ) => {
+			if ( last ) {
+				moveBy( event.clientX - last.x, event.clientY - last.y );
+				last = { x: event.clientX, y: event.clientY };
+			}
+		} );
+		const stop = () => {
+			last = undefined;
+		};
+		element.addEventListener( 'pointerup', stop );
+		element.addEventListener( 'pointercancel', stop );
+
+		return element;
+	}
+
+	function placeHandle( rect: HelpCenterEmbedRect | undefined ): void {
+		if ( ! handle ) {
+			return;
+		}
+
+		const isUsable =
+			!! rect &&
+			[ rect.left, rect.top, rect.width, rect.height ].every( Number.isFinite ) &&
+			rect.width > 0 &&
+			rect.height > 0;
+
+		handle.hidden = ! isUsable || state.minimized;
+
+		if ( rect && isUsable ) {
+			Object.assign( handle.style, {
+				left: `${ rect.left }px`,
+				top: `${ rect.top }px`,
+				width: `${ rect.width }px`,
+				height: `${ rect.height }px`,
+			} );
+		}
+	}
+
+	/**
+	 * Moves the frame as far as the person dragged its header, inside the page's window.
+	 */
+	function moveBy( x: number, y: number ): void {
+		if ( ! container || ! state.shown || state.minimized ) {
+			return;
+		}
+
+		const rect = container.getBoundingClientRect();
+		const { clientWidth, clientHeight } = document.documentElement;
+
+		offset = {
+			x: offset.x + Math.min( Math.max( x, -rect.left ), clientWidth - rect.right ),
+			y: offset.y + Math.min( Math.max( y, -rect.top ), clientHeight - rect.bottom ),
+		};
+		container.style.transform = `translate(${ offset.x }px,${ offset.y }px)`;
+	}
+
+	/**
+	 * Puts the frame back in its corner, as the panel goes back when its window is resized.
+	 */
+	function resetPosition(): void {
+		offset = { x: 0, y: 0 };
+		container?.style.removeProperty( 'transform' );
 	}
 
 	function sendOpen(): void {
@@ -383,6 +479,9 @@ export function createHelpCenterEmbedHost(
 				} );
 				break;
 			}
+			case 'handle':
+				placeHandle( message.rect );
+				break;
 			case 'close':
 				isAwaitingOpen = false;
 				setState( { shown: false, minimized: false } );
@@ -510,6 +609,7 @@ export function createHelpCenterEmbedHost(
 	}
 
 	window.addEventListener( 'message', handleMessage );
+	window.addEventListener( 'resize', resetPosition );
 
 	if ( state.mode === undefined ) {
 		whenDomReady( checkCookies );
@@ -535,6 +635,7 @@ export function createHelpCenterEmbedHost(
 			stopCookieCheck?.();
 			clearTimers();
 			window.removeEventListener( 'message', handleMessage );
+			window.removeEventListener( 'resize', resetPosition );
 			container?.remove();
 			container = undefined;
 			frame = undefined;

@@ -4,6 +4,7 @@ import {
 	type HelpCenterEmbedAppMessage,
 	type HelpCenterEmbedHostMessage,
 	type HelpCenterEmbedMode,
+	type HelpCenterEmbedRect,
 } from './protocol';
 
 /**
@@ -32,6 +33,10 @@ export type HelpCenterEmbedApp = {
 	 * Sends the state the host shows: on its entry point, and for a frame on the frame itself.
 	 */
 	setState( state: HelpCenterEmbedAppState ): void;
+	/**
+	 * Tells the host where the header can be dragged by, for it to move a frame. Nowhere hides it.
+	 */
+	setDragHandle( rect: HelpCenterEmbedRect | undefined ): void;
 	/**
 	 * Tells the host that the person closed the Help Center.
 	 */
@@ -87,6 +92,7 @@ export function connectHelpCenterEmbedApp(
 	const { mode, isHostAllowed, onMessage } = options;
 	let hostOrigin: string | undefined;
 	let state: HelpCenterEmbedAppState | undefined;
+	let dragHandle: HelpCenterEmbedRect | undefined;
 
 	function post( message: HelpCenterEmbedAppMessage, targetOrigin: string | undefined ): void {
 		if ( targetOrigin ) {
@@ -125,6 +131,9 @@ export function connectHelpCenterEmbedApp(
 			if ( state ) {
 				post( { type: 'state', ...state }, hostOrigin );
 			}
+			if ( dragHandle ) {
+				post( { type: 'handle', rect: dragHandle }, hostOrigin );
+			}
 		}
 
 		if ( hostOrigin && event.origin === hostOrigin ) {
@@ -144,6 +153,13 @@ export function connectHelpCenterEmbedApp(
 				listen();
 			} else {
 				post( { type: 'state', ...state }, hostOrigin );
+			}
+		},
+		setDragHandle( rect ) {
+			// Measured after every change to the page, so mostly the same as last time.
+			if ( JSON.stringify( rect ) !== JSON.stringify( dragHandle ) ) {
+				dragHandle = rect;
+				post( { type: 'handle', rect }, hostOrigin );
 			}
 		},
 		close() {

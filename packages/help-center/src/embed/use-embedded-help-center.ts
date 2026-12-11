@@ -2,8 +2,12 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { HELP_CENTER_STORE } from '../stores';
 import { connectHelpCenterEmbedApp, isOriginOf, type HelpCenterEmbedApp } from './app';
+import {
+	DRAG_HANDLE_SELECTOR,
+	type HelpCenterEmbedContext,
+	type HelpCenterEmbedMode,
+} from './protocol';
 import { getSupportDocLink } from './support-doc';
-import type { HelpCenterEmbedContext, HelpCenterEmbedMode } from './protocol';
 import type { HelpCenterSelect } from '@automattic/data-stores';
 
 type Options = {
@@ -128,6 +132,47 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 	useEffect( () => {
 		appRef.current?.setState( { shown: !! isShown, minimized: !! isMinimized, unreadCount } );
 	}, [ isShown, isMinimized, unreadCount, isConnected ] );
+
+	useEffect( () => {
+		// The panel moves itself. A frame is moved by its page, which needs to know where the handle is.
+		if ( mode !== 'iframe' ) {
+			return;
+		}
+
+		if ( ! isShown || isMinimized ) {
+			appRef.current?.setDragHandle( undefined );
+			return;
+		}
+
+		let frame = 0;
+		const measure = () => {
+			const rect = document.querySelector( DRAG_HANDLE_SELECTOR )?.getBoundingClientRect();
+
+			appRef.current?.setDragHandle(
+				rect?.width
+					? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+					: undefined
+			);
+		};
+		const schedule = () => {
+			window.cancelAnimationFrame( frame );
+			frame = window.requestAnimationFrame( measure );
+		};
+		// The header changes with the screen the Help Center shows, such as when a back button appears.
+		const mutations = new MutationObserver( schedule );
+		// The frame has no size until its page shows it, which is after the Help Center opens in it.
+		const sizes = new ResizeObserver( schedule );
+
+		mutations.observe( document.body, { childList: true, subtree: true } );
+		sizes.observe( document.documentElement );
+		schedule();
+
+		return () => {
+			window.cancelAnimationFrame( frame );
+			mutations.disconnect();
+			sizes.disconnect();
+		};
+	}, [ mode, isShown, isMinimized, isConnected ] );
 
 	const handleClose = useCallback( () => {
 		setShowHelpCenter( false, undefined, true );
