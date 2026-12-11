@@ -130,6 +130,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 	const {
 		connected,
 		alreadyConnected,
+		clicked,
 		readOnly,
 		stuck,
 		otherConnected,
@@ -207,6 +208,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 			recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_connected', {
 				integration: tool,
 				already_connected: isExisting,
+				after_connect_click: clicked.includes( tool ),
 				read_only: readOnly,
 			} );
 			// Its button replaces Waiting, which no live region reads out.
@@ -214,7 +216,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 				speak( readOnly ? readOnlyAnnouncement( tool ) : connectedAnnouncement( tool ) );
 			}
 		} );
-	}, [ connected, readOnly, alreadyConnected, recordTracksEvent ] );
+	}, [ connected, readOnly, alreadyConnected, clicked, recordTracksEvent ] );
 
 	// Its row's status badge announces it.
 	useEffect( () => {
@@ -223,6 +225,8 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 			recordTracksEvent( 'calypso_dashboard_sites_new_site_ai_tool_connected', {
 				integration: 'other',
 				already_connected: false,
+				// Its Copy prompt is its Connect, and it's only noticed connecting after one.
+				after_connect_click: true,
 				read_only: readOnly,
 			} );
 		}

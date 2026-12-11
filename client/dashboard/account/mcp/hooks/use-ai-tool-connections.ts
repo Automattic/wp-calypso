@@ -180,6 +180,7 @@ export function useAiToolConnections() {
 	return {
 		connected,
 		alreadyConnected,
+		clicked,
 		readOnly,
 		stuck,
 		otherConnected,

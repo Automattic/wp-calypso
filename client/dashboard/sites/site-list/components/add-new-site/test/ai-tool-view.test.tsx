@@ -74,7 +74,12 @@ describe( '<AiToolView>', () => {
 		await vi.waitFor( () =>
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
-				{ integration: 'chatgpt', already_connected: true, read_only: false }
+				{
+					integration: 'chatgpt',
+					already_connected: true,
+					after_connect_click: false,
+					read_only: false,
+				}
 			)
 		);
 	} );
@@ -114,7 +119,34 @@ describe( '<AiToolView>', () => {
 		await vi.waitFor( () =>
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
-				{ integration: 'claude', already_connected: false, read_only: false }
+				{
+					integration: 'claude',
+					already_connected: false,
+					after_connect_click: true,
+					read_only: false,
+				}
+			)
+		);
+	} );
+
+	test( 'records a tool that connects without its Connect click', async () => {
+		const firstCheck = mockConnections();
+		const { recordTracksEvent } = render( <AiToolView onBack={ vi.fn() } /> );
+		await vi.waitFor( () => expect( firstCheck.isDone() ).toBe( true ) );
+
+		mockConnections( { connections: [ 'claude' ], access_level: 'full' } );
+		await returnToTab();
+
+		expect( await screen.findByText( 'Connected to your WordPress.com account' ) ).toBeVisible();
+		await vi.waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_sites_new_site_ai_tool_connected',
+				{
+					integration: 'claude',
+					already_connected: false,
+					after_connect_click: false,
+					read_only: false,
+				}
 			)
 		);
 	} );
@@ -194,7 +226,12 @@ describe( '<AiToolView>', () => {
 		await vi.waitFor( () =>
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_dashboard_sites_new_site_ai_tool_connected',
-				{ integration: 'other', already_connected: false, read_only: false }
+				{
+					integration: 'other',
+					already_connected: false,
+					after_connect_click: true,
+					read_only: false,
+				}
 			)
 		);
 	} );
