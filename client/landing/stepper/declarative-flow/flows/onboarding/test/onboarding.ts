@@ -74,6 +74,16 @@ vi.mock( 'calypso/lib/explat', () => ( {
 	loadExperimentAssignment: vi.fn(),
 } ) );
 
+const flowState = vi.hoisted( () => ( {
+	createdSite: undefined as { siteId: number; siteSlug: string; requestedName: string } | undefined,
+} ) );
+
+vi.mock( '../../../internals/state-manager/store', () => ( {
+	useFlowState: () => ( {
+		get: ( key: string ) => ( key === 'createdSite' ? flowState.createdSite : undefined ),
+	} ),
+} ) );
+
 vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'ONBOARD_STORE',
 	SITE_STORE: 'SITE_STORE',
@@ -207,9 +217,15 @@ describe( 'onboarding flow step props', () => {
 	beforeEach( () => {
 		stepData = null;
 		siteUrl = 'my-site.wordpress.com';
+		flowState.createdSite = {
+			siteId: 111,
+			siteSlug: 'my-site.wordpress.com',
+			requestedName: 'my-site.wordpress.com',
+		};
 	} );
 
 	afterEach( () => {
+		flowState.createdSite = undefined;
 		( useSelect as Mock ).mockImplementation( () => ( {} ) );
 	} );
 
@@ -240,8 +256,36 @@ describe( 'onboarding flow step props', () => {
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
 
+	// Before the site exists, site creation would ask for the same name again, and a name the server
+	// refused, such as one already taken, would be refused again.
+	it( 'does not offer to try again when the run made no site', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = undefined;
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// The record outlives the run, so a site from an earlier signup in this tab is not this run's.
+	it( 'does not offer to try again when the site on record was asked for under another name', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = {
+			siteId: 99,
+			siteSlug: 'earlier-site.wordpress.com',
+			requestedName: 'earlier-site.wordpress.com',
+		};
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
 	it( 'does not offer to try again for an error from another step', () => {
 		stepData = { errorReason: 'wow_funnel_handoff_failed' };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// Trying again asks for the refused item again, such as a domain that is no longer available.
+	it( 'does not offer to try again when the cart refused an item', () => {
+		stepData = { errorReason: 'processing_failed', isCartRejection: true };
 
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
