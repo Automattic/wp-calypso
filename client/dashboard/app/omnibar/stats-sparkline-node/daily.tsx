@@ -13,14 +13,13 @@ const MIN_BAR_SHARE = 0.04;
 /**
  * Each day's share of the busiest day, never below the minimum bar.
  */
-function barShares( views: number[] ) {
+export function barShares( views: number[] ) {
 	const busiestDay = Math.max( ...views, 1 );
 	return views.map( ( value ) => Math.max( value / busiestDay, MIN_BAR_SHARE ) );
 }
 
 /**
- * The views of the last few days as bars, as Stats draws them by default, or a Stats label until
- * there are enough days to draw them.
+ * The views of the last few days as bars, or a Stats label until there are enough days to draw them.
  */
 export function DailySparkline( { siteId, days }: { siteId: number; days: number } ) {
 	const { data } = useQuery( siteDailyVisitsQuery( siteId, days ) );

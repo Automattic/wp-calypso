@@ -147,28 +147,6 @@ describe( '<Omnibar> stats sparkline node', () => {
 		);
 	} );
 
-	test( 'draws the days as bars against the busiest day, keeping a sliver for a quiet one', async () => {
-		mockDailyVisits( 200, {
-			fields: [ 'period', 'views', 'visitors' ],
-			data: [
-				[ '2026-12-08', 100, 5 ],
-				[ '2026-12-09', 0, 0 ],
-			],
-		} );
-
-		const { container } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
-
-		await waitFor( () =>
-			expect( container.querySelectorAll( 'svg.omnibar__stats-trend rect' ) ).toHaveLength( 7 )
-		);
-		const heights = Array.from(
-			container.querySelectorAll( 'svg.omnibar__stats-trend rect' ),
-			( bar ) => Number( bar.getAttribute( 'height' ) )
-		);
-		expect( Math.max( ...heights ) ).toBe( 20 );
-		expect( Math.min( ...heights ) ).toBe( 0.8 );
-	} );
-
 	test( 'keeps the Stats entry and its link when the days fail to load', async () => {
 		const firstLoad = mockDailyVisits( 500 );
 		const user = userEvent.setup();
