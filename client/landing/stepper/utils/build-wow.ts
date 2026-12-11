@@ -47,13 +47,6 @@ export const BUILD_WOW_STREAMING_FLAG = 'site-spec/build-wow-streaming';
 
 export const PREVIEW_BUILD_FLAG = 'site-spec/preview-build';
 
-/**
- * Sent with every preview build request. Until the server's switch is set, it lets a request
- * through the proxy (an Automattician) start a preview build; once the switch is set either way,
- * the server ignores it.
- */
-export const PREVIEW_BUILD_TEST_ARG = 'preview_build_test';
-
 type BuildWowAtomicState = {
 	is_atomic?: boolean;
 	is_transfer_active?: boolean;
@@ -244,7 +237,7 @@ export async function requestPreviewBuild(
 		...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
 	};
 
-	return wpcom.req.post( params, { [ PREVIEW_BUILD_TEST_ARG ]: 1 }, body );
+	return wpcom.req.post( params, body );
 }
 
 export async function waitForBuildWowSiteEditorReady(
