@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
-import { APP_CONTEXT_DEFAULT_CONFIG, type AppConfig } from '../../context';
-import { getRouter } from '../index';
-import { notificationsRoute } from '../notifications';
+import { APP_CONTEXT_DEFAULT_CONFIG, type AppConfig } from '../../../../app/context';
+import { getRouter } from '../../../../app/router';
+import { notificationsRoute } from '../route';
 
 const dashboardConfig = ( notifications: boolean ): AppConfig => ( {
 	...APP_CONTEXT_DEFAULT_CONFIG,
