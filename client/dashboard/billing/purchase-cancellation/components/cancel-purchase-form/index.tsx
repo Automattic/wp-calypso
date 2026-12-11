@@ -143,12 +143,16 @@ function SurveyContent( {
 	cancellationInProgress,
 	includedDomainPurchase,
 	isAkismet,
+	isVisible,
 	intent,
 	recordEvent,
 	yearlyPlanSlug,
 }: CancelPurchaseFormProps ) {
 	const { product_name: productName } = purchase;
-	const { showCards: showCancelOptionsCards } = useCancelOptionsExperiment();
+	const { showCards: showCancelOptionsCards } = useCancelOptionsExperiment(
+		purchase,
+		Boolean( isVisible )
+	);
 	const locale = useLocale();
 	if ( surveyStep === FEEDBACK_STEP ) {
 		return (
@@ -177,6 +181,7 @@ function SurveyContent( {
 					cancellationInProgress={ cancellationInProgress }
 					cancellationReason={ questionOneText }
 					closeDialog={ closeDialog }
+					flowType={ flowType }
 					intent={ intent ?? undefined }
 					onClickFreeMonthOffer={ freeMonthOfferClick }
 					onDeclineUpsell={ isLastStep ? onSubmit : clickNext }
@@ -194,6 +199,7 @@ function SurveyContent( {
 				<EducationContentStep
 					cancellationReason={ questionOneText }
 					onDecline={ isLastStep ? onSubmit : clickNext }
+					recordEvent={ recordEvent }
 					siteSlug={ siteSlug }
 					type={ upsell }
 				/>
@@ -215,6 +221,7 @@ function SurveyContent( {
 				onDeclineUpsell={ isLastStep ? onSubmit : clickNext }
 				plans={ plans }
 				purchase={ purchase }
+				recordEvent={ recordEvent }
 				refundAmount={ refundAmount }
 				upsell={ upsell ?? '' }
 			/>
