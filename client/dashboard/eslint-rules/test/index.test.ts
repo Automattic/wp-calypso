@@ -70,6 +70,11 @@ ruleTester.run( 'no-router-mocks', plugin.rules![ 'no-router-mocks' ], {
 		{ code: "vi.mock( '../../app/router/sites' );", filename: testFile( 'domains' ) },
 		{ code: "vi.mock( '../sites' );", filename: testFile( 'app/router' ) },
 		{ code: "vi.mock( 'calypso/dashboard/app/router/sites' );", filename: testFile( 'sites' ) },
+		{ code: "vi.mock( '../route' );", filename: testFile( 'app-dotcom/routes/plugins' ) },
+		{
+			code: "vi.mock( '../../../app-dotcom/routes/tree' );",
+			filename: testFile( 'plugins/a' ),
+		},
 	].map( ( test ) => ( { ...test, errors: [ { messageId: 'routerMock' } ] } ) ),
 } );
 
@@ -86,4 +91,46 @@ ruleTester.run( 'no-skipped-test-file', plugin.rules![ 'no-skipped-test-file' ],
 		"it.skip( 'x', () => {} );",
 		"import { test } from 'vitest'; test( 'x', () => {} );",
 	].map( ( code ) => ( { code, errors: [ { messageId: 'skipped' } ] } ) ),
+} );
+
+const sourceFile = ( file: string ) => path.join( dashboardDir, file );
+
+ruleTester.run( 'import-order', plugin.rules![ 'import-order' ], {
+	valid: [
+		{ code: "import '../../domains/utils';", filename: sourceFile( 'sites/overview/index.tsx' ) },
+		{ code: "import '../emails/types';", filename: sourceFile( 'domains/index.ts' ) },
+		{ code: "import '../../app/router';", filename: sourceFile( 'utils/foo/index.ts' ) },
+		{ code: "import '../sites/types';", filename: sourceFile( 'app/sidebar.tsx' ) },
+		{ code: "import '../../sites/types';", filename: sourceFile( 'eslint-rules/x.mjs' ) },
+		{
+			code: "import '../../../app-dotcom';",
+			filename: sourceFile( 'app-dotcom/routes/a/index.tsx' ),
+		},
+		{ code: "import 'calypso/sites/foo';", filename: sourceFile( 'sites/a/index.tsx' ) },
+		{ code: "import '@automattic/api-core';", filename: sourceFile( 'utils/a.ts' ) },
+		{ code: 'import( moduleName );', filename: sourceFile( 'utils/a.ts' ) },
+		{
+			code: "import { aRoute } from '../../app-dotcom/routes/a/route';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
+		},
+		{
+			code: "import { createARoutes } from '../../../app-dotcom/routes/tree';",
+			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
+	],
+	invalid: [
+		{ code: "import '../../plugins/types';", filename: sourceFile( 'sites/overview/index.tsx' ) },
+		{ code: "export * from '../sites/types';", filename: sourceFile( 'utils/index.ts' ) },
+		{ code: "export { a } from '../agency/a';", filename: sourceFile( 'plugins/index.ts' ) },
+		{ code: "import( '../../sites/modal' );", filename: sourceFile( 'domains/list/actions.tsx' ) },
+		{ code: "import 'calypso/dashboard/app-a4a';", filename: sourceFile( 'app-dotcom/index.ts' ) },
+		{
+			code: "import '../../../app-dotcom/routes';",
+			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
+		{
+			code: "import '../../app-dotcom/routes/a';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
+		},
+	].map( ( test ) => ( { ...test, errors: [ { messageId: 'upward' } ] } ) ),
 } );

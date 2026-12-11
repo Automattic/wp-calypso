@@ -80,13 +80,13 @@ async function selectRepositoryAndSubmit( user: ReturnType< typeof userEvent.set
 
 describe( '<ConnectRepository>', () => {
 	beforeEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		// A blocked popup: window.open returns null rather than throwing.
 		vi.spyOn( window, 'open' ).mockReturnValue( null );
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
-		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
 	test( 'does not record the auth popup event on render', async () => {

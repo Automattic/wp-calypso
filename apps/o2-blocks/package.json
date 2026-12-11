@@ -30,6 +30,7 @@
 		"@wordpress/components": "catalog:",
 		"@wordpress/data": "catalog:",
 		"@wordpress/element": "catalog:",
+		"@wordpress/escape-html": "catalog:",
 		"@wordpress/hooks": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",
@@ -47,6 +48,6 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
 		"postcss": "^8.5.34",
-		"webpack": "^5.111.1"
+		"webpack": "^5.113.0"
 	}
 }

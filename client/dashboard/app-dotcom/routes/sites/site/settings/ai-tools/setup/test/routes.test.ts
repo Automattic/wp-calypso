@@ -11,7 +11,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 import '../../../../layout';
 
@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/settings/ai-tools/setup', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/setup` );
+		renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/setup` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
 	} );

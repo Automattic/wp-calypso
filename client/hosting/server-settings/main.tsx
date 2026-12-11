@@ -17,6 +17,7 @@ import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import { Panel } from 'calypso/components/panel';
 import { ScrollToAnchorOnMount } from 'calypso/components/scroll-to-anchor-on-mount';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { HostingUpsellNudge } from 'calypso/hosting/server-settings/components/hosting-upsell-nudge';
 import PhpMyAdminCard from 'calypso/hosting/server-settings/components/phpmyadmin-card/card';
 import RestorePlanSoftwareCard from 'calypso/hosting/server-settings/components/restore-plan-software-card';
@@ -302,7 +303,10 @@ const ServerSettings = ( { fetchUpdatedData }: ServerSettingsProps ) => {
 					icon="globe"
 				>
 					<TrackComponentView eventName="calypso_hosting_configuration_activate_impression" />
-					<NoticeAction onClick={ clickActivate } href={ `/hosting-features/${ siteSlug }` }>
+					<NoticeAction
+						onClick={ clickActivate }
+						href={ dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` ) }
+					>
 						{ translate( 'Activate' ) }
 					</NoticeAction>
 				</Notice>

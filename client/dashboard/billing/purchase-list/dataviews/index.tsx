@@ -1,0 +1,556 @@
+import { JETPACK_CONTACT_SUPPORT } from '@automattic/urls';
+import { Link } from '@tanstack/react-router';
+import { __experimentalHStack as HStack, Icon, Popover, Button } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
+import { brush, cloud, code, envelope, globe, info, plugins, wordpress } from '@wordpress/icons';
+import { Link as UILink } from '@wordpress/ui';
+import { useState } from 'react';
+import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
+import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
+import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
+import { useAuth } from '../../../app/auth';
+import { paymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
+import { purchaseSettingsRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import RouterLink from '../../../components/router-link';
+import SiteIcon from '../../../components/site-icon';
+import {
+	mightStillAutoRenew,
+	isRetryingFailedRenewal,
+	isTransferredOwnership,
+	isAkismetHoldingSitePurchase,
+	isMarketplaceHoldingSitePurchase,
+	isMarketplacePlugin,
+	isStorageUpgrade,
+	isTitanMail,
+	isGSuiteOrGoogleWorkspaceProductSlug,
+	getTitleForListDisplay,
+	isGiftedPlanPurchase,
+} from '../../../utils/purchase';
+import {
+	GiftPurchaseStatusBadge,
+	GiftPurchaseTitle,
+	ReceivedGiftBadge,
+} from '../../components/gift-purchase';
+import { PurchasePaymentMethod } from '../../payment-methods/components/purchase-payment-method';
+import { PurchaseExpiryStatus } from '../../purchase-status/components/purchase-expiry-status';
+import { PurchaseProduct } from '../components/purchase-product';
+import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
+import type { SortDirection, View, Fields } from '@wordpress/dataviews';
+import type { ReactNode, ComponentProps, ReactElement } from 'react';
+
+import './style.scss';
+
+export const WIDE_FIELDS = [ 'status', 'payment-method' ];
+export const DESKTOP_FIELDS = [ 'status' ];
+export const MOBILE_FIELDS: string[] = [];
+
+export const DEFAULT_VIEW: View = {
+	type: 'table',
+	perPage: 10,
+	titleField: 'product',
+	showTitle: true,
+	mediaField: 'site',
+	showMedia: true,
+	descriptionField: 'description',
+	showDescription: true,
+	showLevels: false,
+	fields: DESKTOP_FIELDS,
+	sort: {
+		field: 'site',
+		direction: 'desc' as SortDirection,
+	},
+	layout: {
+		density: 'balanced',
+	},
+};
+
+export function BillingPurchaseInfoPopover( { children }: { children: ReactNode } ) {
+	const [ isTooltipVisible, setIsTooltipVisible ] = useState( false );
+	const handleClick = ( event: React.MouseEvent< HTMLButtonElement > ) => {
+		event.preventDefault();
+		event.stopPropagation();
+		setIsTooltipVisible( ( val ) => ! val );
+	};
+
+	return (
+		<span style={ { display: 'inline-flex', pointerEvents: 'auto' } }>
+			<Button icon={ info } iconSize={ 24 } size="small" onClick={ handleClick } />
+			{ isTooltipVisible && (
+				<Popover className="billing-purchase-info-popover">{ children }</Popover>
+			) }
+		</span>
+	);
+}
+
+function ProductIcon( { icon, label }: { icon: ReactElement; label: string } ) {
+	const containerSize = 48;
+	const iconSize = 20;
+	return (
+		<span
+			aria-label={ label }
+			className="site-letter"
+			style={ {
+				display: 'inline-flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				width: containerSize,
+				height: containerSize,
+				minWidth: containerSize,
+				color: 'white',
+				fill: 'white',
+			} }
+		>
+			<Icon icon={ icon } size={ iconSize } />
+		</span>
+	);
+}
+
+function PurchaseItemSiteIcon( { site, purchase }: { site?: Site; purchase: Purchase } ) {
+	const size = 48;
+
+	if ( purchase.is_jetpack_plan_or_product ) {
+		return (
+			<img
+				src={ jetpackIcon }
+				alt={ __( 'Jetpack icon' ) }
+				style={ { display: 'block', width: size, height: size, minWidth: size } }
+			/>
+		);
+	}
+
+	if (
+		isMarketplaceHoldingSitePurchase( purchase ) &&
+		purchase.product_slug.startsWith( 'passport' )
+	) {
+		return (
+			<img
+				src={ passportIcon }
+				alt={ __( 'Passport icon' ) }
+				style={ { width: size, height: size, minWidth: size } }
+			/>
+		);
+	}
+
+	if ( isAkismetHoldingSitePurchase( purchase ) ) {
+		return (
+			<img
+				src={ akismetIcon }
+				alt={ __( 'Akismet icon' ) }
+				style={ { width: size, height: size, minWidth: size } }
+			/>
+		);
+	}
+
+	if ( isGSuiteOrGoogleWorkspaceProductSlug( purchase.product_slug ) || isTitanMail( purchase ) ) {
+		return <ProductIcon icon={ envelope } label={ __( 'Email icon' ) } />;
+	}
+
+	if ( isMarketplacePlugin( purchase ) ) {
+		return <ProductIcon icon={ plugins } label={ __( 'Plugin icon' ) } />;
+	}
+
+	if (
+		purchase.product_type === 'theme' ||
+		purchase.product_type === 'marketplace_theme' ||
+		purchase.product_slug === 'premium_theme' ||
+		purchase.product_slug === 'unlimited_themes'
+	) {
+		return <ProductIcon icon={ brush } label={ __( 'Theme icon' ) } />;
+	}
+
+	if ( purchase.product_slug === 'custom-design' ) {
+		return <ProductIcon icon={ code } label={ __( 'CSS icon' ) } />;
+	}
+
+	if ( isStorageUpgrade( purchase ) ) {
+		return <ProductIcon icon={ cloud } label={ __( 'Storage icon' ) } />;
+	}
+
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return <ProductIcon icon={ wordpress } label={ __( 'WordPress.com icon' ) } />;
+	}
+
+	if ( ! site ) {
+		return <ProductIcon icon={ globe } label={ __( 'Domain icon' ) } />;
+	}
+
+	return <SiteIcon site={ site } size={ size } />;
+}
+
+function BackupPaymentMethodNotice() {
+	const noticeText = createInterpolateElement(
+		__( 'If the renewal fails, a <link>backup payment method</link> may be used.' ),
+		{
+			link: <RouterLink to={ paymentMethodsRoute.fullPath } />,
+		}
+	);
+	return <BillingPurchaseInfoPopover>{ noticeText }</BillingPurchaseInfoPopover>;
+}
+
+function OwnerInfo( {
+	purchase,
+	isTransferredOwnership = false,
+}: {
+	purchase: Purchase;
+	isTransferredOwnership?: boolean;
+} ) {
+	const { user } = useAuth();
+	if ( String( user.ID ) === String( purchase.user_id ) ) {
+		return null;
+	}
+
+	const tooltipContent = isTransferredOwnership ? (
+		<span>
+			{ createInterpolateElement(
+				// translators: domain is a domain name
+				__(
+					'This license was activated on <domain/> by another user. If you haven’t given the license to them on purpose, <link>contact our support team</link> for more assistance.'
+				),
+				{
+					domain: <strong>{ purchase.domain || purchase.site_slug || __( 'a site' ) }</strong>,
+					link: <UILink openInNewTab href={ JETPACK_CONTACT_SUPPORT } rel="noopener noreferrer" />,
+				}
+			) }
+		</span>
+	) : (
+		<span>
+			{ __(
+				'To manage this subscription, log in to the WordPress.com account that purchased it or contact the owner.'
+			) }
+		</span>
+	);
+
+	return <BillingPurchaseInfoPopover>{ tooltipContent }</BillingPurchaseInfoPopover>;
+}
+
+// Only the purchaser can change how a purchase is paid for, and the backup
+// methods are the viewer's own, so show nothing for anyone else's purchase.
+function PurchasePaymentMethodCell( {
+	purchase,
+	isSiteMissing,
+	isBackupMethodAvailable,
+}: {
+	purchase: Purchase;
+	isSiteMissing: boolean;
+	isBackupMethodAvailable: boolean;
+} ) {
+	const { user } = useAuth();
+	if ( String( user.ID ) !== String( purchase.user_id ) ) {
+		return null;
+	}
+
+	return (
+		<HStack justify="flex-start" spacing={ 1 }>
+			<PurchasePaymentMethod purchase={ purchase } isSiteMissing={ isSiteMissing } />
+			{ isBackupMethodAvailable && mightStillAutoRenew( purchase ) && (
+				<BackupPaymentMethodNotice />
+			) }
+		</HStack>
+	);
+}
+
+function PurchaseSettingLink( {
+	purchase,
+	disabled,
+	...props
+}: ComponentProps< typeof Link > & { purchase: Purchase; disabled: boolean } ) {
+	return (
+		<Link
+			{ ...props }
+			to={ purchaseSettingsRoute.fullPath }
+			params={ Object.assign( {}, props.params, { purchaseId: purchase.ID } ) }
+			title={ __( 'Manage purchase' ) }
+			disabled={ disabled }
+			style={ {
+				width: 'auto',
+				minWidth: 'unset',
+				textDecoration: 'none',
+				pointerEvents: disabled ? 'none' : undefined,
+				...props.style,
+			} }
+		/>
+	);
+}
+
+export function getFields( {
+	sites,
+	paymentMethods,
+	transferredPurchases,
+	siteFilter,
+	visibleFields,
+	canFilterBySite = true,
+}: {
+	sites: Site[];
+	paymentMethods: Array< StoredPaymentMethod >;
+	transferredPurchases: Array< Purchase >;
+	siteFilter?: number;
+	visibleFields?: string[];
+	canFilterBySite?: boolean;
+} ): Fields< Purchase > {
+	const backupPaymentMethods = paymentMethods.filter(
+		( paymentMethod ) => paymentMethod.is_backup === true
+	);
+
+	// No point in having a filter if there's only one site, or if the host has
+	// already scoped this screen to one site.
+	const shouldAllowSiteFilter = canFilterBySite && sites.length > 1;
+	return [
+		{
+			id: 'site',
+			label: __( 'Site' ),
+			type: 'text',
+			enableGlobalSearch: true,
+			enableSorting: true,
+			enableHiding: false,
+			...( shouldAllowSiteFilter
+				? {
+						elements: sites.map( ( site ) => {
+							return { value: String( site.ID ), label: `${ site.name } (${ site.slug })` };
+						} ),
+						filterBy: { operators: [ 'isAny' ], ...( siteFilter && { isPrimary: true } ) },
+					}
+				: { filterBy: false } ),
+			getValue: ( { item }: { item: Purchase } ) => {
+				// getValue must return a string because the DataViews search feature calls `trim()` on it.
+				return String( item.blog_id );
+			},
+			// Render the site icon
+			render: ( { item }: { item: Purchase } ) => {
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				const isTransferred = isTransferredOwnership( item.ID, transferredPurchases );
+				return (
+					<PurchaseSettingLink purchase={ item } disabled={ isTransferred } style={ { zIndex: 1 } }>
+						<PurchaseItemSiteIcon purchase={ item } site={ site } />
+					</PurchaseSettingLink>
+				);
+			},
+		},
+		{
+			id: 'product',
+			label: __( 'Product' ),
+			type: 'text',
+			enableGlobalSearch: true,
+			enableSorting: true,
+			enableHiding: false,
+			filterBy: false,
+			getValue: ( { item }: { item: Purchase } ) => {
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				// Render a bunch of things to make this easily searchable.
+				return (
+					getTitleForListDisplay( item ) +
+					' ' +
+					item.blogname +
+					' ' +
+					( item.site_slug || item.domain ) +
+					' ' +
+					( site?.URL ?? '' )
+				);
+			},
+			render: ( { item }: { item: Purchase } ) => {
+				const isTransferred = isTransferredOwnership( item.ID, transferredPurchases );
+				return (
+					<HStack justify="flex-start" spacing={ 1 }>
+						<PurchaseSettingLink purchase={ item } disabled={ isTransferred }>
+							{ isGiftedPlanPurchase( item ) ? (
+								<GiftPurchaseTitle purchase={ item } />
+							) : (
+								getTitleForListDisplay( item, false )
+							) }
+						</PurchaseSettingLink>
+						<ReceivedGiftBadge purchase={ item } />
+						<OwnerInfo purchase={ item } isTransferredOwnership={ isTransferred } />
+					</HStack>
+				);
+			},
+		},
+		{
+			id: 'description',
+			label: __( 'Description' ),
+			type: 'text',
+			enableGlobalSearch: true,
+			enableSorting: true,
+			enableHiding: false,
+			filterBy: false,
+			getValue: ( { item }: { item: Purchase } ) => {
+				// Render a bunch of things to make this easily searchable.
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				return item.blogname + ' ' + ( item.site_slug || item.domain ) + ' ' + ( site?.URL ?? '' );
+			},
+			render: ( { item }: { item: Purchase } ) => {
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				return (
+					<>
+						<PurchaseProduct purchase={ item } site={ site } />
+						{ ! visibleFields?.includes( 'status' ) && (
+							<div className="billing-purchase__inline-status">
+								{ isGiftedPlanPurchase( item ) ? (
+									<GiftPurchaseStatusBadge purchase={ item } />
+								) : (
+									<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+								) }
+							</div>
+						) }
+					</>
+				);
+			},
+		},
+		{
+			id: 'type',
+			label: __( 'Type' ),
+			enableHiding: false,
+			enableSorting: true,
+			type: 'text',
+			elements: [
+				{ value: 'domain', label: __( 'Domains' ) },
+				{ value: 'plan', label: __( 'Plans' ) },
+				{ value: 'other', label: __( 'Other' ) },
+			],
+			filterBy: { operators: [ 'is' ] },
+			getValue: ( { item } ) => {
+				if ( item.is_domain || item.is_domain_registration ) {
+					return 'domain';
+				}
+				if ( item.product_type === 'bundle' ) {
+					return 'plan';
+				}
+				return 'other';
+			},
+		},
+		{
+			id: 'expiring-soon',
+			enableHiding: false,
+			enableSorting: true,
+			label: __( 'Expiring soon' ),
+			type: 'text',
+			elements: [
+				{
+					value: '7',
+					// translators: %(days)d is a number of days
+					label: sprintf( __( 'Expires in %(days)d days' ), { days: 7 } ),
+				},
+				{
+					value: '14',
+					// translators: %(days)d is a number of days
+					label: sprintf( __( 'Expires in %(days)d days' ), { days: 14 } ),
+				},
+				{
+					value: '30',
+					// translators: %(days)d is a number of days
+					label: sprintf( __( 'Expires in %(days)d days' ), { days: 30 } ),
+				},
+				{
+					value: '60',
+					// translators: %(days)d is a number of days
+					label: sprintf( __( 'Expires in %(days)d days' ), { days: 60 } ),
+				},
+				{
+					value: '365',
+					// translators: %(days)d is a number of days
+					label: sprintf( __( 'Expires in %(days)d days' ), { days: 365 } ),
+				},
+			],
+			filterBy: { operators: [ 'is' ] },
+			getValue: ( { item } ) => {
+				const now = Date.now();
+				const expiryDate = Date.parse( item.expiry_date );
+				if ( ! item.is_renewable || ! expiryDate || expiryDate < now ) {
+					return 'not-expiring-soon';
+				}
+				const msPerDay = 86_400_000;
+				const msTilExpiry = expiryDate - now;
+				if ( msTilExpiry <= 7 * msPerDay ) {
+					return '7';
+				}
+				if ( msTilExpiry <= 14 * msPerDay ) {
+					return '14';
+				}
+				if ( msTilExpiry <= 30 * msPerDay ) {
+					return '30';
+				}
+				if ( msTilExpiry <= 60 * msPerDay ) {
+					return '60';
+				}
+				if ( msTilExpiry <= 365 * msPerDay ) {
+					return '365';
+				}
+				return 'not-expiring-soon';
+			},
+		},
+		{
+			id: 'renewalPayment',
+			enableHiding: false,
+			enableSorting: false,
+			label: __( 'Renewal payment' ),
+			type: 'text',
+			elements: [ { value: 'failed', label: __( 'Failed' ) } ],
+			filterBy: { operators: [ 'is' ] },
+			getValue: ( { item } ) => ( isRetryingFailedRenewal( item ) ? 'failed' : 'not-failed' ),
+		},
+		{
+			id: 'status',
+			label: __( 'Renewal/expiry' ),
+			type: 'text',
+			enableGlobalSearch: true,
+			enableSorting: true,
+			enableHiding: false,
+			filterBy: false,
+			getValue: ( { item }: { item: Purchase } ) => {
+				// Include date in value to sort similar expiries together.
+				return item.expiry_date + ' ' + item.expiry_status;
+			},
+			render: ( { item }: { item: Purchase } ) => {
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				return (
+					<div>
+						{ isGiftedPlanPurchase( item ) ? (
+							<GiftPurchaseStatusBadge purchase={ item } />
+						) : (
+							<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+						) }
+					</div>
+				);
+			},
+		},
+		{
+			id: 'payment-method',
+			label: __( 'Payment method' ),
+			type: 'text',
+			enableGlobalSearch: true,
+			enableSorting: true,
+			enableHiding: false,
+			filterBy: false,
+			getValue: ( { item }: { item: Purchase } ) => {
+				// Allows sorting by card number or payment partner (eg: `type === 'paypal'`).
+				return ! mightStillAutoRenew( item )
+					? // Do not return the card number when the payment method isn't in
+						// use, since it won't be displayed; sorting it alongside active
+						// purchases that have the same card would look wrong.
+						'expired'
+					: ( item.payment_details ?? item.payment_card_type ?? 'no-payment-method' );
+			},
+			render: ( { item }: { item: Purchase } ) => {
+				let isBackupMethodAvailable = false;
+				if ( backupPaymentMethods ) {
+					const backupPaymentMethodsWithoutCurrentPurchase = backupPaymentMethods.filter(
+						// A payment method is only a back up if it isn't already assigned to the current purchase
+						( paymentMethod ) => item.stored_details_id !== paymentMethod.stored_details_id
+					);
+					isBackupMethodAvailable = backupPaymentMethodsWithoutCurrentPurchase.length >= 1;
+				}
+				const site = sites.find( ( site ) => site.ID === item.blog_id );
+				return (
+					<PurchasePaymentMethodCell
+						purchase={ item }
+						isSiteMissing={ ! site }
+						isBackupMethodAvailable={ isBackupMethodAvailable }
+					/>
+				);
+			},
+		},
+	];
+}
+
+export const getItemId = ( purchase: Purchase ) => {
+	return purchase.ID.toString();
+};

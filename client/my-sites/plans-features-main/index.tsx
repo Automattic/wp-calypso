@@ -39,7 +39,7 @@ import page from '@automattic/calypso-router';
 import { Button, Spinner } from '@automattic/components';
 import { WpcomPlansUI, AddOns, Plans } from '@automattic/data-stores';
 import { formatCurrency } from '@automattic/number-formatters';
-import { DOMAIN_FLOW, isAnyHostingFlow } from '@automattic/onboarding';
+import { DOMAIN_FLOW, isAnyHostingFlow, ONBOARDING_FLOW } from '@automattic/onboarding';
 import {
 	FeaturesGrid,
 	ComparisonGrid,
@@ -588,6 +588,7 @@ const PlansFeaturesMain = ( {
 		// both the prop and the current URL.
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( coupon ) {
 			checkoutQuery.coupon = coupon;
@@ -597,6 +598,9 @@ const PlansFeaturesMain = ( {
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
@@ -745,7 +749,10 @@ const PlansFeaturesMain = ( {
 	} );
 
 	const intentFromSiteMeta = usePlanIntentFromSiteMeta();
-	const planFromUpsells = usePlanFromUpsells();
+	const planFromQuery = usePlanFromUpsells();
+	// Onboarding uses Free as a preselection, not an upsell that overrides the grid.
+	const planFromUpsells =
+		flowName === ONBOARDING_FLOW && planFromQuery === PLAN_FREE ? undefined : planFromQuery;
 	const defaultWpcomPlansIntent = useDefaultWpcomPlansIntent();
 	const [ forceDefaultPlans, setForceDefaultPlans ] = useState( false );
 	const [ intent, setIntent ] = useState< PlansIntent | undefined >( undefined );
@@ -1035,12 +1042,16 @@ const PlansFeaturesMain = ( {
 		} );
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( typeof redirectTarget === 'string' ) {
 			checkoutQuery.redirect_to = redirectTarget;
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		window.location.href = addQueryArgs(
 			checkoutQuery,

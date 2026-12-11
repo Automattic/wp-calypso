@@ -24,6 +24,7 @@ type ImageStudioTrackingData = {
 	siteType?: string;
 	isA11n?: boolean;
 	isDevMode?: boolean;
+	isMetered?: boolean;
 	version?: string;
 };
 
@@ -71,10 +72,10 @@ export function getImageStudioBlogId(): number | null {
 	return Number.isFinite( parsedBlogId ) && parsedBlogId > 0 ? parsedBlogId : null;
 }
 
-/** Whether the page says it's in dev mode, or undefined when it doesn't say. */
-export function getImageStudioIsDevMode(): boolean | undefined {
-	const isDevMode = getImageStudioWindowData()?.isDevMode;
-	return typeof isDevMode === 'boolean' ? isDevMode : undefined;
+/** Whether the page says the site is on AI credits, or undefined when it doesn't say. */
+export function getImageStudioIsMetered(): boolean | undefined {
+	const isMetered = getImageStudioWindowData()?.isMetered;
+	return typeof isMetered === 'boolean' ? isMetered : undefined;
 }
 
 export function getImageStudioSiteType(): ImageStudioSiteType {
@@ -228,6 +229,7 @@ type ImageStudioErrorType =
 	| 'delete_permanently_failed'
 	| 'save_metadata_failed'
 	| 'attach_to_post_failed'
+	| 'transform_failed'
 	| 'other';
 
 interface TrackImageStudioErrorOptions {
@@ -303,11 +305,18 @@ export function trackImageStudioClosed( { mode }: TrackImageStudioClosedOptions 
 
 /**
  * Tracks when a toolbar tool is accessed
- * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library')
+ * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical')
  * @param action   - Optional action ('open' or 'close') for tools that toggle
  */
 export function trackImageStudioToolClick(
-	toolName: 'annotate' | 'alt_text' | 'media_library',
+	toolName:
+		| 'annotate'
+		| 'alt_text'
+		| 'media_library'
+		| 'rotate_left'
+		| 'rotate_right'
+		| 'flip_horizontal'
+		| 'flip_vertical',
 	action?: 'open' | 'close'
 ): void {
 	const properties: Record< string, string > = {};

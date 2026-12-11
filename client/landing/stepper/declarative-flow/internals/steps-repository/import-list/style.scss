@@ -1,0 +1,26 @@
+.import-list--two-column > div:first-child {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+}
+
+.import-list__content {
+	display: flex;
+	flex-direction: column;
+	gap: 32px;
+
+	// Fill the first line, as the design does, rather than evening out the two.
+	.step-container-v2__heading h1,
+	.step-container-v2__heading p {
+		text-wrap: pretty;
+	}
+
+	.list__importers {
+		max-width: none;
+		margin-inline: 0;
+	}
+
+	.list__importers.list__importers-primary .list__importers-item-card {
+		padding: 1em;
+	}
+}

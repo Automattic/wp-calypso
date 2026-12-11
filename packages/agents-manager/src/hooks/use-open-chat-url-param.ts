@@ -1,11 +1,10 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
+import { OPEN_CHAT_URL_PARAM } from '../constants';
 import { AGENTS_MANAGER_STORE } from '../stores';
 import { isReaderChatHost } from '../utils/is-reader-chat-agent';
 import { recordBigSkyTracksEvent } from '../utils/tracks';
 import type { AgentsManagerSelect } from '@automattic/data-stores';
-
-const OPEN_CHAT_URL_PARAM = 'ai-open';
 
 const hasOpenChatUrlParam = () =>
 	typeof window !== 'undefined' &&

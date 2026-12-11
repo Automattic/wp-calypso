@@ -4,7 +4,7 @@ import { recordPageView } from 'calypso/lib/analytics/page-view';
 import { recordUnifiedAdminPageView } from 'calypso/lib/analytics/record-admin-page-view';
 import type { ReactNode } from 'react';
 
-const useRoutePath = () => {
+export const useRoutePath = () => {
 	const { pathname } = useLocation();
 
 	// We are doing manual path matching because we want to

@@ -12,11 +12,11 @@ import { Provider as ReduxProvider } from 'react-redux';
 import { createStore, applyMiddleware } from 'redux';
 import { thunk } from 'redux-thunk';
 import { type Mock, vi } from 'vitest';
+import { shouldShowExpiringNotice } from 'calypso/dashboard/billing/purchase-status/utils/should-show-expiring-notice';
 import {
 	getPlanExpiryUrgency,
 	hasPlanExpiryNotice,
 } from 'calypso/dashboard/components/plan-expiry-notice/get-plan-expiry-notice';
-import { shouldShowExpiringNotice } from 'calypso/dashboard/me/billing-purchases/purchase-settings/should-show-expiring-notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { storeData } from 'calypso/my-sites/checkout/src/components/test/lib/fixtures';
 import { recordTracksEvent as recordReduxTracksEvent } from 'calypso/state/analytics/actions';
@@ -55,10 +55,9 @@ vi.mock( 'calypso/dashboard/components/plan-expiry-notice/get-plan-expiry-notice
 	hasPlanExpiryNotice: vi.fn(),
 } ) );
 
-vi.mock(
-	'calypso/dashboard/me/billing-purchases/purchase-settings/should-show-expiring-notice',
-	() => ( { shouldShowExpiringNotice: vi.fn() } )
-);
+vi.mock( 'calypso/dashboard/billing/purchase-status/utils/should-show-expiring-notice', () => ( {
+	shouldShowExpiringNotice: vi.fn(),
+} ) );
 
 const mockRecordTracksEvent = recordTracksEvent as unknown as Mock;
 const mockSavePreference = savePreference as unknown as Mock;

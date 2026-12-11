@@ -22,7 +22,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../app/context';
-import { emailsRoute } from '../../../../app/router/emails';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -31,16 +30,15 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import AddNewDomain from '../../../../emails/components/add-new-domain';
-import { DnsRequirementsNotice } from '../../../../emails/email-forwarding/components/dns-requirements-notice';
+import { DnsRequirementsNotice } from '../../../../emails/forwarding/components/dns-requirements-notice';
 import {
 	DEFAULT_MAX_DOMAIN_FORWARDS,
 	useDomainMaxForwards,
-} from '../../../../emails/email-forwarding/hooks/use-domain-max-forwards';
-import { useForwardingAddresses } from '../../../../emails/email-forwarding/hooks/use-forwarding-addresses';
+} from '../../../../emails/forwarding/hooks/use-domain-max-forwards';
+import { useForwardingAddresses } from '../../../../emails/forwarding/hooks/use-forwarding-addresses';
 import { wpcomLink } from '../../../../utils/link';
+import { emailsRoute } from '../route';
 import type { Field } from '@wordpress/dataviews';
-
-import '../style.scss';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 

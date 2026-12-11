@@ -96,6 +96,50 @@ describe( 'getNamePulseNotice', () => {
 		} );
 	} );
 
+	describe( 'in a flow that offers moves', () => {
+		const page = {
+			...DEFAULT_CONTEXT_VALUE,
+			config: { ...DEFAULT_CONTEXT_VALUE.config, includeOwnedDomainInSuggestions: true },
+		};
+		const ownedDomain = ( status: DomainAvailabilityStatus ) => ( {
+			...verdict( status ),
+			product_slug: 'domain_move_internal',
+			other_site_domain: 'mysite.wordpress.com',
+		} );
+
+		it( 'offers to move a domain connected to another of the user’s sites to the new site', () => {
+			const availability = ownedDomain( DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER );
+
+			expect( getNamePulseNotice( layoutFor( 'icecream.com' ), availability, page ) ).toEqual( {
+				status: 'neutral',
+				move: availability,
+			} );
+		} );
+
+		it( 'offers no move when adding a domain to an existing site', () => {
+			expect(
+				getNamePulseNotice(
+					layoutFor( 'icecream.com' ),
+					ownedDomain( DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER ),
+					{ ...page, currentSiteId: 123 }
+				)
+			).not.toHaveProperty( 'move' );
+		} );
+	} );
+
+	it( 'offers no transfer for a domain the registry is deleting', () => {
+		expect(
+			getNamePulseNotice(
+				layoutFor( 'icecream.com' ),
+				verdict( DomainAvailabilityStatus.PENDING_DELETE_NOT_TRANSFERRABLE )
+			)
+		).toEqual( {
+			status: 'error',
+			message:
+				'This domain is being deleted by its registry. It can be registered again once the registry releases it.',
+		} );
+	} );
+
 	it( 'leaves a plainly unavailable domain to the row that shows it', () => {
 		expect(
 			getNamePulseNotice(
@@ -195,7 +239,10 @@ describe( 'getNamePulseNotice', () => {
 		const notice = getNamePulseNotice(
 			layoutFor( 'icecream.com' ),
 			verdict( DomainAvailabilityStatus.TRANSFER_PENDING_SAME_USER ),
-			{ events: { ...DEFAULT_CONTEXT_VALUE.events, onCheckTransferStatusClick } }
+			{
+				...DEFAULT_CONTEXT_VALUE,
+				events: { ...DEFAULT_CONTEXT_VALUE.events, onCheckTransferStatusClick },
+			}
 		);
 
 		render( createElement( 'p', null, notice?.message ) );

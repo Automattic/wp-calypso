@@ -23,6 +23,7 @@ import OpenLink from './action-link';
 import Page from './action-page';
 import Promote from './action-promote';
 import Spam from './action-spam';
+import { isHttpUrl, openStatsExternalUrl } from './open-stats-external-url';
 
 const debug = debugFactory( 'calypso:stats:list-item' );
 
@@ -109,9 +110,11 @@ class StatsListItem extends Component {
 				gaEvent = [ 'Clicked', moduleName, 'Summary Link' ].join( ' ' );
 				page( this.props.data.page );
 			} else if ( this.props.data.link && ! this.props.children && ! this.getSiteIdForFollow() ) {
-				gaEvent = [ 'Clicked', moduleName, 'External Link' ].join( ' ' );
+				if ( isHttpUrl( this.props.data.link ) ) {
+					gaEvent = [ 'Clicked', moduleName, 'External Link' ].join( ' ' );
 
-				window.open( this.props.data.link );
+					openStatsExternalUrl( this.props.data.link );
+				}
 			} else if ( ! this.props.children ) {
 				gaEvent = 'Clicked on ' + moduleName;
 			}
@@ -179,9 +182,11 @@ class StatsListItem extends Component {
 						);
 						break;
 					case 'link':
-						actionItem = (
-							<OpenLink href={ action.data } key={ action.type } moduleName={ moduleName } />
-						);
+						if ( isHttpUrl( action.data ) ) {
+							actionItem = (
+								<OpenLink href={ action.data } key={ action.type } moduleName={ moduleName } />
+							);
+						}
 						break;
 				}
 
@@ -265,7 +270,7 @@ class StatsListItem extends Component {
 				labelText = labelItem.shortLabel;
 			}
 
-			if ( data.link ) {
+			if ( isHttpUrl( data.link ) ) {
 				const href = data.link;
 				let onClickHandler = this.preventDefaultOnClick;
 				const siteId = this.getSiteIdForFollow();
@@ -353,7 +358,7 @@ class StatsListItem extends Component {
 		const groupClassOptions = {
 			'module-content-list-item': true,
 			disabled: this.state.disabled,
-			'module-content-list-item-link': this.props.children || data.link || data.page,
+			'module-content-list-item-link': this.props.children || isHttpUrl( data.link ) || data.page,
 			'module-content-list-item-toggle': this.props.children,
 			'is-expanded': this.state.active,
 		};

@@ -8,18 +8,17 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Icon,
-	Tooltip,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Tooltip } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { useLocale } from '../../../../app/locale';
-import { purchasesRoute } from '../../../../app/router/me';
+import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { getPurchaseExpiryStatusText } from '../../../../billing/purchase-status/components/purchase-expiry-status';
 import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';
-import { getPurchaseExpiryStatusText } from '../../../../components/purchase-expiry-status';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { formatDate } from '../../../../utils/datetime';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
@@ -31,8 +30,9 @@ import {
 } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
-import { getPreviewLaunchUrl, useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
+import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
 import type { Purchase, Site } from '@automattic/api-core';
 import './style.scss';
@@ -151,11 +151,16 @@ function JetpackPlanCard( {
 						gap="sm"
 					>
 						{ productsToDisplay.map( ( product ) => (
-							<Tooltip key={ product.id } text={ product.label } placement="top">
-								<div tabIndex={ -1 }>
-									<Icon icon={ product.icon } />
-								</div>
-							</Tooltip>
+							<Tooltip.Root key={ product.id }>
+								<Tooltip.Trigger
+									render={
+										<div role="img" aria-label={ product.label }>
+											<Icon icon={ product.icon } />
+										</div>
+									}
+								/>
+								<Tooltip.Popup>{ product.label }</Tooltip.Popup>
+							</Tooltip.Root>
 						) ) }
 					</Grid>
 					<Text variant="muted" lineHeight="16px" size={ 12 }>
@@ -227,7 +232,15 @@ function WpcomStagingSitePlanCard( { site }: { site: Site } ) {
 
 // A preview reads as a Free site, but it is not one to upgrade: it is deleted unless a plan is
 // bought for it, on the date the server gives.
-function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } ) {
+function PreviewPlanCard( {
+	site,
+	expiresAt,
+	launchUrl,
+}: {
+	site: Site;
+	expiresAt: Date;
+	launchUrl?: string;
+} ) {
 	const locale = useLocale();
 
 	return (
@@ -240,7 +253,7 @@ function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } )
 				__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
 				formatDate( expiresAt, locale, { dateStyle: 'long' } )
 			) }
-			externalLink={ getPreviewLaunchUrl( site ) }
+			externalLink={ getPreviewBuyUrl( site, launchUrl ) }
 			tracksId="site-overview-plan"
 			bottom={ <SitePlanStats site={ site } /> }
 		/>
@@ -274,7 +287,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	const purchase = purchases?.find( ( sitePurchase ) => sitePurchase.ID === plan?.id );
 
 	// Until this answers, a preview would read as a Free site.
-	const { isLoading: isLoadingPreview, expiresAt } = useSiteIsPreview( site );
+	const { isLoading: isLoadingPreview, expiresAt, launchUrl } = useSiteIsPreview( site );
 
 	const isLoading = isLoadingPlan || isLoadingPurchases || isLoadingPreview;
 
@@ -291,7 +304,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	}
 
 	if ( expiresAt ) {
-		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } />;
+		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } launchUrl={ launchUrl } />;
 	}
 
 	return (

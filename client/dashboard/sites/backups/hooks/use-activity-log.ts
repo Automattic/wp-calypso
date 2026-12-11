@@ -1,7 +1,7 @@
 import { siteBackupActivityLogEntriesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { buildTimeRangeForActivityLog } from '../../../utils/site-activity-log';
+import { buildTimeRangeForActivityLog } from '../utils';
 import { useBackupState } from './use-backup-state';
 import type { ActivityLogEntry } from '@automattic/api-core';
 

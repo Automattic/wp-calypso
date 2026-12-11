@@ -6,18 +6,18 @@ import { queryClient } from '@automattic/api-queries';
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
-import { APP_CONTEXT_DEFAULT_CONFIG, type AppConfig } from '../../context';
+import { appsRedirectRoute } from '../../../app-dotcom/routes/me/apps/route';
+import { purchaseSettingsIndexRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { purchasesIndexRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
+import { getAppsRedirectRoute } from '../../../app-dotcom/routes/me/get-apps/route';
 import {
-	appsRedirectRoute,
-	createMeRoutes,
-	getAppsRedirectRoute,
 	mcpLegacyRedirectRoute,
 	mcpLegacySubpageRedirectRoute,
-	meRoute,
-	purchaseSettingsIndexRoute,
-	purchasesIndexRoute,
-} from '../me';
+} from '../../../app-dotcom/routes/me/mcp/route';
+import { meRoute } from '../../../app-dotcom/routes/me/route';
+import { createMeRoutes } from '../../../app-dotcom/routes/tree';
+import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
+import { APP_CONTEXT_DEFAULT_CONFIG, type AppConfig } from '../../context';
 import { rootRoute } from '../root';
 
 vi.mock( '../../../utils/is-dashboard-backport', () => ( {
@@ -77,11 +77,16 @@ function hasRoutePath( routes: unknown[], path: string ): boolean {
 }
 
 // The notifications screen is a lazy route, so load it up front for the tests that navigate there.
-beforeAll( () => import( '../../../me/notifications' ) );
+beforeAll( () => import( '../../../app-dotcom/routes/me/notifications' ) );
 
 beforeEach( () => {
 	mockIsDashboardBackport.mockReturnValue( false );
 	queryClient.clear();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
 } );
 
 test( 'registers the appearance route in the Dashboard backport so deep links can redirect', () => {

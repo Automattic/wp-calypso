@@ -248,25 +248,15 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-check' ),
 	},
 
-	SITE_MIGRATION_CHECKOUT_RETURN: {
-		slug: 'site-migration-checkout-return',
-		asyncComponent: () => import( './steps-repository/site-migration-checkout-return' ),
+	SITE_MIGRATION_PREPARE: {
+		slug: 'site-migration-prepare',
+		asyncComponent: () => import( './steps-repository/site-migration-prepare' ),
 	},
 
 	SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT: {
 		slug: 'other-platform-detected',
 		asyncComponent: () =>
 			import( './steps-repository/site-migration-other-platform-detected-import' ),
-	},
-
-	SITE_MIGRATION_HOW_TO_MIGRATE: {
-		slug: 'site-migration-how-to-migrate',
-		asyncComponent: () => import( './steps-repository/site-migration-how-to-migrate' ),
-	},
-
-	SITE_MIGRATION_UPGRADE_PLAN: {
-		slug: 'site-migration-upgrade-plan',
-		asyncComponent: () => import( './steps-repository/site-migration-upgrade-plan' ),
 	},
 
 	SITE_MIGRATION_ALREADY_WPCOM: {
@@ -278,14 +268,6 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-support-instructions' ),
 	},
 
-	STATIC_SITE_IMPORT_READING: {
-		slug: 'static-site-import-reading',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-reading'
-			),
-	},
-
 	STATIC_SITE_IMPORT_PROGRESS: {
 		slug: 'static-site-import-progress',
 		asyncComponent: () =>
@@ -294,11 +276,11 @@ export const STEPS = {
 			),
 	},
 
-	CONFIDENCE_STEP: {
-		slug: 'confidence-step',
+	STATIC_MIGRATION_PROGRESS: {
+		slug: 'static-migration-progress',
 		asyncComponent: () =>
 			import(
-				/* webpackChunkName: 'async-step-confidence-step' */ './steps-repository/confidence-step'
+				/* webpackChunkName: 'async-step-static-migration-progress' */ './steps-repository/static-migration-progress'
 			),
 	},
 

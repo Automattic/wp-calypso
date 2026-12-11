@@ -7,20 +7,20 @@ import {
 import { TZDate } from '@automattic/ui';
 import {
 	Button,
-	Tooltip,
 	Spinner,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { download } from '@wordpress/icons';
+import { Tooltip } from '@wordpress/ui';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { csvEscape } from '../../../../utils/csv';
 import type { FilterType } from '@automattic/api-core';
 
-import '../../style.scss';
+import './style.scss';
 
 const MAX_LOGS_DOWNLOAD = 10_000;
 const MAX_BATCH_RETRIES = 3;
@@ -258,38 +258,40 @@ export function LogsDownloader( {
 	return (
 		<VStack spacing={ 2 }>
 			<HStack spacing={ 2 }>
-				<Tooltip
-					className={ isDownloading ? 'logs-downloader__tooltip' : undefined }
-					text={
-						isDownloading
+				<Tooltip.Root>
+					<Tooltip.Trigger
+						render={
+							<VStack>
+								{ isDownloading ? (
+									<Spinner
+										style={ {
+											margin: '6px',
+											height: '20px',
+											width: '20px',
+										} }
+									/>
+								) : (
+									<Button
+										aria-label={ label }
+										size="compact"
+										icon={ download }
+										disabled={ isDownloading }
+										onClick={ handleOnClick }
+									/>
+								) }
+							</VStack>
+						}
+					/>
+					<Tooltip.Popup className={ isDownloading ? 'logs-downloader__tooltip' : undefined }>
+						{ isDownloading
 							? sprintf(
 									/* translators: %s: percentage value */
 									__( '%s%% downloaded' ),
 									String( Math.round( progress * 100 ) )
 								)
-							: label
-					}
-				>
-					<VStack>
-						{ isDownloading ? (
-							<Spinner
-								style={ {
-									margin: '6px',
-									height: '20px',
-									width: '20px',
-								} }
-							/>
-						) : (
-							<Button
-								aria-label={ label }
-								size="compact"
-								icon={ download }
-								disabled={ isDownloading }
-								onClick={ handleOnClick }
-							/>
-						) }
-					</VStack>
-				</Tooltip>
+							: label }
+					</Tooltip.Popup>
+				</Tooltip.Root>
 				<div aria-live="polite" className="screen-reader-text">
 					{ isDownloading && `${ Math.round( progress * 100 ) }% downloaded` }
 				</div>

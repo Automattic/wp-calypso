@@ -44,7 +44,7 @@ function getScrollableContainer( node: HTMLElement ): HTMLElement | undefined {
 }
 
 // Blocks `javascript:`, `data:` and other schemes that would run script on our origin.
-function hasHttpProtocol( path: string ): boolean {
+export function hasHttpProtocol( path: string ): boolean {
 	try {
 		const { protocol } = new URL( path, window.location.href );
 		return protocol === 'http:' || protocol === 'https:';

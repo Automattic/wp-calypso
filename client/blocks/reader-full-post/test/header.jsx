@@ -16,6 +16,7 @@ vi.mock( 'calypso/reader/stats', () => ( {
 	recordGaEvent: () => {},
 	recordTrackForPost: () => {},
 	recordPermalinkClick: () => {},
+	getPermalinkClickHandlers: () => ( {} ),
 } ) );
 
 const post = {

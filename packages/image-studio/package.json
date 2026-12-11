@@ -54,6 +54,7 @@
 		"@automattic/agenttic-client": "workspace:^",
 		"@automattic/agenttic-ui": "workspace:^",
 		"@automattic/calypso-analytics": "workspace:^",
+		"@automattic/i18n-utils": "workspace:^",
 		"@automattic/oauth-token": "workspace:^",
 		"@wordpress/abilities": "catalog:",
 		"@wordpress/api-fetch": "catalog:",
