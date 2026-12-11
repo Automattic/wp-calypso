@@ -8,10 +8,10 @@ import { getReaderUserProfileUrl, html } from '../../panel/indices-to-html';
 import NoteIcon from '../note-icon';
 import type { Subject } from '../types';
 
-// Resolve the link used to wrap the header avatar / subject text. A user range
-// whose id differs from the site id links to the Reader profile (some site
-// notifications populate id with the siteId); anything else falls back to the
-// range's own url. Mirrors the legacy `SummaryInSingle` behaviour.
+// Resolve the link used to wrap the header avatar / subject text. Real
+// WordPress.com user ranges link to the Reader profile (site-as-user headers
+// and guest/external ranges fall back to `range.url`). Mirrors the legacy
+// `SummaryInSingle` behaviour.
 const getHeaderLink = ( block: Subject ): string | undefined => {
 	const range = block.ranges?.[ 0 ];
 	if ( ! range ) {

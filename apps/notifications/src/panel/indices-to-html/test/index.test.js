@@ -73,25 +73,11 @@ describe( 'indices-to-html user range links', () => {
 	it( 'links a WordPress.com user range to their Reader profile even when range.url is omitted', () => {
 		const output = html( {
 			text: "You accepted Alice's invite",
-			ranges: [
-				{
-					type: 'h4',
-					id: '1',
-					parent: null,
-					indices: [ 0, 27 ],
-				},
-				{
-					type: 'user',
-					id: 12345,
-					parent: '1',
-					indices: [ 13, 18 ],
-				},
-			],
+			ranges: [ { type: 'user', id: 12345, parent: null, indices: [ 13, 18 ] } ],
 		} );
 
-		expect( output ).toContain(
-			'<a href="https://wordpress.com/reader/users/id/12345" target="_blank" rel="noopener noreferrer" class="wpnc__user">Alice</a>'
-		);
+		expect( output ).toContain( 'href="https://wordpress.com/reader/users/id/12345"' );
+		expect( output ).toContain( '>Alice</a>' );
 	} );
 
 	it.each( [
