@@ -1,17 +1,24 @@
-import { privateApis } from '@wordpress/components';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { Button } from '@wordpress/ui';
-import { useEffect, useRef, useState } from 'react';
+import { Button, Menu } from '@wordpress/ui';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { OmnibarNodeContent } from './omnibar-node';
 import type { OmnibarNode } from '../types';
 
 import './omnibar-menu.scss';
 
-const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-	'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-	'@wordpress/components'
-);
-const { Menu } = unlock( privateApis );
+/**
+ * Whether Tab moves between the items, as in the WP Admin bar. A menu focuses its first tabbable
+ * item when it opens, so a menu that opens on hover has none, or that item would look selected.
+ */
+const AreItemsTabbableContext = createContext( false );
+
+/** Lets the pointer cut the corner between a trigger and its menu. */
+const HOVER_CLOSE_DELAY = 150;
+
+/**
+ * The last focused element outside the menus. They share it, because the pointer can move the
+ * focus from one menu to the next.
+ */
+let focusBeforeMenus: HTMLElement | null = null;
 
 function useOnView( onView?: () => void ) {
 	const hasViewed = useRef( false );
@@ -27,17 +34,20 @@ function useOnView( onView?: () => void ) {
 
 function OmnibarMenuItem( { node }: { node: OmnibarNode } ) {
 	useOnView( node.onView );
+	const tabIndex = useContext( AreItemsTabbableContext ) ? 0 : -1;
 
 	if ( node.children?.length ) {
 		return (
-			<Menu>
-				<Menu.SubmenuTriggerItem tabbable>
-					<OmnibarNodeContent node={ node } />
-				</Menu.SubmenuTriggerItem>
-				<Menu.Popover className="omnibar__popover">
+			<Menu.SubmenuRoot>
+				<Menu.SubmenuTrigger tabIndex={ tabIndex }>
+					<Menu.ItemLabel className="omnibar__menu-item-label">
+						<OmnibarNodeContent node={ node } />
+					</Menu.ItemLabel>
+				</Menu.SubmenuTrigger>
+				<Menu.Popup className="omnibar__popover is-submenu">
 					<OmnibarMenuContent nodes={ node.children } />
-				</Menu.Popover>
-			</Menu>
+				</Menu.Popup>
+			</Menu.SubmenuRoot>
 		);
 	}
 
@@ -49,17 +59,31 @@ function OmnibarMenuItem( { node }: { node: OmnibarNode } ) {
 		);
 	}
 
-	return (
-		<Menu.Item
-			tabbable
-			render={
-				node.href ? (
-					<a href={ node.href } target={ node.target } rel={ node.rel } title={ node.tooltip } />
-				) : undefined
-			}
-			onClick={ node.onClick }
-		>
+	const label = (
+		<Menu.ItemLabel className="omnibar__menu-item-label">
 			<OmnibarNodeContent node={ node } />
+		</Menu.ItemLabel>
+	);
+
+	if ( node.href ) {
+		return (
+			<Menu.LinkItem
+				tabIndex={ tabIndex }
+				closeOnClick
+				href={ node.href }
+				target={ node.target }
+				rel={ node.rel }
+				title={ node.tooltip }
+				onClick={ node.onClick }
+			>
+				{ label }
+			</Menu.LinkItem>
+		);
+	}
+
+	return (
+		<Menu.Item tabIndex={ tabIndex } onClick={ node.onClick }>
+			{ label }
 		</Menu.Item>
 	);
 }
@@ -111,19 +135,13 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 	const menuClassName = [ 'omnibar__menu', className, node.className, node.active && 'is-active' ]
 		.filter( Boolean )
 		.join( ' ' );
+	const pressedWithRef = useRef< string >( undefined );
+	const closeTimeoutRef = useRef< ReturnType< typeof setTimeout > >( undefined );
+	const popupRef = useRef< HTMLDivElement >( null );
 	const [ isOpen, setIsOpen ] = useState( false );
-	const triggerRef = useRef< HTMLElement >( null );
-	const popoverRef = useRef< HTMLElement >( null );
-	const closedByPointerRef = useRef( false );
-	const openedByKeyboardRef = useRef( false );
+	const [ isOpenedByHover, setIsOpenedByHover ] = useState( false );
 
-	const setPopoverRef = ( element: HTMLElement | null ) => {
-		popoverRef.current = element;
-		if ( element && openedByKeyboardRef.current ) {
-			openedByKeyboardRef.current = false;
-			element.querySelector< HTMLElement >( '[role="menuitem"]' )?.focus();
-		}
-	};
+	useEffect( () => () => clearTimeout( closeTimeoutRef.current ), [] );
 
 	if ( ! node.children?.length ) {
 		const isLink = !! node.href && ! node.disabled;
@@ -145,51 +163,85 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 		);
 	}
 
-	const handleMouseLeave = ( event: React.MouseEvent ) => {
-		const movingTo = event.relatedTarget instanceof Node ? event.relatedTarget : null;
-		if (
-			! triggerRef.current?.contains( movingTo ) &&
-			! popoverRef.current?.contains( movingTo )
-		) {
-			closedByPointerRef.current = true;
-			setIsOpen( false );
-		}
-	};
-
-	const handleOpenChange = ( open: boolean ) => {
-		if ( open ) {
-			closedByPointerRef.current = false;
-		}
-		setIsOpen( open );
-	};
-
-	const handleTouchEnd = ( event: React.TouchEvent ) => {
-		if ( ! node.href ) {
+	// A mouse opens the menu by hovering, so a click follows the trigger's link. Touch and the
+	// keyboard can't hover, so there a press only opens or closes the menu.
+	const handleClick = ( event: React.MouseEvent ) => {
+		const pressedWith = pressedWithRef.current;
+		pressedWithRef.current = undefined;
+		if ( node.href && ( pressedWith === 'touch' || pressedWith === 'keyboard' ) ) {
+			event.preventDefault();
 			return;
 		}
-		event.preventDefault();
-		setIsOpen( ( open ) => ! open );
+		node.onClick?.( event );
 	};
 
-	const handleKeyDown = ( event: React.KeyboardEvent ) => {
-		if ( ! node.href || ( event.key !== 'Enter' && event.key !== ' ' ) ) {
+	const handleKeyDown = ( event: React.KeyboardEvent< HTMLElement > ) => {
+		if ( event.key === 'Enter' || event.key === ' ' ) {
+			pressedWithRef.current = 'keyboard';
+		}
+	};
+
+	// The trigger's `openOnHover` would make the rest of the page ignore the pointer until it moves
+	// off the menu, so clicks that don't move it first would fail.
+	const handleTriggerPointerEnter = ( event: React.PointerEvent ) => {
+		if ( event.pointerType !== 'mouse' ) {
 			return;
 		}
-		event.preventDefault();
-		openedByKeyboardRef.current = ! isOpen;
-		setIsOpen( ( open ) => ! open );
+		clearTimeout( closeTimeoutRef.current );
+		if ( ! isOpen ) {
+			setIsOpenedByHover( true );
+			setIsOpen( true );
+		}
+	};
+
+	const handlePointerLeave = ( event: React.PointerEvent ) => {
+		if ( event.pointerType === 'mouse' ) {
+			clearTimeout( closeTimeoutRef.current );
+			closeTimeoutRef.current = setTimeout( () => setIsOpen( false ), HOVER_CLOSE_DELAY );
+		}
+	};
+
+	const handlePopupFocus = ( { relatedTarget }: React.FocusEvent ) => {
+		if ( ! relatedTarget?.closest( '[role="menu"]' ) ) {
+			focusBeforeMenus = relatedTarget as HTMLElement | null;
+		}
+	};
+
+	// A menu takes the focus even when it opens on hover. Give it back, unless it has moved on. The
+	// body has the focus if the menu is already gone.
+	const getFinalFocus = () => {
+		if ( ! isOpenedByHover ) {
+			return true;
+		}
+		const { activeElement, body } = document;
+		const isFocusInMenu = activeElement === body || popupRef.current?.contains( activeElement );
+		return ( isFocusInMenu && focusBeforeMenus ) || false;
 	};
 
 	return (
-		<Menu open={ isOpen } onOpenChange={ handleOpenChange }>
-			<Menu.TriggerButton
-				ref={ triggerRef }
-				onClick={ node.onClick }
-				onMouseEnter={ () => setIsOpen( true ) }
-				onMouseLeave={ handleMouseLeave }
-				onTouchEnd={ handleTouchEnd }
+		<Menu.Root
+			modal={ false }
+			open={ isOpen }
+			onOpenChange={ ( open, { reason } ) => {
+				// A mouse closes the menu by leaving it.
+				if ( ! open && reason === 'trigger-press' && pressedWithRef.current === 'mouse' ) {
+					return;
+				}
+				if ( open ) {
+					setIsOpenedByHover( false );
+				}
+				setIsOpen( open );
+			} }
+		>
+			<Menu.Trigger
+				nativeButton={ ! node.href }
+				onPointerEnter={ handleTriggerPointerEnter }
+				onPointerLeave={ handlePointerLeave }
+				onPointerDown={ ( event ) => {
+					pressedWithRef.current = event.pointerType;
+				} }
 				onKeyDown={ handleKeyDown }
-				aria-expanded={ isOpen }
+				onClick={ handleClick }
 				render={
 					<Button
 						variant="unstyled"
@@ -207,17 +259,20 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 					</Button>
 				}
 			/>
-			<Menu.Popover
-				ref={ setPopoverRef }
+			<Menu.Popup
+				ref={ popupRef }
+				finalFocus={ getFinalFocus }
+				onFocus={ handlePopupFocus }
+				onPointerEnter={ () => clearTimeout( closeTimeoutRef.current ) }
+				onPointerLeave={ handlePointerLeave }
 				className="omnibar__popover"
-				gutter={ 0 }
-				overflowPadding={ 0 }
-				modal={ false }
-				autoFocusOnHide={ () => ! closedByPointerRef.current }
-				onMouseLeave={ handleMouseLeave }
+				width="content"
+				positioner={ <Menu.Positioner sideOffset={ 0 } collisionPadding={ 0 } /> }
 			>
-				<OmnibarMenuContent nodes={ node.children } />
-			</Menu.Popover>
-		</Menu>
+				<AreItemsTabbableContext.Provider value={ ! isOpenedByHover }>
+					<OmnibarMenuContent nodes={ node.children } />
+				</AreItemsTabbableContext.Provider>
+			</Menu.Popup>
+		</Menu.Root>
 	);
 }
