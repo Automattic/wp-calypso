@@ -67,10 +67,7 @@ const REMOTE_BLUEPRINT = {
 };
 
 function setLocationHref( href: string ) {
-	Object.defineProperty( window, 'location', {
-		value: { href },
-		writable: true,
-	} );
+	window.history.replaceState( null, '', href );
 }
 
 describe( 'getBlueprint', () => {

@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { OnboardActions } from '@automattic/data-stores';
 import { WRITE_ON_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
@@ -72,7 +73,7 @@ function initialize() {
 	// standard onboarding flow so there is nothing to land users on.
 	if ( ! config.isEnabled( 'calypso/write-on-flow' ) ) {
 		recordTracksEvent( 'calypso_write_on_flow_blocked', { reason: 'flag_off' } );
-		window.location.replace( '/setup/onboarding' );
+		browserLocation.replace( '/setup/onboarding' );
 		return [];
 	}
 	return stepsWithRequiredLogin( [ STEPS.SITE_CREATION_STEP, STEPS.PROCESSING ] );
@@ -176,7 +177,7 @@ const writeOn: FlowV2< typeof initialize > = {
 						if ( source ) {
 							params.set( 'source', source );
 						}
-						window.location.assign(
+						browserLocation.assign(
 							`https://${ siteSlug }/wp-admin/admin.php?${ params.toString() }`
 						);
 					} catch ( error ) {
@@ -202,7 +203,7 @@ const writeOn: FlowV2< typeof initialize > = {
 								error: errorMessage,
 							},
 						} );
-						window.location.assign( `/home/${ siteSlug }` );
+						browserLocation.assign( `/home/${ siteSlug }` );
 					}
 					return;
 				}

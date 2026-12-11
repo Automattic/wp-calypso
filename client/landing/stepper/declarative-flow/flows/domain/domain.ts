@@ -1,5 +1,6 @@
 import { DotcomFeatures } from '@automattic/api-core';
 import { isDomainMapping, isDomainTransfer } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
 import {
 	DOMAIN_FLOW,
@@ -225,11 +226,12 @@ const domain: FlowV2< typeof initialize > = {
 						const queryArgs = getQueryArgs( window.location.href );
 						const domainConnectionSetupUrl = queryArgs.domainConnectionSetupUrl as
 							string | undefined;
-						window.location.href =
+						browserLocation.assign(
 							resolveDomainConnectionSetupUrl(
 								domainConnectionSetupUrl,
 								providedDependencies.domain
-							) || defaultRedirect;
+							) || defaultRedirect
+						);
 						return;
 					}
 

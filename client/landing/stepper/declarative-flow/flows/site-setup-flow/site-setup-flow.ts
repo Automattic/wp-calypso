@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import { newsletterAdminUrl } from '@automattic/newsletter-urls';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
@@ -122,7 +123,7 @@ const siteSetupFlow: Flow = {
 			const path = `/setup/${ fullStepPath }`.replace( /([^:])(\/\/+)/g, '$1/' );
 			const sessionId = urlQueryParams.get( 'sessionId' );
 
-			return window.location.assign(
+			return browserLocation.assign(
 				addQueryArgs( { siteSlug, from, sessionId, origin: `site-setup/${ currentStep }` }, path )
 			);
 		};
@@ -273,7 +274,7 @@ const siteSetupFlow: Flow = {
 					const entryPoint = get( 'flow' )?.entryPoint;
 
 					if ( shouldRedirectToSiteMigration( currentStep, platform, origin, entryPoint ) ) {
-						return window.location.assign(
+						return browserLocation.assign(
 							addQueryArgs(
 								{
 									siteSlug,
@@ -347,7 +348,7 @@ const siteSetupFlow: Flow = {
 						// A store lands in wp-admin. Leaving without exitFlow keeps the Sell intent the
 						// Commerce site was created with. Replaced, so Back can't import the store again.
 						cleanUpAfterFlow();
-						return window.location.replace( adminUrl || `/home/${ siteId || siteSlug }` );
+						return browserLocation.replace( adminUrl || `/home/${ siteId || siteSlug }` );
 					}
 					return exitFlow( `/home/${ siteId || siteSlug }` );
 				}

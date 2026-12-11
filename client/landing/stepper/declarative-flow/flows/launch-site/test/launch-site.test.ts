@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { fetchShoppingCart, launchSite } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { addProductsToCart, clearStepPersistedState } from '@automattic/onboarding';
 import { renderHook } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
@@ -224,11 +225,10 @@ const initializeWith = ( site: unknown, domains: unknown[] | Error ) => {
 	return launchSiteFlow.initialize( reduxStore );
 };
 
-const assigned = () => ( window.location.assign as Mock ).mock.calls[ 0 ]?.[ 0 ];
-const replaced = () => ( window.location.replace as Mock ).mock.calls[ 0 ]?.[ 0 ];
+const assigned = () => vi.mocked( browserLocation.assign ).mock.calls[ 0 ]?.[ 0 ];
+const replaced = () => vi.mocked( browserLocation.replace ).mock.calls[ 0 ]?.[ 0 ];
 const checkoutParam = ( name: string ) =>
 	new URL( replaced(), 'http://localhost/' ).searchParams.get( name );
-const originalLocation = window.location;
 
 describe( 'launch-site flow', () => {
 	beforeEach( () => {
@@ -247,16 +247,13 @@ describe( 'launch-site flow', () => {
 				is_privacy_protection_product_purchase_allowed: false,
 			},
 		};
-		Object.defineProperty( window, 'location', {
-			value: {
-				...window.location,
-				href: 'http://localhost/setup/launch-site/domains?siteSlug=example.wordpress.com',
-				search: '?siteSlug=example.wordpress.com',
-				assign: vi.fn(),
-				replace: vi.fn(),
-			},
-			writable: true,
-		} );
+		window.history.replaceState(
+			null,
+			'',
+			'/setup/launch-site/domains?siteSlug=example.wordpress.com'
+		);
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		mockSite = null;
 		mockPending = undefined;
 		mockDomains = [];
@@ -264,8 +261,9 @@ describe( 'launch-site flow', () => {
 		setFlowSteps( ALL_STEPS );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'domains', () => {
@@ -356,7 +354,11 @@ describe( 'launch-site flow', () => {
 
 	describe( 'back', () => {
 		const goBack = ( currentStep: string, search: string ) => {
-			window.location.href = `http://localhost/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`
+			);
 			const navigate = vi.fn();
 			const { goBack: goBackStep } = launchSiteFlow.useStepNavigation(
 				currentStep as Parameters< typeof launchSiteFlow.useStepNavigation >[ 0 ],
@@ -520,7 +522,7 @@ describe( 'launch-site flow', () => {
 			launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ]?.wrapperProps?.goBack?.();
 
 			expect( assigned() ).toBe( '/sites' );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -591,7 +593,7 @@ describe( 'launch-site flow', () => {
 			} );
 
 			expect( navigate ).toHaveBeenCalledWith( destination );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'starts the launch when the flow begins at processing', () => {
@@ -601,13 +603,13 @@ describe( 'launch-site flow', () => {
 
 			expect( mockOnboard.pendingAction ).toBeDefined();
 			expect( navigate ).toHaveBeenCalledWith( STEPS.PROCESSING.slug );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'lands on the destination when there is nothing to buy', async () => {
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( addProductsToCart ).not.toHaveBeenCalled();
 			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
@@ -785,10 +787,10 @@ describe( 'launch-site flow', () => {
 
 			const { result } = submit( STEPS.PROCESSING.slug, launched );
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 			finishAdding();
 			await result;
-			expect( window.location.replace ).toHaveBeenCalled();
+			expect( browserLocation.replace ).toHaveBeenCalled();
 		} );
 
 		describe( 'connecting a domain', () => {
@@ -824,7 +826,11 @@ describe( 'launch-site flow', () => {
 
 			it( 'lands on the dotcom Dashboard connection setup for a launch from A4A', async () => {
 				mockQuery.dashboard = 'a4a';
-				window.location.search = '?dashboard=a4a';
+				window.history.replaceState(
+					null,
+					'',
+					'/setup/launch-site/processing?siteSlug=example.wordpress.com&dashboard=a4a'
+				);
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -1044,8 +1050,8 @@ describe( 'launch-site flow', () => {
 				steps &&
 					steps.every( ( step ) => 'requiresLoggedInUser' in step && step.requiresLoggedInUser )
 			).toBe( true );
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).not.toHaveBeenCalled();
 		} );
 

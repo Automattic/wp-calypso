@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useLaunchpad } from '@automattic/launchpad';
 import { StepContainer } from '@automattic/onboarding';
 import { useSelect, useDispatch as useWPDispatch } from '@wordpress/data';
@@ -47,7 +48,7 @@ const Launchpad: Step = ( { navigation, flow } ) => {
 	);
 
 	if ( ( ! siteSlugParam && ! siteIdParam ) || fetchingSiteError?.error || launchpadFetchError ) {
-		window.location.replace( '/home' );
+		browserLocation.replace( '/home' );
 	}
 
 	if ( ! isLoggedIn || launchpadScreenOption === 'off' || launchpadScreenOption === false ) {
@@ -64,7 +65,7 @@ const Launchpad: Step = ( { navigation, flow } ) => {
 	function redirectToSiteHome( siteSlug: string | null, flow: string | null ) {
 		recordTracksEvent( 'calypso_launchpad_redirect_to_home', { flow: flow } );
 		// Query param is a guard to prevent infinite loops (#98122)
-		window.location.replace( `/home/${ siteSlug }?from=full-launchpad` );
+		browserLocation.replace( `/home/${ siteSlug }?from=full-launchpad` );
 	}
 
 	useEffect( () => {

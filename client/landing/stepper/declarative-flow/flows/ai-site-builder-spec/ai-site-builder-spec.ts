@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { AI_SITE_BUILDER_SPEC_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -70,7 +71,7 @@ const aiSiteBuilderSpec: FlowV2< typeof initialize > = {
 						if ( ProcessingResult.SUCCESS === result.processingResult && result.redirectTo ) {
 							// The hand-off leaves Calypso for the built site, so it is a location
 							// change rather than a step navigation.
-							window.location.assign( result.redirectTo );
+							browserLocation.assign( result.redirectTo );
 							return;
 						}
 

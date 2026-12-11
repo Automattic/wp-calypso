@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { clearStepPersistedState, EDUCATION_FLOW } from '@automattic/onboarding';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
@@ -121,7 +122,7 @@ const education: FlowV2< typeof initialize > = {
 						{ coupon: coupon ?? undefined }
 					);
 
-					return window.location.assign(
+					return browserLocation.assign(
 						addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }/${ STUDENT_PLAN_SLUG }`, {
 							redirect_to: addQueryArgs( `/home/${ siteSlug }`, { ref: flowName } ),
 							checkoutBackUrl: pathToUrl( checkoutBackUrl ),
@@ -224,7 +225,7 @@ const education: FlowV2< typeof initialize > = {
 					}
 
 					if ( providedDependencies.goToCheckout ) {
-						return window.location.replace(
+						return browserLocation.replace(
 							addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 								redirect_to: destination,
 								signup: 1,

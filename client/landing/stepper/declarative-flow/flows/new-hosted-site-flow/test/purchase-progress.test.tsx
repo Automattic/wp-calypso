@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook, act } from '@testing-library/react';
 import { vi } from 'vitest';
 import { STEPS } from '../../../internals/steps';
@@ -95,15 +96,14 @@ beforeEach( () => {
 		showPurchaseSteps: 'true',
 		showDomainStep: '',
 	} );
-	Object.defineProperty( window, 'location', {
-		value: {
-			...window.location,
-			pathname: '/setup/new-hosted-site/domains',
-			assign: vi.fn(),
-			replace: vi.fn(),
-		},
-		writable: true,
-	} );
+	window.history.replaceState( null, '', '/setup/new-hosted-site/domains' );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
 } );
 
 const sideEffect = ( step: string ) =>
@@ -130,7 +130,7 @@ it.each( [ 'en', 'fr' ] )( 'passes checkout steps and a domain return URL in %s'
 		} as never )
 	);
 	const checkout = new URL(
-		vi.mocked( window.location.replace ).mock.calls[ 0 ][ 0 ] as string,
+		vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] as string,
 		'https://wordpress.com'
 	);
 	expect( checkout.searchParams.get( 'steps_current' ) ).toBe( '2' );
@@ -163,7 +163,7 @@ it( 'keeps other Commerce entries on their existing checkout behavior', () => {
 		} as never )
 	);
 	const checkout = new URL(
-		vi.mocked( window.location.assign ).mock.calls[ 0 ][ 0 ] as string,
+		vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
 		'https://wordpress.com'
 	);
 	expect( checkout.searchParams.has( 'showPurchaseSteps' ) ).toBe( false );
@@ -205,7 +205,7 @@ it( 'keeps the plan step when a visit chooses its plan from the grid', () => {
 		} as never )
 	);
 	const checkout = new URL(
-		vi.mocked( window.location.replace ).mock.calls[ 0 ][ 0 ] as string,
+		vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] as string,
 		'https://wordpress.com'
 	);
 	expect( checkout.searchParams.get( 'steps_total' ) ).toBe( '3' );
@@ -240,7 +240,7 @@ it.each( [ true, false ] )(
 it.each( [ 'domains', 'plans' ] )(
 	'preserves signup state on opted-in %s entries without checkout markers',
 	async ( step ) => {
-		window.location.pathname = '/a-different-route-format';
+		window.history.replaceState( null, '', '/a-different-route-format' );
 		await hosting.initialize( { dispatch: vi.fn(), getState: () => ( {} ) } as never );
 		sideEffect( step );
 		expect( mockReset ).not.toHaveBeenCalled();
@@ -261,12 +261,12 @@ it( 'returns through plans on the same site without reseeding the entry plan', a
 		} as never )
 	);
 	const checkout = new URL(
-		vi.mocked( window.location.replace ).mock.calls[ 0 ][ 0 ] as string,
+		vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] as string,
 		'https://wordpress.com'
 	);
 	const back = new URL( checkout.searchParams.get( 'checkoutBackUrlDomains' )! );
 	mockQuery = back.searchParams;
-	window.location.pathname = back.pathname;
+	window.history.replaceState( null, '', back.pathname );
 	sideEffect( 'domains' );
 
 	const steps = await hosting.initialize( {
@@ -369,7 +369,7 @@ it( 'treats purchase progress without the domain step as a plain visit', async (
 		} as never )
 	);
 	const checkout = new URL(
-		vi.mocked( window.location.assign ).mock.calls[ 0 ][ 0 ] as string,
+		vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
 		'https://wordpress.com'
 	);
 	expect( checkout.searchParams.has( 'showPurchaseSteps' ) ).toBe( false );

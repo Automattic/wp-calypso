@@ -1,5 +1,6 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { ENTREPRENEUR_FLOW, SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
@@ -140,11 +141,11 @@ const entrepreneurFlow: Flow = {
 								}
 							);
 
-							return window.location.assign( migrationFlowUrl );
+							return browserLocation.assign( migrationFlowUrl );
 						}
 
 						if ( entrepreneurAdminDestination ) {
-							return window.location.assign( entrepreneurAdminDestination );
+							return browserLocation.assign( entrepreneurAdminDestination );
 						} else if ( siteAdminUrl ) {
 							return window.location.assign( siteAdminUrl );
 						}

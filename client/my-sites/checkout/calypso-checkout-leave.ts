@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	isNewSiteMigrationFlow,
 	isTailoredSignupFlow,
@@ -104,7 +105,7 @@ export const leaveCheckout = ( {
 	// A site move's checkout gives way to the step it came from, so that step's Back doesn't return here.
 	const goTo = ( url: string ) =>
 		isNewSiteMigrationFlow( getQueryArg( window.location.href, 'flow' )?.toString() ?? null )
-			? window.location.replace( url )
+			? browserLocation.replace( url )
 			: ( window.location.href = url );
 
 	if ( forceCheckoutBackUrl ) {

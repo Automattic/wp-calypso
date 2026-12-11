@@ -1,23 +1,23 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import staticSiteImportFlow from '../static-site-import-flow';
 
-const originalLocation = window.location;
-
 describe( 'static-site-import flow', () => {
 	const open = ( url: string ) => {
-		const { pathname, search } = new URL( url, 'https://wordpress.com' );
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, pathname, search, replace: vi.fn() },
-			writable: true,
-		} );
+		window.history.replaceState( null, '', url );
 		return staticSiteImportFlow.initialize();
 	};
 
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it.each( [
@@ -48,6 +48,6 @@ describe( 'static-site-import flow', () => {
 		],
 	] )( 'sends %s to site-migration’s identify, which checks the source', ( _, from, to ) => {
 		expect( open( from ) ).toBe( false );
-		expect( window.location.replace ).toHaveBeenCalledWith( to );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( to );
 	} );
 } );

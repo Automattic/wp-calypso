@@ -47,10 +47,11 @@ const render = ( { flow, queryParams = {} } ) => {
 		{
 			wrapper: ( { children } ) => {
 				// The hook depends on window.location.search to determine the query params.
-				Reflect.deleteProperty( global.window, 'location' );
-				window.location = new URL(
-					'https://example.com/' + addQueryArgs( `/setup/${ flow.name }`, queryParams )
-				) as unknown as Location;
+				window.history.replaceState(
+					null,
+					'',
+					addQueryArgs( `/setup/${ flow.name }`, queryParams )
+				);
 				return <MemoryRouter initialEntries={ [ '/setup' ] }>{ children }</MemoryRouter>;
 			},
 		}
@@ -60,6 +61,10 @@ const render = ( { flow, queryParams = {} } ) => {
 describe( 'useSignUpTracking', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'does not track event when the flow is not a isSignupFlow', () => {

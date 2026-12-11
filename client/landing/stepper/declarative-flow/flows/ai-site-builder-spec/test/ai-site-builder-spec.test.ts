@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -25,6 +26,10 @@ vi.mock( 'calypso/state/current-user/selectors', () => ( {
 } ) );
 
 describe( 'ai-site-builder-spec flow', () => {
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
 	it( 'keeps the production Site Spec flow unchanged without build_wow', () => {
 		window.history.replaceState( {}, '', '/setup/ai-site-builder-spec/site-spec' );
 
@@ -57,7 +62,6 @@ describe( 'ai-site-builder-spec flow', () => {
 	} );
 
 	describe( 'navigation', () => {
-		const originalLocation = window.location;
 		const navigate = vi.fn();
 		const submitFrom = ( slug: string, providedDependencies: Record< string, unknown > = {} ) =>
 			aiSiteBuilderSpec
@@ -69,11 +73,7 @@ describe( 'ai-site-builder-spec flow', () => {
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				writable: true,
-				configurable: true,
-			} );
+			vi.restoreAllMocks();
 		} );
 
 		it( 'sends a confirmed spec straight to the waiting screen', () => {
@@ -90,12 +90,7 @@ describe( 'ai-site-builder-spec flow', () => {
 		} );
 
 		it( 'hands off to the built site once the wait resolves', () => {
-			const assign = vi.fn();
-			Object.defineProperty( window, 'location', {
-				value: { assign },
-				writable: true,
-				configurable: true,
-			} );
+			const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 
 			submitFrom( 'processing', {
 				processingResult: ProcessingResult.SUCCESS,

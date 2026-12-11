@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
@@ -44,22 +45,17 @@ const deferBoot = () => {
 };
 
 describe( 'PlaygroundIframe acquisition retry', () => {
-	const locationDescriptor = Object.getOwnPropertyDescriptor( window, 'location' )!;
-	const reload = vi.fn();
-
 	beforeEach( () => {
 		vi.clearAllMocks();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { href: 'http://localhost/', reload },
-		} );
+		vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
 		vi.mocked( initializeWordPressPlayground ).mockRejectedValue(
 			new TypeError( 'Failed to fetch dynamically imported module' )
 		);
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', locationDescriptor );
+		window.history.replaceState( null, '', '/' );
+		vi.restoreAllMocks();
 	} );
 
 	it.each( [ null, 'saved-site-id' ] )(
@@ -73,8 +69,12 @@ describe( 'PlaygroundIframe acquisition retry', () => {
 			if ( playgroundId ) {
 				mockSearchParams.set( 'playground', playgroundId );
 			}
-			const href = `http://localhost/setup/onboarding/playground?${ mockSearchParams }#preview`;
-			window.location.href = href;
+			window.history.replaceState(
+				null,
+				'',
+				`/setup/onboarding/playground?${ mockSearchParams }#preview`
+			);
+			const href = window.location.href;
 			const paramsBefore = mockSearchParams.toString();
 			const setPlaygroundClient = vi.fn();
 
@@ -87,10 +87,10 @@ describe( 'PlaygroundIframe acquisition retry', () => {
 
 			const retry = await screen.findByRole( 'button', { name: 'Try again' } );
 			expect( retry ).toBeVisible();
-			expect( reload ).not.toHaveBeenCalled();
+			expect( browserLocation.reload ).not.toHaveBeenCalled();
 			await userEvent.click( retry );
 
-			expect( reload ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.reload ).toHaveBeenCalledTimes( 1 );
 			expect( window.location.href ).toBe( href );
 			expect( mockSearchParams.toString() ).toBe( paramsBefore );
 			expect( mockSetSearchParams ).not.toHaveBeenCalled();

@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { speak } from '@wordpress/a11y';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
@@ -135,7 +136,7 @@ export function PlaygroundIframe( {
 
 	const retry = () => {
 		// A failed dynamic import can remain cached for the lifetime of the document.
-		window.location.reload();
+		browserLocation.reload();
 	};
 
 	const createNewPlayground = () => {

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { takeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
@@ -22,18 +23,15 @@ function ErrorNotice() {
 }
 
 describe( 'useErrorNotice', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
 		window.sessionStorage.clear();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { pathname: '/setup/onboarding/user', search: '', href: '' },
-		} );
+		window.history.replaceState( null, '', '/setup/onboarding/user' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		window.history.replaceState( null, '', '/' );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'hands the social account to the login page without putting its tokens in the URL', async () => {
@@ -41,7 +39,10 @@ describe( 'useErrorNotice', () => {
 
 		await userEvent.click( screen.getByRole( 'link', { name: 'Log in to connect it' } ) );
 
-		const destination = new URL( window.location.href, 'https://wordpress.com' );
+		const destination = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( destination.pathname ).toBe( '/log-in' );
 		expect( destination.searchParams.get( 'email_address' ) ).toBe( 'user@example.com' );
 		expect( destination.searchParams.has( 'access_token' ) ).toBe( false );
