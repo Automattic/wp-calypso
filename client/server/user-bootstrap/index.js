@@ -81,7 +81,10 @@ export default async function getBootstrappedUser( request ) {
 		headers.Authorization = 'X-WPCALYPSO ' + hash;
 	}
 
-	const res = await fetch( url, { headers } );
+	const res = await fetch( url, { headers } ).catch( ( err ) => {
+		// Node's fetch wraps network errors as "fetch failed"; rethrow the underlying socket error for the log.
+		throw err.cause ?? err;
+	} );
 	const body = await res.json().catch( () => ( {} ) );
 	debug( '%o -> %o status code', url, res.status );
 
