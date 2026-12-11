@@ -1,3 +1,4 @@
+import { notificationsRoute } from './notifications/route';
 import { pluginRoute } from './plugins/manage/plugin/route';
 import { pluginsManageIndexRoute, pluginsManageRoute } from './plugins/manage/route';
 import { pluginsIndexRoute, pluginsRoute } from './plugins/route';
@@ -22,3 +23,5 @@ export const createPluginsRoutes = () => {
 
 	return [ pluginsRoute.addChildren( childRoutes ) ];
 };
+
+export const createNotificationsRoutes = () => [ notificationsRoute ];

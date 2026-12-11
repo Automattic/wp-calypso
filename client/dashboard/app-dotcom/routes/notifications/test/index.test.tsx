@@ -15,8 +15,8 @@ import { vi, type Mock } from 'vitest';
 import { AnalyticsProvider } from '../../../../app/analytics';
 import { AuthContext } from '../../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
-import { createNotificationsRoutes } from '../../../../app/router/notifications';
 import { rootRoute } from '../../../../app/router/root';
+import { createNotificationsRoutes } from '../../tree';
 // The route loads the page lazily. Load it first, so no test spends its wait on the import.
 import '..';
 import type { User } from '@automattic/api-core';
