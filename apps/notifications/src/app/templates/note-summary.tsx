@@ -4,7 +4,7 @@ import {
 	__experimentalVStack as VStack,
 	ExternalLink,
 } from '@wordpress/components';
-import { html } from '../../panel/indices-to-html';
+import { getReaderUserProfileUrl, html } from '../../panel/indices-to-html';
 import NoteIcon from '../note-icon';
 import type { Subject } from '../types';
 
@@ -17,10 +17,7 @@ const getHeaderLink = ( block: Subject ): string | undefined => {
 	if ( ! range ) {
 		return undefined;
 	}
-	if ( range.type === 'user' && range.id && range.id !== range.site_id ) {
-		return `https://wordpress.com/reader/users/id/${ range.id }`;
-	}
-	return range.url;
+	return getReaderUserProfileUrl( range ) ?? range.url;
 };
 
 const NoteSummaryIcon = ( { iconUrl, link }: { iconUrl?: string; link?: string } ) => {
