@@ -9,8 +9,6 @@ vi.mock( 'child_process', () =>
 	} )
 );
 
-vi.mock( 'superagent', () => ( { default: vi.fn() } ) );
-
 vi.mock( '@automattic/calypso-config', () => {
 	const impl = vi.fn();
 	impl.isEnabled = vi.fn();

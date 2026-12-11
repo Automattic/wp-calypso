@@ -82,7 +82,7 @@ function mockWooPaymentsSite() {
 const PICKER = { name: 'Which site would you like to add WooPayments to?' };
 
 describe( 'EarnWooPayments', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 

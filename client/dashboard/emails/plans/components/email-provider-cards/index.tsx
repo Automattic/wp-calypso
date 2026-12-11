@@ -7,7 +7,6 @@ import {
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
-import { addMailboxRoute } from '../../../../app/router/emails';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
 import GoogleLogo from '../../../../images/google-logo.svg';
@@ -144,7 +143,7 @@ export function EmailProviderCards( {
 						disabled={ ! provider.available }
 						onClick={ () =>
 							navigate( {
-								to: addMailboxRoute.to,
+								to: '/emails/add-mailbox/$domain/$provider/$interval',
 								params: {
 									domain: domainName,
 									provider: providerId,

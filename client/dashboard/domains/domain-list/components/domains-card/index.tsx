@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { siteDomainsRoute } from '../../../../app/router/sites';
+import { siteDomainsRoute } from '../../../../app-dotcom/routes/sites/site/domains/route';
 import { CalloutSkeleton } from '../../../../components/callout-skeleton';
 import { Card, CardHeader, CardBody } from '../../../../components/card';
 import RouterLinkButton from '../../../../components/router-link-button';

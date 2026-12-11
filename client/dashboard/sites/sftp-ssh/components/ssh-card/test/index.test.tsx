@@ -81,9 +81,10 @@ describe( '<SshCard>', () => {
 		expect( await screen.findByText( 'Connection command' ) ).toBeVisible();
 	} );
 
-	test( 'does not load user SSH keys when SSH is disabled', () => {
+	test( 'does not load user SSH keys when SSH is disabled', async () => {
 		render( <SshCard siteId={ siteId } sftpUsers={ sftpUsers } sshEnabled={ false } /> );
 
+		expect( await screen.findByRole( 'link', { name: /Learn more/ } ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable SSH access for this site' } )
 		).toBeEnabled();
@@ -327,6 +328,57 @@ describe( '<SshCard>', () => {
 		expect( screen.getAllByRole( 'option' ).map( ( option ) => option.textContent ) ).toEqual( [
 			'Personal laptop',
 		] );
+	} );
+
+	test( 'does not offer Studio keys to attach', async () => {
+		renderCard( {
+			userSshKeys: [
+				userSshKey( 'laptop', 'Personal laptop' ),
+				userSshKey( 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2999-01-15T10:00:00Z',
+				} ),
+			],
+			siteSshKeys: [],
+		} );
+
+		await screen.findByRole( 'combobox', { name: 'SSH key' } );
+		expect( screen.getAllByRole( 'option' ).map( ( option ) => option.textContent ) ).toEqual( [
+			'Personal laptop',
+		] );
+	} );
+
+	test( 'shows no keys to attach when the user only has Studio keys', async () => {
+		renderCard( {
+			userSshKeys: [
+				userSshKey( 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2999-01-15T10:00:00Z',
+				} ),
+			],
+			siteSshKeys: [],
+		} );
+
+		expect( await screen.findByRole( 'combobox', { name: 'SSH key' } ) ).toBeDisabled();
+		expect( screen.getAllByRole( 'option' ).map( ( option ) => option.textContent ) ).toEqual( [
+			'No SSH keys available',
+		] );
+		expect( screen.getByRole( 'button', { name: 'Attach SSH key to site' } ) ).toBeDisabled();
+	} );
+
+	test( 'shows no keys to attach when only the user’s Studio key is attached', async () => {
+		const studioKey = {
+			managed_by: 'studio' as const,
+			expires_at: '2999-01-15T10:00:00Z',
+		};
+		renderCard( {
+			userSshKeys: [ userSshKey( 'studio', 'Studio on MacBook', studioKey ) ],
+			siteSshKeys: [ siteSshKey( 'testuser', 'studio', 'Studio on MacBook', studioKey ) ],
+		} );
+
+		expect( await screen.findByText( 'Studio on MacBook' ) ).toBeVisible();
+		expect( screen.getByRole( 'combobox', { name: 'Attach another SSH key' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Attach SSH key to site' } ) ).toBeDisabled();
 	} );
 
 	test( 'does not count Studio keys toward the limit', async () => {

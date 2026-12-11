@@ -29,12 +29,12 @@ vi.mock( '@automattic/calypso-config', () => {
 	};
 } );
 
-vi.mock( '../../../../../app/router/me', async () => {
+vi.mock( '../../../../../app-dotcom/routes/me/billing/purchases/purchase/route', async () => {
 	const { useRouterState } =
 		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-	const actual = await vi.importActual< typeof import( '../../../../../app/router/me' ) >(
-		'../../../../../app/router/me'
-	);
+	const actual = await vi.importActual<
+		typeof import( '../../../../../app-dotcom/routes/me/billing/purchases/purchase/route' )
+	>( '../../../../../app-dotcom/routes/me/billing/purchases/purchase/route' );
 	return {
 		...actual,
 		purchaseSettingsRoute: {

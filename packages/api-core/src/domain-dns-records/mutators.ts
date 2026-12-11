@@ -8,7 +8,7 @@ export function updateDomainDns(
 	restoreDefaultARecords?: boolean
 ): Promise< DnsResponse > {
 	return wpcom.req.post( {
-		path: `/domains/${ domainName }/dns`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/dns`,
 		apiVersion: '1.1',
 		body: {
 			dns: JSON.stringify( {
@@ -37,7 +37,7 @@ export function applyDnsTemplate(
 	variables: DnsTemplateVariables
 ): Promise< DnsResponse > {
 	return wpcom.req.post( {
-		path: `/domains/${ domainName }/dns/providers/${ provider }/services/${ service }`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/dns/providers/${ encodeURIComponent( provider ) }/services/${ encodeURIComponent( service ) }`,
 		body: {
 			variables,
 		},
@@ -47,7 +47,7 @@ export function applyDnsTemplate(
 export function importDnsBind( domain: string, file: File ): Promise< DnsRecord[] > {
 	return wpcom.req.post( {
 		// The trailing slash stops nginx from rejecting `.md` domains as file requests.
-		path: `/domains/dns/import/bind/${ domain }/`,
+		path: `/domains/dns/import/bind/${ encodeURIComponent( domain ) }/`,
 		apiNamespace: 'wpcom/v2',
 		formData: [ [ 'files[]', file, file.name ] ],
 	} );

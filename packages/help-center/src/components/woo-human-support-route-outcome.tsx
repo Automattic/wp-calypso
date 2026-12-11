@@ -18,6 +18,26 @@ export type WooHumanSupportOutcome =
 
 export type WooTicketStatus = 'confirm' | 'sending' | 'sent' | 'failed';
 
+/** A ticket the Help Center sent, in this step or earlier in the chat. */
+export function WooHumanSupportTicketSent( { vendorName }: { vendorName: string | null } ) {
+	return (
+		<>
+			<h3 className="help-center-woo-routing-step__title">
+				{ __( 'Request sent', __i18n_text_domain__ ) }
+			</h3>
+			<p className="help-center-woo-routing-step__intro">
+				{ vendorName
+					? sprintf(
+							/* translators: %s: the name of a product its developer supports */
+							__( 'The %s team will reply to you by email.', __i18n_text_domain__ ),
+							vendorName
+						)
+					: __( 'A Happiness Engineer will reply to you by email.', __i18n_text_domain__ ) }
+			</p>
+		</>
+	);
+}
+
 /**
  * A ticket the Help Center files for the merchant. A vendor's ticket asks first, since the vendor
  * gets the conversation and the store's address by email. Like the other cards, it has no Done.
@@ -70,22 +90,7 @@ export function WooHumanSupportTicket( {
 	}
 
 	if ( status === 'sent' ) {
-		return (
-			<>
-				<h3 className="help-center-woo-routing-step__title">
-					{ __( 'Request sent', __i18n_text_domain__ ) }
-				</h3>
-				<p className="help-center-woo-routing-step__intro">
-					{ vendorName
-						? sprintf(
-								/* translators: %s: the name of a product its developer supports */
-								__( 'The %s team will reply to you by email.', __i18n_text_domain__ ),
-								vendorName
-							)
-						: __( 'A Happiness Engineer will reply to you by email.', __i18n_text_domain__ ) }
-				</p>
-			</>
-		);
+		return <WooHumanSupportTicketSent vendorName={ vendorName } />;
 	}
 
 	if ( status === 'failed' ) {

@@ -11,7 +11,7 @@ import { isUrgentState, useSiteExpiryNotice } from './use-site-expiry-notice';
 import type { SiteExpiryNoticeBannerProps } from '../components/site-expiry-notice-banner';
 import type { ReactNode } from 'react';
 
-/** `siteRoute`'s id in `app/router/sites`; every site page's route id starts with it. */
+/** `siteRoute`'s id in `app-dotcom/routes/sites/site/route.tsx`; every site page's route id starts with it. */
 const SITE_ROUTE_ID = '/sites/$siteSlug';
 
 export interface SiteExpiryNoticeCandidate {
@@ -28,8 +28,8 @@ export interface SiteExpiryNoticeCandidate {
  */
 export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null {
 	// The leaf match, not the route objects: it is free of the dashboard's
-	// basePath, and it keeps this hook off `app/router/sites`, which every
-	// site page test mocks and which lazy-loads the pages that mount the arbiter.
+	// basePath, and it keeps this hook off `app-dotcom/routes/sites/site/route.tsx`, which
+	// every site page test mocks and which lazy-loads the pages that mount the arbiter.
 	const { routeId, siteSlug } = useRouterState( {
 		select: ( routerState ) => {
 			const leaf = routerState.matches.at( -1 );

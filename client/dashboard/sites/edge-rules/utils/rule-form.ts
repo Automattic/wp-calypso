@@ -1,5 +1,5 @@
 import { isWpError } from '@automattic/api-core';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import type {
 	EdgeRule,
 	EdgeRuleCatalogEntry,
@@ -14,7 +14,37 @@ export const WIZARD_RULE_KEYS = [
 	'managed.redirect',
 	'managed.cache_bypass',
 	'managed.cache_ignore_args',
+	'managed.ip_allowlist',
+	'managed.security_fence',
+	'managed.block_ai_crawlers',
+	'managed.challenge_ai_crawlers',
 ];
+
+/**
+ * Rule types that take no settings and no conditions.
+ */
+const NO_INPUT_RULE_KEYS = [ 'managed.block_ai_crawlers', 'managed.challenge_ai_crawlers' ];
+
+/**
+ * Rule types whose conditions are optional.
+ */
+const OPTIONAL_CONDITIONS_RULE_KEYS = [ 'managed.ip_allowlist' ];
+
+/**
+ * The most addresses an IP allowlist rule takes.
+ */
+export const MAX_ALLOWLIST_IPS = 100;
+
+export function takesConditions( ruleKey: string ) {
+	return ! NO_INPUT_RULE_KEYS.includes( ruleKey );
+}
+
+/**
+ * The fewest conditions a rule type takes.
+ */
+export function getMinConditions( ruleKey: string ) {
+	return takesConditions( ruleKey ) && ! OPTIONAL_CONDITIONS_RULE_KEYS.includes( ruleKey ) ? 1 : 0;
+}
 
 /**
  * Operators that take a list of values.
@@ -40,11 +70,14 @@ export interface RuleFormData {
 	preserveQuery: boolean;
 	args: string;
 	ignore: string;
+	action: string;
+	ips: string;
+	blockStatusCode: number | null;
 	description: string;
 }
 
 /**
- * Errors keyed by form field: `target_url`, `args`, `ignore`, `conditions`, `domain_name`,
+ * Errors keyed by form field: `target_url`, `args`, `ignore`, `action`, `ips`, `conditions`, `domain_name`,
  * or `conditions.<index>.<field|op|key|value>`. `general` holds what no field owns.
  */
 export interface RuleFormErrors {
@@ -76,10 +109,31 @@ export function getWizardCatalogEntries( catalog: EdgeRuleCatalogEntry[] ) {
 	).filter( ( entry ): entry is EdgeRuleCatalogEntry => !! entry );
 }
 
+function getDefaultConditions( ruleKey: string ): ConditionDraft[] {
+	if ( getMinConditions( ruleKey ) === 0 ) {
+		return [];
+	}
+	if ( ruleKey === 'managed.security_fence' ) {
+		return [ createCondition( { field: 'geo.country', op: 'in' } ) ];
+	}
+	return [ createCondition() ];
+}
+
+function getDefaultAction( ruleKey: string ) {
+	switch ( ruleKey ) {
+		case 'managed.security_fence':
+			return 'block';
+		case 'managed.ip_allowlist':
+			return 'allow';
+		default:
+			return '';
+	}
+}
+
 export function getDefaultFormData( ruleKey = '' ): RuleFormData {
 	return {
 		ruleKey,
-		conditions: [ createCondition() ],
+		conditions: getDefaultConditions( ruleKey ),
 		scope: 'site',
 		domainName: '',
 		targetUrl: '',
@@ -87,6 +141,9 @@ export function getDefaultFormData( ruleKey = '' ): RuleFormData {
 		preserveQuery: true,
 		args: '',
 		ignore: 'arg',
+		action: getDefaultAction( ruleKey ),
+		ips: '',
+		blockStatusCode: null,
 		description: '',
 	};
 }
@@ -153,6 +210,12 @@ export function getFormDataFromRule( rule: EdgeRule ): RuleFormData {
 			typeof input.preserve_query === 'boolean' ? input.preserve_query : defaults.preserveQuery,
 		args: toText( input.args ),
 		ignore: typeof input.ignore === 'string' ? input.ignore : defaults.ignore,
+		action: typeof input.action === 'string' ? input.action : defaults.action,
+		ips: toText( input.ips ),
+		blockStatusCode:
+			rule.rule_key === 'managed.security_fence' && typeof input.status_code === 'number'
+				? input.status_code
+				: null,
 		description: rule.description ?? '',
 	};
 }
@@ -185,14 +248,19 @@ export function buildRuleDefinition(
 	entry: Pick< EdgeRuleCatalogEntry, 'version' >,
 	keyedFields: string[] = []
 ): EdgeRuleDefinition {
-	const input: Record< string, unknown > = {
-		conditions: data.conditions.map( ( condition ) =>
+	if ( ! takesConditions( data.ruleKey ) ) {
+		return { version: entry.version, input: {} };
+	}
+
+	const input: Record< string, unknown > = {};
+	if ( data.conditions.length || getMinConditions( data.ruleKey ) > 0 ) {
+		input.conditions = data.conditions.map( ( condition ) =>
 			buildCondition(
 				condition,
 				keyedFields.includes( condition.field ) || !! condition.key.trim()
 			)
-		),
-	};
+		);
+	}
 
 	switch ( data.ruleKey ) {
 		case 'managed.redirect':
@@ -203,6 +271,16 @@ export function buildRuleDefinition(
 		case 'managed.cache_ignore_args':
 			input.args = splitList( data.args );
 			input.ignore = data.ignore;
+			break;
+		case 'managed.ip_allowlist':
+			input.action = data.action;
+			input.ips = splitList( data.ips );
+			break;
+		case 'managed.security_fence':
+			input.action = data.action;
+			if ( data.action === 'block' && data.blockStatusCode !== null ) {
+				input.status_code = data.blockStatusCode;
+			}
 			break;
 	}
 
@@ -230,7 +308,7 @@ export function getFormFieldKey( path: string ): string | null {
 		.replace( /^rule_definition\./, '' )
 		.replace( /^input\.?/, '' )
 		.replace( /\[(\d+)\]/g, '.$1' )
-		.replace( /^(args|conditions\.\d+\.values)\.\d+$/, '$1' );
+		.replace( /^(args|ips|conditions\.\d+\.values)\.\d+$/, '$1' );
 
 	if ( key === 'domain_name' || key === 'scope' ) {
 		return 'domain_name';
@@ -238,7 +316,11 @@ export function getFormFieldKey( path: string ): string | null {
 	if ( /^conditions(\.\d+(\.(field|op|key|value|values|negate))?)?$/.test( key ) ) {
 		return key.replace( /\.values$/, '.value' ).replace( /\.negate$/, '.op' );
 	}
-	if ( [ 'target_url', 'status_code', 'preserve_query', 'args', 'ignore' ].includes( key ) ) {
+	if (
+		[ 'target_url', 'status_code', 'preserve_query', 'args', 'ignore', 'action', 'ips' ].includes(
+			key
+		)
+	) {
 		return key;
 	}
 	return null;
@@ -290,7 +372,7 @@ export function getRequiredFieldErrors(
 ): RuleFormErrors {
 	const fields: Record< string, string > = {};
 
-	if ( data.conditions.length === 0 ) {
+	if ( data.conditions.length < getMinConditions( data.ruleKey ) ) {
 		fields.conditions = __( 'Add at least one condition.' );
 	}
 	data.conditions.forEach( ( condition, index ) => {
@@ -307,6 +389,18 @@ export function getRequiredFieldErrors(
 	}
 	if ( data.ruleKey === 'managed.cache_ignore_args' && ! splitList( data.args ).length ) {
 		fields.args = __( 'Enter at least one query parameter.' );
+	}
+	if ( data.ruleKey === 'managed.ip_allowlist' ) {
+		const ipCount = splitList( data.ips ).length;
+		if ( ! ipCount ) {
+			fields.ips = __( 'Enter at least one IP address.' );
+		} else if ( ipCount > MAX_ALLOWLIST_IPS ) {
+			fields.ips = sprintf(
+				/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
+				__( 'Enter at most %d IP addresses.' ),
+				MAX_ALLOWLIST_IPS
+			);
+		}
 	}
 	if ( data.scope === 'domain' && ! data.domainName ) {
 		fields.domain_name = __( 'Choose a domain.' );

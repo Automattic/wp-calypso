@@ -37,10 +37,39 @@ const catalog: EdgeRuleCatalog = {
 			version: 1,
 			input_schema: { properties: { ignore: { type: 'string', enum: [ 'value', 'arg' ] } } },
 		},
+		{
+			rule_key: 'managed.security_fence',
+			tier: 'managed',
+			name: 'Security fence',
+			description: 'Blocks requests.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: { properties: { action: { type: 'string', enum: [ 'block', 'challenge' ] } } },
+		},
+		{
+			rule_key: 'managed.ip_allowlist',
+			tier: 'managed',
+			name: 'IP allowlist',
+			description: 'Lets trusted IP addresses skip rules.',
+			phase: 'security',
+			phase_label: 'Security',
+			scopes: [ 'site', 'domain' ],
+			risk: 'high',
+			verification: 'not_measurable',
+			version: 1,
+			input_schema: {
+				properties: { action: { type: 'string', enum: [ 'allow', 'skip_challenge' ] } },
+			},
+		},
 	],
 	matchers: {
 		fields: {
 			'http.path': { ops: [ 'eq', 'starts_with' ], keyed: false, description: 'Path' },
+			'ip.src': { ops: [ 'eq', 'in', 'in_cidr' ], keyed: false, description: 'IP' },
 		},
 		operators: {},
 		condition_logic: [ 'all' ],
@@ -100,6 +129,83 @@ function mockPage( rules: EdgeRule[] = [ rule ] ) {
 describe( '<EditEdgeRule>', () => {
 	afterEach( () => {
 		queryClient.clear();
+		delete window.app;
+	} );
+
+	test( 'keeps a block rule’s status code, and drops it when the rule only challenges', async () => {
+		const user = userEvent.setup();
+		const conditions = [ { field: 'ip.src', op: 'in_cidr', values: [ '192.0.2.0/24' ] } ];
+		mockPage( [
+			{
+				...rule,
+				rule_key: 'managed.security_fence',
+				scope: 'site',
+				domain_name: '',
+				phase: 'security',
+				rule_definition: { version: 1, input: { action: 'block', status_code: 451, conditions } },
+			},
+		] );
+		api()
+			.get( '/geo/' )
+			.query( true )
+			.reply( 200, { country_short: 'PL', country_long: 'Poland' } );
+
+		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+
+		await user.click(
+			await screen.findByRole( 'radio', {
+				name: 'Challenge: make the visitor pass a browser check first',
+			} )
+		);
+		const challenge = { version: 1, input: { action: 'challenge', conditions } };
+		const validateChallenge = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.security_fence',
+				rule_definition: challenge,
+				scope: 'site',
+			} )
+			.reply( 200, { valid: true, normalized_rule_definition: challenge, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validateChallenge.isDone() ).toBe( true );
+
+		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+		await user.click( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) );
+		const block = { version: 1, input: { action: 'block', status_code: 451, conditions } };
+		const validateBlock = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.security_fence',
+				rule_definition: block,
+				scope: 'site',
+			} )
+			.reply( 200, { valid: true, normalized_rule_definition: block, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validateBlock.isDone() ).toBe( true );
+	} );
+
+	test( 'doesn’t offer your IP address when the allowlist already has it', async () => {
+		window.app = { ...window.app, clientIp: '203.0.113.10' };
+		mockPage( [
+			{
+				...rule,
+				rule_key: 'managed.ip_allowlist',
+				scope: 'site',
+				domain_name: '',
+				phase: 'security',
+				rule_definition: {
+					version: 1,
+					input: { action: 'allow', ips: [ '203.0.113.10/32' ] },
+				},
+			},
+		] );
+
+		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+
+		expect( await screen.findByLabelText( 'IP addresses' ) ).toHaveValue( '203.0.113.10/32' );
+		expect(
+			screen.getByRole( 'button', { name: 'Add my IP address (203.0.113.10)' } )
+		).toBeDisabled();
 	} );
 
 	test( 'opens at step 2 with the rule filled in, and saves the changes', async () => {

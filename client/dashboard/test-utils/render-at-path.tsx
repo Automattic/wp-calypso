@@ -7,7 +7,7 @@ import { AuthContext } from '../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
 import { createAgencyRoutes } from '../app/router/agency';
 import { rootRoute } from '../app/router/root';
-import { createSitesRoutes } from '../app/router/sites';
+import { createSitesRoutes } from '../app-dotcom/routes/tree';
 import type { User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
 

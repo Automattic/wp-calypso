@@ -57,6 +57,8 @@ async function waitForPlanName( planName: string ) {
 
 describe( '<SiteOverview>', () => {
 	beforeEach( () => {
+		window.history.replaceState( {}, '', '/' );
+
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/me/preferences' )
@@ -377,8 +379,6 @@ describe( '<SiteOverview>', () => {
 			window.history.replaceState( {}, '', `/?${ new URLSearchParams( search ) }` );
 		} );
 
-		afterEach( () => window.history.replaceState( {}, '', '/' ) );
-
 		test( 'names this site as the destination while the site is still being read', async () => {
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
@@ -575,7 +575,7 @@ describe( '<SiteOverview>', () => {
 				);
 				expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
 					'href',
-					expect.stringContaining( `/plans/${ site.slug }` )
+					expect.stringContaining( `/setup/plan-upgrade/plans?siteSlug=${ site.slug }` )
 				);
 				expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
 			} );

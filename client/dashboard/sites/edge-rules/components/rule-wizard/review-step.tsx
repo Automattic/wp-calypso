@@ -3,11 +3,13 @@ import { __ } from '@wordpress/i18n';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import type { ReactNode } from 'react';
 
 export default function ReviewStep( {
 	sentence,
 	scopeLabel,
 	warnings,
+	lockoutWarning,
 	description,
 	disabled,
 	onDescriptionChange,
@@ -15,6 +17,7 @@ export default function ReviewStep( {
 	sentence: string;
 	scopeLabel: string;
 	warnings: string[];
+	lockoutWarning?: ReactNode;
 	description: string;
 	disabled?: boolean;
 	onDescriptionChange: ( description: string ) => void;
@@ -37,6 +40,7 @@ export default function ReviewStep( {
 					</VStack>
 				</Notice>
 			) }
+			{ lockoutWarning }
 			<TextareaControl
 				label={ __( 'Why are you adding this rule? (optional)' ) }
 				help={ __( 'A note for you and your team, shown next to the rule.' ) }

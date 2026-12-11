@@ -1217,29 +1217,26 @@ describe( 'Site Migration Flow', () => {
 				);
 			} );
 
-			it( 'offers no Skip while preview sites are off', () => {
-				vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
-					wrapper: MemoryRouter,
-				} );
-				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
-			} );
-
-			it( 'hides Skip while plans says a preview couldn’t be created', () => {
+			it( 'stops offering the preview once one couldn’t be created, even after the notice goes', () => {
 				vi.mocked( getNotices ).mockReturnValue( [
 					{ noticeId: 'site-migration-preview-unavailable' },
 				] as ReturnType< typeof getNotices > );
-				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
-					wrapper: MemoryRouter,
-				} );
+				const { result, rerender } = renderHookWithProvider(
+					() => siteMigrationFlow.useStepsProps(),
+					{ wrapper: MemoryRouter }
+				);
+				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
+
+				vi.mocked( getNotices ).mockReturnValue( [] );
+				rerender();
 				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
 			} );
 
 			it.each( [
-				[ 'no destination', undefined, 'Skip for now' ],
-				[ 'a free destination', { is_free: true }, 'Skip for now, copy into a preview site' ],
-				[ 'a paid destination', { is_free: false }, 'Skip for now' ],
-			] )( 'offers to skip plans for a preview site, with %s', ( _, plan, skipLabel ) => {
+				[ 'no destination', undefined ],
+				[ 'a free destination', { is_free: true } ],
+				[ 'a paid destination', { is_free: false } ],
+			] )( 'offers to skip plans for a preview site, with %s', ( _, plan ) => {
 				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
 					siteId: plan ? 456 : 0,
 					siteSlug: plan ? 'selected.example.com' : '',
@@ -1249,7 +1246,30 @@ describe( 'Site Migration Flow', () => {
 					wrapper: MemoryRouter,
 				} );
 				expect( result.current[ STEPS.UNIFIED_PLANS.slug ] ).toEqual(
-					expect.objectContaining( { skippable: true, skipLabel } )
+					expect.objectContaining( { skippable: true, skipLabel: 'Preview my site for free' } )
+				);
+			} );
+
+			const renderPlansProps = ( query: string ) =>
+				renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: ( { children } ) => (
+						<MemoryRouter
+							initialEntries={ [
+								`/setup/site-migration/plans?from=https://example.com${ query }`,
+							] }
+						>
+							{ children }
+						</MemoryRouter>
+					),
+				} ).result.current[ STEPS.UNIFIED_PLANS.slug ];
+
+			it( 'offers the preview as a link before checkout', () => {
+				expect( renderPlansProps( '' ).skipPromo ).toBeUndefined();
+			} );
+
+			it( 'offers the preview as a banner once back from checkout', () => {
+				expect( renderPlansProps( '&checkoutExit=1' ).skipPromo ).toBe(
+					'Not ready to choose a plan? Preview your site for free'
 				);
 			} );
 
@@ -1750,7 +1770,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'tries a preview’s import again on a new preview', () => {
-					vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
 					const query = { ...staticSource, siteId: '', importIssue: 'unavailable', preview: '1' };
 					const result = runNavigation( {
 						from: STEPS.SITE_MIGRATION_CHECK,
@@ -2095,7 +2114,7 @@ describe( 'Site Migration Flow', () => {
 					runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'continue', siteSlug: newSite.siteSlug },
+						dependencies: { action: 'wp-migration', siteSlug: newSite.siteSlug },
 					} );
 					expect( window.location.replace ).toMatchURL( {
 						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
@@ -2103,35 +2122,63 @@ describe( 'Site Migration Flow', () => {
 					expect( window.location.assign ).not.toHaveBeenCalled();
 				} );
 
-				it( 'opens the site’s Overview for an import', () => {
-					runNavigation( {
+				it( 'shows a static migration copying', () => {
+					const result = runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
-						query: {
-							from: context.from,
-							platform: 'wix',
-							siteId: String( newSite.siteId ),
-							ref: 'move-lp',
-							flags: 'migration/preview-sites',
-						},
+						query: { from: context.from, platform: 'wix', siteId: String( newSite.siteId ) },
 						dependencies: {
-							action: 'continue',
-							siteSlug: newSite.siteSlug,
+							action: 'static-migration',
+							...newSite,
 							importSessionId: 'abc123',
-							launch: true,
+							isPreview: true,
+							launch: false,
 						},
 					} );
-					expect( window.location.replace ).toMatchURL( {
-						path: dashboardLink( `/sites/${ newSite.siteSlug }` ),
+					expect( result ).toMatchDestination( {
+						step: STEPS.STATIC_MIGRATION_PROGRESS,
 						query: {
-							importSessionId: 'abc123',
 							from: context.from,
-							platform: 'wix',
-							launch: 'true',
-							ref: 'move-lp',
-							flags: 'migration/preview-sites',
+							...newSite,
+							importSessionId: 'abc123',
+							isPreview: 'true',
+							launch: '',
 						},
 					} );
+					expect( window.location.replace ).not.toHaveBeenCalled();
 				} );
+
+				it.each( [ 'finished', 'stopped' ] )(
+					'opens the site’s Overview once an import has %s',
+					( action ) => {
+						vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
+							...newSite,
+							site: null,
+						} as unknown as ReturnType< typeof siteData.useSiteData > );
+						runNavigation( {
+							from: STEPS.STATIC_MIGRATION_PROGRESS,
+							query: {
+								from: context.from,
+								platform: 'wix',
+								...newSite,
+								siteId: String( newSite.siteId ),
+								importSessionId: 'abc123',
+								launch: 'true',
+								ref: 'move-lp',
+							},
+							dependencies: { action },
+						} );
+						expect( window.location.replace ).toMatchURL( {
+							path: dashboardLink( `/sites/${ newSite.siteSlug }` ),
+							query: {
+								importSessionId: 'abc123',
+								launch: 'true',
+								from: context.from,
+								platform: 'wix',
+								ref: 'move-lp',
+							},
+						} );
+					}
+				);
 
 				it( 'explains on the confirmation an import that couldn’t start', () => {
 					const result = runNavigation( {
@@ -2159,9 +2206,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'leaves the import’s error out of history when trying again', () => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/preview-sites'
-					);
 					const { result } = renderNavigation(
 						[
 							'/setup/previous-page',
@@ -2256,9 +2300,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'builds the preview once its confirmation is accepted', () => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/preview-sites'
-					);
 					const prepare = runNavigation( {
 						from: STEPS.SITE_MIGRATION_CHECK,
 						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
@@ -2273,20 +2314,6 @@ describe( 'Site Migration Flow', () => {
 						from: context.from,
 						destination: 'preview',
 					} );
-				} );
-
-				it( 'shows plans for a preview’s confirmation while preview sites are off', () => {
-					vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-					const plans = runNavigation( {
-						from: STEPS.SITE_MIGRATION_CHECK,
-						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
-						dependencies: { action: 'continue', from: context.from, platform: 'wordpress' },
-					} );
-					expect( plans ).toMatchDestination( {
-						step: STEPS.UNIFIED_PLANS,
-						query: { from: context.from },
-					} );
-					expect( storedMoveIntent() ).toBeNull();
 				} );
 
 				it( 'returns to plans with a notice when the preview is refused', () => {
@@ -2530,9 +2557,11 @@ describe( 'Site Migration Flow', () => {
 					'https://example.com'
 				);
 				expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe( checkout.destination );
+				expect( checkoutUrl.searchParams.get( 'flow' ) ).toBe( 'site-migration' );
 				Object.assign( window.location, { href: checkoutUrl.href, search: checkoutUrl.search } );
 				leaveCheckout( { siteSlug: destination.siteSlug } );
-				expect( window.location.href ).toBe( cancelUrl.href );
+				// Plans takes checkout's place in history, so plans' Back doesn't return to checkout.
+				expect( window.location.replace.mock.lastCall[ 0 ] ).toBe( cancelUrl.href );
 				window.location.search = '';
 				expect( window.location.assign ).not.toHaveBeenCalled();
 			} );
@@ -3425,6 +3454,7 @@ describe( 'freshQuery', () => {
 			start: '',
 			preview: '',
 			importIssue: '',
+			checkoutExit: '',
 		} );
 	} );
 
@@ -3439,6 +3469,7 @@ describe( 'freshQuery', () => {
 			start: '',
 			preview: '',
 			importIssue: '',
+			checkoutExit: '',
 		} );
 	} );
 } );
