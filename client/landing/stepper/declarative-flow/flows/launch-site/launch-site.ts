@@ -152,8 +152,14 @@ async function initialize( reduxStore: Store ) {
 		: undefined;
 
 	// The site-launch step shows the site `siteId` names, when there is one, but the flow launches
-	// the one `siteSlug` names, so both must be the same site.
-	if ( ! site || ( siteIdParam && siteIdParam !== String( site.ID ) ) ) {
+	// the one `siteSlug` names, so both must be the same site. Navigating keeps a repeated param's
+	// last value, while this reads the first, so a repeated one is refused too.
+	const isSiteAmbiguous =
+		query.getAll( 'siteSlug' ).length > 1 ||
+		query.getAll( 'siteId' ).length > 1 ||
+		( !! siteIdParam && siteIdParam !== String( site?.ID ) );
+
+	if ( ! site || isSiteAmbiguous ) {
 		window.location.replace( '/sites' );
 		return false;
 	}

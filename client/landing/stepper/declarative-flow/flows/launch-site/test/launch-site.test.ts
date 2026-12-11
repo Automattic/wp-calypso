@@ -22,6 +22,8 @@ import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { Store } from 'redux';
 
 let mockQuery: Record< string, string > = {};
+// The URL's query string, for a test that repeats a param, which `mockQuery` can't hold.
+let mockSearch: string | undefined;
 let mockOnboard: {
 	domainCartItem?: MinimalRequestCartProduct;
 	domainCartItems?: MinimalRequestCartProduct[];
@@ -150,7 +152,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 } ) );
 
 vi.mock( 'calypso/landing/stepper/utils/get-current-query-params', () => ( {
-	getCurrentQueryParams: () => new URLSearchParams( mockQuery ),
+	getCurrentQueryParams: () => new URLSearchParams( mockSearch ?? mockQuery ),
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
@@ -234,6 +236,7 @@ describe( 'launch-site flow', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockQuery = { siteSlug: 'example.wordpress.com' };
+		mockSearch = undefined;
 		mockUserId = 1;
 		mockOnboard = {};
 		mockSetupError = {};
@@ -1086,6 +1089,16 @@ describe( 'launch-site flow', () => {
 
 		it( 'leaves for the sites list when siteId names a different site from siteSlug', async () => {
 			mockQuery.siteId = '2';
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it.each( [
+			[ 'siteId', 'siteSlug=example.wordpress.com&siteId=1&siteId=2' ],
+			[ 'siteSlug', 'siteSlug=example.wordpress.com&siteSlug=other.wordpress.com' ],
+		] )( 'leaves for the sites list when the URL repeats %s', async ( _param, search ) => {
+			mockSearch = search;
 
 			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
 			expect( replaced() ).toBe( '/sites' );
