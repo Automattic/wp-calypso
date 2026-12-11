@@ -85,6 +85,7 @@ describe( 'LaunchBigSky', () => {
 		renderStep();
 
 		await waitFor( () => expect( updateBigSkyPlugin ).toHaveBeenCalledTimes( 1 ) );
+		expect( window.sessionStorage ).toHaveLength( 0 );
 		expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
 	} );
 } );
