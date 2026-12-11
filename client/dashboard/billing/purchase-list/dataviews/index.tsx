@@ -259,12 +259,12 @@ function PurchasePaymentMethodCell( {
 	}
 
 	return (
-		<HStack justify="flex-start" spacing={ 1 }>
-			<PurchasePaymentMethod purchase={ purchase } isSiteMissing={ isSiteMissing } compact />
-			{ isBackupMethodAvailable && mightStillAutoRenew( purchase ) && (
-				<BackupPaymentMethodNotice />
-			) }
-		</HStack>
+		<PurchasePaymentMethod
+			purchase={ purchase }
+			isSiteMissing={ isSiteMissing }
+			compact
+			notice={ isBackupMethodAvailable && <BackupPaymentMethodNotice /> }
+		/>
 	);
 }
 

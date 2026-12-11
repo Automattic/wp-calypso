@@ -15,6 +15,7 @@ import {
 } from '../../../../utils/purchase';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { Purchase } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 import './style.scss';
 
@@ -23,6 +24,7 @@ export function PurchasePaymentMethod( {
 	isSiteMissing,
 	showUpdateButton,
 	compact = false,
+	notice,
 }: {
 	purchase: Purchase;
 	isSiteMissing?: boolean;
@@ -33,6 +35,12 @@ export function PurchasePaymentMethod( {
 	 * purchases list's.
 	 */
 	compact?: boolean;
+
+	/**
+	 * Shown beside the payment method, and only where there is one to show:
+	 * on its own it would be a note about nothing.
+	 */
+	notice?: ReactNode;
 } ) {
 	const navigate = useNavigate();
 	if ( isGiftedPlanPurchase( purchase ) ) {
@@ -68,11 +76,12 @@ export function PurchasePaymentMethod( {
 
 	if ( ! purchase.is_rechargeable ) {
 		return (
-			<div>
+			<HStack justify="flex-start">
 				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
 					{ __( 'Add payment method' ) }
 				</RouterLink>
-			</div>
+				{ mightStillAutoRenew( purchase ) && notice }
+			</HStack>
 		);
 	}
 
@@ -102,6 +111,7 @@ export function PurchasePaymentMethod( {
 				<HStack justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ paymentMethodType } />
 					<span>{ maskedCardNumber }</span>
+					{ notice }
 				</HStack>
 				{ showUpdateButton && (
 					<Button
@@ -129,6 +139,7 @@ export function PurchasePaymentMethod( {
 				<HStack justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
 					<span>PayPal { purchase.payment_name }</span>
+					{ notice }
 				</HStack>
 				{ showUpdateButton && (
 					<Button
@@ -151,7 +162,12 @@ export function PurchasePaymentMethod( {
 	}
 
 	if ( purchase.payment_type === 'upi' ) {
-		return <PaymentMethodImage paymentMethodType={ purchase.payment_type } />;
+		return (
+			<HStack justify="flex-start">
+				<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
+				{ notice }
+			</HStack>
+		);
 	}
 
 	return null;
