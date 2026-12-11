@@ -206,8 +206,8 @@ describe( 'normalization-rules', () => {
 			expect( post.display_type & DISPLAY_TYPES.GALLERY ).toEqual( DISPLAY_TYPES.GALLERY );
 		} );
 
-		test( 'preserves canonical media and canonical image when fast finalization runs', () => {
-			const withHostMismatch = runFastRules( {
+		test( 'preserves canonical_media when featured_image and post_thumbnail hosts differ', () => {
+			const post = runFastRules( {
 				featured_image: 'https://i1.wp.com/example.com/hero.jpg',
 				post_thumbnail: {
 					URL: 'https://example.com/hero.jpg',
@@ -217,23 +217,25 @@ describe( 'normalization-rules', () => {
 				content: '<p>Text only body</p>',
 			} );
 
-			expect( withHostMismatch.canonical_media ).toMatchObject( {
+			expect( post.canonical_media ).toMatchObject( {
 				src: 'https://i1.wp.com/example.com/hero.jpg?quality=80&strip=info&w=600',
 				width: 800,
 				height: 600,
 				mediaType: 'image',
 			} );
+		} );
 
-			const withNarrowImage = runFastRules( {
+		test( 'preserves canonical_image for a 100-143px image filtered out of content_images', () => {
+			const post = runFastRules( {
 				content:
 					'<img src="https://example.files.wordpress.com/2026/01/narrow.jpg" width="120" height="100" />',
 			} );
 
-			expect( withNarrowImage.canonical_image ).toMatchObject( {
+			expect( post.canonical_image ).toMatchObject( {
 				width: 120,
 				height: 100,
 			} );
-			expect( withNarrowImage.content_images ).toEqual( [] );
+			expect( post.content_images ).toEqual( [] );
 		} );
 	} );
 

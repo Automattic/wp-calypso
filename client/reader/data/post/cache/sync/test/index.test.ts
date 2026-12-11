@@ -124,11 +124,21 @@ describe( 'syncPostCache', () => {
 			},
 		] );
 
-		await Promise.resolve();
-		await Promise.resolve();
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 		expect( mockWaitForImagesToLoad ).not.toHaveBeenCalled();
-		expect( getCachedPost( queryClient, { blogId: 100, postId: 2 } )?.images ).toHaveLength( 2 );
+		expect( getCachedPost( queryClient, { blogId: 100, postId: 2 } )?.images ).toEqual( [
+			{
+				src: 'https://example.files.wordpress.com/2026/01/hero.jpg?quality=80&strip=info&w=600',
+				width: 1200,
+				height: 800,
+			},
+			{
+				src: 'https://example.files.wordpress.com/2026/01/inline.jpg?quality=80&strip=info&w=600',
+				width: 800,
+				height: 600,
+			},
+		] );
 	} );
 
 	it( 'reloads posts marked as stale before writing them into the canonical post cache', async () => {

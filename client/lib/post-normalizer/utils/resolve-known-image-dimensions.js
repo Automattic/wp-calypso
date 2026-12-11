@@ -104,8 +104,8 @@ export function resolveKnownImageDimensions( post ) {
 }
 
 export function applyKnownImages( post, resolution = resolveKnownImageDimensions( post ) ) {
-	const { imagesToCheck, knownImages } = resolution;
-	if ( imagesToCheck.length === 0 ) {
+	const { imagesToCheck, knownImages, hasUnknownImages } = resolution;
+	if ( hasUnknownImages || imagesToCheck.length === 0 ) {
 		return post;
 	}
 
