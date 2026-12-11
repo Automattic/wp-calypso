@@ -8,6 +8,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { saveChartType, type ChartType } from 'calypso/lib/stats-chart-type';
 import { render } from '../../../../test-utils';
 import { createStatsSparklineNodeBuilder } from '../index';
 import type { AdminBarNode } from '@automattic/omnibar';
@@ -156,7 +157,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 		async ( _, saved, shape, otherShape ) => {
 			localStorage.clear();
 			if ( saved ) {
-				localStorage.setItem( `jetpack_stats_chart_type_${ siteId }`, saved );
+				saveChartType( siteId, saved as ChartType );
 			}
 			mockDailyVisits( 200, {
 				fields: [ 'period', 'views', 'visitors' ],
@@ -193,10 +194,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 			expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).toBeInTheDocument()
 		);
 
-		act( () => {
-			localStorage.setItem( `jetpack_stats_chart_type_${ siteId }`, 'line' );
-			window.dispatchEvent( new CustomEvent( 'jetpack-stats-chart-type-change' ) );
-		} );
+		act( () => saveChartType( siteId, 'line' ) );
 
 		expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).not.toBeInTheDocument();
 		localStorage.clear();

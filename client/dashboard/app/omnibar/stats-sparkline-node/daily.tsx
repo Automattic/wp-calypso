@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useId, useSyncExternalStore } from 'react';
+import { CHART_TYPE_CHANGE_EVENT, readSavedChartType } from 'calypso/lib/stats-chart-type';
 
 const WIDTH = 88;
 const HEIGHT = 20;
@@ -42,23 +43,6 @@ function monotonePath( ys: number[], h: number ) {
 	return d;
 }
 
-/**
- * The chart type last picked on the site's Stats traffic chart, as
- * `client/my-sites/stats/stats-chart-tabs/chart-type.ts` saves it. Defaults to bars, as Stats does.
- */
-function readSavedChartType( siteId: number ): 'bar' | 'line' {
-	try {
-		return localStorage.getItem( `jetpack_stats_chart_type_${ siteId }` ) === 'line'
-			? 'line'
-			: 'bar';
-	} catch {
-		return 'bar';
-	}
-}
-
-// `saveChartType` fires it when the Stats page beside the omnibar switches chart type.
-const CHART_TYPE_CHANGE_EVENT = 'jetpack-stats-chart-type-change';
-
 function subscribeToChartType( onChange: () => void ) {
 	window.addEventListener( CHART_TYPE_CHANGE_EVENT, onChange );
 	window.addEventListener( 'storage', onChange );
@@ -76,6 +60,7 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 	const { data } = useQuery( siteDailyVisitsQuery( siteId, days ) );
 	const gradientId = `omnibar-stats-fill-${ useId() }`;
 	const views = data && data.views.length > 1 ? data.views : null;
+	// Bars unless the viewer saved lines: the chart is hidden on phones, where Stats defaults to lines.
 	const isLine =
 		useSyncExternalStore( subscribeToChartType, () => readSavedChartType( siteId ) ) === 'line';
 
