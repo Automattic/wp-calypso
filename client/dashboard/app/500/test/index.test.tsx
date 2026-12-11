@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -74,17 +75,12 @@ function renderWithLogout( error: Error, logout: () => Promise< void > ) {
 
 describe( 'UnknownError', () => {
 	describe( 'when re-authentication is required', () => {
-		const originalLocation = window.location;
-
 		beforeEach( () => {
-			Object.defineProperty( window, 'location', {
-				writable: true,
-				value: { href: '', origin: 'http://localhost', pathname: '/sites' },
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+			vi.restoreAllMocks();
 		} );
 
 		test( 'sends the user to re-authenticate instead of rendering', () => {
@@ -92,7 +88,9 @@ describe( 'UnknownError', () => {
 				<UnknownError error={ wpError( { error: 'reauthorization_required' } ) } />
 			);
 
-			expect( window.location.href ).toContain( '/me/reauth-required' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				expect.stringContaining( '/me/reauth-required' )
+			);
 			expect( container ).not.toHaveTextContent( /trouble accessing data/i );
 		} );
 	} );

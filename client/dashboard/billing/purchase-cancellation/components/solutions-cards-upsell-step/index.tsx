@@ -1,4 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
@@ -403,20 +404,20 @@ export default function SolutionsCardsUpsellStep( {
 
 		switch ( solutionId ) {
 			case 'change-plan':
-				window.location.href = changePlanCardUrl;
+				browserLocation.assign( changePlanCardUrl );
 				break;
 			case 'upgrade-for-full-access':
-				window.location.href = changePlanUrl;
+				browserLocation.assign( changePlanUrl );
 				break;
 			case 'renew-now-pay-less':
-				window.location.href = renewNowUrl;
+				browserLocation.assign( renewNowUrl );
 				break;
 			case 'switch-to-monthly':
-				window.location.href = switchToMonthlyUrl;
+				browserLocation.assign( switchToMonthlyUrl );
 				break;
 			case 'switch-to-yearly':
 				if ( yearlyPlanUrl ) {
-					window.location.href = yearlyPlanUrl;
+					browserLocation.assign( yearlyPlanUrl );
 				}
 				break;
 			case 'speak-with-support': {
@@ -439,10 +440,10 @@ export default function SolutionsCardsUpsellStep( {
 				break;
 			}
 			case 'built-by':
-				window.location.replace( BUILT_BY_URL );
+				browserLocation.replace( BUILT_BY_URL );
 				break;
 			case 'get-theme-addon':
-				window.location.href = changePlanUrl;
+				browserLocation.assign( changePlanUrl );
 				break;
 			case 'find-guides':
 				window.open( SUPPORT_GUIDES_URL, '_blank' );
@@ -466,7 +467,7 @@ export default function SolutionsCardsUpsellStep( {
 				window.open( DOMAIN_GUIDE_URL, '_blank' );
 				break;
 			case 'explore-domain-options':
-				window.location.href = dashboardLink( `/sites/${ purchase.site_slug }/domains` );
+				browserLocation.assign( dashboardLink( `/sites/${ purchase.site_slug }/domains` ) );
 				break;
 			case 'free-month-offer':
 				onClickFreeMonthOffer?.();
