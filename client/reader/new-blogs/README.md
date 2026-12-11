@@ -10,7 +10,9 @@ Wired to `GET /wpcom/v2/reader/new-blogs` (wpcom: `rest-api-plugins/endpoints/re
 over `lib/reader-oon-recs`), which reads the caller's row from `reader_oon_recs`,
 applies the serve-time public/deleted guard and caps the list. The client side
 is `@automattic/api-core` `fetchReadNewBlogs` + `@automattic/api-queries`
-`readNewBlogsQuery`. Dismiss and Hide are still localStorage-only (layer 3).
+`readNewBlogsQuery`. Hide is persisted to account preferences
+(`reader-discover-new-blogs-hidden`), and per-card X dismisses persist via the
+recommended-sites dismiss endpoint (with localStorage caches on this browser).
 
 ## Feature flag
 
@@ -38,7 +40,9 @@ A/B isn't measuring one recommendation design against another on Discover.
 ## Behaviour (from the READ-542 answers + project design)
 
 - Heading "Discover new blogs" with a **Hide** link that hides the module
-  (persisted locally under `reader-new-blogs-hidden-v1`).
+  (persisted to account preferences under `reader-discover-new-blogs-hidden`,
+  with a user-scoped `localStorage` fallback while a save is in flight and
+  read-only fallback for the legacy `reader-new-blogs-hidden-v1` key).
 - Fixed **3** cards, no selector. **More like this** pages to the next 3 recs and
   disappears when the snapshot is exhausted. Each card: site icon + name, **Subscribe**
   (`ReaderFollowButton`, follow source `reader-discover-new-blogs`), an **X**,
@@ -53,8 +57,12 @@ A/B isn't measuring one recommendation design against another on Discover.
 
 The module reads the real endpoint, so states follow your user's row in
 `reader_oon_recs` (no row or empty `recs` = cold-start, nothing renders).
-Dismissed blogs and the hidden flag persist to `localStorage` under
-`reader-new-blogs-dismissed-v1` and `reader-new-blogs-hidden-v1`; clear them to reset.
+Dismissed blogs cache locally under `reader-new-blogs-dismissed-v1` (in addition
+to the server-side dismiss store). The hidden flag is stored in the account
+preference `reader-discover-new-blogs-hidden`; to reset and un-hide, delete
+`reader-discover-new-blogs-hidden` from the account's preferences and clear any
+`reader-new-blogs-hidden-v1` / `reader-new-blogs-hidden-v1:<userId>` keys in
+`localStorage`.
 
 ## Data shape
 
@@ -89,4 +97,4 @@ thing as the TrainTracks renders. Helpers live in `tracks.ts`.
 
 ## Wiring left to do
 
-1. Persist dismiss and Hide server-side instead of `localStorage` (READ-542 layer 3).
+1. Record per-card dismisses against the recs snapshot once the dismiss store exists (READ-542 layer 3).

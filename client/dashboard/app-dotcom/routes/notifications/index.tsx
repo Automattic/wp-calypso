@@ -10,10 +10,10 @@ import NotificationsFeedbackNotice from '../../../account/components/notificatio
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
-import { notificationsRoute } from '../../../app/router/notifications';
 import { Card } from '../../../components/card';
 import EmptyState from '../../../components/empty-state';
 import PageLayout from '../../../components/page-layout';
+import { notificationsRoute } from './route';
 
 import './style.scss';
 

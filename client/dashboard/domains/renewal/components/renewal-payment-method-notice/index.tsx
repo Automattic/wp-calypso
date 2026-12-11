@@ -1,7 +1,8 @@
 import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { changePaymentMethodRoute, purchaseSettingsRoute } from '../../../../app/router/me';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionLinkButton,
 	RouterNoticeActionLinkButton,

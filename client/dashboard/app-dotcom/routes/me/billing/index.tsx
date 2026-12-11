@@ -3,18 +3,16 @@ import { __ } from '@wordpress/i18n';
 import { backup, payment, receipt, institution, currencyDollar } from '@wordpress/icons';
 import { useAppContext } from '../../../../app/context';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import {
-	purchasesRoute,
-	billingHistoryRoute,
-	paymentMethodsRoute,
-	monetizeSubscriptionsRoute,
-	taxDetailsRoute,
-} from '../../../../app/router/me';
 import { getMonetizeSubscriptionsPageTitle } from '../../../../billing/memberships/utils';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
+import { billingHistoryRoute } from './history/route';
+import { monetizeSubscriptionsRoute } from './monetize-subscriptions/route';
+import { paymentMethodsRoute } from './payment-methods/route';
+import { purchasesRoute } from './purchases/route';
+import { taxDetailsRoute } from './tax-details/route';
 
 function Billing() {
 	const { supports } = useAppContext();

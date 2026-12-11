@@ -1,14 +1,24 @@
 import {
+	Button,
 	CheckboxControl,
 	RadioControl,
 	SelectControl,
 	TextControl,
+	TextareaControl,
+	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import { isIpInRange } from '../../utils/ip';
+import {
+	MAX_ALLOWLIST_IPS,
+	getMinConditions,
+	splitList,
+	takesConditions,
+} from '../../utils/rule-form';
 import ConditionBuilder from '../condition-builder';
 import FieldError from '../field-error';
 import type { RuleFormData } from '../../utils/rule-form';
@@ -21,6 +31,10 @@ interface SetupStepProps {
 	domains: string[];
 	isEditing: boolean;
 	isEdgeCacheOff: boolean;
+	/**
+	 * The visitor's IP address, offered for an allowlist.
+	 */
+	visitorIp?: string;
 	errors: Record< string, string >;
 	disabled?: boolean;
 	onChange: ( edits: Partial< RuleFormData > ) => void;
@@ -146,6 +160,118 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 	);
 }
 
+function getAllowlistActionLabel( value: string ) {
+	switch ( value ) {
+		case 'allow':
+			return __( 'All your other security rules, including block rules' );
+		case 'skip_challenge':
+			return __( 'Only browser checks; block rules still apply' );
+		default:
+			return value;
+	}
+}
+
+function AllowlistSettings( {
+	data,
+	entry,
+	visitorIp,
+	errors,
+	disabled,
+	onChange,
+}: SetupStepProps ) {
+	const actions = getSchemaEnum< string >( entry, 'action' ) ?? [ 'allow', 'skip_challenge' ];
+	const ips = splitList( data.ips );
+	const canAddVisitorIp =
+		!! visitorIp &&
+		ips.length < MAX_ALLOWLIST_IPS &&
+		! ips.some( ( range ) => isIpInRange( visitorIp, range ) );
+
+	return (
+		<VStack spacing={ 4 }>
+			<VStack spacing={ 1 }>
+				<TextareaControl
+					label={ __( 'IP addresses' ) }
+					help={ sprintf(
+						/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
+						__(
+							'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24, separated by commas. Up to %d.'
+						),
+						MAX_ALLOWLIST_IPS
+					) }
+					value={ data.ips }
+					rows={ 3 }
+					disabled={ disabled }
+					aria-invalid={ !! errors.ips }
+					aria-describedby={ errors.ips ? 'edge-rule-ips-error' : undefined }
+					onChange={ ( value ) => onChange( { ips: value } ) }
+					__nextHasNoMarginBottom
+				/>
+				<FieldError id="edge-rule-ips-error" message={ errors.ips } />
+			</VStack>
+			{ visitorIp && (
+				<HStack justify="flex-start" wrap>
+					<Button
+						variant="secondary"
+						disabled={ disabled || ! canAddVisitorIp }
+						onClick={ () => onChange( { ips: [ ...ips, visitorIp ].join( ', ' ) } ) }
+						__next40pxDefaultSize
+					>
+						{ sprintf(
+							/* translators: %s: the visitor's IP address */
+							__( 'Add my IP address (%s)' ),
+							visitorIp
+						) }
+					</Button>
+				</HStack>
+			) }
+			<VStack spacing={ 1 }>
+				<RadioControl
+					label={ __( 'What these addresses skip' ) }
+					selected={ data.action }
+					options={ actions.map( ( value ) => ( {
+						value,
+						label: getAllowlistActionLabel( value ),
+					} ) ) }
+					disabled={ disabled }
+					onChange={ ( action ) => onChange( { action } ) }
+				/>
+				<FieldError message={ errors.action } />
+			</VStack>
+		</VStack>
+	);
+}
+
+function getFenceActionLabel( value: string ) {
+	switch ( value ) {
+		case 'block':
+			return __( 'Block: refuse the request' );
+		case 'challenge':
+			return __( 'Challenge: make the visitor pass a browser check first' );
+		default:
+			return value;
+	}
+}
+
+function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
+	const actions = getSchemaEnum< string >( entry, 'action' ) ?? [ 'block', 'challenge' ];
+	return (
+		<VStack spacing={ 1 }>
+			<RadioControl
+				label={ __( 'What to do with matching requests' ) }
+				hideLabelFromVision
+				selected={ data.action }
+				options={ actions.map( ( value ) => ( {
+					value,
+					label: getFenceActionLabel( value ),
+				} ) ) }
+				disabled={ disabled }
+				onChange={ ( action ) => onChange( { action } ) }
+			/>
+			<FieldError message={ errors.action ?? errors.status_code } />
+		</VStack>
+	);
+}
+
 function ApplyTo( {
 	data,
 	entry,
@@ -220,6 +346,7 @@ function ApplyTo( {
 
 export default function SetupStep( props: SetupStepProps ) {
 	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, onChange } = props;
+	const minConditions = getMinConditions( data.ruleKey );
 
 	return (
 		<VStack spacing={ 8 }>
@@ -242,20 +369,47 @@ export default function SetupStep( props: SetupStepProps ) {
 					<IgnoreArgsSettings { ...props } />
 				</VStack>
 			) }
-			<VStack spacing={ 4 }>
-				<SectionHeader
-					title={ __( 'When it applies' ) }
-					description={ __( 'The rule acts on requests that match all of these conditions.' ) }
-					level={ 3 }
-				/>
-				<ConditionBuilder
-					conditions={ data.conditions }
-					matchers={ matchers }
-					errors={ errors }
-					disabled={ disabled }
-					onChange={ ( conditions ) => onChange( { conditions } ) }
-				/>
-			</VStack>
+			{ data.ruleKey === 'managed.ip_allowlist' && (
+				<VStack spacing={ 4 }>
+					<SectionHeader title={ __( 'Addresses to trust' ) } level={ 3 } />
+					<AllowlistSettings { ...props } />
+				</VStack>
+			) }
+			{ data.ruleKey === 'managed.security_fence' && (
+				<VStack spacing={ 4 }>
+					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
+					<FenceSettings { ...props } />
+				</VStack>
+			) }
+			{ takesConditions( data.ruleKey ) ? (
+				<VStack spacing={ 4 }>
+					<SectionHeader
+						title={ __( 'When it applies' ) }
+						description={
+							minConditions === 0
+								? __(
+										'Optional. Add conditions to narrow the rule, for example to one path. Requests must match all of them.'
+									)
+								: __( 'The rule acts on requests that match all of these conditions.' )
+						}
+						level={ 3 }
+					/>
+					<ConditionBuilder
+						conditions={ data.conditions }
+						matchers={ matchers }
+						errors={ errors }
+						disabled={ disabled }
+						minConditions={ minConditions }
+						onChange={ ( conditions ) => onChange( { conditions } ) }
+					/>
+				</VStack>
+			) : (
+				<Text>
+					{ __(
+						'There’s nothing to set up. The list of known AI crawlers is kept up to date for you.'
+					) }
+				</Text>
+			) }
 			<VStack spacing={ 4 }>
 				<SectionHeader title={ __( 'Apply to' ) } level={ 3 } />
 				<ApplyTo { ...props } />

@@ -33,12 +33,13 @@ import {
 	getSshKeyLabel,
 	hasReachedSshKeyLimit,
 	isSshKeyExpired,
+	isStudioSshKey,
 } from '../../../../account/ssh-keys/utils';
 import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
 import { useIntlLocale } from '../../../../app/locale';
-import { securitySshKeyRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { securitySshKeyRoute } from '../../../../app-dotcom/routes/me/security/ssh-key/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
@@ -203,7 +204,12 @@ export default function SshCard( {
 	);
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const userLocale = useIntlLocale();
-	const hasUserSshKeys = userSshKeys && userSshKeys.length > 0;
+	// Studio keys can't be attached to a site: `POST /sites/{id}/hosting/ssh-keys` refuses them.
+	const attachableUserSshKeys = useMemo(
+		() => ( userSshKeys ?? [] ).filter( ( userSshKey ) => ! isStudioSshKey( userSshKey ) ),
+		[ userSshKeys ]
+	);
+	const hasUserSshKeys = attachableUserSshKeys.length > 0;
 	// Take opportunity while showing the sshEnabled loading state to also fetch the user SSH keys.
 	const isLoadingUserSshKeys = sshEnabled && ! isUserSshKeysFetchedAfterMount;
 	const showSshSettings = sshEnabled && ! isLoadingUserSshKeys;
@@ -211,7 +217,7 @@ export default function SshCard( {
 
 	const unattachedUserSshKeys = useMemo(
 		() =>
-			( userSshKeys ?? [] ).filter(
+			attachableUserSshKeys.filter(
 				( userSshKey: UserSshKey ) =>
 					! isSshKeyExpired( userSshKey ) &&
 					! siteSshKeys?.some(
@@ -219,7 +225,7 @@ export default function SshCard( {
 							siteSshKey.user_login === user.username && siteSshKey.name === userSshKey.name
 					)
 			),
-		[ userSshKeys, siteSshKeys, user.username ]
+		[ attachableUserSshKeys, siteSshKeys, user.username ]
 	);
 
 	// Fall back to the first key that can still be attached, for example after the selected key was attached.

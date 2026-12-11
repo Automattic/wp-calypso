@@ -11,11 +11,6 @@ import { sprintf, __ } from '@wordpress/i18n';
 import { addDays, isPast } from 'date-fns';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useLocale } from '../../../../../app/locale';
-import {
-	chooseDomainRoute,
-	chooseEmailSolutionRoute,
-	emailsRoute,
-} from '../../../../../app/router/emails';
 import { ButtonStack } from '../../../../../components/button-stack';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -23,6 +18,9 @@ import RouterLinkButton from '../../../../../components/router-link-button';
 import { formatDate } from '../../../../../utils/datetime';
 import { hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../../utils/domain';
 import { wpcomLink } from '../../../../../utils/link';
+import { chooseDomainRoute } from '../../../emails/choose-domain/route';
+import { chooseEmailSolutionRoute } from '../../../emails/choose-email-solution/domain/route';
+import { emailsRoute } from '../../../emails/route';
 import type { Domain, Site } from '@automattic/api-core';
 
 function getEmailLinkProps( domain: Domain | undefined, hasEmailWithUs: boolean ) {

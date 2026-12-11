@@ -14,7 +14,7 @@ import { useSelect } from '@wordpress/data';
 import { Icon, info } from '@wordpress/icons';
 import { getQueryArg } from '@wordpress/url';
 import { TranslateResult, useTranslate } from 'i18n-calypso';
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import {
 	useReturnUrl,
 	useIssueAndAssignLicenses,
@@ -35,6 +35,7 @@ import { APIError } from 'calypso/state/partner-portal/types';
 import getSites from 'calypso/state/selectors/get-sites';
 import CreditCardLoading from '../credit-card-fields/credit-card-loading';
 import useIssueLicenses from '../hooks/use-issue-licenses';
+import ensurePartnerPortalReturnUrl from '../lib/ensure-partner-portal-return-url';
 import { parseQueryStringProducts } from '../lib/querystring-products';
 
 import './style.scss';
@@ -121,6 +122,13 @@ function PaymentMethodForm() {
 
 	const { issueLicenses } = useIssueLicenses();
 
+	// Redirects between URLs of this page don't remount it, so track which URL the card was added on.
+	const [ cardAddedUrl, setCardAddedUrl ] = useState< string | null >( null );
+	const currentUrl = window.location.href;
+	const hasAddedCard = cardAddedUrl === currentUrl;
+	const hasIssuedLicenses = useRef( false );
+	const redirectedTo = useRef< string | null >( null );
+
 	useReturnUrl( ! paymentMethodRequired );
 
 	const handleChangeError = useCallback(
@@ -158,6 +166,8 @@ function PaymentMethodForm() {
 	);
 
 	const successCallback = useCallback( () => {
+		setCardAddedUrl( window.location.href );
+
 		// returnQueryArg - will make sure the license issuing flow will be resumed
 		// when the user already has a license issued but not assigned, and will
 		// assign the license after adding a payment method.
@@ -177,43 +187,6 @@ function PaymentMethodForm() {
 		}
 	}, [ returnQueryArg, products, isSiteCreationFlow, reduxDispatch ] );
 
-	useEffect( () => {
-		if ( paymentMethodRequired ) {
-			return;
-		}
-
-		// If this is a site creation flow, we will need to resume on the creation of site.
-		if ( isSiteCreationFlow ) {
-			issueLicenses( [ { slug: product, quantity: 1 } ] );
-			page( '/dashboard?provisioning=true' );
-			return;
-		}
-
-		if ( ! products ) {
-			return;
-		}
-
-		dispatch(
-			recordTracksEvent( 'calypso_partner_portal_issue_multiple_licenses_submit', {
-				products,
-			} )
-		);
-
-		const itemsToIssue = parseQueryStringProducts( products );
-		issueAndAssignLicenses( itemsToIssue );
-		// Do not update the dependency array with products since
-		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired ] );
-
-	useEffect( () => {
-		if ( stripeLoadingError ) {
-			reduxDispatch( errorNotice( stripeLoadingError.message ) );
-		}
-	}, [ stripeLoadingError, reduxDispatch ] );
-
-	const elements = useElements();
-
 	const getPreviousPageLink = () => {
 		if ( isSiteCreationFlow ) {
 			return partnerPortalBasePath( '/create-site' );
@@ -231,6 +204,57 @@ function PaymentMethodForm() {
 		}
 		return partnerPortalBasePath( '/payment-methods/' );
 	};
+
+	useEffect( () => {
+		if ( paymentMethodRequired || hasIssuedLicenses.current ) {
+			return;
+		}
+
+		if ( ! products && ! isSiteCreationFlow ) {
+			return;
+		}
+
+		// Without a card added here, let the partner confirm the purchase first.
+		if ( ! hasAddedCard ) {
+			const redirectTo = returnQueryArg
+				? ensurePartnerPortalReturnUrl( returnQueryArg )
+				: getPreviousPageLink();
+			if ( redirectedTo.current !== redirectTo ) {
+				redirectedTo.current = redirectTo;
+				page.redirect( redirectTo );
+			}
+			return;
+		}
+
+		hasIssuedLicenses.current = true;
+
+		// If this is a site creation flow, we will need to resume on the creation of site.
+		if ( isSiteCreationFlow ) {
+			issueLicenses( [ { slug: product, quantity: 1 } ] );
+			page( '/dashboard?provisioning=true' );
+			return;
+		}
+
+		dispatch(
+			recordTracksEvent( 'calypso_partner_portal_issue_multiple_licenses_submit', {
+				products,
+			} )
+		);
+
+		const itemsToIssue = parseQueryStringProducts( products );
+		issueAndAssignLicenses( itemsToIssue );
+		// Do not update the dependency array with products since
+		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, hasAddedCard, currentUrl ] );
+
+	useEffect( () => {
+		if ( stripeLoadingError ) {
+			reduxDispatch( errorNotice( stripeLoadingError.message ) );
+		}
+	}, [ stripeLoadingError, reduxDispatch ] );
+
+	const elements = useElements();
 
 	return (
 		<CheckoutProvider

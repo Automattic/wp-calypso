@@ -6,8 +6,8 @@ import { __experimentalText as Text, __experimentalVStack as VStack } from '@wor
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo, type JSX } from 'react';
-import { receiptRoute } from '../../../app/router/me';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
+import { receiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
 import { isAkismetPro500Plan } from '../../../utils/akismet';
 import { getTaxName } from '../../tax-details/utils';
 import {
