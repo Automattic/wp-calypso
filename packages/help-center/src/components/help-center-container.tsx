@@ -70,9 +70,9 @@ const HelpCenterContainer: React.FC< Container > = ( {
 		};
 	}, [] );
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
-	// A full-screen Help Center is all the page shows, so it is always open. Without its own
-	// controls it can't be brought back from minimized, so it never is.
-	const show = isShown || fullScreen;
+	// A window is all its page shows, so it is always open, and it can't be brought back from
+	// minimized, so it never is. A frame opens and closes like the panel.
+	const show = isShown || ( fullScreen && ! hasPanelControls );
 	const isMinimized = isMinimizedInStore && hasPanelControls;
 
 	useEffect( () => {

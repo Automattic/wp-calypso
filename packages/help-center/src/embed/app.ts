@@ -21,11 +21,17 @@ export type HelpCenterEmbedAppOptions = {
 	onMessage?: ( message: HelpCenterEmbedHostMessage ) => void;
 };
 
+export type HelpCenterEmbedAppState = {
+	shown: boolean;
+	minimized: boolean;
+	unreadCount: number;
+};
+
 export type HelpCenterEmbedApp = {
 	/**
-	 * Sends the state the host shows on its entry point.
+	 * Sends the state the host shows: on its entry point, and for a frame on the frame itself.
 	 */
-	setState( state: { minimized: boolean; unreadCount: number } ): void;
+	setState( state: HelpCenterEmbedAppState ): void;
 	/**
 	 * Tells the host that the person closed the Help Center.
 	 */
@@ -80,7 +86,7 @@ export function connectHelpCenterEmbedApp(
 ): HelpCenterEmbedApp {
 	const { mode, isHostAllowed, onMessage } = options;
 	let hostOrigin: string | undefined;
-	let state: { minimized: boolean; unreadCount: number } | undefined;
+	let state: HelpCenterEmbedAppState | undefined;
 
 	function post( message: HelpCenterEmbedAppMessage, targetOrigin: string | undefined ): void {
 		if ( targetOrigin ) {

@@ -24,7 +24,7 @@ export function launchEmbeddedHelpCenter() {
 			currentRoute: window.location.pathname + window.location.search,
 		},
 		strings: config.strings,
-		restoreOpen: true,
+		preload: true,
 		onChange( state ) {
 			getEntry()?.classList.toggle( 'active', state.shown );
 			getEntry()?.classList.toggle( 'has-unread', state.unreadCount > 0 );

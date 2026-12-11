@@ -184,11 +184,43 @@ describe( 'the Help Center embed host', () => {
 		expect( getFrame() ).not.toBeNull();
 	} );
 
+	it( 'loads the frame out of sight, and shows it when the app says the Help Center was left open', () => {
+		vi.useFakeTimers();
+		host.destroy();
+		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true } );
+
+		// Not before it knows that cookies reach a frame.
+		vi.advanceTimersByTime( 5000 );
+		expect( getFrame() ).toBeNull();
+
+		dispatch( 'WPCOM:3PC:allowed', APP_ORIGIN, getCookieCheck().contentWindow );
+		vi.advanceTimersByTime( 5000 );
+		expect( getFrame() ).not.toBeNull();
+		expect( host.getState().shown ).toBe( false );
+
+		receive( { type: 'ready' } );
+		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
+		expect( host.getState() ).toMatchObject( { shown: true, unreadCount: 1 } );
+	} );
+
+	it( 'keeps a frame the person just opened while the app still says it is closed', () => {
+		host.open();
+		receive( { type: 'ready' } );
+
+		receive( { type: 'state', shown: false, minimized: false, unreadCount: 0 } );
+		expect( host.getState().shown ).toBe( true );
+
+		// Once the app has caught up, its state is followed both ways.
+		receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
+		receive( { type: 'state', shown: false, minimized: false, unreadCount: 0 } );
+		expect( host.getState().shown ).toBe( false );
+	} );
+
 	it( 'follows the app when the person minimizes or closes the Help Center', () => {
 		host.open();
 		receive( { type: 'ready' } );
 
-		receive( { type: 'state', minimized: true, unreadCount: 2 } );
+		receive( { type: 'state', shown: true, minimized: true, unreadCount: 2 } );
 		expect( host.getState() ).toMatchObject( { minimized: true, unreadCount: 2 } );
 		// The entry point brings a minimized Help Center back instead of closing it.
 		host.toggle();

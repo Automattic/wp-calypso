@@ -51,9 +51,13 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 	siteRef.current = site;
 
 	const { setShowHelpCenter, setShowSupportDoc } = useDispatch( HELP_CENTER_STORE );
-	const { isMinimized, unreadCount } = useSelect( ( select ) => {
+	const { isShown, isMinimized, unreadCount } = useSelect( ( select ) => {
 		const store = select( HELP_CENTER_STORE ) as HelpCenterSelect;
-		return { isMinimized: store.getIsMinimized(), unreadCount: store.getUnreadCount() };
+		return {
+			isShown: store.isHelpCenterShown(),
+			isMinimized: store.getIsMinimized(),
+			unreadCount: store.getUnreadCount(),
+		};
 	}, [] );
 
 	useEffect( () => {
@@ -107,7 +111,7 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 	}, [ mode, setShowHelpCenter, setShowSupportDoc ] );
 
 	useEffect( () => {
-		// In a frame the host says when to open, and what. A window is open from the start.
+		// A frame opens when the host says so or its saved state does. A window is open from the start.
 		if ( mode !== 'popup' ) {
 			return;
 		}
@@ -122,8 +126,8 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 	}, [ mode, link, setShowHelpCenter, setShowSupportDoc ] );
 
 	useEffect( () => {
-		appRef.current?.setState( { minimized: !! isMinimized, unreadCount } );
-	}, [ isMinimized, unreadCount, isConnected ] );
+		appRef.current?.setState( { shown: !! isShown, minimized: !! isMinimized, unreadCount } );
+	}, [ isShown, isMinimized, unreadCount, isConnected ] );
 
 	const handleClose = useCallback( () => {
 		setShowHelpCenter( false, undefined, true );

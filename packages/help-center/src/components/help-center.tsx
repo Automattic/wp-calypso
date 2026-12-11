@@ -111,9 +111,10 @@ export default function ContextualizedHelpCenter( {
 	Partial< HelpCenterRequiredInformation > &
 	Pick< HelpCenterRequiredInformation, 'currentUser' | 'sectionName' > ) {
 	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
-	// Its own page keeps its own open state, so it can't reopen the panel on other pages.
+	// A window is always open, so it keeps its own open state and can't reopen the panel elsewhere.
+	const isWindow = fullScreen && ! hasPanelControls;
 	HelpCenterStore.setHelpCenterAppId(
-		fullScreen ? [ productAppId, EMBED_APP_ID ].filter( Boolean ).join( '_' ) : productAppId
+		isWindow ? [ productAppId, EMBED_APP_ID ].filter( Boolean ).join( '_' ) : productAppId
 	);
 
 	return (

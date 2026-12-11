@@ -58,7 +58,7 @@ describe( 'the embedded Help Center app', () => {
 	} );
 
 	it( 'answers the site it runs for, and passes on what that site says', () => {
-		app.setState( { minimized: false, unreadCount: 3 } );
+		app.setState( { shown: true, minimized: false, unreadCount: 3 } );
 		receive( { type: 'hello' } );
 
 		expect( post ).toHaveBeenCalledWith(
@@ -66,7 +66,7 @@ describe( 'the embedded Help Center app', () => {
 			SITE_ORIGIN
 		);
 		expect( post ).toHaveBeenCalledWith(
-			expect.objectContaining( { type: 'state', unreadCount: 3 } ),
+			expect.objectContaining( { type: 'state', shown: true, unreadCount: 3 } ),
 			SITE_ORIGIN
 		);
 

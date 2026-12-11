@@ -45,9 +45,10 @@ export type HelpCenterEmbedHostOptions = {
 	context?: HelpCenterEmbedContext;
 	strings?: Partial< typeof DEFAULT_STRINGS >;
 	/**
-	 * Reopen the frame on the tab's next page when it was open on the last one.
+	 * Load the frame before the first click, so the Help Center can open by itself, as the panel
+	 * does on a new page, and report unread messages.
 	 */
-	restoreOpen?: boolean;
+	preload?: boolean;
 	onChange?: ( state: HelpCenterEmbedHostState ) => void;
 };
 
@@ -76,6 +77,9 @@ const BLOCKED_FRAME_TTL = 60 * 60 * 1000;
 const COOKIE_CHECK_PATH = '/widgets/3rd-party-cookie-check/';
 const COOKIES_ALLOWED = 'WPCOM:3PC:allowed';
 const COOKIES_BLOCKED = 'WPCOM:3PC:blocked';
+
+// How long a preload waits for the page to be idle.
+const PRELOAD_TIMEOUT = 5 * 1000;
 
 const FRAME_ALIVE_TIMEOUT = 15 * 1000;
 // The frame's `load` event and the app's first message can reach the host in either order.
@@ -150,6 +154,14 @@ function rememberMode( mode: HelpCenterEmbedMode, ttl: number ): void {
 	);
 }
 
+function whenIdle( callback: () => void ): void {
+	if ( typeof window.requestIdleCallback === 'function' ) {
+		window.requestIdleCallback( callback, { timeout: PRELOAD_TIMEOUT } );
+	} else {
+		setTimeout( callback, PRELOAD_TIMEOUT );
+	}
+}
+
 function whenDomReady( callback: () => void ): void {
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', callback, { once: true } );
@@ -170,6 +182,8 @@ export function createHelpCenterEmbedHost(
 	let frame: HTMLIFrameElement | undefined;
 	let isFrameAlive = false;
 	let isAppReady = false;
+	// Set from the host's own open until the app confirms it: until then its "closed" is old news.
+	let isAwaitingOpen = false;
 	let pendingIntent: HelpCenterEmbedIntent | undefined;
 	let aliveTimer: ReturnType< typeof setTimeout > | undefined;
 	let readyTimer: ReturnType< typeof setTimeout > | undefined;
@@ -200,7 +214,7 @@ export function createHelpCenterEmbedHost(
 			container.classList.toggle( 'is-minimized', state.minimized );
 		}
 
-		if ( options.restoreOpen ) {
+		if ( options.preload ) {
 			writeStorage( 'sessionStorage', OPEN_STORAGE_KEY, state.shown ? '1' : null );
 		}
 
@@ -262,6 +276,7 @@ export function createHelpCenterEmbedHost(
 		frame?.remove();
 		frame = undefined;
 		isAppReady = false;
+		isAwaitingOpen = false;
 
 		if ( container && state.shown ) {
 			const fallback = document.createElement( 'div' );
@@ -348,18 +363,28 @@ export function createHelpCenterEmbedHost(
 				isAppReady = true;
 				rememberMode( 'iframe', MODE_TTL );
 				setState( { mode: 'iframe' } );
-				if ( state.shown ) {
+				if ( pendingIntent ) {
 					sendOpen();
 					frame?.focus();
 				}
 				break;
-			case 'state':
+			case 'state': {
+				const shown = !! message.shown;
+
+				if ( shown ) {
+					isAwaitingOpen = false;
+				}
+
 				setState( {
+					// The app opens the frame by itself when the Help Center was left open.
+					...( shown || ! isAwaitingOpen ? { shown } : {} ),
 					minimized: !! message.minimized,
 					unreadCount: Number( message.unreadCount ) || 0,
 				} );
 				break;
+			}
 			case 'close':
+				isAwaitingOpen = false;
 				setState( { shown: false, minimized: false } );
 				break;
 		}
@@ -400,6 +425,7 @@ export function createHelpCenterEmbedHost(
 
 		pendingIntent = intent ?? pendingIntent ?? {};
 		ensureFrame();
+		isAwaitingOpen = true;
 		setState( { shown: true } );
 
 		if ( isAppReady ) {
@@ -415,8 +441,29 @@ export function createHelpCenterEmbedHost(
 			return;
 		}
 
+		isAwaitingOpen = false;
 		setState( { shown: false, minimized: false } );
 		postToApp( frame?.contentWindow, { type: 'close' } );
+	}
+
+	/**
+	 * Loads the frame out of sight, so the app can say whether the Help Center was left open.
+	 */
+	function preload(): void {
+		if ( ! options.preload || isDestroyed || state.mode !== 'iframe' ) {
+			return;
+		}
+
+		// A Help Center that was open on the tab's last page shouldn't wait for the page to be idle.
+		if ( readStorage( 'sessionStorage', OPEN_STORAGE_KEY ) ) {
+			ensureFrame();
+		} else {
+			whenIdle( () => {
+				if ( ! isDestroyed && state.mode === 'iframe' ) {
+					ensureFrame();
+				}
+			} );
+		}
 	}
 
 	/**
@@ -445,6 +492,7 @@ export function createHelpCenterEmbedHost(
 			} else {
 				rememberMode( 'iframe', MODE_TTL );
 				setState( { mode: 'iframe' } );
+				preload();
 			}
 		}
 
@@ -465,14 +513,8 @@ export function createHelpCenterEmbedHost(
 
 	if ( state.mode === undefined ) {
 		whenDomReady( checkCookies );
-	}
-
-	if (
-		options.restoreOpen &&
-		state.mode !== 'popup' &&
-		readStorage( 'sessionStorage', OPEN_STORAGE_KEY )
-	) {
-		whenDomReady( () => open() );
+	} else {
+		whenDomReady( preload );
 	}
 
 	return {

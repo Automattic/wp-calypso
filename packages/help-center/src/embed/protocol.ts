@@ -6,7 +6,7 @@
 export const EMBED_MESSAGE_SOURCE = 'wpcom-help-center';
 
 /**
- * App ID of the Help Center on that page, which keeps its saved state apart from the panel's.
+ * App ID of the Help Center in its own window, which keeps its saved state apart from the panel's.
  */
 export const EMBED_APP_ID = 'window';
 
@@ -44,7 +44,8 @@ export type HelpCenterEmbedAppMessage =
 	| { type: 'ready' }
 	// The app won't run for this host: it has no session here, or the host isn't the person's site.
 	| { type: 'unavailable' }
-	| { type: 'state'; minimized: boolean; unreadCount: number }
+	// What the host shows: `shown` is how a frame opens by itself, as the panel does on a new page.
+	| { type: 'state'; shown: boolean; minimized: boolean; unreadCount: number }
 	// The person closed the Help Center from inside it.
 	| { type: 'close' };
 

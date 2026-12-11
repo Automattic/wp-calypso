@@ -15,7 +15,7 @@ export interface Container {
 	fullScreen?: boolean;
 	/**
 	 * Whether to offer the minimize and close controls. A window has its own; a frame relies on
-	 * these. Defaults to whether the Help Center is a panel.
+	 * these, and then opens and closes like the panel. Defaults to whether it is a panel.
 	 */
 	hasPanelControls?: boolean;
 }
