@@ -6,7 +6,6 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import Layout from 'calypso/jetpack-cloud/components/layout';
 import LayoutBody from 'calypso/jetpack-cloud/components/layout/body';
-import PartnerPortalSidebarNavigation from 'calypso/jetpack-cloud/sections/partner-portal/sidebar-navigation';
 import wpcom from 'calypso/lib/wp';
 import { useDispatch, useSelector } from 'calypso/state';
 import { errorNotice } from 'calypso/state/notices/actions';
@@ -51,7 +50,6 @@ export default function A4AAgreement() {
 			className="a4a-agreement"
 			title={ translate( 'Move your account to Automattic for Agencies' ) }
 			wide
-			sidebarNavigation={ <PartnerPortalSidebarNavigation /> }
 		>
 			<LayoutBody>
 				<div className="a4a-agreement__split">
