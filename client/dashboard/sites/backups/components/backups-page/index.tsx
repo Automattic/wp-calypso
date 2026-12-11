@@ -1,5 +1,3 @@
-import { siteSettingsQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../app/locale';
@@ -8,6 +6,7 @@ import { DateRangePicker } from '../../../../components/date-range-picker';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { useDateRange } from '../../../hooks/use-date-range';
+import { useSiteTimezoneWithJetpackFallback } from '../../../hooks/use-site-timezone';
 import { useBackupState } from '../../hooks/use-backup-state';
 import { BackupsBrowser, useBackupsBrowserState } from '../backups-browser';
 import { BackupNotices } from './backup-notices';
@@ -48,9 +47,7 @@ export function BackupsPage( {
 	const locale = useIntlLocale();
 	const backupState = useBackupState( site.ID );
 
-	const { data: siteSettings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
-	const gmtOffset = siteSettings.gmt_offset;
-	const timezoneString = siteSettings.timezone_string;
+	const { gmtOffset, timezoneString } = useSiteTimezoneWithJetpackFallback( site );
 
 	const { dateRange, handleDateRangeChange } = useDateRange( {
 		timezoneString,
