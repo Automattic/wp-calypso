@@ -15,7 +15,6 @@ import { Badge } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { domainRoute } from '../../../../app/router/domains';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { TLDMaintenanceNotice } from '../../../../domains/components/maintenance-notice';
@@ -33,6 +32,7 @@ import TransferredDomainDetails from '../../../../domains/transfer/components/tr
 import { formatDate } from '../../../../utils/datetime';
 import { getDomainTypeLabel, isTldInMaintenance } from '../../../../utils/domain';
 import { getRenewalUrlFromPurchase } from '../../../../utils/purchase';
+import { domainRoute } from './route';
 
 import './style.scss';
 

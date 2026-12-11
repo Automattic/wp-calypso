@@ -23,7 +23,7 @@ Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, w
 
 Everything else a screen uses lives in an area.
 
-`app-dotcom/routes/tree.ts` puts the routes together. The routes of `sites`, `domains` and `me` haven't moved yet: they're still in `app/router/`, with their tests still named `routes.test.ts`.
+`app-dotcom/routes/tree.ts` puts the routes together. The routes of `sites` and `me` haven't moved yet: they're still in `app/router/`, with their tests still named `routes.test.ts`.
 
 ## Areas
 
@@ -67,4 +67,4 @@ Imports go down this list, never up. The `dashboard/import-order` lint rule enfo
 8. `account/`
 9. `components/`, `hooks/`, `utils/`, `types/`, `images/`
 
-Anything may import `app/`. In `app/`, only the shell files that put areas together import areas.
+Anything may import `app/`, and the `route.ts` and `tree.ts` files under `app-dotcom/routes/`, which define the routes. In `app/`, only the shell files that put areas together import areas.

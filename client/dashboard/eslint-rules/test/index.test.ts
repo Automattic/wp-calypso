@@ -109,6 +109,14 @@ ruleTester.run( 'import-order', plugin.rules![ 'import-order' ], {
 		{ code: "import 'calypso/sites/foo';", filename: sourceFile( 'sites/a/index.tsx' ) },
 		{ code: "import '@automattic/api-core';", filename: sourceFile( 'utils/a.ts' ) },
 		{ code: 'import( moduleName );', filename: sourceFile( 'utils/a.ts' ) },
+		{
+			code: "import { aRoute } from '../../app-dotcom/routes/a/route';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
+		},
+		{
+			code: "import { createARoutes } from '../../../app-dotcom/routes/tree';",
+			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
 	],
 	invalid: [
 		{ code: "import '../../plugins/types';", filename: sourceFile( 'sites/overview/index.tsx' ) },
@@ -119,6 +127,10 @@ ruleTester.run( 'import-order', plugin.rules![ 'import-order' ], {
 		{
 			code: "import '../../../app-dotcom/routes';",
 			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
+		{
+			code: "import '../../app-dotcom/routes/a';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
 		},
 	].map( ( test ) => ( { ...test, errors: [ { messageId: 'upward' } ] } ) ),
 } );

@@ -19,10 +19,8 @@ import type { View } from '@wordpress/dataviews';
 
 const mockSearch: { current: Record< string, string > } = { current: {} };
 
-vi.mock( '../../../../app/router/domains', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/domains' ) >(
-		'../../../../app/router/domains'
-	);
+vi.mock( '../route', async () => {
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
 		domainsIndexRoute: {

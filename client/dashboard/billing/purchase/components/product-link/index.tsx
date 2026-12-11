@@ -1,6 +1,6 @@
 import { OFFSITE_REDIRECT } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
-import { domainRoute } from '../../../../app/router/domains';
+import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { MetadataItem } from '../../../../components/metadata-list';
 import RouterLink from '../../../../components/router-link';
 import { isJetpackCloud } from '../../../../utils/jetpack';

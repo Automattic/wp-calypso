@@ -10,9 +10,10 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useState } from 'react';
-import { domainRoute, domainTransferRoute } from '../../../../app/router/domains';
 import { cancelPurchaseRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
+import { domainTransferRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/route';
 import { ActionList } from '../../../../components/action-list';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
