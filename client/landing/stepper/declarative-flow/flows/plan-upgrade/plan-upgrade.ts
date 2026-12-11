@@ -99,6 +99,9 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 				// Pass the feature parameter for feature-based plan filtering
 				selectedFeature,
 
+				hideFreePlan: query.get( 'hide_free_plan' ) === '1',
+				hideEnterprisePlan: query.get( 'hide_enterprise_plan' ) === '1',
+
 				...( isWooHosted && {
 					intent: 'plans-woo-hosted',
 					displayedIntervals: [ 'monthly', 'yearly' ],

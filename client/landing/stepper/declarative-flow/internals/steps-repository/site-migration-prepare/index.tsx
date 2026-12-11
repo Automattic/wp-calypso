@@ -29,8 +29,19 @@ import type { Step as StepType } from '../../types';
 import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 export type SiteMigrationPrepareSubmits =
-	/** A static source's import names its session, which the site's Overview shows. */
-	| { action: 'continue'; siteSlug: string; importSessionId?: string; launch?: boolean }
+	/** A WordPress source's migration, set up on its site. */
+	| { action: 'wp-migration'; siteSlug: string }
+	/** A static source's import, started for its site, for the flow to show as it copies. */
+	| {
+			action: 'static-migration';
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** A preview the customer hasn't bought, built for this move. */
+			isPreview: boolean;
+			/** A site checkout created for this move goes live once the move lands on it. */
+			launch: boolean;
+	  }
 	| { action: 'confirm'; siteId?: number; siteSlug?: string }
 	/** A static source's import couldn't start, which the confirmation explains. */
 	| {
@@ -66,8 +77,8 @@ const getImportIssue = ( error: unknown ): StaticImportIssue | 'wordpress' => {
  * confirmed, a return from checkout, or skipping plans for a preview site, which it builds. Setting
  * up resets a migration, so it takes this tab's move intent first (see `move-intent.ts`).
  *
- * A static source is imported rather than migrated: this starts its import session, which the site's
- * Overview names the destination of.
+ * A static source is imported rather than migrated: this starts its import session, which the next
+ * step names the site as the destination of.
  */
 const SiteMigrationPrepare: StepType< {
 	submits: SiteMigrationPrepareSubmits;
@@ -95,7 +106,7 @@ const SiteMigrationPrepare: StepType< {
 	const leaveTo = ( slug: string ) => ( {
 		onSettled: ( _data: unknown, error: unknown ) => {
 			if ( ! error || isConflict( error ) ) {
-				navigation.submit?.( { action: 'continue', siteSlug: slug } );
+				navigation.submit?.( { action: 'wp-migration', siteSlug: slug } );
 			}
 		},
 	} );
@@ -158,9 +169,12 @@ const SiteMigrationPrepare: StepType< {
 			}
 			if ( importSessionId ) {
 				return navigation.submit?.( {
-					action: 'continue',
+					action: 'static-migration',
+					siteId: preview.siteId,
 					siteSlug: preview.siteSlug,
 					importSessionId,
+					isPreview: true,
+					launch: false,
 				} );
 			}
 			return setTarget( { ...preview, from: intent.from } );
@@ -226,11 +240,12 @@ const SiteMigrationPrepare: StepType< {
 				return;
 			}
 			return navigation.submit?.( {
-				action: 'continue',
+				action: 'static-migration',
+				siteId,
 				siteSlug: slug,
 				importSessionId,
-				// A site checkout created for this move goes live once the move lands on it.
-				launch: intent.destination === 'new' || undefined,
+				isPreview: false,
+				launch: intent.destination === 'new',
 			} );
 		}
 		setTarget( { siteId, siteSlug: slug, from: intent.from } );

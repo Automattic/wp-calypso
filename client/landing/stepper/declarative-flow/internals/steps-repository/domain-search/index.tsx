@@ -251,6 +251,7 @@ const DomainSearchStep: StepType< {
 			allowedTlds: resolvedAllowedTlds,
 			includeOwnedDomainInSuggestions: true,
 			showNamePulseSearch,
+			getDomainManagementUrl: ( domainName: string ) => dashboardLink( `/domains/${ domainName }` ),
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
 				! isAIBuilderOnboardingFlow( flow ) &&

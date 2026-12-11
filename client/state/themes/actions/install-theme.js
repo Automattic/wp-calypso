@@ -27,7 +27,7 @@ export function installTheme( themeId, siteId ) {
 		} );
 
 		return wpcom.req
-			.post( `/sites/${ siteId }/themes/${ themeId }/install` )
+			.post( `/sites/${ siteId }/themes/${ encodeURIComponent( themeId ) }/install` )
 			.then( ( theme ) => {
 				dispatch( receiveTheme( theme, siteId ) );
 

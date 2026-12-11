@@ -19,8 +19,9 @@ don't own returns such a field, as `core/get-site-info` does with `admin_email`,
 `WEBMCP_PRIVATE_FIELDS` (`contracts.ts`). The tool then drops it from the top level of its result,
 and from the options of a `fields` list input, the shape core's abilities use.
 
-1. Register a client ability with a callback, in the `@wordpress/abilities` registry or through an
-   Agents Manager provider. Report a failure by throwing or returning `success: false`.
+1. Register a client ability with a callback, through WordPress's abilities API (`wp.abilities` in
+   the browser) or an Agents Manager provider. Report a failure by throwing or returning
+   `success: false`.
 2. Set `meta.webmcp.public: true`.
 3. Set what applies:
    - `meta.annotations.readonly: true` if it only reads. Otherwise, edits the user makes during its
@@ -67,14 +68,15 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
   `Failed to synchronize WebMCP tools` warning shows the first error of each sync.
 - **Server ability**: one the site doesn't list, or that isn't read-only, is hidden without a warning.
   If the list can't be fetched, a warning says so, and the next sync tries again.
-- **Not synced yet**: tools sync when the `@wordpress/abilities` registry or the loaded providers change.
+- **Not synced yet**: tools sync when an abilities registry or the loaded providers change.
 
 ## How a call works
 
 What the code doesn't make obvious:
 
-- **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
-  get `toolCallId: null`. A listed server ability replaces any ability of that name.
+- **Same ability, several sources**: the provider's ability wins over a registry's, because only its calls
+  get `toolCallId: null`, and the bundled registry's wins over WordPress's. A listed server ability
+  replaces any ability of that name.
 - **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
   against the page open when it started, except through a registry-only ability.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.
@@ -172,8 +174,8 @@ is no other.
 2. Run `core__get_site_info` through `document.modelContext.executeTool()`, with no input and with
    `fields: [ 'name', 'admin_email' ]`. Confirm `admin_email` is in neither the tool's `fields` options
    nor either result.
-3. Register a flagged ability, for example with `wp.data.dispatch( 'core/abilities' ).registerAbility()`
-   and `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
+3. Register a flagged ability, for example with `wp.abilities.registerAbility()` and
+   `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
    without a reload, and disappears when you unregister the ability.
 4. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
    `webmcp-demo/a/b`. Confirm none appears, and one warning explains each case. A warning shows once per

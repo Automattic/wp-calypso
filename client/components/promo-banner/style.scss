@@ -1,0 +1,54 @@
+.promo-banner {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 48px;
+	padding: 0 56px;
+	box-sizing: border-box;
+	background: #3858e9;
+	color: #fff;
+}
+
+.promo-banner__action {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 12px 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	text-align: center;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		color: rgba( 255, 255, 255, 0.6 );
+	}
+
+	&:focus-visible {
+		outline: 1px solid currentColor;
+		outline-offset: 2px;
+	}
+}
+
+.promo-banner__arrow {
+	flex-shrink: 0;
+	fill: currentColor;
+
+	.rtl & {
+		transform: scaleX( -1 );
+	}
+}
+
+.promo-banner .promo-banner__dismiss.components-button {
+	position: absolute;
+	inset-inline-end: 16px;
+	color: inherit;
+
+	&:hover:not( :disabled ) {
+		color: rgba( 255, 255, 255, 0.6 );
+	}
+}
