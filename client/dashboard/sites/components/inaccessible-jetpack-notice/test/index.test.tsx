@@ -28,7 +28,7 @@ const siteWithoutSftp = {
 } as Site;
 
 describe( '<InaccessibleJetpackNotice>', () => {
-	test( 'displays the error message', async () => {
+	test( 'shows a plain message instead of the error message', async () => {
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/logstash' )
 			.reply( 200 );
@@ -36,7 +36,8 @@ describe( '<InaccessibleJetpackNotice>', () => {
 		const error = new Error( 'Connection timed out' );
 		render( <InaccessibleJetpackNotice error={ error } /> );
 
-		expect( screen.getByText( 'Connection timed out' ) ).toBeVisible();
+		expect( screen.getByText( 'WordPress.com can’t reach your site right now.' ) ).toBeVisible();
+		expect( screen.queryByText( 'Connection timed out' ) ).not.toBeInTheDocument();
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 	} );
 
@@ -60,15 +61,29 @@ describe( '<InaccessibleJetpackNotice>', () => {
 		} );
 	} );
 
-	test( 'renders the notice title when the error has no message', async () => {
-		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/logstash' )
-			.reply( 200 );
+	test( 'links to the critical error page when the site is in the critical error state', async () => {
+		nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
+		const criticalErrorSite = {
+			...site,
+			__inaccessible_jetpack_error: new Error(),
+			options: { jetpack_recovery_mode_status: { recovery_mode_email_last_sent: 100 } },
+		} as Site;
 
-		render( <InaccessibleJetpackNotice error={ new Error() } /> );
+		render( <InaccessibleJetpackNotice error={ new Error() } site={ criticalErrorSite } /> );
 
-		expect( screen.getByText( 'Your Jetpack site cannot be reached at this time.' ) ).toBeVisible();
-		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		expect( await screen.findByRole( 'link', { name: 'See what happened' } ) ).toHaveAttribute(
+			'href',
+			'/sites/broken.wpcomstaging.com/critical-error'
+		);
+	} );
+
+	test( 'does not link to the critical error page for other errors', async () => {
+		nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
+
+		render( <InaccessibleJetpackNotice error={ new Error() } site={ site } /> );
+
+		expect( await screen.findByText( 'Your site isn’t responding' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'See what happened' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'links to the SFTP/SSH settings when the plan includes SFTP', async () => {
@@ -103,9 +118,7 @@ describe( '<InaccessibleJetpackNotice>', () => {
 			/>
 		);
 
-		expect(
-			await screen.findByText( 'Your Jetpack site cannot be reached at this time.' )
-		).toBeVisible();
+		expect( await screen.findByText( 'Your site isn’t responding' ) ).toBeVisible();
 		expect(
 			screen.queryByRole( 'link', { name: 'Connect over SFTP/SSH' } )
 		).not.toBeInTheDocument();
@@ -121,9 +134,7 @@ describe( '<InaccessibleJetpackNotice>', () => {
 			/>
 		);
 
-		expect(
-			await screen.findByText( 'Your Jetpack site cannot be reached at this time.' )
-		).toBeVisible();
+		expect( await screen.findByText( 'Your site isn’t responding' ) ).toBeVisible();
 		expect(
 			screen.queryByRole( 'link', { name: 'Connect over SFTP/SSH' } )
 		).not.toBeInTheDocument();

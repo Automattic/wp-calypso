@@ -22,7 +22,7 @@ function createSite( overrides: Partial< Site > = {} ) {
 		capabilities: { manage_options: true },
 		plan: {
 			features: {
-				active: [ DotcomFeatures.ATOMIC, HostingFeatures.SFTP ],
+				active: [ DotcomFeatures.ATOMIC, HostingFeatures.SFTP, HostingFeatures.BACKUPS_SELF_SERVE ],
 			},
 		},
 		options: {
@@ -88,5 +88,60 @@ describe( '<SiteCriticalError>', () => {
 		expect(
 			screen.queryByRole( 'link', { name: 'Connect over SFTP/SSH' } )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'links to Backups when the site supports backups', async () => {
+		renderCriticalError( createSite() );
+
+		expect( await screen.findByRole( 'link', { name: 'Restore from a backup' } ) ).toHaveAttribute(
+			'href',
+			`/sites/${ siteSlug }/backups`
+		);
+	} );
+
+	test( 'does not link to Backups when the plan does not include backups', async () => {
+		renderCriticalError(
+			createSite( {
+				plan: { features: { active: [ DotcomFeatures.ATOMIC ] } },
+			} as Partial< Site > )
+		);
+
+		expect( await screen.findByText( 'What you can try next' ) ).toBeVisible();
+		expect(
+			screen.queryByRole( 'link', { name: 'Restore from a backup' } )
+		).not.toBeInTheDocument();
+	} );
+
+	test( 'shows the error summary and keeps the stack trace behind Error details', async () => {
+		const user = userEvent.setup();
+		renderCriticalError(
+			createSite( {
+				options: {
+					jetpack_recovery_mode_status: {
+						recovery_mode_email_last_sent: Math.floor( Date.now() / 1000 ),
+						recovery_session_errors: [
+							{
+								kind: 'plugins',
+								slug: 'broken-plugin',
+								errno: 1,
+								message:
+									'Uncaught Error: Call to undefined function foo()\nStack trace:\n#0 {main}',
+								file: '/wp-content/plugins/broken-plugin/broken.php',
+								line: 12,
+							},
+						],
+					},
+				},
+			} as Partial< Site > )
+		);
+
+		expect(
+			await screen.findByText( 'Uncaught Error: Call to undefined function foo()' )
+		).toBeVisible();
+		expect( screen.queryByText( /#0 \{main\}/ ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Error details' } ) );
+
+		expect( screen.getByText( /#0 \{main\}/ ) ).toBeVisible();
 	} );
 } );
