@@ -15,7 +15,7 @@ import { Link, Tooltip } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { useLocale } from '../../../../app/locale';
-import { purchasesRoute } from '../../../../app/router/me';
+import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { getPurchaseExpiryStatusText } from '../../../../billing/purchase-status/components/purchase-expiry-status';
 import Grid from '../../../../components/grid';
 import OverviewCard from '../../../../components/overview-card';

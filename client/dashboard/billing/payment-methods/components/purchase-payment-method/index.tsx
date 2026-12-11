@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
-import { changePaymentMethodRoute } from '../../../../app/router/me';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import RouterLink from '../../../../components/router-link';
 import {
 	isExpiredWithNoAutoRenewAttemptsLeft,

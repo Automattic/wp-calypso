@@ -23,7 +23,7 @@ Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, w
 
 Everything else a screen uses lives in an area.
 
-`app-dotcom/routes/tree.ts` puts the routes together. The routes of `sites` and `me` haven't moved yet: they're still in `app/router/`, with their tests still named `routes.test.ts`.
+`app-dotcom/routes/tree.ts` puts the routes together. The routes of `sites` haven't moved yet: they're still in `app/router/`, with their tests still named `routes.test.ts`.
 
 ## Areas
 

@@ -38,8 +38,8 @@ import {
 import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
 import { useIntlLocale } from '../../../../app/locale';
-import { securitySshKeyRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { securitySshKeyRoute } from '../../../../app-dotcom/routes/me/security/ssh-key/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';

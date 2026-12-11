@@ -4,6 +4,7 @@ import { createRouter, createRoute } from '@tanstack/react-router';
 import {
 	createDomainsRoutes,
 	createEmailsRoutes,
+	createMeRoutes,
 	createNotificationsRoutes,
 	createPluginsRoutes,
 } from '../../app-dotcom/routes/tree';
@@ -15,7 +16,6 @@ import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
-import { createMeRoutes } from './me';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
