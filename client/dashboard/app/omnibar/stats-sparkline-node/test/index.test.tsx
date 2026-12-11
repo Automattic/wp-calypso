@@ -149,12 +149,13 @@ describe( '<Omnibar> stats sparkline node', () => {
 	} );
 
 	test.each( [
-		[ 'line', 'line', 'path', 'rect' ],
-		[ 'bar', 'bar', 'rect', 'path' ],
-		[ 'no saved', null, 'rect', 'path' ],
+		[ 'line', 'line', 'path', 'rect', '.omnibar__stats-panel-line path' ],
+		[ 'bar', 'bar', 'rect', 'path', '.omnibar__stats-panel-bar' ],
+		[ 'no saved', null, 'rect', 'path', '.omnibar__stats-panel-bar' ],
 	] )(
 		'draws the days as Stats does with a %s chart type',
-		async ( _, saved, shape, otherShape ) => {
+		async ( _, saved, shape, otherShape, panelShape ) => {
+			const user = userEvent.setup();
 			localStorage.clear();
 			if ( saved ) {
 				saveChartType( siteId, saved as ChartType );
@@ -177,6 +178,12 @@ describe( '<Omnibar> stats sparkline node', () => {
 			const chart = container.querySelector( 'svg.omnibar__stats-trend' );
 			expect( chart?.querySelector( `${ shape }:not([d=""])` ) ).toBeInTheDocument();
 			expect( chart?.querySelector( otherShape ) ).not.toBeInTheDocument();
+
+			await user.hover( trigger );
+			await screen.findByText( 'Last 7 days' );
+			expect(
+				document.querySelector( `.omnibar__stats-panel-bars ${ panelShape }` )
+			).toBeInTheDocument();
 		}
 	);
 

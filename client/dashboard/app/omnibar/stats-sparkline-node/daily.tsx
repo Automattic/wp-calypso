@@ -53,19 +53,60 @@ function subscribeToChartType( onChange: () => void ) {
 }
 
 /**
+ * Whether the viewer saved lines for the site's Stats traffic chart, kept current as Stats switches.
+ */
+function useIsLineChart( siteId: number ) {
+	// Bars unless the viewer saved lines: the chart is hidden on phones, where Stats defaults to lines.
+	return (
+		useSyncExternalStore( subscribeToChartType, () => readSavedChartType( siteId ) ) === 'line'
+	);
+}
+
+/**
+ * A line through the days with a fading fill under it, drawn in the chart's WIDTH by HEIGHT box.
+ */
+function TrendLine( { views }: { views: number[] } ) {
+	const gradientId = `omnibar-stats-fill-${ useId() }`;
+	const min = Math.min( ...views );
+	const range = Math.max( ...views ) - min || 1;
+	const ys = views.map(
+		( value ) => STROKE_WIDTH / 2 + ( 1 - ( value - min ) / range ) * ( HEIGHT - STROKE_WIDTH )
+	);
+	const linePath = monotonePath( ys, WIDTH / ( views.length - 1 ) );
+
+	return (
+		<>
+			<defs>
+				<linearGradient id={ gradientId } x1="0" y1="0" x2="0" y2="1">
+					<stop offset="0" stopColor="currentColor" stopOpacity={ 0.5 } />
+					<stop offset="1" stopColor="currentColor" stopOpacity={ 0 } />
+				</linearGradient>
+			</defs>
+			<path
+				d={ `${ linePath }L${ WIDTH },${ HEIGHT }L0,${ HEIGHT }Z` }
+				fill={ `url(#${ gradientId })` }
+			/>
+			<path
+				d={ linePath }
+				fill="none"
+				stroke="currentColor"
+				strokeWidth={ STROKE_WIDTH }
+				strokeLinecap="round"
+				vectorEffect="non-scaling-stroke"
+			/>
+		</>
+	);
+}
+
+/**
  * The views of the last few days as bars or a line, following the Stats chart type, or a Stats
  * label until there are enough days to draw them.
  */
 export function DailySparkline( { siteId, days }: { siteId: number; days: number } ) {
 	const { data } = useQuery( siteDailyVisitsQuery( siteId, days ) );
-	const gradientId = `omnibar-stats-fill-${ useId() }`;
 	const views = data && data.views.length > 1 ? data.views : null;
-	// Bars unless the viewer saved lines: the chart is hidden on phones, where Stats defaults to lines.
-	const isLine =
-		useSyncExternalStore( subscribeToChartType, () => readSavedChartType( siteId ) ) === 'line';
+	const isLine = useIsLineChart( siteId );
 
-	let linePath = '';
-	let areaPath = '';
 	let bars: { x: number; y: number; width: number; height: number }[] = [];
 	if ( views && ! isLine ) {
 		const busiestDay = Math.max( ...views, 1 );
@@ -74,14 +115,6 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 			const height = Math.max( ( value / busiestDay ) * HEIGHT, MIN_BAR_HEIGHT );
 			return { x: index * ( width + BAR_GAP ), y: HEIGHT - height, width, height };
 		} );
-	} else if ( views ) {
-		const min = Math.min( ...views );
-		const range = Math.max( ...views ) - min || 1;
-		const ys = views.map(
-			( value ) => STROKE_WIDTH / 2 + ( 1 - ( value - min ) / range ) * ( HEIGHT - STROKE_WIDTH )
-		);
-		linePath = monotonePath( ys, WIDTH / ( views.length - 1 ) );
-		areaPath = `${ linePath }L${ WIDTH },${ HEIGHT }L0,${ HEIGHT }Z`;
 	}
 
 	// Both stay mounted and only toggle visibility: swapping them crashes under Google Translate (react/react#11538).
@@ -98,23 +131,8 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 				aria-hidden="true"
 				focusable="false"
 			>
-				{ isLine ? (
-					<>
-						<defs>
-							<linearGradient id={ gradientId } x1="0" y1="0" x2="0" y2="1">
-								<stop offset="0" stopColor="currentColor" stopOpacity={ 0.5 } />
-								<stop offset="1" stopColor="currentColor" stopOpacity={ 0 } />
-							</linearGradient>
-						</defs>
-						<path d={ areaPath } fill={ `url(#${ gradientId })` } />
-						<path
-							d={ linePath }
-							fill="none"
-							stroke="currentColor"
-							strokeWidth={ STROKE_WIDTH }
-							strokeLinecap="round"
-						/>
-					</>
+				{ isLine && views ? (
+					<TrendLine views={ views } />
 				) : (
 					bars.map( ( bar, index ) => (
 						<rect
@@ -134,12 +152,14 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 }
 
 /**
- * The hover panel: a bar per day and the total views and visitors, or why they are missing.
+ * The hover panel: the days as bars or a line, like the toolbar, and the total views and visitors,
+ * or why they are missing.
  */
 export function DailyPanel( { siteId, days }: { siteId: number; days: number } ) {
 	const { data, isError } = useQuery( siteDailyVisitsQuery( siteId, days ) );
+	const isLine = useIsLineChart( siteId );
 	const sum = ( values: number[] ) => values.reduce( ( total, value ) => total + value, 0 );
-	// A failed refetch keeps the last data, so show it rather than the error the toolbar line ignores.
+	// A failed refetch keeps the last data, so show it rather than the error the toolbar chart ignores.
 	const showError = isError && ! data;
 	const busiestDay = data ? Math.max( ...data.views, 1 ) : 1;
 	const total = ( values?: number[] ) => ( values ? formatNumberCompact( sum( values ) ) : '–' );
@@ -154,15 +174,26 @@ export function DailyPanel( { siteId, days }: { siteId: number; days: number } )
 					days
 				) }
 			</div>
-			{ /* Stays mounted while loading for the same Google Translate reason as the toolbar line. */ }
+			{ /* Stays mounted while loading for the same Google Translate reason as the toolbar chart. */ }
 			<div className="omnibar__stats-panel-bars" aria-hidden="true" hidden={ showError }>
-				{ data?.views.map( ( views, index ) => (
-					<span
-						key={ index }
-						className="omnibar__stats-panel-bar"
-						style={ { blockSize: `${ Math.max( ( views / busiestDay ) * 100, 4 ) }%` } }
-					/>
-				) ) }
+				{ isLine && data && data.views.length > 1 ? (
+					<svg
+						className="omnibar__stats-panel-line"
+						viewBox={ `0 0 ${ WIDTH } ${ HEIGHT }` }
+						preserveAspectRatio="none"
+						focusable="false"
+					>
+						<TrendLine views={ data.views } />
+					</svg>
+				) : (
+					data?.views.map( ( views, index ) => (
+						<span
+							key={ index }
+							className="omnibar__stats-panel-bar"
+							style={ { blockSize: `${ Math.max( ( views / busiestDay ) * 100, 4 ) }%` } }
+						/>
+					) )
+				) }
 			</div>
 			<dl className="omnibar__stats-panel-metrics" hidden={ showError }>
 				<div>

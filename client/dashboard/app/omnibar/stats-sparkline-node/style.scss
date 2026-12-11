@@ -95,6 +95,16 @@
 	}
 }
 
+// Outweighs the omnibar's icon sizing and color for svgs inside a menu.
+.omnibar .omnibar__menu svg.omnibar__stats-panel-line,
+.omnibar__stats-panel-line {
+	flex: 1;
+	width: auto;
+	height: 100%;
+	color: inherit;
+	overflow: visible;
+}
+
 .omnibar__stats-panel-bar {
 	flex: 1;
 	border-radius: 2px 2px 0 0;
