@@ -22,7 +22,6 @@ import { useState, useMemo } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { addPaymentMethodRoute } from '../../../../../app/router/me';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { PaymentMethodDeleteDialog } from '../../../../../billing/payment-methods/components/payment-method-delete-dialog';
 import { PaymentMethodDetails } from '../../../../../billing/payment-methods/components/payment-method-details';
@@ -35,6 +34,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 import { formatCreditCardExpiry } from '../../../../../utils/datetime';
+import { addPaymentMethodRoute } from './add/route';
 import type { StoredPaymentMethod } from '@automattic/api-core';
 import type { View, Fields, SortDirection, Action } from '@wordpress/dataviews';
 

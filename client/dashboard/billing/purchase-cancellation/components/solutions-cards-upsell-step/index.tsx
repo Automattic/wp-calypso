@@ -516,7 +516,13 @@ export default function SolutionsCardsUpsellStep( {
 				<Button
 					variant="tertiary"
 					isDestructive={ intent === 'remove' }
-					onClick={ onDeclineUpsell }
+					onClick={ () => {
+						recordEvent?.( 'calypso_cancellation_solution_cards_decline', {
+							solution_ids: filteredSolutions.map( ( card ) => card.id ).join( ',' ),
+							cancellation_reason: cancellationReason,
+						} );
+						onDeclineUpsell?.();
+					} }
 					disabled={ cancellationInProgress }
 				>
 					{ intent === 'remove' ? __( 'No thanks, continue removal' ) : __( 'No, thanks' ) }

@@ -13,15 +13,13 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useCallback } from 'react';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
-import {
-	changePaymentMethodRoute,
-	purchaseSettingsRoute,
-	purchasesRoute,
-} from '../../../../../../../../app/router/me';
 import { PaymentMethodSelector } from '../../../../../../../../billing/payment-methods/components/payment-method-selector';
 import { useCreateAssignablePaymentMethods } from '../../../../../../../../billing/payment-methods/hooks/use-create-assignable-payment-methods';
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
+import { purchasesRoute } from '../../../route';
+import { purchaseSettingsRoute } from '../../route';
+import { changePaymentMethodRoute } from './route';
 
 function ChangePaymentMethod() {
 	const { purchaseId } = changePaymentMethodRoute.useParams();

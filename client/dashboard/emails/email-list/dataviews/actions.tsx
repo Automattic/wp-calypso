@@ -7,8 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { chooseEmailSolutionRoute } from '../../../app/router/emails';
-import { purchasesRoute } from '../../../app/router/me';
+import { purchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
 import {
 	buildTitanMailboxLink,
 	buildGoogleMailboxLink,
@@ -156,7 +155,7 @@ const useUpgradeMailboxAction = (): Action< Email > => {
 				action_id: 'upgrade-mailbox',
 			} );
 			navigate( {
-				to: chooseEmailSolutionRoute.fullPath,
+				to: '/emails/choose-email-solution/$domain',
 				params: { domain: item.domainName },
 				search: { intent: 'upgrade' },
 			} );

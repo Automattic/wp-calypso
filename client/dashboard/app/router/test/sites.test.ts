@@ -11,15 +11,13 @@ import {
 } from '@automattic/api-queries';
 import { createRouter, defaultParseSearch } from '@tanstack/react-router';
 import nock from 'nock';
+import { siteBackupsRoute } from '../../../app-dotcom/routes/sites/site/backups/route';
+import { siteLogsRoute } from '../../../app-dotcom/routes/sites/site/logs/route';
+import { siteMigrationShareAccessRoute } from '../../../app-dotcom/routes/sites/site/migration-overview/share-access/route';
+import { siteOverviewRoute } from '../../../app-dotcom/routes/sites/site/route';
+import { createSitesRoutes } from '../../../app-dotcom/routes/tree';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { rootRoute } from '../root';
-import {
-	createSitesRoutes,
-	siteBackupsRoute,
-	siteLogsRoute,
-	siteMigrationShareAccessRoute,
-	siteOverviewRoute,
-} from '../sites';
 import type { Site } from '@automattic/api-core';
 
 const site = {

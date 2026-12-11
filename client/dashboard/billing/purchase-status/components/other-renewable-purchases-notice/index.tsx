@@ -3,7 +3,8 @@ import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { purchaseSettingsRoute, changePaymentMethodRoute } from '../../../../app/router/me';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,

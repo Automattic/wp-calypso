@@ -6,11 +6,11 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useCallback } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { paymentMethodsRoute } from '../../../../../../app/router/me';
 import { PaymentMethodSelector } from '../../../../../../billing/payment-methods/components/payment-method-selector';
 import { useCreateCreditCard } from '../../../../../../billing/payment-methods/hooks/use-create-credit-card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { paymentMethodsRoute } from '../route';
 
 function AddPaymentMethod() {
 	const navigate = useNavigate();

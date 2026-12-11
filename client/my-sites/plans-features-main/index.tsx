@@ -39,7 +39,7 @@ import page from '@automattic/calypso-router';
 import { Button, Spinner } from '@automattic/components';
 import { WpcomPlansUI, AddOns, Plans } from '@automattic/data-stores';
 import { formatCurrency } from '@automattic/number-formatters';
-import { DOMAIN_FLOW, isAnyHostingFlow } from '@automattic/onboarding';
+import { DOMAIN_FLOW, isAnyHostingFlow, ONBOARDING_FLOW } from '@automattic/onboarding';
 import {
 	FeaturesGrid,
 	ComparisonGrid,
@@ -749,7 +749,10 @@ const PlansFeaturesMain = ( {
 	} );
 
 	const intentFromSiteMeta = usePlanIntentFromSiteMeta();
-	const planFromUpsells = usePlanFromUpsells();
+	const planFromQuery = usePlanFromUpsells();
+	// Onboarding uses Free as a preselection, not an upsell that overrides the grid.
+	const planFromUpsells =
+		flowName === ONBOARDING_FLOW && planFromQuery === PLAN_FREE ? undefined : planFromQuery;
 	const defaultWpcomPlansIntent = useDefaultWpcomPlansIntent();
 	const [ forceDefaultPlans, setForceDefaultPlans ] = useState( false );
 	const [ intent, setIntent ] = useState< PlansIntent | undefined >( undefined );

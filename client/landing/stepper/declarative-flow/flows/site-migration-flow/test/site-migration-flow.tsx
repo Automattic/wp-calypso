@@ -2114,7 +2114,7 @@ describe( 'Site Migration Flow', () => {
 					runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'continue', siteSlug: newSite.siteSlug },
+						dependencies: { action: 'wp-migration', siteSlug: newSite.siteSlug },
 					} );
 					expect( window.location.replace ).toMatchURL( {
 						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
@@ -2122,33 +2122,63 @@ describe( 'Site Migration Flow', () => {
 					expect( window.location.assign ).not.toHaveBeenCalled();
 				} );
 
-				it( 'opens the site’s Overview for an import', () => {
-					runNavigation( {
+				it( 'shows a static migration copying', () => {
+					const result = runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
-						query: {
-							from: context.from,
-							platform: 'wix',
-							siteId: String( newSite.siteId ),
-							ref: 'move-lp',
-						},
+						query: { from: context.from, platform: 'wix', siteId: String( newSite.siteId ) },
 						dependencies: {
-							action: 'continue',
-							siteSlug: newSite.siteSlug,
+							action: 'static-migration',
+							...newSite,
 							importSessionId: 'abc123',
-							launch: true,
+							isPreview: true,
+							launch: false,
 						},
 					} );
-					expect( window.location.replace ).toMatchURL( {
-						path: dashboardLink( `/sites/${ newSite.siteSlug }` ),
+					expect( result ).toMatchDestination( {
+						step: STEPS.STATIC_MIGRATION_PROGRESS,
 						query: {
-							importSessionId: 'abc123',
 							from: context.from,
-							platform: 'wix',
-							launch: 'true',
-							ref: 'move-lp',
+							...newSite,
+							importSessionId: 'abc123',
+							isPreview: 'true',
+							launch: '',
 						},
 					} );
+					expect( window.location.replace ).not.toHaveBeenCalled();
 				} );
+
+				it.each( [ 'finished', 'stopped' ] )(
+					'opens the site’s Overview once an import has %s',
+					( action ) => {
+						vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
+							...newSite,
+							site: null,
+						} as unknown as ReturnType< typeof siteData.useSiteData > );
+						runNavigation( {
+							from: STEPS.STATIC_MIGRATION_PROGRESS,
+							query: {
+								from: context.from,
+								platform: 'wix',
+								...newSite,
+								siteId: String( newSite.siteId ),
+								importSessionId: 'abc123',
+								launch: 'true',
+								ref: 'move-lp',
+							},
+							dependencies: { action },
+						} );
+						expect( window.location.replace ).toMatchURL( {
+							path: dashboardLink( `/sites/${ newSite.siteSlug }` ),
+							query: {
+								importSessionId: 'abc123',
+								launch: 'true',
+								from: context.from,
+								platform: 'wix',
+								ref: 'move-lp',
+							},
+						} );
+					}
+				);
 
 				it( 'explains on the confirmation an import that couldn’t start', () => {
 					const result = runNavigation( {
