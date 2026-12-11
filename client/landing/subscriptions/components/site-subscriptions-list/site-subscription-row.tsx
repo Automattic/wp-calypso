@@ -37,7 +37,8 @@ import UnsubscribePaidConfirmModal from './unsubscribe-paid-confirm-modal';
 
 const useDeliveryFrequencyLabel = (
 	deliveryFrequencyValue?: Reader.EmailDeliveryFrequency,
-	sendPosts?: boolean
+	sendPosts?: boolean,
+	isFeedOnly?: boolean
 ) => {
 	const translate = useTranslate();
 
@@ -49,6 +50,12 @@ const useDeliveryFrequencyLabel = (
 		} ),
 		[ translate ]
 	);
+
+	if ( isFeedOnly ) {
+		return translate( 'Unavailable', {
+			context: 'Email delivery status when email delivery is not available for a subscription',
+		} );
+	}
 
 	if ( ! sendPosts ) {
 		return translate( 'Paused' );
@@ -148,11 +155,14 @@ const SiteSubscriptionRow = ( {
 		}
 	}, [ url ] );
 	const { isLoggedIn } = SubscriptionManager.useIsLoggedIn();
+	const sanitizedBlogId =
+		Reader.isValidId( blogId ) && Number( blogId ) > 0 ? Number( blogId ) : undefined;
+	const isFeedOnly = Boolean( is_rss ) || ! sanitizedBlogId;
 	const deliveryFrequencyLabel = useDeliveryFrequencyLabel(
 		delivery_methods.email?.post_delivery_frequency as Reader.EmailDeliveryFrequency | undefined,
-		delivery_methods.email?.send_posts
+		delivery_methods.email?.send_posts,
+		isFeedOnly
 	);
-	const sanitizedBlogId = Reader.isValidId( blogId ) ? Number( blogId ) : undefined;
 
 	const { mutate: updateNotifyMeOfNewPosts, isPending: updatingNotifyMeOfNewPosts } =
 		SubscriptionManager.useSiteNotifyMeOfNewPostsMutation();
@@ -266,13 +276,21 @@ const SiteSubscriptionRow = ( {
 		}
 
 		if ( isSubscriptionsPortal ) {
-			if ( ! Reader.isValidId( blogId ) ) {
+			if ( isFeedOnly ) {
 				// If it is a non-wpcom feed item, we want to open the reader's page for that feed
 				return `/reader/feeds/${ feedId }`;
 			}
 			return `/subscriptions/site/${ blogId }`;
 		}
-	}, [ blogId, feedId, isReaderPortal, isSubscriptionsPortal, resubscribed, subscriptionId ] );
+	}, [
+		blogId,
+		feedId,
+		isFeedOnly,
+		isReaderPortal,
+		isSubscriptionsPortal,
+		resubscribed,
+		subscriptionId,
+	] );
 
 	const handleNotifyMeOfNewPostsChange = ( send_posts: boolean ) => {
 		// Update post notification settings
@@ -486,7 +504,7 @@ const SiteSubscriptionRow = ( {
 					updatingEmailMeNewComments={ updatingEmailMeNewComments }
 					onUnsubscribe={ onUnsubscribe }
 					unsubscribing={ unsubscribing }
-					blogId={ sanitizedBlogId }
+					blogId={ isFeedOnly ? undefined : sanitizedBlogId }
 					feedId={ Number( feedId ) }
 					subscriptionId={ Number( subscriptionId ) }
 				/>

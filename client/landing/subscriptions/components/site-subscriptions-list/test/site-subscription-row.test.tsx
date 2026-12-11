@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
 import {
@@ -22,6 +23,7 @@ import type { SiteSubscriptionItem } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
 const mockUnsubscribe = vi.fn();
+const mockSiteSettingsPopover = vi.fn< ( props: Record< string, unknown > ) => null >( () => null );
 
 vi.mock( '@automattic/components', () => ( {
 	ExternalLink: ( { children, ...props }: { children: ReactNode } ) => (
@@ -35,7 +37,15 @@ vi.mock( '@automattic/data-stores', () => ( {
 		EmailDeliveryFrequency: {
 			Instantly: 'instantly',
 		},
-		isValidId: ( id?: number | string | null ) => Number( id ) > 0,
+		isValidId: ( id?: number | string | null ) => {
+			if ( typeof id === 'number' ) {
+				return Number.isInteger( id ) && id >= 0;
+			}
+			if ( typeof id === 'string' && /^[0-9]+$/.test( id ) ) {
+				return Number.isInteger( Number( id ) ) && Number( id ) >= 0;
+			}
+			return false;
+		},
 	},
 	SubscriptionManager: {
 		useIsLoggedIn: () => ( { isLoggedIn: true } ),
@@ -83,7 +93,7 @@ vi.mock( 'calypso/state/notices/actions', () => ( {
 } ) );
 
 vi.mock( '../../settings', () => ( {
-	SiteSettingsPopover: () => null,
+	SiteSettingsPopover: ( props: Record< string, unknown > ) => mockSiteSettingsPopover( props ),
 } ) );
 
 const makeQueryClient = () => new QueryClient( { defaultOptions: { queries: { retry: false } } } );
@@ -189,15 +199,21 @@ const makeSiteSubscription = (
 	...overrides,
 } );
 
-const renderRow = ( queryClient: QueryClient, overrides: Partial< SiteSubscriptionItem > = {} ) => {
+const renderRow = (
+	queryClient: QueryClient,
+	overrides: Partial< SiteSubscriptionItem > = {},
+	portal: SubscriptionsPortal = SubscriptionsPortal.Reader
+) => {
 	const store = createStore( ( state = {} ) => state );
 
 	return render(
 		<Provider store={ store }>
 			<QueryClientProvider client={ queryClient }>
-				<SubscriptionManagerContextProvider portal={ SubscriptionsPortal.Reader }>
-					<SiteSubscriptionRow { ...makeSiteSubscription( overrides ) } />
-				</SubscriptionManagerContextProvider>
+				<MemoryRouter>
+					<SubscriptionManagerContextProvider portal={ portal }>
+						<SiteSubscriptionRow { ...makeSiteSubscription( overrides ) } />
+					</SubscriptionManagerContextProvider>
+				</MemoryRouter>
 			</QueryClientProvider>
 		</Provider>
 	);
@@ -263,5 +279,42 @@ describe( 'SiteSubscriptionRow', () => {
 		} );
 
 		expect( screen.getByText( 'Paused' ) ).toBeVisible();
+		expect( mockSiteSettingsPopover ).toHaveBeenCalledWith(
+			expect.objectContaining( { blogId: 123 } )
+		);
+	} );
+
+	it.each( [
+		[ 'an RSS feed', { is_rss: true, blog_ID: null } ],
+		[ 'a disconnected Jetpack site with blog_ID 0', { is_rss: false, blog_ID: 0 } ],
+		[ 'a disconnected Jetpack site with null blog_ID', { is_rss: false, blog_ID: null } ],
+	] )( 'shows Unavailable and omits blogId for %s', ( _label, overrides ) => {
+		const queryClient = makeQueryClient();
+
+		renderRow( queryClient, {
+			...overrides,
+			delivery_methods: {},
+		} );
+
+		expect( screen.getByText( 'Unavailable' ) ).toBeVisible();
+		expect( screen.queryByText( 'Paused' ) ).not.toBeInTheDocument();
+		expect( mockSiteSettingsPopover ).toHaveBeenCalledWith(
+			expect.objectContaining( { blogId: undefined } )
+		);
+	} );
+
+	it( 'links feed-only rows in the Subscriptions portal to the Reader feed page', () => {
+		const queryClient = makeQueryClient();
+
+		renderRow(
+			queryClient,
+			{ is_rss: false, blog_ID: 0, feed_ID: '456', delivery_methods: {} },
+			SubscriptionsPortal.Subscriptions
+		);
+
+		expect( screen.getByRole( 'link', { name: 'Example Site' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/456'
+		);
 	} );
 } );
