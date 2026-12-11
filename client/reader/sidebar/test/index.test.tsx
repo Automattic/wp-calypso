@@ -20,6 +20,9 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/reader/components/app-title', () => ( { default: () => <div>Reader</div> } ) );
+vi.mock( '../reader-sidebar-collapse-toggle', () => ( {
+	ReaderSidebarCollapseToggle: () => <button type="button">Collapse sidebar</button>,
+} ) );
 vi.mock( 'calypso/reader/sidebar/reader-sidebar-recent', () => ( {
 	default: () => <div>Following</div>,
 } ) );
@@ -141,6 +144,7 @@ describe( 'ReaderSidebar', () => {
 				'href',
 				'/discover/search'
 			);
+			expect( screen.getByRole( 'button', { name: 'Collapse sidebar' } ) ).toBeVisible();
 		} );
 
 		it( 'marks the search action as selected on the search page', () => {

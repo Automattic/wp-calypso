@@ -41,6 +41,7 @@ import {
 import getCurrentIntlCollator from 'calypso/state/selectors/get-current-intl-collator';
 import { setNextLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import ReaderSidebarHelper from './helper';
+import { ReaderSidebarCollapseToggle } from './reader-sidebar-collapse-toggle';
 import ReaderSidebarConnections from './reader-sidebar-connections';
 import ReaderSidebarLists from './reader-sidebar-lists';
 import ReaderSidebarNudges from './reader-sidebar-nudges';
@@ -203,6 +204,7 @@ export class ReaderSidebar extends Component {
 								this.handleSidebarMenuClick( TrackingKeys.search )( event, '/discover/search' )
 							}
 						/>
+						<ReaderSidebarCollapseToggle />
 					</div>
 				</div>
 				<SidebarMenu>
