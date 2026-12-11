@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
 import { act, cleanup, render, screen } from '@testing-library/react';
@@ -7,25 +7,26 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, type ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
+import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { savePreference } from 'calypso/state/preferences/actions';
 import GuidedTour from '..';
 
-jest.mock( '@automattic/calypso-router', () => ( { redirect: jest.fn() } ) );
-jest.mock( '@automattic/components', () => ( {
-	Button: jest.requireActual( '@automattic/components/src/button' ).Button,
-	Popover: jest.requireActual( '@automattic/components/src/popover' ).default,
+vi.mock( '@automattic/calypso-router', () => ( { default: { redirect: vi.fn() } } ) );
+vi.mock( '@automattic/components', async () => ( {
+	Button: ( await vi.importActual( '@automattic/components/src/button' ) ).Button,
+	Popover: ( await vi.importActual( '@automattic/components/src/popover' ) ).default,
 } ) );
-jest.mock( 'calypso/state', () => {
-	const { useDispatch, useSelector } = jest.requireActual( 'react-redux' );
+vi.mock( 'calypso/state', async () => {
+	const { useDispatch, useSelector } = await vi.importActual( 'react-redux' );
 	return { useDispatch, useSelector };
 } );
-jest.mock( 'calypso/state/preferences/init', () => ( {} ) );
-jest.mock( 'calypso/state/analytics/actions', () =>
-	jest.requireActual( 'calypso/state/analytics/actions/record' )
+vi.mock( 'calypso/state/preferences/init', () => ( {} ) );
+vi.mock( 'calypso/state/analytics/actions', () =>
+	vi.importActual( 'calypso/state/analytics/actions/record' )
 );
-jest.mock( 'calypso/state/preferences/actions', () => ( {
-	savePreference: jest.fn( ( key: string, value: unknown ) => ( {
+vi.mock( 'calypso/state/preferences/actions', () => ( {
+	savePreference: vi.fn( ( key: string, value: unknown ) => ( {
 		type: 'SAVE_PREFERENCE',
 		key,
 		value,
@@ -98,9 +99,9 @@ describe( 'GuidedTour analytics', () => {
 	let user: ReturnType< typeof userEvent.setup >;
 
 	beforeEach( () => {
-		jest.useFakeTimers();
-		jest.clearAllMocks();
-		user = userEvent.setup( { advanceTimers: jest.advanceTimersByTime } );
+		vi.useFakeTimers();
+		vi.clearAllMocks();
+		user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		targets = document.createElement( 'div' );
 		targets.innerHTML = [ 1, 2, 3 ]
 			.map( ( step ) => `<button id="tour-target-${ step }">Target ${ step }</button>` )
@@ -111,8 +112,8 @@ describe( 'GuidedTour analytics', () => {
 	afterEach( () => {
 		cleanup();
 		targets.remove();
-		jest.clearAllTimers();
-		jest.useRealTimers();
+		vi.clearAllTimers();
+		vi.useRealTimers();
 	} );
 
 	it.each( [ 'buttons', 'targets' ] )(
@@ -176,7 +177,7 @@ describe( 'GuidedTour analytics', () => {
 		const { tracks } = renderTour();
 		expect( tracks() ).toEqual( [] );
 		targets.appendChild( target );
-		act( () => jest.advanceTimersByTime( 16 ) );
+		act( () => vi.advanceTimersByTime( 16 ) );
 		expect( tracks() ).toEqual( [ recordTracksEvent( startEvent, { tour: preferenceName } ) ] );
 	} );
 
@@ -187,7 +188,7 @@ describe( 'GuidedTour analytics', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
 		expect( tracks() ).toEqual( [ recordTracksEvent( startEvent, { tour: preferenceName } ) ] );
 		targets.appendChild( target );
-		act( () => jest.advanceTimersByTime( 16 ) );
+		act( () => vi.advanceTimersByTime( 16 ) );
 		expect( tracks() ).toEqual( [
 			recordTracksEvent( startEvent, { tour: preferenceName } ),
 			recordTracksEvent( stepEvent, { tour: preferenceName, step: 2 } ),
