@@ -61,13 +61,17 @@ export default function LatestActivityCard( {
 	site,
 	isCompact = false,
 	activityLogUrl,
+	limit,
 }: {
 	site: Site;
 	isCompact?: boolean;
 	activityLogUrl?: string;
+	/** Show only this many of the latest entries. Shows all five when left out. */
+	limit?: number;
 } ) {
 	const notGroup = getActivityLogHiddenGroups( site );
-	const { data } = useQuery( siteLastFiveActivityLogEntriesQuery( site.ID, notGroup ) );
+	const { data: allEntries } = useQuery( siteLastFiveActivityLogEntriesQuery( site.ID, notGroup ) );
+	const data = limit ? allEntries?.slice( 0, limit ) : allEntries;
 	const { recordTracksEvent } = useAnalytics();
 
 	const view = {

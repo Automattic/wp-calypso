@@ -7,6 +7,7 @@ import {
 import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { getCurrentDashboard } from '../app/routing';
+import { planUpgradeLink } from '../frustration-led/utils';
 import { isDashboardBackport } from './is-dashboard-backport';
 import {
 	dashboardLink,
@@ -325,7 +326,7 @@ export function getWpcomPlanChangeTarget(
 	if ( offersDowngrades ) {
 		const intervalType = getPlanGridIntervalType( purchase );
 		return {
-			href: addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
+			href: addQueryArgs( planUpgradeLink( wpcomLink( '/setup/plan-upgrade' ) ), {
 				...( purchase.site_slug && { siteSlug: purchase.site_slug } ),
 				...( intervalType && { intervalType } ),
 				cancel_to: cancelTo,
@@ -397,7 +398,7 @@ function buildSitePlanUpgradeUrl( {
 		return wpcomLink( `/plans/${ siteSlug }` );
 	}
 
-	return addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
+	return addQueryArgs( planUpgradeLink( wpcomLink( '/setup/plan-upgrade' ) ), {
 		siteSlug: siteSlug,
 		cancel_to: cancelTo,
 		dashboard: getCurrentDashboard(),

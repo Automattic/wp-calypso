@@ -1,6 +1,12 @@
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
+import {
+	FRUSTRATION_NOTE_TYPE,
+	useFrustrationNotes,
+} from '../../../frustration-led/hooks/use-frustration-notes';
+import { frustrationActions, frustrationState } from '../../../frustration-led/store';
+import { dashboardLink } from '../../../utils/link';
 import { getIntlLocale } from '../../../utils/locale';
 import { useFeaturedOffer } from '../../hooks/use-offer-status';
 import { offersPrototypeActions, useOffersPrototype } from '../../store';
@@ -78,6 +84,7 @@ export function useOffersNotificationSync( onOpen?: () => void ) {
 	// Always-on offers say how many people claimed them; the rest say how long is left.
 	const timeLeft = formatClaims( offer, locale ) ?? formatTimeLeft( time );
 	const [ localNotes, setLocalNotes ] = useState< LocalNotesModule | null >( null );
+	const frustrationNotes = useFrustrationNotes();
 
 	const onOpenRef = useRef( onOpen );
 	onOpenRef.current = onOpen;
@@ -90,6 +97,7 @@ export function useOffersNotificationSync( onOpen?: () => void ) {
 			return;
 		}
 		let unregister: ( () => void ) | undefined;
+		let unregisterFrustration: ( () => void ) | undefined;
 		let cancelled = false;
 		Promise.all( [
 			import( '@automattic/notifications/src/panel/templates/filters' ),
@@ -120,18 +128,28 @@ export function useOffersNotificationSync( onOpen?: () => void ) {
 				offersPrototypeActions.openDialog( 'notification' );
 				onOpenRef.current?.();
 			} );
+			unregisterFrustration = notes.registerLocalNoteOpenHandler( FRUSTRATION_NOTE_TYPE, () => {
+				frustrationActions.markBellRead();
+				onOpenRef.current?.();
+				const { slug, opened } = frustrationState();
+				window.location.assign(
+					dashboardLink( `/sites/${ slug }/fix/${ opened[ opened.length - 1 ] }` )
+				);
+			} );
 			setLocalNotes( notes );
 		} );
 		return () => {
 			cancelled = true;
 			unregister?.();
+			unregisterFrustration?.();
 		};
 	}, [ recordTracksEvent ] );
 
 	// Keep the note itself in step with the offer.
 	useEffect( () => {
-		localNotes?.setLocalNotes(
-			isShown ? [ buildOfferNote( offer, site, timeLeft, notificationRead ) ] : []
-		);
-	}, [ localNotes, isShown, offer, site, timeLeft, notificationRead ] );
+		localNotes?.setLocalNotes( [
+			...( isShown ? [ buildOfferNote( offer, site, timeLeft, notificationRead ) ] : [] ),
+			...( frustrationNotes as unknown as Note[] ),
+		] );
+	}, [ localNotes, isShown, offer, site, timeLeft, notificationRead, frustrationNotes ] );
 }

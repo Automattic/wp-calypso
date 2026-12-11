@@ -53,7 +53,17 @@ function getJetpackProductsDescription( products: typeof JETPACK_PRODUCTS ) {
 	return `${ products.map( ( product ) => product.label ).join( ', ' ) }.`;
 }
 
-function SitePlanStats( { site }: { site: Site } ) {
+function SitePlanStats( { site, isCompact = false }: { site: Site; isCompact?: boolean } ) {
+	// Compact puts the two bars side by side, which halves the height of the card.
+	if ( isCompact ) {
+		return (
+			<Grid columns={ 2 } gap="xl" align="start">
+				<SiteStorageStat site={ site } />
+				<SiteBandwidthStat site={ site } />
+			</Grid>
+		);
+	}
+
 	return (
 		<VStack spacing={ 4 }>
 			<SiteStorageStat site={ site } />
@@ -177,11 +187,13 @@ function WpcomPlanCard( {
 	purchase,
 	hasPurchases,
 	isLoading,
+	isCompact,
 }: {
 	site: Site;
 	purchase?: Purchase;
 	hasPurchases: boolean;
 	isLoading: boolean;
+	isCompact: boolean;
 } ) {
 	const locale = useLocale();
 	const hasEnTranslation = useHasEnTranslation();
@@ -198,7 +210,7 @@ function WpcomPlanCard( {
 			isLoading={ isLoading }
 			bottom={
 				<VStack spacing={ 3 }>
-					<SitePlanStats site={ site } />
+					<SitePlanStats site={ site } isCompact={ isCompact } />
 					{ hasPurchases && <SeeAllPurchasesLink site={ site } /> }
 				</VStack>
 			}
@@ -279,7 +291,14 @@ function AgencyPlanCard( { site, isLoading }: { site: Site; isLoading: boolean }
 	);
 }
 
-export default function PlanCard( { site }: { site: Site } ) {
+export default function PlanCard( {
+	site,
+	isCompact = false,
+}: {
+	site: Site;
+	/** Show the storage and bandwidth bars side by side, for a shorter card. */
+	isCompact?: boolean;
+} ) {
 	const { data: plan, isLoading: isLoadingPlan } = useQuery( siteCurrentPlanQuery( site.ID ) );
 	const { data: purchases, isLoading: isLoadingPurchases } = useQuery(
 		sitePurchasesQuery( site.ID )
@@ -313,6 +332,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 			purchase={ purchase }
 			hasPurchases={ ( purchases?.length ?? 0 ) > 0 }
 			isLoading={ isLoading }
+			isCompact={ isCompact }
 		/>
 	);
 }

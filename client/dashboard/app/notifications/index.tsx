@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
 import { Text } from '../../components/text';
+import { useIsFrustrationNoteUnread } from '../../frustration-led/hooks/use-frustration-notes';
 import {
 	useOffersNotification,
 	useOffersNotificationSync,
@@ -71,7 +72,9 @@ export default function Notifications( {
 	const [ hasUnseenNotifications, setHasUnseenNotifications ] = useState( user.has_unseen_notes );
 	const unseenCountRef = useRef< number | undefined >( user.has_unseen_notes ? undefined : 0 );
 	// The offers prototype's notification counts as one more unseen note.
-	const { isLit: isOfferLit } = useOffersNotification();
+	const { isLit: isOffersLit } = useOffersNotification();
+	const isFrustrationLit = useIsFrustrationNoteUnread();
+	const isOfferLit = isOffersLit || isFrustrationLit;
 	const isOfferLitRef = useRef( isOfferLit );
 	isOfferLitRef.current = isOfferLit;
 	const { recordTracksEvent } = useAnalytics();

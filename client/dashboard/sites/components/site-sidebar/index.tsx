@@ -42,6 +42,8 @@ import {
 	SidebarMenuItem,
 } from '../../../components/sidebar-menu';
 import { UnreleasedBadge } from '../../../components/unreleased-badge';
+import { useIsFrustrationLed } from '../../../frustration-led/store';
+import { isFrustrationPrototypeEnabled } from '../../../frustration-led/utils';
 import { useOfferStatus } from '../../../offers/hooks/use-offer-status';
 import { getSiteOffers } from '../../../offers/site-offers';
 import { useOffersPrototype } from '../../../offers/store';
@@ -55,7 +57,7 @@ import SidebarEnvironmentSwitcher from '../../staging-site/components/sidebar-en
 import { canSwitchEnvironment } from '../../staging-site/utils';
 import { getSiteTypeFeatureSupports } from '../../utils/type-feature-support';
 import SiteSwitcherItem from './site-switcher-item';
-import type { Site } from '@automattic/api-core';
+import type { HostingFeatureSlug, Site } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
 
 export default function SiteSidebar() {
@@ -103,6 +105,10 @@ function SiteOffersMenuItem( { site }: { site: Site } ) {
 function SiteMenuSidebar( { site }: { site: Site } ) {
 	const siteSlug = site.slug;
 	const siteTypeSupports = getSiteTypeFeatureSupports( site );
+	// Frustration-led prototype: locked developer tools collapse into one "Developer tools" item.
+	const isFrustrationLed = useIsFrustrationLed() && isFrustrationPrototypeEnabled();
+	const isCollapsedIntoTools = ( feature: HostingFeatureSlug ) =>
+		isFrustrationLed && ! hasHostingFeature( site, feature );
 
 	if ( isSiteMigrationInProgress( site ) && ! isSupportSession() ) {
 		return null;
@@ -172,40 +178,49 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 					{ __( 'Domains' ) }
 				</SidebarMenuItem>
 			) }
-			{ isAvailable( siteBackupsRoute ) && siteTypeSupports.backups && (
-				<SidebarMenuItem icon={ backup } to={ `/sites/${ siteSlug }/backups` }>
-					{ __( 'Backups' ) }
-				</SidebarMenuItem>
-			) }
-			{ isAvailable( sitePerformanceRoute ) && siteTypeSupports.performance && (
-				<SidebarMenuItem icon={ chartBar } to={ `/sites/${ siteSlug }/performance` }>
-					{ __( 'Performance' ) }
-				</SidebarMenuItem>
-			) }
-			{ isAvailable( siteMonitoringRoute ) && siteTypeSupports.monitoring && (
-				<SidebarMenuItem icon={ pending } to={ `/sites/${ siteSlug }/monitoring` }>
-					{ __( 'Monitoring' ) }
-				</SidebarMenuItem>
-			) }
-			{ isAvailable( siteLogsRoute ) && siteTypeSupports.logs && (
-				<SidebarExpandableMenuItem
-					label={ __( 'Logs' ) }
-					icon={ formatListBullets }
-					to={ `/sites/${ siteSlug }/logs` }
-				>
-					<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/activity` }>
-						{ __( 'Activity' ) }
+			{ isAvailable( siteBackupsRoute ) &&
+				siteTypeSupports.backups &&
+				! isCollapsedIntoTools( HostingFeatures.BACKUPS_SELF_SERVE ) && (
+					<SidebarMenuItem icon={ backup } to={ `/sites/${ siteSlug }/backups` }>
+						{ __( 'Backups' ) }
 					</SidebarMenuItem>
-					<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/php` }>
-						{ __( 'PHP errors' ) }
+				) }
+			{ isAvailable( sitePerformanceRoute ) &&
+				siteTypeSupports.performance &&
+				! isCollapsedIntoTools( HostingFeatures.PERFORMANCE ) && (
+					<SidebarMenuItem icon={ chartBar } to={ `/sites/${ siteSlug }/performance` }>
+						{ __( 'Performance' ) }
 					</SidebarMenuItem>
-					<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/server` }>
-						{ __( 'Web server' ) }
+				) }
+			{ isAvailable( siteMonitoringRoute ) &&
+				siteTypeSupports.monitoring &&
+				! isCollapsedIntoTools( HostingFeatures.MONITOR ) && (
+					<SidebarMenuItem icon={ pending } to={ `/sites/${ siteSlug }/monitoring` }>
+						{ __( 'Monitoring' ) }
 					</SidebarMenuItem>
-				</SidebarExpandableMenuItem>
-			) }
+				) }
+			{ isAvailable( siteLogsRoute ) &&
+				siteTypeSupports.logs &&
+				! isCollapsedIntoTools( HostingFeatures.LOGS ) && (
+					<SidebarExpandableMenuItem
+						label={ __( 'Logs' ) }
+						icon={ formatListBullets }
+						to={ `/sites/${ siteSlug }/logs` }
+					>
+						<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/activity` }>
+							{ __( 'Activity' ) }
+						</SidebarMenuItem>
+						<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/php` }>
+							{ __( 'PHP errors' ) }
+						</SidebarMenuItem>
+						<SidebarMenuItem to={ `/sites/${ siteSlug }/logs/server` }>
+							{ __( 'Web server' ) }
+						</SidebarMenuItem>
+					</SidebarExpandableMenuItem>
+				) }
 			{ isAvailable( siteScanRoute ) &&
 				siteTypeSupports.scan &&
+				! isCollapsedIntoTools( HostingFeatures.SCAN_SELF_SERVE ) &&
 				( hasHostingFeature( site, HostingFeatures.SCAN_SELF_SERVE ) ? (
 					<SidebarExpandableMenuItem
 						label={ __( 'Scan' ) }
@@ -226,7 +241,8 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 				) ) }
 			{ isEnabled( 'hosting/edge-rules' ) &&
 				isAvailable( siteEdgeRulesRoute ) &&
-				siteTypeSupports.edgeRules && (
+				siteTypeSupports.edgeRules &&
+				! isCollapsedIntoTools( HostingFeatures.EDGE_RULES ) && (
 					<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
 						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
 							<span>{ __( 'Edge rules' ) }</span>
@@ -234,11 +250,13 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 						</HStack>
 					</SidebarMenuItem>
 				) }
-			{ isAvailable( siteDeploymentsRoute ) && siteTypeSupports.deployments && (
-				<SidebarMenuItem icon={ code } to={ `/sites/${ siteSlug }/deployments` }>
-					{ __( 'Deployments' ) }
-				</SidebarMenuItem>
-			) }
+			{ isAvailable( siteDeploymentsRoute ) &&
+				siteTypeSupports.deployments &&
+				! isCollapsedIntoTools( HostingFeatures.DEPLOYMENT ) && (
+					<SidebarMenuItem icon={ code } to={ `/sites/${ siteSlug }/deployments` }>
+						{ __( 'Deployments' ) }
+					</SidebarMenuItem>
+				) }
 			{ isAvailable( siteSettingsRoute ) &&
 				siteTypeSupports.settings &&
 				site.capabilities?.manage_options &&

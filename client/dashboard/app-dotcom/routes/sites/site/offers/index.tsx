@@ -4,6 +4,8 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { FrustrationEntry } from '../../../../../frustration-led/components/frustration-entry';
+import { useIsFrustrationLed } from '../../../../../frustration-led/store';
 import { OfferBanner } from '../../../../../offers/components/offer-banner';
 import { OfferCard } from '../../../../../offers/components/offer-card';
 import { getSiteOffers } from '../../../../../offers/site-offers';
@@ -18,6 +20,7 @@ import './style.scss';
  */
 function SiteOffers( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
+	const isFrustrationLed = useIsFrustrationLed();
 	const { featuredOfferId, groups } = getSiteOffers( site );
 	const offerSite = {
 		name: getSiteDisplayName( site ),
@@ -36,6 +39,8 @@ function SiteOffers( { siteSlug }: { siteSlug: string } ) {
 			}
 		>
 			<VStack spacing={ 8 }>
+				{ /* Frustration-led prototype: start from what is in the way, before any discount. */ }
+				{ isFrustrationLed && <FrustrationEntry site={ site } /> }
 				<OfferBanner offerId={ featuredOfferId } siteSlug={ siteSlug } site={ offerSite } />
 				{ groups.map( ( group ) => (
 					<section key={ group.title } className="dashboard-site-offers__group">
