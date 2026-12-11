@@ -724,13 +724,15 @@ export const domainConnectionSetupRoute = createRoute( {
 	} ),
 	getParentRoute: () => domainRoute,
 	path: 'domain-connection-setup',
-	loader: async ( { params: { domainName } } ) => {
+	loader: async ( { params: { domainName }, location } ) => {
 		const domain = await queryClient.ensureQueryData( domainQuery( domainName ) );
+		// Build the return URL from the location being loaded, as `window.location` still holds the
+		// previous page during a navigation, so the page would miss this query and fetch it again.
 		await queryClient.ensureQueryData(
 			domainConnectionSetupInfoQuery(
 				domainName,
 				domain.blog_id,
-				`${ location.origin + location.pathname }?step=dc_return`
+				`${ window.location.origin + location.pathname }?step=dc_return`
 			)
 		);
 	},
