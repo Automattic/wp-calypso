@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import {
 	CheckoutProvider,
@@ -14,11 +14,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { defaultI18n } from '@wordpress/i18n';
 import { I18nProvider } from '@wordpress/react-i18n';
+import { vi } from 'vitest';
 import CreditCardLogos from '../components/credit-card-logos';
 import PaymentMethodStepTitle from '../components/payment-method-step-title';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 
-jest.mock( '../components/payment-logos', () => ( {
+vi.mock( '../components/payment-logos', () => ( {
 	VisaLogo: () => <svg data-testid="visa-logo" />,
 	MastercardLogo: () => <svg data-testid="mastercard-logo" />,
 	AmexLogo: () => <svg data-testid="amex-logo" />,

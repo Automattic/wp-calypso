@@ -29,8 +29,8 @@ vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
-jest.mock( '@stripe/stripe-js', () => ( {
-	loadStripe: jest.fn().mockResolvedValue( null ),
+vi.mock( '@stripe/stripe-js', () => ( {
+	loadStripe: vi.fn().mockResolvedValue( null ),
 } ) );
 
 describe( 'Checkout payment methods list', () => {
