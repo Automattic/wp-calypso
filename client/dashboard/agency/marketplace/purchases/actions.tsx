@@ -5,11 +5,12 @@ import { useNavigate } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { wpcomLink } from '../../../utils/link';
 import { urlToSlug } from '../../../utils/url';
-import { PRESSABLE_AGENCY_URL } from '../hosting/lib/pressable-plans';
+import { leaveDashboard } from '../../crossover/store';
 import { getCrmDownloadsRoute, getMarketplaceHostingSectionRoute } from '../paths';
 import AssignLicenseModal from './assign-license-modal';
 import {
@@ -130,7 +131,7 @@ export function getLicenseActions( {
 			label: __( 'Manage in Pressable' ),
 			isEligible: ( item ) =>
 				canAct( item ) && isPressableLicense( item ) && getLicenseStatus( item ) !== 'revoked',
-			callback: () => openExternal( PRESSABLE_AGENCY_URL ),
+			callback: () => leaveDashboard( 'pressable' ),
 		},
 		{
 			id: 'upgrade',
@@ -253,6 +254,8 @@ export function getLicenseActions( {
 	];
 }
 
+const DOWNLOAD_NOTICE_ID = 'license-product-download';
+
 export function useLicenseActions( {
 	agencyId,
 	canRevoke,
@@ -268,9 +271,12 @@ export function useLicenseActions( {
 } ): Action< JetpackLicense >[] {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createSuccessNotice, createErrorNotice, createInfoNotice, removeNotice } =
+		useDispatch( noticesStore );
 	const { mutate: fetchDownloadUrl } = useMutation(
-		jetpackAgencyLicenseDownloadUrlMutation( agencyId )
+		withSnackbar( jetpackAgencyLicenseDownloadUrlMutation( agencyId ), {
+			error: { source: 'server' },
+		} )
 	);
 
 	const onCopyKey = useCallback(
@@ -284,19 +290,27 @@ export function useLicenseActions( {
 		[ recordTracksEvent, createSuccessNotice, createErrorNotice ]
 	);
 
+	useEffect(
+		() => () => {
+			removeNotice( DOWNLOAD_NOTICE_ID );
+		},
+		[ removeNotice ]
+	);
+
 	const onDownload = useCallback(
 		( license: JetpackLicense ) => {
 			recordTracksEvent( 'calypso_a4a_license_details_download' );
+			createInfoNotice( __( 'Preparing your download…' ), {
+				id: DOWNLOAD_NOTICE_ID,
+				type: 'snackbar',
+				explicitDismiss: true,
+			} );
 			fetchDownloadUrl( license.license_key, {
 				onSuccess: ( { download_url } ) => window.location.assign( download_url ),
-				onError: ( error: Error ) =>
-					createErrorNotice(
-						error.message || __( 'Failed to download the product. Please try again.' ),
-						{ type: 'snackbar' }
-					),
+				onSettled: () => removeNotice( DOWNLOAD_NOTICE_ID ),
 			} );
 		},
-		[ recordTracksEvent, fetchDownloadUrl, createErrorNotice ]
+		[ recordTracksEvent, fetchDownloadUrl, createInfoNotice, removeNotice ]
 	);
 
 	const onNavigate = useCallback( ( to: string ) => navigate( { to } ), [ navigate ] );

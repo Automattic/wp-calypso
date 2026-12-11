@@ -5,7 +5,9 @@ import {
 	render as clientRender,
 	redirectIfP2,
 	redirectIfCurrentUserCannot,
+	maybeRedirectToMultiSiteDashboard,
 } from 'calypso/controller';
+import { setupPreferences } from 'calypso/controller/preferences';
 import {
 	hostingConfiguration,
 	redirectToSettingsIfDuplicatedView,
@@ -56,6 +58,14 @@ export default function () {
 		navigation,
 		redirectForNonSimpleSite,
 		redirectIfP2,
+		setupPreferences,
+		maybeRedirectToMultiSiteDashboard(
+			( params: Record< string, string >, query: Record< string, string > ) =>
+				addQueryArgs( `/sites/${ params.site }`, {
+					'activate-hosting': true,
+					...( typeof query.redirect_to === 'string' && { redirect_to: query.redirect_to } ),
+				} )
+		),
 		hostingFeatures,
 		siteDashboard( HOSTING_FEATURES ),
 		makeLayout,

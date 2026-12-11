@@ -5,15 +5,15 @@ import { getQueryArgs } from '@wordpress/url';
 import { useCallback } from 'react';
 import { useBasePersistentView } from 'calypso/dashboard/app/hooks/use-persistent-view';
 import { DataViews } from 'calypso/dashboard/components/dataviews';
-import { useSiteListQuery, filterSortAndPaginateSites } from 'calypso/dashboard/sites';
 import {
 	DEFAULT_CONFIG,
 	useFields,
 	getDefaultView,
 	recordViewChanges,
 	sanitizeFields,
-} from 'calypso/dashboard/sites/dataviews';
-import { canManageSite } from 'calypso/dashboard/sites/features';
+} from 'calypso/dashboard/sites/site-list/dataviews';
+import { useSiteListQuery } from 'calypso/dashboard/sites/site-list/hooks/use-site-list-query';
+import { canManageSite } from 'calypso/dashboard/utils/site-permissions';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
@@ -37,6 +37,16 @@ const navigate = ( { search, replace }: { search: any; replace?: boolean } ) => 
 		page.show( url );
 	}
 };
+
+function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: number ) {
+	return {
+		data: sites,
+		paginationInfo: {
+			totalItems,
+			totalPages: view.perPage ? Math.ceil( totalItems / view.perPage ) : 1,
+		},
+	};
+}
 
 export default function DefaultSitesDataViews( {
 	selectedSiteId,
@@ -65,14 +75,11 @@ export default function DefaultSitesDataViews( {
 		navigate,
 	} );
 
-	const { sites, isLoadingSites, isPlaceholderData, hasNoData, totalItems } = useSiteListQuery(
-		view,
-		{
-			isDefaultView: ! resetView && ! view.search && view.page === 1,
-			isRestoringAccount,
-			isAutomattician,
-		}
-	);
+	const { sites, isLoadingSites, totalItems } = useSiteListQuery( view, {
+		isDefaultView: ! resetView && ! view.search && view.page === 1,
+		isRestoringAccount,
+		isAutomattician,
+	} );
 
 	const fields = useFields( { isAutomattician, viewType: listView.type } );
 	const actions = useActions( { viewType: listView.type } );
@@ -121,8 +128,7 @@ export default function DefaultSitesDataViews( {
 			fields={ fields.map( ( field ) => ( { ...field, enableHiding: false } ) ) }
 			actions={ actions as unknown as Action< Site >[] }
 			view={ { ...view, ...listView } as View }
-			isLoading={ isLoadingSites || ( isPlaceholderData && hasNoData ) }
-			isPlaceholderData={ isPlaceholderData }
+			isLoading={ isLoadingSites }
 			onChangeView={ handleViewChange }
 			paginationInfo={ paginationInfo }
 			config={ DEFAULT_CONFIG }

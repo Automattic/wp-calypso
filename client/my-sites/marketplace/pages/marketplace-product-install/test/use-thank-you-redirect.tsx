@@ -1,15 +1,22 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import { transferStates } from 'calypso/state/automated-transfer/constants';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import { useThankYouRedirect } from '../use-thank-you-redirect';
 
 // Capture what the recovery hook is wired with.
 let mockRecoveryProps:
-	{ enabled: boolean; canActivate: boolean; ownsActivation: boolean } | undefined;
-jest.mock( '../use-post-transfer-plugin-recovery', () => ( {
+	| {
+			enabled: boolean;
+			canActivate: boolean;
+			ownsActivation: boolean;
+			reinstallSlug: string | null;
+	  }
+	| undefined;
+vi.mock( '../use-post-transfer-plugin-recovery', () => ( {
 	usePostTransferPluginRecovery: ( props: typeof mockRecoveryProps ) => {
 		mockRecoveryProps = props;
 	},
@@ -17,9 +24,11 @@ jest.mock( '../use-post-transfer-plugin-recovery', () => ( {
 
 // Control the post-transfer site fetch.
 let mockFreshSite: unknown;
-const mockFetchFreshSite = jest.fn( () => Promise.resolve( mockFreshSite ) );
-jest.mock( '@automattic/api-queries', () => ( {
-	...jest.requireActual( '@automattic/api-queries' ),
+const mockFetchFreshSite = vi.fn( () => Promise.resolve( mockFreshSite ) );
+vi.mock( '@automattic/api-queries', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/api-queries' ) >(
+		'@automattic/api-queries'
+	) ),
 	siteByIdQuery: () => ( {
 		queryKey: [ 'tyr-site' ],
 		queryFn: () => mockFetchFreshSite(),
@@ -52,6 +61,7 @@ const baseProps: Props = {
 	automatedTransferStatus: transferStates.COMPLETE,
 	durableTransferCompleted: false,
 	isTransferredUpload: false,
+	installAuthorized: true,
 };
 // A zip upload whose transfer is running: no product slug in the route, and no plugin in the store,
 // since the list was last fetched while the site was still Simple.
@@ -81,7 +91,7 @@ describe( 'useThankYouRedirect', () => {
 	let originalLocation: Location;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockRecoveryProps = undefined;
 		mockFreshSite = null;
 		originalLocation = window.location;
@@ -129,6 +139,27 @@ describe( 'useThankYouRedirect', () => {
 		await waitFor( () => expect( mockRecoveryProps?.enabled ).toBe( true ) );
 		expect( mockRecoveryProps?.ownsActivation ).toBe( true );
 	} );
+
+	it.each( [
+		[ 'is absent', { installedPlugin: null, reinstallSlug: 'give' } ],
+		[ 'is inactive', {} ],
+	] )(
+		'does not install or activate a plugin that %s on a visit without authorization',
+		async ( _case: string, overrides: Partial< Props > ) => {
+			mockFreshSite = ATOMIC_READY;
+			render( {
+				...overrides,
+				atomicFlow: false,
+				currentStep: 0,
+				pluginActive: false,
+				installAuthorized: false,
+			} );
+			await waitFor( () => expect( mockRecoveryProps?.canActivate ).toBe( true ) );
+
+			expect( mockRecoveryProps?.enabled ).toBe( false );
+			expect( mockRecoveryProps?.reinstallSlug ).toBeNull();
+		}
+	);
 
 	it( 'enables recovery from a durable completion when the legacy status was lost', async () => {
 		mockFreshSite = ATOMIC_READY;
@@ -205,5 +236,12 @@ describe( 'useThankYouRedirect', () => {
 		mockFreshSite = ATOMIC_READY;
 		render( { atomicFlow: true, pluginActive: true } );
 		await waitFor( () => expect( window.location.href ).toBe( PLUGINS_URL ) );
+	} );
+
+	it( 'hands the recovery the slug to reinstall should the transfer drop the plugin', async () => {
+		mockFreshSite = ATOMIC_READY;
+		render( { atomicFlow: true, pluginActive: false, reinstallSlug: 'give' } );
+		await waitFor( () => expect( mockRecoveryProps?.enabled ).toBe( true ) );
+		expect( mockRecoveryProps?.reinstallSlug ).toBe( 'give' );
 	} );
 } );

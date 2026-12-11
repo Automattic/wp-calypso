@@ -4,6 +4,7 @@ import { useState } from 'react';
 import FormattedHeader from 'calypso/components/formatted-header';
 import Main from 'calypso/components/main';
 import Notice from 'calypso/components/notice';
+import { createDesktopLoginState, storeDesktopLoginState } from './state';
 
 // The desktop app will intercept this URL and start the login in the user's external browser.
 const loginUrl = '/desktop-start-login';
@@ -21,6 +22,7 @@ interface Props {
 export default function DesktopLoginStart( props: Props ) {
 	const translate = useTranslate();
 	const [ error, setError ] = useState< string | undefined >( props.error );
+	const [ state ] = useState( createDesktopLoginState );
 
 	return (
 		<Main className="desktop-login">
@@ -35,7 +37,14 @@ export default function DesktopLoginStart( props: Props ) {
 					subHeaderText={ translate( 'Authorize with WordPress.com to get started' ) }
 					brandFont
 				/>
-				<Button variant="primary" href={ loginUrl } onClick={ () => setError( undefined ) }>
+				<Button
+					variant="primary"
+					href={ `${ loginUrl }?state=${ state }` }
+					onClick={ () => {
+						storeDesktopLoginState( state );
+						setError( undefined );
+					} }
+				>
 					{ translate( 'Log in with WordPress.com' ) }
 				</Button>
 			</div>

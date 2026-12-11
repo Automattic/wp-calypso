@@ -1,13 +1,15 @@
 import {
 	dashboardAdminBarQuery,
+	omnibarCurrentUrlQuery,
 	omnibarSiteIdQuery,
 	siteAdminBarQuery,
 	siteByIdQuery,
 } from '@automattic/api-queries';
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
 import { ShoppingCartProvider } from '@automattic/shopping-cart';
 import { useQuery } from '@tanstack/react-query';
+import { Icon, home } from '@wordpress/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { getSiteDisplayName } from '../../utils/site-name';
 import { useAnalytics } from '../analytics';
@@ -83,6 +85,7 @@ function ConnectedOmnibar( {
 	const authUser = useOmnibarUser( { user, enabled: hydrated } );
 
 	const { data: siteId } = useQuery( omnibarSiteIdQuery() );
+	const { data: currentUrl } = useQuery( omnibarCurrentUrlQuery() );
 	const { data: site } = useQuery( {
 		...siteByIdQuery( siteId ?? 0 ),
 		enabled: hydrated && !! siteId,
@@ -102,6 +105,11 @@ function ConnectedOmnibar( {
 		[ preferDashboardAdminBar, dashboardAdminBarNodes, siteAdminBarNodes ]
 	);
 
+	const resolveHref = useMemo(
+		() => createHrefResolver( siteAdminBarNodes ? site?.options?.admin_url : undefined ),
+		[ siteAdminBarNodes, site ]
+	);
+
 	const { nodeBuilder: launchSiteNodeBuilder, panel: launchSitePanel } = useLaunchSiteNodeBuilder( {
 		site,
 	} );
@@ -113,7 +121,12 @@ function ConnectedOmnibar( {
 		() => ( {
 			'site-plan-badge': createSiteBadgeNodeBuilder(),
 			'site-status-badge': createSiteBadgeNodeBuilder(),
-			'free-domain-upsell': createFreeDomainUpsellNodeBuilder( { sectionName, recordTracksEvent } ),
+			'free-domain-upsell': createFreeDomainUpsellNodeBuilder( {
+				currentUrl,
+				resolveHref,
+				sectionName,
+				recordTracksEvent,
+			} ),
 			stats: createStatsSparklineNodeBuilder( { siteId } ),
 			'launch-site': launchSiteNodeBuilder,
 			...( supports.commandPalette ? {} : { 'command-palette': () => null } ),
@@ -125,6 +138,8 @@ function ConnectedOmnibar( {
 		} ),
 		[
 			siteId,
+			currentUrl,
+			resolveHref,
 			sectionGroup,
 			sectionName,
 			recordTracksEvent,
@@ -137,11 +152,7 @@ function ConnectedOmnibar( {
 	);
 
 	const baseOmnibarNodes = useMemo( () => {
-		const result = buildOmnibarNodesFromAdminBarNodes(
-			adminBarNodes,
-			nodeBuilders,
-			createHrefResolver( siteAdminBarNodes ? site?.options?.admin_url : undefined )
-		);
+		const result = buildOmnibarNodesFromAdminBarNodes( adminBarNodes, nodeBuilders, resolveHref );
 
 		if ( ! result.home ) {
 			result.home = { id: '' };
@@ -156,7 +167,7 @@ function ConnectedOmnibar( {
 					icon: site.icon?.img ? (
 						<img className="omnibar__site-icon" src={ site.icon.img } alt="" />
 					) : (
-						<span className="dashicons-before dashicons-admin-home" />
+						<Icon icon={ home } />
 					),
 					href: site.URL,
 				};
@@ -166,7 +177,7 @@ function ConnectedOmnibar( {
 		}
 
 		return result;
-	}, [ adminBarNodes, siteAdminBarNodes, site, nodeBuilders ] );
+	}, [ adminBarNodes, resolveHref, site, nodeBuilders ] );
 
 	const siteNode = addDashboardNode( baseOmnibarNodes.site, { site, sectionGroup } );
 
@@ -205,7 +216,7 @@ function ConnectedOmnibar( {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } />;
+		return <InitialOmnibar user={ user } isSupportSession={ isSupportNextSession() } />;
 	}
 	return (
 		<>
@@ -224,9 +235,11 @@ function ConnectedOmnibar( {
 export function InitialOmnibar( {
 	user,
 	homeIcon = <OmnibarHomeIcon />,
+	isSupportSession = false,
 }: {
 	user?: User;
 	homeIcon?: React.ReactElement;
+	isSupportSession?: boolean;
 } ) {
 	return (
 		<Omnibar
@@ -241,6 +254,7 @@ export function InitialOmnibar( {
 				},
 			} }
 			onClickResponsiveMenu={ onClickResponsiveMenu }
+			className={ isSupportSession ? 'is-support-session' : undefined }
 		/>
 	);
 }

@@ -26,6 +26,7 @@ import useGridSize from '../../hooks/use-grid-size';
 import useHighlightAdjacencyMatrix from '../../hooks/use-highlight-adjacency-matrix';
 import { useManageTooltipToggle } from '../../hooks/use-manage-tooltip-toggle';
 import { useVisibleGridPlans } from '../../hooks/use-visible-grid-plans';
+import { withAiCreditsDescription } from '../../lib/ai-credits';
 import filterUnusedFeaturesObject from '../../lib/filter-unused-features-object';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import PlanTypeSelector from '../plan-type-selector';
@@ -369,6 +370,7 @@ const PlanSelector = styled.header`
 
 		svg {
 			fill: var( --color-link );
+			color: var( --color-link );
 			transform: rotate( 90deg );
 		}
 	}
@@ -946,7 +948,8 @@ const FeatureGroup = ( {
 	};
 	plansLength: number;
 } ) => {
-	const { allFeaturesList, intent, isExperimentVariant } = usePlansGridContext();
+	const { allFeaturesList, intent, showAiCredits } = usePlansGridContext();
+	const translate = useTranslate();
 	const [ firstSetOfFeatures ] = Object.keys( featureGroupMap );
 	const [ visibleFeatureGroups, setVisibleFeatureGroups ] = useState< string[] >( [
 		firstSetOfFeatures,
@@ -957,11 +960,9 @@ const FeatureGroup = ( {
 	// lists, so pairing it with a curated list mistitles the rows.
 	const featureObjects = filterUnusedFeaturesObject(
 		visibleGridPlans,
-		getPlanFeaturesObject(
-			allFeaturesList,
-			features,
-			isExperimentVariant && ! hasTailoredFeatureList( intent )
-		)
+		getPlanFeaturesObject( allFeaturesList, features, ! hasTailoredFeatureList( intent ) )
+	).map( ( feature ) =>
+		showAiCredits ? withAiCreditsDescription( feature, translate ) : feature
 	);
 
 	const isHiddenInMobile = ! visibleFeatureGroups.includes( featureGroup.slug );
@@ -1238,7 +1239,7 @@ const WrappedComparisonGrid = ( {
 	reflectStorageSelectionInPlanPrices,
 	showSimplifiedBillingDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
-	isExperimentVariant,
+	showAiCredits,
 	...otherProps
 }: ComparisonGridExternalProps ) => {
 	const gridContainerRef = useRef< HTMLDivElement >( null );
@@ -1291,7 +1292,7 @@ const WrappedComparisonGrid = ( {
 				showBillingDescriptionForIncreasedRenewalPrice={
 					showBillingDescriptionForIncreasedRenewalPrice
 				}
-				isExperimentVariant={ isExperimentVariant }
+				showAiCredits={ showAiCredits }
 			>
 				<ComparisonGrid
 					intervalType={ intervalType }

@@ -3,12 +3,12 @@ import { OnboardSelect } from '@automattic/data-stores';
 import {
 	DOMAIN_FLOW,
 	ONBOARDING_FLOW,
-	SITE_MIGRATION_FLOW,
+	isNewSiteMigrationFlow,
 	Step,
 	useStepPersistedState,
 } from '@automattic/onboarding';
 import { useSelect, useDispatch as useWPDispatch } from '@wordpress/data';
-import { useTranslate, type TranslateResult } from 'i18n-calypso';
+import { type TranslateResult } from 'i18n-calypso';
 import { useState, useEffect } from 'react';
 import { useQueryTheme } from 'calypso/components/data/query-theme';
 import Loading from 'calypso/components/loading';
@@ -40,8 +40,9 @@ import './style.scss';
 
 type ProvidedDependencies = {
 	stepName: 'plans';
-	action?: 'select-existing-site';
 	cartItems: MinimalRequestCartProduct[] | null;
+	/** Set when the customer skipped the step, offered by `skippable`, without picking a plan. */
+	action?: 'skip_plan';
 };
 
 const PlansStepAdaptor: StepType< {
@@ -53,7 +54,6 @@ const PlansStepAdaptor: StepType< {
 		displayedIntervals?: SupportedIntervalTypes[];
 		headerText?: string;
 		subHeaderText?: string;
-		showExistingSiteLink?: boolean;
 		hideFreePlan?: boolean;
 		hideEnterprisePlan?: boolean;
 		hidePersonalPlan?: boolean;
@@ -67,6 +67,12 @@ const PlansStepAdaptor: StepType< {
 		isLaunchPage?: boolean;
 		isCustomDomainAllowedOnFreePlan?: boolean;
 		deemphasizeFreePlan?: boolean;
+		/** Offers a Skip button, which submits `{ action: 'skip_plan' }` without a plan. */
+		skippable?: boolean;
+		/** The Skip button's text, when "Skip" doesn't say what happens next. */
+		skipLabel?: string;
+		/** Offers Skip as a promo banner with this text, in place of the button. */
+		skipPromo?: string;
 		intent?: PlansIntent;
 		wrapperProps?: {
 			hideBack?: boolean;
@@ -84,7 +90,6 @@ const PlansStepAdaptor: StepType< {
 		wrapperProps,
 		headerText,
 		subHeaderText,
-		showExistingSiteLink,
 		hideFreePlan: hideFreePlanOverride,
 		hideEnterprisePlan: hideEnterprisePlanOverride,
 		hidePersonalPlan: hidePersonalPlanOverride,
@@ -98,12 +103,14 @@ const PlansStepAdaptor: StepType< {
 		isLaunchPage,
 		isCustomDomainAllowedOnFreePlan,
 		deemphasizeFreePlan,
+		skippable,
+		skipLabel,
+		skipPromo,
 		intent: intentOverride,
 	} = props;
-	const translate = useTranslate();
 	const [ stepState, setStepState ] = useStepPersistedState< ProvidedDependencies >( 'plans-step' );
 	const query = useQuery();
-	const isMigrationFlow = props.flow === SITE_MIGRATION_FLOW;
+	const isMigrationFlow = isNewSiteMigrationFlow( props.flow );
 	const hasMigrationDestination = !! ( query.get( 'siteId' ) || query.get( 'siteSlug' ) );
 	const resolvedSiteSlug = useSiteSlug();
 	const siteSlug = isMigrationFlow && ! hasMigrationDestination ? null : resolvedSiteSlug;
@@ -212,7 +219,7 @@ const PlansStepAdaptor: StepType< {
 
 	// The downgrade flow only lets users move between paid plans, so hide the free
 	// and enterprise plans (not valid downgrade targets) and default the billing
-	// term selector to the currently active plan's term.
+	// term selector to the URL's term, or the currently active plan's term.
 	const isDowngradeFlow = defaultPlansIntent === 'plans-upgrade-or-downgrade';
 
 	const themeHideProps: {
@@ -229,7 +236,7 @@ const PlansStepAdaptor: StepType< {
 
 	useEffect( () => {
 		if ( isDowngradeFlow && planInterval === undefined && currentPlanIntervalType ) {
-			setPlanInterval( currentPlanIntervalType );
+			setPlanInterval( getIntervalType( undefined, currentPlanIntervalType ) );
 		}
 	}, [ isDowngradeFlow, planInterval, currentPlanIntervalType ] );
 
@@ -259,31 +266,7 @@ const PlansStepAdaptor: StepType< {
 			hideEcommercePlan={ hideEcommercePlanOverride || blueprintHideProps.hideEcommercePlan }
 			hidePlanTypeSelector={ hidePlanTypeSelectorOverride }
 			headerText={ headerText }
-			subHeaderText={
-				showExistingSiteLink ? (
-					<>
-						{ subHeaderText }
-						<br />
-						{ translate( 'Or {{link}}migrate to a site you already have{{/link}}.', {
-							components: {
-								link: (
-									<Step.LinkButton
-										onClick={ () =>
-											props.navigation.submit?.( {
-												stepName: 'plans',
-												cartItems: null,
-												action: 'select-existing-site',
-											} )
-										}
-									/>
-								),
-							},
-						} ) }
-					</>
-				) : (
-					subHeaderText
-				)
-			}
+			subHeaderText={ subHeaderText }
 			highlightLabelOverrides={ highlightLabelOverrides }
 			titleBadgeOverrides={ titleBadgeOverrides }
 			taglineOverrides={ taglineOverrides }
@@ -332,6 +315,18 @@ const PlansStepAdaptor: StepType< {
 			isLaunchPage={ isLaunchPage }
 			isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
 			deemphasizeFreePlan={ deemphasizeFreePlan }
+			skipLabel={ skipLabel }
+			skipPromo={ skipPromo }
+			onSkip={
+				skippable
+					? () =>
+							props.navigation.submit?.( {
+								stepName: 'plans',
+								cartItems: null,
+								action: 'skip_plan',
+							} )
+					: undefined
+			}
 		/>
 	);
 };

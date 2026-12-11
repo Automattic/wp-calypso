@@ -1,0 +1,436 @@
+import { useOdieAssistantContext } from '@automattic/odie-client';
+import { ThinkingPlaceholder } from '@automattic/odie-client/src/components/message/thinking-placeholder';
+import { useZendeskMessagingAvailability } from '@automattic/zendesk-client';
+import { useMutation } from '@tanstack/react-query';
+import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+import { useEffect, useRef, useState } from 'react';
+import { useWooHandoff } from '../data/use-woo-handoff';
+import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
+import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
+import {
+	getWooChatValues,
+	getWooRoutingInput,
+	isProductAsked,
+	isStoreAsked,
+	isStoreRequired,
+} from '../human-routing/woo-handoff';
+import {
+	getWooHumanSupportRoute,
+	getWooHumanSupportRouteFromFlags,
+} from '../human-routing/woo-human-routing';
+import { getWooTicketPlan } from '../human-routing/woo-ticket';
+import {
+	WOO_CONTACT_URL,
+	WooHumanSupportRouteOutcome,
+	WooHumanSupportTicket,
+} from './woo-human-support-route-outcome';
+import type { WooHumanSupportOutcome, WooTicketStatus } from './woo-human-support-route-outcome';
+import type { HumanRoutingDecision, HumanSupportQuestionType } from '../human-routing/types';
+import type { WooChatFallback, WooTicketPlan } from '../human-routing/woo-ticket';
+import type { HumanSupportRouting, HumanSupportRoutingStepProps } from '@automattic/odie-client';
+import './woo-human-support-routing-step.scss';
+
+const ANOTHER_SITE = 'another-site';
+const WOO_DOCS_URL = 'https://woocommerce.com/documentation/';
+
+const getQuestionOptions = ( isVendor: boolean ) => [
+	{ value: 'technical-support', label: __( 'Technical support', __i18n_text_domain__ ) },
+	{ value: 'pre-sales', label: __( 'Presales', __i18n_text_domain__ ) },
+	{ value: 'start-scale-store', label: __( 'Start or scale a store', __i18n_text_domain__ ) },
+	{ value: 'account', label: __( 'Manage my WooCommerce.com account', __i18n_text_domain__ ) },
+	...( isVendor
+		? [ { value: 'marketplace-vendor', label: __( 'Marketplace Vendors', __i18n_text_domain__ ) } ]
+		: [] ),
+];
+
+/**
+ * Asks a WooCommerce.com merchant what they need before a request for a human goes anywhere,
+ * then picks the route with the who-gets-a-human table (WOOPUBR-2400). When the bot's flags
+ * already decide the route (account recovery, an unknown charge), it asks nothing.
+ */
+export function WooHumanSupportRoutingStep( {
+	request,
+	startChat,
+	dismiss,
+	setInputHint,
+}: HumanSupportRoutingStepProps ) {
+	const { data: handoff, isPending } = useWooHandoff();
+	const { data: messagingAvailability } = useZendeskMessagingAvailability( 'woo_messaging' );
+	const wooHandoff = handoff?.merchant ?? null;
+	const recordTracksEvent = useHelpCenterTracksEvent();
+	const { chat, isChatLoaded } = useOdieAssistantContext();
+	const [ ticket, setTicket ] = useState< {
+		plan: WooTicketPlan;
+		rowId: number;
+		/** Set when the product's vendor gets the ticket, which the merchant confirms first. */
+		vendorName: string | null;
+		isConfirmed: boolean;
+	} | null >( null );
+	const {
+		mutate: sendTicket,
+		status: sendStatus,
+		error: sendError,
+	} = useMutation( {
+		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number } ) => sendWooTicket( plan ),
+		onSuccess: ( { ssrRefreshed }, { plan, rowId } ) =>
+			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_created', {
+				row_id: rowId,
+				help_category: plan.request.helpCategory,
+				ssr_refreshed: ssrRefreshed,
+			} ),
+		onError: ( _error, { plan, rowId } ) =>
+			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
+				row_id: rowId,
+				help_category: plan.request.helpCategory,
+			} ),
+	} );
+	const [ question, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
+	const [ productSlug, setProductSlug ] = useState< string | null >( null );
+	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
+	const [ otherStoreUrl, setOtherStoreUrl ] = useState( '' );
+	const [ outcome, setOutcome ] = useState< WooHumanSupportOutcome | null >( null );
+	// A second click before the step closes would start a second chat.
+	const hasContinuedRef = useRef( false );
+	// No answer would change these routes, so the questions are skipped.
+	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
+	const isSupportBlocked = !! handoff?.isSupportBlocked;
+	const isChatOff = !! wooHandoff?.isChatOff;
+	// Unknown when the check fails or hasn't answered yet, and then the chat starts as before.
+	const isHeOnline = messagingAvailability?.is_available ?? null;
+	let chatFallback: WooChatFallback | null = null;
+	if ( isChatOff ) {
+		chatFallback = 'chat-off';
+	} else if ( isHeOnline === false ) {
+		chatFallback = 'no-he-online';
+	}
+
+	const stores = wooHandoff?.connectedStores ?? [];
+	const products = wooHandoff?.supportedProducts ?? [];
+	const product = products.find( ( { slug } ) => slug === productSlug ) ?? null;
+
+	// The support form takes only account requests until the merchant confirms their email address.
+	const needsVerifiedEmail =
+		wooHandoff?.isEmailVerified === false && !! question && question !== 'account';
+	const showProduct = ! needsVerifiedEmail && isProductAsked( question ) && products.length > 0;
+	const storeIsAsked = ! needsVerifiedEmail && isStoreAsked( question, product );
+	// With one connected store, use it without asking.
+	const onlyStore = stores.length === 1 ? stores[ 0 ] : null;
+	const showStorePicker = storeIsAsked && ! onlyStore && stores.length > 0;
+	const showOtherStore =
+		storeIsAsked && ! onlyStore && ( stores.length === 0 || storeChoice === ANOTHER_SITE );
+
+	let storeUrl: string | null = null;
+	if ( onlyStore && storeIsAsked ) {
+		storeUrl = onlyStore.url;
+	} else if ( showOtherStore ) {
+		storeUrl = otherStoreUrl.trim() || null;
+	} else if ( storeIsAsked ) {
+		storeUrl = storeChoice;
+	}
+
+	const canContinue =
+		! isPending &&
+		!! question &&
+		! needsVerifiedEmail &&
+		( ! showProduct || !! productSlug ) &&
+		( ! storeIsAsked || ! isStoreRequired( question ) || !! storeUrl );
+
+	const continueTo = (
+		{ route, rowId }: HumanRoutingDecision,
+		answers: {
+			question: HumanSupportQuestionType | null;
+			product: string | null;
+			hasStore: boolean;
+		}
+	) => {
+		if ( hasContinuedRef.current ) {
+			return;
+		}
+		hasContinuedRef.current = true;
+
+		recordTracksEvent( 'calypso_helpcenter_human_support_routing_decided', {
+			route,
+			row_id: rowId,
+			question: answers.question,
+			product: answers.product,
+			has_store: answers.hasStore,
+			has_merchant_data: !! wooHandoff,
+			is_emergency: request.flags.isEmergency,
+			is_unknown_charge: request.flags.isUnknownCharge,
+			is_chat_off: isChatOff,
+			is_he_online: isHeOnline,
+			created_from: request.createdFrom,
+		} );
+
+		if ( route === 'forums' || route === 'ai-reply-then-forums' ) {
+			setOutcome( { route } );
+			return;
+		}
+
+		if ( route === 'link-out' && product?.externalSupportUrl ) {
+			setOutcome( { route, productName: product.name, url: product.externalSupportUrl } );
+			return;
+		}
+
+		if ( route === 'email-form' ) {
+			setOutcome( { route } );
+			return;
+		}
+
+		// Anything that would start a chat files a ticket instead while chat is switched off or no HE is
+		// online, including an externally supported product without a support link, or when the chat
+		// can't start, for example with third-party cookies blocked.
+		if ( route === 'ticket' || route === 'vendor-ticket' || chatFallback || ! isChatLoaded ) {
+			const plan = getWooTicketPlan( {
+				question: answers.question,
+				product: showProduct ? product : null,
+				store: stores.find( ( { url } ) => url === storeUrl ) ?? null,
+				storeUrl,
+				flags: request.flags,
+				chat,
+				hasMerchantData: !! wooHandoff,
+				chatFallback: route !== 'ticket' && route !== 'vendor-ticket' ? chatFallback : null,
+			} );
+			const vendorName = route === 'vendor-ticket' ? ( product?.name ?? null ) : null;
+
+			setTicket( { plan, rowId, vendorName, isConfirmed: ! vendorName } );
+			if ( ! vendorName ) {
+				sendTicket( { plan, rowId } );
+			}
+			return;
+		}
+
+		startChat(
+			getWooChatValues( {
+				storeUrl,
+				product: showProduct ? product : null,
+				flags: request.flags,
+			} )
+		);
+	};
+
+	// The support form's block comes first, so wait for the merchant's details before going on.
+	// Runs after every render; continueTo goes on only once.
+	useEffect( () => {
+		if ( flagsDecision && ! isPending && ! isSupportBlocked ) {
+			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
+		}
+	} );
+
+	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
+	// as a loop, so the message box points to the questions while they're open.
+	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
+	useEffect( () => {
+		if ( ! isAskingQuestions ) {
+			return;
+		}
+		setInputHint(
+			__(
+				'Please answer the questions above so your request can be forwarded',
+				__i18n_text_domain__
+			)
+		);
+		return () => setInputHint( null );
+	}, [ isAskingQuestions, setInputHint ] );
+
+	const onContinue = () => {
+		if ( ! canContinue ) {
+			return;
+		}
+
+		const product = showProduct ? productSlug : null;
+		continueTo(
+			getWooHumanSupportRoute(
+				getWooRoutingInput( {
+					data: wooHandoff,
+					flags: request.flags,
+					answers: { question, productSlug: product, storeUrl },
+				} )
+			),
+			{ question, product, hasStore: !! storeUrl }
+		);
+	};
+
+	// The support form turns these merchants away too, with the same message. It's the answer, so
+	// there's no Done: that would put the chat's "connect me" buttons back for the same request.
+	if ( isSupportBlocked ) {
+		return (
+			<div className="help-center-woo-routing-step">
+				<p className="help-center-woo-routing-step__message">
+					{ createInterpolateElement(
+						__(
+							'You no longer have access to our direct support channels. You can still review our <docs>documentation</docs> for details about how to use WooCommerce and its extensions on your site.',
+							__i18n_text_domain__
+						),
+						{
+							// @ts-expect-error Children must be passed to External link. This is done by createInterpolateElement, but the types don't see that.
+							docs: <ExternalLink href={ WOO_DOCS_URL } />,
+						}
+					) }
+				</p>
+			</div>
+		);
+	}
+
+	if ( ticket ) {
+		let status: WooTicketStatus = 'sending';
+		if ( ! ticket.isConfirmed ) {
+			status = 'confirm';
+		} else if ( sendStatus === 'success' ) {
+			status = 'sent';
+		} else if ( sendStatus === 'error' ) {
+			status = 'failed';
+		}
+
+		// The chat's own waiting line, as when it requests a chat, rather than a card with a spinner.
+		if ( status === 'sending' ) {
+			return (
+				<ThinkingPlaceholder content={ __( 'Sending your request…', __i18n_text_domain__ ) } />
+			);
+		}
+
+		return (
+			<div className="help-center-woo-routing-step">
+				<WooHumanSupportTicket
+					status={ status }
+					vendorName={ ticket.vendorName }
+					errorMessage={ status === 'failed' ? getWooTicketErrorMessage( sendError ) : null }
+					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
+					onSend={ () => {
+						setTicket( { ...ticket, isConfirmed: true } );
+						sendTicket( { plan: ticket.plan, rowId: ticket.rowId } );
+					} }
+					onCancel={ dismiss }
+				/>
+			</div>
+		);
+	}
+
+	if ( outcome ) {
+		return (
+			<div className="help-center-woo-routing-step">
+				<WooHumanSupportRouteOutcome outcome={ outcome } />
+			</div>
+		);
+	}
+
+	// The bot's flags pick the route without a question: wait on the merchant's details with the
+	// chat's own line, which the chat repeats if the route turns out to be a chat.
+	if ( flagsDecision ) {
+		return (
+			<ThinkingPlaceholder
+				content={ __( 'Requesting human support', __i18n_text_domain__ ) + '…' }
+			/>
+		);
+	}
+
+	return (
+		<div className="help-center-woo-routing-step">
+			<h3 className="help-center-woo-routing-step__title">
+				{ __( 'Before we connect you', __i18n_text_domain__ ) }
+			</h3>
+			<p className="help-center-woo-routing-step__intro">
+				{ __(
+					'Answer a few questions so we can get you to the right place.',
+					__i18n_text_domain__
+				) }
+			</p>
+			{ isPending ? (
+				<Spinner className="help-center-woo-routing-step__spinner" />
+			) : (
+				<>
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'What do you need help with?', __i18n_text_domain__ ) }
+						value={ question ?? '' }
+						options={ [
+							{ value: '', label: __( 'Select an option', __i18n_text_domain__ ), disabled: true },
+							...getQuestionOptions( !! wooHandoff?.isVendor ),
+						] }
+						onChange={ ( value ) => {
+							setQuestion( ( value || null ) as HumanSupportQuestionType | null );
+							setProductSlug( null );
+						} }
+					/>
+					{ needsVerifiedEmail && (
+						<p className="help-center-woo-routing-step__message">
+							{ createInterpolateElement(
+								__(
+									"<strong>Please confirm your email address.</strong> We've sent you an email with a link. Didn't receive it? Check your spam folder, or resend it from the <a>support form</a>. Until then, we can only help with your WooCommerce.com account.",
+									__i18n_text_domain__
+								),
+								{
+									strong: <strong />,
+									// @ts-expect-error Children must be passed to External link. This is done by createInterpolateElement, but the types don't see that.
+									a: <ExternalLink href={ WOO_CONTACT_URL } />,
+								}
+							) }
+						</p>
+					) }
+					{ showProduct && (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Product', __i18n_text_domain__ ) }
+							value={ productSlug ?? '' }
+							options={ [
+								{
+									value: '',
+									label: __( 'Select a product', __i18n_text_domain__ ),
+									disabled: true,
+								},
+								...products.map( ( { slug, name } ) => ( { value: slug, label: name } ) ),
+							] }
+							onChange={ ( value ) => setProductSlug( value || null ) }
+						/>
+					) }
+					{ showStorePicker && (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Store', __i18n_text_domain__ ) }
+							value={ storeChoice ?? '' }
+							options={ [
+								{ value: '', label: __( 'Select a store', __i18n_text_domain__ ), disabled: true },
+								...stores.map( ( { url, domain } ) => ( { value: url, label: domain } ) ),
+								{ value: ANOTHER_SITE, label: __( 'Another site', __i18n_text_domain__ ) },
+							] }
+							onChange={ ( value ) => setStoreChoice( value || null ) }
+						/>
+					) }
+					{ showOtherStore && (
+						<TextControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Store address', __i18n_text_domain__ ) }
+							placeholder="https://"
+							value={ otherStoreUrl }
+							onChange={ setOtherStoreUrl }
+						/>
+					) }
+				</>
+			) }
+			<div className="help-center-woo-routing-step__actions">
+				<Button __next40pxDefaultSize variant="tertiary" onClick={ dismiss }>
+					{ __( 'Cancel', __i18n_text_domain__ ) }
+				</Button>
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					disabled={ ! canContinue }
+					accessibleWhenDisabled
+					onClick={ onContinue }
+				>
+					{ __( 'Continue', __i18n_text_domain__ ) }
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+export const WOO_HUMAN_SUPPORT_ROUTING: HumanSupportRouting = {
+	Step: WooHumanSupportRoutingStep,
+};

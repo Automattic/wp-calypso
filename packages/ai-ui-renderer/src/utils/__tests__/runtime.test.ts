@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { BASIC_CATALOG_ID } from '../../capabilities';
 import { createInteractiveUiCatalog } from '../catalog';
 import { createInteractiveUiRuntime } from '../runtime';
@@ -18,7 +19,7 @@ function createSurfaceMessages( surfaceId: string, catalogId = BASIC_CATALOG_ID 
 	];
 }
 
-const onError = jest.fn();
+const onError = vi.fn();
 
 function createRuntime() {
 	return createInteractiveUiRuntime( {
@@ -26,7 +27,7 @@ function createRuntime() {
 			createInteractiveUiCatalog(),
 			createInteractiveUiCatalog( { catalog: { catalogId: HOST_CATALOG_ID } } ),
 		],
-		onAction: jest.fn(),
+		onAction: vi.fn(),
 		onError,
 	} );
 }
@@ -34,7 +35,7 @@ function createRuntime() {
 beforeEach( () => onError.mockClear() );
 
 it.each( [ new Error( 'Tool failed' ), 'Tool failed' ] )(
-	'reports a tool failure with its original surface owner: %p',
+	'reports a tool failure with its original surface owner: %o',
 	async ( failure ) => {
 		const runtime = createInteractiveUiRuntime( {
 			catalogs: [ createInteractiveUiCatalog() ],
@@ -190,6 +191,24 @@ it( "skips the rest of a batch's messages for a surface once one fails", () => {
 		'Hi'
 	);
 	expect( runtime.getSurfaceIds( 'message-1' ) ).toEqual( [ 'first' ] );
+} );
+
+it( 'reports a rejected message once, even with an unknown key before its operation', () => {
+	const runtime = createRuntime();
+
+	runtime.processMessages( createSurfaceMessages( 'first' ), 'message-1' );
+	runtime.processMessages(
+		[
+			{
+				version: 'v1.0',
+				extra: true,
+				updateComponents: { surfaceId: 'first', components: [] },
+			} as unknown as InteractiveUiMessage,
+		],
+		'message-2'
+	);
+
+	expect( onError.mock.calls ).toEqual( [ [ expect.anything(), 'message-2' ] ] );
 } );
 
 it( "keeps applying a batch's other surfaces after one fails", () => {

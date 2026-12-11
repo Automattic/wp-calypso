@@ -1,22 +1,25 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import useModuleDataQuery from '../../hooks/use-module-data-query';
 import config, { optionalConfig } from '../../lib/config-api';
 import canCurrentUser from '../../lib/selectors/can-current-user';
 import Modules from '../modules';
 
-jest.mock( '../../lib/config-api', () => {
-	const configApi = jest.fn();
-	configApi.isEnabled = jest.fn();
-	return { __esModule: true, default: configApi, optionalConfig: jest.fn() };
+vi.mock( '../../lib/config-api', () => {
+	const configApi = vi.fn();
+	configApi.isEnabled = vi.fn();
+	return { __esModule: true, default: configApi, optionalConfig: vi.fn() };
 } );
-jest.mock( '../../hooks/use-module-data-query' );
-jest.mock( 'calypso/lib/wp', () => ( { req: { post: jest.fn( () => Promise.resolve( {} ) ) } } ) );
-jest.mock( '../../lib/selectors/can-current-user' );
+vi.mock( '../../hooks/use-module-data-query' );
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: { req: { post: vi.fn( () => Promise.resolve( {} ) ) } },
+} ) );
+vi.mock( '../../lib/selectors/can-current-user' );
 
 const SITE_ID = 123;
 
@@ -41,7 +44,7 @@ const moduleStates = ( { protect, akismet } ) => {
 			isLoading: !! state.loading,
 			isError: !! state.error,
 			error: state.error ? new Error( state.error ) : null,
-			refetch: jest.fn(),
+			refetch: vi.fn(),
 		};
 	} );
 };
@@ -58,7 +61,7 @@ function renderModules() {
 
 describe( 'Modules', () => {
 	beforeEach( () => {
-		window.matchMedia = jest.fn().mockReturnValue( { matches: true } );
+		window.matchMedia = vi.fn().mockReturnValue( { matches: true } );
 		config.isEnabled.mockImplementation( ( feature ) => feature === 'is_running_in_jetpack_site' );
 		mockConfigValues( { jetpack_version: '15.1' } );
 		canCurrentUser.mockReturnValue( true );
@@ -93,6 +96,27 @@ describe( 'Modules', () => {
 		renderModules();
 		expect( screen.getByText( 'Blocked login attempts' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Blocked spam comments' ) ).toBeInTheDocument();
+	} );
+
+	it( 'stands a placeholder in for a figure that is still loading', () => {
+		moduleStates( { protect: pending(), akismet: ok( 9520 ) } );
+		const { container } = renderModules();
+
+		expect( container.querySelectorAll( '.stats-widget-metric__value-skeleton' ) ).toHaveLength(
+			1
+		);
+		expect( screen.queryByText( '0' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( '9.5K' ) ).toBeInTheDocument();
+	} );
+
+	it( 'tells a screen reader the counts are loading, once, until both have landed', () => {
+		moduleStates( { protect: pending(), akismet: pending() } );
+		const { rerender } = renderModules();
+		expect( screen.getByText( 'Loading…' ) ).toHaveClass( 'screen-reader-text' );
+
+		moduleStates( { protect: ok( 12345 ), akismet: ok( 9520 ) } );
+		rerender( <Modules siteId={ SITE_ID } adminBaseUrl="https://example.com/wp-admin/" /> );
+		expect( screen.queryByText( 'Loading…' ) ).not.toBeInTheDocument();
 	} );
 
 	describe( 'for a user who cannot manage modules', () => {

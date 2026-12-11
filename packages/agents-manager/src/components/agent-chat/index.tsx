@@ -26,9 +26,9 @@ import { getAgentsManagerInlineData } from '../../utils/get-agents-manager-inlin
 import { isEditorPage } from '../../utils/is-editor-page';
 import { isReaderChatHost } from '../../utils/is-reader-chat-agent';
 import lazyComponent from '../../utils/lazy-component';
-import { isSiteEditorContext } from '../../utils/site-editor-context';
 import { recordBigSkyTracksEvent } from '../../utils/tracks';
 import ChatHeader, { type Options as ChatHeaderOptions } from '../chat-header';
+import { ChatImage } from '../chat-image';
 import ChatMessageSkeleton from '../chat-message-skeleton';
 import ContextCards from '../context-cards';
 import CustomALink from '../custom-a-link';
@@ -135,12 +135,6 @@ const SelectedBlock = lazyComponent(
 	() => import( /* webpackChunkName: "am-selected-block" */ '../selected-block' )
 );
 
-// Opts into the router's private API, so it loads only on the one surface
-// that uses it.
-const EditorHistoryBridge = lazyComponent(
-	() => import( /* webpackChunkName: "am-editor-history-bridge" */ '../editor-history-bridge' )
-);
-
 /**
  * Returns the empty-view greeting: the host's `agentsManagerData.emptyViewHeading`,
  * else the Reader chat or orchestrator default.
@@ -216,7 +210,7 @@ export default function AgentChat( {
 	const floatingPanelProps = useFloatingPanelProps();
 
 	const mergedComponents = useMemo(
-		() => ( { a: CustomALink, ...markdownComponents } ),
+		() => ( { a: CustomALink, img: ChatImage, ...markdownComponents } ),
 		[ markdownComponents ]
 	);
 
@@ -358,7 +352,6 @@ export default function AgentChat( {
 			}
 		>
 			<AgentUI.ConversationView ref={ conversationViewRef }>
-				{ isSiteEditorContext() && <EditorHistoryBridge /> }
 				<ChatHeader onClose={ onClose } options={ chatHeaderOptions } isDocked={ isDocked } />
 				{ pinnedContent }
 				{ isLoadingConversation && messages.length === 0 ? (

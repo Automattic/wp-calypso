@@ -1,5 +1,6 @@
-import config, { isCalypsoLive } from '@automattic/calypso-config';
+import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { isCalypsoLiveHostname } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
 import PropTypes from 'prop-types';
 import validUrl from 'valid-url';
@@ -40,7 +41,6 @@ export function authQueryTransformer( queryObject ) {
 
 		// Optional
 		// TODO: verify
-		authApproved: !! queryObject.auth_approved,
 		alreadyAuthorized: !! queryObject.already_authorized,
 		hasConnectedOwner: !! queryObject.has_connected_owner,
 		blogname: queryObject.blogname || null,
@@ -69,7 +69,6 @@ export function authQueryTransformer( queryObject ) {
 }
 
 export const authQueryPropTypes = PropTypes.shape( {
-	authApproved: PropTypes.bool,
 	alreadyAuthorized: PropTypes.bool,
 	hasConnectedOwner: PropTypes.bool,
 	blogname: PropTypes.string,
@@ -95,10 +94,30 @@ export const authQueryPropTypes = PropTypes.shape( {
 
 export function addCalypsoEnvQueryArg( url ) {
 	let calypsoEnv = config( 'env_id' );
-	if ( 'object' === typeof window && window.COMMIT_SHA && isCalypsoLive() ) {
+	if (
+		'object' === typeof window &&
+		window.COMMIT_SHA &&
+		isCalypsoLiveHostname( window.location.hostname )
+	) {
 		calypsoEnv = `live-${ COMMIT_SHA }`;
 	}
 	return addQueryArgs( { calypso_env: calypsoEnv }, url );
+}
+
+/**
+ * The site URL that re-issues the authorize secret and sends the user back with the same query.
+ * @param {string} site Site URL.
+ * @param {Object} args
+ * @param {?string} args.from The entry point's `from`.
+ * @param {?string} args.redirectAfterAuth Where to send the user after connecting.
+ * @param {?string} args.skipPricing `skip_pricing` from the authorize URL.
+ * @returns {string} The URL.
+ */
+export function getRetryAuthUrl( site, { from, redirectAfterAuth, skipPricing } = {} ) {
+	return addQueryArgs(
+		{ from, redirect_after_auth: redirectAfterAuth, skip_pricing: skipPricing || undefined },
+		addCalypsoEnvQueryArg( site + REMOTE_PATH_AUTH )
+	);
 }
 
 /**

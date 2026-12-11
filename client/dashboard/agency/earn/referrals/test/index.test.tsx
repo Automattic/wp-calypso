@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
@@ -33,7 +33,9 @@ function mockEndpoints( {
 		.persist()
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
-		.reply( 200, { calypso_preferences: {} } );
+		.reply( 200, { calypso_preferences: {} } )
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, ( request: Request ) => request.json() );
 
 	nock( BASE )
 		.persist()
@@ -136,7 +138,7 @@ describe( '<EarnReferrals>', () => {
 		reasons.forEach( ( reason ) => expect( reason ).toBeVisible() );
 		expect( screen.getByRole( 'link', { name: 'Add my details' } ) ).toHaveAttribute(
 			'href',
-			'/payout-settings'
+			expect.stringMatching( /^\/payout-settings\?from=/ )
 		);
 	} );
 } );

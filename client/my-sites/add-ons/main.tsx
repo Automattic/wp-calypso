@@ -3,6 +3,7 @@ import { AddOns } from '@automattic/data-stores';
 import { css, Global } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
+import { useRef } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import QuerySitePurchases from 'calypso/components/data/query-site-purchases';
 import EmptyContent from 'calypso/components/empty-content';
@@ -91,7 +92,10 @@ const NoAccess = () => {
 
 const AddOnsMain = () => {
 	const selectedSite = useSelector( getSelectedSite ) ?? null;
-	const addOns = AddOns.useAddOns( { selectedSiteId: selectedSite?.ID } );
+	const addOns = AddOns.useAddOns( {
+		selectedSiteId: selectedSite?.ID,
+		includePluginAddOns: true,
+	} );
 	const queryArguments = useSelector( getCurrentQueryArguments );
 
 	const checkoutLink = AddOns.useAddOnCheckoutLink();
@@ -106,7 +110,15 @@ const AddOnsMain = () => {
 		return canCurrentUser( state, selectedSite.ID, 'manage_options' );
 	} );
 
-	if ( ! canManageSite ) {
+	// Right after an Atomic transfer, a site request can report that the owner has no
+	// capabilities. NoAccess would unmount the cards and end the install that a card waits for.
+	const managedSiteId = useRef< number | null >( null );
+	if ( canManageSite && selectedSite ) {
+		managedSiteId.current = selectedSite.ID;
+	}
+	const hasManagedSite = selectedSite !== null && managedSiteId.current === selectedSite.ID;
+
+	if ( ! canManageSite && ! hasManagedSite ) {
 		return <NoAccess />;
 	}
 

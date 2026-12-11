@@ -1,16 +1,17 @@
-import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { type MockedFunction, vi } from 'vitest';
+import { loadWpcomExperimentAssignment } from 'calypso/lib/explat';
 import {
 	CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS,
 	CHECKOUT_SUPPORT_EXPERIMENT,
-	loadCheckoutSupportVariation,
+	loadCheckoutSupportAssignment,
 } from '../checkout-support-routing';
 
-jest.mock( 'calypso/lib/explat', () => ( {
-	loadExperimentAssignment: jest.fn(),
+vi.mock( 'calypso/lib/explat', () => ( {
+	loadWpcomExperimentAssignment: vi.fn(),
 } ) );
 
-const mockLoadExperimentAssignment = loadExperimentAssignment as jest.MockedFunction<
-	typeof loadExperimentAssignment
+const mockLoadExperimentAssignment = loadWpcomExperimentAssignment as MockedFunction<
+	typeof loadWpcomExperimentAssignment
 >;
 
 const assignment = ( variationName: string | null ) => ( {
@@ -20,46 +21,87 @@ const assignment = ( variationName: string | null ) => ( {
 	ttl: 60,
 } );
 
-describe( 'loadCheckoutSupportVariation', () => {
+describe( 'loadCheckoutSupportAssignment', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
-	it( 'returns the variation the user is assigned to', async () => {
-		mockLoadExperimentAssignment.mockResolvedValue( assignment( 'human_only' ) );
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
 
-		await expect( loadCheckoutSupportVariation() ).resolves.toBe( 'human_only' );
+	// The experiment's variation names differ from the Help Center's for the human-only group.
+	it.each( [
+		[ 'control', 'control' ],
+		[ 'human', 'human_only' ],
+		[ 'hybrid', 'hybrid' ],
+	] )( 'returns the experiment variation %s as %s', async ( variationName, variation ) => {
+		mockLoadExperimentAssignment.mockResolvedValue( assignment( variationName ) );
+
+		await expect( loadCheckoutSupportAssignment() ).resolves.toEqual( {
+			variation,
+			timedOut: false,
+			durationMs: expect.any( Number ),
+		} );
 		expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith(
-			'calypso_checkout_support_routing'
+			'wpcom_help_center_checkout_to_human'
 		);
 	} );
 
-	it( 'returns nothing when the user is not in the experiment', async () => {
+	it( 'returns no variation when the user is not in the experiment', async () => {
 		mockLoadExperimentAssignment.mockResolvedValue( assignment( null ) );
 
-		await expect( loadCheckoutSupportVariation() ).resolves.toBeUndefined();
+		await expect( loadCheckoutSupportAssignment() ).resolves.toMatchObject( {
+			variation: undefined,
+			timedOut: false,
+		} );
 	} );
 
 	it( 'ignores variations it does not know', async () => {
 		mockLoadExperimentAssignment.mockResolvedValue( assignment( 'treatment' ) );
 
-		await expect( loadCheckoutSupportVariation() ).resolves.toBeUndefined();
+		await expect( loadCheckoutSupportAssignment() ).resolves.toMatchObject( {
+			variation: undefined,
+			timedOut: false,
+		} );
 	} );
 
-	it( 'returns nothing when the assignment fails', async () => {
+	it( 'returns no variation when the assignment fails', async () => {
 		mockLoadExperimentAssignment.mockRejectedValue( new Error( 'Network error' ) );
 
-		await expect( loadCheckoutSupportVariation() ).resolves.toBeUndefined();
+		await expect( loadCheckoutSupportAssignment() ).resolves.toMatchObject( {
+			variation: undefined,
+			timedOut: false,
+		} );
 	} );
 
-	it( 'returns nothing when the assignment takes too long', async () => {
-		jest.useFakeTimers();
+	it( 'says how long the assignment took', async () => {
+		vi.useFakeTimers();
+		mockLoadExperimentAssignment.mockReturnValue(
+			new Promise( ( resolve ) => setTimeout( () => resolve( assignment( 'hybrid' ) ), 300 ) )
+		);
+
+		const result = loadCheckoutSupportAssignment();
+		await vi.advanceTimersByTimeAsync( 300 );
+
+		await expect( result ).resolves.toEqual( {
+			variation: 'hybrid',
+			timedOut: false,
+			durationMs: 300,
+		} );
+	} );
+
+	it( 'returns no variation when the assignment takes too long, and says it timed out', async () => {
+		vi.useFakeTimers();
 		mockLoadExperimentAssignment.mockReturnValue( new Promise( () => {} ) );
 
-		const variation = loadCheckoutSupportVariation();
-		await jest.advanceTimersByTimeAsync( CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS );
+		const result = loadCheckoutSupportAssignment();
+		await vi.advanceTimersByTimeAsync( CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS );
 
-		await expect( variation ).resolves.toBeUndefined();
-		jest.useRealTimers();
+		await expect( result ).resolves.toEqual( {
+			variation: undefined,
+			timedOut: true,
+			durationMs: CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS,
+		} );
 	} );
 } );

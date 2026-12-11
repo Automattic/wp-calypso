@@ -54,13 +54,14 @@ const FeedStream = ( props ) => {
 		return <FeedError sidebarTitle={ title } />;
 	}
 
-	const streamSidebar = ( isWideLayout ) => (
+	const streamSidebar = ( isWideLayout, streamItems ) => (
 		<FeedStreamSidebar
 			feed={ feed }
 			followerCount={ followerCount }
 			postCount={ postCount }
 			isWideLayout={ isWideLayout }
 			site={ site }
+			streamItems={ streamItems }
 			streamKey={ props.streamKey }
 			tags={ siteTags.data }
 		/>
@@ -74,6 +75,7 @@ const FeedStream = ( props ) => {
 			listName={ title }
 			showFollowButton={ false }
 			showSiteNameOnCards={ false }
+			showBylineSecondarySiteLink={ false }
 			sidebarTabTitle={ translate( 'Related' ) }
 			streamSidebar={ streamSidebar }
 			useCompactCards

@@ -15,9 +15,17 @@ import {
 	shouldRedirectLegacyPlanFlow,
 } from 'calypso/lib/signup/legacy-plan-flows';
 import {
+	LEGACY_WEBSITE_DESIGN_SERVICES_FLOW,
+	getWebsiteDesignServicesRedirect,
+} from 'calypso/lib/signup/legacy-website-design-services-flow';
+import {
 	LEGACY_WOOCOMMERCE_INSTALL_FLOW,
 	getWooCommercePluginPage,
 } from 'calypso/lib/signup/legacy-woocommerce-install-flow';
+import {
+	STUDENT_START_FLOW,
+	getStudentFlowRedirect,
+} from 'calypso/lib/signup/student-flow-redirect';
 import { addQueryArgs } from 'calypso/lib/url';
 import flows from 'calypso/signup/config/flows';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -142,6 +150,16 @@ export default {
 
 		if ( flowName === LEGACY_WOOCOMMERCE_INSTALL_FLOW ) {
 			window.location.replace( getWooCommercePluginPage( context.query?.siteSlug ) );
+			return;
+		}
+
+		if ( flowName === LEGACY_WEBSITE_DESIGN_SERVICES_FLOW ) {
+			window.location.replace( getWebsiteDesignServicesRedirect( lang, context.querystring ) );
+			return;
+		}
+
+		if ( flowName === STUDENT_START_FLOW ) {
+			window.location.replace( getStudentFlowRedirect( lang, context.querystring ) );
 			return;
 		}
 
@@ -341,7 +359,7 @@ export default {
 			context.store.dispatch( updateDependencies( additionalDependencies ) );
 		}
 
-		if ( [ 'launch-site', 'site-selected' ].includes( flowName ) ) {
+		if ( 'site-selected' === flowName ) {
 			// The dependency store persists between visits, and `back_to`, `redirect_to` and `ref` are
 			// optional, so an abandoned flow would otherwise decide where the next one leaves the user.
 			// Re-read them from the query the flow was entered with.

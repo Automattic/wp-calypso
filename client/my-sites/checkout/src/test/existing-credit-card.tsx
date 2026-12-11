@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import {
@@ -16,9 +16,11 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useMemo } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
+import { vi } from 'vitest';
 import { CheckoutSubmitButtonContent } from 'calypso/my-sites/checkout/src/components/checkout-submit-button-content';
+import { CheckoutHostProvider } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { createExistingCardMethod } from 'calypso/my-sites/checkout/src/payment-methods/existing-credit-card';
-import { createReduxStore } from 'calypso/state';
+import { createReduxStore } from 'calypso/state/create-store';
 
 const mockResponseCart = {
 	...getEmptyResponseCart(),
@@ -27,13 +29,10 @@ const mockResponseCart = {
 	currency: 'USD',
 };
 
-jest.mock( 'calypso/my-sites/checkout/use-cart-key', () => ( {
-	__esModule: true,
-	default: () => 'no-site',
-} ) );
-
-jest.mock( '@automattic/shopping-cart', () => {
-	const actual = jest.requireActual( '@automattic/shopping-cart' );
+vi.mock( '@automattic/shopping-cart', async () => {
+	const actual = await vi.importActual< typeof import( '@automattic/shopping-cart' ) >(
+		'@automattic/shopping-cart'
+	);
 	return {
 		...actual,
 		useShoppingCart: () => ( {
@@ -49,16 +48,32 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 	return (
 		<ReduxProvider store={ store }>
 			<QueryClientProvider client={ queryClient }>
-				<CheckoutProvider
-					paymentMethods={ paymentMethods }
-					selectFirstAvailablePaymentMethod
-					paymentProcessors={ paymentProcessors ?? {} }
+				<CheckoutHostProvider
+					cartKey="no-site"
+					siteId={ null }
+					user={ null }
+					sitelessCheckoutType={ undefined }
+					isGiftPurchase={ false }
+					isAgencyPurchase={ false }
+					getCheckoutUrl={ () => window.location.href }
+					pendingPageOrigin={ null }
+					signupFlow={ null }
+					onLeave={ () => {} }
+					logOut={ () => {} }
+					onQuantityChange={ () => {} }
+					notices={ { showNotice: () => {}, removeNotice: () => {} } }
 				>
-					<CheckoutStepGroup>
-						<PaymentMethodStep />
-						<CheckoutFormSubmit />
-					</CheckoutStepGroup>
-				</CheckoutProvider>
+					<CheckoutProvider
+						paymentMethods={ paymentMethods }
+						selectFirstAvailablePaymentMethod
+						paymentProcessors={ paymentProcessors ?? {} }
+					>
+						<CheckoutStepGroup>
+							<PaymentMethodStep />
+							<CheckoutFormSubmit />
+						</CheckoutStepGroup>
+					</CheckoutProvider>
+				</CheckoutHostProvider>
 			</QueryClientProvider>
 		</ReduxProvider>
 	);
@@ -142,7 +157,7 @@ describe( 'Existing credit card payment methods', () => {
 	it( 'submits the existing card data to the processor when the submit button is pressed if tax location is not required', async () => {
 		mockTaxLocationEndpoint();
 		const existingCard = getExistingCardPaymentMethod();
-		const existingCardProcessor = jest.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
+		const existingCardProcessor = vi.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
 		render(
 			<TestWrapper
 				paymentMethods={ [ existingCard ] }
@@ -163,7 +178,7 @@ describe( 'Existing credit card payment methods', () => {
 
 	it( 'submits the existing card data to the processor when the submit button is pressed if tax location is required and set', async () => {
 		mockTaxLocationEndpoint( { isSet: true } );
-		const existingCardProcessor = jest.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
+		const existingCardProcessor = vi.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
 		const existingCard = getExistingCardPaymentMethod( {
 			isTaxInfoRequired: true,
 		} );
@@ -187,7 +202,7 @@ describe( 'Existing credit card payment methods', () => {
 
 	it( 'does not submit the existing card data to the processor when the submit button is pressed if tax location is required and not set', async () => {
 		mockTaxLocationEndpoint( { isSet: false } );
-		const existingCardProcessor = jest.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
+		const existingCardProcessor = vi.fn( () => Promise.resolve( makeSuccessResponse( {} ) ) );
 		const existingCard = getExistingCardPaymentMethod( {
 			isTaxInfoRequired: true,
 		} );

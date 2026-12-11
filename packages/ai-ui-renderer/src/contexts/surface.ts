@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 
 /**
  * What a surface's components share: its ID, disabled state, whether its fields show their errors,
- * and theme for an open modal.
+ * and the element whose theme its modals copy.
  */
 export const InteractiveUiSurfaceContext = createContext< {
 	surfaceId?: string;
@@ -13,7 +13,8 @@ export const InteractiveUiSurfaceContext = createContext< {
 	showErrors?: () => void;
 	/** The host's classes for the surface, which its modal takes too. */
 	className?: string;
-	/** The surface's root element, whose theme its modal copies. */
+	theme?: string;
+	/** The surface's root, whose theme its modals copy. */
 	rootRef?: RefObject< HTMLElement | null >;
 } >( { disabled: false, isShowingErrors: false } );
 

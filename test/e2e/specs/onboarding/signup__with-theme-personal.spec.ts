@@ -68,7 +68,10 @@ test.describe(
 			await test.step( 'Select a Personal theme and start signup', async () => {
 				const loggedOutThemesPage = new LoggedOutThemesPage( page );
 				await loggedOutThemesPage.filterBy( 'Personal' );
-				themeSlug = await loggedOutThemesPage.startWithFirstTheme();
+				// The Personal plan includes premium-tier themes, and signup sends those to the
+				// marketplace thank-you page that a later step checks. Personal-tier themes, also
+				// listed here, go straight to design setup instead (see `getWithThemeDestination`).
+				themeSlug = await loggedOutThemesPage.startWithFirstTheme( 'premium' );
 			} );
 
 			await test.step( 'Sign up as new user', async () => {
@@ -114,10 +117,22 @@ test.describe(
 				await cartCheckoutPage.purchase( { timeout: 90 * 1000 } );
 			} );
 
-			await test.step( 'Installs theme in Marketplace thank you page', async () => {
+			await test.step( 'Activates theme in Marketplace thank you page', async () => {
+				const activate = page.getByRole( 'button', { name: 'Activate this design' } );
+				const customize = page.getByText( 'Customize this design' );
+
+				// Site creation can already have set the theme, so the page may open on Customize.
+				await activate
+					.or( customize )
+					.first()
+					.waitFor( { timeout: 30 * 1000 } );
+				if ( await activate.isVisible() ) {
+					await activate.click();
+				}
+
 				// Marketplace theme install can lag after purchase; bound it at 30s
 				// so a stuck install fails here instead of consuming the whole test.
-				await page.getByText( 'Customize this design' ).waitFor( { timeout: 30 * 1000 } );
+				await customize.waitFor( { timeout: 30 * 1000 } );
 			} );
 
 			await test.step( 'Checks the active theme', async () => {

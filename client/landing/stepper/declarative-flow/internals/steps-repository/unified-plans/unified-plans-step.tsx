@@ -2,6 +2,7 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import {
 	UrlFriendlyTermType,
+	isDomainMoveInternal,
 	isDomainTransfer,
 	PLAN_WOO_HOSTED_FREE_TRIAL_MONTHLY,
 	PlanSlug,
@@ -14,7 +15,6 @@ import {
 	isNewHostedSiteCreationFlow,
 	isOnboardingFlow,
 	isTailoredSignupFlow,
-	LAUNCH_SITE_FLOW,
 	ONBOARDING_FLOW,
 	SITE_MIGRATION_FLOW,
 	Step,
@@ -34,6 +34,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import FormattedHeader from 'calypso/components/formatted-header';
 import MarketingMessage from 'calypso/components/marketing-message';
 import Notice from 'calypso/components/notice';
+import PromoBanner from 'calypso/components/promo-banner';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { NavigationControls } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
@@ -205,6 +206,22 @@ export interface UnifiedPlansStepProps {
 	useStepContainerV2?: boolean;
 
 	/**
+	 * Offers a Skip button that leaves the step without picking a plan.
+	 */
+	onSkip?: () => void;
+
+	/**
+	 * The Skip button's text, in place of "Skip".
+	 */
+	skipLabel?: string;
+
+	/**
+	 * Offers Skip as a promo banner with this text, instead of the Skip button. Dismissing it brings
+	 * the button back.
+	 */
+	skipPromo?: string;
+
+	/**
 	 * Whether this step is being used in a signup flow context.
 	 * Defaults to true to preserve existing behavior.
 	 */
@@ -273,9 +290,14 @@ function UnifiedPlansStep( {
 	onIntentChange,
 	isInSignup = true,
 	isStepperUpgradeFlow = false,
+	onSkip,
+	skipLabel,
+	skipPromo,
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
+	const [ isSkipPromoDismissed, setIsSkipPromoDismissed ] = useState( false );
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
+	const showSkipPromo = !! onSkip && !! skipPromo && ! isSkipPromoDismissed;
 	const handlePlansReady = useCallback( () => setIsContentReady( true ), [] );
 	const [ isDesktop, setIsDesktop ] = useState< boolean | undefined >( isDesktopViewport() );
 	const dispatch = reduxUseDispatch();
@@ -348,6 +370,14 @@ function UnifiedPlansStep( {
 	);
 
 	const siteUrl = onboardingStoreSiteUrl ?? signupDependencies.siteUrl;
+
+	const isDomainMove = domainCartItem ? isDomainMoveInternal( domainCartItem ) : false;
+	const domainCartItemExtra = domainCartItem?.extra;
+	const isConnectedDomainMove =
+		isDomainMove &&
+		!! domainCartItemExtra &&
+		'is_connected_domain_move' in domainCartItemExtra &&
+		!! domainCartItemExtra.is_connected_domain_move;
 
 	const isPaidTheme = Boolean( selectedThemeType && selectedThemeType !== FREE_THEME );
 
@@ -497,10 +527,12 @@ function UnifiedPlansStep( {
 		paidDomainName = getDomainFromUrl( selectedSite.URL );
 	}
 
+	const isPlaygroundOnboarding = flowName === ONBOARDING_FLOW && intent === 'plans-playground';
 	const deemphasizeFreePlan =
-		( [ ONBOARDING_FLOW, DOMAIN_FLOW ].includes( flowName ) &&
+		! isPlaygroundOnboarding &&
+		( ( [ ONBOARDING_FLOW, DOMAIN_FLOW ].includes( flowName ) &&
 			( paidDomainName != null || isPaidTheme ) ) ||
-		deemphasizeFreePlanFromProps;
+			deemphasizeFreePlanFromProps );
 
 	const shouldUseModalBackedFreePlanCTA =
 		useStepContainerV2 && deemphasizeFreePlan && ( paidDomainName != null || isPaidTheme );
@@ -669,7 +701,7 @@ function UnifiedPlansStep( {
 	const intervalTypeValue = intervalType || getIntervalType( path );
 
 	let freeWPComSubdomain: string | undefined;
-	if ( typeof siteUrl === 'string' && siteUrl.includes( '.wordpress.com' ) ) {
+	if ( typeof siteUrl === 'string' && siteUrl.endsWith( '.wordpress.com' ) ) {
 		freeWPComSubdomain = siteUrl;
 	}
 
@@ -694,6 +726,8 @@ function UnifiedPlansStep( {
 				signupFlowUserName={ username ?? undefined }
 				siteId={ selectedSite?.ID }
 				isDomainTransfer={ domainCartItem ? isDomainTransfer( domainCartItem ) : false }
+				isDomainMove={ isDomainMove }
+				isConnectedDomainMove={ isConnectedDomainMove }
 				isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
 				isInSignup={ isInSignup }
 				isLaunchPage={ isLaunchPage }
@@ -705,9 +739,6 @@ function UnifiedPlansStep( {
 				customerType={ customerType }
 				deemphasizeFreePlan={ deemphasizeFreePlan }
 				renderFreePlanCtaInStepContainerV2={ shouldUseModalBackedFreePlanCTA }
-				// Legacy /start/launch-site shares its flow name with the Stepper flow, so the name
-				// alone can't tell which container the plans render in.
-				isInStepContainerV2={ flowName === LAUNCH_SITE_FLOW ? !! useStepContainerV2 : undefined }
 				plansWithScroll={ isDesktop }
 				intent={ intent }
 				flowName={ flowName }
@@ -747,7 +778,7 @@ function UnifiedPlansStep( {
 
 		return (
 			<>
-				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ headerText } /> }
+				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ getHeaderText() } /> }
 				{ /*
 				 * The layout mounts hidden (CSS: visibility:hidden + position:absolute) so
 				 * PlansFeaturesMain's data-fetching hooks run immediately. Step.Loading
@@ -761,6 +792,17 @@ function UnifiedPlansStep( {
 				{ ! isContentReady && <Step.Loading /> }
 				<div aria-hidden={ ! isContentReady ? true : undefined }>
 					<MarketingMessage path="signup/plans" />
+					{ showSkipPromo && isContentReady && (
+						<PromoBanner
+							onClick={ () => {
+								recordTracksEvent( 'calypso_signup_plans_skip_promo_click', { flow: flowName } );
+								onSkip?.();
+							} }
+							onDismiss={ () => setIsSkipPromoDismissed( true ) }
+						>
+							{ skipPromo }
+						</PromoBanner>
+					) }
 					<Step.WideLayout
 						headingColumnWidth={ 6 }
 						className={ clsx( 'step-container-v2--plans', {
@@ -774,7 +816,7 @@ function UnifiedPlansStep( {
 									) : undefined
 								}
 								rightElement={
-									stepCounter || isOnboardingFlow( flowName ) ? (
+									stepCounter || isOnboardingFlow( flowName ) || onSkip ? (
 										<>
 											{ stepCounter && (
 												<Step.StepCounter
@@ -786,6 +828,9 @@ function UnifiedPlansStep( {
 												<Step.LinkButton onClick={ toggleHelpCenter }>
 													{ translate( 'Need help?' ) }
 												</Step.LinkButton>
+											) }
+											{ onSkip && ! showSkipPromo && (
+												<Step.SkipButton onClick={ onSkip }>{ skipLabel }</Step.SkipButton>
 											) }
 										</>
 									) : undefined
@@ -852,6 +897,8 @@ function UnifiedPlansStep( {
 						recordTracksEvent={ recordTracksEvent }
 						hideBack={ wrapperProps.hideBack }
 						goBack={ wrapperProps.goBack }
+						onSkip={ onSkip }
+						skipLabelText={ skipLabel }
 					/>
 				) : (
 					<AsyncLoad

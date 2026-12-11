@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
+import {
+	isPreviewBuildStarted,
+	logBuildWowEvent,
+	requestBuildWowSite,
+	requestPreviewBuild,
+} from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from './build-status-poller';
-import { getEditorUrlFromStatus } from './editor-url';
+import {
+	getEditorUrlFromStatus,
+	getPreviewUrlFromStatus,
+	getSiteGenerationUrl,
+} from './editor-url';
 import { getBuildWowApiOverride } from './poller';
 import { isStreamInfoEqual } from './stream/types';
 import type { BuildWowUi } from './build-status-poller';
@@ -22,7 +31,7 @@ export type SiteGenerationState = {
 	status: 'working' | 'failed';
 	hostState?: string;
 	isComplete?: boolean;
-	isLocalPreview?: boolean;
+	isOpeningEditor?: boolean;
 	failureReason?: SiteGenerationFailureReason;
 	failureLabel?: string;
 	failureDetail?: string;
@@ -104,17 +113,24 @@ function getStepsFromServer(
 
 export function useSiteGeneration( {
 	siteIdentifier,
+	ref,
 	source,
 	specId,
 	graph,
+	designCandidate,
+	isPreview = false,
 	completionDelayMs = 0,
 	steps,
 }: {
 	siteIdentifier: string | null;
+	ref?: string | null;
 	source?: string | null;
 	specId?: string | null;
 	/** Graph the build was queued with, so a retry rebuilds on the same one. */
 	graph?: BuildWowGraph;
+	/** The design candidate the build continues, so a retry continues it too. */
+	designCandidate?: string;
+	isPreview?: boolean;
 	completionDelayMs?: number;
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
@@ -128,8 +144,7 @@ export function useSiteGeneration( {
 	const completionDelayRef = useRef( completionDelayMs );
 	completionDelayRef.current = completionDelayMs;
 	const [ hostState, setHostState ] = useState< string >();
-	const [ isComplete, setIsComplete ] = useState( false );
-	const [ isLocalPreview, setIsLocalPreview ] = useState( false );
+	const [ completionTarget, setCompletionTarget ] = useState< 'editor' | 'preview' | null >( null );
 	const hasRequiredParameters = Boolean( siteIdentifier );
 	const generationTimeoutMs = graph === 'dsl' ? DSL_GENERATION_TIMEOUT_MS : GENERATION_TIMEOUT_MS;
 
@@ -138,8 +153,7 @@ export function useSiteGeneration( {
 			return;
 		}
 
-		setIsComplete( false );
-		setIsLocalPreview( false );
+		setCompletionTarget( null );
 		setHostState( undefined );
 		let redirectTimer: ReturnType< typeof setTimeout > | undefined;
 		let ready = false;
@@ -158,16 +172,16 @@ export function useSiteGeneration( {
 				window.clearTimeout( generationTimeout );
 				clearStoredStepTimer( siteIdentifier );
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
+				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
 				const destination = isLocalBuild
 					? null
-					: getEditorUrlFromStatus( response.site_editor_url, source );
+					: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
 				if ( ! isLocalBuild && ! destination ) {
 					setFailure( { reason: 'editor-unavailable' } );
 					return;
 				}
 				setHostState( 'ready' );
-				setIsLocalPreview( isLocalBuild );
-				setIsComplete( true );
+				setCompletionTarget( isLocalBuild || previewUrl ? 'preview' : 'editor' );
 				if ( lastStreamInfo ) {
 					const finalStreamInfo = lastStreamInfo;
 					setStreamInfo( ( previous ) =>
@@ -228,7 +242,15 @@ export function useSiteGeneration( {
 			clearTimeout( redirectTimer );
 			stopStatusPolling();
 		};
-	}, [ buildAttempt, source, failure, fallbackStartedAt, generationTimeoutMs, siteIdentifier ] );
+	}, [
+		buildAttempt,
+		source,
+		failure,
+		fallbackStartedAt,
+		generationTimeoutMs,
+		siteIdentifier,
+		isPreview,
+	] );
 
 	const retryBuild = useCallback( async () => {
 		if ( ! siteIdentifier || ! specId || isRetryingRef.current ) {
@@ -240,13 +262,34 @@ export function useSiteGeneration( {
 			site_identifier: siteIdentifier,
 			spec_id: specId,
 		} );
+		let redirecting = false;
 		try {
-			await requestBuildWowSite( siteIdentifier, specId, graph );
+			if ( isPreview ) {
+				const response = await requestPreviewBuild( specId, graph, designCandidate );
+				if ( ! isPreviewBuildStarted( response ) ) {
+					throw new Error( response.reason_code || 'The build could not be started.' );
+				}
+				clearStoredStepTimer( siteIdentifier );
+				redirecting = true;
+				window.location.replace(
+					getSiteGenerationUrl( {
+						siteId: response.blog_id,
+						siteSlug: response.site_slug,
+						specId,
+						ref,
+						source,
+						graph,
+						designCandidate,
+						preview: true,
+					} )
+				);
+				return;
+			}
+			await requestBuildWowSite( siteIdentifier, specId, graph, undefined, designCandidate );
 			clearStoredStepTimer( siteIdentifier );
 			setStreamInfo( null );
 			setHostState( undefined );
-			setIsComplete( false );
-			setIsLocalPreview( false );
+			setCompletionTarget( null );
 			setFallbackStartedAt( Date.now() );
 			setServerSteps( null );
 			setFailure( null );
@@ -258,10 +301,12 @@ export function useSiteGeneration( {
 				error: error instanceof Error ? error.message : String( error ),
 			} );
 		} finally {
-			isRetryingRef.current = false;
-			setIsRetryingBuild( false );
+			if ( ! redirecting ) {
+				isRetryingRef.current = false;
+				setIsRetryingBuild( false );
+			}
 		}
-	}, [ siteIdentifier, specId, graph ] );
+	}, [ siteIdentifier, ref, source, specId, graph, designCandidate, isPreview ] );
 
 	let failureReason: SiteGenerationFailureReason | undefined;
 	if ( ! hasRequiredParameters ) {
@@ -276,8 +321,8 @@ export function useSiteGeneration( {
 	return {
 		status: failureReason ? 'failed' : 'working',
 		hostState,
-		isComplete: ! failureReason && isComplete,
-		isLocalPreview,
+		isComplete: ! failureReason && completionTarget !== null,
+		isOpeningEditor: completionTarget === 'editor',
 		failureReason,
 		failureLabel: failedUi?.label,
 		failureDetail: failedUi?.detail,

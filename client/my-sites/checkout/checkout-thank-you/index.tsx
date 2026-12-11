@@ -63,6 +63,7 @@ import { requestThenActivate } from 'calypso/state/themes/actions';
 import { IAppState } from 'calypso/state/types';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { logStashEvent } from '../src/lib/analytics';
+import { STUDIO_CHECKOUT_TYPE } from '../studio-return/round-trip';
 import CheckoutThankYouHeader from './header';
 import HundredYearThankYou from './hundred-year-thank-you';
 import { useCheckoutReceipt } from './receipt';
@@ -74,6 +75,7 @@ import JetpackSearchThankYou from './redesign-v2/pages/jetpack-search';
 import PlanOnlyThankYou from './redesign-v2/pages/plan-only';
 import { isRefactoredForThankYouV2 } from './redesign-v2/utils';
 import StudioHandoff from './studio-handoff';
+import StudioThankYou from './studio-thank-you';
 import TransferPending from './transfer-pending';
 import './style.scss';
 import {
@@ -86,10 +88,10 @@ import {
 } from './utils';
 import type { ReceiptData, ReceiptPurchase } from './receipt';
 import type { FindPredicate } from './utils';
-import type { SitesPlansResult } from '../src/hooks/product-variants';
 import type { SitePluginsResponse } from '@automattic/api-core';
 import type { OnboardActions, SiteDetails } from '@automattic/data-stores';
 import type { UserData } from 'calypso/lib/user/user';
+import type { SitesPlansResult } from 'calypso/state/sites/plans/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
 declare global {
@@ -339,6 +341,10 @@ export class CheckoutThankYou extends Component<
 		);
 	};
 
+	// Any thank-you URL can carry `checkout_type=studio`, so a site's page keeps its own next steps.
+	isStudioThankYou = () =>
+		this.props.checkoutType === STUDIO_CHECKOUT_TYPE && ! this.props.selectedSite;
+
 	isGenericReceipt = () => {
 		return ! this.props.receiptId;
 	};
@@ -530,13 +536,15 @@ export class CheckoutThankYou extends Component<
 
 		/** REFACTORED REDESIGN */
 		if ( isRefactoredForThankYouV2( this.props ) ) {
-			let pageContent = null;
+			let pageContent;
 			const domainPurchase = getDomainPurchase( purchases );
 			const gSuiteOrExtraLicenseOrGoogleWorkspace = purchases.find(
 				isGSuiteOrExtraLicenseOrGoogleWorkspace
 			);
 
-			if ( this.props.receipt && isOnlyDomainTransfers( purchases ) ) {
+			if ( this.isStudioThankYou() ) {
+				pageContent = <StudioThankYou purchases={ purchases } />;
+			} else if ( this.props.receipt && isOnlyDomainTransfers( purchases ) ) {
 				pageContent = (
 					<DomainBulkTransferThankYou
 						purchases={ purchases }

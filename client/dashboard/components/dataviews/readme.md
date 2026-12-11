@@ -2,13 +2,11 @@
 
 This component is a wrapper around WordPress's `@wordpress/dataviews` package. It extends the core DataViews component with Multi-site dashboard specific functionality.
 
-## Exports
+## Components
 
-The `index.tsx` file exports the following components:
-
-- **`DataViews`** - The main wrapper component that extends WordPress's DataViews with view sanitization
-- **`DataViewsCard`** - A card wrapper component for DataViews content
-- **`DataViewsEmptyState`** - A custom empty state component for use with DataViews
+- **`DataViews`** (`components/dataviews`) - The main wrapper component that extends WordPress's DataViews with view sanitization
+- **`DataViewsCard`** (`components/dataviews-card`) - A card wrapper component for DataViews content
+- **`DataViewsEmptyState`** (`components/dataviews-empty-state`) - A custom empty state component for use with DataViews
 
 ### When to Use
 

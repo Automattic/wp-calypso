@@ -53,6 +53,11 @@
 	z-index: $agents-manager-z-index-focused + 1;
 }
 
+// `!important` outranks the 150px width Agenttic gives every chart tooltip.
+.visx-tooltip:has( .ai-ui-renderer__chart-tooltip ) {
+	max-width: none !important;
+}
+
 // Muted, as it's not the agent's reply. `.agenttic` outranks Agenttic's message text styles.
 .agenttic .agents-manager-interactive-ui-surfaces__failure {
 	margin: 0;

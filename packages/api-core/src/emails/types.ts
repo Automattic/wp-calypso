@@ -25,6 +25,15 @@ export interface TitanDkimRecord {
 	data: string;
 }
 
+export type TitanDkimStatusValue = 'found' | 'missing' | 'not_applicable' | 'unknown';
+
+export interface TitanDkimStatus {
+	domain: string;
+	status: TitanDkimStatusValue;
+	checked_at: string | null;
+	record: TitanDkimRecord | null;
+}
+
 export interface Mailbox {
 	account_type: EmailProvider;
 	domain: string;
@@ -41,9 +50,17 @@ export type Role = 'standard';
 
 export type WarningType = 'action_required' | string;
 
+export type WarningSlug =
+	| 'domain_not_connected'
+	| 'mx_records_missing'
+	| 'google_pending_tos_acceptance'
+	| 'unverified_forwards'
+	| 'unused_mailboxes'
+	| string;
+
 export interface Warning {
 	warning_type: WarningType;
-	warning_slug: string;
+	warning_slug: WarningSlug;
 	message: string;
 }
 
@@ -56,6 +73,7 @@ export interface EmailBox {
 	email_type: 'email' | 'email_forward';
 	role: Role;
 	warnings: Warning[]; // often empty
+	status?: 'pending_deletion';
 }
 
 // Base account fields (shared)

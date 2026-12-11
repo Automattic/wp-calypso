@@ -1,17 +1,15 @@
-import { configureWordPressMigration } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
-import { Onboard, type OnboardActions } from '@automattic/data-stores';
+import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW } from '@automattic/onboarding';
+import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useRef } from 'react';
-import { matchPath, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import {
@@ -23,26 +21,35 @@ import {
 	type ProcessingResult,
 } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { type CopySiteEligibility } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-check';
-import { type SiteMigrationIdentifyAction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-identify';
-import { isHostingSupportedForSSHMigration } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-ssh-share-access/utils/hosting-provider-validation';
+import { type SiteMigrationPrepareSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-prepare';
 import { AssertConditionState } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { goToImporter } from 'calypso/landing/stepper/declarative-flow/migration/helpers';
+import { markMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
 import { useIsSiteAdmin } from 'calypso/landing/stepper/hooks/use-is-site-admin';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useRecordSignupComplete } from 'calypso/landing/stepper/hooks/use-record-signup-complete';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
 import { useSiteCopy } from 'calypso/landing/stepper/hooks/use-site-copy';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
-import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
-import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
+import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
+import { goToCheckout, goToUnifiedCheckout } from 'calypso/landing/stepper/utils/checkout';
+import { getSiteAddresses, isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { stepsWithRequiredLogin } from 'calypso/landing/stepper/utils/steps-with-required-login';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
-import { useSelector } from 'calypso/state';
-import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
+import {
+	getCurrentUserJetpackVisibleSiteCount,
+	getCurrentUserSiteCount,
+	getCurrentUserVisibleSiteCount,
+	isUserLoggedIn,
+} from 'calypso/state/current-user/selectors';
+import { errorNotice } from 'calypso/state/notices/actions';
+import { getNotices } from 'calypso/state/notices/selectors';
+import { withLocale } from '../../helpers/with-locale';
+import { canUseStaticSiteImport } from '../../migration/static-import';
 import * as paths from './paths';
 import type { FlowStateManifest } from '../../internals/state-manager/stepper-state-manifest';
 import type {
@@ -52,13 +59,16 @@ import type {
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
 
+/** Shown on plans when Skip couldn't build a preview. */
+const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
+
+/** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
+const canSkipToPreview = () => config.isEnabled( 'migration/preview-sites' );
+
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
 	STEPS.IMPORT_LIST,
 	STEPS.SITE_MIGRATION_CHECK,
-	STEPS.SITE_MIGRATION_HOW_TO_MIGRATE,
-	STEPS.SITE_MIGRATION_UPGRADE_PLAN,
-	STEPS.SITE_MIGRATION_INSTRUCTIONS,
 	STEPS.ERROR,
 	STEPS.SITE_MIGRATION_FALLBACK_CREDENTIALS,
 	STEPS.SITE_MIGRATION_CREDENTIALS,
@@ -66,80 +76,47 @@ const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT,
 	STEPS.SITE_MIGRATION_APPLICATION_PASSWORD_AUTHORIZATION,
 	STEPS.SITE_MIGRATION_SUPPORT_INSTRUCTIONS,
-	STEPS.SITE_MIGRATION_SSH_VERIFICATION,
-	STEPS.SITE_MIGRATION_SSH_SHARE_ACCESS,
-	STEPS.SITE_MIGRATION_SSH_IN_PROGRESS,
 	STEPS.UNIFIED_PLANS,
 	STEPS.PICK_SITE,
 	STEPS.SITE_CREATION_STEP,
 	STEPS.PROCESSING,
+	STEPS.SITE_MIGRATION_PREPARE,
 ];
 
 function initialize() {
-	const { pathname, search, hash } = window.location;
-	if (
-		! config.isEnabled( 'migration/reprint-flow' ) &&
-		( matchPath( '/setup/:flow/site-migration-check/:lang?', pathname ) ||
-			matchPath( '/setup/:flow/importList/:lang?', pathname ) ||
-			matchPath( '/setup/:flow/plans/:lang?', pathname ) )
-	) {
-		window.location.replace(
-			pathname.replace(
-				/\/(site-migration-check|importList|plans)(?=\/|$)/,
-				`/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`
-			) +
-				search +
-				hash
-		);
-		return false as const;
+	const legacyRedirect = paths.legacyStepRedirect( window.location );
+	if ( legacyRedirect ) {
+		// The router hasn't mounted yet, so rewriting the URL in place avoids a second page load.
+		window.history.replaceState( null, '', legacyRedirect );
 	}
-	// Landing pages (e.g. /move) analyze the URL themselves and deep link WordPress sources to the
-	// site picker; send them through the site checks and plans instead. The router hasn't mounted
-	// yet, so rewriting the URL in place avoids a second page load. Remove once landing pages link
-	// to identify directly (see README).
-	const query = new URLSearchParams( search );
-	if (
-		config.isEnabled( 'migration/reprint-flow' ) &&
-		matchPath( '/setup/:flow/sitePicker/:lang?', pathname ) &&
-		query.get( 'start' ) === 'true' &&
-		query.get( 'platform' ) === 'wordpress' &&
-		query.get( 'from' ) &&
-		! query.get( 'sessionId' )
-	) {
-		window.history.replaceState(
-			null,
-			'',
-			pathname.replace( /\/sitePicker(?=\/|$)/, `/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }` ) +
-				search +
-				hash
-		);
-	}
-	if ( matchPath( '/setup/:flow/site-migration-import-or-migrate/:lang?', pathname ) ) {
-		window.location.replace(
-			pathname.replace(
-				'/site-migration-import-or-migrate',
-				`/${ STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug }`
-			) +
-				search +
-				hash
-		);
-		return false as const;
-	}
+	const query = new URLSearchParams( window.location.search );
 
-	return stepsWithRequiredLogin(
-		BASE_STEPS.filter(
-			( step ) =>
-				( step.slug !== STEPS.SITE_MIGRATION_CHECK.slug &&
-					step.slug !== STEPS.IMPORT_LIST.slug &&
-					step.slug !== STEPS.UNIFIED_PLANS.slug ) ||
-				config.isEnabled( 'migration/reprint-flow' )
-		)
-	);
+	// Without a destination of their own, people can check their site and pick a plan before
+	// signing in: unified checkout creates the account along with the site.
+	const publicSlugs: string[] = [ STEPS.SITE_MIGRATION_IDENTIFY.slug ];
+	if ( ! query.get( 'siteId' ) && ! query.get( 'siteSlug' ) ) {
+		publicSlugs.push( STEPS.SITE_MIGRATION_CHECK.slug, STEPS.UNIFIED_PLANS.slug );
+	}
+	return [
+		...BASE_STEPS.filter( ( step ) => publicSlugs.includes( step.slug ) ),
+		...stepsWithRequiredLogin(
+			BASE_STEPS.filter( ( step ) => ! publicSlugs.includes( step.slug ) )
+		),
+	];
 }
 
 const hasSite = ( siteId: number, siteSlug: string ) => {
 	return siteId && siteId !== 0 && siteSlug && siteSlug !== '';
 };
+
+const canUseAsMigrationDestination = ( site?: SiteDetails | null ) =>
+	!! site?.ID &&
+	site.capabilities?.manage_options === true &&
+	( site.jetpack === false ||
+		site.is_wpcom_atomic === true ||
+		site.options?.is_wpcom_atomic === true ) &&
+	! site.is_wpcom_staging_site &&
+	! site.is_deleted;
 
 // The authorization URL is fully query-controlled. Only allow navigating to an
 // http(s) URL on the source site the user is migrating from — this rejects
@@ -158,6 +135,69 @@ const isAuthorizationUrlAllowed = ( authorizationUrl?: string, from?: string | n
 
 	return isAllowedRedirectUrl( authorizationUrl, [ sourceHostname ] );
 };
+
+/**
+ * Reads what the flow knows about the source site from its query params.
+ */
+export function readFlowContext( query: URLSearchParams ) {
+	const from = query.get( 'from' );
+	const platform = ( query.get( 'platform' ) || 'unknown' ) as ImporterPlatform;
+	const action = query.get( 'action' );
+	const { hostname, protocol } = getUrlParts( from || '' );
+	const isWPSource = platform === 'wordpress' && !! from;
+	const isWPcomSource = isWPSource && query.get( 'isWpcom' ) === 'true';
+	// Importing content with another platform's importer, rather than migrating the whole site.
+	const isManualImport =
+		action === 'import' || ( ! from && platform !== 'unknown' && platform !== 'wordpress' );
+
+	return {
+		from,
+		platform,
+		action,
+		host: query.get( 'host' ) || undefined,
+		sourceHostname: protocol === 'http:' || protocol === 'https:' ? hostname : '',
+		isWPSource,
+		isWPcomSource,
+		isManualImport,
+		isSelfHostedMigration: isWPSource && ! isWPcomSource && ! isManualImport,
+		// Read from the URL as given: a missing platform hasn't been looked up, so it isn't static.
+		isStaticSource: canUseStaticSiteImport(
+			query.get( 'platform' ) as ImporterPlatform | null,
+			from
+		),
+	};
+}
+
+type FlowQuery = {
+	from: string;
+	platform: ImporterPlatform | '';
+	manualPlatform: 'wordpress' | '';
+	host: string;
+	isWpcom: '';
+	action: string;
+	start: string;
+	preview: '';
+	importIssue: '';
+	checkoutExit: '';
+};
+
+/**
+ * Blanks the flow's own query params, which Stepper otherwise carries from step to step. A blank
+ * `platform` means nothing looked the source up yet; `unknown` is a lookup that couldn't name it.
+ */
+export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
+	from: '',
+	platform: '',
+	manualPlatform: '',
+	host: '',
+	isWpcom: '',
+	action: '',
+	start: '',
+	preview: '',
+	importIssue: '',
+	checkoutExit: '',
+	...query,
+} );
 
 const siteMigration: FlowV2< typeof initialize > = {
 	name: SITE_MIGRATION_FLOW,
@@ -178,7 +218,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 			resetOnboardStore();
 			setIntent( Onboard.SiteIntent.SiteMigration );
 		}, [ resetOnboardStore, setIntent ] );
-		const { set, get } = useFlowState();
+		const { set, get } = useFlowState< typeof initialize >();
 		const urlQueryParams = useQuery();
 		const ref = urlQueryParams.get( 'ref' );
 
@@ -202,19 +242,32 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const { __ } = useI18n();
 		const { siteId, siteSlug, site } = useSiteData();
 		const { isError: hasSiteError, refetch: refetchSite } = useSiteQuery();
-		const query = useQuery();
-		const flowState = useFlowState();
-		const handoff = flowState.get( 'migrationHandoff' );
-		const { hostname, protocol } = getUrlParts( query.get( 'from' ) || '' );
-		const checkSourceEligibility =
-			config.isEnabled( 'migration/reprint-flow' ) &&
-			query.get( 'isWpcom' ) === 'true' &&
-			query.get( 'platform' ) === 'wordpress' &&
-			!! hostname &&
-			( protocol === 'http:' || protocol === 'https:' );
-		const { data: sourceSite, isLoading: isLoadingSource } = useSiteQuery( hostname, {
-			enabled: checkSourceEligibility,
+		// The picker lists WordPress.com and Atomic sites, not self-hosted Jetpack ones.
+		const pickableSiteCount = useSelector( ( state ) => {
+			const visibleSiteCount = getCurrentUserVisibleSiteCount( state );
+			return visibleSiteCount === null
+				? null
+				: visibleSiteCount - ( getCurrentUserJetpackVisibleSiteCount( state ) ?? 0 );
 		} );
+		const isLoggedIn = useSelector( isUserLoggedIn );
+		const hasPreviewUnavailableNotice = useSelector( ( state ) =>
+			getNotices( state ).some( ( notice ) => notice.noticeId === PREVIEW_UNAVAILABLE_NOTICE )
+		);
+		// Once a preview couldn't be built (such as at the account's limit), it isn't offered again, even
+		// after the notice is dismissed.
+		const [ wasPreviewUnavailable, setWasPreviewUnavailable ] = useState( false );
+		if ( hasPreviewUnavailableNotice && ! wasPreviewUnavailable ) {
+			setWasPreviewUnavailable( true );
+		}
+		const isPreviewUnavailable = hasPreviewUnavailableNotice || wasPreviewUnavailable;
+		const query = useQuery();
+		const flowContext = readFlowContext( query );
+		const checkSourceEligibility = flowContext.isWPcomSource && !! flowContext.sourceHostname;
+		const flowState = useFlowState< typeof initialize >();
+		const { data: sourceSite, isLoading: isLoadingSource } = useSiteQuery(
+			flowContext.sourceHostname,
+			{ enabled: checkSourceEligibility }
+		);
 		const { shouldShowSiteCopyItem, isFetching: isFetchingSiteCopy } = useSiteCopy(
 			sourceSite ?? undefined,
 			{ enabled: checkSourceEligibility }
@@ -225,78 +278,80 @@ const siteMigration: FlowV2< typeof initialize > = {
 		} else if ( shouldShowSiteCopyItem ) {
 			copySiteEligibility = 'eligible';
 		}
-		const hasDestination =
-			config.isEnabled( 'migration/reprint-flow' ) &&
-			query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-			!! ( siteId || siteSlug );
+		const hasDestination = !! ( siteId || siteSlug );
+		const destinationSiteUrls = getSiteAddresses( siteSlug, site );
 		return {
+			importList: {
+				allowAutomaticDetection: true,
+				renderV2: true,
+			},
 			'site-migration-identify': {
+				destinationSiteUrls,
+				renderV2: true,
 				// A landing page hands over an address the user already submitted, so check it once on arrival.
 				checkOnArrival:
-					config.isEnabled( 'migration/reprint-flow' ) &&
-					query.get( 'start' ) === 'true' &&
-					! flowState.get( 'migrationArrivalChecked' ),
+					query.get( 'start' ) === 'true' && ! flowState.get( 'migrationArrivalChecked' ),
 			},
 			sitePicker: {
-				skipConfirmation:
-					config.isEnabled( 'migration/reprint-flow' ) &&
-					query.get( 'platform' ) === 'wordpress' &&
-					!! query.get( 'from' ) &&
-					query.get( 'isWpcom' ) !== 'true' &&
-					query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-					query.get( 'action' ) !== 'import',
-			},
-			error: {
-				showRetry:
-					config.isEnabled( 'migration/reprint-flow' ) &&
-					handoff?.from === query.get( 'from' ) &&
-					handoff?.siteId === Number( query.get( 'siteId' ) ) &&
-					handoff?.siteSlug === query.get( 'siteSlug' ) &&
-					query.get( 'platform' ) === 'wordpress' &&
-					query.get( 'isWpcom' ) !== 'true' &&
-					query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-					query.get( 'action' ) !== 'import',
+				skipConfirmation: flowContext.isSelfHostedMigration,
 			},
 			'site-migration-check': {
+				isWPcomSource: flowContext.isWPcomSource,
 				copySiteEligibility,
+				canUseAsDestination: ! isLoadingSource && canUseAsMigrationDestination( sourceSite ),
 				destinationSiteSlug: hasDestination ? siteSlug : undefined,
 				destinationSiteUrl: hasDestination ? site?.URL : undefined,
-				destinationPlanName: site?.plan?.product_name_short || site?.plan?.product_name,
+				destinationSiteUrls,
 				needsUpgrade: hasDestination && !! site?.plan && ! canInstallPlugins( site ),
 				isLoadingDestination: hasDestination && ! site?.plan && ! hasSiteError,
 				destinationFailed: hasDestination && hasSiteError,
 				onRetryDestination: refetchSite,
+				// With nothing to pick, the picker can only make a new site, which is already the default.
+				// Signed out, there's nothing to pick yet either: checkout creates the account.
+				canPickDestination:
+					hasDestination ||
+					( isLoggedIn && ( pickableSiteCount === null || pickableSiteCount > 0 ) ),
 			},
 			plans: {
-				headerText: __( 'Ready to migrate' ),
-				subHeaderText: hasDestination
-					? __( 'Choose a plan to upgrade your site and continue the migration.' )
-					: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
 				isInSignup: ! hasDestination,
-				showExistingSiteLink: ! hasDestination,
 				defaultInterval: 'yearly',
+				// A static source is imported rather than migrated, so it gets the standard plans and badges.
+				...( flowContext.isStaticSource && {
+					intent: 'plans-default-wpcom',
+					hideFreePlan: true,
+					hideEnterprisePlan: true,
+				} ),
+				skippable: canSkipToPreview() && ! isPreviewUnavailable,
+				// Skipping leaves a free destination as it is and moves the source onto a new preview.
+				skipLabel: __( 'Preview my site for free' ),
+				// Someone who backed out of checkout gets Skip as a banner instead.
+				...( query.get( 'checkoutExit' ) === '1' && {
+					skipPromo: __( 'Not ready to choose a plan? Preview your site for free' ),
+				} ),
 			},
 		};
 	},
 	useStepNavigation( currentStep, navigate: NavigateV2< typeof BASE_STEPS > ) {
 		const { __ } = useI18n();
+		const reduxDispatch = useReduxDispatch();
 		const navigateHistory = useNavigate();
-		const { setPlanCartItem } = useDispatch( ONBOARD_STORE ) as OnboardActions;
-		const { clearSiteSetupError, setSiteSetupError } = useDispatch( SITE_STORE );
-		const handoffStarted = useRef( false );
-		const handoffVersion = useRef( 0 );
+		const location = useLocation();
 
 		const flowName = this.name;
 		const { siteId, siteSlug, site } = useSiteData();
 		const variantSlug = this.variantSlug;
 		const flowPath = variantSlug ?? flowName;
 		const siteCount = useSelector( ( state ) => getCurrentUserSiteCount( state ) );
+		const isLoggedIn = useSelector( isUserLoggedIn );
 		const locale = useLocale();
 		const urlQueryParams = useQuery();
-		const fromQueryParam = urlQueryParams.get( 'from' );
+		const flowContext = readFlowContext( urlQueryParams );
+		const { isStaticSource } = flowContext;
+		// A whole site moving onto a destination this flow sets up: migrated, or imported.
+		const isSiteMove = flowContext.isSelfHostedMigration || isStaticSource;
 		const copySourceSlug =
-			currentStep === STEPS.SITE_MIGRATION_CHECK.slug && urlQueryParams.get( 'isWpcom' ) === 'true'
-				? getUrlParts( fromQueryParam || '' ).hostname
+			currentStep === STEPS.SITE_MIGRATION_CHECK.slug && flowContext.isWPcomSource
+				? flowContext.sourceHostname
 				: undefined;
 		const { data: copySourceSite } = useSiteQuery( copySourceSlug, {
 			enabled: !! copySourceSlug,
@@ -304,163 +359,73 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const { startSiteCopy } = useSiteCopy( copySourceSite ?? undefined, {
 			enabled: !! copySourceSlug,
 		} );
-		const actionQueryParam = urlQueryParams.get( 'action' );
-		const platformQueryParam = ( urlQueryParams.get( 'platform' ) ||
-			'unknown' ) as ImporterPlatform;
-		const hostQueryParam = urlQueryParams.get( 'host' ) || undefined;
-		const { get, sessionId, queryKey } = useFlowState();
+		const { get, sessionId, queryKey } = useFlowState< typeof initialize >();
 		const queryClient = useQueryClient();
 		const userHasOtherWPComSites = siteCount && siteCount > 1;
+		const shouldPickDestination = ! isLoggedIn || userHasOtherWPComSites;
 		const entryPoint = get( 'flow' )?.entryPoint;
 		const siteCanInstallPlugins = canInstallPlugins( site );
-		const isReprintSource =
-			config.isEnabled( 'migration/reprint-flow' ) &&
-			actionQueryParam !== 'import' &&
-			platformQueryParam === 'wordpress' &&
-			!! fromQueryParam &&
-			urlQueryParams.get( 'isWpcom' ) !== 'true' &&
-			urlQueryParams.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME;
-		const isManualImport =
-			config.isEnabled( 'migration/reprint-flow' ) &&
-			( actionQueryParam === 'import' ||
-				( ! fromQueryParam &&
-					platformQueryParam !== 'unknown' &&
-					platformQueryParam !== 'wordpress' ) );
-		const handoff = get( 'migrationHandoff' );
-		const savedHandoff =
-			isReprintSource &&
-			handoff?.from === fromQueryParam &&
-			( ! urlQueryParams.has( 'siteId' ) ||
-				urlQueryParams.get( 'siteId' ) === String( handoff.siteId ) ) &&
-			( ! urlQueryParams.has( 'siteSlug' ) ||
-				urlQueryParams.get( 'siteSlug' ) === handoff.siteSlug )
-				? handoff
-				: undefined;
-		const recoveryPlansPath = savedHandoff
-			? paths.plansPath( {
-					from: savedHandoff.from,
-					siteId: savedHandoff.siteId,
-					siteSlug: savedHandoff.siteSlug,
-				} )
-			: undefined;
-		const configureAndContinue = async (
-			destinationId: number,
-			destinationSlug: string,
-			from: string,
-			shouldGoToCheckout = false,
-			plan?: string
-		) => {
-			if ( handoffStarted.current ) {
-				return;
-			}
-			handoffStarted.current = true;
-			// Preserve the created-site record written after this navigation handler rendered.
-			queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
-				...state,
-				migrationHandoff: {
-					siteId: destinationId,
-					siteSlug: destinationSlug,
-					from,
-					shouldGoToCheckout,
-					plan,
+		const dashboardUrl = ( path: string, args?: Record< string, unknown > ) =>
+			addQueryArgs(
+				{
+					ref: entryPoint || urlQueryParams.get( 'ref' ) || SITE_MIGRATION_FLOW,
+					source: urlQueryParams.get( 'source' ),
+					sessionId,
+					flags: urlQueryParams.get( 'flags' ),
+					...args,
 				},
-			} ) );
-			const version = handoffVersion.current;
-			clearSiteSetupError();
-			try {
-				await configureWordPressMigration( destinationId, { source_url: from } );
-				if ( version !== handoffVersion.current ) {
-					return;
-				}
-				const destination = addQueryArgs(
-					{
-						ref: entryPoint || urlQueryParams.get( 'ref' ) || SITE_MIGRATION_FLOW,
-						source: urlQueryParams.get( 'source' ),
-						sessionId,
-						flags: urlQueryParams.get( 'flags' ),
-					},
-					dashboardLink( `/sites/${ destinationSlug }/migration-overview` )
-				);
-				if ( shouldGoToCheckout ) {
-					return goToCheckout( {
-						flowName: flowPath,
-						stepName: STEPS.UNIFIED_PLANS.slug,
-						siteSlug: destinationSlug,
-						destination,
-						plan,
-						cancelDestination: addQueryArgs(
-							{
-								...Object.fromEntries( urlQueryParams ),
-								siteId: destinationId,
-								siteSlug: destinationSlug,
-							},
-							`/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`
-						),
-					} );
-				}
-				window.location.assign( destination );
-			} catch {
-				if ( version === handoffVersion.current ) {
-					handoffStarted.current = false;
-					setSiteSetupError(
-						'migration_configuration_failed',
-						__(
-							'We couldn’t prepare your site for migration. Please try again or contact support.'
-						)
-					);
-					navigate(
-						paths.errorPath( { siteId: destinationId, siteSlug: destinationSlug } ),
-						undefined,
-						true
-					);
-				}
-			}
-		};
-		const showWordpressDestination = (
-			destinationId: number,
-			destinationSlug: string,
-			from: string
-		) => {
+				dashboardLink( path )
+			);
+		const migrationPageUrl = ( destinationSlug: string ) =>
+			dashboardUrl( `/sites/${ destinationSlug }/migration-overview` );
+		// Trying an import again leaves its error out of history, so Back from the Overview skips it.
+		const isRetry = !! urlQueryParams.get( 'importIssue' );
+		const showDestination = ( destinationId: number, destinationSlug: string, from: string ) => {
 			if ( currentStep !== STEPS.SITE_MIGRATION_CHECK.slug ) {
+				// The picker is a detour from the site checks, so it doesn't stay in history. A new
+				// destination starts a new import.
 				return navigate(
 					paths.siteCheckPath( {
 						from,
 						siteId: destinationId,
 						siteSlug: destinationSlug,
 						isWpcom: false,
-					} )
+						importIssue: '',
+						preview: '',
+					} ),
+					undefined,
+					currentStep === STEPS.PICK_SITE.slug
 				);
 			}
-			if ( ! site?.plan ) {
+			if ( ! site?.plan || isSiteAddress( from, getSiteAddresses( destinationSlug, site ) ) ) {
 				return;
 			}
-			if ( ! siteCanInstallPlugins ) {
-				return navigate( paths.plansPath( { from } ) );
+			// An import needs any paid plan; a migration needs one that installs plugins.
+			if ( isStaticSource ? site.plan.is_free : ! siteCanInstallPlugins ) {
+				return navigate( paths.plansPath( { from, importIssue: '' } ) );
 			}
-			return configureAndContinue( destinationId, destinationSlug, from );
+			// Setting up replaces the destination's content, which the customer just confirmed.
+			markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: destinationId } );
+			return navigate(
+				paths.preparePath( {
+					from,
+					siteId: destinationId,
+					siteSlug: destinationSlug,
+					importIssue: '',
+				} ),
+				undefined,
+				isRetry
+			);
 		};
-		const queryString = urlQueryParams.toString();
-		useEffect(
-			() => () => {
-				handoffVersion.current++;
-				handoffStarted.current = false;
-			},
-			[ currentStep, queryString ]
-		);
-
-		useEffect( () => {
-			if (
-				recoveryPlansPath &&
-				! handoffStarted.current &&
-				! urlQueryParams.has( 'siteId' ) &&
-				! urlQueryParams.has( 'siteSlug' ) &&
-				( currentStep === STEPS.UNIFIED_PLANS.slug ||
-					currentStep === STEPS.SITE_CREATION_STEP.slug )
-			) {
-				navigate( recoveryPlansPath, undefined, true );
-			}
-		}, [ currentStep, recoveryPlansPath, navigate, urlQueryParams ] );
-
+		// Setting up builds a new site, which the customer just chose over plans.
+		const migrateIntoPreview = ( from: string ) => {
+			markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: 'preview' } );
+			return navigate(
+				paths.preparePath( { from, siteId: '', siteSlug: '', preview: '1', importIssue: '' } ),
+				undefined,
+				isRetry
+			);
+		};
 		const exitFlow = ( to: string, replace = false ) => {
 			if ( replace ) {
 				return window.location.replace(
@@ -468,6 +433,38 @@ const siteMigration: FlowV2< typeof initialize > = {
 				);
 			}
 			return window.location.assign( addQueryArgs( { sessionId, ref: SITE_MIGRATION_FLOW }, to ) );
+		};
+
+		// A detected non-WordPress source goes to its importer when we have one, or else picks from
+		// the import list.
+		const exitToImporter = ( {
+			platform,
+			from,
+			siteId: destinationId,
+			siteSlug: destinationSlug,
+			backTo,
+			replace: replaceHistory = false,
+		}: {
+			platform: ImporterPlatform;
+			from: string | null;
+			siteId: number;
+			siteSlug: string;
+			backTo: string;
+			replace?: boolean;
+		} ) => {
+			if ( isPlatformImportable( platform ) && from ) {
+				return exitFlow( getFullImporterUrl( platform, destinationSlug, from ), replaceHistory );
+			}
+			return exitFlow(
+				paths.siteSetupImportListPath( {
+					siteId: destinationId,
+					siteSlug: destinationSlug,
+					from,
+					origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+					backToFlow: `/${ flowPath }/${ backTo }`,
+				} ),
+				replaceHistory
+			);
 		};
 
 		const recordSignupComplete = useRecordSignupComplete( flowName );
@@ -481,39 +478,128 @@ const siteMigration: FlowV2< typeof initialize > = {
 			triggerGuidesForStep( flowName, currentStep, siteId );
 		}, [ flowName, currentStep, siteId ] );
 
+		// The identify step prefers the saved address over `from`, so forget it when `from` is reset.
+		const clearSavedSourceAddress = () =>
+			queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
+				...state,
+				migrationSourceUrl: undefined,
+			} ) );
+
+		// Whether identify already checked a `start=true` link's address, so it doesn't again.
+		const setArrivalChecked = ( migrationArrivalChecked: boolean ) =>
+			queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
+				...state,
+				migrationArrivalChecked,
+			} ) );
+
+		// From the confirmation to the address form, which doesn't check the link's address again.
+		const returnToAddress = () => {
+			setArrivalChecked( true );
+			if ( isSiteAddress( flowContext.from || '', getSiteAddresses( siteSlug, site ) ) ) {
+				clearSavedSourceAddress();
+				return replace( paths.identifyPath( { from: '', host: '' } ) );
+			}
+			return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+		};
+
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case STEPS.SITE_MIGRATION_IDENTIFY.slug:
-				case STEPS.SITE_MIGRATION_CHECK.slug: {
-					const { from, platform, action, host, isWpcom } = providedDependencies as {
-						from: string;
-						platform: ImporterPlatform;
-						action:
-							| SiteMigrationIdentifyAction
-							| 'back'
-							| 'select-existing-site'
-							| 'copy-site'
-							| 'transfer-domain'
-							| 'get-access';
-						host?: string;
-						isWpcom?: boolean;
-					};
-					if ( slug === STEPS.SITE_MIGRATION_IDENTIFY.slug && ! get( 'migrationArrivalChecked' ) ) {
-						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
-							...state,
-							migrationArrivalChecked: true,
-						} ) );
+				case STEPS.SITE_MIGRATION_IDENTIFY.slug: {
+					if ( ! providedDependencies ) {
+						return;
 					}
-					const { hostname, protocol } = getUrlParts( from || '' );
+					const { action, from, host, isWpcom, staticSiteImportable } = providedDependencies;
+					const platform = providedDependencies.platform as ImporterPlatform;
+					if ( ! get( 'migrationArrivalChecked' ) ) {
+						setArrivalChecked( true );
+					}
+					if ( action === 'skip_platform_identification' ) {
+						if ( from || urlQueryParams.get( 'manualPlatform' ) === 'wordpress' ) {
+							replace( paths.identifyPath( { from: from || '' } ) );
+						}
+						return navigate(
+							paths.importListPath(
+								freshQuery( { from: from || '', action: from ? 'import' : '' } )
+							)
+						);
+					}
+					// The step always submits the analyzed URL with `continue`.
+					if ( ! from ) {
+						return;
+					}
+
+					recordTracksEvent( 'calypso_site_migration_hosting_detected', {
+						hosting_provider: host || 'unknown',
+						is_english_locale: locale === 'en',
+					} );
+
+					// WordPress and static sources go on to the confirmation. A new address starts a new import.
 					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						config.isEnabled( 'migration/reprint-flow' ) &&
-						urlQueryParams.get( 'isWpcom' ) === 'true' &&
-						platform === 'wordpress' &&
-						hostname &&
-						( protocol === 'http:' || protocol === 'https:' )
+						platform === 'wordpress' ||
+						( staticSiteImportable && canUseStaticSiteImport( platform, from ) )
 					) {
+						return navigate(
+							paths.siteCheckPath( {
+								from,
+								platform,
+								host: host ?? '',
+								isWpcom: !! isWpcom,
+								importIssue: '',
+								preview: '',
+							} )
+						);
+					}
+
+					if ( hasSite( siteId, siteSlug ) ) {
+						return exitToImporter( {
+							platform,
+							from,
+							siteId,
+							siteSlug,
+							backTo: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+						} );
+					}
+
+					if ( shouldPickDestination ) {
+						return navigate( paths.sitePickerPath( { from, platform, host } ) );
+					}
+
+					return navigate( paths.siteCreationPath( { from, platform, host } ) );
+				}
+
+				case STEPS.SITE_MIGRATION_CHECK.slug: {
+					if ( providedDependencies.action === 'back' ) {
+						return returnToAddress();
+					}
+
+					// Only an address: the address step looks the source up.
+					if ( providedDependencies.action === 'identify' ) {
+						setArrivalChecked( false );
+						return replace(
+							paths.identifyPath( freshQuery( { from: providedDependencies.from, start: 'true' } ) )
+						);
+					}
+
+					const { action, from } = providedDependencies;
+					if ( flowContext.isWPcomSource ) {
+						const { hostname, protocol } = getUrlParts( from );
+						if ( ! hostname || ( protocol !== 'http:' && protocol !== 'https:' ) ) {
+							return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						}
+						if ( action === 'use-as-destination' ) {
+							if ( ! copySourceSite || ! canUseAsMigrationDestination( copySourceSite ) ) {
+								return;
+							}
+							clearSavedSourceAddress();
+							return navigate(
+								paths.identifyPath( {
+									siteId: copySourceSite.ID,
+									siteSlug: copySourceSite.slug || hostname,
+									...freshQuery(),
+								} )
+							);
+						}
 						if ( action === 'copy-site' ) {
 							startSiteCopy();
 							return exitFlow( addQueryArgs( { sourceSlug: hostname }, '/setup/copy-site' ) );
@@ -526,159 +612,42 @@ const siteMigration: FlowV2< typeof initialize > = {
 								localizeUrl( 'https://wordpress.com/support/account-recovery/' )
 							);
 						}
-					}
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						( action === 'back' ||
-							! config.isEnabled( 'migration/reprint-flow' ) ||
-							! from ||
-							platform !== 'wordpress' ||
-							isWpcom ||
-							urlQueryParams.get( 'isWpcom' ) === 'true' )
-					) {
 						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
-					const hasDestinationSite = hasSite( siteId, siteSlug );
-					if (
-						config.isEnabled( 'migration/reprint-flow' ) &&
-						action === 'skip_platform_identification'
-					) {
-						if ( from ) {
-							replace( paths.identifyPath( { from } ) );
-						}
-						return navigate(
-							paths.importListPath( {
-								from: from || '',
-								platform: 'unknown',
-								host: '',
-								isWpcom: '',
-								ssh: '',
-								action: from ? 'import' : '',
-								how: '',
-							} )
-						);
+
+					if ( ! from ) {
+						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
-
-					const isSSHMigrationAvailable = config.isEnabled( 'migration/ssh-migration' );
-					const isHostingSupported = isHostingSupportedForSSHMigration( host );
-					const canUseSSHMigration =
-						isSSHMigrationAvailable && isHostingSupported && locale === 'en';
-
-					// Track hosting provider detection
-					const recordHostingDetected = ( redirectedToSSH: boolean ) =>
-						recordTracksEvent( 'calypso_site_migration_hosting_detected', {
-							hosting_provider: host || 'unknown',
-							is_ssh_supported: isHostingSupported,
-							ssh_feature_enabled: isSSHMigrationAvailable,
-							is_english_locale: locale === 'en',
-							redirected_to_ssh: redirectedToSSH,
-						} );
-
-					if (
-						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
-						config.isEnabled( 'migration/reprint-flow' ) &&
-						action === 'continue' &&
-						platform === 'wordpress' &&
-						from
-					) {
-						recordHostingDetected( false );
-						return navigate(
-							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
-						);
+					if ( action === 'select-existing-site' ) {
+						return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
 					}
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						urlQueryParams.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME
-					) {
-						if ( action === 'select-existing-site' ) {
-							return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
-						}
-						if ( hasDestinationSite ) {
-							return showWordpressDestination( siteId, siteSlug, from );
-						}
-						return navigate( paths.plansPath( { from } ) );
+					if ( hasSite( siteId, siteSlug ) ) {
+						return showDestination( siteId, siteSlug, from );
 					}
-					recordHostingDetected( canUseSSHMigration );
-
-					if ( canUseSSHMigration ) {
-						if ( hasDestinationSite && siteCanInstallPlugins ) {
-							return navigate( paths.sshVerificationPath( { siteId, siteSlug, from, host } ) );
-						}
-
-						if ( hasDestinationSite ) {
-							return navigate(
-								paths.upgradePlanPath( { siteId, siteSlug, from, ssh: 'true', host } )
-							);
-						}
-
-						if ( userHasOtherWPComSites ) {
-							return navigate( paths.sitePickerPath( { from, platform, ssh: 'true', host } ) );
-						}
-
-						return navigate( paths.siteCreationPath( { from, platform, ssh: 'true', host } ) );
+					if ( canSkipToPreview() && urlQueryParams.get( 'preview' ) === '1' ) {
+						return migrateIntoPreview( from );
 					}
-
-					if (
-						action !== 'skip_platform_identification' &&
-						canUseStaticSiteImport( platform, from )
-					) {
-						return exitFlow(
-							addQueryArgs(
-								{
-									from,
-									platform,
-									siteId: hasDestinationSite ? siteId : undefined,
-									siteSlug: hasDestinationSite ? siteSlug : undefined,
-								},
-								`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.STATIC_SITE_IMPORT_READING.slug }`
-							)
-						);
-					}
-
-					if ( hasDestinationSite ) {
-						if ( platform !== 'wordpress' || action === 'skip_platform_identification' ) {
-							if ( isPlatformImportable( platform ) && from ) {
-								return exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
-							}
-
-							return exitFlow(
-								paths.siteSetupImportListPath( {
-									siteId,
-									siteSlug,
-									from: from || fromQueryParam,
-									origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-									backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
-								} )
-							);
-						}
-
-						return navigate( paths.howToMigratePath( { from, siteSlug, siteId, platform, host } ) );
-					}
-
-					if ( userHasOtherWPComSites ) {
-						return navigate( paths.sitePickerPath( { from, platform, host } ) );
-					}
-
-					return navigate( paths.siteCreationPath( { from, platform, host } ) );
+					return navigate( paths.plansPath( { from, importIssue: '' } ) );
 				}
 
 				case STEPS.IMPORT_LIST.slug: {
-					if ( ! config.isEnabled( 'migration/reprint-flow' ) ) {
-						return navigate( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+					const from = flowContext.from || '';
+					if ( providedDependencies.action === 'use_automatic_detection' ) {
+						return replace( paths.identifyPath( freshQuery( { from } ) ) );
 					}
 					const { platform } = providedDependencies;
-					const from = fromQueryParam || '';
-					const isAssistedMigration = platform === 'wordpress';
+					if ( platform === 'wordpress' ) {
+						return navigate(
+							paths.identifyPath( freshQuery( { from, manualPlatform: 'wordpress' } ) )
+						);
+					}
 					const context = {
 						from,
 						platform,
-						action: isAssistedMigration ? 'migrate' : 'import',
-						how: isAssistedMigration ? HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME : '',
+						action: 'import',
 					};
 					if ( hasSite( siteId, siteSlug ) ) {
-						return isAssistedMigration
-							? navigate( paths.howToMigratePath( { ...context, siteId, siteSlug } ) )
-							: exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
+						return exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
 					}
 					return navigate(
 						userHasOtherWPComSites
@@ -688,35 +657,126 @@ const siteMigration: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
-					if ( ! isReprintSource ) {
+					const { from } = flowContext;
+					if ( ! isSiteMove || ! from ) {
 						return navigate( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
-					if ( providedDependencies?.action === 'select-existing-site' ) {
-						return navigate(
-							paths.sitePickerPath( {
-								siteId: '',
-								siteSlug: '',
-								from: fromQueryParam,
-							} )
-						);
+					if ( providedDependencies?.action === 'skip_plan' ) {
+						return migrateIntoPreview( from );
 					}
 					const planCartItem = providedDependencies?.cartItems?.[ 0 ];
 					if ( ! planCartItem ) {
 						return;
 					}
-					const destinationId = siteId || savedHandoff?.siteId || 0;
-					const destinationSlug = siteSlug || savedHandoff?.siteSlug || '';
-					if ( hasSite( destinationId, destinationSlug ) ) {
-						return configureAndContinue(
-							destinationId,
-							destinationSlug,
-							fromQueryParam!,
-							true,
-							planCartItem.product_slug
+					if ( hasSite( siteId, siteSlug ) ) {
+						markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: siteId } );
+						return goToCheckout( {
+							flowName: flowPath,
+							stepName: STEPS.UNIFIED_PLANS.slug,
+							siteSlug,
+							plan: planCartItem.product_slug,
+							destination: addQueryArgs(
+								{ ...Object.fromEntries( urlQueryParams ), siteId, siteSlug },
+								withLocale( `/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`, locale )
+							),
+							cancelDestination: addQueryArgs(
+								{ ...Object.fromEntries( urlQueryParams ), checkoutExit: 1 },
+								withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
+							),
+						} );
+					}
+					// Checkout creates the site, then returns to set the migration up on it. Checkout supplies
+					// the new site's ID, and an empty one from Change would shadow it.
+					const flowQuery = Object.fromEntries( urlQueryParams );
+					delete flowQuery.siteId;
+					delete flowQuery.siteSlug;
+					markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: 'new' } );
+					return goToUnifiedCheckout( {
+						flowName: flowPath,
+						plan: planCartItem.product_slug,
+						userIsLoggedIn: isLoggedIn,
+						// The pending page resolves the literal placeholder from the purchase receipt.
+						destination: `${ addQueryArgs(
+							flowQuery,
+							withLocale( `/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`, locale )
+						) }&siteId=:siteId`,
+						// Empty, so plans doesn't pick up a destination chosen earlier in the session.
+						cancelDestination: addQueryArgs(
+							{ ...flowQuery, siteId: '', siteSlug: '', checkoutExit: 1 },
+							withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
+						),
+						siteIntent: Onboard.SiteIntent.SiteMigration,
+					} );
+				}
+				case STEPS.SITE_MIGRATION_PREPARE.slug: {
+					const result = providedDependencies as SiteMigrationPrepareSubmits;
+					if ( result.action === 'site-unavailable' ) {
+						return navigate( STEPS.ERROR.slug, { errorReason: 'site_not_created' } );
+					}
+					// The confirmation explains why an import couldn't start. A WordPress source goes on as a
+					// migration.
+					if ( result.action === 'import-issue' ) {
+						if ( ! flowContext.from ) {
+							return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						}
+						const { issue } = result;
+						if ( issue === 'unavailable' && result.siteId && result.siteSlug ) {
+							return exitToImporter( {
+								platform: flowContext.platform,
+								from: flowContext.from,
+								siteId: result.siteId,
+								siteSlug: result.siteSlug,
+								backTo: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+								replace: true,
+							} );
+						}
+						return replace(
+							paths.siteCheckPath( {
+								from: flowContext.from,
+								platform: issue === 'wordpress' ? 'wordpress' : undefined,
+								siteId: result.siteId,
+								siteSlug: result.siteSlug,
+								isWpcom: false,
+								importIssue: issue === 'wordpress' ? '' : issue,
+							} )
 						);
 					}
-					setPlanCartItem( planCartItem );
-					return navigate( STEPS.SITE_CREATION_STEP.slug );
+					if ( result.action === 'preview-unavailable' ) {
+						reduxDispatch(
+							errorNotice(
+								__( 'We couldn’t create a preview site. Choose a plan to move your site.' ),
+								{ id: PREVIEW_UNAVAILABLE_NOTICE, displayOnNextPage: true }
+							)
+						);
+						// Back on the confirmation shouldn't try the preview again.
+						return replace( paths.plansPath( { from: flowContext.from || '', preview: '' } ) );
+					}
+					// Without this tab's commitment to the move, ask for it again on the confirmation.
+					if ( result.action === 'confirm' ) {
+						if ( ! flowContext.from ) {
+							return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						}
+						return replace(
+							paths.siteCheckPath( {
+								from: flowContext.from,
+								siteId: result.siteId,
+								siteSlug: result.siteSlug,
+								isWpcom: false,
+							} )
+						);
+					}
+					if ( result.importSessionId ) {
+						return window.location.replace(
+							dashboardUrl( `/sites/${ result.siteSlug }`, {
+								importSessionId: result.importSessionId,
+								from: flowContext.from,
+								platform: flowContext.platform,
+								launch: result.launch,
+							} )
+						);
+					}
+					// The prepare step only passes through, so Back from MSD shouldn't land on it.
+					return window.location.replace( migrationPageUrl( result.siteSlug ) );
 				}
 				case STEPS.PICK_SITE.slug: {
 					switch ( providedDependencies?.action ) {
@@ -733,159 +793,72 @@ const siteMigration: FlowV2< typeof initialize > = {
 
 							return replace(
 								paths.sitePickerPath( {
-									from: fromQueryParam,
-									platform: platformQueryParam || 'unknown',
+									from: flowContext.from,
+									platform: flowContext.platform,
 									...queryParams,
 								} )
 							);
 						}
 						case 'select-site': {
 							const { ID: siteId, slug: siteSlug } = providedDependencies.site as SiteExcerptData;
-							const selectedSite = providedDependencies.site as SiteExcerptData;
-							const selectedSiteCanInstallPlugins = canInstallPlugins( selectedSite );
-							const detectedHost = providedDependencies.host as string | undefined;
-							const host = detectedHost || hostQueryParam;
-
-							if ( isReprintSource && fromQueryParam && hasSite( siteId, siteSlug ) ) {
-								return showWordpressDestination( siteId, siteSlug, fromQueryParam );
+							if (
+								flowContext.isSelfHostedMigration &&
+								flowContext.from &&
+								hasSite( siteId, siteSlug )
+							) {
+								return showDestination( siteId, siteSlug, flowContext.from );
 							}
-							if ( isManualImport ) {
+							if ( flowContext.isManualImport ) {
 								return exitFlow(
-									getFullImporterUrl( platformQueryParam, siteSlug, fromQueryParam || '' )
+									getFullImporterUrl( flowContext.platform, siteSlug, flowContext.from || '' )
 								);
 							}
 
-							// Check if this is an SSH migration flow
-							// Either from ssh=true param OR from move-lp with supported hosting and English locale
-							const isSSHMigrationAvailable = config.isEnabled( 'migration/ssh-migration' );
-							const isHostingSupported = isHostingSupportedForSSHMigration( host );
-							const shouldUseSSH =
-								urlQueryParams.get( 'ssh' ) === 'true' ||
-								( entryPoint === 'move-lp' &&
-									isSSHMigrationAvailable &&
-									isHostingSupported &&
-									locale === 'en' );
-
-							if ( shouldUseSSH ) {
-								if ( selectedSiteCanInstallPlugins ) {
-									return navigate(
-										paths.sshVerificationPath( {
-											siteId,
-											siteSlug,
-											from: fromQueryParam,
-											host,
-										} )
-									);
-								}
-								return navigate(
-									paths.upgradePlanPath( {
-										siteId,
-										siteSlug,
-										from: fromQueryParam,
-										ssh: 'true',
-										host,
-									} )
-								);
-							}
-
-							if ( 'migrate' === actionQueryParam ) {
-								return navigate(
-									paths.howToMigratePath( {
-										siteSlug,
-										siteId,
-										from: fromQueryParam,
-									} )
-								);
-							}
-
-							if ( platformQueryParam !== 'wordpress' ) {
-								if ( isPlatformImportable( platformQueryParam ) && fromQueryParam ) {
-									return exitFlow(
-										getFullImporterUrl( platformQueryParam, siteSlug, fromQueryParam )
-									);
-								}
-
-								return exitFlow(
-									paths.siteSetupImportListPath( {
-										from: fromQueryParam,
-										siteSlug,
-										siteId,
-										backToFlow: `/${ flowPath }/${ STEPS.PICK_SITE.slug }`,
-										origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-									} )
-								);
-							}
-
-							return navigate(
-								paths.howToMigratePath( {
-									siteSlug,
+							if ( flowContext.platform !== 'wordpress' ) {
+								return exitToImporter( {
+									platform: flowContext.platform,
+									from: flowContext.from,
 									siteId,
-									from: fromQueryParam,
-								} )
-							);
+									siteSlug,
+									backTo: STEPS.PICK_SITE.slug,
+								} );
+							}
+
+							return navigate( paths.identifyPath( { siteId, siteSlug, from: flowContext.from } ) );
 						}
 						case 'create-site': {
-							if ( isReprintSource && fromQueryParam ) {
-								return navigate( paths.plansPath( { from: fromQueryParam } ) );
+							if ( flowContext.isSelfHostedMigration && flowContext.from ) {
+								return replace( paths.siteCheckPath( { from: flowContext.from, isWpcom: false } ) );
 							}
 							const detectedHost = providedDependencies.host as string | undefined;
-							const host = detectedHost || hostQueryParam;
+							const host = detectedHost || flowContext.host;
 
-							// Check if SSH migration should be enabled
-							const isSSHMigrationAvailable = config.isEnabled( 'migration/ssh-migration' );
-							const isHostingSupported = isHostingSupportedForSSHMigration( host );
-							const shouldUseSSH =
-								urlQueryParams.get( 'ssh' ) === 'true' ||
-								( entryPoint === 'move-lp' &&
-									isSSHMigrationAvailable &&
-									isHostingSupported &&
-									locale === 'en' );
-
-							const queryParams: {
-								from: string | null;
-								platform: ImporterPlatform;
-								ssh?: string;
-								host?: string;
-							} = {
-								from: fromQueryParam,
-								platform: platformQueryParam,
-								host,
-							};
-
-							// Add SSH params if applicable
-							if ( shouldUseSSH ) {
-								queryParams.ssh = 'true';
-							}
-
-							return navigate( paths.siteCreationPath( queryParams ) );
+							// The picker auto-submits when the user has no sites. Replace so Back doesn't return to it.
+							return navigate(
+								paths.siteCreationPath( {
+									from: flowContext.from,
+									platform: flowContext.platform,
+									host,
+								} ),
+								undefined,
+								siteCount === 0
+							);
 						}
 					}
 				}
 
 				case STEPS.SITE_CREATION_STEP.slug: {
-					if ( recoveryPlansPath ) {
-						if ( handoffStarted.current ) {
-							return;
-						}
-						return replace( recoveryPlansPath );
-					}
 					return replace(
 						paths.processingPath( {
-							from: fromQueryParam,
-							platform: platformQueryParam,
-							action: actionQueryParam,
-							host: hostQueryParam,
+							from: flowContext.from,
+							platform: flowContext.platform,
+							action: flowContext.action,
+							host: flowContext.host,
 						} )
 					);
 				}
 
 				case STEPS.PROCESSING.slug: {
-					if ( recoveryPlansPath ) {
-						if ( handoffStarted.current ) {
-							return;
-						}
-						return replace( recoveryPlansPath );
-					}
 					const { siteCreated, siteId, siteSlug, processingResult } = providedDependencies as {
 						siteCreated: boolean;
 						siteId: number;
@@ -903,259 +876,49 @@ const siteMigration: FlowV2< typeof initialize > = {
 					}
 
 					recordSignupComplete( { siteId } );
-					if ( isManualImport ) {
+					if ( flowContext.isManualImport ) {
 						return exitFlow(
-							getFullImporterUrl( platformQueryParam, siteSlug, fromQueryParam || '' ),
+							getFullImporterUrl( flowContext.platform, siteSlug, flowContext.from || '' ),
 							true
 						);
 					}
 
-					if ( isReprintSource && fromQueryParam ) {
-						return configureAndContinue( siteId, siteSlug, fromQueryParam, true );
-					}
-
-					// Check if this is an SSH migration flow (ssh=true is already set in URL from PICK_SITE)
-					if ( urlQueryParams.get( 'ssh' ) === 'true' ) {
-						return replace(
-							paths.upgradePlanPath( {
-								siteId,
-								from: fromQueryParam,
-								siteSlug,
-								ssh: 'true',
-								host: hostQueryParam,
-							} )
-						);
-					}
-
-					//NOTE: There are links pointing to this step with the action=migrate query param, so we need to ignore the platform
-					if ( actionQueryParam === 'migrate' ) {
-						if (
-							urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-							! (
-								config.isEnabled( 'migration/reprint-flow' ) && platformQueryParam === 'wordpress'
-							)
-						) {
-							return replace(
-								paths.upgradePlanPath( {
-									siteId,
-									from: fromQueryParam,
-									siteSlug,
-									how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
-								} )
-							);
-						}
-
-						return replace(
-							paths.howToMigratePath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-							} )
-						);
-					}
-
-					if (
-						platformQueryParam &&
-						platformQueryParam !== 'wordpress' &&
-						isPlatformImportable( platformQueryParam ) &&
-						fromQueryParam
-					) {
-						return exitFlow(
-							getFullImporterUrl( platformQueryParam, siteSlug, fromQueryParam ),
-							true
-						);
-					}
-
-					if ( ! fromQueryParam || platformQueryParam !== 'wordpress' ) {
-						// If we get to this point without a fromQueryParam then we are coming from a direct
-						// pick your current platform link. That's why we navigate to the importList step.
-						return exitFlow(
-							paths.siteSetupImportListPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-								backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
-							} ),
-							true
-						);
+					if ( ! flowContext.from || flowContext.platform !== 'wordpress' ) {
+						// Without a source, we came from a direct "pick your current platform" link.
+						return exitToImporter( {
+							platform: flowContext.platform,
+							from: flowContext.from,
+							siteId,
+							siteSlug,
+							backTo: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+							replace: true,
+						} );
 					}
 
 					return replace(
-						paths.howToMigratePath( {
-							from: fromQueryParam,
-							siteSlug,
-							siteId,
-						} )
-					);
-				}
-
-				case STEPS.ERROR.slug: {
-					if ( providedDependencies?.action === 'retry' && savedHandoff ) {
-						return configureAndContinue(
-							savedHandoff.siteId,
-							savedHandoff.siteSlug,
-							savedHandoff.from,
-							savedHandoff.shouldGoToCheckout,
-							savedHandoff.plan
-						);
-					}
-					return;
-				}
-
-				case STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug: {
-					if ( providedDependencies?.destination === 'import' ) {
-						return exitFlow(
-							paths.siteSetupImportWordpressPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug }`,
-							} )
-						);
-					}
-					if (
-						config.isEnabled( 'migration/reprint-flow' ) &&
-						urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-						providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_MYSELF
-					) {
-						return navigate( paths.identifyPath( { from: fromQueryParam, how: '' } ) );
-					}
-
-					if (
-						config.isEnabled( 'migration/reprint-flow' ) &&
-						platformQueryParam === 'wordpress' &&
-						providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_MYSELF &&
-						fromQueryParam &&
-						hasSite( siteId, siteSlug )
-					) {
-						return showWordpressDestination( siteId, siteSlug, fromQueryParam );
-					}
-
-					// Take the user to the upgrade plan step.
-					if ( providedDependencies?.destination === 'upgrade' ) {
-						return replace(
-							paths.upgradePlanPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								destination: providedDependencies?.destination,
-								how: providedDependencies?.how as string,
-							} )
-						);
-					}
-
-					if ( providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) {
-						return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-					}
-
-					return navigate( paths.instructionsPath( { siteId, siteSlug, from: fromQueryParam } ) );
-				}
-
-				case STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug: {
-					if ( providedDependencies?.goToCheckout ) {
-						let redirectAfterCheckout: string = STEPS.SITE_MIGRATION_INSTRUCTIONS.slug;
-						if ( urlQueryParams.get( 'ssh' ) === 'true' ) {
-							// Redirect to verification first to obtain transferId before share-access
-							redirectAfterCheckout = STEPS.SITE_MIGRATION_SSH_VERIFICATION.slug;
-						} else if ( urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) {
-							redirectAfterCheckout = STEPS.SITE_MIGRATION_CREDENTIALS.slug;
-						}
-						const destination = addQueryArgs(
-							{
-								siteSlug,
-								from: fromQueryParam,
-								siteId,
-								host: hostQueryParam,
-							},
-							`/setup/${ flowPath }/${ redirectAfterCheckout }`
-						);
-						goToCheckout( {
-							flowName: flowPath,
-							stepName: STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug,
-							siteSlug: siteSlug,
-							destination: destination,
-							from: fromQueryParam ?? undefined,
-							plan: providedDependencies.plan as string,
-							historyBack: true,
-						} );
-						return;
-					}
-
-					if ( urlQueryParams.get( 'ssh' ) === 'true' ) {
-						return navigate(
-							paths.sshVerificationPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								host: hostQueryParam,
-							} )
-						);
-					}
-
-					if ( urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) {
-						return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-					}
-
-					return navigate( paths.instructionsPath( { siteId, siteSlug, from: fromQueryParam } ) );
-				}
-
-				case STEPS.SITE_MIGRATION_SSH_VERIFICATION.slug: {
-					const { allowSiteMigration, transferId } = providedDependencies as {
-						verified: boolean;
-						transferId?: number;
-						allowSiteMigration?: boolean;
-					};
-
-					// If site migration is not allowed, redirect to fallback credentials flow
-					if ( allowSiteMigration === false ) {
-						return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-					}
-
-					// Otherwise proceed to SSH share access
-					return navigate(
-						paths.sshShareAccessPath( {
+						paths.siteCheckPath( {
+							from: flowContext.from,
 							siteId,
 							siteSlug,
-							transferId,
-							from: fromQueryParam,
-							host: hostQueryParam,
+							isWpcom: false,
+							importIssue: '',
+							preview: '',
 						} )
 					);
-				}
-
-				case STEPS.SITE_MIGRATION_INSTRUCTIONS.slug: {
-					// User decided to ask for an assisted migration - try to collect credentials.
-					if ( providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) {
-						return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-					}
-					return exitFlow( paths.calypsoOverviewPath( { ref: 'site-migration' }, { siteSlug } ) );
 				}
 
 				case STEPS.SITE_MIGRATION_CREDENTIALS.slug: {
-					const { action, from, authorizationUrl, platform, host } = providedDependencies;
+					const { action, from, authorizationUrl, platform } = providedDependencies;
 
 					if ( action === 'skip' ) {
 						return exitFlow( paths.calypsoOverviewPath( { ref: 'site-migration' }, { siteSlug } ) );
-					}
-
-					if ( action === 'redirect-to-ssh' ) {
-						// Redirect to SSH verification step
-						return navigate(
-							paths.sshVerificationPath( {
-								siteId,
-								siteSlug,
-								from: from || fromQueryParam,
-								host,
-							} )
-						);
 					}
 
 					if ( action === 'already-wpcom' ) {
 						return navigate(
 							paths.alreadyWpcomPath( {
 								siteId,
-								from: from || fromQueryParam,
+								from: from || flowContext.from,
 								siteSlug,
 							} )
 						);
@@ -1165,7 +928,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						return navigate(
 							paths.otherPlatformDetectedImportPath( {
 								siteId,
-								from: from || fromQueryParam,
+								from: from || flowContext.from,
 								siteSlug,
 								platform,
 							} )
@@ -1176,7 +939,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						return navigate(
 							paths.applicationPasswordAuthorizationPath( {
 								siteId,
-								from: from || fromQueryParam,
+								from: from || flowContext.from,
 								siteSlug,
 								authorizationUrl,
 							} )
@@ -1187,7 +950,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						return navigate(
 							paths.fallbackCredentialsPath( {
 								siteId,
-								from: from || fromQueryParam,
+								from: from || flowContext.from,
 								siteSlug,
 							} )
 						);
@@ -1204,7 +967,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					return navigate(
 						paths.supportInstructionsPath( {
 							siteId,
-							from: fromQueryParam,
+							from: flowContext.from,
 							siteSlug,
 							preventTicketCreation: true,
 						} )
@@ -1218,13 +981,13 @@ const siteMigration: FlowV2< typeof initialize > = {
 							siteId: siteId!.toString(),
 							siteSlug,
 							backToFlow: `${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT.slug }`,
-							from: fromQueryParam,
+							from: flowContext.from,
 							ref: SITE_MIGRATION_FLOW,
 						} );
 					}
 
 					return navigate(
-						paths.supportInstructionsPath( { siteId, from: fromQueryParam, siteSlug } )
+						paths.supportInstructionsPath( { siteId, from: flowContext.from, siteSlug } )
 					);
 				}
 
@@ -1232,7 +995,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					const { action, authorizationUrl } = providedDependencies;
 
 					if ( action === 'authorization' ) {
-						if ( isAuthorizationUrlAllowed( authorizationUrl, fromQueryParam ) ) {
+						if ( isAuthorizationUrlAllowed( authorizationUrl, flowContext.from ) ) {
 							const currentUrl = window.location.href;
 							const successUrl = encodeURIComponent( currentUrl );
 							return exitFlow( authorizationUrl + `&success_url=${ successUrl }` );
@@ -1248,157 +1011,41 @@ const siteMigration: FlowV2< typeof initialize > = {
 								siteSlug,
 								authorizationUrl,
 								backTo: STEPS.SITE_MIGRATION_APPLICATION_PASSWORD_AUTHORIZATION.slug,
-								from: fromQueryParam,
+								from: flowContext.from,
 							} )
 						);
 					}
 
 					return exitFlow( paths.calypsoOverviewPath( { ref: 'site-migration' }, { siteSlug } ) );
 				}
-
-				case STEPS.SITE_MIGRATION_SSH_SHARE_ACCESS.slug: {
-					const { destination, from, authorizationUrl, platform } = providedDependencies as {
-						destination?:
-							| 'migration-started'
-							| 'migration-completed'
-							| 'no-ssh-access'
-							| 'back-to-verification'
-							| 'do-it-for-me'
-							| 'application-passwords-approval'
-							| 'fallback-credentials'
-							| 'already-wpcom'
-							| 'site-is-not-using-wordpress';
-						from?: string;
-						authorizationUrl?: string;
-						platform?: ImporterPlatform;
-					};
-
-					// Missing transferId, redirect back to verification
-					if ( destination === 'back-to-verification' ) {
-						return navigate(
-							paths.sshVerificationPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								host: hostQueryParam,
-							} )
-						);
-					}
-
-					// User doesn't have SSH access, redirect to credentials flow
-					if ( destination === 'no-ssh-access' ) {
-						return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-					}
-
-					// Application passwords are enabled, go to authorization step
-					if ( destination === 'application-passwords-approval' ) {
-						return navigate(
-							paths.applicationPasswordAuthorizationPath( {
-								siteId,
-								from: from || fromQueryParam,
-								siteSlug,
-								authorizationUrl,
-							} )
-						);
-					}
-
-					// Application passwords are disabled, go to fallback credentials
-					if ( destination === 'fallback-credentials' ) {
-						return navigate(
-							paths.fallbackCredentialsPath( {
-								siteId,
-								from: from || fromQueryParam,
-								siteSlug,
-							} )
-						);
-					}
-
-					// Site is already on wpcom
-					if ( destination === 'already-wpcom' ) {
-						return navigate(
-							paths.alreadyWpcomPath( {
-								siteId,
-								from: from || fromQueryParam,
-								siteSlug,
-							} )
-						);
-					}
-
-					// Site is not using WordPress
-					if ( destination === 'site-is-not-using-wordpress' ) {
-						return navigate(
-							paths.otherPlatformDetectedImportPath( {
-								siteId,
-								from: from || fromQueryParam,
-								siteSlug,
-								platform,
-							} )
-						);
-					}
-
-					// Migration completed during polling, go to overview
-					if ( destination === 'migration-completed' ) {
-						return exitFlow(
-							paths.dashboardSiteSSHMigration( { 'ssh-migration': 'completed' }, { siteSlug } )
-						);
-					}
-
-					if ( destination === 'do-it-for-me' ) {
-						return exitFlow( paths.calypsoOverviewPath( { ref: 'site-migration' }, { siteSlug } ) );
-					}
-
-					return navigate( paths.sshInProgressPath( { siteId, siteSlug } ) );
-				}
-
-				case STEPS.SITE_MIGRATION_SSH_IN_PROGRESS.slug: {
-					const { action } = providedDependencies as {
-						action: 'migration-completed' | 'migration-failed' | 'preflight' | 'unexpected-status';
-					};
-
-					switch ( action ) {
-						case 'migration-completed':
-							return exitFlow(
-								paths.dashboardSiteSSHMigration( { 'ssh-migration': 'completed' }, { siteSlug } )
-							);
-						case 'migration-failed':
-							return exitFlow(
-								paths.dashboardSiteSSHMigration( { 'ssh-migration': 'failed' }, { siteSlug } )
-							);
-						default:
-							return navigate( paths.sshShareAccessPath( { siteId, siteSlug } ) );
-					}
-				}
 			}
 		};
 
+		// Plans and the picker sit past the confirmation. A static source only reaches the picker on its
+		// way to an importer, which isn't a move.
+		const isPastConfirmation =
+			( isSiteMove && currentStep === STEPS.UNIFIED_PLANS.slug ) ||
+			( flowContext.isSelfHostedMigration && currentStep === STEPS.PICK_SITE.slug );
 		let goBack;
 		if (
-			config.isEnabled( 'migration/reprint-flow' ) &&
 			window.history.length > 1 &&
 			( currentStep === STEPS.SITE_MIGRATION_IDENTIFY.slug ||
 				currentStep === STEPS.IMPORT_LIST.slug ||
-				currentStep === STEPS.SITE_MIGRATION_CHECK.slug ||
-				( ( isManualImport ||
-					urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) &&
+				// Opened directly, the confirmation has no address step behind it, so its Back goes there.
+				( currentStep === STEPS.SITE_MIGRATION_CHECK.slug && location.key !== 'default' ) ||
+				( flowContext.isManualImport &&
 					( currentStep === STEPS.PICK_SITE.slug ||
 						currentStep === STEPS.SITE_CREATION_STEP.slug ) ) ||
-				( isReprintSource &&
-					( currentStep === STEPS.UNIFIED_PLANS.slug || currentStep === STEPS.PICK_SITE.slug ) ) )
+				isPastConfirmation )
 		) {
 			goBack = () => navigateHistory( -1 );
+		} else if ( currentStep === STEPS.SITE_MIGRATION_CHECK.slug ) {
+			goBack = returnToAddress;
 		} else if ( currentStep === STEPS.IMPORT_LIST.slug ) {
 			goBack = () => replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
-		} else if (
-			isReprintSource &&
-			fromQueryParam &&
-			( currentStep === STEPS.UNIFIED_PLANS.slug || currentStep === STEPS.PICK_SITE.slug )
-		) {
-			goBack = () =>
-				replace(
-					currentStep === STEPS.PICK_SITE.slug
-						? paths.plansPath( { from: fromQueryParam } )
-						: paths.siteCheckPath( { from: fromQueryParam } )
-				);
+		} else if ( isPastConfirmation && flowContext.from ) {
+			const from = flowContext.from;
+			goBack = () => replace( paths.siteCheckPath( { from } ) );
 		}
 		return { submit, exitFlow, goBack };
 	},

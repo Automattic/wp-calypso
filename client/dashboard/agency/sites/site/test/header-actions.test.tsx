@@ -1,13 +1,20 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import AgencySiteHeaderActions from '../header-actions';
 import type { AgencySite, Site } from '@automattic/api-core';
+
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useViewportMatch: vi.fn( () => false ),
+} ) );
 
 const API = 'https://public-api.wordpress.com';
 
@@ -61,9 +68,50 @@ describe( '<AgencySiteHeaderActions>', () => {
 		);
 	} );
 
+	test( 'offers Prepare for launch on a development site', async () => {
+		mockAgency();
+
+		render(
+			<AgencySiteHeaderActions
+				site={ { ...site, a4a_is_dev_site: true } as AgencySite }
+				fullSite={ fullSite }
+			/>
+		);
+
+		expect( await screen.findByRole( 'link', { name: 'Prepare for launch' } ) ).toBeVisible();
+	} );
+
+	test( 'moves Prepare for launch into the menu on a small screen', async () => {
+		mockAgency();
+		vi.mocked( useViewportMatch ).mockReturnValue( true );
+		onTestFinished( () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( false );
+		} );
+
+		render(
+			<AgencySiteHeaderActions
+				site={ { ...site, a4a_is_dev_site: true } as AgencySite }
+				fullSite={ fullSite }
+			/>
+		);
+		await openMenu();
+
+		expect( screen.getByRole( 'menuitem', { name: 'Prepare for launch' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Prepare for launch' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not offer Prepare for launch on a launched site', async () => {
+		mockAgency();
+
+		render( <AgencySiteHeaderActions site={ site } fullSite={ fullSite } /> );
+
+		expect( await screen.findByRole( 'link', { name: 'WP Admin' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Prepare for launch' } ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'opens Settings under an admin URL without a trailing slash', async () => {
 		mockAgency();
-		const open = jest.spyOn( window, 'open' ).mockReturnValue( null );
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
 
 		render(
 			<AgencySiteHeaderActions

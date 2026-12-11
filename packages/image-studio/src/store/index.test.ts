@@ -1,20 +1,18 @@
-/**
- * @jest-environment jsdom
- */
 /* eslint-disable import/order */
+import { vi } from 'vitest';
 import type { ImageStudioState, ImageStudioEntryPoint, AnnotationCanvasRef } from './index';
 // Mock localStorage
 const localStorageMock = ( () => {
 	let store: Record< string, string > = {};
 	return {
-		getItem: jest.fn( ( key: string ) => store[ key ] || null ),
-		setItem: jest.fn( ( key: string, value: string ) => {
+		getItem: vi.fn( ( key: string ) => store[ key ] || null ),
+		setItem: vi.fn( ( key: string, value: string ) => {
 			store[ key ] = value;
 		} ),
-		removeItem: jest.fn( ( key: string ) => {
+		removeItem: vi.fn( ( key: string ) => {
 			delete store[ key ];
 		} ),
-		clear: jest.fn( () => {
+		clear: vi.fn( () => {
 			store = {};
 		} ),
 	};
@@ -26,16 +24,16 @@ Object.defineProperty( window, 'localStorage', {
 } );
 
 // Mock console.warn to avoid noise in tests
-const consoleWarnSpy = jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
+const consoleWarnSpy = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
 
 // Mock @wordpress/data
-jest.mock( '@wordpress/data', () => ( {
-	createReduxStore: jest.fn( ( storeName: string, config: Record< string, unknown > ) => ( {
+vi.mock( '@wordpress/data', () => ( {
+	createReduxStore: vi.fn( ( storeName: string, config: Record< string, unknown > ) => ( {
 		name: storeName,
 		...config,
 	} ) ),
-	register: jest.fn(),
-	select: jest.fn( () => null ),
+	register: vi.fn(),
+	select: vi.fn( () => null ),
 } ) );
 
 // Import store module after mocks are set up — must come after jest.mock
@@ -53,7 +51,7 @@ describe( 'Image Studio Store', () => {
 
 	beforeEach( () => {
 		localStorageMock.clear();
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	afterAll( () => {
@@ -125,7 +123,7 @@ describe( 'Image Studio Store', () => {
 	describe( 'Actions', () => {
 		describe( 'openImageStudio', () => {
 			it( 'creates action with all parameters', () => {
-				const callback = jest.fn();
+				const callback = vi.fn();
 				const action = actions.openImageStudio(
 					123,
 					callback,
@@ -345,6 +343,23 @@ describe( 'Image Studio Store', () => {
 			} );
 		} );
 
+		describe( 'reopening from the featured image panel', () => {
+			it( 'drops the ratio picked in the previous session', () => {
+				const picked = reducer( getInitialState(), actions.setSelectedAspectRatio( '1:1' ) );
+				const closed = reducer( picked, actions.closeImageStudio() );
+				const reopened = reducer(
+					closed,
+					actions.openImageStudio(
+						null,
+						undefined,
+						'jetpack_ai_featured_image' as ImageStudioEntryPoint
+					)
+				);
+
+				expect( reopened.selectedAspectRatio ).toBeNull();
+			} );
+		} );
+
 		describe( 'CLOSE_IMAGE_STUDIO', () => {
 			it( 'resets to initial state', () => {
 				const previousState: ImageStudioState = {
@@ -524,6 +539,31 @@ describe( 'Image Studio Store', () => {
 				state = reducer( state, actions.addAnnotatedAttachmentId( 456 ) );
 
 				expect( state.annotatedAttachmentIds ).toEqual( [ 456, 456 ] );
+			} );
+		} );
+
+		describe( 'ADD_TRANSFORMED_ATTACHMENT_ID', () => {
+			it( 'adds attachment ID to transformed list', () => {
+				const state = reducer( getInitialState(), actions.addTransformedAttachmentId( 456 ) );
+
+				expect( state.transformedAttachmentIds ).toEqual( [ 456 ] );
+			} );
+
+			it.each( [
+				[ 'open', () => actions.openImageStudio( 123 ) ],
+				[ 'close', () => actions.closeImageStudio() ],
+				[ 'navigate', () => actions.navigateToAttachment( 20 ) ],
+				[ 'revert', () => actions.resetCanvasHistory() ],
+			] )( 'clears the transformed list on %s', ( _name, createAction ) => {
+				const previousState: ImageStudioState = {
+					...getInitialState(),
+					navigableAttachmentIds: [ 10, 20 ],
+					transformedAttachmentIds: [ 456 ],
+				};
+
+				const state = reducer( previousState, createAction() );
+
+				expect( state.transformedAttachmentIds ).toEqual( [] );
 			} );
 		} );
 
@@ -785,12 +825,12 @@ describe( 'Image Studio Store', () => {
 
 			it( 'SET_ANNOTATION_CANVAS_REF', () => {
 				const mockRef: AnnotationCanvasRef = {
-					clear: jest.fn(),
-					undo: jest.fn(),
-					redo: jest.fn(),
-					getBlob: jest.fn(),
-					hasAnnotations: jest.fn(),
-					hasUndoneAnnotations: jest.fn(),
+					clear: vi.fn(),
+					undo: vi.fn(),
+					redo: vi.fn(),
+					getBlob: vi.fn(),
+					hasAnnotations: vi.fn(),
+					hasUndoneAnnotations: vi.fn(),
 				};
 
 				const state = reducer( getInitialState(), actions.setAnnotationCanvasRef( mockRef ) );
@@ -952,6 +992,16 @@ describe( 'Image Studio Store', () => {
 			expect( selectors.getImageStudioAiProcessing( state ) ).toBe( true );
 		} );
 
+		it( 'getIsImageStudioAiProcessingSource', () => {
+			const state: ImageStudioState = {
+				...getInitialState(),
+				imageStudioAiProcessing: true,
+				imageStudioAiProcessingSources: { transform: true },
+			};
+			expect( selectors.getIsImageStudioAiProcessingSource( state, 'transform' ) ).toBe( true );
+			expect( selectors.getIsImageStudioAiProcessingSource( state, 'agent' ) ).toBe( false );
+		} );
+
 		it( 'getIsAnnotationMode', () => {
 			const state: ImageStudioState = { ...getInitialState(), isAnnotationMode: true };
 			expect( selectors.getIsAnnotationMode( state ) ).toBe( true );
@@ -964,12 +1014,12 @@ describe( 'Image Studio Store', () => {
 
 		it( 'getAnnotationCanvasRef', () => {
 			const mockRef: AnnotationCanvasRef = {
-				clear: jest.fn(),
-				undo: jest.fn(),
-				redo: jest.fn(),
-				getBlob: jest.fn(),
-				hasAnnotations: jest.fn(),
-				hasUndoneAnnotations: jest.fn(),
+				clear: vi.fn(),
+				undo: vi.fn(),
+				redo: vi.fn(),
+				getBlob: vi.fn(),
+				hasAnnotations: vi.fn(),
+				hasUndoneAnnotations: vi.fn(),
 			};
 			const state: ImageStudioState = { ...getInitialState(), annotationCanvasRef: mockRef };
 			expect( selectors.getAnnotationCanvasRef( state ) ).toBe( mockRef );
@@ -1041,7 +1091,7 @@ describe( 'Image Studio Store', () => {
 		} );
 
 		it( 'getOnCloseCallback', () => {
-			const callback = jest.fn();
+			const callback = vi.fn();
 			const state: ImageStudioState = { ...getInitialState(), onCloseCallback: callback };
 			expect( selectors.getOnCloseCallback( state ) ).toBe( callback );
 		} );

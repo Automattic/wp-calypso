@@ -33,9 +33,10 @@ export { default as AiChatEntryLabel } from './components/ai-chat-entry-label';
 // Feedback exports
 export { submitFeedback, rateMessage } from './hooks/use-feedback-action';
 export { default as FeedbackInput } from './components/feedback-input';
+export { default as useAgentTraceIds } from './hooks/use-agent-trace-ids';
 
-// Site credits copy, so other chats show the same amounts and low-balance limit
-export { CREDITS_LOW_BALANCE, formatCreditsShort } from './utils/credits';
+// Site credits copy and rules, so other chats show the same amounts and low-balance rule
+export { formatCreditsShort, isCreditsLow } from './utils/credits';
 // The top-ups balance and agent environment the credits Tracks events send, so other chats send the same values
 export { getAgentEnvironment, getTopUpCreditsLeft } from './utils/credits';
 
@@ -44,6 +45,7 @@ export { default as CreditsMeter } from './components/credits-meter';
 export {
 	CREDITS_UPGRADE_SOURCE,
 	getCreditsPurchaseLink,
+	getTopUpPurchaseLink,
 	parseLiveCreditsStatus,
 } from './utils/live-credits';
 // Who may buy, and what to tell everyone else, so every chat offers Upgrade or Add credits the same way
@@ -54,6 +56,13 @@ export {
 	getCreditsPurchaseOptions,
 	parseCreditsAccess,
 } from './utils/credits-access';
+// The confirmation after a top-up, so other chats detect it and say it the same way
+export {
+	CREDITS_ADDED_NOTICE_DURATION,
+	getCreditsAdded,
+	getCreditsAddedNotice,
+	getTopUpCreditsPurchased,
+} from './utils/credits-added';
 export type { CreditsStatus } from './utils/credits';
 export type { CreditsPurchaseKind, CreditsPurchaseLink } from './utils/live-credits';
 export type {

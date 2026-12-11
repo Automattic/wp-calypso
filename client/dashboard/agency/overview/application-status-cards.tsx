@@ -8,6 +8,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { error, published } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
@@ -61,14 +62,14 @@ export function PendingTierCard( {
 	return (
 		<ApplicationStatusCard
 			decoration={
-				<Icon icon={ published } size={ 24 } style={ { fill: 'var(--wp-admin-theme-color)' } } />
+				<Icon icon={ published } size={ 24 } style={ { color: 'var(--wp-admin-theme-color)' } } />
 			}
 			label={ __( 'Welcome' ) }
 			heading={ __( 'We’re reviewing your account' ) }
 		>
 			<Text variant="muted" lineHeight="20px">
 				{ __(
-					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are activated within one business day.'
+					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are approved within one business day.'
 				) }
 			</Text>
 			<ButtonStack justify="flex-start" style={ { paddingTop: '8px' } }>
@@ -139,7 +140,7 @@ export function RejectedTierCard( {
 									} }
 								/>
 							) : (
-								<a href={ contactSupport } onClick={ onContactSupportClick } />
+								<Link href={ contactSupport } onClick={ onContactSupportClick } />
 							),
 					}
 				) }

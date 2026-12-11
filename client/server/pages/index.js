@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { parseTrackingPrefs } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
+import { isCalypsoLiveHostname } from '@automattic/calypso-url';
 import {
 	filterLanguageRevisions,
 	isTranslatedIncompletely,
@@ -31,7 +32,8 @@ import {
 } from 'calypso/dashboard/app-dotcom/section';
 import { A4A_SIGNUP_PATHS } from 'calypso/dashboard/section';
 import isDashboardEnv from 'calypso/dashboard/utils/is-dashboard-env';
-import { JETPACK_COM_A4A_LANDING_PAGE } from 'calypso/jetpack-cloud/constants';
+import { a4aLink } from 'calypso/dashboard/utils/link';
+import { A4A_SIGNUP_URL, JETPACK_COM_A4A_LANDING_PAGE } from 'calypso/jetpack-cloud/constants';
 import wooDnaConfig from 'calypso/jetpack-connect/woo-dna-config';
 import { STEPPER_SECTION_DEFINITION } from 'calypso/landing/stepper/section';
 import { SUBSCRIPTIONS_SECTION_DEFINITION } from 'calypso/landing/subscriptions/section';
@@ -46,7 +48,12 @@ import {
 	getLegacyPlanFlowRedirect,
 	shouldRedirectLegacyPlanFlow,
 } from 'calypso/lib/signup/legacy-plan-flows';
+import { getWebsiteDesignServicesRedirect } from 'calypso/lib/signup/legacy-website-design-services-flow';
 import { getWooCommercePluginPage } from 'calypso/lib/signup/legacy-woocommerce-install-flow';
+import {
+	STUDENT_CHECKOUT_PATH,
+	getStudentFlowRedirect,
+} from 'calypso/lib/signup/student-flow-redirect';
 import loginRouter, { LOGIN_SECTION_DEFINITION } from 'calypso/login';
 import sections from 'calypso/sections';
 import isSectionEnabled from 'calypso/sections-filter';
@@ -66,11 +73,11 @@ import {
 import sanitize from 'calypso/server/sanitize';
 import stateCache from 'calypso/server/state-cache';
 import getBootstrappedUser from 'calypso/server/user-bootstrap';
-import { createReduxStore } from 'calypso/state';
 import { LOCALE_SET } from 'calypso/state/action-types';
+import { createReduxStore } from 'calypso/state/create-store';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { setDocumentHeadLink, setDocumentHeadMeta } from 'calypso/state/document-head/actions';
-import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
+import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors/get-document-head-meta';
 import initialReducer from 'calypso/state/reducer';
 import { setStore } from 'calypso/state/redux-store';
 import { deserialize } from 'calypso/state/utils';
@@ -81,6 +88,7 @@ import middlewareUnsupportedBrowser from '../middleware/unsupported-browser.js';
 import { logSectionResponse } from './analytics';
 import { registerCspReportRoute } from './csp-report';
 import { getFrameHeaders } from './frame-options';
+import { isProbingPath } from './probing-paths';
 const debug = debugFactory( 'calypso:pages' );
 
 const calypsoEnv = config( 'env_id' );
@@ -88,6 +96,7 @@ const WOO_MOBILE_LOGIN_FALLBACK_URL = 'https://woocommerce.com/mobilelogin/';
 const WOO_MOBILE_LOGIN_LOCAL_FALLBACK_URL = 'https://woocommerce.test/mobilelogin/';
 const WOO_MOBILE_LOGIN_AUTH_MISSING_QUERY = 'wpcom_auth';
 const WOO_MOBILE_LOGIN_RETURN_TO_QUERY = 'return_to';
+const QR_LOGIN_PATH = '/me/security/qr-login';
 
 let branchName;
 function getCurrentBranchName() {
@@ -131,7 +140,7 @@ function setupLoggedInContext( req, res, next ) {
 }
 
 function isWooCommerceQrLoginRequest( req ) {
-	return req.path === '/me/security/qr-login' && req.query?.origin === 'woocommerce';
+	return req.path === QR_LOGIN_PATH && req.query?.origin === 'woocommerce';
 }
 
 function getAllowedWooMobileLoginHosts() {
@@ -207,7 +216,7 @@ function maybeRedirectWooMobileLoginCleanUrl( req, res ) {
 	delete cleanQuery[ WOO_MOBILE_LOGIN_RETURN_TO_QUERY ];
 
 	const queryString = stringify( cleanQuery );
-	res.redirect( queryString ? `${ req.path }?${ queryString }` : req.path );
+	res.redirect( queryString ? `${ QR_LOGIN_PATH }?${ queryString }` : QR_LOGIN_PATH );
 	return true;
 }
 
@@ -269,13 +278,15 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 	];
 	const isDebug = devEnvironments.includes( calypsoEnv ) || request.query.debug !== undefined;
 	const reactQueryDevtoolsHelper = config.isEnabled( 'dev/react-query-devtools' );
-	const authHelper = config.isEnabled( 'dev/auth-helper' );
-	const accountSettingsHelper = config.isEnabled( 'dev/account-settings-helper' );
-	const storeSandboxHelper = config.isEnabled( 'dev/store-sandbox-helper' );
+	const isCalypsoLive = isCalypsoLiveHostname( request.hostname );
+	const authHelper = isCalypsoLive || config.isEnabled( 'dev/auth-helper' );
+	const accountSettingsHelper = isCalypsoLive || config.isEnabled( 'dev/account-settings-helper' );
+	const storeSandboxHelper = isCalypsoLive || config.isEnabled( 'dev/store-sandbox-helper' );
 	const blackboxHelper = config.isEnabled( 'dev/blackbox-helper' );
 	// preferences helper requires a Redux store, which doesn't exist in Gutenboarding
 	const preferencesHelper =
-		config.isEnabled( 'dev/preferences-helper' ) && entrypoint !== 'entry-gutenboarding';
+		( isCalypsoLive || config.isEnabled( 'dev/preferences-helper' ) ) &&
+		entrypoint !== 'entry-gutenboarding';
 	const featuresHelper = config.isEnabled( 'dev/features-helper' );
 
 	const flags = ( request.query.flags || '' ).split( ',' );
@@ -297,7 +308,9 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 		badge: false,
 		lang: config( 'i18n_default_locale_slug' ),
 		entrypoint: entrypointFiles,
+		entrypointName: entrypoint,
 		manifests,
+		useViteDevServer: request.app.get( 'bundler' ) === 'vite',
 		reactQueryDevtoolsHelper,
 		accountSettingsHelper,
 		authHelper,
@@ -330,67 +343,67 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 	performanceMark( request.context, 'setup environments', true );
 	if ( calypsoEnv === 'wpcalypso' ) {
 		context.badge = calypsoEnv;
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
-		// this is for calypso.live, so that branchName can be available while rendering the page
-		if ( request.query.branch ) {
-			context.branchName = request.query.branch;
-		}
+	}
+
+	// calypso.live passes the branch along, so that it can be shown in the environment badge.
+	if ( isCalypsoLive && request.query.branch ) {
+		context.branchName = request.query.branch;
 	}
 
 	if ( calypsoEnv === 'horizon' ) {
-		context.badge = 'feedback';
-		context.feedbackURL = 'https://horizonfeedback.wordpress.com/';
+		if ( isCalypsoLive ) {
+			context.badge = 'horizon';
+		} else {
+			context.badge = 'feedback';
+			context.feedbackURL = 'https://horizonfeedback.wordpress.com/';
+		}
 	}
 
 	if ( calypsoEnv === 'stage' ) {
 		context.badge = 'staging';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 	}
 
 	if ( calypsoEnv === 'development' ) {
 		context.badge = 'dev';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 		context.branchName = getCurrentBranchName();
 		context.commitChecksum = getCurrentCommitShortChecksum();
 	}
 
 	if ( calypsoEnv === 'jetpack-cloud-stage' ) {
 		context.badge = 'jetpack-cloud-staging';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 	}
 
 	if ( calypsoEnv === 'jetpack-cloud-development' ) {
 		context.badge = 'jetpack-cloud-dev';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 		context.branchName = getCurrentBranchName();
 		context.commitChecksum = getCurrentCommitShortChecksum();
 	}
 
 	if ( calypsoEnv === 'a8c-for-agencies-stage' ) {
 		context.badge = 'a8c-for-agencies-staging';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 	}
 
 	if ( calypsoEnv === 'a8c-for-agencies-development' ) {
 		context.badge = 'a8c-for-agencies-dev';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 		context.branchName = getCurrentBranchName();
 		context.commitChecksum = getCurrentCommitShortChecksum();
 	}
 
 	if ( calypsoEnv === 'dashboard-horizon' ) {
-		context.badge = 'dashboard-horizon';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
+		if ( isCalypsoLive ) {
+			context.badge = 'dashboard-horizon';
+		} else {
+			context.badge = 'feedback';
+			context.feedbackURL = 'https://horizonfeedback.wordpress.com/';
+		}
 	}
 
 	if ( calypsoEnv === 'dashboard-stage' ) {
 		context.badge = 'dashboard-staging';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 	}
 
 	if ( calypsoEnv === 'dashboard-development' ) {
 		context.badge = 'dashboard-dev';
-		context.feedbackURL = 'https://github.com/Automattic/wp-calypso/issues/';
 		context.branchName = getCurrentBranchName();
 		context.commitChecksum = getCurrentCommitShortChecksum();
 	}
@@ -633,11 +646,12 @@ function setUpCSP( req, res, next ) {
 			"'self'",
 			"'report-sample'",
 			// Allow eval only in development for webpack's eval-based source maps (devtool: 'eval')
-			// which enable fast rebuilds and hot module reloading. Production uses 'hidden-source-map'
-			// which doesn't require eval, maintaining strict CSP in production environments.
+			// which enable fast rebuilds and hot module reloading. Production builds don't need eval,
+			// maintaining strict CSP in production environments.
 			...( req.context.app.isDevelopmentEnv ? [ "'unsafe-eval'" ] : [] ),
 			`'nonce-${ req.context.inlineScriptNonce }'`,
 			'stats.wp.com',
+			'https://s0.wp.com', // `bilmur-spa`, imported at runtime
 			'https://widgets.wp.com',
 			'*.wordpress.com',
 			'https://apis.google.com',
@@ -798,7 +812,6 @@ function setUpCSP( req, res, next ) {
 			'https://bat.bing.com', // Bing Ads API
 			'https://px.ads.linkedin.com', // LinkedIn ads pixel
 			'https://*.survicate.com', // Survicate API
-			'*.sentry.io',
 			'*.reddit.com',
 			'https://video.bsky.app', // Bluesky video manifests (hls.js fetches the HLS playlist for Reader ATmosphere thread view)
 			'https://video.cdn.bsky.app', // Bluesky video CDN (segment URLs 302-redirect here)
@@ -888,8 +901,10 @@ const setUpSectionContext = ( section, entrypoint ) => ( req, res, next ) => {
 
 const setNotFoundStatus = ( req, res, next ) => {
 	res.status( 404 );
-	// bumpStat only accepts 32 chars max for the value
-	bumpStat( 'dashboard-404', req.path.slice( 0, 32 ) );
+	bumpStat(
+		isProbingPath( req.path ) ? 'dashboard-404-probing' : 'dashboard-404',
+		req.path.slice( 0, 32 ) // bumpStat only accepts 32 chars max for the value
+	);
 	next();
 };
 
@@ -976,6 +991,44 @@ function validateRedirect( req, url ) {
 }
 
 /**
+ * The locale of a legacy `/start` URL, or '' for the default one. It's the last non-empty path
+ * segment, so a trailing slash doesn't hide it.
+ * @param {string} requestPath Request path
+ * @returns {string} Locale slug
+ */
+function getLegacyFlowLocale( requestPath ) {
+	const lastPathSegment = requestPath.split( '/' ).filter( Boolean ).pop() ?? '';
+	return getLanguageSlugs().includes( lastPathSegment ) && ! isDefaultLocale( lastPathSegment )
+		? lastPathSegment
+		: '';
+}
+
+/**
+ * wpcom sets `m1-` for a management session and `u1-<blogId>-` for one site's unsubscribe session.
+ * Only the prefix is matched here; the API checks the rest of the value on every request.
+ * @param {string} [subkey] The `subkey` cookie value
+ * @param {string} requestPath Request path under /subscriptions
+ * @returns {boolean} Whether a logged-out visitor with this cookie can open the path
+ */
+function canSubkeyOpenSubscriptionsPath( subkey, requestPath ) {
+	if ( ! subkey ) {
+		return false;
+	}
+
+	if ( subkey.startsWith( 'm1-' ) ) {
+		return true;
+	}
+
+	const blogId = /^u1-(\d+)-/.exec( subkey )?.[ 1 ];
+	if ( ! blogId ) {
+		return false;
+	}
+
+	const sitePath = `/subscriptions/site/${ blogId }`;
+	return requestPath === sitePath || requestPath.startsWith( `${ sitePath }/` );
+}
+
+/**
  * Defines wordpress.com (Calypso blue) routes only
  * @param {express.Application} app Express application
  */
@@ -999,21 +1052,22 @@ function wpcomPages( app ) {
 			'checkout',
 			'change-theme',
 		];
-		let redirectUrl;
 
 		if ( -1 === redirectedSections.indexOf( req.params.section ) ) {
 			next();
 			return;
 		}
-		if ( 'change-theme' === req.params.section ) {
-			redirectUrl = req.originalUrl.replace( /^\/sites\/[0-9a-zA-Z\-.]+\/change-theme/, '/themes' );
-		} else {
-			redirectUrl = req.originalUrl.replace(
-				/^\/sites\/[0-9a-zA-Z\-.]+\/\w+/,
-				'/' + req.params.section + '/' + req.params.site
-			);
+		const match = /^\/sites\/([\w\-.:]+)\/[^/?]+(.*)$/.exec( req.originalUrl );
+		if ( ! match ) {
+			next();
+			return;
 		}
-		res.redirect( redirectUrl );
+		const [ , site, rest ] = match;
+		res.redirect(
+			'change-theme' === req.params.section
+				? `/themes${ rest }`
+				: `/${ req.params.section }/${ site }${ rest }`
+		);
 	} );
 
 	app.get( `/:locale([a-z]{2,3}|[a-z]{2}-[a-z]{2})?/plans`, function ( req, res, next ) {
@@ -1062,11 +1116,27 @@ function wpcomPages( app ) {
 				next();
 				return;
 			}
-			const localePrefix = req.params.locale ? '/' + req.params.locale : '';
+			const locale = getLanguageSlugs().find( ( slug ) => slug === req.params.locale );
+			const localePrefix = locale ? '/' + locale : '';
 			const selectedTag = req.params.tag ? encodeURIComponent( req.params.tag ) : 'dailyprompt';
 			res.redirect( 302, `${ localePrefix }/discover/tags?selectedTag=${ selectedTag }` );
 		}
 	);
+
+	// When the notifications panel can't load on a wpcom page (usually because the browser blocks
+	// third-party cookies), the bell sends the user here with this marker. A server redirect, not the
+	// bell's script, decides where they land, so switching it off takes effect at once even though
+	// sites keep serving cached copies of that script.
+	app.get( '/reader/notifications', ( req, res, next ) => {
+		if (
+			! config.isEnabled( 'notifications/no-cookie-full-page' ) ||
+			req.query.notifications_fallback !== '1'
+		) {
+			next();
+			return;
+		}
+		res.redirect( 302, 'https://my.wordpress.com/notifications?notifications_fallback=1' );
+	} );
 
 	// Redirect legacy `/menus` routes to the corresponding Customizer panel
 	// TODO: Move to `my-sites/customize` route defs once that section is isomorphic
@@ -1175,13 +1245,14 @@ function wpcomPages( app ) {
 	} );
 
 	app.get( [ '/subscriptions', '/subscriptions/*' ], function ( req, res, next ) {
-		if ( ( req.cookies.subkey || calypsoEnv !== 'production' ) && ! req.context.isLoggedIn ) {
-			// If the user is not logged in but has a subkey cookie, they are authorized to view old portal
-			return next();
-		}
-
-		// For users not logged in, redirect to the email login link page.
 		if ( ! req.context.isLoggedIn ) {
+			if (
+				calypsoEnv !== 'production' ||
+				canSubkeyOpenSubscriptionsPath( req.cookies.subkey, req.path )
+			) {
+				return next();
+			}
+
 			return res.redirect( 'https://wordpress.com/email-subscriptions' );
 		}
 
@@ -1246,6 +1317,34 @@ function jetpackCloudPages( app ) {
 	// Query args are intentionally dropped rather than forwarded to a third-party domain.
 	app.get( [ '/manage/pricing', `/${ anyLangParam }/manage/pricing` ], function ( _req, res ) {
 		res.redirect( 302, JETPACK_COM_A4A_LANDING_PAGE );
+	} );
+
+	// Jetpack Manage no longer accepts agency signups; every signup goes through Automattic for
+	// Agencies. Registered here so it runs before the client-side OAuth login gate in
+	// client/boot/common.js, which would otherwise bounce logged-out visitors through login first.
+	// A 302 rather than a 301 so the route can be restored without waiting out caches.
+	// Only the acquisition params A4A signup reads are forwarded (see
+	// client/a8c-for-agencies/sections/signup/hooks/use-acquisition-props.ts).
+	const A4A_SIGNUP_FORWARDED_PARAMS = [
+		'ref',
+		'utm_source',
+		'utm_medium',
+		'utm_campaign',
+		'utm_term',
+		'utm_content',
+	];
+	app.get( [ '/manage/signup', '/agency/signup' ], function ( req, res ) {
+		const target = new URL( A4A_SIGNUP_URL );
+		for ( const key of A4A_SIGNUP_FORWARDED_PARAMS ) {
+			const value = req.query[ key ];
+			if ( typeof value === 'string' && value !== '' ) {
+				target.searchParams.set( key, value );
+			}
+		}
+		if ( ! target.searchParams.has( 'ref' ) ) {
+			target.searchParams.set( 'ref', 'jetpack-manage' );
+		}
+		res.redirect( 302, target.toString() );
 	} );
 }
 
@@ -1325,14 +1424,10 @@ export default function pages() {
 			return next( 'route' );
 		}
 
-		// Last non-empty segment, so a trailing slash doesn't hide the locale.
-		const lastPathSegment = req.path.split( '/' ).filter( Boolean ).pop() ?? '';
-		const locale =
-			getLanguageSlugs().includes( lastPathSegment ) && ! isDefaultLocale( lastPathSegment )
-				? lastPathSegment
-				: '';
-
-		res.redirect( 302, getLegacyPlanFlowRedirect( req.params.flow, req.query, locale ) );
+		res.redirect(
+			302,
+			getLegacyPlanFlowRedirect( req.params.flow, req.query, getLegacyFlowLocale( req.path ) )
+		);
 	} );
 
 	// Legacy `/start/launch-site` is now served by Stepper; see `legacy-launch-site-flow.ts`.
@@ -1390,6 +1485,28 @@ export default function pages() {
 		res.redirect( 302, getWooCommercePluginPage( req.params.site ) );
 	} );
 
+	app.get(
+		[ '/start/website-design-services', '/start/website-design-services/*' ],
+		( req, res ) => {
+			res.redirect(
+				302,
+				getWebsiteDesignServicesRedirect( getLegacyFlowLocale( req.path ), stringify( req.query ) )
+			);
+		}
+	);
+
+	app.get( [ '/start/student', '/start/student/*' ], ( req, res ) => {
+		res.redirect(
+			302,
+			getStudentFlowRedirect( getLegacyFlowLocale( req.path ), stringify( req.query ) )
+		);
+	} );
+
+	// Registered ahead of the checkout section, which would read `student` as a product slug.
+	app.get( STUDENT_CHECKOUT_PATH, ( req, res ) => {
+		res.redirect( 302, getStudentFlowRedirect( '', stringify( req.query ) ) );
+	} );
+
 	// Special Calypso routes which also appear on `my.wordpress.com`
 	if ( isDashboardEnv() || calypsoEnv === 'development' ) {
 		const signupSectionDefinition = sections.find( ( s ) => s.name === 'signup' );
@@ -1407,6 +1524,16 @@ export default function pages() {
 
 	// Multi-site Dashboard (A4A) routing.
 	if ( isDashboardEnv() || calypsoEnv === 'a8c-for-agencies-development' ) {
+		// The raw query string is forwarded so encodings like `+` and repeated keys survive.
+		app.get( '/signup', ( req, res, next ) => {
+			if ( ! isAllowedA4ADashboardHostname( req.hostname ) ) {
+				return next();
+			}
+			const queryIndex = req.originalUrl.indexOf( '?' );
+			const search = queryIndex === -1 ? '' : req.originalUrl.slice( queryIndex );
+			res.redirect( 302, a4aLink( `/signup${ search }` ) );
+		} );
+
 		const a4aSignupSectionDefinition = sections.find(
 			( s ) => s.name === 'a8c-for-agencies-signup'
 		);

@@ -5,12 +5,13 @@ import {
 	referralCommissionPayoutQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { useState } from 'react';
+import { details } from '@wordpress/icons';
+import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
-import { DataViewsCard } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import RouterLinkButton from '../../../components/router-link-button';
@@ -29,7 +30,8 @@ import ReferralsEmptyState from './empty-state';
 import NewReferralFeedback from './new-referral-feedback';
 import NewReferralNotice from './new-referral-notice';
 import ReferralsList from './referrals-list';
-import type { View } from '@wordpress/dataviews';
+import type { Referral } from '@automattic/api-core';
+import type { Action, View } from '@wordpress/dataviews';
 
 export default function EarnReferrals() {
 	const locale = useLocale();
@@ -47,6 +49,30 @@ export default function EarnReferrals() {
 	const { updateMarketplaceType } = useMarketplaceType();
 
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );
+	const navigate = useNavigate();
+
+	const actions = useMemo< Action< Referral >[] >(
+		() => [
+			{
+				id: 'view-details',
+				label: __( 'View details' ),
+				isPrimary: true,
+				icon: details,
+				callback: ( items ) => {
+					const item = items[ 0 ];
+					if ( ! item ) {
+						return;
+					}
+					recordTracksEvent( 'calypso_a4a_referrals_list_view_details_click' );
+					navigate( {
+						to: '/referrals/$referralId',
+						params: { referralId: String( item.id ) },
+					} );
+				},
+			},
+		],
+		[ navigate, recordTracksEvent ]
+	);
 
 	// Counts the pre-agency window as loading, so the empty state doesn't flash.
 	const isLoading = agency === undefined || isLoadingReferrals;
@@ -130,6 +156,7 @@ export default function EarnReferrals() {
 							view={ view }
 							onChangeView={ setView }
 							isLoading={ isLoading }
+							actions={ actions }
 							renderClient={ ( item ) => (
 								<Link
 									to="/referrals/$referralId"

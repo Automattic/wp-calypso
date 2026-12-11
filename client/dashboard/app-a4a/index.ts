@@ -1,20 +1,9 @@
-/* eslint-disable no-restricted-imports */
-import {
-	sitesQuery,
-	paginatedSitesQuery,
-	dashboardSiteFiltersQuery,
-	domainsQuery,
-} from '@automattic/api-queries';
-/* eslint-enable no-restricted-imports */
+import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../agency/marketplace/paths';
+import { getSiteLaunchCheckoutUrl } from '../agency/marketplace/products/lib/checkout-url';
 import boot from '../app/boot';
 import A4AHelpCenter from './help-center';
 import { A4ALoadingLogo } from './loading-logo';
 import A4AOmnibar from './omnibar';
-import type {
-	FetchSitesOptions,
-	FetchPaginatedSitesOptions,
-	FetchDashboardSiteFiltersParams,
-} from '@automattic/api-core';
 import './style.scss';
 
 boot( {
@@ -55,18 +44,14 @@ boot( {
 		domainOnlySites: false,
 		colorScheme: false,
 		darkMode: false,
+		backupDetailsLinks: false,
 	},
-	optIn: false,
 	components: {
 		omnibar: A4AOmnibar,
 		helpCenter: A4AHelpCenter,
 	},
-	queries: {
-		sitesQuery: ( fetchSiteOptions?: FetchSitesOptions ) => sitesQuery( 'all', fetchSiteOptions ),
-		paginatedSitesQuery: ( fetchSiteOptions?: FetchPaginatedSitesOptions ) =>
-			paginatedSitesQuery( 'all', fetchSiteOptions ),
-		dashboardSiteFiltersQuery: ( fields: FetchDashboardSiteFiltersParams[ 'fields' ] ) =>
-			dashboardSiteFiltersQuery( 'all', fields ),
-		domainsQuery: () => domainsQuery(),
+	agencyCheckouts: {
+		getSiteLaunchUrl: getSiteLaunchCheckoutUrl,
+		referralRoute: MARKETPLACE_REFERRAL_CHECKOUT_ROUTE,
 	},
 } );

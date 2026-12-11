@@ -17,6 +17,7 @@ import QueryPlugins from 'calypso/components/data/query-plugins';
 import QuerySiteFeatures from 'calypso/components/data/query-site-features';
 import NavigationHeader from 'calypso/components/navigation-header';
 import MissingPaymentNotification from 'calypso/jetpack-cloud/components/missing-payment-notification';
+import ProgramSunsetBanner from 'calypso/jetpack-cloud/components/program-sunset-banner';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import urlSearch from 'calypso/lib/url-search';
 import { siteObjectsToSiteIds } from 'calypso/my-sites/plugins/utils';
@@ -29,7 +30,6 @@ import {
 	requestPluginsError,
 	getPluginsWithUpdateStatuses,
 } from 'calypso/state/plugins/installed/selectors';
-import { fetchPluginData as wporgFetchPluginData } from 'calypso/state/plugins/wporg/actions';
 import { getAllPlugins as getAllWporgPlugins } from 'calypso/state/plugins/wporg/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import canCurrentUserManagePlugins from 'calypso/state/selectors/can-current-user-manage-plugins';
@@ -264,6 +264,7 @@ export class PluginsMain extends Component {
 						} ) }
 					>
 						<div className="plugins__content-wrapper">
+							{ isJetpackCloud && <ProgramSunsetBanner /> }
 							<MissingPaymentNotification />
 
 							{ isJetpackCloud && (
@@ -342,7 +343,6 @@ export default flow(
 			};
 		},
 		{
-			wporgFetchPluginData,
 			recordTracksEvent,
 			recordGoogleEvent,
 			appendBreadcrumb,

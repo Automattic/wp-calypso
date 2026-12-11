@@ -40,7 +40,7 @@ import { useTranslate } from 'i18n-calypso';
 import * as React from 'react';
 import { hasFreeCouponTransfersOnly } from 'calypso/lib/cart-values/cart-items';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSubtotalBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
@@ -48,6 +48,7 @@ import { getActivePlanSlug, useCheckoutSite } from '../hooks/use-checkout-site';
 import getAkismetProductFeatures from '../lib/get-akismet-product-features';
 import getJetpackProductFeatures from '../lib/get-jetpack-product-features';
 import getPlanFeatures from '../lib/get-plan-features';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { useSubmitButtonSlot } from '../lib/submit-button-slot';
 import { CheckIcon } from './check-icon';
 import CheckoutPayButtonFooter from './checkout-pay-button-footer';
@@ -76,7 +77,7 @@ export function WPCheckoutOrderSummary( {
 	showFeaturesList?: boolean;
 } ) {
 	const { formStatus } = useFormStatus();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isCartUpdating = FormStatus.VALIDATING === formStatus;
 	return (
@@ -150,8 +151,8 @@ function TaxNotCalculatedLineItem() {
 }
 
 function CheckoutSummaryPriceList() {
-	const cartKey = useCartKey();
-	const { responseCart } = useShoppingCart( cartKey );
+	const cartKey = useCheckoutCartKey();
+	const { responseCart, removeCoupon } = useShoppingCart( cartKey );
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
 	const totalLineItem = getTotalLineItemFromCart( responseCart );
@@ -173,6 +174,7 @@ function CheckoutSummaryPriceList() {
 			<ProductsAndCostOverridesList
 				responseCart={ responseCart }
 				isCartUpdating={ isCartUpdating }
+				removeCoupon={ hasWpcomGiftProduct( responseCart ) ? removeCoupon : undefined }
 			/>
 			<CheckoutSummaryAmountWrapper className="wp-checkout-order-summary__amount-wrapper">
 				<CheckoutSubtotalSection className="wp-checkout-order-summary__subtotal-section">
@@ -273,6 +275,9 @@ function CheckoutSummaryPriceList() {
 						</span>
 					) }
 				</CheckoutSummaryTotal>
+				{ hasWpcomGiftProduct( responseCart ) && formStatus !== FormStatus.LOADING && (
+					<WpcomGiftSummaryChecklist />
+				) }
 				{ isLargeViewport && (
 					<>
 						<CheckoutSummaryPayButtonSlot
@@ -284,6 +289,26 @@ function CheckoutSummaryPriceList() {
 				) }
 			</CheckoutSummaryAmountWrapper>
 		</>
+	);
+}
+
+function WpcomGiftSummaryChecklist() {
+	const translate = useTranslate();
+	return (
+		<WpcomGiftSummaryChecklistWrapper className="wp-checkout-order-summary__gift-checklist">
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'No auto-renewal' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Prepaid for one year' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Free domain for the first year, picked by them' ) }
+			</CheckoutSummaryFeaturesListItem>
+		</WpcomGiftSummaryChecklistWrapper>
 	);
 }
 
@@ -348,7 +373,7 @@ export function CheckoutSummaryFeaturesList( props: {
 } ) {
 	const { siteId, nextDomainIsFree } = props;
 
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const hasDomainsInCart = responseCart.products.some(
 		( product ) => isDomainProduct( product ) || isDomainTransfer( product )
@@ -564,7 +589,7 @@ function CheckoutSummaryPlanFeatures( props: {
 	const { hasDomainsInCart, nextDomainIsFree } = props;
 
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const planInCart = responseCart.products.find( ( product ) => isPlan( product ) );
 	const hasRenewalInCart = responseCart.products.some(
@@ -800,6 +825,10 @@ const CheckoutSummaryFeaturesListWrapper = styled.ul`
 	margin: 0;
 	list-style: none;
 	font-size: 14px;
+`;
+
+const WpcomGiftSummaryChecklistWrapper = styled( CheckoutSummaryFeaturesListWrapper )`
+	margin-top: 16px;
 `;
 
 const WPCheckoutCheckIcon = styled( CheckIcon )`

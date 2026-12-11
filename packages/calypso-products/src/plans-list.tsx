@@ -299,7 +299,6 @@ import {
 	FEATURE_ISOLATED_INFRA,
 	FEATURE_SECURITY_MALWARE,
 	FEATURE_SECURITY_DDOS,
-	FEATURE_DEV_TOOLS,
 	FEATURE_DEV_TOOLS_SSH,
 	FEATURE_DEV_TOOLS_GIT,
 	FEATURE_WP_UPDATES,
@@ -477,6 +476,7 @@ import {
 	FEATURE_BIG_SKY_WEBSITE_BUILDER_CHECKOUT,
 	FEATURE_GUIDED_WEBSITE_BUILDER,
 	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
+	FEATURE_CONNECT_AI_AGENTS,
 	FEATURE_AI_WRITER_DESIGNER_LIMITED,
 	FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 	FEATURE_BLAZE_AD_CREDITS,
@@ -599,6 +599,7 @@ const getMonthlyTimeframe = (): BillingTerm => ( {
 			comment: 'Excl. Taxes is short for excluding taxes',
 		} ),
 } );
+
 const getJetpackCommonPlanDetails = () => ( {
 	getRecommendedFor: () => [
 		{ tag: JETPACK_TAG_FOR_WOOCOMMERCE_STORES, label: translate( 'WooCommerce stores' ) },
@@ -614,6 +615,7 @@ const getDotcomPlanDetails = () => ( {
 		FEATURE_PRIORITY_24_7_SUPPORT,
 		FEATURE_FAST_SUPPORT_FROM_EXPERTS,
 		FEATURE_WOO_HOSTED_FREE_DOMAIN_1_YEAR,
+		FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 	],
 } );
 
@@ -943,11 +945,14 @@ const getPlanPersonalDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_AD_FREE_EXPERIENCE,
 		FEATURE_FAST_DNS,
 		FEATURE_PAYMENT_TRANSACTION_FEES_8,
+		FEATURE_COMMISSION_FEE_WOO_FEATURES,
 		FEATURE_PREMIUM_THEMES,
 		FEATURE_SUPPORT,
 		FEATURE_ISOLATED_INFRA,
 		FEATURE_STYLE_CUSTOMIZATION,
 		FEATURE_PLUGINS_THEMES,
+		FEATURE_DEV_TOOLS_GIT,
+		FEATURE_DEV_TOOLS_SSH,
 	],
 	// Comparison grid when plans pricing differentiators experiment is active (non-control).
 	get2023PlanComparisonFeatureOverrideForExperiment: () => [
@@ -955,6 +960,7 @@ const getPlanPersonalDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_AD_FREE_EXPERIENCE,
 		FEATURE_FAST_DNS,
 		FEATURE_PAYMENT_TRANSACTION_FEES_8,
+		FEATURE_COMMISSION_FEE_WOO_FEATURES,
 		FEATURE_PREMIUM_THEMES,
 		FEATURE_SUPPORT_FROM_EXPERTS, // Shows "Free support" in experiment variant
 		FEATURE_ISOLATED_INFRA,
@@ -963,8 +969,11 @@ const getPlanPersonalDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
 		FEATURE_AI_ASSISTANT,
 		FEATURE_BUILT_IN_SITE_ASSISTANT,
+		FEATURE_CONNECT_AI_AGENTS,
 		FEATURE_WORDPRESS_STUDIO_SYNC,
 		FEATURE_PLUGINS_THEMES,
+		FEATURE_DEV_TOOLS_GIT,
+		FEATURE_DEV_TOOLS_SSH,
 	],
 	get2023PlanComparisonJetpackFeatureOverride: () => {
 		return [
@@ -1047,6 +1056,9 @@ const getPlanPersonalDetails = (): IncompleteWPcomPlan => ( {
 		WPCOM_FEATURES_FULL_ACTIVITY_LOG,
 		WPCOM_FEATURES_BIG_SKY,
 		WPCOM_FEATURES_LOGS,
+		FEATURE_SFTP,
+		FEATURE_SSH,
+		WPCOM_FEATURES_GITHUB_DEPLOYMENTS,
 	],
 	getInferiorFeatures: () => [],
 	getCancellationFeatures: () => [
@@ -1157,7 +1169,7 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_UPLOAD_VIDEO,
 		FEATURE_STATS_ADVANCED_20250206,
 		FEATURE_UPLOAD_PLUGINS,
-		FEATURE_DEV_TOOLS,
+		FEATURE_SITE_STAGING_SITES,
 		FEATURE_WOOCOMMERCE_HOSTING,
 	],
 	getVar42NoAiSignupWpcomFeatures: () => [
@@ -1176,7 +1188,7 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_EMAIL_MARKETING,
 		FEATURE_BLAZE_AD_CREDITS,
 		FEATURE_REALTIME_BACKUPS_JP,
-		FEATURE_DEV_TOOLS,
+		FEATURE_SITE_STAGING_SITES,
 		FEATURE_WOOCOMMERCE_HOSTING,
 		FEATURE_SELL_60_COUNTRIES,
 	],
@@ -1233,6 +1245,7 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
+			FEATURE_CONNECT_AI_AGENTS,
 			FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 			FEATURE_BLAZE_AD_CREDITS,
 			FEATURE_EMAIL_MARKETING,
@@ -1270,9 +1283,6 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 				: i18n.translate( 'All premium themes' ),
 			[ FEATURE_SHARES_SOCIAL_MEDIA_JP ]: i18n.translate( 'Unlimited shares' ),
 			[ FEATURE_COMMISSION_FEE_STANDARD_FEATURES ]: formatNumber( 0, {
-				numberFormatOptions: { style: 'percent' },
-			} ),
-			[ FEATURE_COMMISSION_FEE_WOO_FEATURES ]: formatNumber( 0, {
 				numberFormatOptions: { style: 'percent' },
 			} ),
 			[ FEATURE_SUPPORT ]: isExperimentVariant
@@ -1357,8 +1367,6 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_REAL_TIME_SECURITY_SCANS,
 		FEATURE_99_999_UPTIME,
 		FEATURE_SITE_STAGING_SITES,
-		FEATURE_DEV_TOOLS_GIT,
-		FEATURE_DEV_TOOLS_SSH,
 		FEATURE_PRIORITY_24_7_SUPPORT,
 		// Additional Commerce features
 		FEATURE_ACCEPT_PAYMENTS,
@@ -1768,6 +1776,7 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_CONNECT_ANALYTICS,
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_PAYMENT_TRANSACTION_FEES_4,
+			FEATURE_COMMISSION_FEE_WOO_FEATURES,
 			FEATURE_SUPPORT,
 			FEATURE_ISOLATED_INFRA,
 			FEATURE_PLUGINS_THEMES,
@@ -1788,9 +1797,11 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_GUIDED_WEBSITE_BUILDER,
 			FEATURE_PAYMENT_TRANSACTION_FEES_4,
+			FEATURE_COMMISSION_FEE_WOO_FEATURES,
 			FEATURE_ISOLATED_INFRA,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
+			FEATURE_CONNECT_AI_AGENTS,
 			FEATURE_WORDPRESS_STUDIO_SYNC,
 			FEATURE_PLUGINS_THEMES,
 		];
@@ -1867,6 +1878,9 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 		WPCOM_FEATURES_FULL_ACTIVITY_LOG,
 		WPCOM_FEATURES_BIG_SKY,
 		WPCOM_FEATURES_LOGS,
+		FEATURE_SFTP,
+		FEATURE_SSH,
+		WPCOM_FEATURES_GITHUB_DEPLOYMENTS,
 	],
 	getInferiorFeatures: () => [],
 	getCancellationFeatures: () => [
@@ -1996,7 +2010,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_UPLOAD_VIDEO,
 		FEATURE_STATS_ADVANCED_20250206,
 		FEATURE_UPLOAD_PLUGINS,
-		FEATURE_DEV_TOOLS,
+		FEATURE_SITE_STAGING_SITES,
 	],
 	getVar42NoAiSignupWpcomFeatures: () => [
 		FEATURE_UNLIMITED_ENTITIES,
@@ -2014,7 +2028,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_EMAIL_MARKETING,
 		FEATURE_BLAZE_AD_CREDITS,
 		FEATURE_REALTIME_BACKUPS_JP,
-		FEATURE_DEV_TOOLS,
+		FEATURE_SITE_STAGING_SITES,
 	],
 
 	get2023PlanComparisonFeatureOverride: () => {
@@ -2033,8 +2047,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_REAL_TIME_SECURITY_SCANS,
 			FEATURE_SPAM_JP,
 			FEATURE_SECURITY_DDOS,
-			FEATURE_DEV_TOOLS_GIT,
-			FEATURE_DEV_TOOLS_SSH,
 			FEATURE_SITE_STAGING_SITES,
 			FEATURE_SEAMLESS_STAGING_PRODUCTION_SYNCING,
 			FEATURE_WP_UPDATES,
@@ -2064,8 +2076,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_REAL_TIME_SECURITY_SCANS,
 			FEATURE_SPAM_JP,
 			FEATURE_SECURITY_DDOS,
-			FEATURE_DEV_TOOLS_GIT,
-			FEATURE_DEV_TOOLS_SSH,
 			FEATURE_SITE_STAGING_SITES,
 			FEATURE_SEAMLESS_STAGING_PRODUCTION_SYNCING,
 			FEATURE_WP_UPDATES,
@@ -2082,6 +2092,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
+			FEATURE_CONNECT_AI_AGENTS,
 			FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 			FEATURE_BLAZE_AD_CREDITS,
 			FEATURE_EMAIL_MARKETING,
@@ -2095,7 +2106,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_CDN,
 		FEATURE_ADVANCED_SEO_TOOLS,
 		FEATURE_PRIORITY_24_7_SUPPORT,
-		FEATURE_DEV_TOOLS,
 		FEATURE_REALTIME_BACKUPS_JP,
 		FEATURE_SITE_ACTIVITY_LOG_JP,
 		FEATURE_SECURITY_DDOS,
@@ -2148,9 +2158,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			[ FEATURE_COMMISSION_FEE_STANDARD_FEATURES ]: formatNumber( 0.02, {
 				numberFormatOptions: { style: 'percent' },
 			} ),
-			[ FEATURE_COMMISSION_FEE_WOO_FEATURES ]: formatNumber( 0, {
-				numberFormatOptions: { style: 'percent' },
-			} ),
 			[ FEATURE_SUPPORT ]: isExperimentVariant
 				? i18n.translate( 'Free 24/7 expert support with priority response times' )
 				: i18n.translate( 'Priority 24/7 support from our expert team' ),
@@ -2191,7 +2198,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_ISOLATED_INFRA,
 			FEATURE_SECURITY_MALWARE,
 			FEATURE_SECURITY_DDOS,
-			FEATURE_DEV_TOOLS,
 			FEATURE_SITE_STAGING_SITES,
 			FEATURE_WP_UPDATES,
 			FEATURE_MULTI_SITE,
@@ -2249,7 +2255,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 	getCancellationFeatures: () => [
 		FEATURE_PLUGINS_THEMES,
 		FEATURE_ADVANCED_SEO_TOOLS,
-		FEATURE_DEV_TOOLS,
+		FEATURE_SITE_STAGING_SITES,
 		FEATURE_SEAMLESS_STAGING_PRODUCTION_SYNCING,
 		FEATURE_SITE_BACKUPS_AND_RESTORE,
 		FEATURE_AD_FREE_EXPERIENCE,
@@ -2266,8 +2272,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_REAL_TIME_SECURITY_SCANS,
 		FEATURE_99_999_UPTIME,
 		FEATURE_SITE_STAGING_SITES,
-		FEATURE_DEV_TOOLS_GIT,
-		FEATURE_DEV_TOOLS_SSH,
 		FEATURE_PRIORITY_24_7_SUPPORT,
 	],
 } );

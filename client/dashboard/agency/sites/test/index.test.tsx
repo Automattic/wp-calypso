@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { agencyPendingSitesQuery } from '@automattic/api-queries';
@@ -47,6 +47,22 @@ function mockEndpoints( pendingSites: unknown[] = [] ) {
 		.get( '/wpcom/v2/jetpack-agency/sites' )
 		.query( true )
 		.reply( 200, { sites: mockSites, total: mockSites.length, perPage: 50, totalPages: 1 } );
+
+	nock( BASE ).persist().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+
+	for ( const { blog_id, url, blogname } of mockSites ) {
+		nock( BASE )
+			.persist()
+			.get( `/rest/v1.1/sites/${ blog_id }` )
+			.query( true )
+			.reply( 200, {
+				ID: blog_id,
+				slug: url,
+				URL: `https://${ url }`,
+				name: blogname,
+				site_migration: {},
+			} );
+	}
 
 	nock( BASE )
 		.persist()

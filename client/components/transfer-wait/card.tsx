@@ -1,7 +1,8 @@
 import './style.scss';
 
 import { Step } from '@automattic/onboarding';
-import { Button, ProgressBar } from '@wordpress/components';
+import { Button } from '@wordpress/components';
+import { Progress } from '@wordpress/ui';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef } from 'react';
 import ExpectationChecklist from 'calypso/components/expectation-checklist';
@@ -30,6 +31,7 @@ export default function TransferWaitCard( {
 	isPluginInstall = true,
 	siteSlug,
 	productSlug,
+	onGetHelp,
 }: {
 	transferStatus: string | null;
 	fallbackStep?: number;
@@ -38,6 +40,7 @@ export default function TransferWaitCard( {
 	isPluginInstall?: boolean;
 	siteSlug?: string | null;
 	productSlug?: string;
+	onGetHelp?: () => void;
 } ) {
 	const translate = useTranslate();
 	const { stage, stageElapsed, isOverrun, isStalled, overallProgress } = useInstallProgress( {
@@ -84,7 +87,10 @@ export default function TransferWaitCard( {
 		waitNotice = hasTimedOut ? deadlineCopy : stalledCopy;
 	}
 
+	// Help goes with the notice: each stage decides when it is running long, on its own timing.
+	const showWaitNotice = isStalled || isOverrun;
 	const showEscape = isStalled && !! siteSlug;
+	const showGetHelp = showWaitNotice && !! onGetHelp;
 
 	return (
 		<div className="transfer-wait">
@@ -93,34 +99,47 @@ export default function TransferWaitCard( {
 				<p className="transfer-wait__stage" role="status">
 					{ sentences[ stageKey ] }
 				</p>
-				{ ( isStalled || isOverrun ) && (
+				{ showWaitNotice && (
 					<p className="transfer-wait__overrun" role="status">
 						{ waitNotice }
 					</p>
 				) }
 			</div>
 			<div className="transfer-wait__progress">
-				<ProgressBar
+				<Progress.Root
 					className="transfer-wait__progress-bar"
 					value={ overallProgress }
 					aria-label={ String( stageTitles[ stageKey ] ) }
-				/>
-				{ showEscape && (
-					<Button
-						className="transfer-wait__escape"
-						variant="link"
-						href={ isPluginInstall ? `/plugins/${ siteSlug }` : `/sites/${ siteSlug }` }
-						onClick={ () =>
-							recordTracksEvent( 'calypso_transfer_wait_stalled_click', {
-								wait_type: waitType,
-								reason: hasTimedOut ? 'deadline' : 'finishing',
-								...( productSlug ? { product_slug: productSlug } : {} ),
-								stage_seconds: Math.round( stageElapsedRef.current ),
-							} )
-						}
-					>
-						{ stalledActionLabel }
-					</Button>
+				>
+					<Progress.Track>
+						<Progress.Indicator />
+					</Progress.Track>
+				</Progress.Root>
+				{ ( showEscape || showGetHelp ) && (
+					<div className="transfer-wait__actions">
+						{ showEscape && (
+							<Button
+								className="transfer-wait__escape"
+								variant="link"
+								href={ isPluginInstall ? `/plugins/${ siteSlug }` : `/sites/${ siteSlug }` }
+								onClick={ () =>
+									recordTracksEvent( 'calypso_transfer_wait_stalled_click', {
+										wait_type: waitType,
+										reason: hasTimedOut ? 'deadline' : 'finishing',
+										...( productSlug ? { product_slug: productSlug } : {} ),
+										stage_seconds: Math.round( stageElapsedRef.current ),
+									} )
+								}
+							>
+								{ stalledActionLabel }
+							</Button>
+						) }
+						{ showGetHelp && (
+							<Button __next40pxDefaultSize variant="secondary" onClick={ onGetHelp }>
+								{ translate( 'Get help' ) }
+							</Button>
+						) }
+					</div>
 				) }
 			</div>
 			<ExpectationChecklist

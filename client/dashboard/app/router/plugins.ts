@@ -3,6 +3,7 @@ import {
 	queryClient,
 	rawUserPreferencesQuery,
 	marketplacePluginsQuery,
+	sitesQuery,
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute, Outlet } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
@@ -51,6 +52,7 @@ export const pluginsManageRoute = createRoute( {
 	loader: async () => {
 		queryClient.prefetchQuery( marketplacePluginsQuery() );
 		queryClient.prefetchQuery( pluginsQuery() );
+		queryClient.prefetchQuery( sitesQuery() );
 		await queryClient.ensureQueryData( rawUserPreferencesQuery() );
 	},
 } );
@@ -59,7 +61,7 @@ export const pluginsManageIndexRoute = createRoute( {
 	getParentRoute: () => pluginsManageRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../plugins/manage' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/manage' ).then( ( d ) =>
 		createLazyRoute( 'plugins-manage' )( {
 			component: d.default,
 		} )
@@ -91,7 +93,7 @@ export const pluginsScheduledUpdatesIndexRoute = createRoute( {
 	getParentRoute: () => pluginsScheduledUpdatesRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates' )( {
 			component: d.default,
 		} )
@@ -108,11 +110,11 @@ export const pluginsScheduledUpdatesNewRoute = createRoute( {
 	} ),
 	getParentRoute: () => pluginsScheduledUpdatesRoute,
 	path: '/new',
-	loader: async ( { context } ) => {
-		queryClient.prefetchQuery( context.config.queries.sitesQuery() );
+	loader: async () => {
+		queryClient.prefetchQuery( sitesQuery() );
 	},
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates/new' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates/new' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates-new' )( {
 			component: d.default,
 		} )
@@ -129,11 +131,11 @@ export const pluginsScheduledUpdatesEditRoute = createRoute( {
 	} ),
 	getParentRoute: () => pluginsScheduledUpdatesRoute,
 	path: '/edit/$scheduleId',
-	loader: async ( { context } ) => {
-		queryClient.prefetchQuery( context.config.queries.sitesQuery() );
+	loader: async () => {
+		queryClient.prefetchQuery( sitesQuery() );
 	},
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates/edit' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates/edit/schedule' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates-edit' )( {
 			component: d.default,
 		} )

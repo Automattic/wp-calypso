@@ -61,8 +61,7 @@ type StripeUpiTransactionRequest = {
 export default async function upiProcessor(
 	submitData: unknown,
 	options: PaymentProcessorOptions,
-	translate: LocalizeProps[ 'translate' ],
-	fromExternalCheckout?: boolean
+	translate: LocalizeProps[ 'translate' ]
 ): Promise< PaymentProcessorResponse > {
 	if ( ! isValidTransactionData( submitData ) ) {
 		throw new Error( 'Required purchase data is missing' );
@@ -77,22 +76,21 @@ export default async function upiProcessor(
 		responseCart,
 		contactDetails,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 	const paymentMethodId = 'stripe-upi';
 
 	recordTransactionBeginAnalytics( { paymentMethodId } );
 
-	const {
-		origin = 'https://wordpress.com',
-		pathname = '/',
-		search = '',
-	} = typeof window !== 'undefined' ? window.location : {};
+	const { origin, pathname, search } = new URL( getCheckoutUrl() );
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		fromSiteSlug,
-		fromExternalCheckout,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 	const cancelUrl = `${ origin }${ pathname }${ search }`;
 

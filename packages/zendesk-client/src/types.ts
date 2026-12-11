@@ -47,7 +47,7 @@ export type MessagingAvailability = {
 	is_available: boolean;
 };
 
-export type MessagingGroup = 'jp_presales' | 'wpcom_messaging' | 'wpcom_presales';
+export type MessagingGroup = 'jp_presales' | 'wpcom_messaging' | 'wpcom_presales' | 'woo_messaging';
 
 export type MessagingMetadata = {
 	aiChatId?: string;

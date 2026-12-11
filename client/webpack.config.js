@@ -11,13 +11,10 @@ const {
 	cssNameFromFilename,
 	shouldTranspileDependency,
 } = require( '@automattic/calypso-build/webpack/util' );
-const ExtensiveLodashReplacementPlugin = require( '@automattic/webpack-extensive-lodash-replacement-plugin' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
-const { sentryWebpackPlugin } = require( '@sentry/webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
 const Dotenv = require( 'dotenv-webpack' );
-const DuplicatePackageCheckerPlugin = require( 'duplicate-package-checker-webpack-plugin' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
 const pkgDir = require( 'pkg-dir' );
 const webpack = require( 'webpack' );
@@ -25,6 +22,7 @@ const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
 const AssetsWriter = require( '../build-tools/webpack/assets-writer-plugin.js' );
 const GenerateChunksMapPlugin = require( '../build-tools/webpack/generate-chunks-map-plugin' );
+const OrderDependentRedirectPlugin = require( '../build-tools/webpack/order-dependent-redirect-plugin' );
 const RequireChunkCallbackPlugin = require( '../build-tools/webpack/require-chunk-callback-plugin' );
 const config = require( './server/config' );
 const { workerCount } = require( './webpack.common' );
@@ -37,7 +35,6 @@ const shouldMinify =
 	process.env.MINIFY_JS === 'true' ||
 	( process.env.MINIFY_JS !== 'false' && bundleEnv === 'production' );
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
-const shouldCheckForDuplicatePackages = process.env.CHECK_DUPLICATE_PACKAGES === 'true';
 const shouldCheckForCycles = process.env.CHECK_CYCLES === 'true';
 const shouldBuildChunksMap =
 	process.env.BUILD_TRANSLATION_CHUNKS === 'true' ||
@@ -65,14 +62,8 @@ const shouldUseReadonlyCache = ! (
 
 const shouldProfile = process.env.PROFILE === 'true';
 
-const shouldCreateSentryRelease =
-	( process.env.MANUAL_SENTRY_RELEASE === 'true' || process.env.IS_DEFAULT_BRANCH === 'true' ) &&
-	process.env.SENTRY_AUTH_TOKEN?.length > 1;
-const sentryRelease = `calypso_${ process.env.COMMIT_SHA }`;
 let sourceMapType = process.env.SOURCEMAP;
-if ( ! sourceMapType && shouldCreateSentryRelease ) {
-	sourceMapType = 'hidden-source-map';
-} else if ( ! sourceMapType && isDevelopment ) {
+if ( ! sourceMapType && isDevelopment ) {
 	sourceMapType = 'eval';
 }
 
@@ -119,12 +110,6 @@ const webpackCacheVersion = JSON.stringify( {
 	hotReload: shouldHotReload,
 	profile: shouldProfile,
 } );
-
-if ( shouldCreateSentryRelease ) {
-	console.log(
-		"A sentry release is being created because the auth token exists and we're either on the trunk branch or the manual checkbox has been toggled."
-	);
-}
 
 function filterEntrypoints( entrypoints ) {
 	if ( ! process.env.ENTRY_LIMIT ) {
@@ -182,8 +167,8 @@ if ( ! process.env.BROWSERSLIST_ENV ) {
 	process.env.BROWSERSLIST_ENV = browserslistEnv;
 }
 
-let outputFilename = '[name].[contenthash].min.js';
-let outputChunkFilename = '[name].[contenthash].min.js';
+let outputFilename = '[name].[contenthash:12].min.js';
+let outputChunkFilename = '[name].[contenthash:12].min.js';
 
 // we should not use chunkhash in development: https://github.com/webpack/webpack-dev-server/issues/377#issuecomment-241258405
 // also we don't minify so dont name them .min.js
@@ -192,9 +177,12 @@ if ( isDevelopment ) {
 	outputChunkFilename = '[name].js';
 }
 
-const cssFilename = cssNameFromFilename( outputFilename ).replace( '[contenthash]', '[chunkhash]' );
+const cssFilename = cssNameFromFilename( outputFilename ).replace(
+	/\[contenthash(:\d+)?\]/,
+	'[chunkhash]'
+);
 const cssChunkFilename = cssNameFromFilename( outputChunkFilename ).replace(
-	'[contenthash]',
+	/\[contenthash(:\d+)?\]/,
 	'[chunkhash]'
 );
 
@@ -258,7 +246,7 @@ const webpackConfig = {
 		moduleIds: 'named',
 		chunkIds: isDevelopment || shouldEmitStats ? 'named' : 'deterministic',
 		minimize: shouldMinify,
-		minimizer: Minify(),
+		minimizer: Minify( { parallel: workerCount } ),
 	},
 	module: {
 		strictExportPresence: true,
@@ -270,6 +258,13 @@ const webpackConfig = {
 			{
 				test: /\.m?js$/,
 				resolve: { fullySpecified: false },
+			},
+			// number-formatters imports `@wordpress/date` only so WordPress's dependency
+			// extraction lists `wp-date`; it reads `window.wp.date`, which Calypso never sets.
+			// Bundling the import would add moment and moment-timezone to every entry.
+			{
+				include: findPackage( '@automattic/number-formatters' ),
+				resolve: { alias: { '@wordpress/date': false } },
 			},
 			TranspileConfig.loader( {
 				workerCount,
@@ -307,17 +302,15 @@ const webpackConfig = {
 					enableByDefault: config( 'enable_all_sections' ),
 				},
 			},
-			{
-				test: /\.html$/,
-				loader: 'html-loader',
-			},
 			fileLoader,
 		],
 	},
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+		// `import` lets `require()` share a package's ES module build.
+		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: Object.assign( {
 			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',
@@ -346,8 +339,6 @@ const webpackConfig = {
 			),
 			__i18n_text_domain__: JSON.stringify( 'default' ),
 			global: 'window',
-			// The Sentry SDK uses this release when `initSentry()` doesn't set one.
-			__SENTRY_RELEASE__: shouldCreateSentryRelease ? JSON.stringify( sentryRelease ) : 'undefined',
 		} ),
 		// Node polyfills
 		new webpack.ProvidePlugin( {
@@ -364,7 +355,6 @@ const webpackConfig = {
 			filename: `assets.json`,
 			path: path.join( outputDir, 'build' ),
 		} ),
-		shouldCheckForDuplicatePackages && new DuplicatePackageCheckerPlugin(),
 		shouldCheckForCycles &&
 			new CircularDependencyPlugin( {
 				exclude: /node_modules/,
@@ -395,6 +385,7 @@ const webpackConfig = {
 				output: path.resolve( './public/chunks-map.json' ),
 			} ),
 		new RequireChunkCallbackPlugin(),
+		new OrderDependentRedirectPlugin(),
 		/*
 		 * ExPlat: Don't import the server logger when we are in the browser
 		 */
@@ -411,39 +402,9 @@ const webpackConfig = {
 			}
 		} ),
 
-		/*
-		 * Replace `lodash` with `lodash-es`
-		 */
-		new ExtensiveLodashReplacementPlugin(),
-
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),
 
-		// NOTE: Sentry should be the last webpack plugin in the array.
-		shouldCreateSentryRelease &&
-			sentryWebpackPlugin( {
-				org: 'a8c',
-				project: 'calypso',
-				authToken: process.env.SENTRY_AUTH_TOKEN,
-				telemetry: false,
-				// Upload source maps by release and URL, without injecting debug IDs into every chunk.
-				sourcemaps: { disable: true },
-				release: {
-					name: sentryRelease,
-					// `__SENTRY_RELEASE__` covers this without prepending the release to every chunk.
-					inject: false,
-					setCommits: false,
-					uploadLegacySourcemaps: {
-						paths: [ filePaths.path ],
-						urlPrefix: `~${ filePaths.publicPath }`,
-					},
-				},
-				errorHandler: ( err ) => {
-					// Sentry should _never_ fail the webpack build, so only log here:
-					console.error( 'Sentry Webpack Plugin Error:', err.message );
-					console.error( 'Sentry Full error:', err );
-				},
-			} ),
 		shouldHotReload && new webpack.HotModuleReplacementPlugin(),
 		shouldHotReload &&
 			new ReactRefreshWebpackPlugin( {

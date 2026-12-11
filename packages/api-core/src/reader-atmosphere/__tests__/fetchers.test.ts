@@ -1,4 +1,5 @@
 import nock from 'nock';
+import { vi } from 'vitest';
 import { wpcom } from '../../wpcom-fetcher';
 import {
 	createConnection,
@@ -1102,15 +1103,12 @@ describe( 'atmosphere fetchers', () => {
 
 		it( 'forwards interaction_settings on the request body when provided', async () => {
 			const scope = nock( BASE )
-				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', ( body ) => {
-					expect( body ).toMatchObject( {
-						text: 'Hello',
-						interaction_settings: {
-							reply_allow: { kind: 'combo', following: true },
-							allow_quotes: false,
-						},
-					} );
-					return true;
+				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', {
+					text: 'Hello',
+					interaction_settings: {
+						reply_allow: { kind: 'combo', following: true },
+						allow_quotes: false,
+					},
 				} )
 				.reply( 200, {
 					post: { uri: 'at://did/app.bsky.feed.post/abc', cid: 'bafy', rkey: 'abcde12345xyz' },
@@ -1130,10 +1128,7 @@ describe( 'atmosphere fetchers', () => {
 
 		it( 'omits interaction_settings when caller does not provide it', async () => {
 			const scope = nock( BASE )
-				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', ( body ) => {
-					expect( body.interaction_settings ).toBeUndefined();
-					return true;
-				} )
+				.post( '/wpcom/v2/reader/atmosphere/connections/42/posts', { text: 'Hello' } )
 				.reply( 200, {
 					post: { uri: 'at://did/app.bsky.feed.post/abc', cid: 'bafy', rkey: 'abcde12345xyz' },
 				} );
@@ -1170,11 +1165,11 @@ describe( 'atmosphere fetchers', () => {
 		// `wpcom.req.post` keeps the fetcher contract under test (path,
 		// namespace, formData shape, error classification) without taking on
 		// the transport's stream wiring.
-		afterEach( () => jest.restoreAllMocks() );
+		afterEach( () => vi.restoreAllMocks() );
 
 		it( 'POSTs to /connections/{id}/blobs with a multipart file field', async () => {
 			const file = new Blob( [ new Uint8Array( [ 0xff, 0xd8, 0xff ] ) ], { type: 'image/jpeg' } );
-			const post = jest.spyOn( wpcom.req, 'post' ).mockResolvedValue( {
+			const post = vi.spyOn( wpcom.req, 'post' ).mockResolvedValue( {
 				blob: {
 					$type: 'blob',
 					ref: { $link: 'bafkrei' + 'a'.repeat( 50 ) },
@@ -1201,7 +1196,7 @@ describe( 'atmosphere fetchers', () => {
 			// (oversize, unsupported MIME, undecodable bytes, …) into
 			// `atmosphere_bad_request` rather than a specific subtype. The
 			// classifier mirrors that shape.
-			jest.spyOn( wpcom.req, 'post' ).mockRejectedValue( {
+			vi.spyOn( wpcom.req, 'post' ).mockRejectedValue( {
 				code: 'atmosphere_bad_request',
 				message: 'Image is too large.',
 				statusCode: 400,

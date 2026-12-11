@@ -23,7 +23,8 @@ export function getSitePlanTermMonths( sitePlan: SitePlanData | null | undefined
 /**
  * Whether the target plan bills on a shorter term than the current one, such as
  * Premium monthly from Premium annual, or Business monthly from Premium annual.
- * The server only allows these as changes scheduled for the current plan's renewal.
+ * This checks the term only: whether the change is made now or at renewal is the
+ * server's call (see isScheduledOnlyPlanChange).
  */
 export function isShorterTermPlanChange(
 	currentSitePlan: SitePlanData | null | undefined,
@@ -45,6 +46,24 @@ export function isScheduledOnlyPlanChange( targetSitePlan: SitePlanData | null |
 		!! targetSitePlan.isDelayedDowngradeAvailable &&
 		! targetSitePlan.isInstantDowngradeAvailable
 	);
+}
+
+/**
+ * Whether the server allows moving to this plan now, through the cancel
+ * endpoint with a refund. Inside the refund window this includes some changes
+ * to a shorter term, such as Premium annual to Business monthly.
+ */
+export function isInstantPlanChange( targetSitePlan: SitePlanData | null | undefined ) {
+	return !! targetSitePlan?.availableForDowngrade && !! targetSitePlan.isInstantDowngradeAvailable;
+}
+
+/**
+ * Whether moving to this plan would change the billing term a second time
+ * within 12 months, which the customer can't do themselves: a Happiness
+ * Engineer makes the change, so the grid offers a support chat instead.
+ */
+export function isTermChangeLimitedPlanChange( targetSitePlan: SitePlanData | null | undefined ) {
+	return isScheduledTermChangeEnabled() && !! targetSitePlan?.isTermChangeLimited;
 }
 
 /**

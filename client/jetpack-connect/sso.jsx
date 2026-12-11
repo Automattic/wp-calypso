@@ -28,7 +28,6 @@ import { validateSSONonce, authorizeSSO } from 'calypso/state/jetpack-connect/ac
 import { getSSO } from 'calypso/state/jetpack-connect/selectors';
 import HelpButton from './help-button';
 import MainWrapper from './main-wrapper';
-import { persistSsoApproved } from './persistence-utils';
 import {
 	fallbackToHistoryBackWhenAdminUrlMissing,
 	getAdminUrlFromBlogDetails,
@@ -77,8 +76,6 @@ class JetpackSsoForm extends Component {
 
 		const { siteId, ssoNonce } = this.props;
 		const siteUrl = this.props?.blogDetails?.URL;
-
-		persistSsoApproved( siteId );
 
 		debug( 'Approving sso' );
 		this.props.authorizeSSO( siteId, ssoNonce, siteUrl );

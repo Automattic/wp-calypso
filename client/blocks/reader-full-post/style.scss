@@ -175,10 +175,10 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 
 	.comment-button,
 	.like-button,
+	.reader-save-button,
 	.post-edit-button,
 	.reader-full-post__view-original-button,
 	.reader-full-post__seen-button,
-	.reader-subscribe-with-shelf__shelves,
 	.follow-button {
 		margin: 0;
 		padding: 8px 16px;
@@ -238,12 +238,16 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 			height: 24px;
 		}
 
-		// Override default green color from follow button component
+		// Override default green color from follow button component. The state selectors outrank the
+		// follow button's own state rules; fill can't use !important, which would beat the inline
+		// fill: none of stroke-drawn icons.
 		.reader-following-feed,
-		.reader-following-feed path,
 		.reader-follow-feed,
-		.reader-follow-feed path {
-			fill: var( --color-text-subtle ) !important;
+		&.is-following .reader-following-feed,
+		&.is-disabled .reader-following-feed,
+		&.is-disabled .reader-follow-feed {
+			color: var( --color-text-subtle ) !important;
+			fill: var( --color-text-subtle );
 		}
 
 		// Override green text color when following
@@ -252,15 +256,17 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		}
 
 		// Hover state
-		&:hover {
-			.reader-following-feed,
-			.reader-following-feed path,
-			.reader-follow-feed,
-			.reader-follow-feed path {
-				fill: var( --color-link ) !important;
-				opacity: 1;
-			}
+		&:hover .reader-following-feed,
+		&:hover .reader-follow-feed,
+		&.is-following:hover .reader-following-feed,
+		&.is-disabled:hover .reader-following-feed,
+		&.is-disabled:hover .reader-follow-feed {
+			color: var( --color-link ) !important;
+			fill: var( --color-link );
+			opacity: 1;
+		}
 
+		&:hover {
 			.follow-button__label {
 				color: var( --color-link ) !important;
 			}
@@ -268,7 +274,9 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	}
 
 	.comment-button.tooltip,
-	.follow-button.tooltip {
+	.follow-button.tooltip,
+	.reader-full-post__view-original-button.tooltip,
+	.reader-full-post__seen-button.tooltip {
 		@include tooltip-base;
 		@include tooltip-top;
 	}
@@ -302,7 +310,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.comment-button__label,
 	.like-button__label,
 	.post-edit-button__label,
-	.reader-full-post__view-original-button-label,
 	.follow-button__label,
 	.reader-full-post__seen-button {
 		font-size: $font-body-small;
@@ -316,7 +323,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.comment-button:hover .comment-button__label,
 	.like-button:hover .like-button__label,
 	.post-edit-button:hover .post-edit-button__label,
-	.reader-full-post__view-original-button:hover .reader-full-post__view-original-button-label,
 	.reader-full-post__seen-button:hover {
 		color: var( --color-link );
 	}
@@ -333,6 +339,8 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.like-button:hover,
 	.like-button.is-active,
 	.like-button.is-liked,
+	.reader-save-button:hover,
+	.reader-save-button.is-saved,
 	.post-edit-button:hover {
 		border-color: var( --color-primary-10 );
 
@@ -370,14 +378,14 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		}
 	}
 
-	.post-edit-button:hover {
-		svg {
-			fill: var( --color-link );
-		}
+	.reader-save-button:hover svg,
+	.post-edit-button:hover svg {
+		fill: var( --color-link );
+		color: var( --color-link );
+	}
 
-		.post-edit-button__label {
-			color: var( --color-link );
-		}
+	.post-edit-button:hover .post-edit-button__label {
+		color: var( --color-link );
 	}
 
 	@include ui-mixins.when-dark-theme {
@@ -388,6 +396,7 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		.like-button:focus,
 		.like-button.is-active,
 		.like-button.is-liked,
+		.reader-save-button.is-saved,
 		.post-edit-button:hover,
 		.post-edit-button:focus {
 			border-color: var( --color-link );
@@ -407,22 +416,18 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	text-decoration: none;
 
 	.reader-full-post__view-original-button-icon {
+		color: var( --color-text-subtle );
 		fill: var( --color-text-subtle );
 	}
 
 	&:hover .reader-full-post__view-original-button-icon {
+		color: var( --color-link );
 		fill: var( --color-link );
 	}
 
 	&:focus-visible {
 		outline: 2px solid var( --studio-blue-50 );
 		outline-offset: 2px;
-	}
-}
-
-@media ( max-width: $break-large ) {
-	.reader-full-post__view-original-button-label {
-		display: none;
 	}
 }
 
@@ -437,6 +442,11 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	color: var( --color-neutral-70 );
 	font-size: rem( 17px );
 	line-height: 28px;
+	// Post markup comes from other sites, and its class names can match Calypso's styles. Paint
+	// containment keeps whatever it renders inside the post's box. The clip margin leaves room for
+	// the focus outline below on links at the box's edges.
+	contain: paint;
+	overflow-clip-margin: 8px;
 
 	a:focus-visible {
 		outline: 2px solid var( --studio-blue-50 );
@@ -783,6 +793,8 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 
 .reader-full-post__header-site-name-link,
 .reader-full-post__header-site-name-link:visited,
+.reader-full-post__header-author-link,
+.reader-full-post__header-author-link:visited,
 .reader-full-post__header-date-link,
 .reader-full-post__header-date-link:visited {
 	color: var( --color-text-subtle );
@@ -881,6 +893,7 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	&:active {
 		.gridicon {
 			fill: var( --color-link );
+			color: var( --color-link );
 		}
 
 		.post-edit-button__label {
@@ -981,6 +994,11 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 				margin-right: 20px;
 				color: var( --color-text-subtle );
 				display: inline-block;
+			}
+			.reader-full-post__header-author-link {
+				display: inline-block;
+				line-height: 1.6;
+				margin-inline-end: 20px;
 			}
 			.reader-full-post__header-date {
 				margin-right: 0;

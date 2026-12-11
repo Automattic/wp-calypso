@@ -333,7 +333,10 @@ export async function blogDiscoveryByFeedId( context, next ) {
 	context.queryClient
 		.fetchQuery( {
 			queryKey: [ '/read/feed/', feed_id ],
-			queryFn: () => wpcom.req.get( `/read/feed/${ feed_id }` ).then( ( res ) => res.blog_ID ),
+			queryFn: () =>
+				wpcom.req
+					.get( `/read/feed/${ encodeURIComponent( feed_id ) }` )
+					.then( ( res ) => res.blog_ID ),
 			meta: { persist: false },
 		} )
 		.then( ( blog_id ) => {
@@ -500,11 +503,11 @@ export function setupReadRoutes() {
 		},
 		{
 			path: '/read/conversations',
-			getRedirect: () => '/reader/conversations',
+			getRedirect: () => '/reader/conversations/inbox',
 		},
 		{
 			path: '/read/conversations/a8c',
-			getRedirect: () => '/reader/conversations/a8c',
+			getRedirect: () => '/reader/conversations/inbox',
 		},
 		{
 			path: '/read/feed',

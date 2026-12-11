@@ -1,60 +1,63 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { getAiLaunchpadStatus } from '@automattic/api-core';
 import page from '@automattic/calypso-router';
 import { fetchLaunchpad } from '@automattic/launchpad';
 import { QueryClient } from '@tanstack/react-query';
 import configureStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
+import isSiteBigSkyTrial from 'calypso/state/sites/plans/selectors/is-site-big-sky-trial';
 import { canCurrentUserUseCustomerHome } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import { maybeRedirect, redirectToLandingPage } from '../controller';
 
-jest.mock( 'calypso/lib/landing-page', () => ( {
-	...jest.requireActual( 'calypso/lib/landing-page' ),
-	getLoggedInLandingPage: jest.fn(),
+vi.mock( 'calypso/lib/landing-page', async () => ( {
+	...( await vi.importActual( 'calypso/lib/landing-page' ) ),
+	getLoggedInLandingPage: vi.fn(),
 } ) );
 
-jest.mock( '@automattic/launchpad', () => ( {
-	...jest.requireActual( '@automattic/launchpad' ),
-	fetchLaunchpad: jest.fn(),
+vi.mock( '@automattic/launchpad', async () => ( {
+	...( await vi.importActual( '@automattic/launchpad' ) ),
+	fetchLaunchpad: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/data/home/use-home-layout-query', () => ( {
-	...jest.requireActual( 'calypso/data/home/use-home-layout-query' ),
-	prefetchHomeLayout: jest.fn( () => Promise.resolve( { primary: [] } ) ),
+vi.mock( 'calypso/data/home/use-home-layout-query', async () => ( {
+	...( await vi.importActual( 'calypso/data/home/use-home-layout-query' ) ),
+	prefetchHomeLayout: vi.fn( () => Promise.resolve( { primary: [] } ) ),
 } ) );
 
-jest.mock( '@automattic/api-core', () => ( {
-	...jest.requireActual( '@automattic/api-core' ),
-	getAiLaunchpadStatus: jest.fn( () => null ),
+vi.mock( '@automattic/api-core', async () => ( {
+	...( await vi.importActual( '@automattic/api-core' ) ),
+	getAiLaunchpadStatus: vi.fn( () => null ),
 } ) );
 
-jest.mock( 'calypso/state/sites/actions', () => ( {
-	requestSite: jest.fn( () => ( { type: 'SITE_REQUEST' } ) ),
+vi.mock( 'calypso/state/sites/actions', () => ( {
+	requestSite: vi.fn( () => ( { type: 'SITE_REQUEST' } ) ),
 } ) );
 
-jest.mock( 'calypso/state/sites/plans/selectors/is-site-big-sky-trial', () =>
-	jest.fn( () => false )
-);
-
-jest.mock( 'calypso/state/sites/selectors', () => ( {
-	canCurrentUserUseCustomerHome: jest.fn( () => true ),
-	getSiteAdminUrl: jest.fn( () => 'https://example.wordpress.com/wp-admin/index.php' ),
-	getSiteUrl: jest.fn( () => 'https://example.wordpress.com' ),
+vi.mock( 'calypso/state/sites/plans/selectors/is-site-big-sky-trial', () => ( {
+	default: vi.fn( () => false ),
 } ) );
 
-jest.mock( 'calypso/state/ui/selectors', () => ( {
-	getSelectedSite: jest.fn( () => ( { ID: 1, launch_status: 'launched' } ) ),
-	getSelectedSiteId: jest.fn( () => 1 ),
-	getSelectedSiteSlug: jest.fn( () => 'test.wordpress.com' ),
+vi.mock( 'calypso/state/sites/selectors', () => ( {
+	canCurrentUserUseCustomerHome: vi.fn( () => true ),
+	getSiteAdminUrl: vi.fn( () => 'https://example.wordpress.com/wp-admin/index.php' ),
+	getSiteUrl: vi.fn( () => 'https://example.wordpress.com' ),
 } ) );
 
-jest.mock( 'calypso/utils', () => ( {
-	redirectToLaunchpad: jest.fn(),
+vi.mock( 'calypso/state/ui/selectors', () => ( {
+	getSelectedSite: vi.fn( () => ( { ID: 1, launch_status: 'launched' } ) ),
+	getSelectedSiteId: vi.fn( () => 1 ),
+	getSelectedSiteSlug: vi.fn( () => 'test.wordpress.com' ),
+} ) );
+
+vi.mock( 'calypso/utils', () => ( {
+	redirectToLaunchpad: vi.fn(),
 } ) );
 
 const mockStore = configureStore( [ thunk ] );
@@ -84,19 +87,19 @@ describe( 'redirectToLandingPage', () => {
 	let redirect;
 
 	beforeEach( () => {
-		redirect = jest.spyOn( page, 'redirect' ).mockImplementation( () => {} );
+		redirect = vi.spyOn( page, 'redirect' ).mockImplementation( () => {} );
 		// Neutralize the timer `page.redirect` schedules, so a leaked navigation
 		// cannot tear down the jsdom document while promises flush.
-		jest.spyOn( page, 'replace' ).mockImplementation( () => {} );
+		vi.spyOn( page, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a multi-site Customer Home account to their primary site', async () => {
 		getLoggedInLandingPage.mockResolvedValue( '/home/test.wordpress.com' );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -107,7 +110,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'honors the sites-as-landing-page preference', async () => {
 		getLoggedInLandingPage.mockResolvedValue( '/sites' );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -119,9 +122,9 @@ describe( 'redirectToLandingPage', () => {
 	it( 'sends an absolute hosting-dashboard destination through a full page load', async () => {
 		const destination = 'https://my.wordpress.com/sites';
 		getLoggedInLandingPage.mockResolvedValue( destination );
-		const assign = jest.fn();
+		const assign = vi.fn();
 		Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -133,9 +136,9 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'carries the querystring across to an absolute destination', async () => {
 		getLoggedInLandingPage.mockResolvedValue( 'https://my.wordpress.com/sites' );
-		const assign = jest.fn();
+		const assign = vi.fn();
 		Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext( { querystring: 'verified=1' } ), next );
 		await flushPromises();
@@ -145,7 +148,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'carries the querystring across to the resolved destination', async () => {
 		getLoggedInLandingPage.mockResolvedValue( '/home/test.wordpress.com' );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext( { querystring: 'verified=1' } ), next );
 		await flushPromises();
@@ -155,7 +158,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'falls through to the site picker when the resolver produces nothing usable', async () => {
 		getLoggedInLandingPage.mockResolvedValue( undefined );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -166,7 +169,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'falls through to the site picker when the resolver throws', async () => {
 		getLoggedInLandingPage.mockRejectedValue( new Error( 'resolver failed' ) );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -177,7 +180,7 @@ describe( 'redirectToLandingPage', () => {
 
 	it( 'falls through rather than redirecting to the route it is already on', async () => {
 		getLoggedInLandingPage.mockResolvedValue( '/home' );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		redirectToLandingPage( buildContext(), next );
 		await flushPromises();
@@ -199,19 +202,19 @@ describe( 'maybeRedirect', () => {
 	const originalLocation = window.location;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		canCurrentUserUseCustomerHome.mockReturnValue( true );
-		jest.spyOn( page, 'redirect' ).mockImplementation( () => {} );
-		jest.spyOn( page, 'replace' ).mockImplementation( () => {} );
+		vi.spyOn( page, 'redirect' ).mockImplementation( () => {} );
+		vi.spyOn( page, 'replace' ).mockImplementation( () => {} );
 		Object.defineProperty( window, 'location', {
-			value: { assign: jest.fn(), replace: jest.fn() },
+			value: { assign: vi.fn(), replace: vi.fn() },
 			writable: true,
 			configurable: true,
 		} );
 	} );
 
 	afterEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 		Object.defineProperty( window, 'location', {
 			value: originalLocation,
 			writable: true,
@@ -226,7 +229,7 @@ describe( 'maybeRedirect', () => {
 			capabilities: { manage_options: true },
 			options: { wpcom_ai_launchpad_no_guidance: true },
 		} );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 
@@ -237,6 +240,118 @@ describe( 'maybeRedirect', () => {
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
+	it( 'keeps the launch celebration when sending a site to the wp-admin dashboard', async () => {
+		window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=true';
+		getSelectedSite.mockReturnValueOnce( {
+			ID: 1,
+			launch_status: 'launched',
+			capabilities: { manage_options: true },
+			options: { wpcom_ai_launchpad_no_guidance: true },
+		} );
+
+		await maybeRedirect( buildSiteContext(), vi.fn() );
+
+		expect( window.location.replace ).toHaveBeenCalledWith(
+			'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true'
+		);
+	} );
+
+	describe( 'with celebrateLaunch=true', () => {
+		const dashboard = 'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true';
+
+		beforeEach( () => {
+			window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=true';
+		} );
+
+		afterEach( () => {
+			getAiLaunchpadStatus.mockReset().mockReturnValue( null );
+			isSiteBigSkyTrial.mockReset().mockReturnValue( false );
+			getSelectedSite.mockReset().mockReturnValue( { ID: 1, launch_status: 'launched' } );
+		} );
+
+		it.each( [
+			[
+				'an AI Launchpad site still in Site Setup',
+				{ wpcom_ai_launchpad_enabled: true },
+				() => getAiLaunchpadStatus.mockReturnValue( 'active' ),
+			],
+			[ 'a legacy launchpad site', {}, () => {} ],
+			[ 'a Big Sky trial site', {}, () => isSiteBigSkyTrial.mockReturnValue( true ) ],
+			[
+				'a course page',
+				{},
+				() => {
+					window.location.href += '&courseSlug=blogging-quick-start';
+				},
+			],
+		] )( 'celebrates %s on the wp-admin dashboard', async ( _, options, setUp ) => {
+			setUp();
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options,
+			} );
+			fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
+			const next = vi.fn();
+
+			await maybeRedirect( buildSiteContext(), next );
+
+			expect( window.location.replace ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.replace ).toHaveBeenCalledWith( dashboard );
+			expect( fetchLaunchpad ).not.toHaveBeenCalled();
+			expect( next ).not.toHaveBeenCalled();
+		} );
+
+		it( 'still sends a user who cannot use My Home to Stats', async () => {
+			canCurrentUserUseCustomerHome.mockReturnValue( false );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( page.redirect ).toHaveBeenCalledWith( '/stats/day/test.wordpress.com' );
+			expect( window.location.replace ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not celebrate any other value', async () => {
+			window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=domain';
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options: { wpcom_ai_launchpad_no_guidance: true },
+			} );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( window.location.replace ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/wp-admin/index.php'
+			);
+		} );
+	} );
+
+	it.each( [
+		[ 'no-guidance', { wpcom_ai_launchpad_no_guidance: true } ],
+		[ 'active AI Launchpad', { wpcom_ai_launchpad_enabled: true } ],
+	] )( 'keeps %s sites on My Home with legacyHome=1', async ( _, options ) => {
+		window.location.href = 'https://wordpress.com/home/test.wordpress.com?legacyHome=1';
+		fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
+		getAiLaunchpadStatus.mockReturnValueOnce(
+			options.wpcom_ai_launchpad_enabled ? 'active' : null
+		);
+		getSelectedSite.mockReturnValueOnce( {
+			ID: 1,
+			launch_status: 'unlaunched',
+			capabilities: { manage_options: true },
+			options,
+		} );
+		const next = vi.fn();
+
+		await maybeRedirect( buildSiteContext(), next );
+
+		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( next ).toHaveBeenCalled();
+	} );
+
 	it( 'sends sites with enabled+dismissed to the wp-admin dashboard', async () => {
 		getSelectedSite.mockReturnValueOnce( {
 			ID: 1,
@@ -244,7 +359,7 @@ describe( 'maybeRedirect', () => {
 			capabilities: { manage_options: true },
 			options: { wpcom_ai_launchpad_enabled: true, wpcom_ai_launchpad_dismissed: true },
 		} );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 
@@ -265,7 +380,7 @@ describe( 'maybeRedirect', () => {
 			capabilities: { manage_options: false },
 			options,
 		} );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 
@@ -283,7 +398,7 @@ describe( 'maybeRedirect', () => {
 			options: {},
 		} );
 		fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 
@@ -293,7 +408,7 @@ describe( 'maybeRedirect', () => {
 
 	it( 'renders the page when the launchpad request fails', async () => {
 		fetchLaunchpad.mockRejectedValue( new Error( 'network' ) );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 		await flushPromises();
@@ -303,7 +418,7 @@ describe( 'maybeRedirect', () => {
 
 	it( 'requests the card layout from the route rather than leaving it to the cards', async () => {
 		fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 		await flushPromises();
@@ -315,7 +430,7 @@ describe( 'maybeRedirect', () => {
 	it( 'still renders the page when the card layout request fails', async () => {
 		fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
 		prefetchHomeLayout.mockRejectedValueOnce( new Error( 'network' ) );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 		await flushPromises();
@@ -329,7 +444,7 @@ describe( 'maybeRedirect', () => {
 			site_intent: 'build',
 			checklist: [ { id: 'a', completed: false } ],
 		} );
-		const next = jest.fn();
+		const next = vi.fn();
 
 		await maybeRedirect( buildSiteContext(), next );
 		await flushPromises();

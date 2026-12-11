@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import SignupFormSocialFirst, {
 	MobileCompactTosNotice,
 } from 'calypso/blocks/signup-form/signup-form-social-first';
@@ -12,14 +13,14 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import type { SignupAllowedService } from 'calypso/components/social-buttons/utils';
 
 // Mock the analytics module
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	recordTracksEvent: jest.fn(),
-	getDoNotTrack: jest.fn( () => false ),
-	isPiiUrl: jest.fn( () => false ),
-	getCurrentUser: jest.fn( () => null ),
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	recordTracksEvent: vi.fn(),
+	getDoNotTrack: vi.fn( () => false ),
+	isPiiUrl: vi.fn( () => false ),
+	getCurrentUser: vi.fn( () => null ),
 } ) );
 
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( '@automattic/calypso-config', () => {
 	const config = ( key: string ) => {
 		if ( key === 'wpcom_signup_id' ) {
 			return 'test-id';
@@ -35,17 +36,17 @@ jest.mock( '@automattic/calypso-config', () => {
 		}
 		return false;
 	};
-	return config;
+	return { ...config, default: config };
 } );
 
 const defaultProps = {
-	goToNextStep: jest.fn(),
+	goToNextStep: vi.fn(),
 	stepName: 'user',
 	flowName: 'onboarding',
 	redirectToAfterLoginUrl: 'https://example.com',
 	logInUrl: '/log-in',
 	socialServiceResponse: {},
-	handleSocialResponse: jest.fn(),
+	handleSocialResponse: vi.fn(),
 	queryArgs: {},
 	userEmail: '',
 	notice: false as const,
@@ -269,122 +270,6 @@ describe( 'SignupFormSocialFirst', () => {
 			expect( screen.getByText( /Continue with Google/i ) ).toBeInTheDocument();
 			expect( screen.getByText( /Continue with PayPal/i ) ).toBeInTheDocument();
 			expect( screen.queryByText( /Continue with GitHub/i ) ).not.toBeInTheDocument();
-		} );
-	} );
-
-	describe( 'emailUpdate', () => {
-		const renderUpdating = ( props = {} ) =>
-			render(
-				<SignupFormSocialFirst
-					{ ...defaultProps }
-					userEmail="typo@example.com"
-					onUpdateEmail={ jest.fn() }
-					{ ...props }
-				/>
-			);
-
-		beforeEach( () => jest.clearAllMocks() );
-
-		// Which of the two would otherwise render depends on where the step container puts its back
-		// button, so neither may.
-		it.each( [
-			[ 'the footer', true ],
-			[ 'the form', false ],
-		] )(
-			'offers no way back to signing up with the back button in %s',
-			( _label, backButtonInFooter ) => {
-				renderUpdating( { backButtonInFooter } );
-
-				expect(
-					screen.queryByRole( 'button', { name: 'See all options' } )
-				).not.toBeInTheDocument();
-				expect( screen.queryByRole( 'button', { name: 'Back' } ) ).not.toBeInTheDocument();
-			}
-		);
-
-		it( 'takes the standard layout rather than the compact one that shows social', () => {
-			renderUpdating( { isMobileCompactVariant: true } );
-
-			expect( screen.queryByRole( 'button', { name: /Continue with/ } ) ).not.toBeInTheDocument();
-			expect( screen.getByRole( 'textbox' ) ).toBeVisible();
-		} );
-
-		it( 'puts the terms under the action they name', () => {
-			renderUpdating();
-			expect(
-				screen
-					.getByRole( 'button', { name: 'Continue' } )
-					.compareDocumentPosition( screen.getByText( /agree to our/ ) )
-			).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
-		} );
-
-		// Partner copy names its own position, so it has to keep it.
-		it( 'leaves copy that points below itself above the action', () => {
-			renderUpdating( {
-				customTosElement: <span>By continuing with any of the options below, you agree.</span>,
-			} );
-
-			expect(
-				screen
-					.getByText( /any of the options below/ )
-					.compareDocumentPosition( screen.getByRole( 'button', { name: 'Continue' } ) )
-			).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
-		} );
-
-		it( 'says it is updating, not signing up, while the request is in flight', async () => {
-			renderUpdating( {
-				onUpdateEmail: () => new Promise< void >( () => {} ),
-			} );
-
-			await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-
-			expect( await screen.findByRole( 'button', { name: 'Updating…' } ) ).toBeVisible();
-		} );
-
-		it( 'mounts the email field once, with nothing to sign up with', () => {
-			renderUpdating( {
-				isEmailFirstVariant: true,
-				customTosElement: <span>Partner terms apply.</span>,
-			} );
-
-			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
-			expect( screen.queryByRole( 'button', { name: /Continue with/ } ) ).not.toBeInTheDocument();
-			expect( screen.getAllByText( 'Partner terms apply.' ) ).toHaveLength( 1 );
-		} );
-
-		it( 'shows the email screen even when it was given no address to start from', () => {
-			renderUpdating( { userEmail: '' } );
-
-			expect(
-				screen.getByRole( 'textbox' ).closest( '.signup-form-social-first-screen' )
-			).toHaveClass( 'visible' );
-		} );
-
-		it( 'shows what the caller has to say, and a partner its own terms', () => {
-			renderUpdating( {
-				notice: <div>That address is already in use.</div>,
-				customTosElement: <span>Partner terms apply.</span>,
-			} );
-
-			const emailScreenEl = screen
-				.getByRole( 'textbox' )
-				.closest( '.signup-form-social-first-screen' ) as HTMLElement;
-			const emailScreen = within( emailScreenEl );
-			expect( emailScreen.getByText( 'That address is already in use.' ) ).toBeVisible();
-			// On text content: the generic terms are split across links, so no node holds the phrase.
-			expect( emailScreenEl ).not.toHaveTextContent( 'By clicking' );
-			expect( emailScreen.getByText( 'Partner terms apply.' ) ).toBeVisible();
-		} );
-
-		// Otherwise a refusal leaves the field and the button with nothing to press.
-		it( 'gives the screen back when the change is refused', async () => {
-			renderUpdating( {
-				onUpdateEmail: () => Promise.reject( new Error( 'nope' ) ),
-			} );
-
-			await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-
-			expect( await screen.findByRole( 'button', { name: 'Continue' } ) ).toBeEnabled();
 		} );
 	} );
 

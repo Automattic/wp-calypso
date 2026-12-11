@@ -4,6 +4,16 @@ import type { AgencyLeadMatchingProfile, AgencyProfile } from '@automattic/api-c
 
 export const API = 'https://public-api.wordpress.com';
 
+export function mockSmsCountryCodes() {
+	return nock( API )
+		.get( '/rest/v1.1/meta/sms-country-codes/' )
+		.reply( 200, [
+			{ code: 'US', country_name: 'United States', name: 'United States (+1)', numeric_code: '+1' },
+			{ code: 'ES', country_name: 'Spain', name: 'Spain (+34)', numeric_code: '+34' },
+		] )
+		.persist();
+}
+
 export function makeAgencyProfile( isAvailable = true ): AgencyProfile {
 	return {
 		company_details: {
@@ -56,6 +66,12 @@ export const completeProfile = getLeadMatchingProfile(
 	true
 );
 
+export const incompleteProfile = {
+	...completeProfile,
+	availability: { ...completeProfile.availability, accepting_work: false },
+	service_and_budget: { ...completeProfile.service_and_budget, max_service_level: '' },
+};
+
 export function mockAgency( isAvailable = true ) {
 	nock( API )
 		.get( '/wpcom/v2/agency' )
@@ -76,29 +92,22 @@ export function mockLeadMatchingSave(
 	onBody: ( body: AgencyLeadMatchingProfile ) => void = () => {}
 ) {
 	return nock( API )
-		.put( '/wpcom/v2/agency/123/lead-matching', ( body ) => {
-			onBody( body );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
-			agency_id: 123,
-			lead_matching_profile: body,
-			sync: { status: 'synced' },
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			const body = await request.json();
+			onBody( body );
+			return { agency_id: 123, lead_matching_profile: body, sync: { status: 'synced' } };
+		} );
 }
 
 export function mockProfileSave( onBody: ( body: Record< string, unknown > ) => void = () => {} ) {
 	return nock( API )
-		.put( '/wpcom/v2/agency/123/profile', ( body ) => {
-			onBody( body );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/profile' )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
-			id: 123,
-			profile: makeAgencyProfile(
-				( body as { profile_listing_is_available: boolean } ).profile_listing_is_available
-			),
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			const body = await request.json();
+			onBody( body );
+			return { id: 123, profile: makeAgencyProfile( body.profile_listing_is_available ) };
+		} );
 }
