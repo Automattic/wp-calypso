@@ -7,7 +7,7 @@ import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useCallback, useEffect, useState, FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
@@ -200,6 +200,9 @@ const LaunchBigSky: StepType = function ( props ) {
 		]
 	);
 
+	// The run changes the site, which re-creates onSubmit; it must still start only once.
+	const hasStartedRef = useRef( false );
+
 	const onSubmit = useCallback(
 		async ( event: FormEvent ) => {
 			event.preventDefault();
@@ -218,9 +221,10 @@ const LaunchBigSky: StepType = function ( props ) {
 	);
 
 	useEffect( () => {
-		if ( ! isEligible || ! isConfirmed ) {
+		if ( ! isEligible || ! isConfirmed || hasStartedRef.current ) {
 			return;
 		}
+		hasStartedRef.current = true;
 		const syntheticEvent = {
 			preventDefault: () => {},
 			target: {
