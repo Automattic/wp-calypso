@@ -10,7 +10,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, envelope, folder, formatListBullets, help, wordpress } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Collapsible, Link } from '@wordpress/ui';
 import { Fragment, useEffect } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useHelpCenter } from '../../../../../app/help-center';
@@ -19,6 +19,7 @@ import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLink from '../../../../../components/router-link';
+import RouterLinkButton from '../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../components/section-header';
 import { Text } from '../../../../../components/text';
 import {
@@ -40,30 +41,55 @@ type Item = {
 // to the overview as soon as the site comes back online.
 const RECOVERY_POLL_INTERVAL_MS = 30_000;
 
-const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } ) => (
-	<VStack spacing={ 3 }>
-		<SectionHeader
-			level={ 3 }
-			title={ error.kind === 'themes' ? __( 'Suspected theme' ) : __( 'Suspected plugin' ) }
-		/>
-		<Notice variant="error">
-			<VStack spacing={ 1 }>
-				<Text weight={ 500 }>
-					{ error.version ? `${ error.slug } (v${ error.version })` : error.slug }
-				</Text>
-				<Text>{ error.message }</Text>
-				<Text variant="muted">
-					{ sprintf(
-						/* translators: 1: file path, 2: line number */
-						__( '%1$s:%2$d' ),
-						error.file,
-						error.line
-					) }
-				</Text>
-			</VStack>
-		</Notice>
-	</VStack>
-);
+const STACK_TRACE_MARKER = 'Stack trace:';
+
+const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } ) => {
+	const traceIndex = error.message.indexOf( STACK_TRACE_MARKER );
+	const hasTrace = traceIndex !== -1;
+	const summary = ( hasTrace ? error.message.slice( 0, traceIndex ) : error.message )
+		.replace( /\s+/g, ' ' )
+		.trim();
+	const trace = hasTrace
+		? error.message.slice( traceIndex + STACK_TRACE_MARKER.length ).trim()
+		: '';
+
+	return (
+		<VStack spacing={ 3 }>
+			<SectionHeader
+				level={ 3 }
+				title={ error.kind === 'themes' ? __( 'Suspected theme' ) : __( 'Suspected plugin' ) }
+			/>
+			<Notice variant="error">
+				<VStack spacing={ 2 }>
+					<Text weight={ 500 }>
+						{ error.version ? `${ error.slug } (v${ error.version })` : error.slug }
+					</Text>
+					<Text>{ summary }</Text>
+					<Collapsible.Root>
+						<Collapsible.Trigger>{ __( 'Error details' ) }</Collapsible.Trigger>
+						<Collapsible.Panel>
+							<VStack spacing={ 1 }>
+								<Text variant="muted">
+									{ sprintf(
+										/* translators: 1: file path, 2: line number */
+										__( '%1$s:%2$d' ),
+										error.file,
+										error.line
+									) }
+								</Text>
+								{ trace && (
+									<div style={ { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }>
+										{ trace }
+									</div>
+								) }
+							</VStack>
+						</Collapsible.Panel>
+					</Collapsible.Root>
+				</VStack>
+			</Notice>
+		</VStack>
+	);
+};
 
 const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 	const { data: site } = useSuspenseQuery( {
@@ -81,6 +107,10 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 		hasHostingFeature( site, HostingFeatures.LOGS );
 	// Deliberately ignores the plan: the SFTP/SSH settings page upsells sites that lack the feature.
 	const canViewSftpSshSettingsRoute = isAdmin && siteTypeSupportsFeature( site, 'settingsServer' );
+	const canRestoreFromBackup =
+		isAdmin &&
+		siteTypeSupportsFeature( site, 'backups' ) &&
+		hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE );
 	const hasRecovered = ! isInJetpackCriticalErrorState( site );
 
 	useEffect( () => {
@@ -118,8 +148,10 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 		items.push( {
 			icon: wordpress,
 			text: createInterpolateElement(
-				// translators: <a/> is a link to the site's wp-admin with the text "Visit your site"
-				__( '<a>Visit your site</a> to check available recovery options.' ),
+				// translators: <a/> is a link to the site's wp-admin with the text "Log in to your site's admin"
+				__(
+					'<a>Log in to your site’s admin</a> to deactivate the plugin. Can’t log in? Use the recovery link we emailed to your site’s admin address.'
+				),
 				{
 					a: <Link openInNewTab href={ site.options.admin_url } children={ null } />,
 				}
@@ -192,6 +224,20 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 				<PageHeader
 					title={ __( 'Your site cannot currently be reached' ) }
 					description={ message }
+					actions={
+						canRestoreFromBackup && (
+							<RouterLinkButton
+								to={ `/sites/${ siteSlug }/backups` }
+								variant="primary"
+								__next40pxDefaultSize
+								onClick={ () =>
+									recordTracksEvent( 'calypso_dashboard_critical_error_restore_backup_click' )
+								}
+							>
+								{ __( 'Restore from a backup' ) }
+							</RouterLinkButton>
+						)
+					}
 				/>
 			}
 			size="small"
