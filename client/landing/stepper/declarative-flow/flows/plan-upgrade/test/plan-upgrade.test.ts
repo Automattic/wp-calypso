@@ -1,38 +1,42 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { type Mock, vi } from 'vitest';
 import { STEPS } from '../../../internals/steps';
 import planUpgradeFlow from '../plan-upgrade';
 
 let mockQuery: Record< string, string > = {};
 let mockSitePlan = 'personal-bundle';
 
-jest.mock( '@automattic/onboarding', () => ( { PLAN_UPGRADE_FLOW: 'plan-upgrade' } ) );
-jest.mock( 'calypso/landing/stepper/stores', () => ( { SITE_STORE: 'SITE_STORE' } ) );
+vi.mock( '@automattic/onboarding', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/onboarding' ) >() ),
+	PLAN_UPGRADE_FLOW: 'plan-upgrade',
+} ) );
+vi.mock( 'calypso/landing/stepper/stores', () => ( { SITE_STORE: 'SITE_STORE' } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 	useQuery: () => ( { get: ( key: string ) => mockQuery[ key ] ?? null } ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
 	useSite: () => ( {
 		plan: { product_slug: mockSitePlan },
 		options: { admin_url: 'https://example.wordpress.com/wp-admin/' },
 	} ),
 } ) );
 
-const mockClearSignupDestination = jest.fn();
-jest.mock( 'calypso/signup/storageUtils', () => ( {
+const mockClearSignupDestination = vi.fn();
+vi.mock( 'calypso/signup/storageUtils', () => ( {
 	clearSignupDestinationCookie: () => mockClearSignupDestination(),
 } ) );
 
 const submitPlan = ( plan: string ) =>
-	planUpgradeFlow.useStepNavigation( STEPS.UNIFIED_PLANS.slug, jest.fn() ).submit( {
+	planUpgradeFlow.useStepNavigation( STEPS.UNIFIED_PLANS.slug, vi.fn() ).submit( {
 		slug: STEPS.UNIFIED_PLANS.slug,
 		providedDependencies: { stepName: 'plans', cartItems: [ { product_slug: plan } ] },
 	} );
 
-const checkoutUrl = () => ( window.location.assign as jest.Mock ).mock.calls[ 0 ][ 0 ];
+const checkoutUrl = () => ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ];
 
 const goBack = () => {
 	const stepsProps = planUpgradeFlow.useStepsProps!() as Record<
@@ -40,16 +44,16 @@ const goBack = () => {
 		{ wrapperProps: { goBack: () => void } }
 	>;
 	stepsProps[ STEPS.UNIFIED_PLANS.slug ].wrapperProps.goBack();
-	return ( window.location.assign as jest.Mock ).mock.calls[ 0 ][ 0 ];
+	return ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ];
 };
 
 describe( 'plan-upgrade flow', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockQuery = { siteSlug: 'example.wordpress.com' };
 		mockSitePlan = 'personal-bundle';
 		Object.defineProperty( window, 'location', {
-			value: { ...window.location, assign: jest.fn() },
+			value: { ...window.location, assign: vi.fn() },
 			writable: true,
 		} );
 	} );
@@ -134,6 +138,24 @@ describe( 'plan-upgrade flow', () => {
 		expect( checkoutUrl() ).toContain( 'redirect_to=' );
 	} );
 
+	it( 'passes the purchase source on to checkout', () => {
+		mockQuery.source = 'my-jetpack';
+
+		submitPlan( 'personal-bundle' );
+
+		expect( new URL( checkoutUrl(), 'https://wordpress.com' ).searchParams.get( 'source' ) ).toBe(
+			'my-jetpack'
+		);
+	} );
+
+	it( 'adds no source to the checkout URL when it was given none', () => {
+		submitPlan( 'personal-bundle' );
+
+		expect( new URL( checkoutUrl(), 'https://wordpress.com' ).searchParams.has( 'source' ) ).toBe(
+			false
+		);
+	} );
+
 	it( 'goes back to the site itself, such as its wp-admin', () => {
 		mockQuery.cancel_to =
 			'https://example.wordpress.com/wp-admin/admin.php?page=jetpack-activity-log';
@@ -147,12 +169,27 @@ describe( 'plan-upgrade flow', () => {
 		expect( goBack() ).toContain( '/sites' );
 	} );
 
+	it( 'does not go back to a host that only starts like a dashboard', () => {
+		mockQuery.back_to = 'https://my.wordpress.com.evil.example/';
+
+		expect( goBack() ).toContain( '/sites' );
+	} );
+
 	// Without it, a Woo Hosted store is offered WordPress.com plans it can't move to.
 	it( 'offers a Woo Hosted store the Woo Hosted plans', () => {
 		mockSitePlan = 'woo_hosted_basic_plan_monthly';
 
 		expect( planUpgradeFlow.useStepsProps!()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
 			intent: 'plans-woo-hosted',
+		} );
+	} );
+
+	it( 'hides the Free and Enterprise plans when asked, as for a preview site', () => {
+		mockQuery = { ...mockQuery, hide_free_plan: '1', hide_enterprise_plan: '1' };
+
+		expect( planUpgradeFlow.useStepsProps!()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+			hideFreePlan: true,
+			hideEnterprisePlan: true,
 		} );
 	} );
 

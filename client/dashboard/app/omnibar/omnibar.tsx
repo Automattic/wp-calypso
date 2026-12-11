@@ -5,10 +5,11 @@ import {
 	siteAdminBarQuery,
 	siteByIdQuery,
 } from '@automattic/api-queries';
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
 import { ShoppingCartProvider } from '@automattic/shopping-cart';
 import { useQuery } from '@tanstack/react-query';
+import { Icon, home } from '@wordpress/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { getSiteDisplayName } from '../../utils/site-name';
 import { useAnalytics } from '../analytics';
@@ -166,7 +167,7 @@ function ConnectedOmnibar( {
 					icon: site.icon?.img ? (
 						<img className="omnibar__site-icon" src={ site.icon.img } alt="" />
 					) : (
-						<span className="dashicons-before dashicons-admin-home" />
+						<Icon icon={ home } />
 					),
 					href: site.URL,
 				};
@@ -215,7 +216,7 @@ function ConnectedOmnibar( {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } />;
+		return <InitialOmnibar user={ user } isSupportSession={ isSupportNextSession() } />;
 	}
 	return (
 		<>
@@ -234,9 +235,11 @@ function ConnectedOmnibar( {
 export function InitialOmnibar( {
 	user,
 	homeIcon = <OmnibarHomeIcon />,
+	isSupportSession = false,
 }: {
 	user?: User;
 	homeIcon?: React.ReactElement;
+	isSupportSession?: boolean;
 } ) {
 	return (
 		<Omnibar
@@ -251,6 +254,7 @@ export function InitialOmnibar( {
 				},
 			} }
 			onClickResponsiveMenu={ onClickResponsiveMenu }
+			className={ isSupportSession ? 'is-support-session' : undefined }
 		/>
 	);
 }

@@ -4,7 +4,7 @@ import type { ContextProvider } from '@automattic/agenttic-client';
 export type CreditsPlan = 'free' | 'paid';
 export type CreditsPlanTier = 'personal' | 'premium' | 'business' | 'commerce';
 
-/** One balance shown as a row in the credits popover. */
+/** One balance in the credits popover; a top-ups pool with nothing left shows no row. */
 export type CreditsPool =
 	| {
 			id: 'free' | 'plan';
@@ -29,6 +29,8 @@ export type CreditsPool =
 interface CreditsStatusBase {
 	/** Known paid tier supplied by the server; absent for older or unsupported metadata. */
 	planTier?: CreditsPlanTier;
+	/** The monthly allowance of the plan an upgrade leads to, when the server names one, and its name when it can. */
+	upgrade?: { monthlyCredits: number; planName?: string };
 	/** Overall remaining share, 0–100; drives the free-plan meter, tooltip and notice. */
 	percent: number;
 	pools: CreditsPool[];
@@ -46,11 +48,11 @@ export type CreditsStatus =
 			remaining: number;
 	  } );
 
-/** Free-plan low-balance percentage, for the toggle's label and the notice. */
-const CREDITS_LOW_THRESHOLD = 20;
-
-/** Paid balance, in credits, below which the toggle's label says so and the low-balance notice shows. */
-export const CREDITS_LOW_BALANCE = 10000;
+/**
+ * Share of the plan's allowance, in percent, below which credits run low: the toggle's label
+ * says so and the low-balance notice shows.
+ */
+const LOW_CREDITS_PERCENT_OF_ALLOWANCE = 25;
 
 export function clampPercent( percent: number ): number {
 	if ( ! Number.isFinite( percent ) ) {
@@ -82,17 +84,24 @@ export function isCreditsExhausted( status: CreditsStatus ): boolean {
 }
 
 /**
- * Low but not exhausted: paid plans by the combined balance against
- * `CREDITS_LOW_BALANCE`, free plans by percentage against `CREDITS_LOW_THRESHOLD`.
+ * Low but not exhausted: the balance left is under `LOW_CREDITS_PERCENT_OF_ALLOWANCE` of the plan's
+ * allowance. Free plans measure by `percent`, already the remaining share of the free allowance;
+ * paid plans by the combined balance against the plan pool's allowance. A paid status without that
+ * allowance has nothing to measure against, so it never reads low.
  */
 export function isCreditsLow( status: CreditsStatus ): boolean {
 	if ( isCreditsExhausted( status ) ) {
 		return false;
 	}
 
-	return status.plan === 'paid'
-		? status.remaining < CREDITS_LOW_BALANCE
-		: status.percent <= CREDITS_LOW_THRESHOLD;
+	if ( status.plan === 'free' ) {
+		return status.percent < LOW_CREDITS_PERCENT_OF_ALLOWANCE;
+	}
+
+	const allowance = status.pools.find( ( pool ) => pool.id === 'plan' )?.total;
+	return (
+		allowance !== undefined && status.remaining * 100 < allowance * LOW_CREDITS_PERCENT_OF_ALLOWANCE
+	);
 }
 
 /**
@@ -106,20 +115,8 @@ export function getCreditsRingPercent( status: CreditsStatus ): number {
 }
 
 /**
- * Plan credits used up while top-ups remain. Plan credits are spent first, so the combined
- * balance is then the top-ups left, even when their own fields were unreadable and dropped.
- */
-export function isCreditsOnTopUps( status: CreditsStatus ): boolean {
-	if ( status.plan !== 'paid' || status.remaining <= 0 ) {
-		return false;
-	}
-	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
-	return ( plan?.remaining ?? plan?.percent ) === 0;
-}
-
-/**
- * The top-ups row's balance, as the credits Tracks events send it, so a used-up pack sends 0.
- * `none` when no row shows: no purchases, or unreadable ones.
+ * The top-up balance, as the credits Tracks events send it, so a used-up pack sends 0.
+ * `none` when there's no top-ups pool: no purchases, or unreadable ones.
  */
 export function getTopUpCreditsLeft( status: CreditsStatus ): number | 'none' {
 	return status.pools.find( ( pool ) => pool.id === 'topups' )?.remaining ?? 'none';

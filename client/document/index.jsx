@@ -31,9 +31,9 @@ import { WooTopBarLogo } from 'calypso/landing/stepper/declarative-flow/internal
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { isGravPoweredOAuth2Client, isWooOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { getCachedRuntimeStyles } from 'calypso/server/render/runtime-styles';
-import { jsonStringifyForHtml } from 'calypso/server/sanitize';
+import { jsonLdStringifyForHtml, jsonStringifyForHtml } from 'calypso/server/sanitize';
 import { initialClientsData, gravatarClientData } from 'calypso/state/oauth2-clients/reducer';
-import { isBilmurEnabled, getBilmurUrl } from './utils/bilmur';
+import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled, getCalypsoApp } from './utils/bilmur';
 import { chunkCssLinks } from './utils/chunk';
 
 class Document extends Component {
@@ -50,6 +50,7 @@ class Document extends Component {
 			commitChecksum,
 			commitSha,
 			entrypoint,
+			entrypointName,
 			env,
 			featuresHelper,
 			feedbackURL,
@@ -74,6 +75,7 @@ class Document extends Component {
 			sectionGroup,
 			sectionName,
 			storeSandboxHelper,
+			structuredData,
 			blackboxHelper,
 			subscriptionManagementSubkey,
 			target,
@@ -124,6 +126,9 @@ class Document extends Component {
 			( params && params.hasOwnProperty( 'lang' )
 				? `var localeFromRoute = ${ jsonStringifyForHtml( params.lang ?? '' ) };\n`
 				: '' );
+
+		const hasBilmurSpa = isBilmurSpaEnabled( entrypointName );
+		const calypsoApp = getCalypsoApp( entrypointName );
 
 		const isDashboardSection =
 			sectionName === DOTCOM_DASHBOARD_SECTION_DEFINITION.name ||
@@ -202,9 +207,28 @@ class Document extends Component {
 					{ head.metas.map( ( props, index ) => (
 						<meta { ...props } key={ index } />
 					) ) }
+					{ /* `bilmur` and `bilmur-spa` look their configuration up by this `id`. */ }
+					{ ( hasBilmurSpa || isBilmurEnabled() ) && (
+						<meta
+							id="bilmur"
+							property="bilmur:data"
+							content=""
+							data-provider="wordpress.com"
+							data-service="calypso"
+							data-customproperties={ `{"route_name": "${ sectionName }", "calypso_app": "${ calypsoApp }"}` }
+							data-site-tz="Etc/UTC"
+						/>
+					) }
 					{ head.links.map( ( props, index ) => (
 						<link { ...props } key={ index } />
 					) ) }
+					{ structuredData && (
+						<script
+							type="application/ld+json"
+							// eslint-disable-next-line react/no-danger
+							dangerouslySetInnerHTML={ { __html: jsonLdStringifyForHtml( structuredData ) } }
+						/>
+					) }
 					{ chunkCssLinks( entrypoint, shouldUseRtlCss ) }
 					{ chunkCssLinks( chunkFiles, shouldUseRtlCss ) }
 					{ chunkFiles.js.map( ( chunk ) => (
@@ -236,6 +260,7 @@ class Document extends Component {
 							<InitialOmnibar
 								user={ user }
 								homeIcon={ dashboard === 'a4a' ? <A4AOmnibarHomeIcon /> : undefined }
+								isSupportSession={ isSupportSession }
 							/>
 						</div>
 					) }
@@ -307,17 +332,12 @@ class Document extends Component {
 							/>
 						) ) }
 
-					{ isBilmurEnabled() && (
-						<script
-							nonce={ inlineScriptNonce }
-							defer
-							id="bilmur"
-							src={ getBilmurUrl() }
-							data-provider="wordpress.com"
-							data-service="calypso"
-							data-customproperties={ `{"route_name": "${ sectionName }"}` }
-							data-site-tz="Etc/UTC"
-						/>
+					{
+						// If `bilmur-spa` is enabled, it handles hard navigation data
+						// reporting itself, and we shouldn't load `bilmur`.
+					 }
+					{ ! hasBilmurSpa && isBilmurEnabled() && (
+						<script nonce={ inlineScriptNonce } defer src={ getBilmurUrl() } />
 					) }
 
 					{ entrypoint?.language?.manifest && (

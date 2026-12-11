@@ -17,7 +17,6 @@ import { expandCard as expandCardAction } from 'calypso/state/reader-ui/card-exp
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import isReaderCardExpanded from 'calypso/state/selectors/is-reader-card-expanded';
 import PostByline from './byline';
-import ConversationPost from './conversation-post';
 import { getFreshlyPressedOn } from './freshly-pressed-badge';
 import GalleryPost from './gallery';
 import PostPhoto from './photo';
@@ -73,14 +72,18 @@ class ReaderPostCard extends Component {
 		this.props.onClick( this.props.post );
 	};
 
+	recordTitleClickout = ( event ) => {
+		if ( event.target.closest( '.reader-post-card__title-link' ) ) {
+			stats.recordPermalinkClickEvent( 'card_title_with_modifier', this.props.post, event );
+		}
+	};
+
 	handleCardClick = ( event ) => {
 		const selection = window.getSelection && window.getSelection();
 
 		// if the click has modifier or was not primary, ignore it
 		if ( event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
-			if ( event.target.closest( '.reader-post-card__title-link' ) ) {
-				stats.recordPermalinkClick( 'card_title_with_modifier', this.props.post );
-			}
+			this.recordTitleClickout( event );
 			return;
 		}
 
@@ -92,11 +95,6 @@ class ReaderPostCard extends Component {
 
 		// declarative ignore
 		if ( event.target.closest( '.ignore-click, [rel~=external]' ) ) {
-			return;
-		}
-
-		// ignore clicks on comments
-		if ( event.target.closest( '.conversations__comment-list' ) ) {
 			return;
 		}
 
@@ -115,8 +113,13 @@ class ReaderPostCard extends Component {
 			return;
 		}
 
-		// ignore clicks when highlighting text
-		if ( selection && selection.toString() ) {
+		// ignore clicks when highlighting text, except on the title link: Chrome on macOS selects
+		// the title on right-click, and bailing here would let the link open the writer's site
+		if (
+			selection &&
+			selection.toString() &&
+			! event.target.closest( '.reader-post-card__title-link' )
+		) {
 			return;
 		}
 
@@ -148,10 +151,8 @@ class ReaderPostCard extends Component {
 		const isGalleryPost = !! ( post.display_type & DisplayTypes.GALLERY ) && ! compact;
 		const isVideo = !! ( post.display_type & DisplayTypes.FEATURED_VIDEO ) && ! compact;
 		const title = truncate( post.title, { length: 140, separator: /,? +/ } );
-		const isConversations = currentRoute.startsWith( '/reader/conversations' );
 		const isDiscoverPage = currentRoute.startsWith( '/discover' );
 
-		const shouldShowPostCardComments = ! isConversations;
 		const showSuggestedFollows = isDiscoverPage;
 		const freshlyPressedOn = getFreshlyPressedOn( this.props.streamKey, post );
 
@@ -199,17 +200,7 @@ class ReaderPostCard extends Component {
 
 		// Set up post card
 		let readerPostCard;
-		if ( isConversations ) {
-			readerPostCard = (
-				<ConversationPost
-					post={ post }
-					title={ title }
-					postByline={ postByline }
-					commentIds={ postKey?.comments ?? [] }
-					onClick={ this.handleCardClick }
-				/>
-			);
-		} else if ( compact ) {
+		if ( compact ) {
 			readerPostCard = (
 				<CompactPostCard
 					post={ post }
@@ -264,7 +255,13 @@ class ReaderPostCard extends Component {
 
 		const onClick = ! isPostPhoto ? this.handleCardClick : noop;
 		return (
-			<Card ref={ this.props.itemRef } className={ classes } onClick={ onClick } tagName="article">
+			<Card
+				ref={ this.props.itemRef }
+				className={ classes }
+				onClick={ onClick }
+				onAuxClick={ this.recordTitleClickout }
+				tagName="article"
+			>
 				{ ! compact && postByline }
 				{ readerPostCard }
 				{ this.props.children }
@@ -277,14 +274,12 @@ class ReaderPostCard extends Component {
 						author={ feed?.blog_owner }
 					/>
 				) }
-				{ shouldShowPostCardComments && (
-					<PostCardComments
-						post={ post }
-						handleClick={ this.props.handleClick }
-						fixedHeaderHeight={ this.props.fixedHeaderHeight }
-						streamKey={ this.props.streamKey }
-					/>
-				) }
+				<PostCardComments
+					post={ post }
+					handleClick={ this.props.handleClick }
+					fixedHeaderHeight={ this.props.fixedHeaderHeight }
+					streamKey={ this.props.streamKey }
+				/>
 			</Card>
 		);
 	}

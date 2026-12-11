@@ -1,3 +1,4 @@
+import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
@@ -10,9 +11,11 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
 import Main from 'calypso/components/main';
+import { parseGiftClaimPath } from 'calypso/gift-claim/claim-path';
 import isAkismetRedirect from 'calypso/lib/akismet/is-akismet-redirect';
 import {
 	isJetpackCloudOAuth2Client,
@@ -26,6 +29,7 @@ import {
 import { detectPartnerConfig, getPartnerFormattedWindowTitle } from 'calypso/lib/partner-branding';
 import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login, lostPassword } from 'calypso/lib/paths';
+import { isStudioCheckoutRedirect } from 'calypso/lib/studio/checkout-urls';
 import { getHeaderText } from 'calypso/login/wp-login/hooks/get-header-text';
 import {
 	recordPageViewWithClientId as recordPageView,
@@ -57,6 +61,11 @@ import getHeadingSubText from './hooks/get-heading-subtext';
 import getNoThanksRedirectUrl from './hooks/get-no-thanks-redirect';
 
 import './style.scss';
+
+const loadGiftAttachedNotice = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-gift-claim-gift-attached-notice" */ 'calypso/gift-claim/gift-attached-notice'
+	);
 
 export class Login extends Component {
 	static propTypes = {
@@ -121,11 +130,15 @@ export class Login extends Component {
 			'isBlazePro',
 			'isFromAkismet',
 			'isFromPassport',
+			'isFromStudioCheckout',
 			'isFromAutomatticForAgenciesPlugin',
 			'isUnifiedConnectionFlow',
 			'connectorPlugins',
 			'partnerConfig',
 			'isGravPoweredClient',
+			'isLoginView',
+			'isUserLoggedIn',
+			'redirectTo',
 			'currentQuery',
 			'translate',
 		];
@@ -243,7 +256,8 @@ export class Login extends Component {
 
 	/**
 	 * The main WordPress.com login, for logged-out visitors, stacks the social buttons above the
-	 * form. Partner, OAuth2 and connection logins keep the side-by-side layout.
+	 * form. Partner, OAuth2, connection, Akismet and Studio checkout logins keep the side-by-side
+	 * layout.
 	 */
 	isStackedLogin() {
 		return (
@@ -253,7 +267,9 @@ export class Login extends Component {
 			! this.props.isJetpack &&
 			! this.props.isUnifiedConnectionFlow &&
 			! this.props.oauth2Client &&
-			! this.props.isWoo
+			! this.props.isWoo &&
+			! this.props.isFromAkismet &&
+			! this.props.isFromStudioCheckout
 		);
 	}
 
@@ -413,11 +429,23 @@ export class Login extends Component {
 		const hasSignupLinkBelowButtons =
 			this.props.isLoginView && ! this.props.isUserLoggedIn && ! isGravPoweredClient;
 
+		const giftClaim = config.isEnabled( 'checkout/wpcom-gift' )
+			? parseGiftClaimPath( this.props.redirectTo )
+			: null;
+
 		// Each returns null when it has nothing to say.
 		const notices = (
 			<>
 				<PasswordResetSuccessNotice />
 				<SignupExistingAccountNotice />
+				{ giftClaim && (
+					<AsyncLoad
+						require={ loadGiftAttachedNotice }
+						placeholder={ null }
+						blogId={ giftClaim.blogId }
+						claimKey={ giftClaim.claimKey }
+					/>
+				) }
 			</>
 		);
 
@@ -505,6 +533,7 @@ function getInitialHeadingState( props, translate ) {
 		isBlazePro,
 		isFromAkismet,
 		isFromPassport,
+		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
 		isUnifiedConnectionFlow,
 		connectorPlugins,
@@ -531,6 +560,7 @@ function getInitialHeadingState( props, translate ) {
 		isBlazePro,
 		isFromAkismet,
 		isFromPassport,
+		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
 		isUnifiedConnectionFlow,
 		connectorPlugins,
@@ -552,6 +582,22 @@ function getInitialHeadingState( props, translate ) {
 		isUnifiedConnectionFlow,
 		connectorPlugins,
 	} );
+
+	if (
+		isSocialFirst &&
+		props.isLoginView &&
+		! isLoggedIn &&
+		! action &&
+		currentQuery?.lostpassword_flow !== 'true' &&
+		config.isEnabled( 'checkout/wpcom-gift' ) &&
+		parseGiftClaimPath( props.redirectTo )
+	) {
+		return {
+			headingText,
+			subHeadingPrimary: translate( 'Log in to your WordPress.com account to claim your gift.' ),
+			subHeadingSecondary: headingSubText?.primary,
+		};
+	}
 
 	return {
 		headingText,
@@ -606,6 +652,7 @@ export default connect(
 				new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'back' )
 			),
 			isFromPassport: isPassportRedirect( getRedirectToOriginal( state ) ),
+			isFromStudioCheckout: isStudioCheckoutRedirect( getRedirectToOriginal( state ) ),
 			isWooJPC: isWooJPCFlow( state ),
 			isWCCOM: getIsWCCOM( state ),
 			isWoo: getIsWoo( state ),

@@ -12,7 +12,7 @@ import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
 import { earnWooPaymentsSetupRoute } from '../../../app/router/agency';
-import { DataViewsCard } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
 import EmptyState from '../../../components/empty-state';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';

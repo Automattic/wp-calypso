@@ -20,10 +20,19 @@ import useCreatePaymentSubmittedAndProcessingCallback from 'calypso/my-sites/che
 import existingCardProcessor from 'calypso/my-sites/checkout/src/lib/existing-card-processor';
 import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { useDispatch, useSelector } from 'calypso/state';
+import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { useCalypsoCheckoutLogOut } from '../calypso-checkout-log-out';
+import { useCalypsoCheckoutNotices } from '../calypso-checkout-notices';
+import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import CheckoutQueryClientProvider from '../checkout-query-client-provider';
+import { CheckoutHostProvider } from '../src/hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../src/hooks/use-checkout-site';
 import useCountryList from '../src/hooks/use-country-list';
 import { useStoredPaymentMethods } from '../src/hooks/use-stored-payment-methods';
@@ -122,11 +131,21 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 		showFeatureList,
 	} = props;
 
+	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
+	const selectedSiteId = useSelector( getSelectedSiteId );
+	const user = useSelector( getCurrentUser );
 	const onPaymentSubmittedAndProcessing = useCreatePaymentSubmittedAndProcessingCallback( {
+		cartKey,
+		siteId: selectedSiteId,
 		isComingFromUpsell: true,
 		siteSlug: siteSlug,
 		isInModal: disabledThankYouPage,
 		disabledThankYouPage,
+		getCheckoutUrl: getCalypsoCheckoutUrl,
+		pendingPageOrigin: null,
+		isGravatarDomain,
 	} );
 
 	const handlePaymentComplete = ( args: PaymentEventCallbackArguments ) => {
@@ -135,8 +154,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	};
 
 	const { stripe, stripeConfiguration } = useStripe();
-	const reduxDispatch = useDispatch();
-	const cartKey = useCartKey();
+	const logOut = useCalypsoCheckoutLogOut();
+	const notices = useCalypsoCheckoutNotices();
 	const { responseCart, updateLocation, replaceProductsInCart, isPendingUpdate, applyCoupon } =
 		useShoppingCart( cartKey );
 	const selectedSiteSlug = useSelector( getSelectedSiteSlug );
@@ -145,7 +164,6 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	} );
 	const countries = useCountryList();
 
-	const selectedSiteId = useSelector( getSelectedSiteId );
 	const { data: site } = useCheckoutSite( selectedSiteId );
 	const isJetpackNotAtomic = isJetpackNotAtomicSite( site );
 	const isAkismetSitelessCheckout = responseCart.products.some(
@@ -165,7 +183,6 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			includeGSuiteDetails,
 			isAkismetSitelessCheckout,
 			isJetpackNotAtomic,
-			reduxDispatch,
 			responseCart,
 			siteSlug: selectedSiteSlug ?? '',
 			siteId: selectedSiteId ?? undefined,
@@ -175,6 +192,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 				countryCode: wrapValueInManagedValue( storedCard?.tax_location?.country_code ),
 				postalCode: wrapValueInManagedValue( storedCard?.tax_location?.postal_code ),
 			},
+			getCheckoutUrl: getCalypsoCheckoutUrl,
+			pendingPageOrigin: null,
 		} ),
 		[
 			storedCard,
@@ -182,7 +201,6 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			includeGSuiteDetails,
 			stripe,
 			stripeConfiguration,
-			reduxDispatch,
 			selectedSiteSlug,
 			selectedSiteId,
 			responseCart,
@@ -251,23 +269,39 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	}, [ productToAdd.product_slug ] );
 
 	return (
-		<CheckoutProvider
-			paymentMethods={ [] }
-			onPaymentComplete={ handlePaymentComplete }
-			paymentProcessors={ {
-				'existing-card': ( transactionData ) =>
-					existingCardProcessor( transactionData, dataForProcessor ),
-			} }
+		<CheckoutHostProvider
+			cartKey={ cartKey }
+			siteId={ selectedSiteId }
+			user={ user }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+			isAgencyPurchase={ false }
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ null }
+			signupFlow={ signupFlow }
+			onLeave={ handleOnClose }
+			logOut={ logOut }
+			onQuantityChange={ noop }
+			notices={ notices }
 		>
-			<PurchaseModal
-				cards={ cards }
-				isLoading={ isPendingUpdate || ! countries?.length }
-				cart={ responseCart }
-				onClose={ handleOnClose }
-				siteSlug={ siteSlug }
-				showFeatureList={ showFeatureList }
-			/>
-		</CheckoutProvider>
+			<CheckoutProvider
+				paymentMethods={ [] }
+				onPaymentComplete={ handlePaymentComplete }
+				paymentProcessors={ {
+					'existing-card': ( transactionData ) =>
+						existingCardProcessor( transactionData, dataForProcessor ),
+				} }
+			>
+				<PurchaseModal
+					cards={ cards }
+					isLoading={ isPendingUpdate || ! countries?.length }
+					cart={ responseCart }
+					onClose={ handleOnClose }
+					siteSlug={ siteSlug }
+					showFeatureList={ showFeatureList }
+				/>
+			</CheckoutProvider>
+		</CheckoutHostProvider>
 	);
 }
 
@@ -297,3 +331,5 @@ export default function PurchaseModalWrapped( props: PurchaseModalProps ) {
 		</CheckoutQueryClientProvider>
 	);
 }
+
+function noop() {}

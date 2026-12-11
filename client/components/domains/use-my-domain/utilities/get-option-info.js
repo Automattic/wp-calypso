@@ -1,5 +1,5 @@
 import page from '@automattic/calypso-router';
-import { getTld } from '@automattic/domain-search';
+import { getTld, isConnectableDomain } from '@automattic/domain-search';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { domainAvailability } from 'calypso/lib/domains/constants';
@@ -54,6 +54,7 @@ export function getOptionInfo( {
 	dashboard,
 	isSignupStep,
 	onConnect,
+	onAlreadyConnected,
 	onSkip,
 	onTransfer,
 	primaryWithPlansOnly,
@@ -217,7 +218,7 @@ export function getOptionInfo( {
 	}
 
 	let connectContent;
-	if ( domainAvailability.MAPPABLE === availability.mappable ) {
+	if ( isConnectableDomain( availability ) ) {
 		connectContent = {
 			...optionInfo.connectSupported,
 			topText: getConnectSupportedTopText( domainInboundTransferStatusInfo?.losingRegistrar ),
@@ -264,6 +265,14 @@ export function getOptionInfo( {
 					topText: isConnectedDomainTransferRestricted
 						? __( 'This domain is already connected to your site.' )
 						: __( 'This domain is already connected to your site, but you can still transfer it.' ),
+					onSelect: onAlreadyConnected,
+				};
+				break;
+			case domainAvailability.MAPPED_SAME_SITE_NOT_TRANSFERRABLE:
+				connectContent = {
+					...optionInfo.connectNotSupported,
+					topText: __( 'This domain is already connected to your site.' ),
+					onSelect: onAlreadyConnected,
 				};
 				break;
 			default:

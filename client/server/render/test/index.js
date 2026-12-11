@@ -1,5 +1,8 @@
+import fs from 'fs';
 import config from '@automattic/calypso-config';
+import { vi } from 'vitest';
 import {
+	attachI18n,
 	customizeClientDataForRequest,
 	shouldServerSideRender,
 	setShouldServerSideRender,
@@ -29,12 +32,12 @@ function remock( newReturnValues ) {
 	);
 }
 
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( '@automattic/calypso-config', () => {
 	const fn = ( key ) => fn.values[ key ];
 	fn.values = {};
 	fn.isEnabled = ( feature_key ) =>
 		feature_key === 'server-side-rendering' ? mockReturnValues.configServerSideRender : false;
-	return fn;
+	return { ...fn, default: fn };
 } );
 
 const ssrCompatibleContext = {
@@ -107,7 +110,7 @@ describe( 'shouldServerSideRender', () => {
 
 describe( 'setShouldServerSideRender', () => {
 	test( 'when query is empty, then sets context.serverSideRender to TRUE - and calls next()', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const contextWithoutQueryKeys = {
 			query: {},
 		};
@@ -118,7 +121,7 @@ describe( 'setShouldServerSideRender', () => {
 	} );
 
 	test( 'when query has values, then sets context.serverSideRender to FALSE - and calls next()', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const contextWithQueryKeys = {
 			query: {
 				hello: 'world',
@@ -203,5 +206,66 @@ describe( 'customizeClientDataForRequest', () => {
 			baseClientData
 		);
 		expect( clientData ).toBe( baseClientData );
+	} );
+} );
+
+// The manifest cache lives for the whole test file: once a test loads a manifest for a locale,
+// later tests get it without a file check. Use a different supported locale in each test.
+describe( 'attachI18n', () => {
+	const getContext = ( lang ) => ( {
+		lang,
+		useTranslationChunks: true,
+		store: { getState: () => ( {} ) },
+		entrypoint: { js: [] },
+		chunkFiles: { js: [] },
+		languageRevisions: {},
+	} );
+
+	beforeEach( () => {
+		config.values.i18n_default_locale_slug = 'en';
+		vi.spyOn( fs, 'existsSync' ).mockReturnValue( false );
+	} );
+
+	afterEach( () => {
+		delete config.values.i18n_default_locale_slug;
+		vi.restoreAllMocks();
+	} );
+
+	test.each( [ 'zz-notalocale', '../../x#' ] )( 'ignores the unsupported locale %s', ( lang ) => {
+		const context = getContext( lang );
+		attachI18n( context );
+
+		expect( context.i18nLocaleScript ).toBeUndefined();
+		expect( context.entrypoint.language ).toBeUndefined();
+		expect( fs.existsSync ).not.toHaveBeenCalled();
+	} );
+
+	test( 'loads the translations of a supported locale', () => {
+		const context = getContext( 'de' );
+		attachI18n( context );
+
+		expect( context.i18nLocaleScript ).toMatch( /\/de-v1\.1\.js/ );
+		expect( context.entrypoint.language ).toEqual( {} );
+		expect( fs.existsSync ).toHaveBeenCalledWith(
+			expect.stringMatching( /de-language-manifest\.json$/ )
+		);
+	} );
+
+	test( 'loads the translation chunks listed in the language manifest', () => {
+		fs.existsSync.mockReturnValue( true );
+		vi.spyOn( fs, 'readFileSync' ).mockReturnValueOnce(
+			JSON.stringify( { translatedChunks: [ 'chunk-a' ], locale: {} } )
+		);
+		const context = {
+			...getContext( 'fr' ),
+			entrypoint: { js: [ '/calypso/evergreen/entry-main.min.js' ] },
+			chunkFiles: { js: [ '/calypso/evergreen/chunk-a.js', '/calypso/evergreen/chunk-b.js' ] },
+		};
+		attachI18n( context );
+
+		expect( context.entrypoint.language.manifest ).toMatch( /\/fr-language-manifest\.js$/ );
+		expect( context.entrypoint.language.translations ).toEqual( [
+			expect.stringMatching( /\/fr-chunk-a\.js$/ ),
+		] );
 	} );
 } );

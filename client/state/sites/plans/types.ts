@@ -23,6 +23,7 @@ export interface SitePlanData {
 	interval: number;
 	isDelayedDowngradeAvailable?: boolean;
 	isInstantDowngradeAvailable?: boolean;
+	isTermChangeLimited?: boolean;
 	productName: string;
 	productSlug: string;
 	rawDiscount: string;
@@ -31,4 +32,11 @@ export interface SitePlanData {
 	rawPriceInteger: number;
 	subscribedDate?: string;
 	userIsOwner?: boolean;
+}
+
+export interface SitesPlansResult {
+	data: SitePlanData[] | null;
+	hasLoadedFromServer: boolean;
+	isRequesting: boolean;
+	error: unknown;
 }

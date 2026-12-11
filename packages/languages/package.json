@@ -41,13 +41,14 @@
 	"devDependencies": {
 		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"postcss": "^8.5.32",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"postcss": "^8.5.34",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"redux": "^5.0.1",
-		"typescript": "^6.0.3",
-		"vite": "^8.3.7",
-		"vitest": "^5.1.0",
-		"webpack": "^5.111.1"
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2",
+		"webpack": "^5.113.0"
 	}
 }

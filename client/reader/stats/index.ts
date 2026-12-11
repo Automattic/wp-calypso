@@ -40,6 +40,40 @@ export function recordPermalinkClick(
 	}
 }
 
+const permalinkClickTypes: Record< string, string > = {
+	click: 'click',
+	auxclick: 'middle_click',
+};
+
+/**
+ * Records a permalink click from a `click` or `auxclick` event.
+ *
+ * A middle-click opens the link in a new tab without firing `click`, so it's
+ * only seen as `auxclick`. A right-click also fires `auxclick`, which is
+ * skipped: opening the context menu doesn't follow the link.
+ */
+export function recordPermalinkClickEvent(
+	source: string,
+	post: TrackPostData | undefined,
+	event: { type: string; button: number }
+) {
+	if ( event.type === 'auxclick' && event.button !== 1 ) {
+		return;
+	}
+
+	recordPermalinkClick( source, post, { click_type: permalinkClickTypes[ event.type ] } );
+}
+
+/**
+ * Returns the link props that record every way of following a permalink.
+ */
+export function getPermalinkClickHandlers( source: string, post: TrackPostData | undefined ) {
+	const handler = ( event: { type: string; button: number } ) =>
+		recordPermalinkClickEvent( source, post, event );
+
+	return { onClick: handler, onAuxClick: handler };
+}
+
 const matches = ( pattern: RegExp ) => ( value: string ) => pattern.test( value );
 
 const startsWith = ( path: string | string[] ) => ( value: string ) =>
@@ -98,8 +132,6 @@ const Routes: RoutesMapping[] = [
 	{ route: matches( /discover\/.*/ ), tracking: 'discover_unknown' },
 
 	// Conversations
-	{ route: exactMatch( '/reader/conversations' ), tracking: 'conversations' },
-	{ route: exactMatch( '/reader/conversations/a8c' ), tracking: 'conversations_a8c' },
 	{ route: startsWith( '/reader/conversations/inbox' ), tracking: 'conversations_inbox' },
 
 	// ATmosphere (Bluesky / ATProto)

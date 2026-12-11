@@ -1,6 +1,5 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
-const rcopy = require( 'recursive-copy' );
 const yargs = require( 'yargs' );
 const serverDeps = require( '../client/package.json' ).dependencies;
 
@@ -9,6 +8,9 @@ const args = yargs
 	.default( 'list', 'build/modules.json' )
 	.default( 'dest', 'build' )
 	.boolean( 'debug' ).argv;
+
+// Node never loads type declarations, and refuses to run TypeScript from `node_modules/`.
+const UNUSED_FILE = /\.[cm]?tsx?$/i;
 
 function debug( message ) {
 	args.debug && console.log( message );
@@ -129,8 +131,17 @@ function shipDependencies( pkgList ) {
 
 	fs.mkdirSync( destDir, { recursive: true } );
 	for ( const pkgName of pkgList ) {
-		rcopy( path.join( 'node_modules', pkgName ), path.join( destDir, pkgName ), {
-			overwrite: true,
+		fs.cpSync( path.join( 'node_modules', pkgName ), path.join( destDir, pkgName ), {
+			recursive: true,
+			verbatimSymlinks: true,
+			// Leave dotfiles such as .npmignore behind, but keep dot-named folders like .bin.
+			filter: ( src ) => {
+				const name = path.basename( src );
+				return (
+					( ! name.startsWith( '.' ) && ! UNUSED_FILE.test( name ) ) ||
+					fs.lstatSync( src ).isDirectory()
+				);
+			},
 		} );
 	}
 }

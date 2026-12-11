@@ -1,21 +1,32 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { waitFor } from '@testing-library/react';
 import { dispatch, select } from '@wordpress/data';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
+import { type Mock, vi } from 'vitest';
+import DocumentHead from 'calypso/components/data/document-head';
+import documentHeadReducer from 'calypso/state/document-head/reducer';
+import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { ONBOARD_STORE } from '../../../../stores';
+import { ONBOARD_STORE, USER_STORE } from '../../../../stores';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import { runFlowNavigation } from '../../../test/helpers';
 import { STUDENT_PLAN_SLUG } from '../../education/education';
 import studentFlow from '../student';
 import type { StepperStep } from '../../../internals/types';
-import type { OnboardActions } from '@automattic/data-stores';
+import type { OnboardActions, UserActions } from '@automattic/data-stores';
 
 const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =>
 	runFlowNavigation( studentFlow, options, 'forward' );
+
+const setSiteCount = ( siteCount: number ) =>
+	( dispatch( USER_STORE ) as UserActions ).receiveCurrentUser( {
+		ID: 1,
+		site_count: siteCount,
+	} as Parameters< UserActions[ 'receiveCurrentUser' ] >[ 0 ] );
 
 describe( 'Student Flow', () => {
 	const originalLocation = window.location;
@@ -24,8 +35,8 @@ describe( 'Student Flow', () => {
 		Object.defineProperty( window, 'location', {
 			value: {
 				...originalLocation,
-				assign: jest.fn(),
-				replace: jest.fn(),
+				assign: vi.fn(),
+				replace: vi.fn(),
 				href: 'https://wordpress.com/setup/student',
 			},
 			writable: true,
@@ -42,8 +53,9 @@ describe( 'Student Flow', () => {
 	} );
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
+		setSiteCount( 0 );
 	} );
 
 	it( 'starts with the eligibility step and requires login on every step', () => {
@@ -51,6 +63,8 @@ describe( 'Student Flow', () => {
 
 		expect( steps.map( ( step ) => step.slug ) ).toEqual( [
 			STEPS.STUDENT_PLAN_ELIGIBILITY.slug,
+			STEPS.NEW_OR_EXISTING_SITE.slug,
+			STEPS.EDUCATION_SITE_PICKER.slug,
 			STEPS.DOMAIN_SEARCH.slug,
 			STEPS.USE_MY_DOMAIN.slug,
 			STEPS.SITE_CREATION_STEP.slug,
@@ -60,6 +74,67 @@ describe( 'Student Flow', () => {
 		expect( steps.every( ( step: StepperStep ) => step.requiresLoggedInUser ) ).toBe( true );
 	} );
 
+	it( 'lets an eligible account with sites choose between a new site and one of its free sites', () => {
+		setSiteCount( 3 );
+
+		const destination = runNavigation( {
+			from: STEPS.STUDENT_PLAN_ELIGIBILITY,
+			dependencies: { eligible: true },
+		} );
+
+		expect( destination ).toMatchDestination( {
+			step: STEPS.NEW_OR_EXISTING_SITE,
+			query: null,
+		} );
+		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toEqual( {
+			product_slug: STUDENT_PLAN_SLUG,
+		} );
+	} );
+
+	it( 'sends the picked free site to checkout with the Student plan, in this flow', () => {
+		runNavigation( {
+			from: STEPS.EDUCATION_SITE_PICKER,
+			dependencies: { siteSlug: 'student-site.wordpress.com', siteId: 456 },
+		} );
+
+		const checkoutUrl = new URL(
+			( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ],
+			'https://wordpress.com'
+		);
+
+		expect( checkoutUrl.pathname ).toBe(
+			`/checkout/student-site.wordpress.com/${ STUDENT_PLAN_SLUG }`
+		);
+		expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe(
+			'/home/student-site.wordpress.com?ref=student'
+		);
+		expect( new URL( checkoutUrl.searchParams.get( 'checkoutBackUrl' ) ?? '' ).pathname ).toBe(
+			'/setup/student/education-site-picker'
+		);
+	} );
+
+	it( 'goes back from the site picker to the site choice', () => {
+		const destination = runFlowNavigation(
+			studentFlow,
+			{ from: STEPS.EDUCATION_SITE_PICKER, dependencies: {} },
+			'back'
+		);
+
+		expect( destination ).toMatchDestination( {
+			step: STEPS.NEW_OR_EXISTING_SITE,
+			query: null,
+		} );
+	} );
+
+	it( 'leaves the flow for the education page on Back from the site choice', () => {
+		runFlowNavigation(
+			studentFlow,
+			{ from: STEPS.NEW_OR_EXISTING_SITE, dependencies: {} },
+			'back'
+		);
+
+		expect( window.location.assign ).toHaveBeenCalledWith( 'https://wordpress.com/education/' );
+	} );
 	it( 'continues from an eligible account to domains with the Student plan in the cart', () => {
 		const destination = runNavigation( {
 			from: STEPS.STUDENT_PLAN_ELIGIBILITY,
@@ -80,7 +155,7 @@ describe( 'Student Flow', () => {
 	 * send an eligible account forward again.
 	 */
 	it( 'replaces the eligibility step in the history when it continues', () => {
-		const navigate = jest.fn();
+		const navigate = vi.fn();
 		const Navigation = () => {
 			const { submit } = studentFlow.useStepNavigation(
 				STEPS.STUDENT_PLAN_ELIGIBILITY.slug,
@@ -127,7 +202,7 @@ describe( 'Student Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as jest.Mock ).mock.calls[ 0 ][ 0 ],
+			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -142,7 +217,7 @@ describe( 'Student Flow', () => {
 
 	describe( 'deep-link guard', () => {
 		const renderSideEffect = ( currentStepSlug: string ) => {
-			const navigate = jest.fn();
+			const navigate = vi.fn();
 			const SideEffect = () => {
 				studentFlow.useSideEffect?.(
 					currentStepSlug as Parameters< NonNullable< typeof studentFlow.useSideEffect > >[ 0 ],
@@ -193,7 +268,7 @@ describe( 'Student Flow', () => {
 		const SideEffect = () => {
 			studentFlow.useSideEffect?.(
 				currentStepSlug as Parameters< NonNullable< typeof studentFlow.useSideEffect > >[ 0 ],
-				jest.fn()
+				vi.fn()
 			);
 			return null;
 		};
@@ -201,5 +276,40 @@ describe( 'Student Flow', () => {
 		renderWithProvider( <SideEffect /> );
 
 		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toBeFalsy();
+	} );
+
+	/**
+	 * The flow's `DocumentHead` and the eligibility screen's mount in the same render here, as on
+	 * a direct visit to the eligibility URL.
+	 */
+	it( 'puts the flow title back in the tab after the eligibility step', async () => {
+		( dispatch( ONBOARD_STORE ) as OnboardActions ).setPlanCartItem( {
+			product_slug: STUDENT_PLAN_SLUG,
+		} );
+		const FlowWithTitles = ( { currentStepSlug }: { currentStepSlug: string } ) => {
+			studentFlow.useSideEffect?.(
+				currentStepSlug as Parameters< NonNullable< typeof studentFlow.useSideEffect > >[ 0 ],
+				vi.fn()
+			);
+
+			return (
+				<>
+					<DocumentHead title="Create a site" />
+					{ currentStepSlug === STEPS.STUDENT_PLAN_ELIGIBILITY.slug && (
+						<DocumentHead title="Confirm your email to get the Student plan" />
+					) }
+				</>
+			);
+		};
+
+		const { rerender } = renderWithProvider(
+			<FlowWithTitles currentStepSlug={ STEPS.STUDENT_PLAN_ELIGIBILITY.slug } />,
+			{ reducers: { documentHead: documentHeadReducer, ui: uiReducer } }
+		);
+		await waitFor( () => expect( document.title ).toMatch( /^Confirm your email/ ) );
+
+		rerender( <FlowWithTitles currentStepSlug={ STEPS.DOMAIN_SEARCH.slug } /> );
+
+		await waitFor( () => expect( document.title ).toMatch( /^Create a site — / ) );
 	} );
 } );

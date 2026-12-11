@@ -1,29 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { isEnabled } from '@automattic/calypso-config';
+import { vi } from 'vitest';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
-import { SESSION_KEY_FROM_PLAYGROUND_PUBLISH } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/playground/lib/constants';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import redirectPathIfNecessary, { isRemovedFlow } from '../flow-redirect-handler';
 
-// `@automattic/calypso-products` calls `isEnabled` while it loads, before a top-level
-// `mockIsEnabled` would exist, so the mock is created inside the factory.
-jest.mock( '@automattic/calypso-config', () =>
-	Object.assign( jest.fn(), { isEnabled: jest.fn( () => false ) } )
-);
-const mockIsEnabled = isEnabled as jest.Mock;
+// `@automattic/calypso-products` calls `isEnabled` while it loads.
+vi.mock( '@automattic/calypso-config', () => {
+	const config = Object.assign( vi.fn(), { isEnabled: vi.fn( () => false ) } );
+	return { default: config, isEnabled: config.isEnabled };
+} );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
 describe( 'flow redirect handler', () => {
-	const replace = jest.fn();
+	const replace = vi.fn();
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		mockIsEnabled.mockReturnValue( false );
+		vi.clearAllMocks();
 		window.sessionStorage.clear();
 		Object.defineProperty( window, 'location', {
 			value: { href: '', replace },
@@ -114,8 +111,8 @@ describe( 'flow redirect handler', () => {
 			'/home/example.wordpress.com?siteSlug=example.wordpress.com',
 		],
 		[ '', '/home' ],
-	] )( 'sends readymade-template links with %p to that site’s Home', ( search, expected ) => {
-		redirectPathIfNecessary( '/setup/readymade-template/launchpad', search );
+	] )( 'sends update-options links with %o to that site’s Home', ( search, expected ) => {
+		redirectPathIfNecessary( '/setup/update-options', search );
 
 		expect( window.location.href ).toBe( expected );
 	} );
@@ -143,12 +140,6 @@ describe( 'flow redirect handler', () => {
 	} );
 
 	describe( 'entrepreneur flow', () => {
-		beforeEach( () => {
-			mockIsEnabled.mockImplementation(
-				( flag: string ) => flag === 'entrepreneur/redirect-to-commerce-purchase'
-			);
-		} );
-
 		it( 'sends a survey visit to the Commerce purchase path, keeping the query and replacing plan', () => {
 			const didRedirect = redirectPathIfNecessary(
 				'/setup/entrepreneur/start',
@@ -196,7 +187,6 @@ describe( 'flow redirect handler', () => {
 			STEPS.PROCESSING.slug,
 			STEPS.WAIT_FOR_ATOMIC.slug,
 			STEPS.WAIT_FOR_PLUGIN_INSTALL.slug,
-			STEPS.IMPORTER_PLAYGROUND.slug,
 			STEPS.ERROR.slug,
 		] )( 'lets a trial already being set up finish on the %s step', ( step ) => {
 			const didRedirect = redirectPathIfNecessary( `/setup/entrepreneur/${ step }`, '?siteId=123' );
@@ -215,36 +205,70 @@ describe( 'flow redirect handler', () => {
 			expect( replace ).not.toHaveBeenCalled();
 		} );
 
-		it( 'leaves the Woo Playground test path on the trial', () => {
-			const didRedirect = redirectPathIfNecessary(
-				'/setup/entrepreneur',
-				'?from=playground-publish'
-			);
+		// Without the Playground's ID there is no store left to import, so the link buys Commerce
+		// like any other entrepreneur link.
+		it.each( [ '/setup/entrepreneur', `/setup/entrepreneur/${ STEPS.SITE_CREATION_STEP.slug }` ] )(
+			'redirects the old Playground publish path at %s',
+			( pathname ) => {
+				redirectPathIfNecessary( pathname, '?from=playground-publish' );
 
-			expect( didRedirect ).toBe( false );
-			expect( replace ).not.toHaveBeenCalled();
-		} );
-
-		it( 'leaves the Playground path on the trial after the login round trip drops the query', () => {
-			window.sessionStorage.setItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH, '1' );
-
-			const didRedirect = redirectPathIfNecessary( '/setup/entrepreneur/create-site', '' );
-
-			expect( didRedirect ).toBe( false );
-			expect( replace ).not.toHaveBeenCalled();
-		} );
-
-		it( 'does not redirect while the feature flag is off', () => {
-			mockIsEnabled.mockReturnValue( false );
-
-			const didRedirect = redirectPathIfNecessary( '/setup/entrepreneur/start', '' );
-
-			expect( didRedirect ).toBe( false );
-			expect( replace ).not.toHaveBeenCalled();
-		} );
+				expect( replace ).toHaveBeenCalledWith(
+					'/setup/new-hosted-site?from=playground-publish&plan=ecommerce-bundle'
+				);
+			}
+		);
 
 		it( 'does not classify the entrepreneur flow as removed', () => {
 			expect( isRemovedFlow( 'entrepreneur' ) ).toBe( false );
+		} );
+	} );
+
+	// A visitor who saved a store just before the deploy still has the old trial link.
+	describe( 'old Playground store links', () => {
+		it.each( [
+			[ '/setup/entrepreneur', '/setup/onboarding/playground' ],
+			[ '/setup/entrepreneur/create-site', '/setup/onboarding/playground' ],
+			[ '/setup/entrepreneur/es', '/setup/onboarding/playground/es' ],
+		] )( 'save the store through onboarding from %s', ( pathname, expected ) => {
+			redirectPathIfNecessary( pathname, '?from=playground-publish&playground=abc' );
+
+			expect( replace ).toHaveBeenCalledWith(
+				`${ expected }?from=playground-publish&playground=abc&intent=woocommerce`
+			);
+		} );
+
+		it( 'let a trial already being set up finish', () => {
+			const didRedirect = redirectPathIfNecessary(
+				`/setup/entrepreneur/${ STEPS.WAIT_FOR_ATOMIC.slug }`,
+				'?from=playground-publish&playground=abc&siteId=123'
+			);
+
+			expect( didRedirect ).toBe( false );
+		} );
+	} );
+
+	// A store whose trial started before onboarding took the store path over is still importing.
+	describe( 'old Playground store imports', () => {
+		it( 'finish on the site-setup importer as a store', () => {
+			redirectPathIfNecessary(
+				`/setup/entrepreneur/${ STEPS.IMPORTER_PLAYGROUND.slug }`,
+				'?siteSlug=example.wordpress.com&playground=abc&siteId=123'
+			);
+
+			expect( replace ).toHaveBeenCalledWith(
+				'/setup/site-setup/importerPlayground?siteSlug=example.wordpress.com&playground=abc&siteId=123&intent=woocommerce'
+			);
+		} );
+
+		it( 'keep the locale', () => {
+			redirectPathIfNecessary(
+				`/setup/entrepreneur/${ STEPS.IMPORTER_PLAYGROUND.slug }/es`,
+				'?siteSlug=example.wordpress.com&playground=abc'
+			);
+
+			expect( replace ).toHaveBeenCalledWith(
+				'/setup/site-setup/importerPlayground/es?siteSlug=example.wordpress.com&playground=abc&intent=woocommerce'
+			);
 		} );
 	} );
 } );

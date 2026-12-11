@@ -187,15 +187,6 @@ function tokensToFunction( tokens ) {
 }
 
 /**
- * Escape a regular expression string.
- * @param {string} str
- * @returns {string}
- */
-function escapeString( str ) {
-	return str.replace( /([.+*?=^!:${}()[\]|/])/g, '\\$1' );
-}
-
-/**
  * Escape the capturing group by escaping special characters and meaning.
  * @param {string} group
  * @returns {string}
@@ -308,9 +299,9 @@ function tokensToRegExp( tokens, options ) {
 	// Iterate over the tokens and create our regexp string.
 	for ( const token of tokens ) {
 		if ( typeof token === 'string' ) {
-			route += escapeString( token );
+			route += escapeRegExp( token );
 		} else {
-			const prefix = escapeString( token.prefix );
+			const prefix = escapeRegExp( token.prefix );
 			let capture = token.pattern;
 
 			if ( token.repeat ) {
@@ -570,6 +561,10 @@ Page.prototype.stop = function () {
 
 Page.prototype.show = function ( path, state, dispatch, push ) {
 	const ctx = new Context( path, state, this );
+	if ( ! isAllowedRoute( ctx, this._window ) ) {
+		ctx.handled = false;
+		return ctx;
+	}
 	const prev = this.prevContext;
 	this.prevContext = ctx;
 	this.current = ctx.path;
@@ -642,6 +637,10 @@ Page.prototype.redirect = function ( from, to ) {
 
 Page.prototype.replace = function ( path, state, init, dispatch ) {
 	const ctx = new Context( path, state, this );
+	if ( ! isAllowedRoute( ctx, this._window ) ) {
+		ctx.handled = false;
+		return ctx;
+	}
 	const prev = this.prevContext;
 	this.prevContext = ctx;
 	this.current = ctx.path;
@@ -1037,6 +1036,63 @@ function unhandled( ctx ) {
 }
 
 /**
+ * Whether `url` resolves to `http:`, `https:` or the page's own scheme (such as
+ * `file:` in hashbang mode). Guards against `javascript:` and other schemes that
+ * would run script when middleware or the unhandled fallback assigns them to `location`.
+ * @param {string} url
+ * @param {Object} window The router's window.
+ * @returns {boolean}
+ */
+function hasAllowedProtocol( url, window ) {
+	if ( ! isLocation || ! window?.location?.href ) {
+		return true;
+	}
+	try {
+		const { protocol } = new URL( url, window.location.href );
+		return protocol === 'http:' || protocol === 'https:' || protocol === window.location.protocol;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Whether the router may dispatch `ctx`. Middleware reads `ctx.path`, which in hashbang
+ * mode is taken from the fragment, so it must be checked as well as `ctx.canonicalPath`.
+ * A hashbang route must also stay on the page's origin, so that `#!https:\\host/` or
+ * `#!//host/` can't be followed as a route.
+ * @param {Context} ctx
+ * @param {Object} window The router's window.
+ * @returns {boolean}
+ */
+function isAllowedRoute( ctx, window ) {
+	if ( ! hasAllowedProtocol( ctx.canonicalPath, window ) ) {
+		return false;
+	}
+	if ( ! hasAllowedProtocol( ctx.path, window ) ) {
+		return false;
+	}
+	return ! ctx.page._hashbang || isSameOriginUrl( ctx.path, window );
+}
+
+/**
+ * Whether `url` resolves to the origin of the router's window.
+ * @param {string} url
+ * @param {Object} window The router's window.
+ * @returns {boolean}
+ */
+function isSameOriginUrl( url, window ) {
+	if ( ! isLocation || ! window?.location?.href ) {
+		return true;
+	}
+	try {
+		const { href } = window.location;
+		return new URL( url, href ).origin === new URL( href ).origin;
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Escapes RegExp characters in the given string.
  * @param {string} s
  */
@@ -1202,6 +1258,8 @@ Route.prototype.match = function ( path, params ) {
  */
 const globalPage = createPage();
 export default globalPage;
+
+export { parse as parseRoutePattern };
 
 /**
  * Create a registry that pairs route registration with a queryable record of the

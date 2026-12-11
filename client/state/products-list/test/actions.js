@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
 	PRODUCTS_LIST_RECEIVE,
 	PRODUCTS_LIST_REQUEST,
@@ -10,7 +11,7 @@ describe( 'actions', () => {
 	let spy;
 
 	beforeEach( () => {
-		spy = jest.fn();
+		spy = vi.fn();
 		global.window = {
 			location: {
 				search: '',
@@ -78,6 +79,36 @@ describe( 'actions', () => {
 					error: expect.objectContaining( { message: 'A server error occurred' } ),
 				} );
 			} );
+		} );
+	} );
+
+	describe( '#requestProductsList() with a site query argument', () => {
+		let sentPaths;
+
+		beforeEach( () => {
+			sentPaths = new Set();
+		} );
+
+		useNock( ( nock ) => {
+			nock( 'https://public-api.wordpress.com:443' )
+				.persist()
+				.get( ( uri ) => !! sentPaths.add( uri ) )
+				.reply( 200, {} );
+		} );
+
+		test.each( [
+			[ '?site=12345', [ '/rest/v1.1/sites/12345/products' ] ],
+			[ '?site=example.wordpress.com', [ '/rest/v1.1/sites/example.wordpress.com/products' ] ],
+			[ '?site=example.com%3A%3Ablog', [ '/rest/v1.1/sites/example.com%3A%3Ablog/products' ] ],
+			[ '?site=x%3Fsearch%3D1%26', [ '/rest/v1.1/sites/x%3Fsearch%3D1%26/products' ] ],
+			[ '?site=x%2F..%2F..%2Fother', [ '/rest/v1.1/products' ] ],
+			[ '?site=x%5C..%5C..%5Cother', [ '/rest/v1.1/products' ] ],
+		] )( 'for %s, requests %j', async ( search, expectedPaths ) => {
+			window.location.search = search;
+
+			await requestProductsList()( spy );
+
+			expect( [ ...sentPaths ] ).toEqual( expectedPaths );
 		} );
 	} );
 } );

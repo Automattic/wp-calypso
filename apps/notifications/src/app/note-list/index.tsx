@@ -12,10 +12,12 @@ import getFilteredLoading from '../../panel/state/selectors/get-filtered-loading
 import getFilteredNoteIds from '../../panel/state/selectors/get-filtered-note-ids';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
 import getIsLoading from '../../panel/state/selectors/get-is-loading';
+import hasLoadFailed from '../../panel/state/selectors/has-load-failed';
 import { getFilters } from '../../panel/templates/filters';
 import { useAppContext } from '../context';
 import { getFields, SelectedNoteIdContext } from './dataviews';
 import { useNoteListFocusOnNoteClose, useNoteListNavigationKeyboardShortcuts } from './hooks';
+import LoadError from './load-error';
 import type { FilterName, Note } from '../types';
 import type { View } from '@wordpress/dataviews';
 
@@ -40,9 +42,40 @@ type NoteListProps = {
 	filterName: FilterName;
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
+	openNoteOnArrowKeys?: boolean;
 };
 
-const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListProps ) => {
+const ARROW_KEYS = [ 'ArrowUp', 'ArrowDown' ];
+
+/**
+ * Returns the tab's notes with the open note kept at its chronological position.
+ *
+ * Opening a note marks it read, so it would otherwise leave Unread while still open beside the list.
+ */
+function keepSelectedNote(
+	notes: Note[],
+	allNotes: Note[],
+	selectedNoteId: string | undefined
+): Note[] {
+	const isSelected = ( note: Note ) => String( note.id ) === selectedNoteId;
+	const selectedIndex = allNotes.findIndex( isSelected );
+	if ( selectedIndex < 0 || notes.some( isSelected ) ) {
+		return notes;
+	}
+
+	const olderNoteIds = new Set( allNotes.slice( selectedIndex + 1 ).map( ( note ) => note.id ) );
+	const firstOlderIndex = notes.findIndex( ( note ) => olderNoteIds.has( note.id ) );
+	const insertAt = firstOlderIndex < 0 ? notes.length : firstOlderIndex;
+
+	return [ ...notes.slice( 0, insertAt ), allNotes[ selectedIndex ], ...notes.slice( insertAt ) ];
+}
+
+const NoteList = ( {
+	filterName,
+	selectedNoteId,
+	setSelectedNoteId,
+	openNoteOnArrowKeys = false,
+}: NoteListProps ) => {
 	const filter = getFilters()[ filterName ];
 	const isAllTab = filterName === 'all';
 	const allNotes = useSelector( ( state ) => getAllNotes( state ) || [] ) as Note[];
@@ -53,6 +86,7 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 	const hiddenNoteIds = useSelector( ( state ) => getHiddenNoteIds( state ) );
 	const isLoading = useSelector( ( state ) => getIsLoading( state ) );
 	const filteredLoading = useSelector( ( state ) => getFilteredLoading( state ) );
+	const loadFailed = useSelector( ( state ) => hasLoadFailed( state, filterName ) );
 	const { client, isViewSettingsEnabled } = useAppContext();
 
 	// Everything the render needs that depends on which tab is active, derived in
@@ -81,11 +115,13 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		// done, a filtered tab once its cached list exists (even empty).
 		const hasInitiallyLoaded = isAllTab ? ! loading : cachedNoteIds !== undefined;
 
-		return { notes, isLoading: loading, hasInitiallyLoaded };
-	}, [ isAllTab, allNotes, cachedNoteIds, isLoading, filteredLoading, filterName ] );
+		return { notes, isLoading: loading, hasInitiallyLoaded, hasLoadFailed: loadFailed };
+	}, [ isAllTab, allNotes, cachedNoteIds, isLoading, filteredLoading, filterName, loadFailed ] );
+
+	const notes = keepSelectedNote( tab.notes, allNotes, selectedNoteId );
 
 	// Filter out hidden notes, i.e. notes that have been just marked as spam or moved to the trash.
-	const visibleNotes = tab.notes.filter( ( note ) => hiddenNoteIds[ note.id ] !== true );
+	const visibleNotes = notes.filter( ( note ) => hiddenNoteIds[ note.id ] !== true );
 
 	// DataViews binds its infinite-scroll listener once, on mount, and only after it
 	// first renders as not-loading (with its scroll container present). So mount it
@@ -103,6 +139,18 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 	}, [ client, filterName ] );
 
 	const isModifierClickRef = useRef( false );
+	const isArrowKeyNavigationRef = useRef( false );
+
+	const openFocusedNote = ( event: React.FocusEvent< HTMLDivElement > ) => {
+		if ( ! openNoteOnArrowKeys || ! isArrowKeyNavigationRef.current ) {
+			return;
+		}
+		isArrowKeyNavigationRef.current = false;
+		const noteId = event.target.id.match( /-(\d+)-item-wrapper$/ )?.[ 1 ];
+		if ( noteId && noteId !== selectedNoteId ) {
+			setSelectedNoteId( noteId );
+		}
+	};
 
 	const onChangeSelection = ( selection: string[] ) => {
 		const noteId = selection[ 0 ];
@@ -196,13 +244,31 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 
 	const noteListRef = useRef< HTMLObjectElement >( null );
 
-	useNoteListFocusOnNoteClose( { noteListRef, notes: tab.notes, selectedNoteId } );
+	useNoteListFocusOnNoteClose( { noteListRef, notes, selectedNoteId } );
 	useNoteListNavigationKeyboardShortcuts( {
 		noteListRef,
 		visibleNotes,
 		selectedNoteId,
 		setSelectedNoteId,
 	} );
+
+	// "Try again" goes away once the tab loads, which would drop its focus.
+	const retryHadFocusRef = useRef( false );
+	useEffect( () => {
+		if ( ! retryHadFocusRef.current || tab.hasLoadFailed ) {
+			return;
+		}
+		retryHadFocusRef.current = false;
+		const { activeElement, body } = document;
+		if ( activeElement && activeElement !== body ) {
+			return;
+		}
+		const list = noteListRef.current;
+		const target =
+			list?.querySelector< HTMLElement >( '.dataviews-view-list__item' ) ??
+			list?.closest< HTMLElement >( '[role="tabpanel"]' );
+		target?.focus();
+	}, [ tab.hasLoadFailed ] );
 
 	// Spinner instead of an empty message while the view may still be filling: more
 	// notes to page, this tab's fetch in flight, or a tab never fetched yet (no
@@ -217,13 +283,25 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 	const showLoadMore = hasMoreNotes && visibleNotes.length > 0 && tab.isLoading;
 
 	// Full-panel spinner until this tab's first load settles; after that DataViews
-	// is mounted and in-flight loading shows in the `empty` slot or the foot.
-	if ( ! hasInitiallyLoadedRef.current ) {
+	// is mounted and in-flight loading shows in the `empty` slot or the foot. If the
+	// first load failed, an error with "Try again" takes the spinner's place, even
+	// over notes other tabs have loaded, since those aren't this tab's list.
+	if ( tab.hasLoadFailed || ! hasInitiallyLoadedRef.current ) {
 		return (
 			<div ref={ noteListRef } className="wpnc__note-list">
-				<VStack alignment="center" style={ { padding: '40px 0' } }>
-					<Spinner />
-				</VStack>
+				{ tab.hasLoadFailed ? (
+					<LoadError
+						isRetrying={ tab.isLoading }
+						onRetry={ () => {
+							retryHadFocusRef.current = true;
+							client?.retryLoad( filterName );
+						} }
+					/>
+				) : (
+					<VStack alignment="center" style={ { padding: '40px 0' } }>
+						<Spinner />
+					</VStack>
+				) }
 			</div>
 		);
 	}
@@ -235,6 +313,18 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 			onClickCapture={ ( event ) => {
 				isModifierClickRef.current = event.metaKey || event.ctrlKey || event.shiftKey;
 			} }
+			onKeyDownCapture={ ( event ) => {
+				isArrowKeyNavigationRef.current = ARROW_KEYS.includes( event.key );
+			} }
+			// An arrow key that cannot move focus, like Up on the first row, must not
+			// make a later focus open a note.
+			onKeyUpCapture={ () => {
+				isArrowKeyNavigationRef.current = false;
+			} }
+			onPointerDownCapture={ () => {
+				isArrowKeyNavigationRef.current = false;
+			} }
+			onFocus={ openFocusedNote }
 		>
 			<SelectedNoteIdContext.Provider value={ selectedNoteId }>
 				<DataViews< Note >

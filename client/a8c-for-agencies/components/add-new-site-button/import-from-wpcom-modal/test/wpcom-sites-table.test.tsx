@@ -1,17 +1,20 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import agencyReducer from 'calypso/state/a8c-for-agencies/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import WPCOMSitesTable from '../wpcom-sites-table';
 
-jest.mock( 'calypso/data/agency-dashboard/use-fetch-dashboard-sites', () =>
-	jest.fn( () => ( { data: { total: 0, sites: [] }, isPending: false } ) )
-);
-jest.mock( '@automattic/viewport-react', () => ( {
-	...jest.requireActual( '@automattic/viewport-react' ),
+vi.mock( 'calypso/data/agency-dashboard/use-fetch-dashboard-sites', () => ( {
+	default: vi.fn( () => ( { data: { total: 0, sites: [] }, isPending: false } ) ),
+} ) );
+vi.mock( '@automattic/viewport-react', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/viewport-react' ) >(
+		'@automattic/viewport-react'
+	) ),
 	useDesktopBreakpoint: () => true,
 } ) );
 
@@ -23,9 +26,9 @@ const makeSite = ( ID: number, name: string, URL: string ) => ( {
 	options: { created_at: '2024-01-01T00:00:00+00:00' },
 } );
 
-function renderTable() {
+function renderTable( setSelectedSites = vi.fn() ) {
 	return renderWithProvider(
-		<WPCOMSitesTable selectedSites={ [] } setSelectedSites={ jest.fn() } />,
+		<WPCOMSitesTable selectedSites={ [] } setSelectedSites={ setSelectedSites } />,
 		{
 			reducers: { a8cForAgencies: agencyReducer },
 			initialState: {
@@ -73,5 +76,23 @@ describe( 'WPCOMSitesTable search', () => {
 			expect( screen.queryByLabelText( 'sweetcrumbs.example' ) ).not.toBeInTheDocument()
 		);
 		expect( screen.queryByLabelText( 'legaleagles.example' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'WPCOMSitesTable row click', () => {
+	test( 'selects the site when another table comes first in the page', async () => {
+		// The modal opens over the Sites page, whose table comes first in the document.
+		const pageTable = document.body.appendChild( document.createElement( 'table' ) );
+		pageTable.className = 'dataviews-view-table';
+		const setSelectedSites = vi.fn();
+		renderTable( setSelectedSites );
+
+		const row = screen.getByLabelText( 'sweetcrumbs.example' ).closest( 'tr' ) as HTMLElement;
+		await userEvent.click(
+			within( row ).getByText( new Date( '2024-01-01T00:00:00+00:00' ).toLocaleDateString() )
+		);
+
+		expect( setSelectedSites ).toHaveBeenCalledWith( [ 1 ] );
+		pageTable.remove();
 	} );
 } );

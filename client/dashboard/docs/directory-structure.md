@@ -1,0 +1,67 @@
+# Directory Structure
+
+## Top Level
+
+- `app/`: the shell, with what every page needs and no area owns. Routes live in `app/router/` and lazy-load each screen.
+- `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
+- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
+- `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
+- `docs/`, `eslint-rules/`, `test-utils/`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
+
+`agency/` and `agency-client/` predate this layout. Don't copy them.
+
+## Screens
+
+Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, with a route parameter's folder named for the thing it identifies. A route folder holds only:
+
+- `index.tsx`: the screen
+- `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
+- `style.scss`: the screen's stylesheet, when only that screen uses it
+- `test/`: `index.test.tsx` for the screen (`index.test.ts` if it has no JSX), `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
+- the folders of the URLs below it
+
+Everything else a screen uses lives in an area.
+
+## Areas
+
+Areas hold the building blocks screens are made of: one folder per feature, named for the concept rather than a URL or a menu.
+
+```text
+<area>/
+├── <feature>/
+│   ├── components/<component>/   index.tsx, style.scss, test/, helper subcomponents and other single-file helpers, images included
+│   ├── hooks/                    one file per hook
+│   ├── dataviews/                one file per DataViews or DataForm config, named for the list or form when there's more than one
+│   ├── utils.ts or utils/        one file per topic in utils/, not both
+│   ├── images/                   images that a screen or more than one component shows
+│   ├── test/                     tests of the feature's own files, such as utils.ts
+│   └── types.ts, constants.ts
+├── components/, hooks/, …        what the area's features share, in the same layout
+└── variables.scss                Sass values that stylesheets in more than one feature share
+```
+
+A feature has only the parts it needs, and no other folders.
+
+A component that renders no markup of its own uses `index.ts` instead of `index.tsx`.
+
+A helper subcomponent that needs styles imports its own stylesheet, named after it: `<subcomponent>.tsx` imports `<subcomponent>.scss`.
+
+A component's `index.tsx` can also export the subcomponents meant to be used inside it, such as a menu's items, each by name rather than with `export *`.
+
+Put code at the narrowest scope that uses it, in the area that owns its data rather than the one that shows it.
+
+## Import order
+
+Imports go down this list, never up. The `dashboard/import-order` lint rule enforces it.
+
+1. `app-a4a/`
+2. `app-dotcom/`
+3. `agency/`, `agency-client/`
+4. `plugins/`
+5. `sites/`
+6. `billing/`
+7. `domains/`, `emails/`
+8. `account/`
+9. `components/`, `hooks/`, `utils/`, `types/`, `images/`
+
+Anything may import `app/`. In `app/`, only the shell files that put areas together import areas.

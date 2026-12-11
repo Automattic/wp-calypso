@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { useAgentUIContext } from '../../context/AgentUIContext';
 import { cn } from '../../utils/classNames';

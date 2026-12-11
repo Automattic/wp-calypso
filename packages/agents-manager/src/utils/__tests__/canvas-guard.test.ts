@@ -1,13 +1,12 @@
-/**
- * @jest-environment jsdom
- */
 import { select } from '@wordpress/data';
 import { type Mock, type MockedFunction, vi } from 'vitest';
 import {
 	bindToOpenCanvas,
 	blockCurrentRequest,
+	createCanvasMoveReader,
 	getBlockingMove,
 	getCanvasMove,
+	isCurrentRequestBlocked,
 	startNewUserRequest,
 } from '../canvas-binding';
 import {
@@ -85,6 +84,27 @@ describe( 'withCanvasGuard', () => {
 		// another round trip.
 		expect( result.result.message ).toContain( 'About' );
 		expect( result.result.message ).toContain( 'Contact' );
+	} );
+
+	it.each( [
+		[ 'unblocked', false ],
+		[ 'blocked', true ],
+	] )( 'runs a canvas write no chat made, and leaves the chat %s', async ( _, blocked ) => {
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+		setOpenPost( CONTACT_PAGE );
+
+		if ( blocked ) {
+			blockCurrentRequest();
+		}
+
+		const executeAbility = vi.fn();
+		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
+
+		await guarded!.executeAbility( 'big-sky/apply-block-edits', { toolCallId: null } );
+
+		expect( executeAbility ).toHaveBeenCalledTimes( 1 );
+		expect( isCurrentRequestBlocked() ).toBe( blocked );
 	} );
 
 	it( 'matches the registered ability name as well as the agent-normalized one', async () => {
@@ -597,6 +617,30 @@ describe( 'assertCanvasUnmoved', () => {
 		setOpenPost( ABOUT_PAGE );
 
 		expect( getBlockingMove() ).toEqual( { from: 'About', to: 'Contact' } );
+	} );
+} );
+
+describe( 'assertCanvasUnmoved for a call no chat made', () => {
+	beforeEach( () => {
+		mockSelect.mockReset();
+		startNewUserRequest();
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+		setOpenPost( CONTACT_PAGE );
+	} );
+
+	it( 'passes on the page the call started on, even while the chat is blocked', () => {
+		blockCurrentRequest();
+
+		expect( () => assertCanvasUnmoved( createCanvasMoveReader() ) ).not.toThrow();
+	} );
+
+	it( 'throws once that page is left, and leaves the chat unblocked', () => {
+		const getOwnMove = createCanvasMoveReader();
+		setOpenPost( { id: 56, type: 'page', title: 'Shop' } );
+
+		expect( () => assertCanvasUnmoved( getOwnMove ) ).toThrow( 'the editor left Contact' );
+		expect( isCurrentRequestBlocked() ).toBe( false );
 	} );
 } );
 

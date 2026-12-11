@@ -41,7 +41,6 @@ export function authQueryTransformer( queryObject ) {
 
 		// Optional
 		// TODO: verify
-		authApproved: !! queryObject.auth_approved,
 		alreadyAuthorized: !! queryObject.already_authorized,
 		hasConnectedOwner: !! queryObject.has_connected_owner,
 		blogname: queryObject.blogname || null,
@@ -70,7 +69,6 @@ export function authQueryTransformer( queryObject ) {
 }
 
 export const authQueryPropTypes = PropTypes.shape( {
-	authApproved: PropTypes.bool,
 	alreadyAuthorized: PropTypes.bool,
 	hasConnectedOwner: PropTypes.bool,
 	blogname: PropTypes.string,
@@ -104,6 +102,22 @@ export function addCalypsoEnvQueryArg( url ) {
 		calypsoEnv = `live-${ COMMIT_SHA }`;
 	}
 	return addQueryArgs( { calypso_env: calypsoEnv }, url );
+}
+
+/**
+ * The site URL that re-issues the authorize secret and sends the user back with the same query.
+ * @param {string} site Site URL.
+ * @param {Object} args
+ * @param {?string} args.from The entry point's `from`.
+ * @param {?string} args.redirectAfterAuth Where to send the user after connecting.
+ * @param {?string} args.skipPricing `skip_pricing` from the authorize URL.
+ * @returns {string} The URL.
+ */
+export function getRetryAuthUrl( site, { from, redirectAfterAuth, skipPricing } = {} ) {
+	return addQueryArgs(
+		{ from, redirect_after_auth: redirectAfterAuth, skip_pricing: skipPricing || undefined },
+		addCalypsoEnvQueryArg( site + REMOTE_PATH_AUTH )
+	);
 }
 
 /**

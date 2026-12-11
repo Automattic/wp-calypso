@@ -21,7 +21,7 @@ export type CreditsTracksEventName =
 	| 'calypso_agents_manager_credits_cta_clicked'
 	| 'calypso_agents_manager_credits_show_clicked';
 
-/** By the same rules as the meter and the notices, so it follows `CREDITS_LOW_BALANCE`. */
+/** By the same rules as the meter and the notices. */
 export function getCreditsState( status: CreditsStatus ): CreditsState {
 	if ( isCreditsExhausted( status ) ) {
 		return 'zero';
@@ -30,9 +30,12 @@ export function getCreditsState( status: CreditsStatus ): CreditsState {
 	return isCreditsLow( status ) ? 'low' : 'ok';
 }
 
-/** Any site admin can buy credits; `none` when the balance read didn't say. */
-export function getCreditsUserRole( canBuyCredits?: boolean ): 'admin' | 'non_admin' | 'none' {
-	if ( canBuyCredits === undefined ) {
+/** Any site admin can buy credits; `none` on a staging site, where nobody can, or when the balance read didn't say. */
+export function getCreditsUserRole(
+	canBuyCredits?: boolean,
+	isStaging?: boolean
+): 'admin' | 'non_admin' | 'none' {
+	if ( isStaging || canBuyCredits === undefined ) {
 		return 'none';
 	}
 

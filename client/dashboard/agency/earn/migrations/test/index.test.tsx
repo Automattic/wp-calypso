@@ -53,7 +53,7 @@ describe( '<EarnMigrations>', () => {
 			.reply( 200, { calypso_preferences: {} } );
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
-			.get( '/rest/v1.3/me/sites' )
+			.get( '/rest/v1.2/me/sites' )
 			.query( true )
 			.reply( 200, { sites: [], total: 0 } );
 	} );

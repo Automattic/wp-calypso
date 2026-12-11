@@ -19,7 +19,6 @@ import SignupForm from 'calypso/blocks/signup-form';
 import { BrandHeader } from 'calypso/components/connect-screen/brand-header';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
 import { login } from 'calypso/lib/paths';
-import { addQueryArgs } from 'calypso/lib/route';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/analytics/actions';
 import { sendEmailLogin as sendEmailLoginAction } from 'calypso/state/auth/actions';
@@ -44,6 +43,7 @@ import { getSignupCopy } from './connection-content';
 import { getConnectorBranding } from './connector-branding-config';
 import { isUnifiedFlow } from './entry-points';
 import MainWrapper from './main-wrapper';
+import { persistAuthApproval } from './persistence-utils';
 import { authQueryPropTypes } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
@@ -220,6 +220,9 @@ export class JetpackSignup extends Component {
 		if ( this.isWooJPC() ) {
 			this.props.recordTracksEvent( 'calypso_jpc_wc_coreprofiler_create_account_success' );
 		}
+		// The user created the account to connect this site, so the authorize page
+		// can continue without asking again.
+		persistAuthApproval( this.props.authQuery.clientId, this.props.authQuery.state, username );
 		this.setState( {
 			newUsername: username,
 			bearerToken,
@@ -276,7 +279,7 @@ export class JetpackSignup extends Component {
 					authorization={ 'Bearer ' + bearerToken }
 					emailAddress={ this.props.authQuery.userEmail }
 					log={ newUsername }
-					redirectTo={ addQueryArgs( { auth_approved: true }, window.location.href ) }
+					redirectTo={ window.location.href }
 				/>
 			)
 		);
@@ -367,10 +370,7 @@ export class JetpackSignup extends Component {
 						handleSocialResponse={ this.handleSocialResponse }
 						isSocialSignupEnabled={ isEnabled( 'signup/social' ) }
 						locale={ this.props.locale }
-						redirectToAfterLoginUrl={ addQueryArgs(
-							{ auth_approved: true },
-							window.location.href
-						) }
+						redirectToAfterLoginUrl={ window.location.href }
 						submitButtonText={
 							isWooJPC
 								? this.props.translate( 'Create an account' )
