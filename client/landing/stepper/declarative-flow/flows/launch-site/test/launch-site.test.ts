@@ -594,15 +594,38 @@ describe( 'launch-site flow', () => {
 			expect( window.location.replace ).not.toHaveBeenCalled();
 		} );
 
-		it( 'starts the launch when the flow begins at processing', () => {
-			const { navigate } = submit( STEPS.PROCESSING.slug, {
-				processingResult: ProcessingResult.NO_ACTION,
-			} );
+		it( 'launches once the user confirms', async () => {
+			mockSite = paidSite;
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
+			const { navigate } = submit( STEPS.SITE_LAUNCH.slug );
 
-			expect( mockOnboard.pendingAction ).toBeDefined();
 			expect( navigate ).toHaveBeenCalledWith( STEPS.PROCESSING.slug );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
+				siteSlug: 'example.wordpress.com',
+				launched: true,
+			} );
+			expect( launchSite ).toHaveBeenCalledWith( 1 );
 		} );
+
+		it.each( [
+			[ 'the confirmation', [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the plans', [ STEPS.UNIFIED_PLANS, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the domains', ALL_STEPS ],
+		] )(
+			'goes back to %s, without launching, when the flow is opened at processing',
+			( _name, steps ) => {
+				mockSite = paidSite;
+				setFlowSteps( steps );
+				const { navigate } = submit( STEPS.PROCESSING.slug, {
+					processingResult: ProcessingResult.NO_ACTION,
+				} );
+
+				expect( mockOnboard.pendingAction ).toBeUndefined();
+				expect( navigate ).toHaveBeenCalledWith( steps[ 0 ].slug, undefined, true );
+				expect( launchSite ).not.toHaveBeenCalled();
+				expect( window.location.replace ).not.toHaveBeenCalled();
+			}
+		);
 
 		it( 'lands on the destination when there is nothing to buy', async () => {
 			await submit( STEPS.PROCESSING.slug, launched ).result;
@@ -729,7 +752,7 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'ignores a plan and domain saved by another flow when this one skips those steps', async () => {
-			setFlowSteps( [ STEPS.PROCESSING, STEPS.ERROR ] );
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
 			mockOnboard.domainCartItems = [ domainItem ];
 			mockOnboard.planCartItem = planItem;
 
@@ -1082,6 +1105,7 @@ describe( 'launch-site flow', () => {
 			const steps = await initializeWith( paidSite, [ wpcomDomain, customDomain ] );
 
 			expect( steps && steps.map( ( step ) => step.slug ) ).toEqual( [
+				STEPS.SITE_LAUNCH.slug,
 				STEPS.PROCESSING.slug,
 				STEPS.ERROR.slug,
 			] );

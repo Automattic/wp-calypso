@@ -532,6 +532,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 					return launch();
 				}
 
+				case STEPS.SITE_LAUNCH.slug:
+					return launch();
+
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies?.processingResult === ProcessingResult.FAILURE ) {
 						// A preview nobody has bought launches only with a paid plan, so offer those.
@@ -552,9 +555,14 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return navigate( STEPS.ERROR.slug );
 					}
 
-					// Nothing was queued: the flow started here (no domain or plan step) or was refreshed.
+					// Nothing was queued: the page was opened at this step or refreshed on it. Start over,
+					// so the site launches only once the user has asked for it.
 					if ( providedDependencies?.processingResult === ProcessingResult.NO_ACTION ) {
-						return launch();
+						return navigate(
+							( stepSlugs[ 0 ] ?? STEPS.DOMAIN_SEARCH.slug ) as typeof currentStepSlug,
+							undefined,
+							true
+						);
 					}
 
 					const isLaunchRefused =
