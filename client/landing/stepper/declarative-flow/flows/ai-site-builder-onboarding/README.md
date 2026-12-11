@@ -31,8 +31,7 @@ user picks a domain and a plan and pays to keep the site.
 The flag is off in production. There, only an Automattician takes this path: the flow checks that
 a logged-in visitor is an Automattician and sends everyone else to the paid funnel. A logged-out
 Automattician starts in the paid funnel, so log in first, or use the "Log in" link on its account
-step, which reloads the flow. Each preview build request also asks the server to let an
-Automattician on the proxy through until its switch is set.
+step, which reloads the flow.
 
 1. With AutoProxxy on and logged in as an Automattician, open
    `/setup/ai-site-builder-onboarding?prompt=a+bakery`.

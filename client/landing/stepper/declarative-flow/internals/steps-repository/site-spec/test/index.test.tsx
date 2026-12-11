@@ -795,7 +795,6 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
 			expect( wpcomPostMock ).toHaveBeenCalledWith(
 				{ path: '/big-sky/preview-build', apiNamespace: 'wpcom/v2' },
-				{ preview_build_test: 1 },
 				{ spec_id: 'spec-preview', stream_events: true }
 			);
 		} );
@@ -868,7 +867,6 @@ describe( 'SiteSpec early provisioning step', () => {
 					path: '/big-sky/preview-build',
 					apiNamespace: 'wpcom/v2',
 				},
-				{ preview_build_test: 1 },
 				{
 					spec_id: 'spec-preview',
 					graph: 'dsl',
