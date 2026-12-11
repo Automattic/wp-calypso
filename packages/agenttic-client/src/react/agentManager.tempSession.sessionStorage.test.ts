@@ -98,7 +98,7 @@ describe( 'agentManager.sendMessageStream: real sessionStorage', () => {
 		vi.mocked( createTextMessage ).mockImplementation( ( text: string ) => ( {
 			role: 'user' as const,
 			kind: 'message' as const,
-			parts: [ { type: 'text' as const, text } ],
+			parts: [ { kind: 'text' as const, text } ],
 			messageId: `msg-${ text }`,
 			metadata: { timestamp: 0 },
 		} ) );

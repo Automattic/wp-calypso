@@ -17,7 +17,7 @@ const mockRasterizeCanvas = vi.mocked( rasterizeCanvas );
 const mockRecordEvent = vi.mocked( recordBigSkyTracksEvent );
 
 const screenshot: FilePart = {
-	type: 'file',
+	kind: 'file',
 	file: { name: 'canvas.webp', mimeType: 'image/webp', bytes: 'AAAA' },
 };
 

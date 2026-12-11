@@ -536,7 +536,7 @@ describe( 'applyBlockEditsCallback', () => {
 
 	describe( 'a comparison against reference blocks', () => {
 		const band = ( metadata?: Record< string, unknown > ) => ( {
-			type: 'file' as const,
+			kind: 'file' as const,
 			file: { name: 'canvas.webp', mimeType: 'image/webp', bytes: 'AAAA' },
 			...( metadata && { metadata } ),
 		} );
@@ -912,7 +912,7 @@ describe( 'applyBlockEditsCallback', () => {
 	// The flag ships only with an image: the chat withholds the summary on its
 	// strength, and with nothing to look at the server's reply never comes.
 	it.each( [
-		[ 'with a capture', [ { type: 'file', file: { name: 'canvas.webp' } } ], true ],
+		[ 'with a capture', [ { kind: 'file', file: { name: 'canvas.webp' } } ], true ],
 		[ 'without one', null, undefined ],
 	] )( 'forwards visualCheckPending %s', async ( _, parts, forwarded ) => {
 		vi.mocked( captureCanvas ).mockResolvedValue( parts as never );

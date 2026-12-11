@@ -8,7 +8,7 @@ describe( 'enhanceMessageWithTools', () => {
 		kind: 'message',
 		parts: [
 			{
-				type: 'text',
+				kind: 'text',
 				text: 'Test message',
 			},
 		],
@@ -43,11 +43,11 @@ describe( 'enhanceMessageWithTools', () => {
 		// Should have original text part plus tool data part
 		expect( enhanced.parts ).toHaveLength( 2 );
 		expect( enhanced.parts[ 0 ] ).toEqual( {
-			type: 'text',
+			kind: 'text',
 			text: 'Test message',
 		} );
 		expect( enhanced.parts[ 1 ] ).toEqual( {
-			type: 'data',
+			kind: 'data',
 			data: {
 				toolId: 'test_tool',
 				toolName: 'Test Tool',
@@ -90,11 +90,11 @@ describe( 'enhanceMessageWithTools', () => {
 		// Should have original text part plus ability data part
 		expect( enhanced.parts ).toHaveLength( 2 );
 		expect( enhanced.parts[ 0 ] ).toEqual( {
-			type: 'text',
+			kind: 'text',
 			text: 'Test message',
 		} );
 		expect( enhanced.parts[ 1 ] ).toEqual( {
-			type: 'data',
+			kind: 'data',
 			data: {
 				name: 'test/ability',
 				label: 'Test Ability',
@@ -149,9 +149,9 @@ describe( 'enhanceMessageWithTools', () => {
 
 		// Should have original text part plus tool data part plus ability data part
 		expect( enhanced.parts ).toHaveLength( 3 );
-		expect( enhanced.parts[ 0 ].type ).toBe( 'text' );
-		expect( enhanced.parts[ 1 ].type ).toBe( 'data' );
-		expect( enhanced.parts[ 2 ].type ).toBe( 'data' );
+		expect( enhanced.parts[ 0 ].kind ).toBe( 'text' );
+		expect( enhanced.parts[ 1 ].kind ).toBe( 'data' );
+		expect( enhanced.parts[ 2 ].kind ).toBe( 'data' );
 
 		// Tool part
 		const toolPart = enhanced.parts[ 1 ] as any;
@@ -379,7 +379,7 @@ describe( 'enhanceMessageWithContext', () => {
 		role: 'user',
 		kind: 'message',
 		messageId: 'm-1',
-		parts: [ { type: 'text', text: 'Help me with: design' } ],
+		parts: [ { kind: 'text', text: 'Help me with: design' } ],
 		metadata: { promptSource: 'site-setup-checklist', promptSourceId: 'design' },
 	};
 
@@ -389,7 +389,7 @@ describe( 'enhanceMessageWithContext', () => {
 		} );
 
 		expect( enhanced.parts.at( -1 ) ).toMatchObject( {
-			type: 'data',
+			kind: 'data',
 			data: {
 				clientContext: {
 					url: 'https://example.com',
@@ -407,7 +407,7 @@ describe( 'enhanceMessageWithContext', () => {
 		const enhanced = enhanceMessageWithContext( message );
 
 		expect( enhanced.parts.at( -1 ) ).toMatchObject( {
-			type: 'data',
+			kind: 'data',
 			data: {
 				clientContext: {
 					metadata: { promptSource: 'site-setup-checklist', promptSourceId: 'design' },
@@ -423,7 +423,7 @@ describe( 'enhanceMessageWithContext', () => {
 		);
 
 		expect( enhanced.parts.at( -1 ) ).toMatchObject( {
-			type: 'data',
+			kind: 'data',
 			data: { clientContext: { url: 'https://example.com' } },
 		} );
 	} );
@@ -434,7 +434,7 @@ describe( 'enhanceMessage', () => {
 		role: 'user',
 		kind: 'message',
 		messageId: 'm-1',
-		parts: [ { type: 'text', text: 'Hi' } ],
+		parts: [ { kind: 'text', text: 'Hi' } ],
 		metadata: { timestamp: 1 },
 	};
 

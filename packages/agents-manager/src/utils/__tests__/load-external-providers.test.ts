@@ -789,9 +789,9 @@ describe( 'loadExternalProviders', () => {
 	} );
 
 	describe( 'page-design stream', () => {
-		const text = { type: 'text', text: 'Designing…' };
+		const text = { kind: 'text', text: 'Designing…' };
 		const stream = {
-			type: 'data',
+			kind: 'data',
 			data: {
 				toolId: 'big_sky__stream_page_design',
 				toolCallId: 'call-1',

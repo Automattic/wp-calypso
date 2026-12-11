@@ -116,7 +116,7 @@ describe( 'useAgentChat', () => {
 			const toolCall = transformClientMessageToUI(
 				buildMessage( [
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tc-1',
 							toolId: 'wpcom__think',
@@ -128,7 +128,7 @@ describe( 'useAgentChat', () => {
 			const toolResult = transformClientMessageToUI(
 				buildMessage( [
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							toolCallId: 'tc-1',
 							toolId: 'wpcom__think',
@@ -149,7 +149,7 @@ describe( 'useAgentChat', () => {
 			const result = transformClientMessageToUI(
 				buildMessage( [
 					{
-						type: 'data',
+						kind: 'data',
 						data: {
 							route: 'premium',
 							route_reasoning: 'because…',
@@ -164,7 +164,7 @@ describe( 'useAgentChat', () => {
 
 		it( 'keeps an interactive UI surface under `a2ui`, even without text', () => {
 			const surface: Part = {
-				type: 'data',
+				kind: 'data',
 				data: [ { version: 'v1.0', deleteSurface: { surfaceId: 'form' } } ],
 				metadata: { mimeType: 'application/a2ui+json' },
 			};
@@ -186,7 +186,7 @@ describe( 'useAgentChat', () => {
 			const result = transformClientMessageToUI(
 				buildMessage( [
 					{
-						type: 'data',
+						kind: 'data',
 						data: { component: Component, componentProps },
 					},
 				] )
@@ -200,7 +200,7 @@ describe( 'useAgentChat', () => {
 		it( 'preserves `sources` data parts', () => {
 			const sources = [ { title: 't', url: 'u' } ];
 			const result = transformClientMessageToUI(
-				buildMessage( [ { type: 'data', data: { sources } } ] )
+				buildMessage( [ { kind: 'data', data: { sources } } ] )
 			);
 
 			expect( result?.content ).toEqual( [ { type: 'data', data: { sources } } ] );
@@ -209,7 +209,7 @@ describe( 'useAgentChat', () => {
 		it( 'preserves `forward_to_human_support` flag data parts', () => {
 			const flags = { forward_to_human_support: true };
 			const result = transformClientMessageToUI(
-				buildMessage( [ { type: 'data', data: { flags } } ] )
+				buildMessage( [ { kind: 'data', data: { flags } } ] )
 			);
 
 			expect( result?.content ).toEqual( [ { type: 'data', data: { flags } } ] );
@@ -217,7 +217,7 @@ describe( 'useAgentChat', () => {
 
 		it( 'preserves `promptSource` data parts', () => {
 			const result = transformClientMessageToUI(
-				buildMessage( [ { type: 'data', data: { promptSource: 'site-setup-checklist' } } ] )
+				buildMessage( [ { kind: 'data', data: { promptSource: 'site-setup-checklist' } } ] )
 			);
 
 			expect( result?.content ).toEqual( [
@@ -227,7 +227,7 @@ describe( 'useAgentChat', () => {
 
 		it( 'surfaces a live message’s prompt source metadata as the same data part', () => {
 			const result = transformClientMessageToUI( {
-				...buildMessage( [ { type: 'text', text: 'Help me with: design' } ] ),
+				...buildMessage( [ { kind: 'text', text: 'Help me with: design' } ] ),
 				role: 'user',
 				metadata: { promptSource: 'site-setup-checklist', promptSourceId: 'design' },
 			} );
@@ -240,7 +240,7 @@ describe( 'useAgentChat', () => {
 
 		it( 'does not duplicate a prompt source that already came as a data part', () => {
 			const result = transformClientMessageToUI( {
-				...buildMessage( [ { type: 'data', data: { promptSource: 'site-setup-checklist' } } ] ),
+				...buildMessage( [ { kind: 'data', data: { promptSource: 'site-setup-checklist' } } ] ),
 				metadata: { promptSource: 'site-setup-checklist' },
 			} );
 
@@ -250,8 +250,8 @@ describe( 'useAgentChat', () => {
 		it( 'keeps `text` content and drops unknown `data` in the same message', () => {
 			const result = transformClientMessageToUI(
 				buildMessage( [
-					{ type: 'text', text: 'hello' },
-					{ type: 'data', data: { route: 'premium' } },
+					{ kind: 'text', text: 'hello' },
+					{ kind: 'data', data: { route: 'premium' } },
 				] )
 			);
 

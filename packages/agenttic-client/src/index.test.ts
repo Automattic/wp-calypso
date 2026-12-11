@@ -40,7 +40,7 @@ describe( '@automattic/agenttic-client', () => {
 				},
 				parts: [
 					{
-						type: 'text',
+						kind: 'text',
 						text: 'Hello world',
 					},
 				],

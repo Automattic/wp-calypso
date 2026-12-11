@@ -52,44 +52,44 @@ export function createTaskId(): string {
 }
 
 /**
+ * Creates an A2A context ID for a new conversation: a UUID, which fits the
+ * 1–128 characters of `[A-Za-z0-9_.:-]` the agent endpoint accepts.
+ */
+export function createContextId(): string {
+	if ( typeof globalThis.crypto?.randomUUID === 'function' ) {
+		return globalThis.crypto.randomUUID();
+	}
+	return `ctx-${ generateRandomId() }${ generateRandomId() }${ generateRandomId() }`;
+}
+
+/**
  * Create a simple text part for a message
  * @param text     The text content
  * @param metadata Optional metadata for the text part
  */
 export function createTextPart( text: string, metadata?: Record< string, unknown > ): TextPart {
 	return {
-		type: 'text',
+		kind: 'text',
 		text,
 		...( metadata && { metadata } ),
 	};
 }
 
 /**
- * Create a message/send request payload
+ * Create a message/send or message/stream request payload
  * @param params
  * @param method
- * @param tokenStreaming - Whether to enable token streaming
  */
 export function createSendMessageRequest(
 	params: MessageSendParams,
-	method: string = 'message/send',
-	tokenStreaming: boolean = false
+	method: string = 'message/send'
 ): SendMessageRequest {
-	const request: SendMessageRequest = {
+	return {
 		jsonrpc: '2.0',
 		id: createRequestId(),
 		method,
-		params: {
-			id: params.id || createTaskId(),
-			...params,
-		},
+		params,
 	};
-
-	if ( tokenStreaming && method === 'message/stream' ) {
-		request.tokenStreaming = true;
-	}
-
-	return request;
 }
 
 /**
@@ -102,7 +102,7 @@ export function extractTextFromMessage( message: Message ): string {
 	}
 
 	return message.parts
-		.filter( ( part ): part is TextPart => part.type === 'text' )
+		.filter( ( part ): part is TextPart => part.kind === 'text' )
 		.map( ( part ) => part.text )
 		.join( ' ' );
 }
@@ -134,16 +134,14 @@ export function extractProgressDataFromMessage( message: Message ): ExtractedPro
 		return undefined;
 	}
 
-	// Find progress parts - they can have type 'progress' or 'data' with a summary property
-	const progressPart = message.parts.find( ( part ) => {
-		if ( part.type === 'progress' ) {
-			return true;
-		}
-		if ( part.type === 'data' ) {
-			return 'summary' in part.data && typeof part.data.summary === 'string';
-		}
-		return false;
-	} ) as ProgressDataPart | undefined;
+	// Progress parts are data parts with a summary, typed `progress` by the endpoint
+	const progressPart = message.parts.find(
+		( part ) =>
+			part.kind === 'data' &&
+			!! part.data &&
+			! Array.isArray( part.data ) &&
+			typeof ( part.data as Record< string, unknown > ).summary === 'string'
+	) as ProgressDataPart | undefined;
 
 	if ( ! progressPart ) {
 		return undefined;
@@ -161,7 +159,7 @@ export function extractProgressDataFromMessage( message: Message ): ExtractedPro
  */
 export function createToolDataPart( tool: Tool ): ToolDataPart {
 	return {
-		type: 'data',
+		kind: 'data',
 		data: {
 			toolId: tool.id,
 			toolName: tool.name,
@@ -178,7 +176,7 @@ export function createToolDataPart( tool: Tool ): ToolDataPart {
  */
 export function createAbilityDataPart( ability: Ability ): AbilityDataPart {
 	return {
-		type: 'data',
+		kind: 'data',
 		data: {
 			name: ability.name,
 			label: ability.label,
@@ -203,7 +201,7 @@ export function extractToolCallsFromMessage( message: Message ): ToolCallDataPar
 
 	return message.parts.filter(
 		( part ): part is ToolCallDataPart =>
-			part.type === 'data' &&
+			part.kind === 'data' &&
 			'toolCallId' in part.data &&
 			'toolId' in part.data &&
 			'arguments' in part.data
@@ -228,7 +226,7 @@ export function createToolResultDataPart(
 	fileParts?: FilePart[]
 ): ToolResultDataPart {
 	return {
-		type: 'data',
+		kind: 'data',
 		data: {
 			toolCallId,
 			toolId,
@@ -245,7 +243,7 @@ export function createToolResultDataPart(
  */
 export function createContextDataPart( clientContext: ClientContext ): ContextDataPart {
 	return {
-		type: 'data',
+		kind: 'data',
 		data: {
 			clientContext,
 		},
@@ -298,10 +296,29 @@ export function isA2uiDataPart( part: unknown ): part is A2uiDataPart {
 	const candidate = part as Partial< A2uiDataPart > | null | undefined;
 
 	return (
-		candidate?.type === 'data' &&
+		candidate?.kind === 'data' &&
 		Array.isArray( candidate.data ) &&
 		candidate.metadata?.mimeType === 'application/a2ui+json'
 	);
+}
+
+/**
+ * Read an interactive UI surface kept in storage. Surfaces stored before the
+ * A2A 0.3 move name their part `type` rather than `kind`.
+ * @param part The stored part.
+ * @returns The surface as a part, or undefined when the value is not one.
+ */
+export function restoreA2uiDataPart( part: unknown ): A2uiDataPart | undefined {
+	if ( isA2uiDataPart( part ) ) {
+		return part;
+	}
+	const legacy = part as { type?: unknown } | null | undefined;
+	if ( legacy?.type !== 'data' ) {
+		return undefined;
+	}
+	const { type, ...rest } = legacy as Record< string, unknown >;
+	const candidate = { ...rest, kind: 'data' };
+	return isA2uiDataPart( candidate ) ? candidate : undefined;
 }
 
 /**

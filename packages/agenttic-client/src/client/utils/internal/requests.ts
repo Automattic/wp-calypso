@@ -1,4 +1,4 @@
-import { createSendMessageRequest } from '../core';
+import { createContextId, createSendMessageRequest } from '../core';
 import { formatObject, logger } from '../logger';
 import {
 	createTimeoutHandler,
@@ -12,6 +12,9 @@ import { parseSSEStream } from './streaming';
 import type {
 	AuthProvider,
 	JsonRpcResponse,
+	Message,
+	MessageSendParams,
+	Part,
 	SendMessageParams,
 	Task,
 	TaskUpdate,
@@ -44,7 +47,7 @@ function constructAgentUrl( agentUrl: string, agentId: string ): string {
  */
 export interface RequestOptions {
 	isStreaming?: boolean; // Use message/stream endpoint for SSE
-	enableTokenStreaming?: boolean; // Enable token-by-token streaming (requires isStreaming)
+	enableTokenStreaming?: boolean; // Yield streamed text from `artifact-update` events (requires isStreaming)
 	streamingTimeout?: number;
 	abortSignal?: AbortSignal; // Optional external abort signal
 }
@@ -155,6 +158,50 @@ function createFetchOptions(
 	return options;
 }
 
+const DATA_URI_PATTERN = /^data:([^;,]+)?((?:;[^;,]+)*?);base64,([\s\S]*)$/;
+
+/**
+ * Send inline files as A2A `file.bytes`. Files the client holds as base64 data URIs are split
+ * into their MIME type and bytes; any other URI is sent as is.
+ * @param part - The part to send
+ * @returns The part in its wire form
+ */
+function toWirePart( part: Part ): Part {
+	if ( part.kind !== 'file' || ! part.file.uri || part.file.bytes ) {
+		return part;
+	}
+	const match = DATA_URI_PATTERN.exec( part.file.uri );
+	if ( ! match ) {
+		return part;
+	}
+	const { uri, ...file } = part.file;
+	return {
+		...part,
+		file: {
+			...file,
+			mimeType: file.mimeType ?? match[ 1 ] ?? 'application/octet-stream',
+			bytes: match[ 3 ],
+		},
+	};
+}
+
+/**
+ * Build the A2A 0.3 message the request sends
+ * @param message   - The enhanced message
+ * @param contextId - The conversation the message belongs to
+ * @param taskId    - The task the message continues, if any
+ * @returns The message in its wire form
+ */
+function toWireMessage( message: Message, contextId: string, taskId?: string ): Message {
+	return {
+		...message,
+		kind: 'message',
+		parts: message.parts.map( toWirePart ),
+		contextId,
+		...( taskId && { taskId } ),
+	};
+}
+
 /**
  * Prepare a request for execution
  * @param params           - Send message parameters
@@ -175,34 +222,24 @@ export async function prepareRequest(
 ) {
 	const { message, sessionId, taskId, metadata } = params;
 	const { agentId, agentUrl, authProvider } = config;
-	const { isStreaming = false, enableTokenStreaming = false } = options;
+	const { isStreaming = false } = options;
 
-	const effectiveSessionId = sessionId || defaultSessionId;
+	// A2A names the conversation in `message.contextId`. A new conversation gets
+	// a fresh context, which the server answers in.
+	const effectiveSessionId = sessionId || defaultSessionId || createContextId();
 	const fullAgentUrl = constructAgentUrl( agentUrl, agentId );
 
 	// Enhance message with tools and context
 	const enhancedMessage = await enhanceMessage( message, toolProvider, contextProvider );
 
-	// Create request payload with token streaming flag
-	// Use message/stream for SSE, add tokenStreaming: true for token streaming
-	// Build params object, only including sessionId if it has a value
-	const requestParams: any = {
-		id: taskId,
-		message: enhancedMessage,
-		metadata,
+	const requestParams: MessageSendParams = {
+		message: toWireMessage( enhancedMessage, effectiveSessionId, taskId ),
+		...( metadata && { metadata } ),
 	};
-
-	// Only include sessionId if it's defined and not null/empty
-	// This prevents sending null/undefined values which could have different server-side
-	// behavior than omitting the field entirely.
-	if ( effectiveSessionId ) {
-		requestParams.sessionId = effectiveSessionId;
-	}
 
 	const request = createSendMessageRequest(
 		requestParams,
-		isStreaming ? 'message/stream' : 'message/send',
-		enableTokenStreaming && isStreaming // Only enable token streaming if using SSE
+		isStreaming ? 'message/stream' : 'message/send'
 	);
 
 	// Get headers
@@ -327,10 +364,8 @@ export async function* executeStreamingRequest(
 			throw new Error( 'Response body is null - server may not support streaming' );
 		}
 
-		const supportDeltas = enableTokenStreaming && request.tokenStreaming === true;
-
 		yield* parseSSEStream( response.body as ReadableStream< Uint8Array >, {
-			supportDeltas,
+			supportDeltas: enableTokenStreaming,
 		} );
 	} catch ( error ) {
 		handleRequestError( error, timeoutId, 'streaming request' );

@@ -138,7 +138,7 @@ const failed = ( parts: unknown[] ): TaskUpdate =>
 	} ) as TaskUpdate;
 const refuse = ( aiCredits: unknown, code = 'ai_credit_allowance_exhausted' ) =>
 	act( async () =>
-		onTaskUpdate( { ...failed( [ { type: 'data', data: { code } } ] ), aiCredits } )
+		onTaskUpdate( { ...failed( [ { kind: 'data', data: { code } } ] ), aiCredits } )
 	);
 const low = ( plan_tier: CreditsPlanTier = 'personal' ) =>
 	creditSnapshot( { credits_remaining: 5, credits_used: 2495, plan_tier } );
@@ -3011,8 +3011,8 @@ describe( 'credits Tracks events', () => {
 
 describe( 'refusal code', () => {
 	const refusal = failed( [
-		{ type: 'text', text: 'You’ve used all your site credits.' },
-		{ type: 'data', data: { code: 'ai_credit_allowance_exhausted' } },
+		{ kind: 'text', text: 'You’ve used all your site credits.' },
+		{ kind: 'data', data: { code: 'ai_credit_allowance_exhausted' } },
 	] );
 
 	it( 'keeps the failed reply’s code for one read', async () => {
@@ -3030,7 +3030,7 @@ describe( 'refusal code', () => {
 		);
 		await receive( creditSnapshot() );
 		expect( result.current.takeRefusalCode() ).toBeUndefined();
-		await act( async () => onTaskUpdate( failed( [ { type: 'text', text: 'Oops' } ] ) ) );
+		await act( async () => onTaskUpdate( failed( [ { kind: 'text', text: 'Oops' } ] ) ) );
 		expect( result.current.takeRefusalCode() ).toBeUndefined();
 	} );
 

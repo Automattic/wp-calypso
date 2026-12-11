@@ -1,4 +1,4 @@
-import { generateMessageId, isA2uiDataPart } from '../client/utils/core';
+import { generateMessageId, isA2uiDataPart, restoreA2uiDataPart } from '../client/utils/core';
 import { logger } from '../client/utils/logger';
 import { DEFAULT_API_BASE_URL, loadChatFromServer, type OdieServiceConfig } from './odieService';
 import type { PaginationMeta } from './serverTypes';
@@ -86,7 +86,7 @@ interface StoredConversation {
  */
 function extractStorableContent( message: Message ): StoredMessage {
 	const textPartsWithMeta = message.parts.filter(
-		( part ): part is TextPart => part.type === 'text'
+		( part ): part is TextPart => part.kind === 'text'
 	);
 
 	const textParts = textPartsWithMeta.map( ( part ) => part.text ).join( '\n' );
@@ -99,7 +99,7 @@ function extractStorableContent( message: Message ): StoredMessage {
 	const toolCalls = message.parts
 		.filter(
 			( part ): part is DataPart =>
-				part.type === 'data' && 'toolCallId' in part.data && 'arguments' in part.data
+				part.kind === 'data' && 'toolCallId' in part.data && 'arguments' in part.data
 		)
 		.map( ( part ) => ( {
 			toolCallId: part.data.toolCallId as string,
@@ -111,7 +111,7 @@ function extractStorableContent( message: Message ): StoredMessage {
 	const toolResults = message.parts
 		.filter(
 			( part ): part is DataPart =>
-				part.type === 'data' && 'toolCallId' in part.data && 'result' in part.data
+				part.kind === 'data' && 'toolCallId' in part.data && 'result' in part.data
 		)
 		.map( ( part ) => ( {
 			toolCallId: part.data.toolCallId as string,
@@ -121,7 +121,7 @@ function extractStorableContent( message: Message ): StoredMessage {
 
 	// Extract file parts (images, etc.)
 	const files = message.parts
-		.filter( ( part ): part is FilePart => part.type === 'file' )
+		.filter( ( part ): part is FilePart => part.kind === 'file' )
 		.map( ( part ) => ( {
 			name: part.file.name,
 			mimeType: part.file.mimeType,
@@ -131,7 +131,7 @@ function extractStorableContent( message: Message ): StoredMessage {
 	// Preserve agent UI data parts (forward_to_human_support, sources) — not tool payloads
 	let agentMessageData: StoredMessage[ 'agentMessageData' ];
 	for ( const part of message.parts ) {
-		if ( part.type !== 'data' || ! part.data || typeof part.data !== 'object' ) {
+		if ( part.kind !== 'data' || ! part.data || typeof part.data !== 'object' ) {
 			continue;
 		}
 		if ( 'toolCallId' in part.data ) {
@@ -167,7 +167,7 @@ function extractStorableContent( message: Message ): StoredMessage {
 		}
 	} else {
 		for ( const part of message.parts ) {
-			if ( part.type !== 'data' || ! part.data || typeof part.data !== 'object' ) {
+			if ( part.kind !== 'data' || ! part.data || typeof part.data !== 'object' ) {
 				continue;
 			}
 			const data = part.data as Record< string, unknown >;
@@ -221,7 +221,7 @@ function restoreMessage( stored: StoredMessage ): Message {
 	// Add text part with content type in metadata
 	if ( stored.content && stored.content !== '(No text content)' ) {
 		parts.push( {
-			type: 'text',
+			kind: 'text',
 			text: stored.content,
 			...( stored.contentType && {
 				metadata: {
@@ -235,7 +235,7 @@ function restoreMessage( stored: StoredMessage ): Message {
 	if ( stored.files ) {
 		for ( const file of stored.files ) {
 			parts.push( {
-				type: 'file',
+				kind: 'file',
 				file: {
 					name: file.name,
 					mimeType: file.mimeType,
@@ -246,15 +246,16 @@ function restoreMessage( stored: StoredMessage ): Message {
 	}
 
 	// Add the interactive UI surface
-	if ( isA2uiDataPart( stored.a2ui ) ) {
-		parts.push( stored.a2ui );
+	const a2ui = restoreA2uiDataPart( stored.a2ui );
+	if ( a2ui ) {
+		parts.push( a2ui );
 	}
 
 	// Add tool call parts
 	if ( stored.toolCalls ) {
 		for ( const toolCall of stored.toolCalls ) {
 			parts.push( {
-				type: 'data',
+				kind: 'data',
 				data: {
 					toolCallId: toolCall.toolCallId,
 					toolId: toolCall.toolId,
@@ -268,7 +269,7 @@ function restoreMessage( stored: StoredMessage ): Message {
 	if ( stored.toolResults ) {
 		for ( const toolResult of stored.toolResults ) {
 			parts.push( {
-				type: 'data',
+				kind: 'data',
 				data: {
 					toolCallId: toolResult.toolCallId,
 					result: toolResult.result,
@@ -288,7 +289,7 @@ function restoreMessage( stored: StoredMessage ): Message {
 			data.sources = stored.agentMessageData.sources ?? null;
 		}
 		if ( Object.keys( data ).length > 0 ) {
-			parts.push( { type: 'data', data } );
+			parts.push( { kind: 'data', data } );
 		}
 	}
 

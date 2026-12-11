@@ -3,7 +3,7 @@ import type { FilePart } from '@automattic/agenttic-client';
 
 const part = ( metadata?: Record< string, unknown > ) =>
 	( {
-		type: 'file',
+		kind: 'file',
 		file: { name: 'canvas.webp', mimeType: 'image/webp', bytes: 'AAAA' },
 		...( metadata && { metadata } ),
 	} ) as FilePart;

@@ -118,7 +118,7 @@ describe( 'agentManager.sendMessageStream: temporary session id', () => {
 		vi.mocked( createTextMessage ).mockImplementation( ( text: string ) => ( {
 			role: 'user' as const,
 			kind: 'message' as const,
-			parts: [ { type: 'text' as const, text } ],
+			parts: [ { kind: 'text' as const, text } ],
 			messageId: `msg-${ text }`,
 			metadata: { timestamp: 0 },
 		} ) );
@@ -268,7 +268,7 @@ describe( 'agentManager.sendMessageStream: temporary session id', () => {
 		mockClient.sendMessageStream.mockReturnValue( hangingStream() );
 		mockClient.sendMessage.mockResolvedValue( {
 			id: 'task-1',
-			sessionId: 'server-from-send',
+			contextId: 'server-from-send',
 			status: { state: 'completed' },
 		} );
 
@@ -295,19 +295,19 @@ describe( 'agentManager.sendMessageStream: temporary session id', () => {
 			role: 'agent',
 			kind: 'message',
 			messageId: 'agent-1',
-			parts: [ { type: 'text', text: 'hi back' } ],
+			parts: [ { kind: 'text', text: 'hi back' } ],
 		};
 		mockClient.sendMessageStream.mockImplementation( async function* () {
 			yield {
 				id: 'task-1',
-				sessionId: 'server-real',
+				contextId: 'server-real',
 				status: { state: 'working', message: agentMessage },
 				final: false,
 				text: 'hi',
 			} as TaskUpdate;
 			yield {
 				id: 'task-1',
-				sessionId: 'server-real',
+				contextId: 'server-real',
 				status: { state: 'completed', message: agentMessage },
 				final: true,
 				text: 'hi back',

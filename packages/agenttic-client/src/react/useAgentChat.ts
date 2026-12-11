@@ -239,7 +239,7 @@ export const transformClientMessageToUI = (
 ): UIMessage | null => {
 	// Filter out tool-related messages that shouldn't appear in UI
 	const hasToolContent = clientMessage.parts.some( ( part ) => {
-		if ( part.type === 'data' ) {
+		if ( part.kind === 'data' ) {
 			const data = part.data as any;
 			// Skip messages that contain tool calls or tool results
 			return data.toolCallId || data.toolId || data.result;
@@ -253,7 +253,7 @@ export const transformClientMessageToUI = (
 
 	const content = clientMessage.parts
 		.map( ( part ) => {
-			if ( part.type === 'text' ) {
+			if ( part.kind === 'text' ) {
 				// Check metadata for content type (e.g., `text`, `context`)
 				const contentType = ( part.metadata?.contentType as ContentType | undefined ) || 'text';
 				return {
@@ -261,7 +261,7 @@ export const transformClientMessageToUI = (
 					text: part.text,
 				};
 			}
-			if ( part.type === 'file' ) {
+			if ( part.kind === 'file' ) {
 				// Convert `file` parts to component for rendering
 				// Prefer `uri`; fall back to base64 data URL if `mimeType` and `bytes` are available
 				const imageUrl =
@@ -273,7 +273,7 @@ export const transformClientMessageToUI = (
 					return createImageComponent( imageUrl );
 				}
 			}
-			if ( part.type === 'data' ) {
+			if ( part.kind === 'data' ) {
 				// Keep an interactive UI surface under `a2ui` for the host to render
 				if ( isA2uiDataPart( part ) ) {
 					return {
