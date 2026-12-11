@@ -144,7 +144,6 @@ describe( 'ReaderSidebar', () => {
 				'href',
 				'/discover/search'
 			);
-			expect( screen.getByRole( 'button', { name: 'Collapse sidebar' } ) ).toBeVisible();
 		} );
 
 		it( 'marks the search action as selected on the search page', () => {

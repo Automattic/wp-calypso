@@ -8,6 +8,7 @@ import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 
 const COLLAPSED_BODY_CLASS = 'is-reader-sidebar-collapsed';
+const PORTAL_HOST_CLASS = 'reader-sidebar-collapse-toggle__portal';
 const STORAGE_KEY_PREFIX = 'calypso_reader_sidebar_collapsed_v1';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -46,6 +47,7 @@ export function ReaderSidebarCollapseToggle() {
 	const storageKey = getStorageKey( currentUserId );
 
 	const [ isCollapsed, setIsCollapsed ] = useState( () => readCollapsedPreference( storageKey ) );
+	const [ portalHost, setPortalHost ] = useState< HTMLDivElement | null >( null );
 	const prevStorageKeyRef = useRef( storageKey );
 	const collapseButtonRef = useRef< HTMLButtonElement >( null );
 	const expandButtonRef = useRef< HTMLButtonElement >( null );
@@ -59,6 +61,32 @@ export function ReaderSidebarCollapseToggle() {
 	}, [ storageKey ] );
 
 	useIsomorphicLayoutEffect( () => {
+		// Insert a dedicated portal host before #primary inside #content so the expand button
+		// sits outside #secondary (hidden when collapsed), inherits .is-global-sidebar-visible
+		// tokens, and precedes the feed stream in keyboard tab order.
+		const host = document.createElement( 'div' );
+		host.className = PORTAL_HOST_CLASS;
+		const contentEl = document.getElementById( 'content' );
+		const primaryEl = document.getElementById( 'primary' );
+
+		if ( contentEl ) {
+			if ( primaryEl && primaryEl.parentNode === contentEl ) {
+				contentEl.insertBefore( host, primaryEl );
+			} else {
+				contentEl.prepend( host );
+			}
+		} else {
+			document.body.prepend( host );
+		}
+
+		setPortalHost( host );
+		return () => {
+			setPortalHost( null );
+			host.remove();
+		};
+	}, [] );
+
+	useIsomorphicLayoutEffect( () => {
 		document.body.classList.toggle( COLLAPSED_BODY_CLASS, isCollapsed );
 		return () => {
 			document.body.classList.remove( COLLAPSED_BODY_CLASS );
@@ -66,14 +94,14 @@ export function ReaderSidebarCollapseToggle() {
 	}, [ isCollapsed ] );
 
 	useEffect( () => {
-		if ( pendingFocusRef.current === 'expand' && isCollapsed ) {
+		if ( pendingFocusRef.current === 'expand' && isCollapsed && portalHost ) {
 			pendingFocusRef.current = null;
 			expandButtonRef.current?.focus();
 		} else if ( pendingFocusRef.current === 'collapse' && ! isCollapsed ) {
 			pendingFocusRef.current = null;
 			collapseButtonRef.current?.focus();
 		}
-	}, [ isCollapsed ] );
+	}, [ isCollapsed, portalHost ] );
 
 	const handleToggle = () => {
 		const nextCollapsed = ! isCollapsed;
@@ -86,17 +114,12 @@ export function ReaderSidebarCollapseToggle() {
 	};
 
 	const icon = isRtl ? drawerRight : drawerLeft;
-	// Portal into #content so the expand button stays outside #secondary (which becomes
-	// visibility: hidden when collapsed) while inheriting .is-global-sidebar-visible tokens.
-	const portalTarget =
-		typeof document !== 'undefined'
-			? ( document.getElementById( 'content' ) ?? document.body )
-			: null;
 
 	return (
 		<>
 			<Button
 				ref={ collapseButtonRef }
+				__next40pxDefaultSize
 				className="reader-sidebar__title-action reader-sidebar-collapse-toggle__collapse"
 				icon={ icon }
 				iconSize={ 24 }
@@ -107,11 +130,12 @@ export function ReaderSidebarCollapseToggle() {
 				onClick={ handleToggle }
 			/>
 			{ isCollapsed &&
-				portalTarget &&
+				portalHost &&
 				createPortal(
 					<Button
 						ref={ expandButtonRef }
-						className="reader-sidebar-collapse-toggle__expand"
+						__next40pxDefaultSize
+						className="reader-sidebar__title-action reader-sidebar-collapse-toggle__expand"
 						icon={ icon }
 						iconSize={ 24 }
 						label={ translate( 'Expand sidebar' ) }
@@ -120,7 +144,7 @@ export function ReaderSidebarCollapseToggle() {
 						aria-controls="secondary"
 						onClick={ handleToggle }
 					/>,
-					portalTarget
+					portalHost
 				) }
 		</>
 	);

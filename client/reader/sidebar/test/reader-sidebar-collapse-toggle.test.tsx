@@ -21,6 +21,7 @@ const stateForUser = ( id: number ) => ( {
 
 describe( 'ReaderSidebarCollapseToggle', () => {
 	let contentEl: HTMLDivElement;
+	let primaryEl: HTMLDivElement;
 
 	beforeEach( () => {
 		window.localStorage.clear();
@@ -28,13 +29,15 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		mockRecordReaderTracksEvent.mockClear();
 		contentEl = document.createElement( 'div' );
 		contentEl.id = 'content';
+		primaryEl = document.createElement( 'div' );
+		primaryEl.id = 'primary';
+		contentEl.appendChild( primaryEl );
 		document.body.appendChild( contentEl );
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
 		contentEl.remove();
-		document.body.className = '';
 	} );
 
 	it( 'renders an expanded collapse button by default without collapsing the sidebar', () => {
@@ -49,7 +52,7 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-collapsed' );
 	} );
 
-	it( 'collapses and expands the sidebar, updating body class, portal button, focus, storage, and Tracks', async () => {
+	it( 'collapses the sidebar, places the expand button before #primary, moves focus, persists state, and tracks the toggle', async () => {
 		const user = userEvent.setup();
 		renderWithProvider( <ReaderSidebarCollapseToggle />, {
 			initialState: stateForUser( 42 ),
@@ -60,6 +63,9 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		expect( document.body ).toHaveClass( 'is-reader-sidebar-collapsed' );
 		const expandButton = screen.getByRole( 'button', { name: 'Expand sidebar' } );
 		expect( contentEl ).toContainElement( expandButton );
+		expect(
+			expandButton.compareDocumentPosition( primaryEl ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 		expect( expandButton ).toHaveAttribute( 'aria-expanded', 'false' );
 		expect( expandButton ).toHaveAttribute( 'aria-controls', 'secondary' );
 		expect( expandButton ).toHaveFocus();
@@ -69,8 +75,16 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		expect( mockRecordReaderTracksEvent ).toHaveBeenCalledWith( 'calypso_reader_sidebar_toggle', {
 			collapsed: 1,
 		} );
+	} );
 
-		await user.click( expandButton );
+	it( 'expands a collapsed sidebar, restores focus, persists state, and tracks the toggle', async () => {
+		const user = userEvent.setup();
+		window.localStorage.setItem( 'calypso_reader_sidebar_collapsed_v1:42', 'true' );
+		renderWithProvider( <ReaderSidebarCollapseToggle />, {
+			initialState: stateForUser( 42 ),
+		} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Expand sidebar' } ) );
 
 		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-collapsed' );
 		expect( screen.queryByRole( 'button', { name: 'Expand sidebar' } ) ).not.toBeInTheDocument();
@@ -85,19 +99,33 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		} );
 	} );
 
-	it( 'restores persisted collapsed state for the same user, cleans up on unmount, and isolates other users', () => {
+	it( 'restores persisted collapsed state on mount without stealing focus', () => {
 		window.localStorage.setItem( 'calypso_reader_sidebar_collapsed_v1:42', 'true' );
 
-		const { unmount } = renderWithProvider( <ReaderSidebarCollapseToggle />, {
+		renderWithProvider( <ReaderSidebarCollapseToggle />, {
 			initialState: stateForUser( 42 ),
 		} );
 
 		expect( document.body ).toHaveClass( 'is-reader-sidebar-collapsed' );
 		const expandButton = screen.getByRole( 'button', { name: 'Expand sidebar' } );
+		expect( expandButton ).toBeVisible();
 		expect( expandButton ).not.toHaveFocus();
+	} );
+
+	it( 'removes the collapsed body class and portal host on unmount', () => {
+		window.localStorage.setItem( 'calypso_reader_sidebar_collapsed_v1:42', 'true' );
+		const { unmount } = renderWithProvider( <ReaderSidebarCollapseToggle />, {
+			initialState: stateForUser( 42 ),
+		} );
 
 		unmount();
+
 		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-collapsed' );
+		expect( contentEl.querySelector( '.reader-sidebar-collapse-toggle__portal' ) ).toBeNull();
+	} );
+
+	it( 'isolates persisted collapsed state per user ID', () => {
+		window.localStorage.setItem( 'calypso_reader_sidebar_collapsed_v1:42', 'true' );
 
 		renderWithProvider( <ReaderSidebarCollapseToggle />, {
 			initialState: stateForUser( 99 ),
@@ -123,6 +151,6 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Collapse sidebar' } ) );
 
 		expect( document.body ).toHaveClass( 'is-reader-sidebar-collapsed' );
-		expect( screen.getByRole( 'button', { name: 'Expand sidebar' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'Expand sidebar' } ) ).toBeVisible();
 	} );
 } );
