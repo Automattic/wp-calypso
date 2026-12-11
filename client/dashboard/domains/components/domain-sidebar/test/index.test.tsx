@@ -36,7 +36,6 @@ vi.mock( '../../../../app/router/sites', () => ( {
 	siteOverviewRoute: { fullPath: '/sites/$siteSlug' },
 	siteDomainsRoute: { fullPath: '/sites/$siteSlug/domains' },
 } ) );
-vi.mock( '../../../../app/router/emails', () => ( { emailsRoute: { fullPath: '/emails' } } ) );
 vi.mock( '../domain-switcher-item', () => ( { default: () => null } ) );
 
 const domain = {

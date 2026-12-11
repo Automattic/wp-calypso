@@ -3,9 +3,10 @@ import { createRootRouteWithContext, createRouter } from '@tanstack/react-router
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
 import * as appRouterDomains from 'calypso/dashboard/app/router/domains';
-import * as appRouterEmails from 'calypso/dashboard/app/router/emails';
 import * as appRouterMe from 'calypso/dashboard/app/router/me';
 import * as appRouterSites from 'calypso/dashboard/app/router/sites';
+import { addMailboxRoute } from 'calypso/dashboard/app-dotcom/routes/emails/add-mailbox/domain/provider/interval/route';
+import * as appRouterEmails from 'calypso/dashboard/app-dotcom/routes/emails/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import Root from 'calypso/sites/v2/components/root';
@@ -105,7 +106,7 @@ const createRouteTree = () => {
 		createExitRoute( appRouterDomains.domainRoute, () => rootRoute, 'domains/$domainName' ),
 		emailsRoute.addChildren( [
 			createExitRoute(
-				appRouterEmails.addMailboxRoute,
+				addMailboxRoute,
 				() => emailsRoute,
 				'add-mailbox/$domain/$provider/$interval'
 			),

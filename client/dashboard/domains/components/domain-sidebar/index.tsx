@@ -7,7 +7,6 @@ import { category, envelope } from '@wordpress/icons';
 import { useEffect } from 'react';
 import { useAppContext } from '../../../app/context';
 import { domainRoute } from '../../../app/router/domains';
-import { emailsRoute } from '../../../app/router/emails';
 import {
 	getSnackbarBackButtonNavigateOptions,
 	type SnackbarBackTo,
@@ -104,7 +103,7 @@ function DomainMenuSidebar( {
 					icon={ envelope }
 					to={
 						router.buildLocation( {
-							to: emailsRoute.fullPath,
+							to: '/emails',
 							search: { domainName },
 						} ).href
 					}
