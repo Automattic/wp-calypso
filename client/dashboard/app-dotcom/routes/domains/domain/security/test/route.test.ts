@@ -47,4 +47,18 @@ describe( '/domains/$domainName/security', () => {
 		expect( await screen.findByText( 'SSL pending' ) ).toBeVisible();
 		expect( screen.queryByText( '500 Error' ) ).not.toBeInTheDocument();
 	} );
+
+	test( 'shows the newly registered message when a newly registered domain has no certificate data', async () => {
+		mockDomain( { ...testDomain, ssl_status: 'newly_registered' } as Domain );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/domains/ssl/example.com/' )
+			.query( true )
+			.reply( 404, { error: 'no_certificate_data_found', message: 'Not found' } );
+
+		renderRoute( '/domains/example.com/security' );
+
+		expect( await screen.findByText( 'SSL pending' ) ).toBeVisible();
+		expect( screen.getByText( /newly registered domain is almost ready/ ) ).toBeVisible();
+		expect( screen.queryByText( /issue with your certificate/ ) ).not.toBeInTheDocument();
+	} );
 } );

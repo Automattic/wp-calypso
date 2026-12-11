@@ -45,7 +45,12 @@ export default function DomainSecurity() {
 					<SslCertificate
 						domainName={ domainName }
 						domain={ domain }
-						sslDetails={ sslDetails ?? NO_SSL_DETAILS }
+						sslDetails={
+							sslDetails ?? {
+								...NO_SSL_DETAILS,
+								is_newly_registered: domain.ssl_status === 'newly_registered',
+							}
+						}
 					/>
 					<DnsSec domainName={ domainName } domain={ domain } />
 				</>
