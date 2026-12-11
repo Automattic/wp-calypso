@@ -107,11 +107,12 @@ const rule = {
 const api = () => nock( 'https://public-api.wordpress.com' );
 
 function mockPage( rules: EdgeRule[] = [ rule ] ) {
-	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site ).persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
 		.query( true )
-		.reply( 200, { rules, quota: null } );
+		.reply( 200, { rules, quota: null } )
+		.persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
 		.query( true )
