@@ -70,6 +70,12 @@ function mockApiEndpoints( pluginsResponse: PluginsResponse ) {
 		.query( true )
 		.reply( 200, { sites: [] } );
 
+	// sitePluginQuery() → GET /rest/v1.2/sites/1/plugins/test-plugin
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.2/sites/1/plugins/test-plugin' )
+		.query( true )
+		.reply( 200, pluginsResponse.sites[ '1' ][ 0 ] );
+
 	// marketplacePluginsQuery() → GET /wpcom/v2/marketplace/products
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/wpcom/v2/marketplace/products' )

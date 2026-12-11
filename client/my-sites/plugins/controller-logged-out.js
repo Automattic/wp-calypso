@@ -409,7 +409,12 @@ export async function fetchPlugin( context, next ) {
 		return next();
 	}
 
-	const pluginSlug = decodeURIComponent( context.params.plugin );
+	let pluginSlug;
+	try {
+		pluginSlug = decodeURIComponent( context.params.plugin );
+	} catch {
+		return next( 'route' );
+	}
 	if ( UNLISTED_PLUGINS.includes( pluginSlug ) ) {
 		return next( 'route' );
 	}

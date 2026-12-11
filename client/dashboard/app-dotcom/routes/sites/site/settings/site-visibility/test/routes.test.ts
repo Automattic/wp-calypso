@@ -10,7 +10,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 
@@ -27,7 +27,7 @@ describe( '/sites/$siteSlug/settings/site-visibility', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/site-visibility` );
+		renderRoute( `/sites/${ testSite.slug }/settings/site-visibility` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Site visibility' } ) ).toBeVisible();
 	} );

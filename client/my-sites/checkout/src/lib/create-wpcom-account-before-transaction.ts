@@ -18,6 +18,9 @@ export async function createWpcomAccountBeforeTransaction(
 	const isGiftingCheckout = transactionCart.products.some(
 		( product ) => product.extra.isGiftPurchase
 	);
+	const isWpcomGiftUserLessCheckout = transactionCart.products.some(
+		( product ) => product.extra.isWpcomGiftSitelessCheckout
+	);
 
 	const signupFlowName = ( () => {
 		if ( isJetpackUserLessCheckout ) {
@@ -31,6 +34,9 @@ export async function createWpcomAccountBeforeTransaction(
 		}
 		if ( isGiftingCheckout ) {
 			return 'gifting-userless-checkout';
+		}
+		if ( isWpcomGiftUserLessCheckout ) {
+			return 'wpcom-gift-userless-checkout';
 		}
 
 		return 'onboarding-registrationless';

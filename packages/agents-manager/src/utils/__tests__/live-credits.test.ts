@@ -3,6 +3,7 @@ import { getCreditsLabel, isCreditsExhausted } from '../credits';
 import {
 	buildLiveCreditsStatus,
 	getCreditsPurchaseLink,
+	getTopUpPurchaseLink,
 	parseCreditSnapshot,
 	parseLiveCreditsStatus,
 } from '../live-credits';
@@ -10,7 +11,6 @@ import { creditSnapshot } from './fixtures/credit-snapshot';
 import { localNumber } from './fixtures/local-number';
 import type { CreditsPlanTier } from '../credits';
 
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -20,7 +20,7 @@ vi.mock( '@wordpress/i18n', () => ( {
 it( 'adapts the real draft allowance to one exact paid pool with its server reset date', () => {
 	const snapshot = creditSnapshot();
 	expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( snapshot ) ).toEqual( {
+	expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toEqual( {
 		plan: 'paid',
 		percent: 98,
 		remaining: 2450,
@@ -38,12 +38,14 @@ it( 'adapts the real draft allowance to one exact paid pool with its server rese
 } );
 it( 'gives other chats the meter status for a valid snapshot and nothing for an unknown one', () => {
 	const snapshot = creditSnapshot();
-	expect( parseLiveCreditsStatus( snapshot, 123 ) ).toEqual( buildLiveCreditsStatus( snapshot ) );
-	expect( parseLiveCreditsStatus( snapshot, 456 ) ).toBeUndefined();
+	expect( parseLiveCreditsStatus( snapshot, 123, 'en' ) ).toEqual(
+		buildLiveCreditsStatus( snapshot, 'en' )
+	);
+	expect( parseLiveCreditsStatus( snapshot, 456, 'en' ) ).toBeUndefined();
 } );
 describe( 'getCreditsPurchaseLink', () => {
 	const statusOn = ( planTier: CreditsPlanTier | undefined ) => ( {
-		...buildLiveCreditsStatus( creditSnapshot() ),
+		...buildLiveCreditsStatus( creditSnapshot(), 'en' ),
 		planTier,
 	} );
 
@@ -52,17 +54,16 @@ describe( 'getCreditsPurchaseLink', () => {
 		const { origin, pathname, searchParams } = new URL( url );
 		return { page: `${ origin }${ pathname }`, query: Object.fromEntries( searchParams ) };
 	};
-	const HOME = 'https://wordpress.com/home/example.wordpress.com';
+	const HOME = 'https://wordpress.com/home/example.wordpress.com?ai-open=true';
 	const SAVED_POST = '/wp-admin/post.php?post=42&action=edit';
 
 	afterEach( () => {
 		window.history.replaceState( {}, '', '/' );
+		vi.unstubAllGlobals();
 	} );
 
 	it.each( [ 'personal', 'premium' ] as const )( 'sends %s to the plans page', ( planTier ) => {
-		expect(
-			getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com', false )
-		).toEqual( {
+		expect( getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com' ) ).toEqual( {
 			kind: 'upgrade',
 			url: 'https://wordpress.com/plans/example.wordpress.com?source=wp_ai_credits',
 		} );
@@ -71,49 +72,135 @@ describe( 'getCreditsPurchaseLink', () => {
 	it.each( [ 'business', 'commerce' ] as const )(
 		'sends %s to checkout for one 100,000-credit pack, returning after buying or leaving',
 		( planTier ) => {
-			expect(
-				getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com', false )
-			).toEqual( {
+			expect( getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com' ) ).toEqual( {
 				kind: 'top_up',
-				url: 'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com',
+				url: 'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue',
 			} );
 		}
 	);
 
-	describe.each( [
-		[
-			'a saved post on a Simple site',
-			SAVED_POST,
-			true,
-			'https://wordpress.com/post/example.wordpress.com/42',
-		],
-		[ 'a new post on a Simple site', '/wp-admin/post-new.php', true, HOME ],
-		[ 'a saved post on an Atomic site', SAVED_POST, false, HOME ],
-	] as const )( 'from %s', ( _page, path, isSimpleSite, returnUrl ) => {
-		beforeEach( () => {
-			window.history.replaceState( {}, '', path );
-		} );
+	describe( 'Add credits’ return address', () => {
+		const SITE = 'example.wordpress.com';
+		const MAPPED_SITE = 'example.com';
+		const POST_EDITOR = `https://${ SITE }/wp-admin/post.php?post=42&action=edit`;
+		const SITE_EDITOR_QUERY = 'p=%2Fwp_template%2Fpub%2Ftheme%2F%2Fhome&canvas=edit';
+		const SITE_EDITOR = `https://${ SITE }/wp-admin/site-editor.php?${ SITE_EDITOR_QUERY }`;
+		const MEDIA_LIBRARY = `https://${ SITE }/wp-admin/upload.php`;
 
-		it( `returns Add credits to ${ returnUrl } after buying or leaving`, () => {
-			const link = getCreditsPurchaseLink(
-				statusOn( 'business' ),
-				'example.wordpress.com',
-				isSimpleSite
-			);
-			expect( partsOf( link?.url ) ).toEqual( {
-				page: 'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000',
-				query: { source: 'wp_ai_credits', redirect_to: returnUrl, cancel_to: returnUrl },
+		/** The return parameters of the Add credits link built on `href` for `site`. */
+		const returnsFrom = ( href: string, site: string | number = SITE ) => {
+			vi.stubGlobal( 'location', new URL( href ) );
+			const { source, ...returns } = partsOf( getTopUpPurchaseLink( site ).url ).query;
+			return returns;
+		};
+
+		it.each( [
+			[
+				'the site editor',
+				SITE_EDITOR,
+				`${ SITE_EDITOR }&ai-open=true`,
+				`https://wordpress.com/site-editor/${ SITE }?${ SITE_EDITOR_QUERY }&ai-open=true`,
+			],
+			[
+				'the post editor',
+				POST_EDITOR,
+				`${ POST_EDITOR }&ai-open=true`,
+				`https://wordpress.com/post/${ SITE }/42?ai-open=true`,
+			],
+			[
+				'the Media Library',
+				MEDIA_LIBRARY,
+				`${ MEDIA_LIBRARY }?ai-open=true`,
+				`https://wordpress.com/home/${ SITE }?ai-open=true`,
+			],
+		] )(
+			'returns from %s on the site’s host to that page, through Calypso if checkout refuses it',
+			( _page, href, pageUrl, calypsoUrl ) => {
+				expect( returnsFrom( href ) ).toEqual( {
+					redirect_to: pageUrl,
+					cancel_to: calypsoUrl,
+					checkoutBackUrl: pageUrl,
+				} );
+			}
+		);
+
+		it.each( [
+			[
+				'the site editor',
+				SITE_EDITOR,
+				`https://wordpress.com/site-editor/${ MAPPED_SITE }?${ SITE_EDITOR_QUERY }&ai-open=true`,
+			],
+			[
+				'the post editor',
+				POST_EDITOR,
+				`https://wordpress.com/post/${ MAPPED_SITE }/42?ai-open=true`,
+			],
+			[
+				'the Media Library',
+				MEDIA_LIBRARY,
+				`https://wordpress.com/home/${ MAPPED_SITE }?ai-open=true`,
+			],
+		] )( 'returns from %s on another host through Calypso', ( _page, href, calypsoUrl ) => {
+			expect( returnsFrom( href, MAPPED_SITE ) ).toEqual( {
+				redirect_to: calypsoUrl,
+				cancel_to: calypsoUrl,
 			} );
 		} );
 
+		it( 'returns from a page on the site’s host outside wp-admin through Calypso', () => {
+			expect( returnsFrom( `https://${ SITE }/2026/12/hello/` ) ).toEqual( {
+				redirect_to: `https://wordpress.com/home/${ SITE }?ai-open=true`,
+				cancel_to: `https://wordpress.com/home/${ SITE }?ai-open=true`,
+			} );
+		} );
+
+		it( 'returns a site given by ID through Calypso, as Image Studio gives it', () => {
+			expect( returnsFrom( POST_EDITOR, 123 ) ).toEqual( {
+				redirect_to: 'https://wordpress.com/post/123/42?ai-open=true',
+				cancel_to: 'https://wordpress.com/post/123/42?ai-open=true',
+			} );
+		} );
+
+		it.each( [
+			`https://wordpress.com/stats/day/${ SITE }`,
+			`https://my.wordpress.com/sites/${ SITE }/settings`,
+		] )( 'returns from %s to that page', ( href ) => {
+			expect( returnsFrom( href ) ).toEqual( {
+				redirect_to: `${ href }?ai-open=true`,
+				cancel_to: `${ href }?ai-open=true`,
+			} );
+		} );
+
+		it.each( [
+			[ 'the site’s host', MEDIA_LIBRARY, SITE, 'redirect_to', MEDIA_LIBRARY ],
+			[
+				'another host',
+				`https://${ SITE }/wp-admin/site-editor.php`,
+				MAPPED_SITE,
+				'cancel_to',
+				`https://wordpress.com/site-editor/${ MAPPED_SITE }`,
+			],
+			[
+				'Calypso',
+				`https://wordpress.com/stats/day/${ SITE }`,
+				SITE,
+				'cancel_to',
+				`https://wordpress.com/stats/day/${ SITE }`,
+			],
+		] )(
+			'drops checkout’s `plan_upgraded` from a return from %s',
+			( _where, page, site, param, returnPage ) => {
+				const href = `${ page }?item=7&plan_upgraded=1`;
+				expect( returnsFrom( href, site ) ).toMatchObject( {
+					[ param ]: `${ returnPage }?item=7&ai-open=true`,
+				} );
+			}
+		);
+
 		it( 'gives Upgrade no return address', () => {
-			const link = getCreditsPurchaseLink(
-				statusOn( 'premium' ),
-				'example.wordpress.com',
-				isSimpleSite
-			);
-			expect( partsOf( link?.url ) ).toEqual( {
-				page: 'https://wordpress.com/plans/example.wordpress.com',
+			vi.stubGlobal( 'location', new URL( SITE_EDITOR ) );
+			expect( partsOf( getCreditsPurchaseLink( statusOn( 'premium' ), SITE )?.url ) ).toEqual( {
+				page: `https://wordpress.com/plans/${ SITE }`,
 				query: { source: 'wp_ai_credits' },
 			} );
 		} );
@@ -126,29 +213,29 @@ describe( 'getCreditsPurchaseLink', () => {
 			'business',
 			'https://wordpress.com/checkout/123/ai-credits-lifetime:-q-100000',
 			{
-				redirect_to: 'https://wordpress.com/post/123/42',
-				cancel_to: 'https://wordpress.com/post/123/42',
+				redirect_to: 'https://wordpress.com/post/123/42?ai-open=true',
+				cancel_to: 'https://wordpress.com/post/123/42?ai-open=true',
 			},
 		],
 	] as const )( 'links the %s by site ID', ( _kind, planTier, page, returns ) => {
 		window.history.replaceState( {}, '', SAVED_POST );
-		expect( partsOf( getCreditsPurchaseLink( statusOn( planTier ), 123, true )?.url ) ).toEqual( {
+		expect( partsOf( getCreditsPurchaseLink( statusOn( planTier ), 123 )?.url ) ).toEqual( {
 			page,
 			query: { source: 'wp_ai_credits', ...returns },
 		} );
 	} );
 
 	it( 'keeps the encoded site in the return address', () => {
-		const link = getCreditsPurchaseLink( statusOn( 'business' ), 'mapped.example::blog', false );
+		const link = getCreditsPurchaseLink( statusOn( 'business' ), 'mapped.example::blog' );
 		expect( partsOf( link?.url ).query ).toMatchObject( {
-			redirect_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog',
-			cancel_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog',
+			redirect_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog?ai-open=true',
+			cancel_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog?ai-open=true',
 		} );
 	} );
 
 	it( 'gives an unknown plan no link', () => {
 		window.history.replaceState( {}, '', SAVED_POST );
-		expect( getCreditsPurchaseLink( statusOn( undefined ), 123, true ) ).toBeUndefined();
+		expect( getCreditsPurchaseLink( statusOn( undefined ), 123 ) ).toBeUndefined();
 	} );
 
 	describe( 'the chat’s session', () => {
@@ -168,7 +255,6 @@ describe( 'getCreditsPurchaseLink', () => {
 				const link = getCreditsPurchaseLink(
 					statusOn( planTier ),
 					'example.wordpress.com',
-					false,
 					'5c2b0b4e-session'
 				);
 				expect( partsOf( link?.url ) ).toEqual( {
@@ -192,12 +278,11 @@ describe( 'getCreditsPurchaseLink', () => {
 			const link = getCreditsPurchaseLink(
 				statusOn( planTier ),
 				'example.wordpress.com',
-				false,
 				aiSessionId
 			);
 			expect( partsOf( link?.url ).query ).not.toHaveProperty( 'ai_session_id' );
 			expect( link ).toEqual(
-				getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com', false )
+				getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com' )
 			);
 		} );
 	} );
@@ -214,10 +299,16 @@ it.each( [
 	};
 	const parsed = parseCreditSnapshot( snapshot, 123 );
 	expect( parsed ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+	expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 		plan: 'paid',
 		remaining: 2450,
 		pools: [ { dateLabel: `Resets ${ date } (UTC)` } ],
+	} );
+} );
+it( 'formats the reset date in the given language', () => {
+	const snapshot = { ...creditSnapshot(), resets_at: '2027-01-05T00:00:00Z' };
+	expect( buildLiveCreditsStatus( snapshot, 'ja' ) ).toMatchObject( {
+		pools: [ { dateLabel: 'Resets 1月5日 (UTC)' } ],
 	} );
 } );
 it.each( [ 'wpcom-site-plan-period-v2', 'wpcom-site-monthly-v2', '', null ] )(
@@ -245,7 +336,7 @@ it.each( [ 'personal', 'premium', 'business', 'commerce' ] as const )(
 		const snapshot = creditSnapshot( { plan_tier } );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			plan: 'paid',
 			planTier: plan_tier,
 			remaining: 2450,
@@ -254,7 +345,7 @@ it.each( [ 'personal', 'premium', 'business', 'commerce' ] as const )(
 );
 it( 'retains legacy balances without inferring a tier from the allowance', () => {
 	const parsed = parseCreditSnapshot( creditSnapshot(), 123 );
-	const status = buildLiveCreditsStatus( parsed! );
+	const status = buildLiveCreditsStatus( parsed!, 'en' );
 	expect( parsed ).not.toHaveProperty( 'plan_tier' );
 	expect( status ).not.toHaveProperty( 'planTier' );
 	expect( status ).toMatchObject( { plan: 'paid', remaining: 2450 } );
@@ -277,7 +368,7 @@ it.each( [
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( creditSnapshot() );
 		expect( parsed ).not.toHaveProperty( 'plan_tier' );
-		const status = buildLiveCreditsStatus( parsed! );
+		const status = buildLiveCreditsStatus( parsed!, 'en' );
 		expect( status ).not.toHaveProperty( 'planTier' );
 		expect( status ).toMatchObject( { plan: 'paid', remaining: 2450 } );
 		expect( snapshot.plan_tier ).toBe( plan_tier );
@@ -292,7 +383,7 @@ describe( 'upgrade plan', () => {
 			upgrade_plan_name: 'Premium',
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( snapshot ).upgrade ).toEqual( {
+		expect( buildLiveCreditsStatus( snapshot, 'en' ).upgrade ).toEqual( {
 			monthlyCredits: 30000,
 			planName: 'Premium',
 		} );
@@ -304,7 +395,7 @@ describe( 'upgrade plan', () => {
 	] )( 'drops an upgrade plan with %s and keeps the balance', ( _label, upgrade ) => {
 		const parsed = parseCreditSnapshot( { ...creditSnapshot(), ...upgrade }, 123 );
 		expect( parsed ).toEqual( creditSnapshot() );
-		expect( buildLiveCreditsStatus( parsed! ) ).not.toHaveProperty( 'upgrade' );
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).not.toHaveProperty( 'upgrade' );
 	} );
 } );
 it.each( [ false, true ] )(
@@ -317,13 +408,16 @@ it.each( [ false, true ] )(
 			blocked,
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( snapshot ).remaining ).toBe( 0 );
+		expect( buildLiveCreditsStatus( snapshot, 'en' ).remaining ).toBe( 0 );
 	}
 );
 it( 'preserves the exact positive balance instead of treating display rounding as exhaustion', () => {
 	const snapshot = creditSnapshot( { credits_used: 2499, credits_remaining: 1 } );
 	expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-	expect( buildLiveCreditsStatus( snapshot ) ).toMatchObject( { percent: 0.04, remaining: 1 } );
+	expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toMatchObject( {
+		percent: 0.04,
+		remaining: 1,
+	} );
 } );
 describe( 'combined balance', () => {
 	// No plan credits left, but top-ups: the server counts the site as not exhausted.
@@ -336,7 +430,10 @@ describe( 'combined balance', () => {
 	it( 'keeps the plan balance when an older snapshot has no combined balance', () => {
 		const parsed = parseCreditSnapshot( creditSnapshot(), 123 );
 		expect( parsed ).not.toHaveProperty( 'credits_available' );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( { percent: 98, remaining: 2450 } );
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
+			percent: 98,
+			remaining: 2450,
+		} );
 		expect(
 			parseCreditSnapshot(
 				creditSnapshot( { credits_used: 2500, credits_remaining: 0, exhausted: true } ),
@@ -348,12 +445,15 @@ describe( 'combined balance', () => {
 	it( 'accepts a combined balance equal to the plan balance', () => {
 		const snapshot = creditSnapshot( { credits_available: 2450 } );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( snapshot ) ).toMatchObject( { percent: 98, remaining: 2450 } );
+		expect( buildLiveCreditsStatus( snapshot, 'en' ) ).toMatchObject( {
+			percent: 98,
+			remaining: 2450,
+		} );
 	} );
 
 	it( 'reads top-ups as spendable once the plan credits run out', () => {
 		expect( parseCreditSnapshot( topUpsOnly, 123 ) ).toEqual( topUpsOnly );
-		const status = buildLiveCreditsStatus( topUpsOnly );
+		const status = buildLiveCreditsStatus( topUpsOnly, 'en' );
 		expect( status ).toMatchObject( {
 			percent: 0,
 			remaining: 67000,
@@ -371,7 +471,7 @@ describe( 'combined balance', () => {
 			exhausted: true,
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
-		expect( isCreditsExhausted( buildLiveCreditsStatus( snapshot ) ) ).toBe( true );
+		expect( isCreditsExhausted( buildLiveCreditsStatus( snapshot, 'en' ) ) ).toBe( true );
 	} );
 
 	it.each( [
@@ -419,7 +519,7 @@ describe( 'top-ups', () => {
 	it( 'adds a balance-only top-ups pool after the plan pool', () => {
 		const parsed = parseCreditSnapshot( withTopUps, 123 );
 		expect( parsed ).toEqual( withTopUps );
-		const status = buildLiveCreditsStatus( parsed! );
+		const status = buildLiveCreditsStatus( parsed!, 'en' );
 		expect( status ).toEqual( {
 			plan: 'paid',
 			percent: 72,
@@ -446,7 +546,7 @@ describe( 'top-ups', () => {
 		} );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ).pools[ 1 ] ).toEqual( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ).pools[ 1 ] ).toEqual( {
 			id: 'topups',
 			label: 'Top-ups',
 			remaining: 0,
@@ -488,7 +588,7 @@ describe( 'top-ups', () => {
 		const snapshot = creditSnapshot( { ...plan, ...topUps } );
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( snapshot );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			remaining: snapshot.credits_available,
 			pools: [ planPool ],
 		} );
@@ -514,7 +614,7 @@ describe( 'top-ups', () => {
 		const snapshot = { ...withTopUps, ...overrides };
 		const parsed = parseCreditSnapshot( snapshot, 123 );
 		expect( parsed ).toEqual( withoutTopUps( snapshot ) );
-		expect( buildLiveCreditsStatus( parsed! ) ).toMatchObject( {
+		expect( buildLiveCreditsStatus( parsed!, 'en' ) ).toMatchObject( {
 			remaining: snapshot.credits_available ?? 10800,
 			pools: [ planPool ],
 		} );

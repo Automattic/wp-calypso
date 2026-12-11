@@ -16,3 +16,6 @@ dist/
 
 # Cookie files
 cookies/
+
+# Calypso Apps builds downloaded by CI
+/.artifacts/

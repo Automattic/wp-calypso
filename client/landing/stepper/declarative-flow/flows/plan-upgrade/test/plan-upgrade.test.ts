@@ -138,6 +138,24 @@ describe( 'plan-upgrade flow', () => {
 		expect( checkoutUrl() ).toContain( 'redirect_to=' );
 	} );
 
+	it( 'passes the purchase source on to checkout', () => {
+		mockQuery.source = 'my-jetpack';
+
+		submitPlan( 'personal-bundle' );
+
+		expect( new URL( checkoutUrl(), 'https://wordpress.com' ).searchParams.get( 'source' ) ).toBe(
+			'my-jetpack'
+		);
+	} );
+
+	it( 'adds no source to the checkout URL when it was given none', () => {
+		submitPlan( 'personal-bundle' );
+
+		expect( new URL( checkoutUrl(), 'https://wordpress.com' ).searchParams.has( 'source' ) ).toBe(
+			false
+		);
+	} );
+
 	it( 'goes back to the site itself, such as its wp-admin', () => {
 		mockQuery.cancel_to =
 			'https://example.wordpress.com/wp-admin/admin.php?page=jetpack-activity-log';
@@ -163,6 +181,15 @@ describe( 'plan-upgrade flow', () => {
 
 		expect( planUpgradeFlow.useStepsProps!()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
 			intent: 'plans-woo-hosted',
+		} );
+	} );
+
+	it( 'hides the Free and Enterprise plans when asked, as for a preview site', () => {
+		mockQuery = { ...mockQuery, hide_free_plan: '1', hide_enterprise_plan: '1' };
+
+		expect( planUpgradeFlow.useStepsProps!()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+			hideFreePlan: true,
+			hideEnterprisePlan: true,
 		} );
 	} );
 

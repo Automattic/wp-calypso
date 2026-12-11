@@ -10,7 +10,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -28,7 +28,7 @@ describe( '/sites/$siteSlug/settings/primary-data-center', () => {
 	test( 'renders', async () => {
 		mockSite( { ...testSite, plan: { features: { active: [ 'sftp' ] } } } as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/primary-data-center` );
+		renderRoute( `/sites/${ testSite.slug }/settings/primary-data-center` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Primary data center' } ) ).toBeVisible();
 	} );

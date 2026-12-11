@@ -19,14 +19,14 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
-import { purchasesRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
-import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import {
 	getProductionSiteId,
 	hasStagingSite,

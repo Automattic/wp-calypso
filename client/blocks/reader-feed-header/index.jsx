@@ -1,11 +1,12 @@
 import { safeImageUrl } from '@automattic/calypso-url';
-import { Card } from '@automattic/components';
+import { Card, ExternalLink } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
+import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
 import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
@@ -84,9 +85,18 @@ class ReaderFeedHeader extends Component {
 								{ narrowDisplay && siteIconElement }
 
 								<h1>
-									<a className="reader-feed-header__site-title-link" href={ siteUrl }>
-										{ siteTitle }
-									</a>
+									{ siteTitle && siteUrl ? (
+										<ExternalLink
+											className="reader-feed-header__site-title-link"
+											href={ siteUrl }
+											icon
+											localizeUrl={ false }
+										>
+											{ siteTitle }
+										</ExternalLink>
+									) : (
+										siteTitle
+									) }
 								</h1>
 
 								{ site && (
@@ -98,6 +108,11 @@ class ReaderFeedHeader extends Component {
 							</div>
 
 							<div className="reader-feed-header__description">{ description }</div>
+
+							<ReaderAddSiteIconLink
+								siteId={ site?.ID }
+								className="reader-feed-header__add-site-icon"
+							/>
 
 							{ followerCount && (
 								<div className="reader-feed-header__follow-count">

@@ -22,6 +22,10 @@ export default function PluginAvailableOnSitesList( props: Props ) {
 		{
 			key: 'site-name',
 			header: translate( 'Site' ),
+		},
+		{
+			key: 'plan',
+			header: translate( 'Plan' ),
 			colSpan: 2,
 		},
 		{ key: 'install' },

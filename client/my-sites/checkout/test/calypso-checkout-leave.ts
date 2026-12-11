@@ -163,6 +163,33 @@ describe( 'leaveCheckout', () => {
 		} );
 	} );
 
+	describe( 'leaving a site move', () => {
+		it.each( [
+			[ 'cancel_to', {} ],
+			[
+				'the back URL',
+				{ forceCheckoutBackUrl: 'https://wordpress.com/setup/site-migration/plans' },
+			],
+		] )( 'takes checkout’s place in history when going to %s', ( _, args ) => {
+			const search = '?flow=site-migration&cancel_to=/setup/site-migration/plans';
+			Object.assign( window.location, {
+				href: `https://wordpress.com/checkout/example.com${ search }`,
+				search,
+				replace: vi.fn(),
+			} );
+
+			leaveCheckout( args );
+
+			// So the step's own Back doesn't return to checkout.
+			expect( window.location.replace ).toHaveBeenCalledWith(
+				'https://wordpress.com/setup/site-migration/plans'
+			);
+			expect( window.location.href ).toBe(
+				`https://wordpress.com/checkout/example.com${ search }`
+			);
+		} );
+	} );
+
 	describe( 'history_back parameter handling', () => {
 		it( 'should use history back to return to previous page when the flag is present', () => {
 			window.location.search = '?history_back=1';

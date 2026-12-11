@@ -5,6 +5,7 @@ import _self.lib.utils.*
 import _self.CalypsoE2ETestsBuildTemplate
 import jetbrains.buildServer.configs.kotlin.v2019_2.BuildStep
 import jetbrains.buildServer.configs.kotlin.v2019_2.BuildType
+import jetbrains.buildServer.configs.kotlin.v2019_2.FailureAction
 import jetbrains.buildServer.configs.kotlin.v2019_2.Project
 import jetbrains.buildServer.configs.kotlin.v2019_2.Template
 import jetbrains.buildServer.configs.kotlin.v2019_2.buildFeatures.commitStatusPublisher
@@ -40,6 +41,7 @@ object WPComTests : Project({
 
 	buildType(I18NTests);
 	buildType(P2E2ETests);
+	buildType(P2CalypsoAppsE2ETests);
 	buildType(GutenbergPlaywrightTests);
 
 	// Jetpack E2E Tests (Playwright)
@@ -108,6 +110,12 @@ private object P2E2ETests : BuildType({
 	name = "P2 E2E Tests"
 	description = "Runs end-to-end tests against P2 using Playwright Test"
 
+	// Trunk monitor only: branches run P2CalypsoAppsE2ETests, which tests their own
+	// wpcom-block-editor build rather than the one on widgets.wp.com.
+	vcs {
+		branchFilter = "+:<default>"
+	}
+
 	params {
 		param("PROJECT", "p2")
 		param("CALYPSO_BASE_URL", "https://wpcalypso.wordpress.com")
@@ -122,7 +130,7 @@ private object P2E2ETests : BuildType({
 				sendTo = "#e2eflowtesting-p2"
 				messageFormat = simpleMessageFormat()
 			}
-			branchFilter = "trunk"
+			branchFilter = "+:<default>"
 			buildFailedToStart = true
 			buildFailed = true
 			buildFinishedSuccessfully = false
@@ -134,7 +142,7 @@ private object P2E2ETests : BuildType({
 				sendTo = "#happytools-alerts"
 				messageFormat = simpleMessageFormat()
 			}
-			branchFilter = "trunk"
+			branchFilter = "+:<default>"
 			buildFailed = true
 		}
 	}
@@ -145,9 +153,53 @@ private object P2E2ETests : BuildType({
 				hours = "*/3"
 				dayOfWeek = "*"
 			}
-			branchFilter = "+:trunk"
+			branchFilter = "+:<default>"
 			triggerBuild = always()
 			withPendingChangesOnly = false
+		}
+	}
+})
+
+private object P2CalypsoAppsE2ETests : BuildType({
+	templates(CalypsoE2ETestsBuildTemplate)
+	id("WPComTests_p2_CalypsoApps")
+	uuid = "5b0f7c3e-2d8a-4e61-9a4f-c7e1d2b3a6f8"
+	name = "P2 E2E Tests (Calypso Apps)"
+	description = "Runs P2 end-to-end tests with the branch's wpcom-block-editor build served in place of widgets.wp.com"
+
+	params {
+		param("PROJECT", "p2")
+		param("CALYPSO_BASE_URL", "https://wpcalypso.wordpress.com")
+		param("DASHBOARD_BASE_URL", "https://my.wordpress.com")
+		param("env.E2E_CTRF_APP_NAME", "p2 calypso-apps (calypso)")
+		// Relative to test/e2e, where the tests run; extracted there by the artifact dependency below.
+		param("env.WPCOM_BLOCK_EDITOR_DIST_DIR", ".artifacts/wpcom-block-editor")
+	}
+
+	// Keep it out of the required checks until it has a week of green runs.
+	triggers {
+		vcs {
+			branchFilter = """
+				+:*
+				-:pull*
+				-:trunk
+			""".excludeMergeQueueBranches()
+			triggerRules = """
+				-:**.md
+				+:apps/wpcom-block-editor/**
+			""".trimIndent()
+		}
+	}
+
+	dependencies {
+		dependency(CalypsoApps) {
+			snapshot {
+				onDependencyFailure = FailureAction.FAIL_TO_START
+			}
+			artifacts {
+				cleanDestination = true
+				artifactRules = "wpcom-block-editor.zip!/** => test/e2e/.artifacts/wpcom-block-editor"
+			}
 		}
 	}
 })

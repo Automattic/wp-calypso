@@ -22,7 +22,7 @@ export function fetchDomainMailboxAccounts(
 ): Promise< EmailAccount[] > {
 	return wpcom.req
 		.get( {
-			path: `/sites/${ siteId }/emails/accounts/${ domain }/mailboxes`,
+			path: `/sites/${ siteId }/emails/accounts/${ encodeURIComponent( domain ) }/mailboxes`,
 			apiNamespace: 'wpcom/v2',
 		} )
 		.then( ( data: { accounts: EmailAccount[] } ) => data.accounts );

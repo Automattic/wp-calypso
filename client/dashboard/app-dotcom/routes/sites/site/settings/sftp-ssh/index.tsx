@@ -17,8 +17,8 @@ import SftpCard, {
 	type SftpCardSshState,
 } from '../../../../../../sites/sftp-ssh/components/sftp-card';
 import SshCard from '../../../../../../sites/sftp-ssh/components/ssh-card';
-import upsellIllustrationDarkUrl from '../../../../../../sites/sftp-ssh/components/upsell-illustration/upsell-illustration-dark.svg';
-import upsellIllustrationUrl from '../../../../../../sites/sftp-ssh/components/upsell-illustration/upsell-illustration.svg';
+import upsellIllustrationDarkUrl from '../../../../../../sites/sftp-ssh/images/upsell-illustration-dark.svg';
+import upsellIllustrationUrl from '../../../../../../sites/sftp-ssh/images/upsell-illustration.svg';
 import { hasHostingFeature } from '../../../../../../utils/site-features';
 
 export default function SftpSshSettings( { siteSlug }: { siteSlug: string } ) {

@@ -22,7 +22,7 @@ const countriesList = [
 	{ code: 'US', name: 'United States', has_postal_codes: true },
 ];
 
-function renderForm( contactDetails = {} ) {
+function renderForm( contactDetails = {}, props = {} ) {
 	const onContactDetailsChange = vi.fn();
 
 	function Form() {
@@ -47,6 +47,7 @@ function renderForm( contactDetails = {} ) {
 				userEmail="test@example.com"
 				isUserEmailVerified
 				translate={ ( text ) => text }
+				{ ...props }
 			/>
 		);
 	}
@@ -60,6 +61,20 @@ function renderForm( contactDetails = {} ) {
 }
 
 describe( 'ManagedContactDetailsFormFields', () => {
+	describe( 'business link', () => {
+		it( 'opens and closes the business section', async () => {
+			const { user } = renderForm( {}, { isOrganizationBehindLink: true } );
+			await user.click( screen.getByRole( 'button', { name: 'Buying for a business?' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Not buying for a business' } ) );
+			expect( screen.getByRole( 'button', { name: 'Buying for a business?' } ) ).toBeVisible();
+		} );
+
+		it( 'can’t be closed while saved VAT details keep it open', () => {
+			renderForm( {}, { isOrganizationBehindLink: true, isBusinessOpen: true } );
+			expect( screen.getByRole( 'button', { name: 'Not buying for a business' } ) ).toBeDisabled();
+		} );
+	} );
+
 	describe( 'phone country', () => {
 		const lastPhoneValue = () => mockPhoneInput.mock.lastCall[ 0 ].value;
 

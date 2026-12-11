@@ -24,6 +24,10 @@
 	.hosting-provider-name__link {
 		padding: 0;
 	}
+	.hosting-provider-name__likely {
+		color: var(--color-neutral-50);
+		margin-left: 0.25rem;
+	}
 	.hosting-provider-name__tooltip {
 		margin-left: 0.5rem;
 		vertical-align: middle;

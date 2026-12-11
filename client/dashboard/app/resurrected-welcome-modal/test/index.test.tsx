@@ -146,7 +146,6 @@ describe( 'ResurrectedWelcomeModalGate', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render( <ResurrectedWelcomeModalGate /> );
 		const cta = screen.getByRole( 'link', { name: 'Create a new site' } );
-		cta.addEventListener( 'click', ( event ) => event.preventDefault() );
 
 		await user.click( cta );
 

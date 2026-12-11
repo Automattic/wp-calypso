@@ -3,6 +3,7 @@ import { Primitive } from 'utility-types';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 /**
  * Builds a path helper function that can be used to build paths with query params and path params.
@@ -47,7 +48,6 @@ export const siteCreationPath = buildPathHelper<
 			platform: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 		};
 	},
 	typeof STEPS.SITE_CREATION_STEP.slug
@@ -60,7 +60,6 @@ export const sitePickerPath = buildPathHelper<
 			platform?: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 			siteId?: number | '';
 			siteSlug?: string;
 		};
@@ -74,25 +73,12 @@ export const plansPath = buildPathHelper<
 			from: string;
 			siteId?: number;
 			siteSlug?: string;
+			preview?: '';
+			importIssue?: '';
 		};
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
 >( STEPS.UNIFIED_PLANS.slug );
-
-export const howToMigratePath = buildPathHelper<
-	{
-		queryParams: {
-			from?: string | null;
-			siteSlug: string;
-			siteId?: number | string;
-			platform?: ImporterPlatform;
-			host?: string;
-			action?: string;
-			how?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug
->( STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug );
 
 export const siteCheckPath = buildPathHelper<
 	{
@@ -103,15 +89,45 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
+			/** Why a static source's import couldn't start; blank once the source or destination changes. */
+			importIssue?: StaticImportIssue | '';
+			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
+			preview?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
-export const errorPath = buildPathHelper<
-	{ queryParams: { siteId: number; siteSlug: string } },
-	typeof STEPS.ERROR.slug
->( STEPS.ERROR.slug );
+export const preparePath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			/** Blank for a preview, which the step builds. */
+			siteId: number | '';
+			siteSlug: string;
+			/** The customer chose a preview, so confirming again builds one rather than opening plans. */
+			preview?: '1';
+			importIssue?: '';
+		};
+	},
+	typeof STEPS.SITE_MIGRATION_PREPARE.slug
+>( STEPS.SITE_MIGRATION_PREPARE.slug );
+
+export const staticMigrationProgressPath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** The site is a preview built for this move rather than one the customer bought. */
+			isPreview: 'true' | '';
+			/** Launch the site once the move lands on it: set when this move's checkout created the site. */
+			launch: 'true' | '';
+		};
+	},
+	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
+>( STEPS.STATIC_MIGRATION_PROGRESS.slug );
 
 export const processingPath = buildPathHelper<
 	{
@@ -137,19 +153,6 @@ export const credentialsPath = buildPathHelper<
 	},
 	typeof STEPS.SITE_MIGRATION_CREDENTIALS.slug
 >( STEPS.SITE_MIGRATION_CREDENTIALS.slug );
-
-export const upgradePlanPath = buildPathHelper<
-	{
-		queryParams: {
-			siteId?: number | string;
-			siteSlug?: string;
-			from?: string | null;
-			how?: string;
-			host?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug
->( STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug );
 
 export const alreadyWpcomPath = buildPathHelper<
 	{
@@ -220,12 +223,11 @@ export const identifyPath = buildPathHelper<
 			from: string | null;
 			siteId?: number | '';
 			siteSlug?: string;
-			platform?: ImporterPlatform;
+			platform?: ImporterPlatform | '';
 			manualPlatform?: 'wordpress' | '';
 			host?: string;
 			isWpcom?: '';
 			action?: string;
-			how?: string;
 			start?: string;
 		};
 	},
@@ -236,12 +238,11 @@ export const importListPath = buildPathHelper<
 	{
 		queryParams: {
 			from: string;
-			platform: ImporterPlatform;
-			manualPlatform?: '';
+			platform: ImporterPlatform | '';
+			manualPlatform?: 'wordpress' | '';
 			host: string;
 			isWpcom: '';
 			action: string;
-			how: string;
 		};
 	},
 	typeof STEPS.IMPORT_LIST.slug
@@ -270,3 +271,51 @@ export const calypsoOverviewPath = buildPathHelper< {
 	queryParams: { ref: string };
 	params: { siteSlug: string };
 } >( '/overview/:siteSlug' );
+
+/**
+ * Where an old step URL now goes, if anywhere: identify, keeping the language and the query.
+ */
+export function legacyStepRedirect( { pathname, search, hash }: Location ) {
+	const step = pathname.match( /^\/setup\/[^/]+\/([^/]+)/ )?.[ 1 ];
+	const toIdentify = ( query: string ) =>
+		pathname.replace( `/${ step }`, `/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }` ) + query + hash;
+	const query = new URLSearchParams( search );
+
+	// Landing pages (e.g. /move) analyze the URL themselves and deep link WordPress sources to the
+	// site picker; identify hands what they found on to the confirmation. Remove once landing pages
+	// link to identify directly (see README).
+	if (
+		step === 'sitePicker' &&
+		query.get( 'start' ) === 'true' &&
+		query.get( 'platform' ) === 'wordpress' &&
+		query.get( 'from' ) &&
+		! query.get( 'sessionId' )
+	) {
+		return toIdentify( search );
+	}
+
+	// The migration key instructions step was removed.
+	if ( step === 'site-migration-instructions' ) {
+		return toIdentify( search );
+	}
+
+	// The old "how do you want to migrate" and upgrade steps were removed. Leftover links check
+	// their source from the start of the flow, keeping the destination they carried.
+	if (
+		step === 'site-migration-how-to-migrate' ||
+		step === 'site-migration-upgrade-plan' ||
+		step === 'site-migration-import-or-migrate'
+	) {
+		query.delete( 'how' );
+		if ( query.get( 'action' ) === 'migrate' ) {
+			query.delete( 'action' );
+		}
+		if ( query.get( 'from' ) ) {
+			query.delete( 'platform' );
+			query.set( 'start', 'true' );
+		}
+		return toIdentify( `?${ query }` );
+	}
+
+	return undefined;
+}

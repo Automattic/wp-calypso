@@ -1,3 +1,4 @@
+import { fn } from 'storybook/test';
 import { Chat } from '../chat/Chat';
 // MockProviders removed - use direct props for stories
 import type { Message } from '../../types';
@@ -57,6 +58,16 @@ const meta = {
 		placeholder: {
 			control: 'text',
 		},
+	},
+	args: {
+		onOpen: fn(),
+		onExpand: fn(),
+		onClose: fn(),
+		onStop: fn(),
+		onFreeDragEnd: fn(),
+		onResize: fn(),
+		onResizeEnd: fn(),
+		onChatPositionChange: fn(),
 	},
 	// Decorators removed - stories use direct props
 } satisfies Meta< typeof Chat >;

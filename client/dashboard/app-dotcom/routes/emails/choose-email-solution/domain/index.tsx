@@ -2,40 +2,31 @@ import { EmailSubscription } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalHStack as HStack,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalVStack as VStack,
-	Button,
-	Icon,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { wordpress } from '@wordpress/icons';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import { addMailboxRoute, chooseEmailSolutionRoute } from '../../../../../app/router/emails';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import { PriceDisplay } from '../../../../../components/price-display';
-import { Text } from '../../../../../components/text';
 import { EmailNonDomainOwnerNotice } from '../../../../../emails/components/email-non-domain-owner-notice';
-import { ExistingForwardsNotice } from '../../../../../emails/email-plans/components/existing-forwards-notice';
-import { GoogleWorkspaceCard } from '../../../../../emails/email-plans/components/google-workspace-card';
-import { TitanDowngradeModal } from '../../../../../emails/email-plans/components/titan-downgrade-modal';
-import { TitanPlanGrid } from '../../../../../emails/email-plans/components/titan-plan-grid';
-import poweredByTitanLogo from '../../../../../emails/email-plans/components/titan-plan-grid/powered-by-titan-caps.svg';
-import { useAnnualSavings } from '../../../../../emails/email-plans/hooks/use-annual-savings';
-import { useTitanDowngrade } from '../../../../../emails/email-plans/hooks/use-titan-downgrade';
-import { getTitanTierUpgradeUrl } from '../../../../../emails/email-plans/utils/get-tier-upgrade-url';
-import { getTrialMonths } from '../../../../../emails/email-plans/utils/get-trial-months';
 import { useDomainFromUrlParam } from '../../../../../emails/hooks/use-domain-from-url-param';
 import { useEmailProduct } from '../../../../../emails/hooks/use-email-product';
+import { EmailProviderCards } from '../../../../../emails/plans/components/email-provider-cards';
+import { ExistingForwardsNotice } from '../../../../../emails/plans/components/existing-forwards-notice';
+import { GoogleWorkspaceCard } from '../../../../../emails/plans/components/google-workspace-card';
+import { TitanDowngradeModal } from '../../../../../emails/plans/components/titan-downgrade-modal';
+import { TitanPlanGrid } from '../../../../../emails/plans/components/titan-plan-grid';
+import { useAnnualSavings } from '../../../../../emails/plans/hooks/use-annual-savings';
+import { useTitanDowngrade } from '../../../../../emails/plans/hooks/use-titan-downgrade';
+import { getTitanTierUpgradeUrl } from '../../../../../emails/plans/utils/get-tier-upgrade-url';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../../emails/types';
 import { isEligibleForIntroductoryOffer } from '../../../../../emails/utils/is-eligible-for-introductory-offer';
 import { isMonthlyEmailProduct } from '../../../../../emails/utils/is-monthly-email-product';
 import { getTitanTierFromSlug } from '../../../../../emails/utils/titan-tiers';
-import GoogleLogo from '../../../../../images/google-logo.svg';
 import {
 	getMaxTitanMailboxCount,
 	hasEmailForwards,
@@ -43,9 +34,11 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../../utils/domain';
-import type { PendingTitanDowngrade } from '../../../../../emails/email-plans/components/titan-downgrade-modal';
+import { addMailboxRoute } from '../../add-mailbox/domain/provider/interval/route';
+import { chooseEmailSolutionRoute } from './route';
+import type { PendingTitanDowngrade } from '../../../../../emails/plans/components/titan-downgrade-modal';
 
-import '../style.scss';
+import './style.scss';
 
 export default function ChooseEmailSolution() {
 	const { domain, domainName, site } = useDomainFromUrlParam();
@@ -119,7 +112,6 @@ export default function ChooseEmailSolution() {
 		emailSubscription: titanEmailSubscription,
 		product: titanProduct,
 	} );
-	const hasFreeTrial = hasGoogleFreeTrial || hasTitanFreeTrial;
 
 	const isTitanAvailable = canAddEmail && ! hasGSuiteWithUs( domain );
 
@@ -203,56 +195,6 @@ export default function ChooseEmailSolution() {
 		} );
 	};
 
-	const providers = {
-		[ MailboxProvider.Titan ]: {
-			logo: wordpress,
-			name: __( 'Professional Email' ),
-			description: __(
-				'Integrated email solution with powerful features. Manage your email and more on any device.'
-			),
-			action: __( 'Get Professional Email' ),
-			features: [
-				__( 'Send and receive from your custom domain' ),
-				__( '30GB storage' ),
-				__( 'Email, calendar, and contacts' ),
-				__( '24/7 support via email' ),
-			],
-			poweredBy: {
-				logo: poweredByTitanLogo,
-				text: __( 'Powered by Titan' ),
-			},
-			product: titanProduct,
-			hasFreeTrial: hasTitanFreeTrial,
-			available: isTitanAvailable,
-			trialMonths: getTrialMonths( titanProduct ),
-		},
-		[ MailboxProvider.Google ]: {
-			logo: <img src={ GoogleLogo } alt="" />,
-			name: __( 'Google Workspace' ),
-			action: __( 'Get Google Workspace' ),
-			description: __(
-				'Business email with Gmail. Includes other collaboration and productivity tools from Google.'
-			),
-			features: [
-				__( 'Send and receive from your custom domain' ),
-				__( '30GB storage' ),
-				__( 'Email, calendar, and contacts' ),
-				__( 'Video calls, docs, spreadsheets, and more' ),
-				__( 'Real-time collaboration' ),
-				__( 'Store and share files in the cloud' ),
-				__( '24/7 support via email' ),
-			],
-			poweredBy: null,
-			product: googleProduct,
-			hasFreeTrial: isEligibleForIntroductoryOffer( {
-				emailSubscription: googleEmailSubscription,
-				product: googleProduct,
-			} ),
-			available: isGoogleAvailable,
-			trialMonths: getTrialMonths( googleProduct ),
-		},
-	};
-
 	const pageHeader = (
 		<PageHeader
 			prefix={ <Breadcrumbs length={ 2 } /> }
@@ -298,7 +240,7 @@ export default function ChooseEmailSolution() {
 			header={
 				// Same narrow-header/wide-content pattern as client/dashboard/sites/site-plans.
 				isTitanPlanSelectionEnabled ? (
-					<div className="choose-email-solution-narrow">{ pageHeader }</div>
+					<div className="choose-email-solution-domain-narrow">{ pageHeader }</div>
 				) : (
 					pageHeader
 				)
@@ -306,7 +248,7 @@ export default function ChooseEmailSolution() {
 			size={ isTitanPlanSelectionEnabled ? 'large' : 'small' }
 			notices={
 				isTitanPlanSelectionEnabled ? (
-					<div className="choose-email-solution-narrow">{ pageNotices }</div>
+					<div className="choose-email-solution-domain-narrow">{ pageNotices }</div>
 				) : (
 					pageNotices
 				)
@@ -315,13 +257,13 @@ export default function ChooseEmailSolution() {
 			{ /* Billing interval selector */ }
 			{ showIntervalSelector &&
 				( isTitanPlanSelectionEnabled ? (
-					<div className="choose-email-solution-narrow">{ intervalSelector }</div>
+					<div className="choose-email-solution-domain-narrow">{ intervalSelector }</div>
 				) : (
 					intervalSelector
 				) ) }
 
 			{ isTitanPlanSelectionEnabled && (
-				<VStack className="choose-email-solution-wide" spacing={ 6 }>
+				<VStack className="choose-email-solution-domain-wide" spacing={ 6 }>
 					<TitanPlanGrid
 						domain={ domain }
 						domainName={ domainName }
@@ -382,91 +324,21 @@ export default function ChooseEmailSolution() {
 				/>
 			) }
 
-			{ /* Split card for providers */ }
 			{ ! isTitanPlanSelectionEnabled && (
-				<div className="email-providers">
-					{ Object.entries( providers ).map( ( [ providerId, provider ] ) => (
-						<VStack className="email-provider" key={ `provider-${ providerId }` } spacing={ 4 }>
-							<Icon icon={ provider.logo } size={ 30 } className="email-provider-logo" />
-							<Text as="h2" size={ 28 } lineHeight="40px" className="email-provider-name">
-								{ provider.name }
-							</Text>
-							<Text>{ provider.description }</Text>
-							<VStack
-								spacing={ 2 }
-								justify="flex-start"
-								style={ { minHeight: hasFreeTrial ? '96px' : '76px' } }
-							>
-								{ provider.available ? (
-									<>
-										<HStack alignment="bottomLeft">
-											<PriceDisplay
-												price={ provider.hasFreeTrial ? 0 : ( provider.product?.cost ?? 0 ) }
-												currency={ provider.product?.currency_code ?? 'USD' }
-											/>
-											{ provider.hasFreeTrial && (
-												<PriceDisplay
-													price={ provider.product?.cost ?? 0 }
-													currency={ provider.product?.currency_code ?? 'USD' }
-													discounted
-												/>
-											) }
-										</HStack>
-										<Text variant="muted">
-											{ billingInterval === 'annually'
-												? __( 'per year, per mailbox, excl. taxes.' )
-												: __( 'per month, per mailbox, excl. taxes.' ) }
-										</Text>
-										{ provider.hasFreeTrial && (
-											<div className="email-provider-trial">
-												{ provider.trialMonths === 12
-													? sprintf(
-															/* translators: %d is the number of free trial months. */
-															__( '%d month free trial' ),
-															provider.trialMonths
-														)
-													: __( '3 month free trial' ) }
-											</div>
-										) }
-									</>
-								) : (
-									<Text size={ 20 } weight={ 500 }>
-										{ __( 'Not available for this domain name' ) }
-									</Text>
-								) }
-							</VStack>
-							<Button
-								className="email-provider-action"
-								variant="primary"
-								disabled={ ! provider.available }
-								onClick={ () =>
-									navigate( {
-										to: addMailboxRoute.to,
-										params: {
-											domain: domainName,
-											provider: providerId,
-											interval: billingInterval,
-										},
-									} )
-								}
-							>
-								{ provider.action }
-							</Button>
-							<ul className="email-provider-features">
-								{ provider.features.map( ( feature, featureIndex ) => (
-									<li key={ `feature-${ providerId }-${ featureIndex }` }>{ feature }</li>
-								) ) }
-							</ul>
-							{ provider.poweredBy && (
-								<img
-									className="email-provider-powered-by"
-									src={ provider.poweredBy.logo }
-									alt={ provider.poweredBy.text }
-								/>
-							) }
-						</VStack>
-					) ) }
-				</div>
+				<EmailProviderCards
+					domainName={ domainName }
+					interval={ billingInterval }
+					titan={ {
+						product: titanProduct,
+						hasFreeTrial: hasTitanFreeTrial,
+						available: isTitanAvailable,
+					} }
+					google={ {
+						product: googleProduct,
+						hasFreeTrial: hasGoogleFreeTrial,
+						available: isGoogleAvailable,
+					} }
+				/>
 			) }
 		</PageLayout>
 	);

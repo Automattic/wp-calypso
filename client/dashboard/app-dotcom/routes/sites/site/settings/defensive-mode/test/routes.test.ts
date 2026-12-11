@@ -10,7 +10,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -24,7 +24,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 		mockSiteSettings();
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
+		renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Defensive mode' } ) ).toBeVisible();
 	} );
@@ -44,6 +44,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 			.query( true )
 			.reply( 200, JSON.stringify( 'bur' ), { 'Content-Type': 'application/json' } );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/edge-cache/defensive-mode` )
 			.query( true )
 			.reply( 200, {
@@ -52,7 +53,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 				enabled_until: Date.UTC( 2026, 0, 15, 9, 0 ) / 1000,
 			} );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
+		renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
 
 		expect(
 			await screen.findByText(

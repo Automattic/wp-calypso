@@ -93,7 +93,7 @@ This was because the version was only fetched for sites with the PHP hosting fea
 <details>
 <summary>Details</summary>
 
-- `canViewPHPVersion` in `client/dashboard/sites/features.ts` allows sites with the PHP hosting feature, and Simple sites whose user has `manage_options`. The Sites list field and the site overview both use it.
+- `canViewPHPVersion` in `client/dashboard/sites/php-version/utils.ts` allows sites with the PHP hosting feature, and Simple sites whose user has `manage_options`. The Sites list field and the site overview both use it.
 - `fetchSiteEnvironmentInfo` in `@automattic/api-core` runs Core's `core/get-environment-info` ability, and `siteEnvironmentPHPVersionQuery` in `@automattic/api-queries` trims its version to major.minor, e.g. `8.3`.
 - This is an alternative to #116059, which needed a backend change.
 
@@ -116,7 +116,7 @@ This was because the version was only fetched for sites with the PHP hosting fea
 
 #### 🤯 Inconsistent patterns
 
-- Some Sites list fields check access through helpers in `client/dashboard/sites/features.ts`, while others check it inline in their field definitions. Followed `features.ts`, which the site overview also uses.
+- Some Sites list fields check access through helpers such as `canViewPHPVersion` in `client/dashboard/sites/php-version/utils.ts`, while others check it inline in their field definitions. Followed the helper, which the site overview also uses.
 
 </details>
 ```

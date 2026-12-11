@@ -1,8 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import {
-	DIFM_OFFER_PURCHASED_SEARCH,
-	DifmOfferThankYouModal,
-} from '../../../../components/difm-offer-modal';
+import { DIFM_OFFER_PURCHASED_SEARCH, DifmOfferThankYouModal } from '../difm-offer-modal';
 
 export interface DifmOfferSearch {
 	// `open` comes from another surface's deep link. See deep-link.tsx.

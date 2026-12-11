@@ -5,8 +5,9 @@ import {
 	isDomainMoveInternal,
 	isDomainTransfer,
 	PLAN_ECOMMERCE,
+	PLAN_FREE,
 } from '@automattic/calypso-products';
-import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
+import { OnboardActions, OnboardSelect, StepperInternalSelect } from '@automattic/data-stores';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
 	clearStepPersistedState,
@@ -49,7 +50,7 @@ import { State } from '../../../../../../packages/data-stores/src/plans/reducer'
 import { isPlanProductFree } from '../../../../../../packages/data-stores/src/plans/selectors';
 import { useFlowLocale } from '../../../hooks/use-flow-locale';
 import { useQuery } from '../../../hooks/use-query';
-import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
+import { ONBOARD_STORE, SITE_STORE, STEPPER_INTERNAL_STORE } from '../../../stores';
 import {
 	BLUEPRINT_BUILD_DEST_SIMPLE,
 	getBlueprintArchiveSiteSpecUrl,
@@ -72,6 +73,7 @@ import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/pla
 import {
 	getPreselectedPlan,
 	getPreselectedStorageAddOn,
+	isPreselectedFreePlan,
 	shouldSkipPlansStep,
 } from '../../../utils/preselected-plan';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
@@ -100,6 +102,7 @@ import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-m
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
 import { STEPS } from '../../internals/steps';
+import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -431,7 +434,9 @@ const onboarding: FlowV2< typeof initialize > = {
 		// A Playground store reports Commerce from the Playground step on. Read from the URL alone,
 		// its plan would change once the Playground adds its ID, and record a second signup start.
 		const isPlaygroundStore = isPlaygroundStoreVisit( query );
-		const preselectedPlan = isPlaygroundStore ? PLAN_ECOMMERCE : getPreselectedPlan( query );
+		const preselectedPlan = isPlaygroundStore
+			? PLAN_ECOMMERCE
+			: getPreselectedPlan( query, ONBOARDING_FLOW );
 		// Reported raw, as the legacy flows reported their declared query dependencies. The
 		// coupon stands alone too: WordCamp coupon links name no plan.
 		const couponParam = query.get( 'coupon' );
@@ -464,8 +469,22 @@ const onboarding: FlowV2< typeof initialize > = {
 		// hand-off's processing pass must not record a second one.
 		const isSiteSelectedHandOff = useQuery().get( 'ref' ) === SITE_SELECTED_REF;
 
+		// Trying again runs site creation again, which reuses the site this run made only when the
+		// run asked for a name. Without one, it would make a second site.
+		const canRetryProcessing = useSelect(
+			( select ) =>
+				( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()?.errorReason ===
+					getProcessingErrorReason( ProcessingResult.FAILURE ) &&
+				!! getRequestedSiteName(
+					( select( ONBOARD_STORE ) as OnboardSelect ).getSiteUrl(),
+					( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDomain()
+				),
+			[]
+		);
+
 		return {
 			[ STEPS.PROCESSING.slug ]: { skipSignupComplete: isSiteSelectedHandOff },
+			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing },
 		};
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
@@ -493,7 +512,8 @@ const onboarding: FlowV2< typeof initialize > = {
 				[]
 			);
 		const queryParams = useQuery();
-		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem );
+		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem, ONBOARDING_FLOW );
+		const isFreePlanPreselected = isPreselectedFreePlan( queryParams, ONBOARDING_FLOW );
 		const coupon = queryParams.get( 'coupon' );
 		const refParameter = queryParams.get( 'ref' );
 		// A site-selected purchase finishes in this flow, but lands and completes as that flow.
@@ -705,7 +725,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return navigate( 'create-site', undefined, false );
 			}
 
-			if ( ! shouldSkipPlans ) {
+			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
+			// asks for one, with Free hidden.
+			if ( ! shouldSkipPlans || ( requiresPaidPlan && isFreePlanPreselected ) ) {
 				return navigate( 'plans' );
 			}
 
@@ -717,7 +739,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case 'domains':
+				case 'domains': {
 					if ( ! providedDependencies ) {
 						throw new Error( 'No provided dependencies found' );
 					}
@@ -733,17 +755,33 @@ const onboarding: FlowV2< typeof initialize > = {
 						return navigate( useMyDomainURL as typeof currentStepSlug );
 					}
 
+					const submittedDomain = providedDependencies.domainItem as
+						MinimalRequestCartProduct | undefined;
+					const submittedCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+					const pickedPlan = isFreePlanPreselected
+						? ( providedDependencies.planCartItem as MinimalRequestCartProduct | null | undefined )
+						: undefined;
+					const domainCart =
+						pickedPlan === null ? getFreePlanDomainCartItems( submittedCart ?? [] ) : submittedCart;
+
 					setSiteUrl( providedDependencies.siteUrl as string );
 					setDomain( providedDependencies.suggestion as DomainSuggestion );
-					setDomainCartItem( providedDependencies.domainItem as MinimalRequestCartProduct );
-					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
+					setDomainCartItem( pickedPlan === null ? domainCart[ 0 ] : submittedDomain );
+					setDomainCartItems( domainCart );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
+					// The domain warning can replace a paid choice left over after going back.
+					if ( pickedPlan !== undefined ) {
+						setPlanCartItem( pickedPlan );
+						setSignupCompleteFlowName( flowName );
+
+						return navigate( 'create-site', undefined, false );
+					}
+
 					return navigateAfterDomain( {
-						requiresPaidPlan: isConnectedDomainMove(
-							providedDependencies.domainItem as MinimalRequestCartProduct | undefined
-						),
+						requiresPaidPlan: isConnectedDomainMove( submittedDomain ),
 					} );
+				}
 				case 'use-my-domain': {
 					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
 					if ( modeDestination ) {
@@ -804,6 +842,13 @@ const onboarding: FlowV2< typeof initialize > = {
 					// Success replaces location with the built site itself, so the only thing
 					// that reaches navigation here is a failed or timed-out wait.
 					return navigate( STEPS.ERROR.slug, { errorReason: 'wow_funnel_handoff_failed' } );
+				case 'error':
+					// Only shown after a processing failure. Site creation reuses the site it made and
+					// fills its cart again. Replaced so Back skips the error step.
+					if ( providedDependencies?.action === 'retry' ) {
+						return navigate( 'create-site', undefined, true );
+					}
+					return;
 				case 'post-checkout-onboarding': {
 					setShouldShowNotification( providedDependencies?.siteId as number );
 					return navigate( 'processing' );
@@ -1167,10 +1212,10 @@ const onboarding: FlowV2< typeof initialize > = {
 
 				// Must follow the reset above, not precede it.
 				const query = getCurrentQueryParams();
-				const preselectedPlan = getPreselectedPlan( query );
+				const preselectedPlan = getPreselectedPlan( query, ONBOARDING_FLOW );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan ) {
+				if ( preselectedPlan && preselectedPlan !== PLAN_FREE ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 
@@ -1220,7 +1265,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		useEffect( () => {
 			const query = getCurrentQueryParams();
 
-			if ( getPreselectedPlan( query ) || isPlaygroundStoreVisit( query ) ) {
+			if ( getPreselectedPlan( query, ONBOARDING_FLOW ) || isPlaygroundStoreVisit( query ) ) {
 				return;
 			}
 

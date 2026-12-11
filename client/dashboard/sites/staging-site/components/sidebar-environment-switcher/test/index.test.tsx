@@ -69,6 +69,21 @@ const mockStagingSite: Site = {
 	plan: { features: { active: [ 'staging-sites' ] } },
 } as Site;
 
+function mockStagingSites( stagingSites: Site[] ) {
+	nock( 'https://public-api.wordpress.com:443' )
+		.persist()
+		.get( '/wpcom/v2/sites/1/staging-site' )
+		.reply(
+			200,
+			stagingSites.map( ( { ID, name, URL } ) => ( {
+				id: ID,
+				name,
+				url: URL,
+				user_has_permission: true,
+			} ) )
+		);
+}
+
 /** Set up nock interceptors for network-backed queries. */
 function setupNock(
 	productionSite: Site,
@@ -85,7 +100,10 @@ function setupNock(
 			calypso_preferences: {},
 		} );
 
+	mockStagingSites( extra.stagingSite ? [ extra.stagingSite ] : [] );
+
 	nock( 'https://public-api.wordpress.com:443' )
+		.persist()
 		.get( `/rest/v1.1/sites/${ productionSite.ID }` )
 		.query( true )
 		.reply( 200, productionSite );
@@ -112,6 +130,11 @@ function setupNock(
 }
 
 function mockSiteRequests() {
+	mockStagingSites( [ mockStagingSite ] );
+	nock( 'https://public-api.wordpress.com:443' )
+		.get( `/wpcom/v2/sites/${ mockStagingSite.ID }/atomic/transfers/latest` )
+		.reply( 200, { blog_id: mockStagingSite.ID, status: 'completed' } );
+
 	return nock( 'https://public-api.wordpress.com:443' )
 		.get( `/rest/v1.1/sites/${ mockProductionSiteWithStaging.ID }` )
 		.query( true )
@@ -146,9 +169,8 @@ function buildQueryClient(
 		);
 	}
 
-	// Pre-populate with a non-in-progress, non-completed status to prevent both
-	// refetch polling and enabling the staging site query (which would enter an
-	// infinite refetch loop with no nock interceptor for the staging site).
+	// Pre-populate with a status that is neither in progress nor completed, to
+	// prevent refetch polling.
 	if ( extra.isCreating && stagingSiteId ) {
 		qc.setQueryData( [ 'site', stagingSiteId, 'atomic', 'transfers', 'latest' ], {
 			status: 'error',
@@ -186,7 +208,10 @@ describe( 'SidebarEnvironmentSwitcher', () => {
 
 	describe( 'Staging Site Actions', () => {
 		test( 'displays "Add staging site" button when no staging site exists', async () => {
-			setupNock( mockProductionSiteWithoutStaging );
+			setupNock( mockProductionSiteWithoutStaging, {
+				hasValidQuota: true,
+				connectionHealth: { is_healthy: true },
+			} );
 			const queryClient = buildQueryClient( mockProductionSiteWithoutStaging );
 
 			const user = userEvent.setup();
@@ -250,7 +275,9 @@ describe( 'SidebarEnvironmentSwitcher', () => {
 		} );
 
 		test( 'displays "Adding staging site..." when staging site is being created', async () => {
-			setupNock( mockProductionSiteWithStaging );
+			setupNock( mockProductionSiteWithStaging, {
+				stagingSite: { ...mockStagingSite, is_wpcom_atomic: false },
+			} );
 			const queryClient = buildQueryClient( mockProductionSiteWithStaging, {
 				isCreating: true,
 			} );

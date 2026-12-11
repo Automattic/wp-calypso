@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDispatch } from 'react-redux';
 import { vi } from 'vitest';
 import { updateBackupRetention } from 'calypso/state/rewind/retention/actions';
@@ -9,6 +10,7 @@ import getBackupCurrentSiteSize from 'calypso/state/rewind/selectors/get-backup-
 import getBackupRetentionDays from 'calypso/state/rewind/selectors/get-backup-retention-days';
 import getRewindBytesAvailable from 'calypso/state/rewind/selectors/get-rewind-bytes-available';
 import BackupRetentionManagement from '../index';
+import { consumePendingRetention, setPendingRetention } from '../pending-retention';
 
 const GB_IN_BYTES = 2 ** 30;
 const EXAMPLE_SITE_SLUG = 'mysite.example';
@@ -35,6 +37,11 @@ vi.mock( 'i18n-calypso', async () => ( {
 vi.mock( 'calypso/components/data/query-site-products', () => ( {
 	default: () => 'query-site-products',
 } ) );
+// A hash URL, as jsdom doesn't implement other navigations.
+vi.mock( 'calypso/my-sites/plans/jetpack-plans/get-purchase-url-callback', () => ( {
+	buildCheckoutURL: () => '#checkout',
+} ) );
+
 vi.mock( 'calypso/state/ui/selectors', () => ( {
 	getSelectedSiteId: vi.fn().mockImplementation( () => EXAMPLE_SITE_ID ),
 } ) );
@@ -85,6 +92,7 @@ describe( 'BackupRetentionManagement', () => {
 	describe( 'purchase and update flow', () => {
 		beforeEach( () => {
 			vi.clearAllMocks();
+			window.sessionStorage.clear();
 		} );
 
 		test( 'should not update automatically when storagePurchased prop is not passed', () => {
@@ -136,6 +144,8 @@ describe( 'BackupRetentionManagement', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
 
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
+
 			// Set current plan to 7 days, so it differ from the retention selected
 			getBackupRetentionDays.mockReturnValue( 7 );
 
@@ -163,9 +173,65 @@ describe( 'BackupRetentionManagement', () => {
 			);
 		} );
 
+		test.each( [
+			[ 'no checkout was started', null, 7, 30 ],
+			[ 'the checkout was for another site', [ 456, 30 ], 7, 30 ],
+			[ 'the checkout was for another retention', [ EXAMPLE_SITE_ID, 120 ], 7, 30 ],
+			[ 'the retention is lower than the current one', [ EXAMPLE_SITE_ID, 7 ], 30, 7 ],
+		] )( 'should only preselect the retention when %s', ( _, pending, current, requested ) => {
+			if ( pending ) {
+				setPendingRetention( ...pending );
+			}
+			getBackupRetentionDays.mockReturnValue( current );
+			getRewindBytesAvailable.mockReturnValue( 1000 * GB_IN_BYTES );
+			getBackupCurrentSiteSize.mockReturnValue( GB_IN_BYTES );
+
+			const mockedDispatch = vi.fn();
+			useDispatch.mockReturnValue( mockedDispatch );
+
+			render( <BackupRetentionManagement defaultRetention={ requested } storagePurchased /> );
+
+			expect(
+				screen.getByRole( 'radio', { name: new RegExp( `${ requested } days` ) } )
+			).toBeChecked();
+			expect( mockedDispatch ).not.toHaveBeenCalledWith(
+				updateBackupRetention( EXAMPLE_SITE_ID, requested )
+			);
+		} );
+
+		test( 'should remember the chosen retention when going to checkout', async () => {
+			getBackupRetentionDays.mockReturnValue( 7 );
+			getRewindBytesAvailable.mockReturnValue( 10 * GB_IN_BYTES );
+			useDispatch.mockReturnValue( vi.fn() );
+
+			render( <BackupRetentionManagement defaultRetention={ 120 } /> );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Purchase and update' } ) );
+
+			expect( consumePendingRetention( EXAMPLE_SITE_ID, 120 ) ).toBe( true );
+		} );
+
+		test( 'should update automatically only once per checkout', () => {
+			setPendingRetention( EXAMPLE_SITE_ID, 30 );
+			getBackupRetentionDays.mockReturnValue( 7 );
+			getRewindBytesAvailable.mockReturnValue( 100 * GB_IN_BYTES );
+
+			const mockedDispatch = vi.fn();
+			useDispatch.mockReturnValue( mockedDispatch );
+
+			const element = <BackupRetentionManagement defaultRetention={ 30 } storagePurchased />;
+			render( element ).unmount();
+			render( element );
+
+			const update = updateBackupRetention( EXAMPLE_SITE_ID, 30 );
+			const updates = mockedDispatch.mock.calls.filter( ( [ { type } ] ) => type === update.type );
+			expect( updates ).toEqual( [ [ update ] ] );
+		} );
+
 		test( 'should not update automatically when storagePurchased is true and retention passed is current plan', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
+
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
 
 			// Set current plan to 30 days, so it is the same from the retention selected
 			getBackupRetentionDays.mockReturnValue( 30 );
@@ -195,6 +261,8 @@ describe( 'BackupRetentionManagement', () => {
 		test( 'should not update automatically when storagePurchased is true and retention passed requires upgrade', () => {
 			const retentionSelected = 30;
 			const retentionOptionName = /30 days/;
+
+			setPendingRetention( EXAMPLE_SITE_ID, retentionSelected );
 
 			// Set current plan to 7 days, so it is different from the retention selected
 			getBackupRetentionDays.mockReturnValue( 7 );

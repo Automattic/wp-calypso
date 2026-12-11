@@ -22,10 +22,8 @@ vi.mock( '@automattic/calypso-config', async () => {
 
 let mockSearch: { domainName?: string } = {};
 
-vi.mock( '../../../../app/router/emails', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/emails' ) >(
-		'../../../../app/router/emails'
-	);
+vi.mock( '../route', async () => {
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
 		emailsRoute: {
@@ -214,6 +212,12 @@ describe( '<Emails>', () => {
 			],
 		} as unknown as EmailAccount;
 		mockApi( { domains: [ nonOwnedDomain ], accounts: [ titanAccount ] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
+			.reply( 200, nonOwnedDomain );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/emails/titan/${ DOMAIN }/dkim-record` )
+			.reply( 200, { name: 'titan1._domainkey', type: 'TXT', data: 'v=DKIM1; p=abc' } );
 		render( <Emails /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Actions' } ) );

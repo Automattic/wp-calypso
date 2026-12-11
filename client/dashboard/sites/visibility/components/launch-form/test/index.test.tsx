@@ -6,7 +6,7 @@ import nock from 'nock';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
 import { LaunchAgencyDevelopmentSiteForm } from '../index';
-import type { AgencySupports, AppConfig } from '../../../../../app/context';
+import type { AppConfig } from '../../../../../app/context';
 import type { Site } from '@automattic/api-core';
 
 const site = {
@@ -21,9 +21,9 @@ const site = {
 
 const agencyDashboardConfig: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: {
-		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		agency: { marketplace: true } as AgencySupports,
+	agencyCheckouts: {
+		getSiteLaunchUrl: ( siteSlug ) => `/launch-checkout/${ siteSlug }`,
+		referralRoute: '/refer-checkout',
 	},
 };
 
@@ -63,11 +63,9 @@ describe( '<LaunchAgencyDevelopmentSiteForm>', () => {
 
 		const { launchUrl, referUrl } = await getLinks();
 		expect( launchUrl.origin ).toBe( window.location.origin );
-		expect( launchUrl.pathname ).toBe(
-			'/checkout/agency/purchase/dev.example.com/wpcom-hosting-business'
-		);
+		expect( launchUrl.pathname ).toBe( '/launch-checkout/dev.example.com' );
 		expect( referUrl.origin ).toBe( window.location.origin );
-		expect( referUrl.pathname ).toBe( '/referral-checkout' );
+		expect( referUrl.pathname ).toBe( '/refer-checkout' );
 		expect( referUrl.searchParams.get( 'referral_blog_id' ) ).toBe( '55' );
 	} );
 

@@ -483,6 +483,19 @@ function expectInOrder( elements: HTMLElement[] ) {
 }
 
 describe( '<Omnibar>', () => {
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me' )
+			.query( true )
+			.reply( 200, { ID: 1, username: 'testuser' } );
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/agents-manager/open-state' )
+			.query( true )
+			.reply( 200, {} );
+	} );
+
 	afterEach( () => nock.cleanAll() );
 
 	test( 'renders the dashboard admin bar on global pages', async () => {

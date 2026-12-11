@@ -88,9 +88,10 @@ import HelpButton from './help-button';
 import JetpackConnectNotices from './jetpack-connect-notices';
 import MainWrapper from './main-wrapper';
 import {
+	clearAuthApproval,
 	clearPlan,
-	isCalypsoStartedConnection,
-	isSsoApproved,
+	isAuthApprovalPersisted,
+	persistAuthApproval,
 	persistSession,
 	retrieveMobileRedirect,
 	retrievePlan,
@@ -124,7 +125,6 @@ export class JetpackAuthorize extends Component {
 			siteReceived: PropTypes.bool,
 		} ).isRequired,
 		authorize: PropTypes.func.isRequired,
-		calypsoStartedConnection: PropTypes.bool,
 		hasExpiredSecretError: PropTypes.bool,
 		hasXmlrpcError: PropTypes.bool,
 		isAlreadyOnSitesList: PropTypes.bool,
@@ -179,6 +179,10 @@ export class JetpackAuthorize extends Component {
 		const { authorizeError, authorizeSuccess, siteReceived } = nextProps.authorizationData;
 		const { alreadyAuthorized, site } = nextProps.authQuery;
 
+		if ( authorizeSuccess && ! this.props.authorizationData.authorizeSuccess ) {
+			clearAuthApproval();
+		}
+
 		if ( this.isJetpackPartnerCoupon( nextProps ) && ( siteReceived || authorizeSuccess ) ) {
 			// The current implementation of the partner coupon URL is supposed to
 			// just take over the entire flow and send directly to checkout.
@@ -189,7 +193,7 @@ export class JetpackAuthorize extends Component {
 			// means we never hit the "plans" page where our partner coupon logic takes over.
 			return this.redirect();
 		} else if (
-			this.isSso( nextProps ) ||
+			this.isFromSso( nextProps ) ||
 			this.isWooRedirect( nextProps ) ||
 			this.isFromJpo( nextProps ) ||
 			this.isFromJetpackBoost( nextProps ) ||
@@ -320,8 +324,7 @@ export class JetpackAuthorize extends Component {
 			debug( `Jetpack Partner Coupon Redirecting to: ${ redirectionTarget }` );
 			navigate( redirectionTarget );
 		} else if (
-			// Not isSso(): the approval cookie only gates auto-approval, and every SSO connection returns to the site.
-			this.props.authQuery.from === 'sso' ||
+			this.isFromSso() ||
 			this.isWooRedirect() ||
 			this.isFromJpo() ||
 			this.isFromJetpackBoost() ||
@@ -337,13 +340,7 @@ export class JetpackAuthorize extends Component {
 			this.isFromAutomatticForAgenciesPlugin() ||
 			this.isFromBlazeAdsPlugin()
 		) {
-			debug(
-				'Going back to WP Admin.',
-				'Connection initiated via: ',
-				from,
-				'SSO found:',
-				this.isSso()
-			);
+			debug( 'Going back to WP Admin.', 'Connection initiated via: ', from );
 			this.externalRedirectOnce( this.getReturnUrl() );
 		} else if ( this.isFromJetpackOnboarding() ) {
 			debug( `Redirecting to My Jetpack page with 'from' url query arg: ${ redirectAfterAuth }` );
@@ -391,14 +388,29 @@ export class JetpackAuthorize extends Component {
 		this.externalRedirectOnce( url );
 	}
 
+	/**
+	 * Records that the current user approved connecting this site and local user, so
+	 * the authorize page can continue on its own when the user is sent back to it.
+	 */
+	persistApproval() {
+		const { clientId, state } = this.props.authQuery;
+		persistAuthApproval( clientId, state, this.props.user?.username );
+	}
+
+	/**
+	 * Whether to authorize without showing the Approve screen.
+	 *
+	 * Only the approval Calypso records when this user approved, or signed up, for
+	 * this site and local user may skip it. URL values such as `from` or
+	 * `auth_approved` must never count as consent, and neither does logging in with SSO.
+	 * @returns {boolean} True to authorize on mount.
+	 */
 	shouldAutoAuthorize() {
-		const { alreadyAuthorized, authApproved, from } = this.props.authQuery;
+		const { alreadyAuthorized, clientId, state } = this.props.authQuery;
 		return (
-			this.isSso() ||
-			[ 'woocommerce-services-auto-authorize', 'woocommerce-setup-wizard' ].includes( from ) || // Auto authorize the old WooCommerce setup wizard only.
-			( ! this.props.isAlreadyOnSitesList &&
-				! alreadyAuthorized &&
-				( this.props.calypsoStartedConnection || authApproved ) )
+			! this.props.isAlreadyOnSitesList &&
+			! alreadyAuthorized &&
+			isAuthApprovalPersisted( clientId, state, this.props.user?.username )
 		);
 	}
 
@@ -418,15 +430,13 @@ export class JetpackAuthorize extends Component {
 	}
 
 	/**
-	 * Check whether this a valid authorized SSO request
-	 * @param  {Object}  props          Props to test
-	 * @param  {?string} props.authQuery.from     Where is the request from
-	 * @param  {?number} props.authQuery.clientId Remote site ID
-	 * @returns {boolean}                True if it's a valid SSO request otherwise false
+	 * Whether the connection was started by Jetpack SSO, so the user returns to the site afterwards.
+	 * @param  {Object}  props                Props to test
+	 * @param  {?string} props.authQuery.from Where is the request from
+	 * @returns {boolean}                     True if `from` is `sso`
 	 */
-	isSso( props = this.props ) {
-		const { from, clientId } = props.authQuery;
-		return 'sso' === from && isSsoApproved( clientId );
+	isFromSso( props = this.props ) {
+		return 'sso' === props.authQuery.from;
 	}
 
 	/**
@@ -656,6 +666,8 @@ export class JetpackAuthorize extends Component {
 			// We do this by redirecting to Jetpack client, which will automatically redirect back here.
 			recordTracksEvent( 'calypso_jpc_resolve_expired_secret_error_click' );
 			// The user already approved, so authorize as soon as the site sends them back.
+			this.persistApproval();
+			// Only for the redirects after connecting (`offerResetRedirects`), not consent.
 			persistSession( site );
 			this.externalRedirectOnce( getRetryAuthUrl( site, this.getRetryArgs() ) );
 			return;
@@ -701,6 +713,7 @@ export class JetpackAuthorize extends Component {
 			recordTracksEvent( 'calypso_jpc_wc_coreprofiler_connect', { use_account: true } );
 		}
 
+		this.persistApproval();
 		return this.authorize();
 	};
 
@@ -972,11 +985,10 @@ export class JetpackAuthorize extends Component {
 		const connected = authorizeSuccess || this.props.isAlreadyOnSitesList;
 		const connectionStatus = connected ? 'Connected' : 'Connecting';
 
-		// We make an exception for Woo onboardings, since in these cases the creation of a Jetpack account
-		// is an intermediate step and the user will be redirected to the WooCommerce onboarding flow.
-		// Seeing this new username/email address can cause confusion because they have already set up
-		// a Woo account under their own email address.
-		if ( isWooDnaFlow ) {
+		// Woo DNA hides the account when the user isn't asked to approve: creating it is an intermediate
+		// step, and seeing a new username/email can confuse users who already set up Woo under their own
+		// address. On the Approve screen the account is always shown, since a link can turn Woo DNA on.
+		if ( isWooDnaFlow && ( connected || this.shouldAutoAuthorize() ) ) {
 			return connected
 				? translate( 'Account connected successfully' )
 				: translate( 'Connecting your account' );
@@ -1573,7 +1585,6 @@ const connectComponent = connect(
 		return {
 			authAttempts: getAuthAttempts( state, urlToSlug( authQuery.site ) ),
 			authorizationData: getAuthorizationData( state ),
-			calypsoStartedConnection: isCalypsoStartedConnection( authQuery.site ),
 			hasExpiredSecretError: hasExpiredSecretErrorSelector( state ),
 			hasXmlrpcError: hasXmlrpcErrorSelector( state ),
 			isAlreadyOnSitesList,
