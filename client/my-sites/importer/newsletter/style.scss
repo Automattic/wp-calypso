@@ -84,6 +84,44 @@ $newsletter_importer_line-height: 20px;
 		color: var( --studio-gray-50 );
 	}
 
+	.summary__paid-subscriber-errors-list {
+		list-style: none;
+		margin: 12px 0 0;
+		padding: 0;
+		max-height: 280px;
+		overflow-y: auto;
+	}
+
+	.summary__paid-subscriber-errors-item {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin-bottom: 8px;
+		font-size: $newsletter_importer_font-size;
+		line-height: $newsletter_importer_line-height;
+		color: var( --studio-gray-70 );
+	}
+
+	.summary__paid-subscriber-errors-icon {
+		flex-shrink: 0;
+		fill: var( --color-warning );
+		color: var( --color-warning );
+	}
+
+	.summary__paid-subscriber-errors-details {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.summary__paid-subscriber-errors-reason {
+		display: block;
+		color: var( --studio-gray-50 );
+	}
+
+	.summary__paid-subscriber-errors-more {
+		margin-top: 8px;
+	}
+
 	.summary__content-row {
 		display: flex;
 		flex-direction: row;

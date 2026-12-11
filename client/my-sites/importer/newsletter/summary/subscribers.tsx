@@ -1,13 +1,17 @@
 import { createInterpolateElement } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { sprintf } from '@wordpress/i18n';
-import { people } from '@wordpress/icons';
+import { caution, Icon, people } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import {
 	CompSkipReason,
+	PaidFailedEmail,
 	SubscribersStepContent,
 	StepStatus,
 } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
 import { SummaryStat } from '../components';
+
+const MAX_PAID_FAILED_EMAILS_DISPLAYED = 50;
 
 interface SubscriberSummaryProps {
 	stepContent: SubscribersStepContent;
@@ -87,9 +91,21 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 		// without complimentary access. Counting them as not imported would exceed the total and
 		// contradict what the rest of the summary says.
 		const notComped = parseInt( stepContent.meta?.comp_failed_subscribed_count || '0' );
+		const paidFailedCount =
+			parseInt( String( stepContent.meta?.paid_failed_subscribed_count ?? '0' ), 10 ) || 0;
 		const failedTotal =
-			parseInt( stepContent.meta?.failed_subscribed_count || '0' ) +
-			parseInt( stepContent.meta?.paid_failed_subscribed_count || '0' );
+			parseInt( stepContent.meta?.failed_subscribed_count || '0' ) + paidFailedCount;
+		const paidFailedEmails = Array.isArray( stepContent.meta?.paid_failed_emails )
+			? stepContent.meta.paid_failed_emails.filter( ( item ): item is PaidFailedEmail =>
+					Boolean( item && typeof item.email === 'string' && item.email.trim() !== '' )
+				)
+			: [];
+		const displayedPaidFailedEmails = paidFailedEmails.slice( 0, MAX_PAID_FAILED_EMAILS_DISPLAYED );
+		const totalPaidFailures = Math.max( paidFailedCount, paidFailedEmails.length );
+		const remainingPaidFailures = Math.max(
+			0,
+			totalPaidFailures - displayedPaidFailedEmails.length
+		);
 
 		return (
 			<>
@@ -124,6 +140,77 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 					<p className="summary__comp-skip-reason">
 						{ getCompSkipMessage( compSkipReason, compCount ) }
 					</p>
+				) }
+				{ totalPaidFailures > 0 && (
+					<div className="summary__paid-subscriber-errors">
+						<hr />
+						<h2>{ __( 'Items that need your attention' ) }</h2>
+						<p>
+							{ displayedPaidFailedEmails.length > 0
+								? sprintf(
+										// Translators: %d is the number of paid subscribers that could not be imported
+										_n(
+											'%d paid subscriber couldn’t be imported. Review the details below and check their subscription in Stripe.',
+											'%d paid subscribers couldn’t be imported. Review the details below and check their subscriptions in Stripe.',
+											totalPaidFailures
+										),
+										totalPaidFailures
+									)
+								: sprintf(
+										// Translators: %d is the number of paid subscribers that could not be imported
+										_n(
+											'%d paid subscriber couldn’t be imported. Check their subscription in Stripe or contact support for help.',
+											'%d paid subscribers couldn’t be imported. Check their subscriptions in Stripe or contact support for help.',
+											totalPaidFailures
+										),
+										totalPaidFailures
+									) }
+						</p>
+						{ displayedPaidFailedEmails.length > 0 && (
+							<ul className="summary__paid-subscriber-errors-list">
+								{ displayedPaidFailedEmails.map( ( item, index ) => {
+									const errorMessage =
+										typeof item.error === 'string' && item.error.trim()
+											? decodeEntities( item.error.trim() )
+											: null;
+
+									return (
+										<li
+											key={ `${ item.email }-${ index }` }
+											className="summary__paid-subscriber-errors-item"
+										>
+											<Icon
+												icon={ caution }
+												size={ 20 }
+												className="summary__paid-subscriber-errors-icon"
+											/>
+											<div className="summary__paid-subscriber-errors-details">
+												<strong>{ item.email }</strong>
+												{ errorMessage && (
+													<span className="summary__paid-subscriber-errors-reason">
+														{ errorMessage }
+													</span>
+												) }
+											</div>
+										</li>
+									);
+								} ) }
+							</ul>
+						) }
+						{ displayedPaidFailedEmails.length > 0 && remainingPaidFailures > 0 && (
+							<p className="summary__paid-subscriber-errors-more">
+								{ sprintf(
+									// Translators: %d is the number of additional paid subscribers that could not be imported
+									_n(
+										'And %d more paid subscriber couldn’t be imported.',
+										'And %d more paid subscribers couldn’t be imported.',
+										remainingPaidFailures
+									),
+									remainingPaidFailures
+								) }
+							</p>
+						) }
+					</div>
 				) }
 			</>
 		);

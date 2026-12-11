@@ -96,6 +96,7 @@ describe( '<SubscriberSummary>', () => {
 
 		expect( statFor( 'Not imported' ) ).toBe( '1' );
 		expect( screen.queryByText( 'Not comped' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Items that need your attention' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'leaves the explanation to speak for a whole batch that was skipped', () => {
@@ -197,5 +198,118 @@ describe( '<SubscriberSummary>', () => {
 				'1 comped subscriber was added as a free subscriber. The paid tier you chose no longer exists.'
 			)
 		).toBeVisible();
+	} );
+
+	it( 'surfaces failed paid subscribers and decodes their error reasons', () => {
+		render(
+			<SubscriberSummary
+				status="done"
+				stepContent={ stepContent( {
+					email_count: '5',
+					paid_subscribed_count: '3',
+					paid_failed_subscribed_count: '2',
+					paid_failed_emails: [
+						{
+							email: 'alice@example.com',
+							error: 'No Stripe customer found with email: &quot;alice@example.com&quot;',
+						},
+						{
+							email: 'bob@example.com',
+							error:
+								'The provided email &quot;bob@example.com&quot; does not match the subscription customer&#039;s email &quot;sub_123&quot;',
+						},
+					],
+				} ) }
+			/>
+		);
+
+		expect( statFor( 'Not imported' ) ).toBe( '2' );
+		expect(
+			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				'2 paid subscribers couldn’t be imported. Review the details below and check their subscriptions in Stripe.'
+			)
+		).toBeVisible();
+		expect( screen.getByText( 'alice@example.com' ) ).toBeVisible();
+		expect(
+			screen.getByText( 'No Stripe customer found with email: "alice@example.com"' )
+		).toBeVisible();
+		expect( screen.getByText( 'bob@example.com' ) ).toBeVisible();
+		expect(
+			screen.getByText(
+				'The provided email "bob@example.com" does not match the subscription customer\'s email "sub_123"'
+			)
+		).toBeVisible();
+	} );
+
+	it( 'lists failed paid subscriber emails when the server omits error reasons', () => {
+		const { container } = render(
+			<SubscriberSummary
+				status="done"
+				stepContent={ stepContent( {
+					email_count: '2',
+					paid_subscribed_count: '1',
+					paid_failed_subscribed_count: '1',
+					paid_failed_emails: [ { email: 'missing-reason@example.com' } ],
+				} ) }
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
+		).toBeVisible();
+		expect( screen.getByText( 'missing-reason@example.com' ) ).toBeVisible();
+		expect(
+			container.querySelector( '.summary__paid-subscriber-errors-reason' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'caps displayed paid subscriber errors at 50 and reports how many remain', () => {
+		const paidFailedEmails = Array.from( { length: 55 }, ( _, index ) => ( {
+			email: `subscriber-${ index + 1 }@example.com`,
+			error: index < 50 ? 'An error occurred while importing the subscription' : undefined,
+		} ) );
+
+		render(
+			<SubscriberSummary
+				status="done"
+				stepContent={ stepContent( {
+					email_count: '55',
+					paid_failed_subscribed_count: '55',
+					paid_failed_emails: paidFailedEmails,
+				} ) }
+			/>
+		);
+
+		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 50 );
+		expect( screen.getByText( 'subscriber-50@example.com' ) ).toBeVisible();
+		expect( screen.queryByText( 'subscriber-51@example.com' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'And 5 more paid subscribers couldn’t be imported.' ) ).toBeVisible();
+	} );
+
+	it( 'shows a fallback message when paid failures have no email details', () => {
+		render(
+			<SubscriberSummary
+				status="done"
+				stepContent={ stepContent( {
+					email_count: '3',
+					paid_subscribed_count: '1',
+					paid_failed_subscribed_count: '2',
+					paid_failed_emails: [],
+				} ) }
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				'2 paid subscribers couldn’t be imported. Check their subscriptions in Stripe or contact support for help.'
+			)
+		).toBeVisible();
+		expect( screen.queryByRole( 'list' ) ).not.toBeInTheDocument();
 	} );
 } );
