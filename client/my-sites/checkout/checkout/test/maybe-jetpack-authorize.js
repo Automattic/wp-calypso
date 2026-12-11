@@ -93,6 +93,30 @@ describe( 'redirectToJetpack', () => {
 		}
 	);
 
+	test.each( [
+		// The site's public URL and its XML-RPC URL can be on different origins; both are trusted.
+		[ 'https://example.org/dashboard/', 'https://example.org/dashboard/' ],
+		[
+			'https://wp.example.org/wordpress/dashboard/',
+			'https://wp.example.org/wordpress/dashboard/',
+		],
+		// Any other origin is ignored, so a crafted checkout link can't redirect elsewhere.
+		[ 'https://evil.example/wp-admin/', 'https://wp.example.org/wordpress/wp-admin/' ],
+	] )( 'resolves the admin_url query argument %s to %s', ( adminUrl, expected ) => {
+		const context = {
+			path: '/checkout/example.org/jetpack_videopress?unlinked=1',
+			query: { unlinked: '1', admin_url: adminUrl },
+		};
+		const site = {
+			URL: 'https://example.org',
+			meta: { links: { xmlrpc: 'https://wp.example.org/wordpress/xmlrpc.php' } },
+		};
+
+		const redirectUrl = new URL( getJetpackAuthorizeURL( context, site ) );
+
+		expect( redirectUrl.origin + redirectUrl.pathname ).toBe( expected );
+	} );
+
 	test.each( [ undefined, {}, { admin_url: null }, { admin_url: '' } ] )(
 		'falls back to the public site URL when the admin URL is unavailable: %j',
 		( options ) => {
