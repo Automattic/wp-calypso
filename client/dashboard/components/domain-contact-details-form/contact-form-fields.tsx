@@ -152,17 +152,18 @@ function EmailNotice() {
 			ICANN
 		</Link>
 	);
+	const learnMoreLink = <InlineSupportLink supportContext="update-contact-information-verify" />;
 
 	return (
 		<Notice variant="warning">
 			{ hasEnTranslation(
-				'<icannLink>ICANN</icannLink> sends a verification to this email address. If it bounces or goes unanswered, the domain is suspended until it is confirmed.'
+				'We’ll send a verification email to this address. If it bounces or isn’t confirmed, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 			)
 				? createInterpolateElement(
 						__(
-							'<icannLink>ICANN</icannLink> sends a verification to this email address. If it bounces or goes unanswered, the domain is suspended until it is confirmed.'
+							'We’ll send a verification email to this address. If it bounces or isn’t confirmed, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 						),
-						{ icannLink }
+						{ learnMoreLink }
 					)
 				: createInterpolateElement(
 						sprintf(

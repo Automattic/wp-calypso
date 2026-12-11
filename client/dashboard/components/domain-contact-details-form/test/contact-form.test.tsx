@@ -135,7 +135,7 @@ describe( '<ContactForm>', () => {
 		).toBeVisible();
 	} );
 
-	test( 'shows the ICANN verification notice below the email field', async () => {
+	test( 'shows the verification notice below the email field', async () => {
 		render(
 			<ContactForm
 				initialData={ frIndividualContact }
@@ -147,10 +147,12 @@ describe( '<ContactForm>', () => {
 		);
 
 		expect( await screen.findByRole( 'textbox', { name: 'Email' } ) ).toBeVisible();
-		expect( screen.getByText( /sends a verification to this email address/ ) ).toBeVisible();
-		const icannLink = screen.getByRole( 'link', { name: /^ICANN/ } );
-		expect( icannLink ).toHaveAttribute( 'target', '_blank' );
-		expect( icannLink ).not.toHaveTextContent( '\u2197' );
+		expect( screen.getByText( /send a verification email to this address/ ) ).toBeVisible();
+		expect( await screen.findByRole( 'link', { name: 'Learn more' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/domains/update-contact-information/#verify-your-domain-contact-information'
+		);
+		expect( screen.queryByRole( 'link', { name: /^ICANN/ } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
