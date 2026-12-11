@@ -1,0 +1,155 @@
+// A rail docked to the left edge. Closed it is a thin strip with a vertical label, open it is a
+// settings column, and the app moves over to make room for either.
+:root {
+	--offers-proto-width: 40px;
+}
+
+:root.offers-proto-docked--open {
+	--offers-proto-width: 360px;
+}
+
+.offers-proto {
+	position: fixed;
+	inset-block: 0;
+	inset-inline-start: 0;
+	// Above the modal overlay (100000), so the settings stay reachable while the splash is open.
+	z-index: 100010;
+	display: flex;
+	flex-direction: column;
+	width: var( --offers-proto-width );
+	box-sizing: border-box;
+	border-inline-end: 1px solid var( --wpds-color-stroke-surface-neutral, #ddd );
+	background: #f1f1f1;
+	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+}
+
+.offers-proto__toggle {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	padding: 20px 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, #3858e9 );
+		outline-offset: -2px;
+	}
+}
+
+.offers-proto__chevron {
+	font-size: 22px;
+	line-height: 1;
+}
+
+.offers-proto__label {
+	font-size: 15px;
+	font-weight: 500;
+	writing-mode: vertical-rl;
+}
+
+.offers-proto.is-open .offers-proto__toggle {
+	flex-direction: row;
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 14px 16px;
+}
+
+.offers-proto.is-open .offers-proto__label {
+	writing-mode: horizontal-tb;
+}
+
+.offers-proto__panel {
+	display: grid;
+	flex: 1;
+	align-content: start;
+	gap: 14px;
+	min-height: 0;
+	padding: 4px 16px 24px;
+	overflow-y: auto;
+}
+
+// The app sits to the right of the rail. The top bar and the sidebar are pinned to the viewport,
+// so they are moved over too.
+:root.offers-proto-docked {
+	body {
+		padding-inline-start: var( --offers-proto-width );
+	}
+
+	#wpcom-omnibar {
+		inset-inline-start: var( --offers-proto-width );
+	}
+
+	.dashboard-root__body > .dashboard-responsive-sidebar__sidebar {
+		inset-inline-start: var( --offers-proto-width );
+	}
+}
+
+.offers-proto__intro {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 12px;
+}
+
+.offers-proto__group {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		margin-block-end: 8px;
+		padding: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.components-base-control,
+	.components-toggle-control .components-base-control__field {
+		margin: 0;
+	}
+}
+
+.offers-proto__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+
+	span {
+		margin-inline-end: 4px;
+		font-size: 12px;
+	}
+}
+
+.offers-proto__ranking {
+	display: grid;
+	gap: 8px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: grid;
+		gap: 2px;
+		font-size: 12px;
+	}
+
+	span {
+		color: #50575e;
+	}
+
+	em {
+		color: #008a20;
+		font-style: normal;
+		font-weight: 700;
+	}
+}

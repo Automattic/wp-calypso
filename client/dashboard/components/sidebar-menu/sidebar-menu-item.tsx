@@ -15,6 +15,8 @@ interface SidebarMenuItemProps {
 	activeOptions?: ActiveOptions;
 	search?: Record< string, string >;
 	onClick?: ( event: React.MouseEvent ) => void;
+	/** A small marker after the label, such as a count or a short offer tag. */
+	badge?: React.ReactNode;
 }
 
 export function SidebarMenuItem( {
@@ -25,6 +27,7 @@ export function SidebarMenuItem( {
 	activeOptions,
 	search,
 	onClick,
+	badge,
 }: SidebarMenuItemProps ) {
 	const { recordTracksEvent } = useAnalytics();
 
@@ -33,13 +36,21 @@ export function SidebarMenuItem( {
 		onClick?.( event );
 	};
 
-	const label = href ? (
+	const text = href ? (
 		<HStack justify="flex-start" spacing={ 1 }>
 			<span>{ children }</span>
 			<span aria-label={ __( '(opens in a new tab)' ) }>&#8599;</span>
 		</HStack>
 	) : (
 		<span>{ children }</span>
+	);
+	const label = badge ? (
+		<>
+			{ text }
+			<span className="dashboard-sidebar__menu-item-badge">{ badge }</span>
+		</>
+	) : (
+		text
 	);
 
 	const content = icon ? (

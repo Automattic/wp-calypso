@@ -1,0 +1,78 @@
+// What needs doing and the AI agent spot share a row, half each, and stack on narrow screens.
+.dashboard-home__spotlight {
+	display: grid;
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	gap: 24px;
+	align-items: start;
+}
+
+@media ( max-width: 900px ) {
+	.dashboard-home__spotlight {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+}
+
+.dashboard-home__sites-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	margin-block-end: 16px;
+
+	h2 {
+		margin: 0;
+		font-family: var( --dashboard-h1__font-family );
+		font-size: 22px;
+		font-weight: 400;
+	}
+}
+
+.dashboard-home__site {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 16px;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: 8px;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	color: var( --wpds-color-foreground-content-neutral );
+	text-decoration: none;
+
+	&:hover {
+		border-color: var( --wpds-color-stroke-interactive-brand );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wpds-color-stroke-interactive-brand );
+		outline-offset: 2px;
+	}
+}
+
+.dashboard-home__site-text {
+	display: grid;
+	flex: 1;
+	gap: 2px;
+	min-width: 0;
+
+	strong,
+	small {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	strong {
+		font-size: 15px;
+		font-weight: 500;
+	}
+
+	small {
+		color: var( --wpds-color-foreground-content-neutral-weak );
+		font-size: 13px;
+	}
+}
+
+.dashboard-home__site-plan {
+	flex: none;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 12px;
+}

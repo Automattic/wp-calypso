@@ -1,0 +1,94 @@
+.offers-card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: 8px;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	&.is-ended {
+		opacity: 0.6;
+		filter: saturate( 0.4 );
+	}
+}
+
+.offers-card__media {
+	position: relative;
+	min-height: 200px;
+	overflow: hidden;
+}
+
+.offers-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 12px;
+	padding: 20px 22px 22px;
+}
+
+.offers-card__category {
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.offers-card__headline {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral );
+	font-family: var( --dashboard-h1__font-family, Georgia, serif );
+	font-size: 22px;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+.offers-card__summary {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+// The same two lines on every card: what is happening, then the button across the full width.
+.offers-card__footer {
+	display: grid;
+	gap: 12px;
+	margin-block-start: auto;
+	padding-block-start: 8px;
+
+	.offers-cta {
+		justify-content: center;
+		width: 100%;
+		box-sizing: border-box;
+	}
+}
+
+.offers-card__time {
+	overflow: hidden;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.offers-card .offers-perks {
+	color: var( --wpds-color-foreground-content-neutral );
+}
+
+// One plain tick on every card, whatever the offer's theme colours are.
+.offers-card .offers-perks__tick {
+	width: 18px;
+	height: 18px;
+	background: transparent;
+
+	svg {
+		width: 100%;
+		height: 100%;
+		stroke: var( --wpds-color-foreground-content-neutral );
+		stroke-width: 2;
+	}
+}

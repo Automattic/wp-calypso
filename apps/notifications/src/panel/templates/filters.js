@@ -2,7 +2,16 @@ import { __ } from '@wordpress/i18n';
 import { store } from '../state';
 import getNoteIsRead from '../state/selectors/get-is-note-read';
 
-export const getFilters = () => ( {
+// Tabs a host app adds to the base set, such as an offers tab. A local filter has `isLocal: true`:
+// its notes come from the host (see `app/local-notes`), so it never asks the server for a list.
+// It may also carry `useBadge`, a hook returning a count to show beside the tab's title.
+const localFilters = {};
+
+export const registerLocalFilter = ( filter ) => {
+	localFilters[ filter.name ] = filter;
+};
+
+const getBaseFilters = () => ( {
 	all: {
 		name: 'all',
 		index: 0,
@@ -56,3 +65,5 @@ export const getFilters = () => ( {
 		filter: ( { type } ) => 'comment_like' === type || 'like' === type,
 	},
 } );
+
+export const getFilters = () => ( { ...getBaseFilters(), ...localFilters } );

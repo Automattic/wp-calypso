@@ -56,6 +56,7 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
+import { isOffersPrototypeEnabled } from '../../offers/utils';
 import {
 	canViewApm,
 	hasBackendAccess,
@@ -658,6 +659,19 @@ export const siteScanHistoryRoute = createRoute( {
 	import( '../../app-dotcom/routes/sites/site/scan' ).then( ( d ) =>
 		createLazyRoute( 'site-scan-history' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="history" />,
+		} )
+	)
+);
+
+/** Offers for one site, picked from its plan. Only present with the offers prototype on. */
+export const siteOffersRoute = createRoute( {
+	head: () => ( { meta: [ { title: __( 'Offers' ) } ] } ),
+	getParentRoute: () => siteRoute,
+	path: 'offers',
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/offers' ).then( ( d ) =>
+		createLazyRoute( 'site-offers' )( {
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2130,6 +2144,7 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 
 	const siteRoutes: AnyRoute[] = [
 		siteOverviewRoute,
+		...( isOffersPrototypeEnabled() ? [ siteOffersRoute ] : [] ),
 		siteCriticalErrorRoute,
 		siteTrialEndedRoute,
 		siteDifmLiteInProgressRoute,

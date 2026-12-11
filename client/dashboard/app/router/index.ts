@@ -7,6 +7,7 @@ import {
 	createNotificationsRoutes,
 	createPluginsRoutes,
 } from '../../app-dotcom/routes/tree';
+import { isOffersPrototypeEnabled } from '../../offers/utils';
 import NotFound from '../404';
 import UnknownError from '../500';
 import { trackNavigations } from '../bilmur-spa';
@@ -16,6 +17,7 @@ import { normalizeRouteId, startPerformanceTracking } from '../performance-track
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
 import { createMeRoutes } from './me';
+import { createOffersRoutes } from './offers';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
@@ -111,6 +113,10 @@ export const createRouteTree = ( config: AppConfig ) => {
 
 	if ( config.supports.notifications ) {
 		children.push( ...createNotificationsRoutes() );
+	}
+
+	if ( isOffersPrototypeEnabled() ) {
+		children.push( ...createOffersRoutes() );
 	}
 
 	children.push( catchAllRoute );

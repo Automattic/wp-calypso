@@ -19,10 +19,12 @@ import {
 	pending,
 	settings,
 	shield,
+	tag,
 } from '@wordpress/icons';
 import {
 	siteRoute,
 	siteOverviewRoute,
+	siteOffersRoute,
 	siteDeploymentsRoute,
 	siteEdgeRulesRoute,
 	sitePerformanceRoute,
@@ -40,6 +42,10 @@ import {
 	SidebarMenuItem,
 } from '../../../components/sidebar-menu';
 import { UnreleasedBadge } from '../../../components/unreleased-badge';
+import { useOfferStatus } from '../../../offers/hooks/use-offer-status';
+import { getSiteOffers } from '../../../offers/site-offers';
+import { useOffersPrototype } from '../../../offers/store';
+import { isOffersPrototypeEnabled } from '../../../offers/utils';
 import { wpcomLink } from '../../../utils/link';
 import { hasHostingFeature } from '../../../utils/site-features';
 import { hasSiteTrialEnded } from '../../../utils/site-plan';
@@ -71,6 +77,26 @@ export default function SiteSidebar() {
 				<SiteMenuSidebar site={ site } />
 			</VStack>
 		</VStack>
+	);
+}
+
+/** The Offers item for one site, badged with its featured offer while it's live. */
+function SiteOffersMenuItem( { site }: { site: Site } ) {
+	const { surfaces } = useOffersPrototype();
+	const { offer, isLive } = useOfferStatus( getSiteOffers( site ).featuredOfferId );
+
+	if ( ! surfaces.offersPage ) {
+		return null;
+	}
+
+	return (
+		<SidebarMenuItem
+			icon={ tag }
+			to={ `/sites/${ site.slug }/offers` }
+			badge={ isLive ? `${ offer.discountLabel } ${ offer.discountNote }` : undefined }
+		>
+			{ __( 'Offers' ) }
+		</SidebarMenuItem>
 	);
 }
 
@@ -137,6 +163,9 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 				>
 					{ __( 'Overview' ) }
 				</SidebarMenuItem>
+			) }
+			{ isOffersPrototypeEnabled() && isAvailable( siteOffersRoute ) && (
+				<SiteOffersMenuItem site={ site } />
 			) }
 			{ isAvailable( siteDomainsRoute ) && siteTypeSupports.domains && (
 				<SidebarMenuItem icon={ globe } to={ `/sites/${ siteSlug }/domains` }>

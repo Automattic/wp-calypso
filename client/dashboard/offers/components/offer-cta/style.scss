@@ -1,0 +1,43 @@
+.offers-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 20px;
+	border-radius: 4px;
+	background: var( --offers-accent );
+	color: var( --offers-ink );
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.2;
+	text-decoration: none;
+
+	&:hover,
+	&:focus-visible {
+		color: var( --offers-ink );
+		filter: brightness( 1.08 );
+	}
+
+	&:focus-visible {
+		outline: 3px solid var( --offers-fg );
+		outline-offset: 3px;
+	}
+
+	&--solid {
+		background: var( --offers-solid );
+		color: var( --offers-solid-ink );
+
+		&:hover,
+		&:focus-visible {
+			color: var( --offers-solid-ink );
+		}
+
+		&:focus-visible {
+			outline-color: var( --offers-solid );
+		}
+	}
+
+	&--large {
+		padding: 15px 26px;
+		font-size: 17px;
+	}
+}

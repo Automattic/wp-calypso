@@ -1,12 +1,14 @@
 import { isEnabled } from '@automattic/calypso-config';
 import boot from '../app/boot';
+import { isOffersPrototypeEnabled } from '../offers/utils';
 import './style.scss';
 
 boot( {
 	name: 'WordPress.com',
 	unifiedAdminPageViewApp: 'msd',
 	basePath: '/',
-	mainRoute: '/sites',
+	// With the offers prototype on, people land on Home. Home steps aside to Sites if switched off.
+	mainRoute: isOffersPrototypeEnabled() ? '/home' : '/sites',
 	Logo: null,
 	supports: {
 		agency: false,

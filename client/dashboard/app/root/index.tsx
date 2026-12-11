@@ -15,6 +15,9 @@ import {
 import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
+import { OfferDialog } from '../../offers/components/offer-dialog';
+import { OffersPrototypePanel } from '../../offers/components/prototype-panel';
+import { isOffersPrototypeEnabled } from '../../offers/utils';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
@@ -219,6 +222,13 @@ function Root() {
 			) }
 			{ resurrectedModalState === 'ineligible' && isAccountRecoveryInterstitialEnabled && (
 				<AccountRecoveryInterstitial />
+			) }
+			{ isOffersPrototypeEnabled() && (
+				<>
+					{ /* The splash waits for the welcome-back modal to rule itself out, so they never stack. */ }
+					{ resurrectedModalState === 'ineligible' && <OfferDialog /> }
+					<OffersPrototypePanel />
+				</>
 			) }
 			<PageViewTracker />
 			<MutationErrorTracker />

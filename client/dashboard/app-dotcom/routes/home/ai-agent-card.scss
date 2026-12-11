@@ -1,0 +1,89 @@
+.dashboard-home-agent__eyebrow {
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.dashboard-home-agent__cta {
+	align-self: flex-start;
+}
+
+.dashboard-home-agent__title {
+	margin: 0;
+	font-family: var( --dashboard-h1__font-family );
+	font-size: 24px;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.dashboard-home-agent__summary {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.dashboard-home-agent__benefits {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		font-size: 14px;
+	}
+
+	svg {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-block-start: 1px;
+		fill: none;
+		stroke: #008a20;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2;
+	}
+}
+
+.dashboard-home-agent__terminal {
+	overflow: hidden;
+	border-radius: 8px;
+	background: #1e1e1e;
+	color: #e6e6e6;
+	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	font-size: 12.5px;
+	line-height: 1.6;
+}
+
+.dashboard-home-agent__terminal-bar {
+	padding: 8px 14px;
+	border-block-end: 1px solid #333;
+	color: #9a9a9a;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+}
+
+.dashboard-home-agent__terminal-body {
+	margin: 0;
+	padding: 14px;
+	font: inherit;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.dashboard-home-agent__terminal-prompt {
+	color: #9a9a9a;
+}
+
+.dashboard-home-agent__terminal-ok {
+	color: #5bd279;
+}

@@ -1,0 +1,12 @@
+.dashboard-site-offers__group h2 {
+	margin: 0 0 16px;
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.dashboard-site-offers__grid {
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 280px, 1fr ) );
+	gap: 20px;
+}

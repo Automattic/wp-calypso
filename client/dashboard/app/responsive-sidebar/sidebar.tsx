@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { envelope, globe, layout, plugins } from '@wordpress/icons';
+import { envelope, globe, home, layout, plugins, tag } from '@wordpress/icons';
 import MeSidebar from '../../account/components/account-sidebar';
 import ReferralSidebar from '../../agency/earn/referrals/referral-sidebar';
 import AgencySiteSidebar from '../../agency/sites/site-sidebar';
@@ -11,6 +11,9 @@ import {
 } from '../../components/sidebar-menu';
 import SidebarNavigator from '../../components/sidebar-navigator';
 import DomainSidebar from '../../domains/components/domain-sidebar';
+import { useFeaturedOffer } from '../../offers/hooks/use-offer-status';
+import { useOffersPrototype } from '../../offers/store';
+import { isOffersPrototypeEnabled } from '../../offers/utils';
 import SiteSidebar from '../../sites/components/site-sidebar';
 import { wpcomLink } from '../../utils/link';
 import { useAnalytics } from '../analytics';
@@ -66,11 +69,42 @@ export default function Sidebar() {
 	);
 }
 
+/** The Offers nav item, badged with the featured offer's discount while it's live. */
+function OffersMenuItem() {
+	const { offer, isLive } = useFeaturedOffer();
+	const { surfaces, notificationSeen } = useOffersPrototype();
+
+	if ( ! surfaces.offersPage ) {
+		return null;
+	}
+
+	return (
+		<SidebarMenuItem
+			icon={ tag }
+			to="/offers"
+			badge={
+				isLive && ! notificationSeen
+					? `${ offer.discountLabel } ${ offer.discountNote }`
+					: undefined
+			}
+		>
+			{ __( 'Offers' ) }
+		</SidebarMenuItem>
+	);
+}
+
 function PrimaryMenuSidebar() {
 	const { supports } = useAppContext();
+	const { surfaces } = useOffersPrototype();
+	const isOffersPrototype = isOffersPrototypeEnabled();
 
 	return (
 		<SidebarMenu>
+			{ isOffersPrototype && surfaces.home && (
+				<SidebarMenuItem icon={ home } to="/home">
+					{ __( 'Home' ) }
+				</SidebarMenuItem>
+			) }
 			{ supports.agency && <AgencySidebar /> }
 			{ supports.agencyClient && <AgencyClientSidebar /> }
 			{ supports.sites && (
@@ -88,6 +122,7 @@ function PrimaryMenuSidebar() {
 					{ __( 'Emails' ) }
 				</SidebarMenuItem>
 			) }
+			{ isOffersPrototype && <OffersMenuItem /> }
 			{ supports.plugins && (
 				<SidebarExpandableMenuItem label={ __( 'Plugins' ) } icon={ plugins } to="/plugins">
 					<SidebarMenuItem to="/plugins/manage">{ __( 'Manage plugins' ) }</SidebarMenuItem>

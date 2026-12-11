@@ -29,6 +29,16 @@ export const getNotificationTabs = () =>
 		title: label,
 	} ) );
 
+/** The hook a host's local tab gives for the count beside its title, if it has one. */
+const getTabBadgeHook = ( name: string ) =>
+	( getFilters() as Record< string, { useBadge?: () => number } > )[ name ]?.useBadge;
+
+/** The count a host's local tab shows beside its title, from the filter's `useBadge` hook. */
+const TabCount = ( { useBadge }: { useBadge: () => number } ) => {
+	const count = useBadge();
+	return count > 0 ? <span className="wpnc-app__tab-count">{ count }</span> : null;
+};
+
 type NotePanelProps = {
 	isDismissible?: boolean;
 	headingLevel?: 1 | 2 | 3;
@@ -154,6 +164,9 @@ const NotePanel = ( {
 								} }
 							>
 								{ title }
+								{ getTabBadgeHook( name ) && (
+									<TabCount useBadge={ getTabBadgeHook( name ) as () => number } />
+								) }
 							</Tabs.Tab>
 						) ) }
 					</Tabs.List>

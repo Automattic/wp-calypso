@@ -1,0 +1,52 @@
+.offers-perks {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	&--large {
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	&--small {
+		gap: 6px;
+		font-size: 13px;
+	}
+}
+
+// A solid accent disc with a dark tick. Both colours are set on the disc and on the icon's own
+// path, so no inherited `fill` or text colour can turn the tick white on the light disc.
+.offers-perks__tick {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var( --offers-accent );
+	color: var( --offers-ink );
+
+	// A stroked tick, so there is no `fill` for anything to inherit.
+	svg {
+		width: 70%;
+		height: 70%;
+		fill: none;
+		stroke: var( --offers-ink );
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2.4;
+	}
+}
+
+.offers-perks--small .offers-perks__tick {
+	width: 20px;
+	height: 20px;
+}

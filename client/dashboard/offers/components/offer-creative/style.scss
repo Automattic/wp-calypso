@@ -1,0 +1,455 @@
+/* stylelint-disable unit-allowed-list, declaration-property-unit-allowed-list -- Container-relative units are the point: each creative scales to the box it is in. */
+
+// Palettes for the offer creatives: four restrained, flat colours taken from the WordPress.com
+// brand. They stay fixed in light and dark mode. Put `offers-theme offers-theme--<name>` on a
+// wrapper and everything inside inherits it:
+//   bg / panel   the surface and a second tone for the visual beside the copy
+//   fg           text on bg
+//   accent / ink the call to action, and the text on it
+//   solid        a button for use on a neutral page, and the text on it
+.offers-theme--blue {
+	--offers-bg: #3858e9;
+	--offers-panel: #2f4ad0;
+	--offers-fg: #fff;
+	--offers-accent: #fff;
+	--offers-ink: #3858e9;
+	--offers-solid: #3858e9;
+	--offers-solid-ink: #fff;
+}
+
+.offers-theme--ink {
+	--offers-bg: #101517;
+	--offers-panel: #1b2327;
+	--offers-fg: #fff;
+	--offers-accent: #fff;
+	--offers-ink: #101517;
+	--offers-solid: #101517;
+	--offers-solid-ink: #fff;
+}
+
+.offers-theme--paper {
+	--offers-bg: #f6f7f7;
+	--offers-panel: #e9ecee;
+	--offers-fg: #101517;
+	--offers-accent: #3858e9;
+	--offers-ink: #fff;
+	--offers-solid: #3858e9;
+	--offers-solid-ink: #fff;
+}
+
+.offers-theme--sand {
+	--offers-bg: #f3ede4;
+	--offers-panel: #e8dfd2;
+	--offers-fg: #1f1a14;
+	--offers-accent: #1f1a14;
+	--offers-ink: #f3ede4;
+	--offers-solid: #1f1a14;
+	--offers-solid-ink: #f3ede4;
+}
+
+.offers-creative {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+	background: var( --offers-panel );
+	color: var( --offers-fg );
+	container-type: size;
+	isolation: isolate;
+	line-height: 1;
+}
+
+// Sizes are in cqmin, a share of the smaller side of the box, so a creative redraws itself to fit
+// a banner, a card or the splash. Each one is a picture of the product, set flat like a screen.
+.offers-creative__card {
+	width: min( 104cqmin, 90cqw );
+	overflow: hidden;
+	border: 1px solid rgb( 16 21 23 / 12% );
+	border-radius: 3cqmin;
+	background: #fff;
+	color: #101517;
+}
+
+.offers-creative__calendar {
+	width: 80cqmin;
+}
+
+// ---- trial
+.offers-creative__calendar-head {
+	padding: 4cqmin 5cqmin;
+	border-block-end: 1px solid rgb( 16 21 23 / 10% );
+	font-family: var( --dashboard-h1__font-family, Georgia, serif );
+	font-size: 8cqmin;
+	font-weight: 400;
+	text-align: center;
+}
+
+.offers-creative__calendar-grid {
+	display: grid;
+	grid-template-columns: repeat( 6, 1fr );
+	gap: 2cqmin;
+	padding: 4cqmin;
+}
+
+.offers-creative__calendar-day {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: #f1f2f3;
+	color: #7c8387;
+	font-size: 4.4cqmin;
+	font-weight: 500;
+
+	&.is-free {
+		background: #008a20;
+	}
+
+	svg {
+		width: 72%;
+		height: 72%;
+		fill: none;
+		stroke: #fff;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2.4;
+	}
+}
+
+// ---- plan: the plan, the old price struck through and the new one.
+.offers-creative__plan {
+	display: grid;
+	gap: 3.6cqmin;
+	padding: 6cqmin;
+}
+
+.offers-creative__plan-name {
+	color: #50575e;
+	font-size: 5.4cqmin;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.offers-creative__plan-prices {
+	display: flex;
+	align-items: baseline;
+	gap: 2cqmin;
+
+	s {
+		color: #7c8387;
+		font-size: 7cqmin;
+	}
+
+	b {
+		font-family: var( --dashboard-h1__font-family, Georgia, serif );
+		font-size: 20cqmin;
+		font-weight: 400;
+		letter-spacing: -0.03em;
+	}
+
+	small {
+		color: #50575e;
+		font-size: 5.4cqmin;
+	}
+}
+
+// ---- terms: what a month costs on each term.
+.offers-creative__terms-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 4.4cqmin 6cqmin;
+	font-size: 6cqmin;
+	font-weight: 500;
+
+	& + & {
+		border-block-start: 1px solid rgb( 16 21 23 / 10% );
+	}
+
+	b {
+		font-family: var( --dashboard-h1__font-family, Georgia, serif );
+		font-size: 9cqmin;
+		font-weight: 400;
+	}
+
+	small {
+		margin-inline-start: 0.6cqmin;
+		color: #50575e;
+		font-family: inherit;
+		font-size: 4.6cqmin;
+	}
+
+	&.is-best {
+		background: #f0f3ff;
+		color: #2a46c4;
+	}
+}
+
+// ---- backup: what the bundle does, shown as done.
+.offers-creative__backup-row {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 3cqmin;
+	padding: 4.2cqmin 5cqmin;
+	font-size: 5.2cqmin;
+
+	& + & {
+		border-block-start: 1px solid rgb( 16 21 23 / 10% );
+	}
+}
+
+.offers-creative__backup-dot {
+	width: 3.4cqmin;
+	height: 3.4cqmin;
+	border-radius: 50%;
+	background: #008a20;
+}
+
+.offers-creative__backup-title {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.offers-creative__backup-detail {
+	color: #50575e;
+	white-space: nowrap;
+	font-size: 4.6cqmin;
+}
+
+// ---- mailbox: an address on your own domain.
+.offers-creative__mailbox {
+	display: grid;
+	gap: 3cqmin;
+	padding: 5cqmin;
+}
+
+.offers-creative__mailbox-account {
+	display: flex;
+	align-items: center;
+	gap: 3cqmin;
+}
+
+.offers-creative__mailbox-avatar {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 9cqmin;
+	height: 9cqmin;
+	border-radius: 50%;
+	background: #3858e9;
+	color: #fff;
+	font-size: 4.6cqmin;
+	font-weight: 600;
+}
+
+.offers-creative__mailbox-address {
+	font-size: 5.6cqmin;
+	font-weight: 600;
+}
+
+.offers-creative__mailbox-line {
+	height: 2.4cqmin;
+	border-radius: 1.2cqmin;
+	background: #eceef0;
+
+	&.is-short {
+		width: 60%;
+	}
+}
+
+.offers-creative__mailbox-free {
+	justify-self: start;
+	margin-block-start: 1cqmin;
+	padding: 1.4cqmin 3cqmin;
+	border-radius: 1.4cqmin;
+	background: #e6f4ea;
+	color: #00661a;
+	font-size: 5cqmin;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+// ---- domain: an address bar, with what it costs set clear of it below.
+.offers-creative__domain {
+	display: grid;
+	justify-items: center;
+	gap: 5cqmin;
+	width: 100%;
+}
+
+.offers-creative__domain-bar {
+	display: flex;
+	align-items: center;
+	gap: 1cqmin;
+	max-width: 88cqmin;
+	padding: 4cqmin 5cqmin;
+	border: 1px solid rgb( 16 21 23 / 14% );
+	border-radius: 3cqmin;
+	background: #fff;
+	color: #101517;
+	font-size: 6.6cqmin;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.offers-creative__domain-lock {
+	width: 3.6cqmin;
+	height: 3.6cqmin;
+	margin-inline-end: 2cqmin;
+	border-radius: 1cqmin;
+	background: #008a20;
+}
+
+.offers-creative__domain-tld {
+	opacity: 0.5;
+}
+
+.offers-creative__domain-stamp {
+	padding: 1.4cqmin 3cqmin;
+	border-radius: 1.4cqmin;
+	background: #008a20;
+	color: #fff;
+	font-size: 5cqmin;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+// ---- storage
+.offers-creative__storage {
+	display: grid;
+	justify-items: center;
+	gap: 5cqmin;
+}
+
+.offers-creative__storage-number {
+	font-family: var( --dashboard-h1__font-family, Georgia, serif );
+	font-size: 30cqmin;
+	font-weight: 400;
+	letter-spacing: -0.04em;
+	line-height: 0.9;
+}
+
+.offers-creative__storage-meter {
+	display: flex;
+	gap: 1.4cqmin;
+
+	i {
+		width: 6cqmin;
+		height: 14cqmin;
+		border: 1px solid var( --offers-fg );
+		border-radius: 1cqmin;
+	}
+
+	.is-full {
+		background: var( --offers-fg );
+	}
+
+	.is-new {
+		background: repeating-linear-gradient(
+			45deg,
+			var( --offers-fg ) 0 1px,
+			transparent 1px 1.6cqmin
+		);
+	}
+}
+
+.offers-creative__storage-note {
+	font-size: 6cqmin;
+	font-weight: 600;
+	letter-spacing: 0.2em;
+	opacity: 0.75;
+	text-transform: uppercase;
+}
+
+// ---- renew: the site, and the plan on it that has expired.
+.offers-creative__renew-site {
+	display: flex;
+	align-items: center;
+	gap: 4cqmin;
+	padding: 5cqmin;
+	border-block-end: 1px solid rgb( 16 21 23 / 10% );
+}
+
+.offers-creative__renew-avatar {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 13cqmin;
+	height: 13cqmin;
+	border-radius: 2cqmin;
+	background: #3858e9;
+	color: #fff;
+	font-size: 6.6cqmin;
+	font-weight: 600;
+}
+
+.offers-creative__renew-text {
+	display: grid;
+	gap: 1.4cqmin;
+	min-width: 0;
+
+	b {
+		overflow: hidden;
+		font-size: 6cqmin;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	small {
+		overflow: hidden;
+		color: #50575e;
+		font-size: 4.6cqmin;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.offers-creative__renew-plan {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4.4cqmin 5cqmin;
+	font-size: 5.4cqmin;
+	font-weight: 500;
+}
+
+.offers-creative__renew-chip {
+	padding: 1.2cqmin 3cqmin;
+	border-radius: 1.4cqmin;
+	background: #fcf0f1;
+	color: #b32d2e;
+	font-size: 4.6cqmin;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.offers-creative__renew-offer {
+	display: flex;
+	align-items: baseline;
+	gap: 2cqmin;
+	padding: 4.4cqmin 5cqmin;
+	border-block-start: 1px solid rgb( 16 21 23 / 10% );
+
+	b {
+		font-size: 12cqmin;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	span {
+		font-size: 6cqmin;
+		font-weight: 600;
+	}
+
+	small {
+		margin-inline-start: auto;
+		color: #50575e;
+		font-size: 4.6cqmin;
+	}
+}
