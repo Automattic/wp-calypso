@@ -22,6 +22,8 @@ describe( 'parseIp', () => {
 		'2001:db8::1::2',
 		'12345::',
 		'1.2.3.4::1',
+		'010.0.0.1',
+		'1.2.3.04',
 		'nope',
 	] )( 'rejects %j', ( address ) => {
 		expect( parseIp( address ) ).toBeNull();
@@ -45,6 +47,10 @@ describe( 'isIpInRange', () => {
 		[ '2001:db9::1', '2001:db8::/48', false ],
 		[ '::ffff:203.0.113.10', '203.0.113.0/24', true ],
 		[ '203.0.113.10', '2001:db8::/48', false ],
+		[ '203.0.113.10', '0.0.0.0/32', false ],
+		[ '203.0.113.10', '::ffff:203.0.113.0/120', true ],
+		[ '203.0.114.10', '::ffff:203.0.113.0/120', false ],
+		[ '::ffff:203.0.113.10', '::ffff:203.0.113.10', true ],
 	] )( '%s in %s → %s', ( address, range, expected ) => {
 		expect( isIpInRange( address, range ) ).toBe( expected );
 	} );
@@ -55,6 +61,8 @@ describe( 'isIpInRange', () => {
 		[ '203.0.113.10', '203.0.113.0/33' ],
 		[ '203.0.113.10', '203.0.113.0/' ],
 		[ '203.0.113.10', '203.0.113.0/24/1' ],
+		[ '203.0.113.10', '::ffff:203.0.113.0/95' ],
+		[ '203.0.113.10', '::ffff:203.0.113.0/129' ],
 	] )( 'can’t tell for %s in %s', ( address, range ) => {
 		expect( isIpInRange( address, range ) ).toBeNull();
 	} );

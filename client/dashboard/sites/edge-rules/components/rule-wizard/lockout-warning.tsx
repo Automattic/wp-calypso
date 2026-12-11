@@ -56,7 +56,7 @@ export default function LockoutWarning( {
 					'This rule matches your IP address or country, so it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
 				)
 			: __(
-					'We couldn’t check whether this rule matches your IP address or country. If it does, it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
+					'We couldn’t check whether this rule matches your IP address, country or network. If it does, it might stop you from visiting your site and its admin pages. You can still turn the rule off here.'
 				);
 
 	return (

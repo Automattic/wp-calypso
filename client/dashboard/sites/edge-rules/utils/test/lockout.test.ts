@@ -16,6 +16,8 @@ const country = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
 const ip = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
 	createCondition( { field: 'ip.src', op: 'in_cidr', value, ...fields } );
 
+const network = ( value: string ) => createCondition( { field: 'geo.asn', op: 'in', value } );
+
 const path = ( value: string ) =>
 	createCondition( { field: 'http.path', op: 'starts_with', value } );
 
@@ -37,6 +39,9 @@ describe( 'getLockoutRisk', () => {
 		],
 		[ 'matches only on the path', [ path( '/xmlrpc.php' ) ], null ],
 		[ 'has an IP range it can’t read', [ ip( 'nope' ) ], 'unknown' ],
+		[ 'blocks a network', [ network( '64496' ) ], 'unknown' ],
+		[ 'blocks a network in your country', [ country( 'PL' ), network( '64496' ) ], 'unknown' ],
+		[ 'blocks a network in another country', [ country( 'CN' ), network( '64496' ) ], null ],
 	] )( 'a block rule that %s → %s', ( _, conditions, expected ) => {
 		expect( getLockoutRisk( fence( conditions ), visitor ) ).toBe( expected );
 	} );

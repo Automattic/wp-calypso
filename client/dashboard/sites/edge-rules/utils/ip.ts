@@ -10,7 +10,7 @@ function parseIpv4( address: string ): bigint | null {
 	}
 	let value = BigInt( 0 );
 	for ( const part of parts ) {
-		if ( ! /^\d{1,3}$/.test( part ) || Number( part ) > 255 ) {
+		if ( ! /^(0|[1-9]\d{0,2})$/.test( part ) || Number( part ) > 255 ) {
 			return null;
 		}
 		value = ( value << BigInt( 8 ) ) + BigInt( Number( part ) );
@@ -98,8 +98,10 @@ export function isIpInRange( address: string, range: string ): boolean | null {
 	if ( prefixText !== undefined && ! /^\d{1,3}$/.test( prefixText ) ) {
 		return null;
 	}
-	const prefix = prefixText === undefined ? bits : Number( prefixText );
-	if ( prefix > bits ) {
+	// An IPv4-mapped range, such as `::ffff:198.51.100.0/120`, counts its prefix over 128 bits.
+	const offset = network.version === 4 && base.includes( ':' ) ? 96 : 0;
+	const prefix = prefixText === undefined ? bits : Number( prefixText ) - offset;
+	if ( prefix < 0 || prefix > bits ) {
 		return null;
 	}
 	if ( ip.version !== network.version ) {

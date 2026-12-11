@@ -7,7 +7,8 @@ export interface Visitor {
 	country?: string;
 }
 
-const VISITOR_FIELDS = [ 'ip.src', 'geo.country' ];
+// The visitor's network isn't known, so a `geo.asn` condition is never ruled out.
+const VISITOR_FIELDS = [ 'ip.src', 'geo.country', 'geo.asn' ];
 
 /**
  * Whether a condition matches the visitor: `null` when it can't tell.
@@ -37,7 +38,7 @@ function matchesVisitor( condition: ConditionDraft, visitor: Visitor ): boolean 
 /**
  * `match` when a rule could block the person adding it: a block rule whose IP and country
  * conditions all match them. `unknown` when none rules them out but some can't be checked,
- * such as while their country isn't known. Rules that match only on other fields, such as a
+ * such as while their country isn't known, or a condition on their network. Rules that match only on other fields, such as a
  * path, are left alone: they block everyone the same way.
  */
 export type LockoutRisk = 'match' | 'unknown' | null;
