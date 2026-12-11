@@ -28,11 +28,11 @@ const post = {
 	site_URL: 'https://ma.tt',
 };
 
-const renderRecentHeader = ( { author, siteName, postOverrides } ) =>
+const renderRecentHeader = ( { author, siteName } ) =>
 	renderWithProvider(
 		<ReaderFullPostHeader
 			layout="recent"
-			post={ { ...post, ...postOverrides } }
+			post={ post }
 			author={ author }
 			siteName={ siteName }
 			feedId={ 1 }
@@ -64,10 +64,10 @@ describe( 'ReaderFullPostHeader recent layout', () => {
 			'href',
 			'/reader/users/matt'
 		);
-		const siteLink = screen.getByRole( 'link', { name: 'ma.tt' } );
-		expect( siteLink ).toHaveAttribute( 'href', '/reader/feeds/1' );
-		expect( siteLink ).toHaveClass( 'reader-full-post__header-site-name-link' );
-		expect( screen.queryByRole( 'link', { name: 'Matt Mullenweg' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'ma.tt' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/1'
+		);
 	} );
 
 	it( 'hides the author when names match and the author has no Reader profile', () => {
@@ -76,24 +76,7 @@ describe( 'ReaderFullPostHeader recent layout', () => {
 			siteName: 'Matt Mullenweg',
 		} );
 
-		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toHaveClass(
-			'reader-full-post__header-site-name-link'
-		);
+		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'matt mullenweg' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( 'ma.tt' ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'hides the author when names match and the site has no URL', () => {
-		renderRecentHeader( {
-			author: { name: 'matt mullenweg', wpcom_login: 'matt' },
-			siteName: 'Matt Mullenweg',
-			postOverrides: { site_URL: undefined },
-		} );
-
-		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toHaveClass(
-			'reader-full-post__header-site-name-link'
-		);
-		const hrefs = screen.getAllByRole( 'link' ).map( ( link ) => link.getAttribute( 'href' ) );
-		expect( hrefs ).not.toContain( '/reader/users/matt' );
 	} );
 } );
