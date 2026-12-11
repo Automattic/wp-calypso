@@ -2,9 +2,12 @@ import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
 import {
+	createDomainsRoutes,
 	createEmailsRoutes,
+	createMeRoutes,
 	createNotificationsRoutes,
 	createPluginsRoutes,
+	createSitesRoutes,
 } from '../../app-dotcom/routes/tree';
 import NotFound from '../404';
 import UnknownError from '../500';
@@ -14,11 +17,8 @@ import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
-import { createDomainsRoutes } from './domains';
-import { createMeRoutes } from './me';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
-import { createSitesRoutes } from './sites';
 import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';

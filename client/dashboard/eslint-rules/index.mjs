@@ -204,7 +204,8 @@ const noSkippedTestFile = {
 };
 
 // The import order in docs/directory-structure.md: a folder may import folders of its own rank
-// or below. `app/` isn't ranked, so everything may import it.
+// or below. `app/` isn't ranked, so everything may import it. So may the `route` and `tree`
+// modules under `app-*/routes/`, which took over route definitions from `app/router/`.
 const FOLDER_RANKS = new Map(
 	[
 		[ 'app-a4a' ],
@@ -255,7 +256,7 @@ const importOrder = {
 			}
 			const modulePath = resolveModulePath( source.value, context.filename );
 			const to = modulePath && getDashboardFolder( modulePath );
-			if ( FOLDER_RANKS.get( to ) < fromRank ) {
+			if ( FOLDER_RANKS.get( to ) < fromRank && ! isRouteModule( modulePath ) ) {
 				context.report( { node: source, messageId: 'upward', data: { from, to } } );
 			}
 		}

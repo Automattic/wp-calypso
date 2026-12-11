@@ -35,6 +35,9 @@ import type { HumanSupportRouting, HumanSupportRoutingStepProps } from '@automat
 import './woo-human-support-routing-step.scss';
 
 const ANOTHER_SITE = 'another-site';
+// For a product that isn't in the merchant's list. It matches none of their products, so the request
+// is routed and filed as one without a product.
+const ANOTHER_PRODUCT = 'another-product';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/';
 
 const getQuestionOptions = ( isVendor: boolean ) => [
@@ -92,7 +95,7 @@ export function WooHumanSupportRoutingStep( {
 				help_category: plan.request.helpCategory,
 			} ),
 	} );
-	const [ question, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
+	const [ pickedQuestion, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
 	const [ productSlug, setProductSlug ] = useState< string | null >( null );
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
 	const [ otherStoreUrl, setOtherStoreUrl ] = useState( '' );
@@ -111,16 +114,17 @@ export function WooHumanSupportRoutingStep( {
 	} else if ( isHeOnline === false ) {
 		chatFallback = 'no-he-online';
 	}
+	// The support form takes only account requests until the merchant confirms their email address,
+	// so the step says so up front instead of asking.
+	const isEmailUnverified = wooHandoff?.isEmailVerified === false;
+	const question = isEmailUnverified ? 'account' : pickedQuestion;
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
 	const product = products.find( ( { slug } ) => slug === productSlug ) ?? null;
 
-	// The support form takes only account requests until the merchant confirms their email address.
-	const needsVerifiedEmail =
-		wooHandoff?.isEmailVerified === false && !! question && question !== 'account';
-	const showProduct = ! needsVerifiedEmail && isProductAsked( question ) && products.length > 0;
-	const storeIsAsked = ! needsVerifiedEmail && isStoreAsked( question, product );
+	const showProduct = isProductAsked( question ) && products.length > 0;
+	const storeIsAsked = isStoreAsked( question, product );
 	// With one connected store, use it without asking.
 	const onlyStore = stores.length === 1 ? stores[ 0 ] : null;
 	const showStorePicker = storeIsAsked && ! onlyStore && stores.length > 0;
@@ -140,7 +144,6 @@ export function WooHumanSupportRoutingStep( {
 		! isPending &&
 		! isLoadingSentTicket &&
 		!! question &&
-		! needsVerifiedEmail &&
 		( ! showProduct || !! productSlug ) &&
 		( ! storeIsAsked || ! isStoreRequired( question ) || !! storeUrl );
 
@@ -233,8 +236,8 @@ export function WooHumanSupportRoutingStep( {
 		}
 	} );
 
-	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
-	// as a loop, so the message box points to the questions while they're open.
+	// The message box points to the questions while they're open, or to Continue when an unverified
+	// email leaves none. Writing to the bot meanwhile keeps the request, so the merchant can go on.
 	const isAskingQuestions =
 		! isSupportBlocked && ! ticket && ! sentTicket && ! outcome && ! flagsDecision;
 	useEffect( () => {
@@ -242,13 +245,15 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 		setInputHint(
-			__(
-				'Please answer the questions above so your request can be forwarded',
-				__i18n_text_domain__
-			)
+			isEmailUnverified
+				? __( 'Please click Continue above so your request can be forwarded', __i18n_text_domain__ )
+				: __(
+						'Please answer the questions above so your request can be forwarded',
+						__i18n_text_domain__
+					)
 		);
 		return () => setInputHint( null );
-	}, [ isAskingQuestions, setInputHint ] );
+	}, [ isAskingQuestions, isEmailUnverified, setInputHint ] );
 
 	const onContinue = () => {
 		if ( ! canContinue ) {
@@ -356,31 +361,19 @@ export function WooHumanSupportRoutingStep( {
 			<h3 className="help-center-woo-routing-step__title">
 				{ __( 'Before we connect you', __i18n_text_domain__ ) }
 			</h3>
-			<p className="help-center-woo-routing-step__intro">
-				{ __(
-					'Answer a few questions so we can get you to the right place.',
-					__i18n_text_domain__
-				) }
-			</p>
+			{ ! isEmailUnverified && (
+				<p className="help-center-woo-routing-step__intro">
+					{ __(
+						'Answer a few questions so we can get you to the right place.',
+						__i18n_text_domain__
+					) }
+				</p>
+			) }
 			{ isPending ? (
 				<Spinner className="help-center-woo-routing-step__spinner" />
 			) : (
 				<>
-					<SelectControl
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						label={ __( 'What do you need help with?', __i18n_text_domain__ ) }
-						value={ question ?? '' }
-						options={ [
-							{ value: '', label: __( 'Select an option', __i18n_text_domain__ ), disabled: true },
-							...getQuestionOptions( !! wooHandoff?.isVendor ),
-						] }
-						onChange={ ( value ) => {
-							setQuestion( ( value || null ) as HumanSupportQuestionType | null );
-							setProductSlug( null );
-						} }
-					/>
-					{ needsVerifiedEmail && (
+					{ isEmailUnverified ? (
 						<p className="help-center-woo-routing-step__message">
 							{ createInterpolateElement(
 								__(
@@ -394,6 +387,25 @@ export function WooHumanSupportRoutingStep( {
 								}
 							) }
 						</p>
+					) : (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'What do you need help with?', __i18n_text_domain__ ) }
+							value={ question ?? '' }
+							options={ [
+								{
+									value: '',
+									label: __( 'Select an option', __i18n_text_domain__ ),
+									disabled: true,
+								},
+								...getQuestionOptions( !! wooHandoff?.isVendor ),
+							] }
+							onChange={ ( value ) => {
+								setQuestion( ( value || null ) as HumanSupportQuestionType | null );
+								setProductSlug( null );
+							} }
+						/>
 					) }
 					{ showProduct && (
 						<SelectControl
@@ -408,6 +420,7 @@ export function WooHumanSupportRoutingStep( {
 									disabled: true,
 								},
 								...products.map( ( { slug, name } ) => ( { value: slug, label: name } ) ),
+								{ value: ANOTHER_PRODUCT, label: __( 'Another product', __i18n_text_domain__ ) },
 							] }
 							onChange={ ( value ) => setProductSlug( value || null ) }
 						/>

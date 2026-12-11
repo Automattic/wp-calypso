@@ -39,11 +39,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
-import {
-	cancelPurchaseRoute,
-	purchaseSettingsRoute,
-	purchasesRoute,
-} from '../../../../../../../app/router/me';
 import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import CancelPurchaseForm from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form';
@@ -100,6 +95,9 @@ import {
 	isAkismetProduct,
 	isOneTimePurchase,
 } from '../../../../../../../utils/purchase';
+import { purchasesRoute } from '../../route';
+import { purchaseSettingsRoute } from '../route';
+import { cancelPurchaseRoute } from './route';
 import type { CancelPurchaseState } from '../../../../../../../billing/purchase-cancellation/types';
 import type { Purchase, MarketingSurveyDetails, UserPreferences } from '@automattic/api-core';
 import type { ChangeEvent } from 'react';

@@ -1,11 +1,13 @@
 import './style.scss';
 
 import { useTranslate } from 'i18n-calypso';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { useUserHovercard } from 'calypso/blocks/user-avatar/user-hovercard/use-user-hovercard';
 import PreloadedImage from 'calypso/components/preloaded-image';
 import UserAvatarDefaultIcon from 'calypso/reader/components/icons/user-avatar-default-icon';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
+import { useDispatch } from 'calypso/state';
+import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { getProcessedGravatarUrl } from './utils';
 
 type UserAvatarProps = {
@@ -28,6 +30,7 @@ export interface UserAvatarInfo {
 
 export default function UserAvatar( { user, size = 32, hideHovercard = false }: UserAvatarProps ) {
 	const translate = useTranslate();
+	const dispatch = useDispatch();
 	const avatarRef = useRef< HTMLDivElement >( null );
 	const { handleShowHovercard, handleHideHovercard, hovercardPopover } = useUserHovercard( {
 		anchorRef: avatarRef,
@@ -51,6 +54,10 @@ export default function UserAvatar( { user, size = 32, hideHovercard = false }: 
 		<UserAvatarDefaultIcon iconSize={ size } />
 	);
 
+	const handleAvatarClick = useCallback( () => {
+		dispatch( recordReaderTracksEvent( 'calypso_reader_user_avatar_clicked' ) );
+	}, [ dispatch ] );
+
 	return (
 		<div
 			ref={ avatarRef }
@@ -59,7 +66,13 @@ export default function UserAvatar( { user, size = 32, hideHovercard = false }: 
 			onMouseLeave={ handleHideHovercard }
 			aria-label={ translate( 'User Profile: %s', { args: name } ) as string }
 		>
-			{ wpcomProfileUrl ? <a href={ wpcomProfileUrl }>{ avatarImg }</a> : avatarImg }
+			{ wpcomProfileUrl ? (
+				<a href={ wpcomProfileUrl } onClick={ handleAvatarClick }>
+					{ avatarImg }
+				</a>
+			) : (
+				avatarImg
+			) }
 
 			{ hovercardPopover }
 		</div>

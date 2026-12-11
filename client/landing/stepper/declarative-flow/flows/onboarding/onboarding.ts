@@ -5,6 +5,7 @@ import {
 	isDomainMoveInternal,
 	isDomainTransfer,
 	PLAN_ECOMMERCE,
+	PLAN_FREE,
 } from '@automattic/calypso-products';
 import { OnboardActions, OnboardSelect, StepperInternalSelect } from '@automattic/data-stores';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
@@ -72,6 +73,7 @@ import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/pla
 import {
 	getPreselectedPlan,
 	getPreselectedStorageAddOn,
+	isPreselectedFreePlan,
 	shouldSkipPlansStep,
 } from '../../../utils/preselected-plan';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
@@ -432,7 +434,9 @@ const onboarding: FlowV2< typeof initialize > = {
 		// A Playground store reports Commerce from the Playground step on. Read from the URL alone,
 		// its plan would change once the Playground adds its ID, and record a second signup start.
 		const isPlaygroundStore = isPlaygroundStoreVisit( query );
-		const preselectedPlan = isPlaygroundStore ? PLAN_ECOMMERCE : getPreselectedPlan( query );
+		const preselectedPlan = isPlaygroundStore
+			? PLAN_ECOMMERCE
+			: getPreselectedPlan( query, ONBOARDING_FLOW );
 		// Reported raw, as the legacy flows reported their declared query dependencies. The
 		// coupon stands alone too: WordCamp coupon links name no plan.
 		const couponParam = query.get( 'coupon' );
@@ -508,7 +512,8 @@ const onboarding: FlowV2< typeof initialize > = {
 				[]
 			);
 		const queryParams = useQuery();
-		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem );
+		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem, ONBOARDING_FLOW );
+		const isFreePlanPreselected = isPreselectedFreePlan( queryParams, ONBOARDING_FLOW );
 		const coupon = queryParams.get( 'coupon' );
 		const refParameter = queryParams.get( 'ref' );
 		// A site-selected purchase finishes in this flow, but lands and completes as that flow.
@@ -720,7 +725,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return navigate( 'create-site', undefined, false );
 			}
 
-			if ( ! shouldSkipPlans ) {
+			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
+			// asks for one, with Free hidden.
+			if ( ! shouldSkipPlans || ( requiresPaidPlan && isFreePlanPreselected ) ) {
 				return navigate( 'plans' );
 			}
 
@@ -732,7 +739,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case 'domains':
+				case 'domains': {
 					if ( ! providedDependencies ) {
 						throw new Error( 'No provided dependencies found' );
 					}
@@ -748,17 +755,33 @@ const onboarding: FlowV2< typeof initialize > = {
 						return navigate( useMyDomainURL as typeof currentStepSlug );
 					}
 
+					const submittedDomain = providedDependencies.domainItem as
+						MinimalRequestCartProduct | undefined;
+					const submittedCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+					const pickedPlan = isFreePlanPreselected
+						? ( providedDependencies.planCartItem as MinimalRequestCartProduct | null | undefined )
+						: undefined;
+					const domainCart =
+						pickedPlan === null ? getFreePlanDomainCartItems( submittedCart ?? [] ) : submittedCart;
+
 					setSiteUrl( providedDependencies.siteUrl as string );
 					setDomain( providedDependencies.suggestion as DomainSuggestion );
-					setDomainCartItem( providedDependencies.domainItem as MinimalRequestCartProduct );
-					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
+					setDomainCartItem( pickedPlan === null ? domainCart[ 0 ] : submittedDomain );
+					setDomainCartItems( domainCart );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
+					// The domain warning can replace a paid choice left over after going back.
+					if ( pickedPlan !== undefined ) {
+						setPlanCartItem( pickedPlan );
+						setSignupCompleteFlowName( flowName );
+
+						return navigate( 'create-site', undefined, false );
+					}
+
 					return navigateAfterDomain( {
-						requiresPaidPlan: isConnectedDomainMove(
-							providedDependencies.domainItem as MinimalRequestCartProduct | undefined
-						),
+						requiresPaidPlan: isConnectedDomainMove( submittedDomain ),
 					} );
+				}
 				case 'use-my-domain': {
 					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
 					if ( modeDestination ) {
@@ -1189,10 +1212,10 @@ const onboarding: FlowV2< typeof initialize > = {
 
 				// Must follow the reset above, not precede it.
 				const query = getCurrentQueryParams();
-				const preselectedPlan = getPreselectedPlan( query );
+				const preselectedPlan = getPreselectedPlan( query, ONBOARDING_FLOW );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan ) {
+				if ( preselectedPlan && preselectedPlan !== PLAN_FREE ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 
@@ -1242,7 +1265,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		useEffect( () => {
 			const query = getCurrentQueryParams();
 
-			if ( getPreselectedPlan( query ) || isPlaygroundStoreVisit( query ) ) {
+			if ( getPreselectedPlan( query, ONBOARDING_FLOW ) || isPlaygroundStoreVisit( query ) ) {
 				return;
 			}
 

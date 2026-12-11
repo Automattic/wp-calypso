@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { OPEN_CHAT_URL_PARAM, ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
+import { ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
 import { getActiveSessionId } from './agent-session';
 import { CALYPSO_HOSTS } from './session-handoff';
 import type { CreditsPlanTier, CreditsStatus } from './credits';
@@ -286,11 +286,10 @@ const CREDITS_PURCHASE_KIND_BY_TIER: Record< CreditsPlanTier, CreditsPurchaseKin
 	commerce: 'top_up',
 };
 
-/** The address with the chat open on arrival, without checkout's `plan_upgraded`, which would show Jetpack's upgrade notice again. */
+/** The address without checkout's `plan_upgraded`, which would show Jetpack's upgrade notice again. */
 function getReturnUrl( href: string ): string {
 	const url = new URL( href );
 	url.searchParams.delete( 'plan_upgraded' );
-	url.searchParams.set( OPEN_CHAT_URL_PARAM, 'true' );
 	return url.href;
 }
 
@@ -298,14 +297,12 @@ function getReturnUrl( href: string ): string {
 function getCalypsoReturnUrl( siteFragment: string, page: URL ): string {
 	const postId = page.searchParams.get( 'post' );
 	if ( postId !== null ) {
-		return getReturnUrl(
-			`https://wordpress.com/post/${ siteFragment }/${ encodeURIComponent( postId ) }`
-		);
+		return `https://wordpress.com/post/${ siteFragment }/${ encodeURIComponent( postId ) }`;
 	}
 	if ( page.pathname.endsWith( '/wp-admin/site-editor.php' ) ) {
 		return getReturnUrl( `https://wordpress.com/site-editor/${ siteFragment }${ page.search }` );
 	}
-	return getReturnUrl( `https://wordpress.com/home/${ siteFragment }` );
+	return `https://wordpress.com/home/${ siteFragment }`;
 }
 
 /**
@@ -356,7 +353,7 @@ export function getTopUpPurchaseLink(
 /**
  * The plans page or the credits pack checkout, by the site's plan. Calypso's
  * plans and checkout routes take the site's domain or its ID. Add credits returns to
- * the page it was clicked on, with the chat open. Pass the
+ * the page it was clicked on. Pass the
  * `ai_session_id` the chat's click event sends, so checkout can save it on the purchase.
  */
 export function getCreditsPurchaseLink(

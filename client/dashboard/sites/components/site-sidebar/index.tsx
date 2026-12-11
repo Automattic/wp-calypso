@@ -20,19 +20,16 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
-import {
-	siteRoute,
-	siteOverviewRoute,
-	siteDeploymentsRoute,
-	siteEdgeRulesRoute,
-	sitePerformanceRoute,
-	siteMonitoringRoute,
-	siteLogsRoute,
-	siteScanRoute,
-	siteBackupsRoute,
-	siteDomainsRoute,
-	siteSettingsRoute,
-} from '../../../app/router/sites';
+import { siteBackupsRoute } from '../../../app-dotcom/routes/sites/site/backups/route';
+import { siteDeploymentsRoute } from '../../../app-dotcom/routes/sites/site/deployments/route';
+import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';
+import { siteEdgeRulesRoute } from '../../../app-dotcom/routes/sites/site/edge-rules/route';
+import { siteLogsRoute } from '../../../app-dotcom/routes/sites/site/logs/route';
+import { siteMonitoringRoute } from '../../../app-dotcom/routes/sites/site/monitoring/route';
+import { sitePerformanceRoute } from '../../../app-dotcom/routes/sites/site/performance/route';
+import { siteRoute, siteOverviewRoute } from '../../../app-dotcom/routes/sites/site/route';
+import { siteScanRoute } from '../../../app-dotcom/routes/sites/site/scan/route';
+import { siteSettingsRoute } from '../../../app-dotcom/routes/sites/site/settings/route';
 import {
 	SidebarBackButton,
 	SidebarExpandableMenuItem,

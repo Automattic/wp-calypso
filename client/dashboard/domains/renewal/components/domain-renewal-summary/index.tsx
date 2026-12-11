@@ -1,7 +1,7 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { formatDate } from '../../../../utils/datetime';
 import { needsPaymentMethodToAutoRenew } from '../../../../utils/domain';

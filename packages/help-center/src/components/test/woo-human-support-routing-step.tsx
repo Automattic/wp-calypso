@@ -199,24 +199,20 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( screen.queryByLabelText( 'Store' ) ).not.toBeInTheDocument();
 	} );
 
-	/** The support form takes only account requests until the merchant confirms their email address. */
-	it.each( [
-		[ 'technical-support', true ],
-		[ 'account', false ],
-	] as const )(
-		'with an unverified email, asks to confirm it before %s: %s',
-		async ( questionType, isBlocked ) => {
-			mockHandoff = loaded( merchant( { isEmailVerified: false } ) );
-			renderStep();
+	/**
+	 * The support form takes only account requests until the merchant confirms their email address.
+	 * Merchants found out only after picking another question, and some never got a ticket.
+	 */
+	it( 'with an unverified email, says why and continues with an account request', async () => {
+		mockHandoff = loaded( merchant( { isEmailVerified: false } ) );
+		renderStep();
 
-			await userEvent.selectOptions( question(), questionType );
+		await userEvent.click( continueButton() );
 
-			expect( screen.queryByText( 'Please confirm your email address.' ) !== null ).toBe(
-				isBlocked
-			);
-			expect( continueButton().getAttribute( 'aria-disabled' ) === 'true' ).toBe( isBlocked );
-		}
-	);
+		expect( screen.getByText( 'Please confirm your email address.' ) ).toBeInTheDocument();
+		expect( lastDecision() ).toMatchObject( { route: 'chat', row_id: 12, question: 'account' } );
+		expect( startChat ).toHaveBeenCalled();
+	} );
 
 	/** A failed availability check must not turn every chat into a ticket. */
 	it.each( [
@@ -355,6 +351,27 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			siteUrl: 'https://two.example',
 			ticketFields: { 25254766: 'woocommerce_subscriptions' },
 		} );
+	} );
+
+	/** Merchants whose product wasn't in the list couldn't continue, and some never got a ticket. */
+	it( "routes a product that isn't listed as no product, and files it under Core", async () => {
+		renderStep();
+
+		await userEvent.selectOptions( question(), 'technical-support' );
+		await userEvent.selectOptions( screen.getByLabelText( 'Product' ), 'Another product' );
+		await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://two.example' );
+		await userEvent.click( continueButton() );
+
+		// A paying Tier 2 merchant with no Woo product gets a ticket (row 13).
+		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+		expect( lastDecision() ).toMatchObject( {
+			route: 'ticket',
+			row_id: 13,
+			product: 'another-product',
+		} );
+		expect( ticketRequests() ).toEqual( [
+			expect.objectContaining( { helpCategory: 'broken', productSlug: 'wc-core' } ),
+		] );
 	} );
 
 	it( 'sends a typed store address with https://', async () => {
@@ -600,13 +617,19 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( startChat ).not.toHaveBeenCalled();
 	} );
 
-	/** Writing to the bot instead drops the request, and the bot asks for a person again. */
-	it( 'points the message box to its questions', () => {
+	/** The message box points to what the step waits for. With an unverified email, that's Continue. */
+	it.each( [
+		[ 'its questions', true, 'Please answer the questions above so your request can be forwarded' ],
+		[
+			'Continue with an unverified email',
+			false,
+			'Please click Continue above so your request can be forwarded',
+		],
+	] )( 'points the message box to %s', ( _name, isEmailVerified, hint ) => {
+		mockHandoff = loaded( merchant( { isEmailVerified } ) );
 		renderStep();
 
-		expect( setInputHint ).toHaveBeenLastCalledWith(
-			'Please answer the questions above so your request can be forwarded'
-		);
+		expect( setInputHint ).toHaveBeenLastCalledWith( hint );
 	} );
 
 	it( 'stops pointing the message box to the questions once they are answered', async () => {

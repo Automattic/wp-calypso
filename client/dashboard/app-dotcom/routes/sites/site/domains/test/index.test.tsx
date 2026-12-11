@@ -22,13 +22,17 @@ vi.mock( '@automattic/i18n-utils', async () => ( {
 	useHasEnTranslation: () => () => mockHasEnTranslation,
 } ) );
 
-vi.mock( '../../../../../../app/router/sites', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../../../app/router/sites' ) >(
-		'../../../../../../app/router/sites'
-	);
+vi.mock( '../../route', async () => {
+	const actual = await vi.importActual< typeof import( '../../route' ) >( '../../route' );
 	return {
 		...actual,
 		siteRoute: { fullPath: '/sites/$siteSlug' },
+	};
+} );
+vi.mock( '../route', async () => {
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
+	return {
+		...actual,
 		siteDomainsRoute: {
 			...actual.siteDomainsRoute,
 			fullPath: '/sites/$siteSlug/domains',
