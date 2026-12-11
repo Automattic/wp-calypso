@@ -6,4 +6,4 @@ export function isSpacefastPromoEnabled() {
 }
 
 /** Where the launch offer's code is redeemed. */
-export const SPACEFAST_REDEEM_URL = 'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-213M';
+export const SPACEFAST_REDEEM_URL = 'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-2';
