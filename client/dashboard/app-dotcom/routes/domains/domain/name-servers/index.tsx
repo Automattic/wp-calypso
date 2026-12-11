@@ -12,7 +12,6 @@ import { useAnalytics } from '../../../../../app/analytics';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
@@ -20,6 +19,7 @@ import PageLayout from '../../../../../components/page-layout';
 import NameServersForm from '../../../../../domains/name-servers/components/name-servers-form';
 import { shouldShowUpsellNudge } from '../../../../../domains/name-servers/utils';
 import { getDomainSiteSlug } from '../../../../../utils/domain';
+import { domainRoute } from '../route';
 
 export default function NameServers() {
 	const { user } = useAuth();

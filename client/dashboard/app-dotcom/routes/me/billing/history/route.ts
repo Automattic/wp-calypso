@@ -1,0 +1,44 @@
+import { queryClient, sitesQuery, userReceiptsQuery } from '@automattic/api-queries';
+import { createRoute, createLazyRoute } from '@tanstack/react-router';
+import { __ } from '@wordpress/i18n';
+import { billingRoute } from '../route';
+
+export const billingHistoryRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Billing history' ),
+			},
+		],
+	} ),
+	getParentRoute: () => billingRoute,
+	path: '/history',
+} );
+
+export const billingHistoryIndexRoute = createRoute( {
+	getParentRoute: () => billingHistoryRoute,
+	path: '/',
+	loader: () => {
+		queryClient.prefetchQuery( userReceiptsQuery() );
+		queryClient.prefetchQuery( sitesQuery() );
+	},
+	validateSearch: (
+		search
+	): {
+		page?: number;
+		search?: string;
+		site?: number;
+	} => {
+		return {
+			page: typeof search.page === 'number' ? search.page : undefined,
+			search: typeof search.search === 'string' ? search.search : undefined,
+			site: typeof search.site === 'number' ? search.site : undefined,
+		};
+	},
+} ).lazy( () =>
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'billing-history' )( {
+			component: d.default,
+		} )
+	)
+);

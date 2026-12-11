@@ -39,7 +39,7 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 }
 
 describe( '<AddEmailForwarder>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 

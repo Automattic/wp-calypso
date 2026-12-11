@@ -296,7 +296,7 @@ describe( '<PersonalDetailsSection>', () => {
 					timeout: 2000,
 				} )
 			).toBeVisible();
-			expect( usernameInput ).toBeInvalid();
+			expect( usernameInput ).toHaveProperty( 'validity.valid', false );
 		} );
 
 		test( 'flags a confirmation that does not match the new username', async () => {
@@ -316,7 +316,7 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.tab();
 
 			expect( screen.getByText( 'Usernames do not match.' ) ).toBeVisible();
-			expect( confirmInput ).toBeInvalid();
+			expect( confirmInput ).toHaveProperty( 'validity.valid', false );
 
 			await user.clear( confirmInput );
 			await user.type( confirmInput, 'newusername' );
@@ -726,9 +726,8 @@ describe( '<PersonalDetailsSection>', () => {
 			expect(
 				screen.queryByRole( 'button', { name: 'Dismiss this notice' } )
 			).not.toBeInTheDocument();
-			// Before `toBeInvalid()`, whose `invalid` event focuses the field.
 			expect( emailInput ).toHaveFocus();
-			expect( emailInput ).toBeInvalid();
+			expect( emailInput ).toHaveProperty( 'validity.valid', false );
 			expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
 
 			await user.clear( emailInput );

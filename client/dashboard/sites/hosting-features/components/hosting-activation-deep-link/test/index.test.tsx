@@ -41,7 +41,7 @@ const businessSite = {
 
 const originalUrl = window.location.href;
 
-afterEach( () => {
+beforeEach( () => {
 	window.history.replaceState( null, '', originalUrl );
 } );
 

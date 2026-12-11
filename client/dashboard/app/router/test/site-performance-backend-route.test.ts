@@ -6,14 +6,14 @@ import { queryClient } from '@automattic/api-queries';
 import { createRouter } from '@tanstack/react-router';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
-import { rootRoute } from '../root';
 import {
-	createSitesRoutes,
 	sitePerformanceBackendIndexRoute,
 	sitePerformanceBackendRoute,
-	siteSettingsApmRoute,
-} from '../sites';
+} from '../../../app-dotcom/routes/sites/site/performance/backend/route';
+import { siteSettingsApmRoute } from '../../../app-dotcom/routes/sites/site/settings/apm/route';
+import { createSitesRoutes } from '../../../app-dotcom/routes/tree';
+import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
+import { rootRoute } from '../root';
 
 vi.mock( '@automattic/calypso-config', () => {
 	const fn = vi.fn( () => '' );

@@ -22,7 +22,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../app/context';
-import { emailsRoute } from '../../../../app/router/emails';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -38,6 +37,7 @@ import {
 } from '../../../../emails/forwarding/hooks/use-domain-max-forwards';
 import { useForwardingAddresses } from '../../../../emails/forwarding/hooks/use-forwarding-addresses';
 import { wpcomLink } from '../../../../utils/link';
+import { emailsRoute } from '../route';
 import type { Field } from '@wordpress/dataviews';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );

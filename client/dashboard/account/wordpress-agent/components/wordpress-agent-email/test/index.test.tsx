@@ -14,7 +14,7 @@ import { vi } from 'vitest';
 import WordPressAgentEmail from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
-import { createSitesRoutes } from '../../../../../app/router/sites';
+import { createSitesRoutes } from '../../../../../app-dotcom/routes/tree';
 import { render } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 

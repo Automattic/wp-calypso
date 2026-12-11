@@ -1,12 +1,12 @@
 import { __ } from '@wordpress/i18n';
 import NotFound from '../../../../app/404';
 import UnknownError from '../../../../app/500';
-import { domainRoute } from '../../../../app/router/domains';
 import Notice, { RouterNoticeActionLink } from '../../../../components/notice';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { DomainPermissionError } from '../../../../utils/domain-permissions';
 import { toError } from '../../../../utils/to-error';
+import { domainRoute } from './route';
 
 export default function DomainError( { error: thrown }: { error: unknown } ) {
 	const error = toError( thrown );

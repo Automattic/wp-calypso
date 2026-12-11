@@ -515,6 +515,8 @@ export const test = base.extend<
 			},
 		] );
 
+		// Default collect to the public allow key. A spec that needs block or
+		// challenge calls useBlackboxTestKeyForCollect again and replaces it.
 		// Prefixes: mixed Atomic runs split `chrome` into `chrome-atomic-<variation>`.
 		if (
 			[ 'authentication', 'chrome', 'mobile' ].some( ( name ) =>

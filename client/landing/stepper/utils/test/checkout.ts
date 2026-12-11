@@ -9,7 +9,7 @@ import { goToUnifiedCheckout } from '../checkout';
 vi.mock( 'calypso/signup/storageUtils' );
 
 const originalLocation = window.location;
-const assign = vi.fn();
+const replace = vi.fn();
 const options = {
 	flowName: 'static-site-import',
 	plan: 'business-bundle',
@@ -24,7 +24,7 @@ describe( 'goToUnifiedCheckout', () => {
 	beforeAll( () => {
 		Object.defineProperty( window, 'location', {
 			configurable: true,
-			value: { ...originalLocation, assign, search: '' },
+			value: { ...originalLocation, replace, search: '' },
 		} );
 	} );
 
@@ -43,7 +43,7 @@ describe( 'goToUnifiedCheckout', () => {
 		( userIsLoggedIn ) => {
 			goToUnifiedCheckout( { ...options, userIsLoggedIn } );
 
-			const url = new URL( assign.mock.calls[ 0 ][ 0 ], 'https://example.com' );
+			const url = new URL( replace.mock.calls[ 0 ][ 0 ], 'https://example.com' );
 			expect( url.pathname ).toBe( '/checkout/unified/business-bundle' );
 			expect( url.searchParams.get( 'signup' ) ).toBe( userIsLoggedIn ? null : '1' );
 			expect( url.searchParams.get( 'flow' ) ).toBe( options.flowName );
@@ -79,7 +79,7 @@ describe( 'goToUnifiedCheckout', () => {
 		window.location.search = '?from=source.example.com&coupon=PROMO&ref=migration&source=campaign';
 		goToUnifiedCheckout( options );
 
-		const url = new URL( assign.mock.calls[ 0 ][ 0 ], 'https://example.com' );
+		const url = new URL( replace.mock.calls[ 0 ][ 0 ], 'https://example.com' );
 		expect( Object.fromEntries( url.searchParams ) ).toMatchObject( {
 			coupon: 'PROMO',
 			ref: 'migration',

@@ -189,26 +189,26 @@ describe( '<EdgeRules>', () => {
 
 	test( 'doesn’t offer Edit for rule types the wizard doesn’t cover yet', async () => {
 		const user = userEvent.setup();
-		const fenceRule = {
+		const rewriteRule = {
 			...baseRule,
 			atomic_edge_rule_id: 14,
-			rule_name: 'fence',
-			rule_key: 'managed.security_fence',
-			phase: 'security',
-			phase_label: 'Security',
+			rule_name: 'rewrite',
+			rule_key: 'managed.rewrite',
+			phase: 'rewrite',
+			phase_label: 'Rewrite',
 			rule_definition: {
 				version: 1,
 				input: {
-					action: 'block',
-					conditions: [ { field: 'geo.country', op: 'eq', value: 'XX' } ],
+					path: '/new',
+					conditions: [ { field: 'http.path', op: 'eq', value: '/old' } ],
 				},
 			},
 		} as EdgeRule;
 		mockSite();
-		mockRules( { ...rulesResponse, rules: [ fenceRule ] } );
+		mockRules( { ...rulesResponse, rules: [ rewriteRule ] } );
 
 		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
-		await screen.findByText( 'Block requests where the country is XX' );
+		await screen.findByText( 'Serve /new where the path is /old' );
 
 		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
 		expect( await screen.findByRole( 'menuitem', { name: 'Delete' } ) ).toBeInTheDocument();
