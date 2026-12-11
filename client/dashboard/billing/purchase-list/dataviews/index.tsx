@@ -87,7 +87,13 @@ export function BillingPurchaseInfoPopover( { children }: { children: ReactNode 
 
 	return (
 		<span style={ { display: 'inline-flex', pointerEvents: 'auto' } }>
-			<Button icon={ info } iconSize={ 24 } size="small" onClick={ handleClick } />
+			<Button
+				icon={ info }
+				iconSize={ 16 }
+				size="small"
+				label={ __( 'More information' ) }
+				onClick={ handleClick }
+			/>
 			{ isTooltipVisible && (
 				<Popover className="billing-purchase-info-popover">{ children }</Popover>
 			) }
