@@ -118,7 +118,7 @@ describe( 'CropOverlay', () => {
 		expect( trackImageStudioToolClick ).toHaveBeenCalledWith( toolName );
 	} );
 
-	it( 'does not apply while disabled', async () => {
+	it( 'does not apply or cancel while disabled', async () => {
 		const user = userEvent.setup();
 		const { rerender } = renderOverlay();
 
@@ -133,8 +133,10 @@ describe( 'CropOverlay', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 
 		expect( onApply ).not.toHaveBeenCalled();
+		expect( onCancel ).not.toHaveBeenCalled();
 	} );
 
 	it( 'cancels from the Cancel button', async () => {

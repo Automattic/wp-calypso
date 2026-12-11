@@ -56,13 +56,12 @@ export function createLazyCropOverlay(
 	return function LazyCropOverlay( {
 		onLoadError,
 		onCancel,
+		disabled,
 		...props
 	}: Omit< CropOverlayProps, 'onImageError' > & { onLoadError: () => void } ) {
 		const rootRef = useRef< HTMLDivElement >( null );
 
-		// Escape also closes the modal or opens the unsaved-changes prompt from a document
-		// capture listener. Capturing on window runs first, so Escape only leaves crop mode.
-		// Mounted here, not in the chunk, so Escape works while the chunk loads.
+		// Window capture beats the modal's document Escape handlers and works while the chunk loads.
 		useEffect( () => {
 			const handleKeyDown = ( event: KeyboardEvent ) => {
 				if ( event.key !== 'Escape' || event.defaultPrevented || event.isComposing ) {
@@ -85,17 +84,24 @@ export function createLazyCropOverlay(
 				}
 				event.preventDefault();
 				event.stopImmediatePropagation();
-				onCancel();
+				if ( ! disabled ) {
+					onCancel();
+				}
 			};
 			window.addEventListener( 'keydown', handleKeyDown, true );
 			return () => window.removeEventListener( 'keydown', handleKeyDown, true );
-		}, [ onCancel ] );
+		}, [ onCancel, disabled ] );
 
 		return (
 			<div ref={ rootRef }>
 				<CropOverlayBoundary onError={ onLoadError }>
 					<Suspense fallback={ <LoadingSpinner /> }>
-						<LazyCropOverlayInner { ...props } onCancel={ onCancel } onImageError={ onLoadError } />
+						<LazyCropOverlayInner
+							{ ...props }
+							disabled={ disabled }
+							onCancel={ onCancel }
+							onImageError={ onLoadError }
+						/>
 					</Suspense>
 				</CropOverlayBoundary>
 			</div>
