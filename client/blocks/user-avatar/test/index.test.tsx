@@ -58,7 +58,6 @@ describe( 'UserAvatar', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.clearAllMocks();
-		window.history.pushState( {}, '', '/' );
 	} );
 
 	afterEach( () => {

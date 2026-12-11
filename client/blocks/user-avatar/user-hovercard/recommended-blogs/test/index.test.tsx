@@ -65,7 +65,6 @@ function createBlog( overrides: Partial< FeedRecommendation > = {} ): FeedRecomm
 describe( 'RecommendedBlogs', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		window.history.pushState( {}, '', '/' );
 	} );
 
 	afterEach( () => {

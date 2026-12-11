@@ -116,30 +116,35 @@ describe( 'UserHovercard', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		window.history.pushState( {}, '', '/' );
 	} );
 
 	afterEach( () => {
 		window.history.pushState( {}, '', '/' );
 	} );
 
-	test( 'tracks hovercard open once with the current Reader view even after user data loads', () => {
+	test( 'tracks hovercard open on mount with the current Reader view', () => {
 		window.history.pushState( {}, '', '/reader/conversations/inbox/10/100' );
-		const onUserLoaded = vi.fn();
 		setupMocks( { wpcomLoading: true } );
 
-		const { rerender } = renderUserHovercard( { onUserLoaded } );
+		renderUserHovercard();
 
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_reader_user_hovercard_opened',
 			expect.objectContaining( { ui_algo: 'conversations_inbox' } )
 		);
+	} );
+
+	test( 'does not track hovercard open again when user data loads', () => {
+		const onUserLoaded = vi.fn();
+		setupMocks( { wpcomLoading: true } );
+		const { rerender } = renderUserHovercard( { onUserLoaded } );
+		vi.mocked( recordTracksEvent ).mockClear();
 
 		setupMocks( { wpcomData: wpcomUserResponse } );
 		rerender( <UserHovercard user={ defaultUserProp } onUserLoaded={ onUserLoaded } /> );
 
-		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	test( 'renders spinner when wpcom data is loading', () => {

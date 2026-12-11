@@ -35,7 +35,6 @@ describe( 'UserHovercardHeader', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		window.history.pushState( {}, '', '/' );
 	} );
 
 	afterEach( () => {
