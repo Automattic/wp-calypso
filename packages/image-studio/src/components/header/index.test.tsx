@@ -417,6 +417,39 @@ describe( 'Header', () => {
 			expect( screen.getByLabelText( 'Crop & rotate' ) ).toHaveAttribute( 'aria-disabled', 'true' );
 		} );
 
+		it( 'disables crop & rotate in annotation mode so the selection is kept', async () => {
+			mockUseSelect.mockImplementation( ( selector: any ) => {
+				const result = selector( () => ( {
+					getImageStudioAiProcessing: () => false,
+					getHasUpdatedMetadata: () => false,
+					getIsAnnotationMode: () => true,
+					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
+					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
+				} ) );
+				return result;
+			} );
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Annotate }
+					setActiveToolbarOption={ setActiveToolbarOption }
+				/>
+			);
+
+			const cropButton = screen.getByLabelText( 'Crop & rotate' );
+			expect( cropButton ).toHaveAttribute( 'aria-disabled', 'true' );
+
+			await user.click( cropButton );
+
+			expect( setActiveToolbarOption ).not.toHaveBeenCalled();
+			expect( mockSetAnnotationMode ).not.toHaveBeenCalled();
+		} );
+
 		it( 'enters crop mode and leaves annotation mode when Crop & rotate is clicked', async () => {
 			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();

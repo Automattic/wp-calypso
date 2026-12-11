@@ -119,7 +119,7 @@ export const Header = ( {
 	const modKeySymbol = isAppleOS() ? '⌘' : '^';
 	const isNavDisabled = hasDrafts || hasUpdatedMetadata || isAiProcessing || isSaving;
 	const isMediaLibraryDisabled = hasUnsavedChanges || isAiProcessing || isSaving;
-	const isCropDisabled = ! isTransformSupported || isAiProcessing || isSaving;
+	const isCropDisabled = ! isTransformSupported || isAiProcessing || isSaving || isAnnotationMode;
 	const cropLabel = __( 'Crop & rotate', __i18n_text_domain__ );
 	const cropUnsupportedReason = isTransformSupported
 		? undefined
@@ -298,6 +298,9 @@ export const Header = ( {
 									accessibleWhenDisabled
 									isPressed={ activeToolbarOption === ToolbarOption.Crop }
 									onClick={ () => {
+										if ( isCropDisabled ) {
+											return;
+										}
 										const isCurrentlyOpen = activeToolbarOption === ToolbarOption.Crop;
 										trackImageStudioToolClick( 'crop', isCurrentlyOpen ? 'close' : 'open' );
 										handleToolbarClick( ToolbarOption.Crop );
