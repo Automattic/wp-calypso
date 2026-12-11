@@ -22,6 +22,7 @@ import { PurchaseRemovedNotice } from '../../../../../billing/purchase-list/comp
 import {
 	WIDE_FIELDS,
 	DESKTOP_FIELDS,
+	COLUMN_STYLES,
 	MOBILE_FIELDS,
 	DEFAULT_VIEW,
 	getFields,
@@ -88,6 +89,14 @@ export default function PurchasesList() {
 			: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
 	} );
+
+	// A saved view keeps the layout it was saved with, so apply the widths here
+	// rather than only in the default view.
+	const viewWithColumnStyles = useMemo(
+		() =>
+			view.type === 'table' ? { ...view, layout: { ...view.layout, styles: COLUMN_STYLES } } : view,
+		[ view ]
+	);
 
 	const ref = useResizeObserver( ( entries ) => {
 		const firstEntry = entries[ 0 ];
@@ -219,7 +228,7 @@ export default function PurchasesList() {
 						isLoading={ isLoading }
 						data={ filteredSubscriptions }
 						fields={ purchasesDataFields }
-						view={ view }
+						view={ viewWithColumnStyles }
 						onChangeView={ updateView }
 						onReset={ resetView }
 						defaultLayouts={ { table: {} } }

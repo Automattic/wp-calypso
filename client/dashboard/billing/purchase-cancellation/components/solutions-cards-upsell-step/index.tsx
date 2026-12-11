@@ -1,5 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import { englishLocales, localizeUrl } from '@automattic/i18n-utils';
+import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import {
@@ -35,6 +35,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import DashboardSummaryButton from '../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import { dashboardLink, wpcomLink } from '../../../../utils/link';
+import { CANCEL_FLOW_TYPE, type CancelFlowType } from '../../../../utils/purchase';
 import { getPurchaseSettingsUrl, getPurchasesListUrl } from '../../../../utils/site-url';
 import { getCancelFlowPlanChangeUrl } from '../../utils/get-cancel-flow-plan-change-url';
 import {
@@ -64,6 +65,7 @@ const CARD_ICONS: Record< string, IconType > = {
 	'use-domain-guide': globe,
 	'explore-domain-options': search,
 	'book-expert-session': commentAuthorAvatar,
+	'connect-ai-assistant': commentAuthorAvatar,
 	'free-month-offer': calendar,
 };
 
@@ -122,6 +124,9 @@ function getCardHref(
 	if ( cardId === 'book-expert-session' ) {
 		return BOOK_EXPERT_SESSION_URL;
 	}
+	if ( cardId === 'connect-ai-assistant' ) {
+		return dashboardLink( `/sites/${ siteSlug }/settings/ai-tools` );
+	}
 	if ( cardId === 'make-site-faster' ) {
 		return SITE_SPEED_URL;
 	}
@@ -159,6 +164,7 @@ function getCardOnClick(
 		'use-domain-guide',
 		'explore-domain-options',
 		'book-expert-session',
+		'connect-ai-assistant',
 	];
 	if ( navCardIds.includes( cardId ) ) {
 		return ( e: React.MouseEvent ) => {
@@ -196,6 +202,8 @@ function getCardTitle( cardId: string ): string {
 			return __( 'Find easy step-by-step guides' );
 		case 'book-expert-session':
 			return __( 'Book a 1:1 session' );
+		case 'connect-ai-assistant':
+			return __( 'Connect your AI tool to this site' );
 		case 'make-site-faster':
 			return __( 'Make your site faster' );
 		case 'use-migration-tools':
@@ -209,6 +217,37 @@ function getCardTitle( cardId: string ): string {
 		default:
 			return '';
 	}
+}
+
+function getCardsListTitle(
+	intent: string | undefined,
+	flowType: CancelFlowType | undefined,
+	isSingleCard: boolean,
+	hasEnTranslation: ( single: string ) => boolean
+): string {
+	// Intent wins over flowType, as in getDisplayVariant().
+	const isRemoval = intent === 'remove' || ( ! intent && flowType === CANCEL_FLOW_TYPE.REMOVE );
+	const isCancelled = intent === 'cancel' || intent === 'auto-renew';
+
+	if ( isSingleCard ) {
+		if ( isRemoval && hasEnTranslation( 'Before you remove your plan, here’s an idea:' ) ) {
+			return __( 'Before you remove your plan, here’s an idea:' );
+		}
+		if ( isCancelled && hasEnTranslation( 'Not ready to let your plan go? Here’s an idea:' ) ) {
+			return __( 'Not ready to let your plan go? Here’s an idea:' );
+		}
+		return __( "Before you cancel, here's an idea:" );
+	}
+	if (
+		isRemoval &&
+		hasEnTranslation( 'Before you remove your plan, here are a few ways to keep building:' )
+	) {
+		return __( 'Before you remove your plan, here are a few ways to keep building:' );
+	}
+	if ( isCancelled && hasEnTranslation( 'Not ready to let your plan go? A few options:' ) ) {
+		return __( 'Not ready to let your plan go? A few options:' );
+	}
+	return __( 'Before canceling, you can consider these options:' );
 }
 
 function getCardDescription( cardId: string, planName: string ): string {
@@ -236,6 +275,10 @@ function getCardDescription( cardId: string, planName: string ): string {
 			return __( 'Browse our guides and get back on track quickly.' );
 		case 'book-expert-session':
 			return __( 'Get hands-on help from a WordPress.com expert.' );
+		case 'connect-ai-assistant':
+			return __(
+				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+			);
 		case 'make-site-faster':
 			return __( 'Run our free speed test and get personalized recommendations.' );
 		case 'use-migration-tools':
@@ -255,6 +298,7 @@ type SolutionsCardsUpsellStepProps = {
 	cancellationReason?: string;
 	cancellationInProgress?: boolean;
 	closeDialog?: () => void;
+	flowType?: CancelFlowType;
 	intent?: string;
 	onClickFreeMonthOffer?: () => void;
 	onDeclineUpsell?: () => void;
@@ -269,6 +313,7 @@ export default function SolutionsCardsUpsellStep( {
 	cancellationReason = '',
 	cancellationInProgress,
 	closeDialog,
+	flowType,
 	intent,
 	onClickFreeMonthOffer,
 	onDeclineUpsell,
@@ -288,6 +333,7 @@ export default function SolutionsCardsUpsellStep( {
 	const { setNewMessagingChat, setOpenOdieWithContext } = useHelpCenter();
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
 	const localeSlug = useLocaleSlug();
+	const hasEnTranslation = useHasEnTranslation();
 
 	const showSwitchToMonthly = isAnnualOrLongerPlan( purchase );
 
@@ -404,6 +450,12 @@ export default function SolutionsCardsUpsellStep( {
 			case 'book-expert-session':
 				window.open( BOOK_EXPERT_SESSION_URL, '_blank' );
 				break;
+			case 'connect-ai-assistant':
+				window.open(
+					dashboardLink( `/sites/${ purchase.site_slug }/settings/ai-tools` ),
+					'_blank'
+				);
+				break;
 			case 'make-site-faster':
 				window.open( SITE_SPEED_URL, '_blank' );
 				break;
@@ -439,11 +491,12 @@ export default function SolutionsCardsUpsellStep( {
 	return (
 		<VStack spacing={ 6 }>
 			<SummaryButtonList
-				title={
-					filteredSolutions.length === 1
-						? __( "Before you cancel, here's an idea:" )
-						: __( 'Before canceling, you can consider these options:' )
-				}
+				title={ getCardsListTitle(
+					intent,
+					flowType,
+					filteredSolutions.length === 1,
+					hasEnTranslation
+				) }
 				density="medium-low"
 				actions={ cancellationInProgress ? <Spinner /> : undefined }
 			>
@@ -464,6 +517,7 @@ export default function SolutionsCardsUpsellStep( {
 						card.id === 'use-domain-guide' ||
 						card.id === 'explore-domain-options' ||
 						card.id === 'book-expert-session' ||
+						card.id === 'connect-ai-assistant' ||
 						card.id === 'free-month-offer'
 					);
 					const href = getCardHref(
@@ -498,7 +552,13 @@ export default function SolutionsCardsUpsellStep( {
 				<Button
 					variant="tertiary"
 					isDestructive={ intent === 'remove' }
-					onClick={ onDeclineUpsell }
+					onClick={ () => {
+						recordEvent?.( 'calypso_cancellation_solution_cards_decline', {
+							solution_ids: filteredSolutions.map( ( card ) => card.id ).join( ',' ),
+							cancellation_reason: cancellationReason,
+						} );
+						onDeclineUpsell?.();
+					} }
 					disabled={ cancellationInProgress }
 				>
 					{ intent === 'remove' ? __( 'No thanks, continue removal' ) : __( 'No, thanks' ) }
