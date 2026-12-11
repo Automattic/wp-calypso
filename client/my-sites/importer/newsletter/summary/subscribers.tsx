@@ -7,12 +7,32 @@ import { useI18n } from '@wordpress/react-i18n';
 import {
 	CompSkipReason,
 	PaidFailedEmail,
+	PaidFailedEmailCode,
 	SubscribersStepContent,
 	StepStatus,
 } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
 import { SummaryStat } from '../components';
 
 const MAX_PAID_FAILED_EMAILS_DISPLAYED = 50;
+
+function inferLegacyPaidFailureCode( decoded: string ): PaidFailedEmailCode | undefined {
+	if ( /^No subscription found with this ID:/i.test( decoded ) ) {
+		return 'no_subscription';
+	}
+	if ( /^No Stripe customer found with email:/i.test( decoded ) ) {
+		return 'no_customer';
+	}
+	if ( /does not match the subscription customer/i.test( decoded ) ) {
+		return 'customer_mismatch';
+	}
+	if ( /^An error happened while cancelling subscription/i.test( decoded ) ) {
+		return 'failed_to_cancel';
+	}
+	if ( /^An error occurred while importing the subscription\.?$/i.test( decoded ) ) {
+		return 'import_failed';
+	}
+	return undefined;
+}
 
 interface SubscriberSummaryProps {
 	stepContent: SubscribersStepContent;
@@ -24,7 +44,12 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 	const paidErrorsHeadingId = useId();
 
 	function getPaidFailureReason( item: PaidFailedEmail ) {
-		switch ( item.code ) {
+		const rawError = typeof item.error === 'string' ? item.error.trim() : '';
+		const decodedError = rawError ? decodeEntities( rawError ) : '';
+		const code =
+			item.code ?? ( decodedError ? inferLegacyPaidFailureCode( decodedError ) : undefined );
+
+		switch ( code ) {
 			case 'no_subscription':
 				return __( 'No matching Stripe subscription was found.' );
 			case 'no_customer':
@@ -37,31 +62,7 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 				return __( 'An error occurred while importing the subscription.' );
 		}
 
-		const trimmed = item.error?.trim();
-		if ( ! trimmed ) {
-			return null;
-		}
-
-		const decoded = decodeEntities( trimmed );
-
-		// Legacy imports before structured error codes stored only English exception text.
-		if ( /^No subscription found with this ID:/i.test( decoded ) ) {
-			return __( 'No matching Stripe subscription was found.' );
-		}
-		if ( /^No Stripe customer found with email:/i.test( decoded ) ) {
-			return __( 'No matching Stripe customer was found for this email address.' );
-		}
-		if ( /does not match the subscription customer/i.test( decoded ) ) {
-			return __( 'The email address does not match the Stripe subscription customer.' );
-		}
-		if ( /^An error happened while cancelling subscription/i.test( decoded ) ) {
-			return __( 'The existing Stripe subscription could not be cancelled.' );
-		}
-		if ( /^An error occurred while importing the subscription\.?$/i.test( decoded ) ) {
-			return __( 'An error occurred while importing the subscription.' );
-		}
-
-		return decoded;
+		return decodedError || null;
 	}
 
 	/**
@@ -135,7 +136,9 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 		// contradict what the rest of the summary says.
 		const notComped = parseInt( stepContent.meta?.comp_failed_subscribed_count || '0' );
 		const paidFailedEmails = Array.isArray( stepContent.meta?.paid_failed_emails )
-			? stepContent.meta.paid_failed_emails.filter( ( item ) => item.email.trim() !== '' )
+			? stepContent.meta.paid_failed_emails.filter(
+					( item ) => typeof item?.email === 'string' && item.email.trim() !== ''
+				)
 			: [];
 		const totalPaidFailures = Math.max(
 			parseInt( stepContent.meta?.paid_failed_subscribed_count || '0', 10 ) || 0,

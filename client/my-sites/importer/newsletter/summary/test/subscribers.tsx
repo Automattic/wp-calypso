@@ -200,54 +200,58 @@ describe( '<SubscriberSummary>', () => {
 		).toBeVisible();
 	} );
 
-	it( 'surfaces failed paid subscribers with structured codes, legacy text, and decoded fallback reasons', () => {
+	it.each( [
+		{
+			caseName: 'structured code takes precedence over raw error text',
+			entry: {
+				email: 'alice@example.com',
+				code: 'no_customer' as const,
+				error: 'No subscription found with this ID: &quot;sub_999&quot;',
+			},
+			expectedReason: 'No matching Stripe customer was found for this email address.',
+		},
+		{
+			caseName: 'legacy English error text maps to the translated reason',
+			entry: {
+				email: 'bob@example.com',
+				error:
+					'The provided email &quot;bob@example.com&quot; does not match the subscription customer&#039;s email &quot;sub_123&quot;',
+			},
+			expectedReason: 'The email address does not match the Stripe subscription customer.',
+		},
+		{
+			caseName: 'unrecognized server error decodes HTML entities',
+			entry: {
+				email: 'carol@example.com',
+				error: 'Custom Stripe error: &quot;card_declined&quot;',
+			},
+			expectedReason: 'Custom Stripe error: "card_declined"',
+		},
+	] )( 'surfaces a failed paid subscriber when $caseName', ( { entry, expectedReason } ) => {
 		render(
 			<SubscriberSummary
 				status="done"
 				stepContent={ stepContent( {
-					email_count: '6',
+					email_count: '4',
 					paid_subscribed_count: '3',
-					paid_failed_subscribed_count: '3',
-					paid_failed_emails: [
-						{
-							email: 'alice@example.com',
-							code: 'no_customer',
-							error: 'No Stripe customer found with email: &quot;alice@example.com&quot;',
-						},
-						{
-							email: 'bob@example.com',
-							error:
-								'The provided email &quot;bob@example.com&quot; does not match the subscription customer&#039;s email &quot;sub_123&quot;',
-						},
-						{
-							email: 'carol@example.com',
-							error: 'Custom Stripe error: &quot;card_declined&quot;',
-						},
-					],
+					paid_failed_subscribed_count: '1',
+					paid_failed_emails: [ entry ],
 				} ) }
 			/>
 		);
 
-		expect( statFor( 'Not imported' ) ).toBe( '3' );
+		expect( statFor( 'Not imported' ) ).toBe( '1' );
 		expect(
 			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
 		).toBeVisible();
 		expect(
 			screen.getByText(
-				'3 paid subscribers couldn’t be imported. Review the details below and check their subscriptions in Stripe.'
+				'1 paid subscriber couldn’t be imported. Review the details below and check their subscription in Stripe.'
 			)
 		).toBeVisible();
 		expect( screen.getByRole( 'list', { name: 'Items that need your attention' } ) ).toBeVisible();
-		expect( screen.getByText( 'alice@example.com' ) ).toBeVisible();
-		expect(
-			screen.getByText( 'No matching Stripe customer was found for this email address.' )
-		).toBeVisible();
-		expect( screen.getByText( 'bob@example.com' ) ).toBeVisible();
-		expect(
-			screen.getByText( 'The email address does not match the Stripe subscription customer.' )
-		).toBeVisible();
-		expect( screen.getByText( 'carol@example.com' ) ).toBeVisible();
-		expect( screen.getByText( 'Custom Stripe error: "card_declined"' ) ).toBeVisible();
+		expect( screen.getByText( entry.email ) ).toBeVisible();
+		expect( screen.getByText( expectedReason ) ).toBeVisible();
 	} );
 
 	it( 'lists failed paid subscriber emails when the server omits error reasons', () => {
@@ -269,7 +273,6 @@ describe( '<SubscriberSummary>', () => {
 	it( 'caps displayed paid subscriber errors at 50 and reports how many remain', () => {
 		const paidFailedEmails = Array.from( { length: 55 }, ( _, index ) => ( {
 			email: `subscriber-${ index + 1 }@example.com`,
-			error: index < 50 ? 'An error occurred while importing the subscription' : undefined,
 		} ) );
 
 		render(
