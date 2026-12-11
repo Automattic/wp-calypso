@@ -36,12 +36,10 @@ To add a new route to the dashboard:
 
 1. Create the screen as the default export of `index.tsx` in the `app-dotcom/routes/` folder that follows the route's URL, as [Directory Structure](./directory-structure.md#screens) describes.
 2. Create the route in `route.ts` next to the screen (`route.tsx` if it has JSX). Its `getParentRoute` returns the route from the parent folder's `route.ts`. Lazy-load the screen with `import( '.' )` and, for a site screen, pass it its params as in [Reading Params and Search Params](#reading-params-and-search-params).
-3. Add the route to its section's list in `app-dotcom/routes/tree.ts`. Only `tree.ts` calls `addChildren()`, so a parent route never imports its children, and route files never import each other in a cycle.
+3. Add the route to its section's list in `app-dotcom/routes/tree.tsx`. Only `tree.tsx` calls `addChildren()`, so a parent route never imports its children, and route files never import each other in a cycle. The one exception is `sites/site/route.tsx`, whose `beforeLoad` reads the ids of the domains and site-building-in-progress routes through `getDifmLiteAllowedRoutes()`, a function so that the cycle is only followed when it runs.
 4. Define loaders for any data requirements.
 
-`route.ts` and `tree.ts` are in the main bundle, so they import screens only through `import()`. A static import would put the screen in the main bundle with no error. `import type` is fine.
-
-The `sites` routes haven't moved yet. Until they do, add a route in that section to its file in `app/router/` (e.g., `app/router/sites.tsx`) and its `create…Routes()` list.
+`route.ts` and `tree.tsx` are in the main bundle, so they import screens only through `import()`. A static import would put the screen in the main bundle with no error. `import type` is fine.
 
 ## Reading Params and Search Params
 
@@ -101,4 +99,4 @@ export const siteSettingsFeatureRoute = createRoute( {
 
 For a recent two-step login, call `redirectIfTwoStepReauthRequired()` when `cause === 'enter'`; it ignores its own failures.
 
-For current examples, search `app/router/` for `redirectAsNotAllowed`.
+For current examples, search `app-dotcom/routes/` for `redirectAsNotAllowed`.

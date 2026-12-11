@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createLazyRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
-import * as appRouterSites from 'calypso/dashboard/app/router/sites';
+import { siteOverviewRoute as appRouterSiteOverviewRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/route';
 import { isInJetpackCriticalErrorState } from 'calypso/dashboard/sites/jetpack-critical-error/utils';
 import CriticalErrorOverview from 'calypso/sites/overview/components/critical-error';
 import { rootRoute, dashboardSitesCompatibilityRoute, siteRoute } from '../router';
@@ -19,7 +19,7 @@ import type { ErrorInfo } from 'react';
 type WPBreakpoint = Parameters< typeof useViewportMatch >[ 0 ];
 
 const siteOverviewRoute = createRoute( {
-	...appRouterSites.siteOverviewRoute.options,
+	...appRouterSiteOverviewRoute.options,
 	getParentRoute: () => siteRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site' ).then( ( d ) =>

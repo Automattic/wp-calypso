@@ -1,4 +1,5 @@
 import { isEnabled } from '@automattic/calypso-config';
+import { createLazyRoute } from '@tanstack/react-router';
 import { domainsContactInfoRoute } from './domains/contact-info/route';
 import { domainContactInfoRoute } from './domains/domain/contact-info/route';
 import { domainContactVerificationRoute } from './domains/domain/contact-verification/route';
@@ -116,6 +117,83 @@ import {
 	pluginsScheduledUpdatesIndexRoute,
 	pluginsScheduledUpdatesRoute,
 } from './plugins/scheduled-updates/route';
+import { sitesRoute } from './sites/route';
+import { siteBackupDownloadRoute } from './sites/site/backups/backup/download/route';
+import { siteBackupRestoreRoute } from './sites/site/backups/backup/restore/route';
+import {
+	siteBackupDetailRoute,
+	siteBackupDetailIndexRoute,
+} from './sites/site/backups/backup/route';
+import { siteBackupsRoute, siteBackupsIndexRoute } from './sites/site/backups/route';
+import { siteCriticalErrorRoute } from './sites/site/critical-error/route';
+import { siteDeploymentsRoute, siteDeploymentsListRoute } from './sites/site/deployments/route';
+import { siteDomainsRoute } from './sites/site/domains/route';
+import { siteEdgeRulesAddRoute } from './sites/site/edge-rules/add/route';
+import { siteEdgeRulesRoute, siteEdgeRulesIndexRoute } from './sites/site/edge-rules/route';
+import { siteEdgeRulesEditRoute } from './sites/site/edge-rules/rule/edit/route';
+import { siteLogsActivityRoute } from './sites/site/logs/activity/route';
+import { siteLogsPhpRoute } from './sites/site/logs/php/route';
+import { siteLogsRoute, siteLogsIndexRoute } from './sites/site/logs/route';
+import { siteLogsServerRoute } from './sites/site/logs/server/route';
+import { siteMigrationAssistedIntroRoute } from './sites/site/migration-overview/assisted/route';
+import { siteMigrationOverviewRoute } from './sites/site/migration-overview/route';
+import { siteMigrationShareAccessRoute } from './sites/site/migration-overview/share-access/route';
+import { siteMonitoringRoute } from './sites/site/monitoring/route';
+import { sitePerformanceBackendDatabaseRoute } from './sites/site/performance/backend/database/route';
+import { sitePerformanceBackendExternalRequestsRoute } from './sites/site/performance/backend/external-requests/route';
+import { sitePerformanceBackendRequestDetailRoute } from './sites/site/performance/backend/requests/route';
+import {
+	sitePerformanceBackendRoute,
+	sitePerformanceBackendIndexRoute,
+} from './sites/site/performance/backend/route';
+import { sitePerformanceBackendTransactionsRoute } from './sites/site/performance/backend/transactions/route';
+import { sitePerformanceBackendWordPressRoute } from './sites/site/performance/backend/wordpress/route';
+import { sitePerformanceFrontendRoute } from './sites/site/performance/frontend/route';
+import { sitePerformanceRoute, sitePerformanceIndexRoute } from './sites/site/performance/route';
+import { sitePlansRoute } from './sites/site/plans/route';
+import { siteRoute, siteOverviewRoute } from './sites/site/route';
+import { siteScanActiveThreatsRoute } from './sites/site/scan/active/route';
+import { siteScanHistoryRoute } from './sites/site/scan/history/route';
+import { siteScanRoute, siteScanIndexRoute } from './sites/site/scan/route';
+import { siteSettingsAgencyRoute } from './sites/site/settings/agency/route';
+import { siteSettingsAIToolsReadRoute } from './sites/site/settings/ai-tools/read/route';
+import {
+	siteSettingsAIToolsRoute,
+	siteSettingsAIToolsIndexRoute,
+} from './sites/site/settings/ai-tools/route';
+import { siteSettingsAIToolsSetupRoute } from './sites/site/settings/ai-tools/setup/route';
+import { siteSettingsAIToolsWriteRoute } from './sites/site/settings/ai-tools/write/route';
+import { siteSettingsApmRoute } from './sites/site/settings/apm/route';
+import { siteSettingsCachingRoute } from './sites/site/settings/caching/route';
+import { siteSettingsCrontabAddRoute } from './sites/site/settings/crontab/add/route';
+import { siteSettingsCrontabEditRoute } from './sites/site/settings/crontab/cron/edit/route';
+import {
+	siteSettingsCrontabRoute,
+	siteSettingsCrontabIndexRoute,
+} from './sites/site/settings/crontab/route';
+import { siteSettingsDatabaseRoute } from './sites/site/settings/database/route';
+import { siteSettingsDefensiveModeRoute } from './sites/site/settings/defensive-mode/route';
+import { siteSettingsHundredYearPlanRoute } from './sites/site/settings/hundred-year-plan/route';
+import { siteSettingsPHPRoute } from './sites/site/settings/php/route';
+import { siteSettingsPrimaryDataCenterRoute } from './sites/site/settings/primary-data-center/route';
+import { siteSettingsRepositoriesConnectRoute } from './sites/site/settings/repositories/connect/route';
+import { siteSettingsRepositoriesManageRoute } from './sites/site/settings/repositories/manage/deployment/route';
+import {
+	siteSettingsRepositoriesRoute,
+	siteSettingsRepositoriesIndexRoute,
+} from './sites/site/settings/repositories/route';
+import { siteSettingsRoute, siteSettingsIndexRoute } from './sites/site/settings/route';
+import { siteSettingsSftpSshRoute } from './sites/site/settings/sftp-ssh/route';
+import { siteSettingsRedirectRoute } from './sites/site/settings/site-redirect/route';
+import { siteSettingsSiteVisibilityRoute } from './sites/site/settings/site-visibility/route';
+import { siteSettingsStaticFile404Route } from './sites/site/settings/static-file-404/route';
+import { siteSettingsSubscriptionGiftingRoute } from './sites/site/settings/subscription-gifting/route';
+import { siteSettingsTransferSiteRoute } from './sites/site/settings/transfer-site/route';
+import { siteSettingsWebApplicationFirewallRoute } from './sites/site/settings/web-application-firewall/route';
+import { siteSettingsWordPressRoute } from './sites/site/settings/wordpress/route';
+import { siteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
+import { siteDifmLiteInProgressRoute } from './sites/site/site-building-in-progress/route';
+import { siteTrialEndedRoute } from './sites/site/trial-ended/route';
 import type { AppConfig } from '../../app/context';
 import type { AnyRoute } from '@tanstack/react-router';
 
@@ -299,4 +377,124 @@ export const createMeRoutes = ( config: AppConfig ) => {
 	}
 
 	return [ meRoute.addChildren( meRoutes ) ];
+};
+
+export const createSitesRoutes = ( config: AppConfig ) => {
+	if ( ! config.supports.sites ) {
+		return [];
+	}
+
+	const siteRoutes: AnyRoute[] = [
+		siteOverviewRoute,
+		siteCriticalErrorRoute,
+		siteTrialEndedRoute,
+		siteDifmLiteInProgressRoute,
+		siteMigrationOverviewRoute,
+		siteMigrationAssistedIntroRoute,
+		siteMigrationShareAccessRoute,
+		...( isEnabled( 'hosting/edge-rules' )
+			? [
+					siteEdgeRulesRoute.addChildren( [
+						siteEdgeRulesIndexRoute,
+						siteEdgeRulesAddRoute,
+						siteEdgeRulesEditRoute,
+					] ),
+				]
+			: [] ),
+		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
+		sitePerformanceRoute.addChildren( [
+			sitePerformanceIndexRoute,
+			sitePerformanceFrontendRoute,
+			...( isEnabled( 'performance/apm' )
+				? [
+						sitePerformanceBackendRoute.addChildren( [
+							sitePerformanceBackendIndexRoute,
+							sitePerformanceBackendTransactionsRoute,
+							sitePerformanceBackendWordPressRoute,
+							sitePerformanceBackendDatabaseRoute,
+							sitePerformanceBackendExternalRequestsRoute,
+							sitePerformanceBackendRequestDetailRoute,
+						] ),
+					]
+				: [] ),
+		] ),
+		siteMonitoringRoute,
+		siteLogsRoute.addChildren( [
+			siteLogsIndexRoute,
+			siteLogsPhpRoute,
+			siteLogsServerRoute,
+			siteLogsActivityRoute,
+		] ),
+		siteBackupsRoute.addChildren( [
+			siteBackupsIndexRoute,
+			siteBackupDetailRoute.addChildren( [
+				siteBackupDetailIndexRoute,
+				siteBackupRestoreRoute,
+				siteBackupDownloadRoute,
+			] ),
+		] ),
+		siteScanRoute.addChildren( [
+			siteScanIndexRoute,
+			siteScanActiveThreatsRoute,
+			siteScanHistoryRoute,
+		] ),
+		siteDomainsRoute,
+		sitePlansRoute,
+	];
+
+	const settingsRoutes: AnyRoute[] = [
+		siteSettingsIndexRoute,
+		siteSettingsTransferSiteRoute,
+
+		// General
+		siteSettingsSiteVisibilityRoute,
+		siteSettingsAIToolsRoute.addChildren( [
+			siteSettingsAIToolsIndexRoute,
+			siteSettingsAIToolsReadRoute,
+			siteSettingsAIToolsWriteRoute,
+			siteSettingsAIToolsSetupRoute,
+		] ),
+		siteSettingsSubscriptionGiftingRoute,
+		siteSettingsAgencyRoute,
+		siteSettingsHundredYearPlanRoute,
+		siteSettingsRedirectRoute,
+
+		// Server
+		siteSettingsWordPressRoute,
+		siteSettingsPHPRoute,
+		siteSettingsSftpSshRoute,
+		siteSettingsCrontabRoute.addChildren( [
+			siteSettingsCrontabIndexRoute,
+			siteSettingsCrontabAddRoute,
+			siteSettingsCrontabEditRoute,
+		] ),
+		siteSettingsRepositoriesRoute.addChildren( [
+			siteSettingsRepositoriesIndexRoute,
+			siteSettingsRepositoriesConnectRoute,
+			siteSettingsRepositoriesManageRoute,
+		] ),
+		siteSettingsDatabaseRoute,
+		siteSettingsPrimaryDataCenterRoute,
+		siteSettingsStaticFile404Route,
+		siteSettingsCachingRoute,
+		...( isEnabled( 'performance/apm' ) ? [ siteSettingsApmRoute ] : [] ),
+
+		// Security
+		siteSettingsWebApplicationFirewallRoute,
+		siteSettingsWpcomLoginRoute,
+		siteSettingsDefensiveModeRoute,
+	];
+
+	siteRoutes.push( siteSettingsRoute.addChildren( settingsRoutes ) );
+
+	return [
+		sitesRoute.lazy( () =>
+			import( './sites' ).then( ( d ) =>
+				createLazyRoute( 'sites' )( {
+					component: () => <d.default search={ sitesRoute.useSearch() } />,
+				} )
+			)
+		),
+		siteRoute.addChildren( siteRoutes ),
+	];
 };
