@@ -147,7 +147,7 @@ const domain: FlowV2< typeof initialize > = {
 			}
 
 			// replace the location to delete processing step from history.
-			return window.location.replace(
+			return browserLocation.replace(
 				addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 					redirect_to: destination,
 					signup: 1,
@@ -200,7 +200,7 @@ const domain: FlowV2< typeof initialize > = {
 					setSignupCompleteSlug( siteSlug );
 
 					// replace the location to delete processing step from history.
-					return window.location.assign(
+					return browserLocation.assign(
 						addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 							redirect_to: redirectTo || defaultRedirect,
 							signup: 0,
@@ -329,7 +329,7 @@ const domain: FlowV2< typeof initialize > = {
 
 				case STEPS.NEW_OR_EXISTING_SITE.slug:
 					if ( providedDependencies.newExistingSiteChoice === 'domain' ) {
-						return window.location.assign(
+						return browserLocation.assign(
 							addQueryArgs( '/checkout/no-site', {
 								redirect_to: dashboardLink( '/domains' ),
 								signup: 0,
@@ -475,7 +475,7 @@ const domain: FlowV2< typeof initialize > = {
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies.processingResult === ProcessingResult.SUCCESS ) {
 						if ( providedDependencies.redirectTo ) {
-							return window.location.replace( providedDependencies.redirectTo );
+							return browserLocation.replace( providedDependencies.redirectTo );
 						}
 
 						const destination = dashboardLink(
@@ -494,7 +494,7 @@ const domain: FlowV2< typeof initialize > = {
 						setSignupCompleteSlug( providedDependencies.siteSlug );
 
 						// replace the location to delete processing step from history.
-						window.location.replace( destination );
+						browserLocation.replace( destination );
 					} else {
 						// Replaced so Back skips processing. Pushed, Back re-runs the pending action,
 						// which fails again and pushes the error step again.

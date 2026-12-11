@@ -235,7 +235,7 @@ const domainUpsell: Flow = {
 		const siteSlug = useSiteSlug();
 
 		if ( ! siteSlug ) {
-			window.location.assign( '/sites' );
+			browserLocation.assign( '/sites' );
 			return { state: AssertConditionState.FAILURE, message: 'siteSlug is required' };
 		}
 

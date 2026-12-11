@@ -96,7 +96,7 @@ const entrepreneurFlow: Flow = {
 							}
 						);
 
-						return window.location.assign( migrationFlowUrl );
+						return browserLocation.assign( migrationFlowUrl );
 					}
 
 					return navigate( STEPS.TRIAL_ACKNOWLEDGE.slug );
@@ -147,12 +147,12 @@ const entrepreneurFlow: Flow = {
 						if ( entrepreneurAdminDestination ) {
 							return browserLocation.assign( entrepreneurAdminDestination );
 						} else if ( siteAdminUrl ) {
-							return window.location.assign( siteAdminUrl );
+							return browserLocation.assign( siteAdminUrl );
 						}
 
 						// Default to /home if we don't have the site admin URL.
 						// We shouldn't get here, but better safe than sorry.
-						return window.location.assign( `/home/${ siteId }` );
+						return browserLocation.assign( `/home/${ siteId }` );
 					}
 
 					return navigateWithSiteId( STEPS.WAIT_FOR_ATOMIC.slug, {

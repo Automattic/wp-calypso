@@ -235,7 +235,7 @@ const education: FlowV2< typeof initialize > = {
 						);
 					}
 
-					return window.location.replace( destination );
+					return browserLocation.replace( destination );
 				}
 			}
 		};

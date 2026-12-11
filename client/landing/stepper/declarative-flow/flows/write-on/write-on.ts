@@ -112,14 +112,14 @@ const writeOn: FlowV2< typeof initialize > = {
 			// onboarding flow.
 			if ( isLoggedIn ) {
 				recordTracksEvent( 'calypso_write_on_flow_blocked', { reason: 'logged_in' } );
-				window.location.replace( '/setup/onboarding' );
+				browserLocation.replace( '/setup/onboarding' );
 				return;
 			}
 
 			const draft = readAnonDraft();
 			if ( ! draft ) {
 				recordTracksEvent( 'calypso_write_on_flow_blocked', { reason: 'no_draft' } );
-				window.location.replace( '/setup/onboarding' );
+				browserLocation.replace( '/setup/onboarding' );
 				return;
 			}
 

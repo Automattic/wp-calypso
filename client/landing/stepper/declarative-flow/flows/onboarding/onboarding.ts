@@ -924,7 +924,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							const adminUrl = site?.options?.admin_url ?? `https://${ siteSlug }/wp-admin/`;
 
 							if ( refParameter === WOO_HOSTING_SOLUTIONS_REF ) {
-								window.location.assign( `${ adminUrl }admin.php?page=wc-admin` );
+								browserLocation.assign( `${ adminUrl }admin.php?page=wc-admin` );
 								return;
 							}
 

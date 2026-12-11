@@ -54,7 +54,7 @@ async function initialize( reduxStore: Store ) {
 	const hasAccess = await checkUserHasAccess();
 
 	if ( ! hasAccess ) {
-		goToLandingPage( reduxStore, ( destination ) => window.location.assign( destination ) );
+		goToLandingPage( reduxStore, ( destination ) => browserLocation.assign( destination ) );
 		return false;
 	}
 
@@ -172,7 +172,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 					}
 
 					// If no cart items, something went wrong - redirect to sites
-					window.location.assign( dashboardLink( '/sites' ) );
+					browserLocation.assign( dashboardLink( '/sites' ) );
 					break;
 				}
 			}

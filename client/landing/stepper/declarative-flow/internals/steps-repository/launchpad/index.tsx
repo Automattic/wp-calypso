@@ -85,7 +85,7 @@ const Launchpad: Step = ( { navigation, flow } ) => {
 	}
 
 	if ( launchpadScreenOption === 'skipped' ) {
-		window.location.assign( `/home/${ siteSlug }` );
+		browserLocation.assign( `/home/${ siteSlug }` );
 		return null;
 	}
 

@@ -29,7 +29,7 @@ function initialize() {
 
 	if ( specId && ! shouldEarlyProvisionSite && ! shouldProvisionAtomicSite && ! shouldBuildWow ) {
 		// Redirect to main ai-site-builder flow preserving query parameters
-		window.location.replace( `/setup/ai-site-builder?${ queryParams.toString() }` );
+		browserLocation.replace( `/setup/ai-site-builder?${ queryParams.toString() }` );
 		return [];
 	}
 

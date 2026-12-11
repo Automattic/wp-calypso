@@ -216,7 +216,7 @@ const siteSetupFlow: Flow = {
 					Promise.all( pendingActions )
 						// Refetch the site to get the latest data, including the new intent.
 						.then( () => dispatch( requestSite( siteSlug ) ) )
-						.then( () => window.location.assign( redirectionUrl ) );
+						.then( () => browserLocation.assign( redirectionUrl ) );
 				} );
 			} );
 
@@ -387,7 +387,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					return goToFlow( `site-migration?siteSlug=${ siteSlug }` );
@@ -402,14 +402,14 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					// Importers launched from the wp-admin Newsletter UI (e.g. the Substack
 					// importer in the Subscribers screen) should return there, not to the
 					// importer list.
 					if ( entryPoint === 'wp-admin-newsletter-ui' && adminUrl ) {
-						return window.location.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
+						return browserLocation.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
 					}
 
 					return navigate( addQueryArgs( { origin, siteSlug }, 'importList' ) );
@@ -420,7 +420,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					if ( urlQueryParams.get( 'option' ) === 'content' ) {
