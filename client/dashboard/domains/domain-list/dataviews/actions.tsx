@@ -7,11 +7,9 @@ import { useRouter } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useMemo, Suspense, lazy } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	domainOverviewRoute,
-	domainDnsRoute,
-	domainTransferRoute,
-} from '../../../app/router/domains';
+import { domainDnsRoute } from '../../../app-dotcom/routes/domains/domain/dns/route';
+import { domainOverviewRoute } from '../../../app-dotcom/routes/domains/domain/route';
+import { domainTransferRoute } from '../../../app-dotcom/routes/domains/domain/transfer/route';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { isDomainRenewable } from '../../../utils/domain';
 import { getRenewalUrlFromPurchase } from '../../../utils/purchase';

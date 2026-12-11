@@ -25,6 +25,16 @@ import { trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { Badge, Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
+import {
+	SshKeyExpiryBadge,
+	SshKeyStudioBadge,
+} from '../../../../account/ssh-keys/components/ssh-key-badges';
+import {
+	getSshKeyLabel,
+	hasReachedSshKeyLimit,
+	isSshKeyExpired,
+	isStudioSshKey,
+} from '../../../../account/ssh-keys/utils';
 import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
 import { useIntlLocale } from '../../../../app/locale';
@@ -38,7 +48,6 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
-import { getSshKeyLabel, MAX_SSH_KEYS } from '../../../../utils/ssh';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 
@@ -83,16 +92,20 @@ const SshKeyCard = ( {
 							<Text>{ title }</Text>
 							<Text variant="muted">{ siteSshKey.sha256 }</Text>
 						</VStack>
-						<Badge intent="informational" style={ { height: '24px' } }>
-							{ sprintf(
-								/* translators: %s is when the SSH key was attached. */
-								__( 'Attached on %s' ),
-								new Intl.DateTimeFormat( userLocale, {
-									dateStyle: 'long',
-									timeStyle: 'medium',
-								} ).format( new Date( siteSshKey.attached_at ) )
-							) }
-						</Badge>
+						<HStack spacing={ 2 } justify="flex-start" wrap>
+							<SshKeyStudioBadge sshKey={ siteSshKey } />
+							<Badge intent="informational" style={ { height: '24px' } }>
+								{ sprintf(
+									/* translators: %s is when the SSH key was attached. */
+									__( 'Attached on %s' ),
+									new Intl.DateTimeFormat( userLocale, {
+										dateStyle: 'long',
+										timeStyle: 'medium',
+									} ).format( new Date( siteSshKey.attached_at ) )
+								) }
+							</Badge>
+							<SshKeyExpiryBadge sshKey={ siteSshKey } />
+						</HStack>
 					</VStack>
 					<Button
 						icon={ trash }
@@ -191,7 +204,12 @@ export default function SshCard( {
 	);
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const userLocale = useIntlLocale();
-	const hasUserSshKeys = userSshKeys && userSshKeys.length > 0;
+	// Studio keys can't be attached to a site: `POST /sites/{id}/hosting/ssh-keys` refuses them.
+	const attachableUserSshKeys = useMemo(
+		() => ( userSshKeys ?? [] ).filter( ( userSshKey ) => ! isStudioSshKey( userSshKey ) ),
+		[ userSshKeys ]
+	);
+	const hasUserSshKeys = attachableUserSshKeys.length > 0;
 	// Take opportunity while showing the sshEnabled loading state to also fetch the user SSH keys.
 	const isLoadingUserSshKeys = sshEnabled && ! isUserSshKeysFetchedAfterMount;
 	const showSshSettings = sshEnabled && ! isLoadingUserSshKeys;
@@ -199,14 +217,15 @@ export default function SshCard( {
 
 	const unattachedUserSshKeys = useMemo(
 		() =>
-			( userSshKeys ?? [] ).filter(
+			attachableUserSshKeys.filter(
 				( userSshKey: UserSshKey ) =>
+					! isSshKeyExpired( userSshKey ) &&
 					! siteSshKeys?.some(
 						( siteSshKey: SiteSshKey ) =>
 							siteSshKey.user_login === user.username && siteSshKey.name === userSshKey.name
 					)
 			),
-		[ userSshKeys, siteSshKeys, user.username ]
+		[ attachableUserSshKeys, siteSshKeys, user.username ]
 	);
 
 	// Fall back to the first key that can still be attached, for example after the selected key was attached.
@@ -214,7 +233,7 @@ export default function SshCard( {
 		? sshKey
 		: ( unattachedUserSshKeys[ 0 ]?.name ?? '' );
 	const showAttachSshKey = ! hasUserSshKeys || unattachedUserSshKeys.length > 0;
-	const showAddSshKey = ( userSshKeys?.length ?? 0 ) < MAX_SSH_KEYS;
+	const showAddSshKey = ! hasReachedSshKeyLimit( userSshKeys ?? [] );
 
 	const handleCopy = ( label?: React.ReactNode ) => {
 		if ( ! label ) {

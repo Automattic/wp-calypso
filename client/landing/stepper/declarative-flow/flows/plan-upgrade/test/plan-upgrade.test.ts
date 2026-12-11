@@ -184,6 +184,15 @@ describe( 'plan-upgrade flow', () => {
 		} );
 	} );
 
+	it( 'hides the Free and Enterprise plans when asked, as for a preview site', () => {
+		mockQuery = { ...mockQuery, hide_free_plan: '1', hide_enterprise_plan: '1' };
+
+		expect( planUpgradeFlow.useStepsProps!()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+			hideFreePlan: true,
+			hideEnterprisePlan: true,
+		} );
+	} );
+
 	// The store admin's plan nudge links here with nowhere to go back to.
 	it( 'goes back to a Woo Hosted store admin when given nowhere to go back to', () => {
 		mockSitePlan = 'woo_hosted_basic_plan_monthly';

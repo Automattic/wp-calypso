@@ -27,10 +27,8 @@ const defaultCnameRecord: DnsRecord = {
 	data: `${ domainName }.`,
 };
 
-vi.mock( '../../../../../../app/router/domains', async () => ( {
-	...( await vi.importActual< typeof import( '../../../../../../app/router/domains' ) >(
-		'../../../../../../app/router/domains'
-	) ),
+vi.mock( '../../route', async () => ( {
+	...( await vi.importActual< typeof import( '../../route' ) >( '../../route' ) ),
 	domainRoute: {
 		useParams: () => ( { domainName: 'example.com' } ),
 	},

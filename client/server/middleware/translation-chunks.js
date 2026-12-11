@@ -29,13 +29,14 @@ export function translationChunkScripts( languagesDir ) {
 		}
 
 		const chunkId = name.slice( locale.length + 1 );
-		res.set( 'Cache-Control', 'public, max-age=0' );
-		res
-			.type( 'js' )
-			.send(
-				`var i18nTranslationChunks = i18nTranslationChunks || {}; i18nTranslationChunks[${ JSON.stringify(
-					chunkId
-				) }] = ${ json }`
-			);
+		res.set( {
+			'Cache-Control': 'public, max-age=0',
+			'Content-Type': 'application/javascript; charset=utf-8',
+		} );
+		res.send(
+			`var i18nTranslationChunks = i18nTranslationChunks || {}; i18nTranslationChunks[${ JSON.stringify(
+				chunkId
+			) }] = ${ json }`
+		);
 	};
 }

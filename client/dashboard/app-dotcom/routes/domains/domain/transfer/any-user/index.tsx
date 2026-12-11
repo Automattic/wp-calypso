@@ -18,7 +18,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../app/locale';
-import { domainRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -28,6 +27,7 @@ import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
 import { formatDate } from '../../../../../../utils/datetime';
 import { hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../../../utils/domain';
+import { domainRoute } from '../../route';
 import type { Field } from '@wordpress/dataviews';
 
 export type TransferFormData = {

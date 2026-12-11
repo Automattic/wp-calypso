@@ -6,7 +6,7 @@ import OverviewCard from '../../../../components/overview-card';
 import {
 	EmailPlanPriceCard,
 	isEmailPlanManagementEnabled,
-} from '../../../../emails/email-plans/components/email-plan';
+} from '../../../../emails/plans/components/email-plan';
 import {
 	getBillPeriodLabel,
 	getDelayedDowngradeRenewalPriceText,

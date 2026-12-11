@@ -18,13 +18,12 @@ import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import { usePendingPrimaryDomain } from '../../../../../components/pending-primary-domain-notice';
 import RouterLink from '../../../../../components/router-link';
 import AddDomainButton from '../../../../../domains/domain-list/components/add-domain-button';
+import { DomainCardsLayout } from '../../../../../domains/domain-list/components/domain-cards-layout';
+import ExpiredDomainNotice from '../../../../../domains/domain-list/components/expired-domain-notice';
 import {
 	DOMAINS_TABLE_CLASS_NAME,
-	DomainCardsLayout,
-	filterSortAndPaginateDomains,
 	getTableActions,
 	useActions,
 	useFields,
@@ -32,14 +31,15 @@ import {
 	SITE_CONTEXT_VIEW,
 	sanitizeDomainFields,
 	sanitizeDomainsListPageSize,
-	useBulkActionsProgressNotice,
-	useDomainsListLayouts,
 	withDomainsListDefaultLayout,
 } from '../../../../../domains/domain-list/dataviews';
+import { useBulkActionsProgressNotice } from '../../../../../domains/domain-list/hooks/use-bulk-actions-progress-notice';
+import { useDomainsListLayouts } from '../../../../../domains/domain-list/hooks/use-domains-list-layouts';
+import { filterSortAndPaginateDomains } from '../../../../../domains/domain-list/utils/filter-sort-and-paginate';
+import ChangePrimaryDomainModal from '../../../../../domains/primary-domain/components/change-primary-domain-modal';
+import { usePendingPrimaryDomain } from '../../../../../domains/primary-domain/components/pending-primary-domain-notice';
+import PrimaryDomainSelectorNotice from '../../../../../domains/primary-domain/components/primary-domain-selector-notice';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
-import ChangePrimaryDomainModal from '../../../../../sites/domains/components/change-primary-domain-modal';
-import ExpiredDomainNotice from '../../../../../sites/domains/components/expired-domain-notice';
-import PrimaryDomainSelectorNotice from '../../../../../sites/domains/components/primary-domain-selector-notice';
 import {
 	canUserSetPrimaryDomain,
 	isDomainRenewable,

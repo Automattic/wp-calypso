@@ -70,7 +70,7 @@
 /packages/wpcom-checkout/ @Automattic/shilling
 /client/dashboard/billing/ @Automattic/shilling @Automattic/lego
 /client/dashboard/app-dotcom/routes/me/billing/ @Automattic/shilling @Automattic/lego
-/client/dashboard/emails/email-plans/components/email-plan @Automattic/shilling @Automattic/lego
+/client/dashboard/emails/plans/components/email-plan @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/purchase.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/site-plan.ts @Automattic/shilling @Automattic/lego
 
@@ -84,8 +84,8 @@
 /docs/coding-guidelines/typescript* @Automattic/type-review
 
 # Experimentation platform legacy library and new client
-/client/lib/explat @Automattic/experimentation-platform
-/packages/explat-* @Automattic/experimentation-platform
+/client/lib/explat @Automattic/data-structure
+/packages/explat-* @Automattic/data-structure
 
 # I18n
 /bin/build-languages.js @Automattic/i18n

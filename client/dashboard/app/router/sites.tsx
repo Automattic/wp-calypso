@@ -34,6 +34,7 @@ import {
 	siteAdminBarQuery,
 	siteAdminMenuQuery,
 	siteCrontabsQuery,
+	siteEdgeRuleCatalogQuery,
 	siteEdgeRulesQuery,
 	sitePreviewLinksQuery,
 	sitePrimaryDataCenterQuery,
@@ -48,6 +49,7 @@ import {
 	siteWordPressTrackVersionsQuery,
 	siteWordPressVersionQuery,
 	staticSiteImportSessionQuery,
+	wowFunnelPendingQuery,
 	queryClient,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
@@ -72,6 +74,7 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
+import { couldBeUnpaidFunnelSite } from '../../sites/utils/wow-funnel';
 import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
@@ -327,6 +330,13 @@ export const siteOverviewRoute = createRoute( {
 
 			ensureSiteCopyCompletedNoticeData( site ),
 
+			// A migrated site may be an unpaid preview, which gets its own migration notice.
+			isWordPressMigration( site ) &&
+				couldBeUnpaidFunnelSite( site ) &&
+				queryClient.ensureQueryData( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
+					// Without the lookup, the regular migration notice shows. Not retried, so it can't hold up the page.
+				} ),
+
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&
 				queryClient
@@ -360,6 +370,11 @@ export const siteEdgeRulesRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteRoute,
 	path: 'edge-rules',
+} );
+
+export const siteEdgeRulesIndexRoute = createRoute( {
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '/',
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
@@ -372,6 +387,64 @@ export const siteEdgeRulesRoute = createRoute( {
 			component: function SiteEdgeRules() {
 				const { siteSlug } = siteRoute.useParams();
 				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesAddRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Add edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: 'add',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/add' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-add' )( {
+			component: function SiteEdgeRulesAdd() {
+				const { siteSlug } = siteRoute.useParams();
+				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesEditRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Edit edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '$ruleId/edit',
+	parseParams: ( params ) => ( {
+		ruleId: Number( params.ruleId ),
+	} ),
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/rule/edit' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-edit' )( {
+			component: function SiteEdgeRulesEdit() {
+				const { siteSlug, ruleId } = siteEdgeRulesEditRoute.useParams();
+				return <d.default siteSlug={ siteSlug } ruleId={ ruleId } />;
 			},
 		} )
 	)
@@ -2063,7 +2136,15 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteMigrationOverviewRoute,
 		siteMigrationAssistedIntroRoute,
 		siteMigrationShareAccessRoute,
-		...( isEnabled( 'hosting/edge-rules' ) ? [ siteEdgeRulesRoute ] : [] ),
+		...( isEnabled( 'hosting/edge-rules' )
+			? [
+					siteEdgeRulesRoute.addChildren( [
+						siteEdgeRulesIndexRoute,
+						siteEdgeRulesAddRoute,
+						siteEdgeRulesEditRoute,
+					] ),
+				]
+			: [] ),
 		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
 		sitePerformanceRoute.addChildren( [
 			sitePerformanceIndexRoute,

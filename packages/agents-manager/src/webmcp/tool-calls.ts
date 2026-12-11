@@ -7,6 +7,7 @@ import {
 	MENU_ENTITY,
 	SHOW_TEMPLATE_ABILITY_NAME,
 	SITE_TITLE_ENTITY,
+	WEBMCP_PRIVATE_FIELDS,
 } from './contracts';
 import type { Block } from '@wordpress/blocks';
 
@@ -195,10 +196,27 @@ export function prepareToolInput(
 }
 
 /**
- * Points `show-template`'s Big Sky next step at the WebMCP block-tree tool.
+ * Keeps the ability's private fields out of its result, and points `show-template`'s Big Sky next
+ * step at the WebMCP block-tree tool.
  */
 export function adaptToolResult( abilityName: string, result: unknown ): unknown {
-	return abilityName === SHOW_TEMPLATE_ABILITY_NAME ? toWebMcpToolNames( result ) : result;
+	const publicResult = omitPrivateFields( abilityName, result );
+
+	return abilityName === SHOW_TEMPLATE_ABILITY_NAME
+		? toWebMcpToolNames( publicResult )
+		: publicResult;
+}
+
+function omitPrivateFields( abilityName: string, result: unknown ): unknown {
+	const privateFields = WEBMCP_PRIVATE_FIELDS[ abilityName ];
+
+	if ( ! privateFields || ! isRecord( result ) ) {
+		return result;
+	}
+
+	return Object.fromEntries(
+		Object.entries( result ).filter( ( [ key ] ) => ! privateFields.includes( key ) )
+	);
 }
 
 function toWebMcpToolNames( value: unknown ): unknown {

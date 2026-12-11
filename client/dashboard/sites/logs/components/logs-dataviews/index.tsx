@@ -326,6 +326,7 @@ function SiteLogsDataViews( {
 	const emptyState = (
 		<DataViewsEmptyStateLayout
 			isBorderless
+			isCompact
 			title={ __( 'No results' ) }
 			description={
 				logType === LogType.PHP

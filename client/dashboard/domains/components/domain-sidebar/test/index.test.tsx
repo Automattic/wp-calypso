@@ -23,7 +23,7 @@ import { setTransientQueryParamsAtPathname } from '../../../../app/transient-que
 import { useActions } from '../../../domain-list/dataviews/actions';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
-vi.mock( '../../../../app/router/domains', async () => {
+vi.mock( '../../../../app-dotcom/routes/domains/domain/route', async () => {
 	const { useParams } =
 		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
 	return {
@@ -36,7 +36,6 @@ vi.mock( '../../../../app/router/sites', () => ( {
 	siteOverviewRoute: { fullPath: '/sites/$siteSlug' },
 	siteDomainsRoute: { fullPath: '/sites/$siteSlug/domains' },
 } ) );
-vi.mock( '../../../../app/router/emails', () => ( { emailsRoute: { fullPath: '/emails' } } ) );
 vi.mock( '../domain-switcher-item', () => ( { default: () => null } ) );
 
 const domain = {

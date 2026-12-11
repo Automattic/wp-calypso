@@ -48,6 +48,7 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-dashboard-welcome-notice-seen': '',
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
+	'agency-program-checkout-redirect-modal-dismissed': false,
 };
 
 const staticPreferenceStatIds: Record< string, string > = {
@@ -85,6 +86,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'a4a-dashboard-welcome-notice-seen': 'a4adwel',
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
 	'a4a-library-read-resources': 'a4aread',
+	'agency-program-checkout-redirect-modal-dismissed': 'jpprorm',
 };
 
 const dynamicPreferenceStatPrefixes: Record< string, string > = {

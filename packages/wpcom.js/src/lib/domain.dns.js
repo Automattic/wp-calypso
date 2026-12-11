@@ -13,7 +13,7 @@ class DomainDns {
 		}
 
 		this._domain = domainId;
-		this._subpath = root + this._domain + '/dns';
+		this._subpath = root + encodeURIComponent( this._domain ) + '/dns';
 		this.wpcom = wpcom;
 	}
 

@@ -1,11 +1,13 @@
 import { useOdieAssistantContext } from '@automattic/odie-client';
 import { ThinkingPlaceholder } from '@automattic/odie-client/src/components/message/thinking-placeholder';
+import { useZendeskMessagingAvailability } from '@automattic/zendesk-client';
 import { useMutation } from '@tanstack/react-query';
 import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useWooHandoff } from '../data/use-woo-handoff';
+import { useWooSentTicket } from '../data/use-woo-sent-ticket';
 import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import {
@@ -24,10 +26,11 @@ import {
 	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
 	WooHumanSupportTicket,
+	WooHumanSupportTicketSent,
 } from './woo-human-support-route-outcome';
 import type { WooHumanSupportOutcome, WooTicketStatus } from './woo-human-support-route-outcome';
 import type { HumanRoutingDecision, HumanSupportQuestionType } from '../human-routing/types';
-import type { WooTicketPlan } from '../human-routing/woo-ticket';
+import type { WooChatFallback, WooTicketPlan } from '../human-routing/woo-ticket';
 import type { HumanSupportRouting, HumanSupportRoutingStepProps } from '@automattic/odie-client';
 import './woo-human-support-routing-step.scss';
 
@@ -56,9 +59,11 @@ export function WooHumanSupportRoutingStep( {
 	setInputHint,
 }: HumanSupportRoutingStepProps ) {
 	const { data: handoff, isPending } = useWooHandoff();
+	const { data: messagingAvailability } = useZendeskMessagingAvailability( 'woo_messaging' );
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { chat, isChatLoaded } = useOdieAssistantContext();
+	const { sentTicket, isLoading: isLoadingSentTicket, recordSentTicket } = useWooSentTicket();
 	const [ ticket, setTicket ] = useState< {
 		plan: WooTicketPlan;
 		rowId: number;
@@ -71,13 +76,16 @@ export function WooHumanSupportRoutingStep( {
 		status: sendStatus,
 		error: sendError,
 	} = useMutation( {
-		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number } ) => sendWooTicket( plan ),
-		onSuccess: ( { ssrRefreshed }, { plan, rowId } ) =>
+		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number; vendorName: string | null } ) =>
+			sendWooTicket( plan ),
+		onSuccess: ( { ssrRefreshed }, { plan, rowId, vendorName } ) => {
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_created', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
 				ssr_refreshed: ssrRefreshed,
-			} ),
+			} );
+			recordSentTicket( chat.odieId, vendorName );
+		},
 		onError: ( _error, { plan, rowId } ) =>
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
 				row_id: rowId,
@@ -95,6 +103,14 @@ export function WooHumanSupportRoutingStep( {
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
 	const isChatOff = !! wooHandoff?.isChatOff;
+	// Unknown when the check fails or hasn't answered yet, and then the chat starts as before.
+	const isHeOnline = messagingAvailability?.is_available ?? null;
+	let chatFallback: WooChatFallback | null = null;
+	if ( isChatOff ) {
+		chatFallback = 'chat-off';
+	} else if ( isHeOnline === false ) {
+		chatFallback = 'no-he-online';
+	}
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
@@ -122,6 +138,7 @@ export function WooHumanSupportRoutingStep( {
 
 	const canContinue =
 		! isPending &&
+		! isLoadingSentTicket &&
 		!! question &&
 		! needsVerifiedEmail &&
 		( ! showProduct || !! productSlug ) &&
@@ -150,6 +167,7 @@ export function WooHumanSupportRoutingStep( {
 			is_emergency: request.flags.isEmergency,
 			is_unknown_charge: request.flags.isUnknownCharge,
 			is_chat_off: isChatOff,
+			is_he_online: isHeOnline,
 			created_from: request.createdFrom,
 		} );
 
@@ -168,10 +186,10 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 
-		// Anything that would start a chat files a ticket instead while chat is switched off, including an
-		// externally supported product without a support link, or when the chat can't start, for example
-		// with third-party cookies blocked.
-		if ( route === 'ticket' || route === 'vendor-ticket' || isChatOff || ! isChatLoaded ) {
+		// Anything that would start a chat files a ticket instead while chat is switched off or no HE is
+		// online, including an externally supported product without a support link, or when the chat
+		// can't start, for example with third-party cookies blocked.
+		if ( route === 'ticket' || route === 'vendor-ticket' || chatFallback || ! isChatLoaded ) {
 			const plan = getWooTicketPlan( {
 				question: answers.question,
 				product: showProduct ? product : null,
@@ -180,13 +198,13 @@ export function WooHumanSupportRoutingStep( {
 				flags: request.flags,
 				chat,
 				hasMerchantData: !! wooHandoff,
-				isChatOff: isChatOff && route !== 'ticket' && route !== 'vendor-ticket',
+				chatFallback: route !== 'ticket' && route !== 'vendor-ticket' ? chatFallback : null,
 			} );
 			const vendorName = route === 'vendor-ticket' ? ( product?.name ?? null ) : null;
 
 			setTicket( { plan, rowId, vendorName, isConfirmed: ! vendorName } );
 			if ( ! vendorName ) {
-				sendTicket( { plan, rowId } );
+				sendTicket( { plan, rowId, vendorName } );
 			}
 			return;
 		}
@@ -200,17 +218,25 @@ export function WooHumanSupportRoutingStep( {
 		);
 	};
 
-	// The support form's block comes first, so wait for the merchant's details before going on.
-	// Runs after every render; continueTo goes on only once.
+	// The support form's block comes first, so wait for the merchant's details before going on, and
+	// for the chat's earlier ticket, if any. Runs after every render; continueTo goes on only once.
 	useEffect( () => {
-		if ( flagsDecision && ! isPending && ! isSupportBlocked ) {
+		// The earlier ticket ends the step for good. A new chat drops the interaction, and with it the
+		// ticket, before this step unmounts, and the step would otherwise send it again.
+		if ( sentTicket ) {
+			hasContinuedRef.current = true;
+			return;
+		}
+
+		if ( flagsDecision && ! isPending && ! isLoadingSentTicket && ! isSupportBlocked ) {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );
 
 	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
 	// as a loop, so the message box points to the questions while they're open.
-	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
+	const isAskingQuestions =
+		! isSupportBlocked && ! ticket && ! sentTicket && ! outcome && ! flagsDecision;
 	useEffect( () => {
 		if ( ! isAskingQuestions ) {
 			return;
@@ -289,10 +315,20 @@ export function WooHumanSupportRoutingStep( {
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
-						sendTicket( { plan: ticket.plan, rowId: ticket.rowId } );
+						sendTicket( { plan: ticket.plan, rowId: ticket.rowId, vendorName: ticket.vendorName } );
 					} }
 					onCancel={ dismiss }
 				/>
+			</div>
+		);
+	}
+
+	// The chat already sent a ticket, so a person has its request. Show that one instead of sending
+	// another, which support would have to merge by hand.
+	if ( sentTicket ) {
+		return (
+			<div className="help-center-woo-routing-step">
+				<WooHumanSupportTicketSent vendorName={ sentTicket.vendorName } />
 			</div>
 		);
 	}

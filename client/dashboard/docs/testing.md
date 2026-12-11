@@ -54,7 +54,7 @@ Follow these tests as examples:
 - [`app-dotcom/routes/sites/site/test/index.test.tsx`](../app-dotcom/routes/sites/site/test/index.test.tsx): assertions on the cards and sections of a screen.
 - [`app-dotcom/routes/sites/site/settings/php/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx): submitting a form.
 - [`app/survicate/test/use-visit-counter.test.tsx`](../app/survicate/test/use-visit-counter.test.tsx): a hook.
-- [`domains/domain-list/dataviews/test/field-domain-name.test.tsx`](../domains/domain-list/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
+- [`domains/domain-list/components/domain-name-field/test/index.test.tsx`](../domains/domain-list/components/domain-name-field/test/index.test.tsx): a component that needs the real route tree.
 
 ### File Naming and Structure
 
@@ -74,7 +74,7 @@ If the component uses `useSuspenseQuery()`, it shows nothing until its data load
 
 - A site screen: pass its params and search in as props.
 - A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/components/static-site-import-notice/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
-- Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
+- Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/components/domain-name-field/test/index.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
 Under `render()`, a component's first render sees the router as `idle`, so `useConsumeSearchParams` consumes on mount. A route's component mounts while its navigation is still `pending`, unless it suspends first. To get that in a test, seed the query cache so the component doesn't suspend, render a wrapper that shows it once `state.location.pathname` changes, then navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list suspends on the user's preferences, so seed `rawUserPreferencesQuery()` too: with only the request mocked, the list mounts after the navigation settles.
 
@@ -86,6 +86,7 @@ Assert on what the user sees on the screen, with simple, readable assertions rat
 - Query text that has no role of its own, such as a notice, a description or a value in a card, with `ByText`.
 - Never query by test ID, CSS class or DOM structure. If a control can't be reached by its role, fix the component's accessibility instead.
 - To assert that something isn't there, query it with `queryBy`, which returns `null` where `getBy` throws.
+- An assertion mustn't change the page. `toBeInvalid()` and `toBeValid()` do: they call the field's `checkValidity()`, which fires an `invalid` event at an invalid field, and validated controls such as `ValidatedInputControl` handle that like a failed submit, so they show the error and focus the field. Assert a field's validity with `expect( input ).toHaveProperty( 'validity.valid', false )` instead.
 
 [`client/AGENTS.md`](../../AGENTS.md#testing) says which matchers to assert with and how to simulate user input.
 
@@ -235,7 +236,7 @@ Lint reports a `vi.mock()`, `vi.doMock()` or `vi.importMock()` of these modules,
 
 - `@tanstack/react-query`, `@automattic/api-queries` and `@automattic/api-core`. Mock the network request with `nock`, or seed a `QueryClient` (see above).
 - `@wordpress/i18n`. In tests, `__()` and the other functions already return the strings they're given.
-- `@tanstack/react-router` and the dashboard's `app/router/*` modules. Their mocks break whenever the code reads a route the mock doesn't define. Build the real route tree (see [Integration Tests](#integration-tests)).
+- `@tanstack/react-router`, the dashboard's `app/router/*` modules, and the `route.ts` and `tree.ts` files under `app-dotcom/routes/`. Their mocks break whenever the code reads a route the mock doesn't define. Build the real route tree (see [Integration Tests](#integration-tests)).
 
 The test files that mocked the router before lint reported it are listed in the `calypso/dashboard/vitest/router-mock-exceptions` block of `eslint.config.mjs`. Never add a file to that list. To take one off, build its real route tree.
 

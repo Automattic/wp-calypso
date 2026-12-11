@@ -9,8 +9,6 @@ vi.mock( 'child_process', () =>
 	} )
 );
 
-vi.mock( 'superagent', () => ( { default: vi.fn() } ) );
-
 vi.mock( '@automattic/calypso-config', () => {
 	const impl = vi.fn();
 	impl.isEnabled = vi.fn();
@@ -1322,6 +1320,49 @@ describe( 'main app', () => {
 		it( 'does not redirect logged-in users', async () => {
 			const { response } = await app.run( {
 				request: { url: '/tags', cookies: { wordpress_logged_in: true } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'Route /reader/notifications', () => {
+		it( 'sends the bell no-cookie fallback to the full page when the switch is on', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: '1' } },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith(
+				302,
+				'https://my.wordpress.com/notifications?notifications_fallback=1'
+			);
+		} );
+
+		it( 'keeps the fallback on Reader Notifications when the switch is off', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': false } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: '1' } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps other visits on Reader Notifications', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( { request: { url: '/reader/notifications' } } );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps a marker the bell never writes on Reader Notifications', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/reader/notifications', query: { notifications_fallback: [ '1', '1' ] } },
+			} );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
+
+		it( 'leaves locale-prefixed addresses alone, as the bell never writes them', async () => {
+			app.withConfigEnabled( { 'notifications/no-cookie-full-page': true } );
+			const { response } = await app.run( {
+				request: { url: '/es/reader/notifications', query: { notifications_fallback: '1' } },
 			} );
 			expect( response.redirect ).not.toHaveBeenCalled();
 		} );

@@ -25,7 +25,7 @@ import { render } from '../../../../../../../../test-utils';
 import CancelPurchase from '../index';
 import type { Domain, Purchase } from '@automattic/api-core';
 
-vi.mock( '../../../../../../../../app/router/domains', () => ( {
+vi.mock( '../../../../../../domains/domain/route', () => ( {
 	domainRoute: { fullPath: '/domains/$domainName' },
 } ) );
 
@@ -148,7 +148,7 @@ describe( '<CancelPurchase />', () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
 	} );
 
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 

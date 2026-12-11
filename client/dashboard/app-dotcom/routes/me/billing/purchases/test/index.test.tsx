@@ -76,7 +76,7 @@ function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0
 }
 
 describe( '<PurchasesList>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
