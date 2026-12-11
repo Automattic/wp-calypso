@@ -308,6 +308,7 @@ describe( 'Static site import preview flow', () => {
 					stepName: STEPS.UNIFIED_PLANS.slug,
 					siteSlug: 'preview.wpcomstaging.com',
 					plan: 'personal-bundle',
+					extraQueryParams: { flow: 'static-site-import-preview' },
 				} );
 				const { query, ...overview } = overviewExit( SOURCE );
 				expect( parseUrl( destination ) ).toEqual( {

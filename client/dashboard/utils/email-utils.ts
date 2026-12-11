@@ -6,6 +6,7 @@ export type EmailWarningType =
 	| 'mx_records_missing'
 	| 'google_pending_tos_acceptance'
 	| 'unverified_forwards'
+	| 'domain_activating'
 	| 'unused_mailboxes';
 
 export function accountHasWarningWithSlug(

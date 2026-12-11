@@ -322,6 +322,32 @@ describe( '#validateSSONonce()', () => {
 	} );
 } );
 
+describe( 'SSO requests with a site ID from the URL', () => {
+	let sentPaths;
+
+	beforeEach( () => {
+		sentPaths = new Set();
+	} );
+
+	useNock( ( nock ) => {
+		nock( 'https://public-api.wordpress.com:443' )
+			.persist()
+			.post( ( uri ) => !! sentPaths.add( uri ) )
+			.reply( 200, {} );
+	} );
+
+	test.each( [
+		{ name: 'validateSSONonce', action: actions.validateSSONonce, endpoint: 'sso-validate' },
+		{ name: 'authorizeSSO', action: actions.authorizeSSO, endpoint: 'sso-authorize' },
+	] )( '$name keeps the site ID inside its path segment', async ( { action, endpoint } ) => {
+		for ( const siteId of [ 'x\\..\\..\\other\\route?a=b&', 'x/../../other/route', '1?a=b&' ] ) {
+			await action( siteId, 'nonce', 'https://example.com' )( vi.fn() );
+		}
+
+		expect( [ ...sentPaths ] ).toEqual( [ `/rest/v1.1/jetpack-blogs/1%3Fa%3Db%26/${ endpoint }` ] );
+	} );
+} );
+
 describe( '#authorizeSSO()', () => {
 	const siteId = '123456';
 	const ssoNonce = '123456789';

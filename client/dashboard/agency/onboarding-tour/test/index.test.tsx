@@ -100,7 +100,7 @@ describe( '<AgencyOnboardingTour>', () => {
 			await screen.findByRole( 'button', { name: 'Connect your first site' } )
 		);
 
-		await saved;
+		await waitFor( () => saved );
 		await waitFor( () =>
 			expect(
 				screen.queryByRole( 'heading', {
@@ -165,7 +165,7 @@ describe( '<AgencyOnboardingTour>', () => {
 				name: 'One dashboard. Every site. Seamless management.',
 			} )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 	} );
 
 	test( 'forgets the saved section when the snackbar is dismissed', async () => {
@@ -176,7 +176,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		await screen.findByRole( 'button', { name: 'Continue tour' } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss this notice' } ) );
 
-		await cleared;
+		await waitFor( () => cleared );
 		await waitFor( () =>
 			expect( screen.queryByRole( 'button', { name: 'Continue tour' } ) ).not.toBeInTheDocument()
 		);
@@ -191,7 +191,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'Invite your team. Reclaim your time.' } )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () =>

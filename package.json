@@ -248,7 +248,6 @@
 		"@types/chroma-js": "^2.4.5",
 		"@types/convert-source-map": "^2.0.3",
 		"@types/gtag.js": "^0.0.20",
-		"@types/superagent": "^4.1.24",
 		"@typescript-eslint/eslint-plugin": "^8.74.0",
 		"@typescript-eslint/parser": "^8.74.0",
 		"@typescript/native": "npm:typescript@^7.0.2",

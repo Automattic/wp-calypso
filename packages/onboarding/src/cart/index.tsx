@@ -20,7 +20,7 @@ import {
 	AI_SITE_BUILDER_FLOW,
 } from '../';
 import wpcomRequest from '../wpcom-request';
-import { createCartManagerClient, wpcomGetCart } from './create-cart-manager-client';
+import sharedCartManagerClient, { wpcomGetCart } from './create-cart-manager-client';
 import type { DomainSuggestion } from '@automattic/api-core';
 import type {
 	CartKey,
@@ -453,9 +453,9 @@ const CART_FETCH_TIME_LIMIT_MS = 10000;
 // The cart endpoint can leave a request without an answer, and the fetch has no time limit of its
 // own. Without this limit, a fetch that never answers keeps the processing step waiting forever.
 //
-// The fetch does not go through the cart manager. A manager reload that never answers leaves the
-// manager waiting for its cart, and the manager queues every later action while it waits. The
-// manager is shared, so the next add from the same page would never run.
+// The fetch does not go through the cart manager. The manager retries a fetch that does not answer
+// for about 20 seconds before it gives up, and it queues every later action while it waits. The
+// manager is shared, so the next add from the same page would wait too.
 //
 // The raw cart can hold pseudo-products such as account credits. The manager removes them before it
 // stores a cart, so the fetch removes them the same way. Otherwise a replace that succeeded would
@@ -530,14 +530,13 @@ export async function replaceProductsInCart(
 	cartItems: MinimalRequestCartProduct[],
 	options: CartHelperOptions = {}
 ) {
-	const cartManagerClient = createCartManagerClient();
-	const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+	const cartKey = await getCartKeyOrThrow( sharedCartManagerClient, siteSlug, options );
 	if ( cartKey === undefined ) {
 		return;
 	}
 
 	try {
-		const updatedCart = await cartManagerClient
+		const updatedCart = await sharedCartManagerClient
 			.forCartKey( cartKey )
 			.actions.replaceProductsInCart( cartItems );
 
@@ -547,7 +546,7 @@ export async function replaceProductsInCart(
 		if ( options.throwOnError ) {
 			const errorToThrow = await getCartErrorToThrow(
 				error,
-				cartManagerClient,
+				sharedCartManagerClient,
 				cartKey,
 				cartItems,
 				{ isReplace: true }
@@ -572,14 +571,13 @@ export async function addProductsToCart(
 		);
 
 		debug( 'adding products to cart', cartItems );
-		const cartManagerClient = createCartManagerClient();
-		const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+		const cartKey = await getCartKeyOrThrow( sharedCartManagerClient, siteSlug, options );
 		if ( cartKey === undefined ) {
 			return;
 		}
 
 		try {
-			const updatedCart = await cartManagerClient
+			const updatedCart = await sharedCartManagerClient
 				.forCartKey( cartKey )
 				.actions.addProductsToCart( cartItemsToAdd );
 
@@ -589,7 +587,7 @@ export async function addProductsToCart(
 			if ( options.throwOnError ) {
 				const errorToThrow = await getCartErrorToThrow(
 					error,
-					cartManagerClient,
+					sharedCartManagerClient,
 					cartKey,
 					cartItemsToAdd,
 					{ isReplace: false }

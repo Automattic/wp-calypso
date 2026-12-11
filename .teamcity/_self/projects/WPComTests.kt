@@ -113,7 +113,7 @@ private object P2E2ETests : BuildType({
 	// Trunk monitor only: branches run P2CalypsoAppsE2ETests, which tests their own
 	// wpcom-block-editor build rather than the one on widgets.wp.com.
 	vcs {
-		branchFilter = "+:trunk"
+		branchFilter = "+:<default>"
 	}
 
 	params {
@@ -130,7 +130,7 @@ private object P2E2ETests : BuildType({
 				sendTo = "#e2eflowtesting-p2"
 				messageFormat = simpleMessageFormat()
 			}
-			branchFilter = "trunk"
+			branchFilter = "+:<default>"
 			buildFailedToStart = true
 			buildFailed = true
 			buildFinishedSuccessfully = false
@@ -142,7 +142,7 @@ private object P2E2ETests : BuildType({
 				sendTo = "#happytools-alerts"
 				messageFormat = simpleMessageFormat()
 			}
-			branchFilter = "trunk"
+			branchFilter = "+:<default>"
 			buildFailed = true
 		}
 	}
@@ -153,7 +153,7 @@ private object P2E2ETests : BuildType({
 				hours = "*/3"
 				dayOfWeek = "*"
 			}
-			branchFilter = "+:trunk"
+			branchFilter = "+:<default>"
 			triggerBuild = always()
 			withPendingChangesOnly = false
 		}

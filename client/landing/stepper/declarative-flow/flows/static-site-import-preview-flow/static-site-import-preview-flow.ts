@@ -235,6 +235,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						destination: overviewUrl( started.previewSiteSlug, started.importSessionId ),
 						// The session keeps the started move, which plans needs to skip or buy again.
 						cancelDestination: plansUrl( sessionId ? { sessionId } : {} ),
+						extraQueryParams: { flow: STATIC_SITE_IMPORT_PREVIEW_FLOW },
 					} );
 				}
 
