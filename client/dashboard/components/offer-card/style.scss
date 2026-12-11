@@ -2,7 +2,6 @@
 @import '@wordpress/base-styles/variables';
 @import '@wordpress/base-styles/breakpoints';
 
-// Two classes, to outrank the Card's own variant background whichever stylesheet loads last.
 .offer-card.offer-card {
 	background-color: color-mix(
 		in srgb,

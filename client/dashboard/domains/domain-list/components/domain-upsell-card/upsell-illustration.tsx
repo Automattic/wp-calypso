@@ -1,6 +1,10 @@
 import { isRTL } from '@wordpress/i18n';
 import { SVG, Rect, Path, G, Circle, Stop } from '@wordpress/primitives';
 
+const skeletonFill = {
+	fill: 'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
+};
+
 export const DomainUpsellIllustraction = ( {
 	title,
 	domain,
@@ -37,32 +41,9 @@ export const DomainUpsellIllustraction = ( {
 				d="M37 49C37 42.3726 42.3726 37 49 37H325V196H37V49Z"
 				style={ { fill: 'var(--wpds-color-background-surface-neutral-strong)' } }
 			/>
-			<Rect
-				x="51"
-				y="89"
-				width="162"
-				height="20"
-				rx="4"
-				style={ {
-					fill: 'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
-				} }
-			/>
-			<Rect
-				x="51"
-				y="119"
-				width="288"
-				height="90"
-				rx="4"
-				style={ {
-					fill: 'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
-				} }
-			/>
-			<Path
-				d="M37 49C37 42.3726 42.3726 37 49 37H325V75H37V49Z"
-				style={ {
-					fill: 'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
-				} }
-			/>
+			<Rect x="51" y="89" width="162" height="20" rx="4" style={ skeletonFill } />
+			<Rect x="51" y="119" width="288" height="90" rx="4" style={ skeletonFill } />
+			<Path d="M37 49C37 42.3726 42.3726 37 49 37H325V75H37V49Z" style={ skeletonFill } />
 			{ [ 55, 67, 79 ].map( ( cx ) => (
 				<Circle
 					key={ cx }
