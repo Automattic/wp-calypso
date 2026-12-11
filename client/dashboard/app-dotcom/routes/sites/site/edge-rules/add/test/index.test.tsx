@@ -164,7 +164,7 @@ function mockValidate( ruleKey: string, definition: nock.DataMatcherMap ) {
 }
 
 function mockPage( { edgeCacheActive = true } = {} ) {
-	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site ).persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
 		.query( true )
