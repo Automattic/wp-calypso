@@ -121,7 +121,8 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		unmount();
 
 		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-collapsed' );
-		expect( contentEl.querySelector( '.reader-sidebar-collapse-toggle__portal' ) ).toBeNull();
+		expect( screen.queryByRole( 'button', { name: 'Expand sidebar' } ) ).not.toBeInTheDocument();
+		expect( Array.from( contentEl.children ) ).toEqual( [ primaryEl ] );
 	} );
 
 	it( 'isolates persisted collapsed state per user ID', () => {
