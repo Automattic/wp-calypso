@@ -54,7 +54,7 @@ function buildDailyNode(
 			_n( 'Stats for the last %d day', 'Stats for the last %d days', chart.days ),
 			chart.days
 		),
-		className: 'omnibar__stats-sparkline is-daily',
+		className: 'omnibar__stats-sparkline',
 		render: () => <DailySparkline siteId={ siteId } days={ chart.days } />,
 		children: [
 			{

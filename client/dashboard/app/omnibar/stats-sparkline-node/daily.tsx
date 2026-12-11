@@ -3,12 +3,41 @@ import { formatNumber, formatNumberCompact } from '@automattic/number-formatters
 import { useQuery } from '@tanstack/react-query';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
-import { area, curveMonotoneX, line } from 'd3-shape';
 import { useId } from 'react';
 
 const WIDTH = 88;
 const HEIGHT = 20;
 const STROKE_WIDTH = 1.5;
+
+/**
+ * A monotone cubic curve through evenly spaced points, ported from Jetpack's admin bar chart so both draw the same line.
+ */
+function monotonePath( ys: number[], h: number ) {
+	const n = ys.length;
+	const secants = ys.slice( 1 ).map( ( y, i ) => ( y - ys[ i ] ) / h );
+	const tangents = ys.map( ( _, i ) => {
+		if ( i === 0 || i === n - 1 ) {
+			return 0;
+		}
+		const [ s0, s1 ] = [ secants[ i - 1 ], secants[ i ] ];
+		return (
+			( Math.sign( s0 ) + Math.sign( s1 ) ) *
+				Math.min( Math.abs( s0 ), Math.abs( s1 ), Math.abs( s0 + s1 ) / 4 ) || 0
+		);
+	} );
+	tangents[ 0 ] = ( 3 * secants[ 0 ] - tangents[ 1 ] ) / 2;
+	tangents[ n - 1 ] = ( 3 * secants[ n - 2 ] - tangents[ n - 2 ] ) / 2;
+
+	const round = ( value: number ) => Math.round( value * 100 ) / 100;
+	let d = `M0,${ round( ys[ 0 ] ) }`;
+	for ( let i = 1; i < n; i++ ) {
+		const x0 = ( i - 1 ) * h;
+		d += `C${ round( x0 + h / 3 ) },${ round( ys[ i - 1 ] + ( tangents[ i - 1 ] * h ) / 3 ) },${ round(
+			x0 + ( 2 * h ) / 3
+		) },${ round( ys[ i ] - ( tangents[ i ] * h ) / 3 ) },${ round( x0 + h ) },${ round( ys[ i ] ) }`;
+	}
+	return d;
+}
 
 /**
  * The views line of the last few days, or a Stats label until there are enough days to draw it.
@@ -23,11 +52,11 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 	if ( views ) {
 		const min = Math.min( ...views );
 		const range = Math.max( ...views ) - min || 1;
-		const x = ( _: number, index: number ) => ( index * WIDTH ) / ( views.length - 1 );
-		const y = ( value: number ) =>
-			STROKE_WIDTH / 2 + ( 1 - ( value - min ) / range ) * ( HEIGHT - STROKE_WIDTH );
-		linePath = line< number >().x( x ).y( y ).curve( curveMonotoneX )( views ) ?? '';
-		areaPath = area< number >().x( x ).y0( HEIGHT ).y1( y ).curve( curveMonotoneX )( views ) ?? '';
+		const ys = views.map(
+			( value ) => STROKE_WIDTH / 2 + ( 1 - ( value - min ) / range ) * ( HEIGHT - STROKE_WIDTH )
+		);
+		linePath = monotonePath( ys, WIDTH / ( views.length - 1 ) );
+		areaPath = `${ linePath }L${ WIDTH },${ HEIGHT }L0,${ HEIGHT }Z`;
 	}
 
 	// Both stay mounted and only toggle visibility: swapping them crashes under Google Translate (react/react#11538).

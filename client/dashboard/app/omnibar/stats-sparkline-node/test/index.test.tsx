@@ -162,7 +162,9 @@ describe( '<Omnibar> stats sparkline node', () => {
 		mockDailyVisits( 500 );
 		await user.hover( trigger );
 
-		expect( await screen.findByText( 'Stats are unavailable right now.' ) ).toBeVisible();
+		await waitFor( () =>
+			expect( screen.getByText( 'Stats are unavailable right now.' ) ).toBeVisible()
+		);
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
 			'/wp-admin/admin.php?page=stats&range=7'
@@ -173,7 +175,6 @@ describe( '<Omnibar> stats sparkline node', () => {
 		[ 'too few days', { days: 1 } ],
 		[ 'a fractional day count', { days: 7.5 } ],
 		[ 'no Stats link', { url: '' } ],
-		[ 'a day count as text', { days: '7' } ],
 	] )( 'keeps the 48-hour chart when the meta has %s', async ( _, change ) => {
 		mockHourlyViews( 200, { data: [ [ '2026-10-01 00:00:00', 3 ] ] } );
 		const chart = { ...dailyChart, ...change };

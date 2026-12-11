@@ -27,14 +27,26 @@ describe( 'siteDailyVisitsQuery', () => {
 		} );
 	} );
 
+	it( 'counts the days before the first row as zero', async () => {
+		vi.mocked( fetchSiteDailyVisits ).mockResolvedValue( {
+			fields: [ 'period', 'views', 'visitors' ],
+			data: [ [ '2026-12-09', 50, 5 ] ],
+		} );
+
+		await expect( queryClient.fetchQuery( siteDailyVisitsQuery( 1, 3 ) ) ).resolves.toEqual( {
+			views: [ 0, 0, 50 ],
+			visitors: [ 0, 0, 5 ],
+		} );
+	} );
+
 	it( 'fails rather than drawing zeros when a column is missing', async () => {
 		vi.mocked( fetchSiteDailyVisits ).mockResolvedValue( {
 			fields: [ 'period', 'views' ],
 			data: [ [ '2026-12-09', 50 ] ],
 		} );
 
-		await expect(
-			queryClient.fetchQuery( { ...siteDailyVisitsQuery( 1, 1 ), retry: false } )
-		).rejects.toThrow( 'Missing stats column: visitors' );
+		await expect( queryClient.fetchQuery( siteDailyVisitsQuery( 1, 1 ) ) ).rejects.toThrow(
+			'Missing stats column: visitors'
+		);
 	} );
 } );
