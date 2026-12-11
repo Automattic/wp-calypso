@@ -61,10 +61,7 @@ describe( 'DomainOverviewSslStatus', () => {
 	);
 
 	test.each( [
-		[
-			'a site redirect',
-			{ subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' } },
-		],
+		[ 'a site redirect', { subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' } } ],
 		[ 'a pending registration', { pending_registration: true } ],
 		[ 'a TLD in maintenance', { tld_maintenance_end_time: 1 } ],
 	] )( 'shows an active badge without a link for %s', async ( _, props ) => {
