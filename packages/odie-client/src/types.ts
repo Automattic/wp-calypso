@@ -348,7 +348,8 @@ export type HumanSupportRoutingStepProps = {
 	dismiss: () => void;
 	/**
 	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
-	 * Writing to the bot drops the request, so a step that waits on the user can point them back to it.
+	 * Writing to the bot drops the request, except while a hint is set: a step that waits on the user
+	 * points them back to it, and keeps the request if they write to the bot first.
 	 */
 	setInputHint: ( hint: string | null ) => void;
 };

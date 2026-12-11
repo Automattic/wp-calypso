@@ -193,8 +193,15 @@ export function getWooTicketPlan( {
 } ): WooTicketPlan {
 	const helpCategory = getWooTicketHelpCategory( question );
 	const url = storeUrl ? normalizeStoreUrl( storeUrl ) : null;
-	// Without the merchant's product list there's nothing to pick, so technical support goes to Core.
+	// Without a product, technical support goes to Core: WooCommerce.com didn't send the merchant's
+	// products, or the merchant's product isn't among them.
 	const isCoreFallback = helpCategory === 'broken' && ! product;
+	let note = null;
+	if ( isCoreFallback ) {
+		note = hasMerchantData
+			? "The merchant's product isn't in their WooCommerce.com product list, so this ticket is filed under WooCommerce Core."
+			: "WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core.";
+	}
 	const website = getWebsite( {
 		helpCategory,
 		store,
@@ -209,10 +216,7 @@ export function getWooTicketPlan( {
 			messages: chat.messages,
 			odieId: chat.odieId ?? null,
 			storeUrl: url,
-			note:
-				isCoreFallback && ! hasMerchantData
-					? "WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core."
-					: null,
+			note,
 		} ),
 		helpCategory,
 		...( helpCategory === 'broken' && {
