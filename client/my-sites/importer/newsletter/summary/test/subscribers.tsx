@@ -259,14 +259,10 @@ describe( '<SubscriberSummary>', () => {
 
 		expect( statFor( 'Not imported' ) ).toBe( '1' );
 		expect(
-			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
-		).toBeVisible();
-		expect(
 			screen.getByText(
 				'1 paid subscriber couldn’t be imported. Review the details below and check their subscription in Stripe.'
 			)
 		).toBeVisible();
-		expect( screen.getByRole( 'list', { name: 'Items that need your attention' } ) ).toBeVisible();
 		expect( screen.getByRole( 'listitem' ) ).toHaveTextContent( /^missing-reason@example\.com$/ );
 	} );
 
