@@ -466,9 +466,18 @@ const ImageStudioContent = withInstanceId(
 		const showProcessingOverlay = isAiProcessing && ! isTransforming;
 		const isAiProcessed = ! isAnnotationSaving && ! isAiProcessing && !! displayImageUrl;
 
+		const mode: ImageStudioMode = memoizedConfig?.attachmentId
+			? ImageStudioMode.Edit
+			: ImageStudioMode.Generate;
+
+		const isCropMode =
+			mode === ImageStudioMode.Edit &&
+			activeToolbarOption === ToolbarOption.Crop &&
+			!! finalDisplayUrl;
+
 		// Enable save keyboard shortcut (Cmd+S / Ctrl+S)
-		// Only enabled when: not processing, image has been edited by AI
-		const isSaveEnabled = ! isAiProcessing && hasUnsavedChanges;
+		// Only enabled when: not processing, image has been edited by AI, crop preview not open
+		const isSaveEnabled = ! isAiProcessing && hasUnsavedChanges && ! isCropMode;
 
 		const handleSaveShortcut = useCallback( () => {
 			handleSave();
@@ -503,10 +512,6 @@ const ImageStudioContent = withInstanceId(
 			setIsExiting,
 		} );
 
-		const mode: ImageStudioMode = memoizedConfig?.attachmentId
-			? ImageStudioMode.Edit
-			: ImageStudioMode.Generate;
-
 		const modalClasses = cn(
 			'image-studio-modal',
 			{
@@ -539,11 +544,6 @@ const ImageStudioContent = withInstanceId(
 			<AnnotationCanvas imageUrl={ finalDisplayUrl } imageElement={ imageRef.current } />
 		) : null;
 
-		const isCropMode =
-			mode === ImageStudioMode.Edit &&
-			activeToolbarOption === ToolbarOption.Crop &&
-			!! finalDisplayUrl;
-
 		const cropButtonRef = useRef< HTMLButtonElement >( null );
 
 		const leaveCropMode = useCallback( () => {
@@ -553,10 +553,10 @@ const ImageStudioContent = withInstanceId(
 
 		// The cropper would hide the processing state of a chat request, and can't edit unsupported formats.
 		useEffect( () => {
-			if ( isCropMode && ( isAiProcessing || ! isTransformSupported ) ) {
+			if ( isCropMode && ( ( isAiProcessing && ! isTransforming ) || ! isTransformSupported ) ) {
 				setActiveToolbarOption( null );
 			}
-		}, [ isCropMode, isAiProcessing, isTransformSupported ] );
+		}, [ isCropMode, isAiProcessing, isTransforming, isTransformSupported ] );
 
 		const handleCropLoadError = useCallback( () => {
 			leaveCropMode();
@@ -567,9 +567,10 @@ const ImageStudioContent = withInstanceId(
 		}, [ addNotice, leaveCropMode ] );
 
 		const handleCropApply = useCallback(
-			( modifiers: ImageEditModifier[] ) => {
-				leaveCropMode();
-				applyImageTransform( modifiers );
+			async ( modifiers: ImageEditModifier[] ) => {
+				if ( await applyImageTransform( modifiers ) ) {
+					leaveCropMode();
+				}
 			},
 			[ applyImageTransform, leaveCropMode ]
 		);
@@ -629,7 +630,7 @@ const ImageStudioContent = withInstanceId(
 						<Header
 							config={ config }
 							mode={ mode }
-							isSaveable={ ! isAiProcessing && hasUnsavedChanges }
+							isSaveable={ isSaveEnabled }
 							isSaving={ isSaving }
 							onSave={ handleSave }
 							setActiveToolbarOption={ setActiveToolbarOption }

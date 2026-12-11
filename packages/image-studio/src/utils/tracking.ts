@@ -305,7 +305,7 @@ export function trackImageStudioClosed( { mode }: TrackImageStudioClosedOptions 
 
 /**
  * Tracks when a toolbar tool is accessed
- * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical')
+ * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical', 'crop')
  * @param action   - Optional action ('open' or 'close') for tools that toggle
  */
 export function trackImageStudioToolClick(
