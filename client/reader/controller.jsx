@@ -24,6 +24,8 @@ import {
 	getStartDate,
 } from './controller-helper';
 
+import './color-scheme/dark-mode.scss';
+
 const loadSidebar = () =>
 	import( /* webpackChunkName: "async-load-calypso-reader-sidebar" */ 'calypso/reader/sidebar' );
 const loadNewSubscription = () =>
