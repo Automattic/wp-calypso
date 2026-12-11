@@ -52,14 +52,24 @@ export function createTaskId(): string {
 }
 
 /**
- * Creates an A2A context ID for a new conversation: a UUID, which fits the
- * 1–128 characters of `[A-Za-z0-9_.:-]` the agent endpoint accepts.
+ * Creates an A2A context ID for a new conversation: a version 4 UUID, which the
+ * agent endpoint keeps as the conversation's session. `crypto.randomUUID` needs
+ * a secure context, so a plain-HTTP page builds the UUID from random bytes.
  */
 export function createContextId(): string {
 	if ( typeof globalThis.crypto?.randomUUID === 'function' ) {
 		return globalThis.crypto.randomUUID();
 	}
-	return `ctx-${ generateRandomId() }${ generateRandomId() }${ generateRandomId() }`;
+	const bytes = new Uint8Array( 16 );
+	if ( typeof globalThis.crypto?.getRandomValues === 'function' ) {
+		globalThis.crypto.getRandomValues( bytes );
+	} else {
+		bytes.forEach( ( _, index ) => ( bytes[ index ] = Math.floor( Math.random() * 256 ) ) );
+	}
+	bytes[ 6 ] = ( bytes[ 6 ] & 0x0f ) | 0x40;
+	bytes[ 8 ] = ( bytes[ 8 ] & 0x3f ) | 0x80;
+	const hex = Array.from( bytes, ( byte ) => byte.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+	return `${ hex.slice( 0, 8 ) }-${ hex.slice( 8, 12 ) }-${ hex.slice( 12, 16 ) }-${ hex.slice( 16, 20 ) }-${ hex.slice( 20 ) }`;
 }
 
 /**
