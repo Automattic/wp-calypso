@@ -1,15 +1,24 @@
-import { hostingUpdateSchedulesQuery, siteCorePluginsQuery } from '@automattic/api-queries';
+import {
+	hostingUpdateSchedulesQuery,
+	siteCorePluginsQuery,
+	sitesQuery,
+} from '@automattic/api-queries';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useAppContext } from '../../../app/context';
 import type { ScheduledUpdateRow } from '../types';
 
 export function useScheduledUpdates() {
-	const { queries } = useAppContext();
-	const { data: scheduledUpdates, isLoading: isLoadingSchedules } = useQuery(
-		hostingUpdateSchedulesQuery()
-	);
-	const { data: sites, isLoading: isLoadingSites } = useQuery( queries.sitesQuery() );
+	const {
+		data: scheduledUpdates,
+		isLoading: isLoadingSchedules,
+		isSuccess: isSuccessSchedules,
+	} = useQuery( hostingUpdateSchedulesQuery() );
+	const {
+		data: sites,
+		isLoading: isLoadingSites,
+		isSuccess: isSuccessSites,
+	} = useQuery( sitesQuery() );
+	const isSuccess = isSuccessSchedules && isSuccessSites;
 	const siteIds = Object.keys( scheduledUpdates?.sites ?? [] );
 	const { pluginsData, isLoadingPlugins } = useQueries( {
 		queries: siteIds.map( ( id ) => siteCorePluginsQuery( Number( id ) ) ),
@@ -22,13 +31,15 @@ export function useScheduledUpdates() {
 	return useMemo( () => {
 		if ( ! scheduledUpdates || ! sites ) {
 			return {
-				isLoading: isLoadingSchedules && isLoadingSites,
+				isLoading: isLoadingSchedules || isLoadingSites,
+				isSuccess,
 				scheduledUpdates: [],
 			};
 		}
 		if ( ! scheduledUpdates.sites ) {
 			return {
-				isLoading: isLoadingSchedules && isLoadingSites,
+				isLoading: isLoadingSchedules || isLoadingSites,
+				isSuccess,
 				scheduledUpdates: [],
 			};
 		}
@@ -81,6 +92,7 @@ export function useScheduledUpdates() {
 		} );
 		return {
 			isLoading: isLoadingSchedules || isLoadingSites || isLoadingPlugins,
+			isSuccess,
 			scheduledUpdates: result,
 		};
 	}, [
@@ -88,6 +100,7 @@ export function useScheduledUpdates() {
 		sites,
 		isLoadingSchedules,
 		isLoadingSites,
+		isSuccess,
 		pluginsData,
 		isLoadingPlugins,
 	] );

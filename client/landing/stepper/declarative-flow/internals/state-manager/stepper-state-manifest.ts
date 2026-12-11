@@ -7,17 +7,16 @@ type CreatedSite = Awaited< ReturnType< typeof createSite > >;
  * The manifest of the state of all available state fields in Stepper. Feel free to type and add all the fields you need.
  */
 export type StepperMiscellaneousFields = Partial< {
+	migrationSourceUrl: string;
 	flow: {
 		entryPoint: string;
 	};
 	site: CreatedSite;
-	migrationHandoff: {
-		siteId: number;
-		siteSlug: string;
-		from: string;
-		shouldGoToCheckout: boolean;
-		plan?: string;
-	};
+	/**
+	 * Whether identify has already handled the address a landing page handed over (`start=true`), so returning
+	 * to it shows the form instead of checking again.
+	 */
+	migrationArrivalChecked: boolean;
 	/**
 	 * The site the create-site step made, so reaching that step again adopts it rather than asking
 	 * /sites/new for a second one.

@@ -1,29 +1,54 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import VideoSummary from '../video-summary';
+import type { ReactNode } from 'react';
 
-jest.mock( 'calypso/components/data/query-site-stats', () => () => null );
-jest.mock( 'calypso/state/ui/selectors', () => ( { getSelectedSiteId: () => 123 } ) );
+vi.mock( 'calypso/components/data/query-site-stats', () => ( { default: () => null } ) );
+vi.mock( 'calypso/state/ui/selectors', () => ( { getSelectedSiteId: () => 123 } ) );
 
 let mockData: unknown;
-jest.mock( 'calypso/state/stats/lists/selectors', () => ( {
+vi.mock( 'calypso/state/stats/lists/selectors', () => ( {
 	getSiteStatsNormalizedData: () => mockData,
 	hasSiteStatsQueryFailed: () => false,
 	isRequestingSiteStatsForQuery: () => false,
 } ) );
 
-jest.mock( '../../stats-period-navigation', () => () => null );
-jest.mock( '../../stats-date-label', () => () => null );
+// The site's "today", read through the site-zone moment the header clamps on.
+let mockSiteToday = '2026-07-02';
+vi.mock( '../../hooks/use-moment-site-zone', async () => {
+	const { default: moment } = await vi.importActual< { default: typeof import( 'moment' ) } >(
+		'moment'
+	);
+	return {
+		useMomentInSite: () => ( dateInput?: string ) => moment( dateInput ?? mockSiteToday ),
+	};
+} );
+
+vi.mock( '../../stats-period-navigation', () => ( {
+	default: ( { children }: { children: ReactNode } ) => children,
+} ) );
+
+let mockDateLabelProps: { dateRange?: { chartStart: string; chartEnd: string } };
+vi.mock( '../../stats-date-label', () => ( {
+	default: ( props: typeof mockDateLabelProps ) => {
+		mockDateLabelProps = props;
+		return null;
+	},
+} ) );
 
 let mockChartProps: { data: Array< { formattedValue?: string } > };
-jest.mock( '../../stats-summary', () => ( props: typeof mockChartProps ) => {
-	mockChartProps = props;
-	return null;
-} );
+vi.mock( '../../stats-summary', () => ( {
+	default: ( props: typeof mockChartProps ) => {
+		mockChartProps = props;
+		return null;
+	},
+} ) );
 
 function renderSummary( rows: Array< Record< string, string | number | null > > ) {
 	mockData = {
@@ -74,5 +99,29 @@ describe( 'VideoSummary retention rate', () => {
 
 		expect( retentionTabValue() ).toContain( '0.0%' );
 		expect( mockChartProps.data[ 0 ].formattedValue ).toBe( '0.0%' );
+	} );
+} );
+
+describe( 'VideoSummary header range', () => {
+	it.each( [
+		[
+			"ends on the site's today, not the end of the period",
+			[ '2026-07-01' ],
+			'2026-07-02',
+			'2026-07-02',
+		],
+		[
+			'never ends before the newest charted bucket',
+			[ '2026-07-01', '2026-07-03' ],
+			'2026-07-02',
+			'2026-07-03',
+		],
+	] )( '%s', async ( _, periods, siteToday, chartEnd ) => {
+		mockSiteToday = siteToday;
+		renderSummary( periods.map( ( period ) => ( { period, plays: 1, retention_rate: 50 } ) ) );
+
+		await userEvent.click( screen.getByText( 'Months' ) );
+
+		expect( mockDateLabelProps.dateRange ).toEqual( { chartStart: '2026-07-01', chartEnd } );
 	} );
 } );

@@ -1,0 +1,17 @@
+.dataviews-view-table__cell-content-wrapper .purchase-payment-method__wrapper {
+	width: fit-content;
+	// `HStack` sets `min-width: 0` on its children, which lets a narrow table
+	// column squeeze this below its content so the text runs under the
+	// backup payment method info button next to it.
+	min-width: max-content;
+}
+
+button.purchase-payment-method__update {
+	// This button is inside a flexbox (HStack) which has `min-width: 0` set on
+	// all its children, but this overrides the default of `min-width: auto`
+	// and allows elements to shrink beyond their minimum content size. This
+	// causes the button to shrink slighly and the content overflows its
+	// padding on the right (due to `justify-content: flex-start`). This seems
+	// like a bug in `HStack` to me but for now this fixes it.
+	min-width: max-content;
+}

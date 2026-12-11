@@ -3,6 +3,7 @@ import path from 'node:path';
 import { flatNodeConfig } from '@automattic/calypso-eslint-overrides';
 import json from '@automattic/eslint-plugin-json';
 import { fixupPluginRules, includeIgnoreFile } from '@eslint/compat';
+import markdown from '@eslint/markdown';
 import tanstackQuery from '@tanstack/eslint-plugin-query';
 import typescriptEslint from '@typescript-eslint/eslint-plugin';
 import typescriptParser from '@typescript-eslint/parser';
@@ -12,13 +13,9 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 import importPlugin from 'eslint-plugin-import';
 import jest from 'eslint-plugin-jest';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
-import md from 'eslint-plugin-md';
-import mdPackage from 'eslint-plugin-md/package.json' with { type: 'json' };
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
-import { parseForESLint } from 'markdown-eslint-parser';
-import markdownParserPackage from 'markdown-eslint-parser/package.json' with { type: 'json' };
 
 // Shared with `client/server`, which allows `superagent`.
 export const restrictedImports = [
@@ -70,33 +67,30 @@ export const restrictedImports = [
 	},
 ];
 
-// Code blocks in Markdown files are linted as virtual files named `<name>.md.<lang>`.
-const markdownCodeBlocks = [ 'js', 'javascript', 'cjs', 'ejs', 'jsx', 'tsx', 'ts' ].map(
-	( lang ) => `**/*.md.${ lang }`
+// Code blocks in Markdown files are linted as virtual files named `<name>.md/<index>.<ext>`.
+const markdownCodeBlocks = [ 'js', 'cjs', 'ejs', 'jsx', 'ts', 'tsx' ].map(
+	( ext ) => `**/*.md/*.${ ext }`
 );
 
-// Named, so `--cache` can identify them.
-const markdownParser = {
-	meta: { name: 'markdown-eslint-parser', version: markdownParserPackage.version },
-	parseForESLint,
-};
+// Blocks tagged `typescript`, unlike `ts`, have never been linted: most are incomplete snippets. The
+// processor names both `.ts`, so rename that tag to one no config matches, keeping its length so
+// positions in the file still line up.
+const codeBlocks = markdown.processors.markdown;
 const markdownProcessor = {
-	meta: {
-		name: 'eslint-plugin-md/markdown',
-		version: mdPackage.version,
-	},
-	...md.processors[ '.md' ],
+	...codeBlocks,
+	meta: { name: 'calypso/markdown', version: codeBlocks.meta.version },
+	preprocess: ( text, filename ) =>
+		codeBlocks.preprocess( text.replace( /^(\s*```)typescript\b/gm, '$1snippet-ts' ), filename ),
 };
 
-// `flatNodeConfig` without its top-level `return` support: every file here is an ES module.
+// `flatNodeConfig` without its top-level `return` support: the files it covers here are ES
+// modules, or CommonJS scripts that don't use it.
 export const nodeConfig = {
 	languageOptions: { globals: flatNodeConfig.languageOptions.globals },
 	rules: flatNodeConfig.rules,
 };
 
 export const browserGlobals = globals.browser;
-
-const nodeOverrides = ( files ) => ( { ...nodeConfig, files } );
 
 // The config for the checkout at `rootDir`, with its paths and patterns relative to it.
 function build( rootDir ) {
@@ -108,8 +102,10 @@ function build( rootDir ) {
 		includeIgnoreFile( path.join( rootDir, '.prettierignore' ) ),
 		{
 			name: 'calypso/ignores',
-			// Like `.eslintrc` lookups, skip dotfiles and dot-directories.
-			ignores: [ '**/.*' ],
+			// Like `.eslintrc` lookups, skip dotfiles and dot-directories, except `.agents`, whose
+			// code agents run and copy from. Its Markdown stays skipped: some code blocks there
+			// are fragments that don't parse.
+			ignores: [ '**/.*', '!.agents', '.agents/**/*.md' ],
 		},
 
 		{
@@ -118,38 +114,21 @@ function build( rootDir ) {
 			linterOptions: { reportUnusedDisableDirectives: 'off' },
 		},
 
-		wpcalypso.configs[ 'flat/react' ],
+		wpcalypso.configs.react,
 		{
-			// The legacy preset's exception for JSON and Markdown, which its flat version leaves to us.
-			files: [ '**/*.json', '**/*.md' ],
+			// JSON files, such as config, may hold unlocalized URLs.
+			files: [ '**/*.json' ],
 			rules: { 'wpcalypso/i18n-unlocalized-url': 'off' },
 		},
 		jsxA11y.flatConfigs.recommended,
 		jest.configs[ 'flat/recommended' ],
 		prettierRecommended,
 		tanstackQuery.configs[ 'flat/recommended' ],
-		{
-			name: 'md/prettier',
-			// Its rule still calls methods that ESLint 10 removed.
-			plugins: { md: fixupPluginRules( md ) },
-			rules: md.configs.prettier.rules,
-		},
-		{
-			name: 'md/prettier/markdown',
-			files: [ '**/*.md' ],
-			languageOptions: { parser: markdownParser },
-			rules: md.configs.prettier.overrides[ 0 ].rules,
-		},
 
 		{
 			name: 'calypso/base',
 			languageOptions: {
 				parser: typescriptParser,
-				parserOptions: {
-					babelOptions: {
-						configFile: path.join( rootDir, 'babel.config.js' ),
-					},
-				},
 				globals: {
 					...globals.jest,
 					...globals.node,
@@ -177,6 +156,11 @@ function build( rootDir ) {
 				},
 				jsdoc: {
 					mode: 'typescript',
+				},
+				// The tests run on Vitest, whose API matches Jest's. Jest isn't installed for the plugin to
+				// read its version from.
+				jest: {
+					version: 30,
 				},
 				'import/internal-regex': '^calypso/',
 				// Workspace packages resolve to their real folders. Keep them external for `import/order`
@@ -221,10 +205,12 @@ function build( rootDir ) {
 					},
 				],
 
-				// Only use known tag names plus `jest-environment`.
+				// Only use known tag names plus the test environment ones.
 				'jsdoc/check-tag-names': [
 					'error',
-					{ definedTags: [ 'jest-environment', 'jest-environment-options', 'jsxImportSource' ] },
+					{
+						definedTags: [ 'vitest-environment', 'vitest-environment-options', 'jsxImportSource' ],
+					},
 				],
 
 				// Do not require param/return description, see https://github.com/Automattic/wp-calypso/issues/56330
@@ -372,6 +358,7 @@ function build( rootDir ) {
 				// @TODO remove these lines once we fixed the warnings so
 				// they'll become errors for new code added to the codebase
 				'@tanstack/query/exhaustive-deps': 'warn',
+				'@wordpress/i18n-plural-placeholder': 'warn',
 			},
 		},
 
@@ -380,43 +367,10 @@ function build( rootDir ) {
 			files: [ '**/*.jsx' ],
 		},
 		{
-			// Code blocks inside markdown are illustrative snippets, not real
-			// components. Rules that depend on lexical context (hook call sites,
-			// unused vars, undefined globals, etc.) produce noise without value.
-			files: [ '**/*.md.{js,jsx,ts,tsx}' ],
-			rules: {
-				'react-hooks/rules-of-hooks': 'off',
-				'react-hooks/exhaustive-deps': 'off',
-				'no-unused-vars': 'off',
-				'no-undef': 'off',
-				'@typescript-eslint/no-unused-vars': 'off',
-			},
-		},
-		{
+			// Lints the code blocks in Markdown files, not the Markdown itself.
+			name: 'calypso/markdown',
 			files: [ '**/*.md' ],
-			languageOptions: { parser: markdownParser },
 			processor: markdownProcessor,
-			rules: {
-				'md/remark': [
-					'error',
-					{
-						plugins: [
-							// The ruleset from `plugin:md/prettier`, repeated because rule options don't merge.
-							...md.configs.prettier.rules[ 'md/remark' ][ 1 ].plugins,
-
-							// Disabled because they don't make a lot of sense or they are buggy
-							[ 'lint-maximum-heading-length', false ],
-							[ 'lint-no-duplicate-headings', false ],
-
-							// Rules we would like to enable eventually. Violations needs to be fixed manually before enabling the rule.
-							[ 'lint-fenced-code-flag', false ],
-
-							// This special plugin is used to allow the syntax <!--eslint ignore <rule>-->. It has to come last.
-							[ 'message-control', { name: 'eslint', source: 'remark-lint' } ],
-						],
-					},
-				],
-			},
 		},
 		{
 			files: [ 'packages/**' ],
@@ -427,7 +381,16 @@ function build( rootDir ) {
 				'no-restricted-modules': [ 'error', { patterns: [ 'calypso/*' ] } ],
 			},
 		},
-		nodeOverrides( [ '**/bin/**', '**/test/**', '**/webpack.config.js', '**/eslint.config.mjs' ] ),
+		{
+			...nodeConfig,
+			files: [
+				'**/bin/**',
+				'**/test/**',
+				'**/webpack.config.js',
+				'**/eslint.config.mjs',
+				'.agents/**',
+			],
+		},
 		{
 			files: [ '**/test/**' ],
 			rules: {
@@ -529,15 +492,18 @@ function build( rootDir ) {
 				'@typescript-eslint/camelcase': 'off',
 
 				// TypeScript compiler already takes care of these errors
-				'import/no-extraneous-dependencies': 'off',
 				'import/named': 'off',
 				'import/namespace': 'off',
 				'import/default': 'off',
 			},
 		},
 		{
+			// Code blocks inside markdown are illustrative snippets, not real components. Rules that
+			// depend on lexical context (hook call sites, unused vars, undefined globals) are noise there.
 			files: markdownCodeBlocks,
 			rules: {
+				'react-hooks/rules-of-hooks': 'off',
+				'react-hooks/exhaustive-deps': 'off',
 				// These are ok for examples
 				'import/no-extraneous-dependencies': 'off',
 				'jest/expect-expect': 'off',
@@ -559,12 +525,11 @@ function build( rootDir ) {
 				'jsdoc/require-param': 'off',
 				'jsdoc/check-param-names': 'off',
 				'@typescript-eslint/no-empty-function': 'off',
-				'prettier/prettier': [ 'error', { parser: 'babel' } ],
 			},
 		},
 		{
 			files: [ '**/*.json' ],
-			extends: [ json.configs[ 'flat/recommended' ] ],
+			extends: [ json.configs.recommended ],
 			rules: {
 				// JSON doesn't allow dangle comma or comments
 				'comma-dangle': 'off',
@@ -601,7 +566,6 @@ function build( rootDir ) {
 				'packages/wpcom-xhr-request/package.json',
 				'packages/wpcom.js/package.json',
 				'packages/eslint-plugin-wpcalypso/package.json',
-				'packages/i18n-calypso-cli/package.json',
 				'packages/i18n-calypso/package.json',
 				'packages/i18n-utils/package.json',
 				'packages/photon/package.json',

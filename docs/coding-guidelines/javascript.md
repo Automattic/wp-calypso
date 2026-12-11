@@ -195,6 +195,7 @@ When a statement is too long to fit on one line, line breaks must occur after an
 const sumLabel = 'The sum of ' + a + ' and ' + b + ' plus ' + c
 	+ ' is ' + ( a + b + c );
 ```
+
 ```js
 // Good
 const sumLabel = 'The sum of ' + a + ' and ' + b + ' plus ' + c + ' is ' + ( a + b + c );
@@ -231,6 +232,7 @@ foo.bar = true;
 
 let counter = 0;
 counter++;
+console.log( counter );
 ```
 
 ### Globals
@@ -438,7 +440,7 @@ Note that the `in` operator checks all inherited properties of an object prototy
 Instead, use [`Object#hasOwnProperty`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwnProperty).
 
 ```js
-( {}.hasOwnProperty( 'valueOf' ) ); // false
+( {} ).hasOwnProperty( 'valueOf' ); // false
 ```
 
 [`Object#hasOwnProperty`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwnProperty) is also recommended for testing the presence of an object key using variable input:
@@ -763,12 +765,6 @@ yarn run lint:js
 _These instructions assume Sublime Text 3_
 
 If you are using Sublime Text, you can use the `SublimeLinter-eslint` plugin to visually highlight linting errors in your code. Dan Abramov has a great [instructional blog post](https://medium.com/@dan_abramov/lint-like-it-s-2015-6987d44c5b48#b355) to get up and running with ESLint in Sublime Text.
-
-Before following these instructions, you'll want to globally install ESLint and related dependencies by running the following command in your terminal:
-
-```bash
-yarn global add eslint @babel/core @babel/eslint-parser eslint-plugin-react eslint-plugin-wpcalypso
-```
 
 #### Identifying Spaces with Sublime Text
 

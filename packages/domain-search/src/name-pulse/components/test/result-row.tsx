@@ -1,11 +1,10 @@
-/**
- * @jest-environment jsdom
- */
 import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
+import { vi } from 'vitest';
+import { DomainPriceRule } from '../../../hooks/use-suggestion';
 import { DomainSearchContext, useDomainSearchContextValue } from '../../../page/context';
 import { buildAvailability } from '../../../test-helpers/factories/availability';
 import { buildCart } from '../../../test-helpers/factories/cart';
@@ -14,14 +13,15 @@ import { queryClient } from '../../../test-helpers/renderer';
 import { NamePulseDomainStatus, type NamePulseDomainResult } from '../../helpers';
 import { NamePulseResultSetContext } from '../../hooks/use-name-pulse-result-set';
 import { NamePulseResultRow, type NamePulseResultRowVariant } from '../result-row';
+import type { PriceRulesConfig } from '../../../hooks/use-suggestion';
 import type { DomainAvailability } from '@automattic/api-core';
 
-jest.mock( '@wordpress/compose', () => ( {
-	...jest.requireActual( '@wordpress/compose' ),
-	useViewportMatch: jest.fn(),
+vi.mock( '@wordpress/compose', async () => ( {
+	...( await vi.importActual< typeof import( '@wordpress/compose' ) >( '@wordpress/compose' ) ),
+	useViewportMatch: vi.fn(),
 } ) );
 
-const mockUseViewportMatch = jest.mocked( useViewportMatch );
+const mockUseViewportMatch = vi.mocked( useViewportMatch );
 
 beforeEach( () => {
 	mockUseViewportMatch.mockReturnValue( false );
@@ -30,16 +30,17 @@ beforeEach( () => {
 const LONG_DOMAIN = 'icecreamshopnearsuratairport.boutique';
 
 const mockLabelLayout = ( labelWidth: number ) => {
-	jest
-		.spyOn( Element.prototype, 'getBoundingClientRect' )
-		.mockReturnValue( { width: labelWidth, right: 0 } as DOMRect );
-	jest.spyOn( HTMLCanvasElement.prototype, 'getContext' ).mockReturnValue( {
+	vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockReturnValue( {
+		width: labelWidth,
+		right: 0,
+	} as DOMRect );
+	vi.spyOn( HTMLCanvasElement.prototype, 'getContext' ).mockReturnValue( {
 		measureText: ( text: string ) => ( { width: text.length * 10 } ),
 	} as unknown as CanvasRenderingContext2D );
 };
 
 afterEach( () => {
-	jest.restoreAllMocks();
+	vi.restoreAllMocks();
 } );
 
 const buildResult = ( overrides: Partial< NamePulseDomainResult > ): NamePulseDomainResult => ( {
@@ -77,18 +78,33 @@ const buildPremiumAvailability = ( domainName: string, isSupported: boolean ) =>
 
 const notUsed = () => Promise.reject( new Error( 'not used' ) );
 
+interface RenderRowOptions {
+	priceRules?: PriceRulesConfig;
+	onSuggestionRender?: () => void;
+	onContactSupportClick?: ( domainName: string ) => void;
+}
+
 const renderRow = (
 	result: NamePulseDomainResult,
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability > = notUsed,
 	cart = buildCart(),
-	variant?: NamePulseResultRowVariant
+	variant?: NamePulseResultRowVariant,
+	{ priceRules, onSuggestionRender, onContactSupportClick }: RenderRowOptions = {}
 ) => {
-	const fetcher = jest.fn( domainAvailability );
+	const fetcher = vi.fn( domainAvailability );
+	const resultSet = { id: 'set-1', rendered: new Map() };
 
 	const Wrapper = () => {
 		const contextValue = useDomainSearchContextValue( {
 			cart,
-			config: { showNamePulseSearch: true },
+			events: {
+				...( onSuggestionRender && { onSuggestionRender } ),
+				...( onContactSupportClick && { onContactSupportClick } ),
+			},
+			config: {
+				showNamePulseSearch: true,
+				...( priceRules ? { priceRules } : {} ),
+			},
 		} );
 
 		return (
@@ -101,7 +117,14 @@ const renderRow = (
 						domainAvailability: fetcher,
 					} ) }
 				>
-					<NamePulseResultRow result={ result } group="exact" position={ 0 } variant={ variant } />
+					<NamePulseResultSetContext.Provider value={ resultSet }>
+						<NamePulseResultRow
+							result={ result }
+							group="exact"
+							position={ 0 }
+							variant={ variant }
+						/>
+					</NamePulseResultSetContext.Provider>
 				</DomainSearchContext.Provider>
 			</QueryClientProvider>
 		);
@@ -116,7 +139,7 @@ describe( 'NamePulseResultRow', () => {
 	} );
 
 	it( 'gives each name its own railcar when several show in the same slot', () => {
-		const onSuggestionRender = jest.fn();
+		const onSuggestionRender = vi.fn();
 		const resultSet = { id: 'set-1', rendered: new Map() };
 
 		const Wrapper = ( { result }: { result: NamePulseDomainResult } ) => {
@@ -192,7 +215,7 @@ describe( 'NamePulseResultRow', () => {
 	it( 'uses the free space on the left of the name in RTL', () => {
 		mockLabelLayout( 100 );
 		// 900px free on the left of a 100px label; none on the right.
-		jest.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function (
+		vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function (
 			this: Element
 		) {
 			return (
@@ -202,7 +225,7 @@ describe( 'NamePulseResultRow', () => {
 			) as DOMRect;
 		} );
 		const getComputedStyle = window.getComputedStyle;
-		jest.spyOn( window, 'getComputedStyle' ).mockImplementation(
+		vi.spyOn( window, 'getComputedStyle' ).mockImplementation(
 			( element ) =>
 				new Proxy( getComputedStyle( element ), {
 					get: ( style, property ) =>
@@ -274,6 +297,80 @@ describe( 'NamePulseResultRow', () => {
 		expect( screen.queryByText( '$35' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'offers support in a dialog when the cart button of a premium exact match over the price limit is clicked', async () => {
+		const onAddItem = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
+
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Premium' ) ).not.toBeInTheDocument();
+
+		const cartButton = screen.getByRole( 'button', { name: 'Add to cart' } );
+		await userEvent.click( cartButton );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
+
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( cartButton ).toHaveFocus();
+	} );
+
+	it( 'opens support in place from the dialog when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart(),
+			undefined,
+			{ onContactSupportClick }
+		);
+
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+
+		expect( within( dialog ).queryByRole( 'link' ) ).not.toBeInTheDocument();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
+
+	it( 'offers support in a dialog when a premium suggestion turns out to be over the price limit', async () => {
+		const onAddItem = vi.fn();
+		const { fetcher } = renderRow(
+			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				tld: 'io',
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'gelato.io' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toBeVisible();
+		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
+		expect( onAddItem ).not.toHaveBeenCalled();
+	} );
+
 	it( 'prices a premium suggestion from the suggestions response, without a per-domain check', () => {
 		const { fetcher } = renderRow(
 			buildPremiumResult( {
@@ -334,6 +431,63 @@ describe( 'NamePulseResultRow', () => {
 		} );
 	} );
 
+	describe( 'free first year', () => {
+		const priceRules = { freeForFirstYear: true };
+
+		it( 'strikes through the price, shows $0 with the renewal price and reports it to Tracks', () => {
+			const onSuggestionRender = vi.fn();
+
+			renderRow(
+				buildResult( {
+					cost: '$24.00',
+					raw_price: 24,
+					sale_cost: 12,
+					renew_cost: '$30',
+					currency_code: 'USD',
+				} ),
+				notUsed,
+				buildCart(),
+				'row',
+				{ priceRules, onSuggestionRender }
+			);
+
+			const price = document.querySelector( '.name-pulse-row__price' ) as HTMLElement;
+
+			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
+			expect( within( price ).getByText( '$0' ) ).toBeVisible();
+			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
+				'For first year. $30/year renewal.'
+			);
+			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
+			expect( onSuggestionRender ).toHaveBeenCalledWith(
+				expect.objectContaining( { price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR } ),
+				undefined,
+				expect.anything()
+			);
+		} );
+
+		it( 'keeps the price of a premium name', () => {
+			renderRow(
+				buildResult( {
+					domain_name: 'icecream.co',
+					suffix: 'co',
+					source: 'keyword',
+					cost: '$350.00',
+					raw_price: 350,
+					currency_code: 'USD',
+					is_premium: true,
+				} ),
+				notUsed,
+				buildCart(),
+				'row',
+				{ priceRules }
+			);
+
+			expect( screen.getByText( '$350' ) ).toBeVisible();
+			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
 	it( 'shows no Sale badge on a sale', () => {
 		renderRow( buildResult( { sale_cost: 3.3, currency_code: 'USD' } ) );
 
@@ -386,9 +540,7 @@ describe( 'NamePulseResultRow', () => {
 		it( 'keeps the dialog open until the name is in the cart', async () => {
 			let finishAdding = () => {};
 			const cart = buildCart( {
-				onAddItem: jest.fn(
-					() => new Promise< void >( ( resolve ) => ( finishAdding = resolve ) )
-				),
+				onAddItem: vi.fn( () => new Promise< void >( ( resolve ) => ( finishAdding = resolve ) ) ),
 			} );
 			renderRow( buildPolicyResult(), available, cart );
 

@@ -1,8 +1,9 @@
 import { JOINED_SITE_FIELDS, JOINED_SITE_OPTIONS } from '../site';
+import { withSafeAdminUrl } from '../site/safe-admin-url';
 import { wpcom } from '../wpcom-fetcher';
 import type { Site } from '../site';
 
-export type FetchSiteType = 'atomic' | 'jetpack' | 'wpcom' | 'jetpack-full' | 'commerce-garden';
+export type FetchSiteType = 'atomic' | 'jetpack' | 'wpcom' | 'jetpack-full';
 
 /**
  * This option is required to ensure consumers explicitly specify which types of sites they want.
@@ -53,7 +54,7 @@ export async function fetchSites(
 			filters: site_types !== 'all' ? site_types.join( ',' ) : undefined,
 		}
 	);
-	return sites;
+	return sites.map( withSafeAdminUrl );
 }
 
 export async function fetchPaginatedSites(
@@ -72,7 +73,7 @@ export async function fetchPaginatedSites(
 		per_page,
 	}: FetchPaginatedSitesOptions
 ): Promise< FetchPaginatedSitesResponse > {
-	return await wpcom.req.get(
+	const response: FetchPaginatedSitesResponse = await wpcom.req.get(
 		{
 			path: '/me/sites',
 			apiVersion: '1.3',
@@ -96,6 +97,7 @@ export async function fetchPaginatedSites(
 			per_page,
 		}
 	);
+	return { ...response, sites: response.sites.map( withSafeAdminUrl ) };
 }
 
 export async function fetchJetpackSiteUrls(): Promise< string[] > {
@@ -105,7 +107,7 @@ export async function fetchJetpackSiteUrls(): Promise< string[] > {
 			apiVersion: '1.2',
 		},
 		{
-			fields: [ 'jetpack', 'URL' ],
+			fields: 'jetpack,URL',
 			site_visibility: 'all',
 			include_domain_only: false,
 			filters: 'jetpack',

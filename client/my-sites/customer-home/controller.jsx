@@ -2,6 +2,7 @@ import { getAiLaunchpadStatus } from '@automattic/api-core';
 import page from '@automattic/calypso-router';
 import { captureException } from '@automattic/calypso-sentry';
 import { fetchLaunchpad } from '@automattic/launchpad';
+import { BUILD_FLOW, WRITE_FLOW } from '@automattic/onboarding';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getHomeLayoutQueryParams } from 'calypso/data/home/use-home-layout-query-params';
 import { areLaunchpadTasksCompleted } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/launchpad/task-helper';
@@ -9,6 +10,7 @@ import { isRemovedFlow } from 'calypso/landing/stepper/utils/flow-redirect-handl
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
 import { getQueryArgs } from 'calypso/lib/query-args';
 import { getSiteFragment } from 'calypso/lib/route';
+import { addQueryArgs } from 'calypso/lib/url';
 import { bumpStat } from 'calypso/state/analytics/actions';
 import { requestSite } from 'calypso/state/sites/actions';
 import isSiteBigSkyTrial from 'calypso/state/sites/plans/selectors/is-site-big-sky-trial';
@@ -65,6 +67,14 @@ export async function redirectToLandingPage( context, next ) {
 	}
 }
 
+// The wp-admin dashboard has its own launch celebration, which reads `celebrate-launch`.
+function getAdminDashboardUrl( state, siteId, celebrateLaunch ) {
+	const url = getSiteAdminUrl( state, siteId, 'index.php' );
+	return url && celebrateLaunch === 'true'
+		? addQueryArgs( { 'celebrate-launch': 'true' }, url )
+		: url;
+}
+
 export async function maybeRedirect( context, next ) {
 	const siteFragment = context.params.site || getSiteFragment( context.path );
 	try {
@@ -82,15 +92,24 @@ export async function maybeRedirect( context, next ) {
 		return;
 	}
 
-	const { verified, courseSlug, from } = getQueryArgs() || {};
+	const { verified, courseSlug, from, celebrateLaunch, legacyHome } = getQueryArgs() || {};
+	const siteId = getSelectedSiteId( state );
+
+	// Launches celebrate on the wp-admin dashboard. Links from before that, such as an old checkout
+	// redirect, still come here and must celebrate there too, whatever the site's setup.
+	if ( celebrateLaunch === 'true' ) {
+		const redirectUrl = getAdminDashboardUrl( state, siteId, celebrateLaunch );
+		if ( redirectUrl ) {
+			window.location.replace( redirectUrl );
+			return;
+		}
+	}
 
 	// The courseSlug is to display pages with onboarding videos for learning,
 	// so we should not redirect the page to launchpad.
 	if ( courseSlug ) {
 		return next();
 	}
-
-	const siteId = getSelectedSiteId( state );
 
 	if ( isSiteBigSkyTrial( state, siteId ) ) {
 		const siteUrl = getSiteUrl( state, siteId );
@@ -107,13 +126,14 @@ export async function maybeRedirect( context, next ) {
 	// The AI Launchpad replaces My Home: while it's active, setup happens on its
 	// wp-admin page; once completed, the wp-admin dashboard takes over (My Home
 	// stays hidden from the sidebar for these sites).
+	// `?legacyHome=1` keeps these sites on My Home, for working on what older sites still see.
+	const skipWpAdminRedirect = legacyHome === '1';
 	const aiLaunchpadStatus = site && getAiLaunchpadStatus( site );
-	if ( aiLaunchpadStatus ) {
-		const redirectUrl = getSiteAdminUrl(
-			state,
-			siteId,
-			aiLaunchpadStatus === 'active' ? 'admin.php?page=site-setup-wp-admin' : 'index.php'
-		);
+	if ( aiLaunchpadStatus && ! skipWpAdminRedirect ) {
+		const redirectUrl =
+			aiLaunchpadStatus === 'active'
+				? getSiteAdminUrl( state, siteId, 'admin.php?page=site-setup-wp-admin' )
+				: getAdminDashboardUrl( state, siteId, celebrateLaunch );
 		if ( redirectUrl ) {
 			window.location.replace( redirectUrl );
 			return;
@@ -123,10 +143,10 @@ export async function maybeRedirect( context, next ) {
 	// My Home only goes with the legacy launchpad. Everyone else on AI Launchpad and no-guidance
 	// sites, including users who can't open Site Setup, lands on the plain wp-admin dashboard.
 	if (
-		site?.options?.wpcom_ai_launchpad_enabled ||
-		site?.options?.wpcom_ai_launchpad_no_guidance
+		! skipWpAdminRedirect &&
+		( site?.options?.wpcom_ai_launchpad_enabled || site?.options?.wpcom_ai_launchpad_no_guidance )
 	) {
-		const redirectUrl = getSiteAdminUrl( state, siteId, 'index.php' );
+		const redirectUrl = getAdminDashboardUrl( state, siteId, celebrateLaunch );
 		if ( redirectUrl ) {
 			window.location.replace( redirectUrl );
 			return;
@@ -173,7 +193,12 @@ export async function maybeRedirect( context, next ) {
 				// The new stepper launchpad onboarding flow isn't registered within the "page"
 				// client-side router, so page.redirect won't work. We need to use the
 				// traditional window.location Web API.
-				redirectToLaunchpad( slug, siteIntentOption, verified );
+				// Blog sites' Launchpad lives in the build flow; going there directly skips Stepper's redirect.
+				redirectToLaunchpad(
+					slug,
+					siteIntentOption === WRITE_FLOW ? BUILD_FLOW : siteIntentOption,
+					verified
+				);
 				return;
 			}
 		}

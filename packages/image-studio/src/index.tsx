@@ -7,6 +7,7 @@ import { createRoot, useCallback, useEffect, useState } from '@wordpress/element
 import { __ } from '@wordpress/i18n';
 import ImageStudio from './components';
 import { registerBlockEditorFilters } from './extensions';
+import { useAttachToEditorPost } from './hooks/use-attach-to-editor-post';
 import { useDraftCleanup } from './hooks/use-draft-cleanup';
 import { useImageFileNavigation } from './hooks/use-image-file-navigation';
 import { type ImageStudioActions, ImageStudioEntryPoint, store as imageStudioStore } from './store';
@@ -25,9 +26,9 @@ import type { JSX } from 'react';
 
 interface ImageStudioData {
 	enabled?: boolean | string;
-	environment?: 'wp-admin' | 'ciab-admin';
+	environment?: 'wp-admin';
 	isDevMode?: boolean;
-	canGenerateVideoClips?: boolean;
+	isMetered?: boolean;
 	blogId?: number | string;
 	siteType?: 'simple' | 'atomic' | 'jetpack' | 'wpcom' | 'woa';
 	isA11n?: boolean;
@@ -96,6 +97,7 @@ function ImageStudioIntegration(): JSX.Element | null {
 		setLastSavedAttachmentId,
 		addSavedAttachmentId,
 		setHasUpdatedMetadata,
+		setIsExitConfirmed,
 	} = useDispatch( imageStudioStore ) as ImageStudioActions;
 	const { invalidateResolution, saveEntityRecord } = useDispatch(
 		coreStore
@@ -297,6 +299,7 @@ function ImageStudioIntegration(): JSX.Element | null {
 
 	// Import cleanup hook
 	const { cleanupOnExit } = useDraftCleanup();
+	const attachToEditorPost = useAttachToEditorPost();
 
 	// Handle save (checkpoint)
 	const handleSave = useCallback( async () => {
@@ -324,6 +327,8 @@ function ImageStudioIntegration(): JSX.Element | null {
 			}
 		}
 
+		await attachToEditorPost( attachmentId, originalAttachmentId );
+
 		// Mark this image as saved (checkpoint)
 		// Await these to ensure state is updated before save completes
 		// This prevents race conditions when user quickly clicks X after Save
@@ -338,11 +343,13 @@ function ImageStudioIntegration(): JSX.Element | null {
 		await setHasUpdatedMetadata( false );
 	}, [
 		attachmentId,
+		originalAttachmentId,
 		canvasMetadata,
 		setLastSavedAttachmentId,
 		addSavedAttachmentId,
 		setHasUpdatedMetadata,
 		saveEntityRecord,
+		attachToEditorPost,
 	] );
 
 	// Handle discard - restore original and clear checkpoint
@@ -373,6 +380,9 @@ function ImageStudioIntegration(): JSX.Element | null {
 			trackImageStudioClosed( {
 				mode: attachmentId ? ImageStudioMode.Edit : ImageStudioMode.Generate,
 			} );
+
+			// Lets a pending rotate or flip know to discard its result instead of adding a draft.
+			setIsExitConfirmed( true );
 
 			// Cleanup drafts
 			await cleanupOnExit();
@@ -417,7 +427,14 @@ function ImageStudioIntegration(): JSX.Element | null {
 			// Close the modal
 			closeImageStudio();
 		},
-		[ attachmentId, cleanupOnExit, closeImageStudio, invalidateResolution, onCloseCallback ]
+		[
+			attachmentId,
+			cleanupOnExit,
+			closeImageStudio,
+			invalidateResolution,
+			onCloseCallback,
+			setIsExitConfirmed,
+		]
 	);
 
 	// Open the Media Library classic editor in a new tab. Image Studio stays open so

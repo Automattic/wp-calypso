@@ -4,6 +4,7 @@ import { removeLocaleFromPathLocaleInFront } from '@automattic/i18n-utils';
 import { truncate } from '@automattic/js-utils';
 import { addQueryArgs, getQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { stripHTML } from 'calypso/lib/formatting/strip-html';
+import { safeLink } from 'calypso/lib/post-normalizer/utils';
 import { getCachedPost } from 'calypso/reader/data/post/cache';
 import XPostHelper, { isXPost } from 'calypso/reader/xpost-helper';
 import { getCalypsoQueryClient } from 'calypso/state/query-client';
@@ -11,8 +12,10 @@ import { getCalypsoQueryClient } from 'calypso/state/query-client';
 interface ShowSelectedPostArgs {
 	postKey?: {
 		blogId?: number;
-		postId: number;
+		postId?: number;
 		feedId?: number;
+		snapshotId?: string;
+		url?: string;
 		isRecommendationBlock?: boolean;
 	};
 	comments?: boolean;
@@ -29,11 +32,21 @@ export function showSelectedPost( { postKey, comments }: ShowSelectedPostArgs ) 
 			return;
 		}
 
+		// A saved snapshot has no full post to show, only the page it was saved from.
+		if ( postKey.snapshotId ) {
+			const url = postKey.url && safeLink( postKey.url );
+			return url ? window.open( url, '_blank', 'noopener,noreferrer' ) : undefined;
+		}
+
 		const queryClient = getCalypsoQueryClient();
 		const post = queryClient ? getCachedPost( queryClient, postKey ) : null;
 
-		if ( post && isXPost( post ) ) {
-			return showFullXPost( XPostHelper.getXPostMetadata( post ) as ShowFullXPostArgs );
+		if (
+			post &&
+			isXPost( post ) &&
+			showFullXPost( XPostHelper.getXPostMetadata( post ) as ShowFullXPostArgs )
+		) {
+			return;
 		}
 
 		// normal
@@ -58,14 +71,18 @@ export function showSelectedPost( { postKey, comments }: ShowSelectedPostArgs ) 
 }
 
 interface ShowFullXPostArgs {
-	blogId: number;
-	postId: number;
-	postURL: string;
-	siteURL: string;
-	commentURL: string;
+	blogId: number | null;
+	postId: number | null;
+	postURL: string | null;
+	siteURL: string | null;
+	commentURL: string | null;
 }
 
-export function showFullXPost( xMetadata: ShowFullXPostArgs ): void {
+/**
+ * Opens the original post of an x-post.
+ * @returns whether there was an original post to open
+ */
+export function showFullXPost( xMetadata: ShowFullXPostArgs ): boolean {
 	if ( xMetadata.blogId && xMetadata.postId ) {
 		const mappedPost = {
 			site_ID: xMetadata.blogId,
@@ -75,9 +92,15 @@ export function showFullXPost( xMetadata: ShowFullXPostArgs ): void {
 		showFullPost( {
 			post: mappedPost,
 		} );
-	} else {
-		window.open( xMetadata.postURL );
+		return true;
 	}
+
+	const url = xMetadata.postURL && safeLink( xMetadata.postURL );
+	if ( ! url ) {
+		return false;
+	}
+	window.open( url, '_blank', 'noopener,noreferrer' );
+	return true;
 }
 
 interface ShowFullPostArgs {

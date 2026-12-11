@@ -1,14 +1,18 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
+import { activeAgencyQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import Snackbars from '../../../../app/snackbars';
 import { render } from '../../../../test-utils';
 import { getReferralConfig } from '../config';
 import ReferHostingForm from '../form';
+import type { Agency } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
 
@@ -71,11 +75,16 @@ describe( '<ReferHostingForm>', () => {
 	beforeEach( () => {
 		nock.cleanAll();
 		mockCountries();
+		nock( API )
+			.persist()
+			.get( '/wpcom/v2/agency' )
+			.query( true )
+			.reply( 200, [ { id: 1, approval_status: 'approved' } ] );
 	} );
 
 	test( 'shows the classic messages and does not submit while fields are missing', async () => {
 		const user = userEvent.setup();
-		const onSubmitted = jest.fn();
+		const onSubmitted = vi.fn();
 		const request = nock( API ).post( '/wpcom/v2/agency/vip/partner-opportunity' ).reply( 200 );
 
 		render(
@@ -95,6 +104,30 @@ describe( '<ReferHostingForm>', () => {
 		expect( onSubmitted ).not.toHaveBeenCalled();
 	} );
 
+	test( 'opens the approval gate instead of sending a referral while the agency is in review', async () => {
+		const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+		queryClient.setQueryData( activeAgencyQuery().queryKey, {
+			id: 1,
+			approval_status: 'pending',
+		} as Agency );
+		const onSubmitted = vi.fn();
+		render(
+			<ReferHostingForm
+				agencyId={ 1 }
+				config={ getReferralConfig( 'premium' ) }
+				onSubmitted={ onSubmitted }
+			/>,
+			{ queryClient }
+		);
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Submit Premium plan referral' } ) );
+
+		expect(
+			await screen.findByRole( 'dialog', { name: 'Referrals unlock once you’re approved' } )
+		).toBeVisible();
+		expect( onSubmitted ).not.toHaveBeenCalled();
+	} );
+
 	test( 'only asks for a state in the countries the form supports', async () => {
 		const user = userEvent.setup();
 
@@ -102,7 +135,7 @@ describe( '<ReferHostingForm>', () => {
 			<ReferHostingForm
 				agencyId={ 1 }
 				config={ getReferralConfig( 'premium' ) }
-				onSubmitted={ jest.fn() }
+				onSubmitted={ vi.fn() }
 			/>
 		);
 		await screen.findByRole( 'combobox', { name: 'Country' } );
@@ -122,7 +155,7 @@ describe( '<ReferHostingForm>', () => {
 			<ReferHostingForm
 				agencyId={ 1 }
 				config={ getReferralConfig( 'premium' ) }
-				onSubmitted={ jest.fn() }
+				onSubmitted={ vi.fn() }
 			/>
 		);
 		await user.click( await screen.findByRole( 'combobox', { name: 'Country' } ) );
@@ -144,7 +177,7 @@ describe( '<ReferHostingForm>', () => {
 		'keeps the form and shows an error when the referral fails to send',
 		async () => {
 			const user = userEvent.setup();
-			const onSubmitted = jest.fn();
+			const onSubmitted = vi.fn();
 			nock( API )
 				.post( '/wpcom/v2/agency/pressable/premium-plan-referral' )
 				.reply( 500, { error: 'submission_failed', message: 'Nope' } );
@@ -180,7 +213,7 @@ describe( '<ReferHostingForm>', () => {
 		'sends the Enterprise referral with the lead type and RFP answer',
 		async () => {
 			const user = userEvent.setup();
-			const onSubmitted = jest.fn();
+			const onSubmitted = vi.fn();
 			let body: unknown;
 			const request = nock( API )
 				.post( '/wpcom/v2/agency/vip/partner-opportunity', ( requestBody ) => {
@@ -216,7 +249,7 @@ describe( '<ReferHostingForm>', () => {
 		'sends the Premium referral without the Enterprise-only fields',
 		async () => {
 			const user = userEvent.setup();
-			const onSubmitted = jest.fn();
+			const onSubmitted = vi.fn();
 			let body: unknown;
 			const request = nock( API )
 				.post( '/wpcom/v2/agency/pressable/premium-plan-referral', ( requestBody ) => {

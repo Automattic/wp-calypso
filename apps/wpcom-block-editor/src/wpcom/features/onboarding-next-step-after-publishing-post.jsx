@@ -1,7 +1,31 @@
+import { isAllowedOrigin } from '@automattic/calypso-url';
 import { dispatch, select, subscribe, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { Icon, pending } from '@wordpress/icons';
 import { getQueryArg } from '@wordpress/url';
+
+const DEFAULT_SITE_ORIGIN = 'https://wordpress.com';
+const SITE_ORIGIN_STORAGE_KEY = 'site-origin';
+
+function isValidSiteOrigin( origin ) {
+	return origin === DEFAULT_SITE_ORIGIN || isAllowedOrigin( origin );
+}
+
+export function getSiteOrigin() {
+	// Save site origin in session storage to be used in editor refresh.
+	const siteOriginParam = getQueryArg( window.location.search, 'origin' );
+	if ( siteOriginParam && isValidSiteOrigin( siteOriginParam ) ) {
+		window.sessionStorage.setItem( SITE_ORIGIN_STORAGE_KEY, siteOriginParam );
+	}
+
+	const storedSiteOrigin = window.sessionStorage.getItem( SITE_ORIGIN_STORAGE_KEY );
+	if ( storedSiteOrigin && isValidSiteOrigin( storedSiteOrigin ) ) {
+		return storedSiteOrigin;
+	}
+
+	window.sessionStorage.removeItem( SITE_ORIGIN_STORAGE_KEY );
+	return DEFAULT_SITE_ORIGIN;
+}
 
 export function OnboardingNextStepAfterPublishingPost() {
 	const currentPostType = useSelect(
@@ -15,13 +39,7 @@ export function OnboardingNextStepAfterPublishingPost() {
 		return false;
 	}
 
-	// Save site origin in session storage to be used in editor refresh.
-	const siteOriginParam = getQueryArg( window.location.search, 'origin' );
-	if ( siteOriginParam ) {
-		window.sessionStorage.setItem( 'site-origin', siteOriginParam );
-	}
-
-	const siteOrigin = window.sessionStorage.getItem( 'site-origin' ) || 'https://wordpress.com';
+	const siteOrigin = getSiteOrigin();
 	const siteSlug = window.location.hostname;
 
 	const unsubscribe = subscribe( () => {
@@ -57,7 +75,7 @@ export function OnboardingNextStepAfterPublishingPost() {
 									type: 'snackbar',
 									isDismissible: true,
 									explicitDismiss: true,
-									icon: <Icon icon={ pending } fill="white" size={ 24 } />,
+									icon: <Icon icon={ pending } size={ 24 } />,
 									id: 'NEXT_STEPS_NOTICE_ID',
 								}
 							);

@@ -17,13 +17,14 @@ import { useDispatch } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import Main from 'calypso/components/main';
 import NavigationHeader from 'calypso/components/navigation-header';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import twoStepAuthorization from 'calypso/lib/two-step-authorization';
 import ReauthRequired from 'calypso/me/reauth-required';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { SectionHeader } from '../../dashboard/components/section-header';
 import { filterVisibleTools, isReadTool, isWriteTool } from './categories';
-import { getOverridesToMatch, groupIntentKey } from './group-intents';
+import { getOrdinaryTools, getOverridesToMatch, groupIntentKey } from './group-intents';
 import { getAccessSummaryBadge, getWriteAccessBadge } from './hub-helpers';
 import { useMcpPageChrome } from './mcp-page-header';
 import { useMcpTracksAudienceProps } from './tracks';
@@ -99,7 +100,10 @@ function McpComponent( { path } ) {
 		// currently-known ability that disagrees with the new state, in addition to
 		// the read/write group intents (so abilities added later still inherit the
 		// "on"/"off" state automatically without a future settings write).
-		const overrides = getOverridesToMatch( Object.entries( mcpAbilities ), enabled );
+		// Turning access on leaves opt-in tools alone. Turning it off includes them,
+		// since the server would otherwise keep their explicit "on".
+		const tools = Object.entries( mcpAbilities );
+		const overrides = getOverridesToMatch( enabled ? getOrdinaryTools( tools ) : tools, enabled );
 
 		const groupIntents = { read: enabled, write: enabled };
 		if ( ! enabled ) {
@@ -242,9 +246,9 @@ function McpComponent( { path } ) {
 			{ hasTools && anyToolsEnabled && (
 				<SummaryButton
 					className="mcp-hub__panel"
-					href="/me/mcp/setup"
+					href={ dashboardLink( '/me/preferences/mcp' ) }
 					title={ translate( 'Connect external AI assistant' ) }
-					description={ translate( 'Get instructions for connecting your external AI assistant.' ) }
+					description={ translate( 'Add WordPress.com to ChatGPT, Claude and other agents.' ) }
 					decoration={ <Icon className="mcp-hub__summary-icon" icon={ connection } size={ 24 } /> }
 					density="low"
 				/>

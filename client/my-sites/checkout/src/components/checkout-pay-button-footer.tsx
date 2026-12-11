@@ -1,3 +1,4 @@
+import { usePaymentMethod } from '@automattic/composite-checkout';
 import { localizeUrl } from '@automattic/i18n-utils';
 import styled from '@emotion/styled';
 import { Icon } from '@wordpress/components';
@@ -5,6 +6,8 @@ import { lock, reusableBlock } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import CheckoutProcessorNotice from './checkout-processor-notice';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
+import { MoneyBackLine } from './checkout-redesign/money-back-line';
 import CheckoutTermsModal from './checkout-terms-modal';
 import { getRefundWindowCopy } from './refund-policies';
 import {
@@ -67,15 +70,28 @@ const LegalNotice = styled.p`
 	}
 `;
 
-export default function CheckoutPayButtonFooter( { cart }: { cart: ResponseCart } ) {
+export default function CheckoutPayButtonFooter( {
+	cart,
+	part = 'all',
+}: {
+	cart: ResponseCart;
+	/**
+	 * Variant 2 on a phone splits the footer: the money-back line stays with
+	 * Pay in the summary, the legal text follows the summary.
+	 */
+	part?: 'all' | 'assurance' | 'legal';
+} ) {
 	const translate = useTranslate();
+	const paymentMethod = usePaymentMethod();
 	const [ isTermsModalOpen, setIsTermsModalOpen ] = useState( false );
 	const refundWindowCopy = getRefundWindowCopy( cart, translate );
+	// Variant 1 says "Secure and encrypted" by the card fields instead.
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 
 	const components = {
 		tos: (
 			<a
-				href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+				href={ localizeUrl( 'https://automattic.com/tos/' ) }
 				target="_blank"
 				rel="noopener noreferrer"
 			/>
@@ -90,44 +106,79 @@ export default function CheckoutPayButtonFooter( { cart }: { cart: ResponseCart 
 		readmore: <button type="button" onClick={ () => setIsTermsModalOpen( true ) } />,
 	};
 
+	const getLegalText = () => {
+		if ( hasStudioCodeAiCredits( cart ) ) {
+			return translate(
+				'By checking out, you agree to our {{tos}}Terms of Service{{/tos}} and {{guidelines}}AI Credits Guidelines{{/guidelines}}, and have read our {{pp}}Privacy Policy{{/pp}}. {{readmore}}View billing and renewal details{{/readmore}}',
+				{
+					components: {
+						...components,
+						guidelines: (
+							<a
+								href={ getStudioCodeAiCreditsGuidelinesUrl() }
+								target="_blank"
+								rel="noopener noreferrer"
+							/>
+						),
+					},
+				}
+			);
+		}
+		// Variant 1 puts the billing details on their own line.
+		if ( hasRedesignCopy ) {
+			return translate(
+				'By purchasing, you accept the {{tos}}Terms of Service{{/tos}} and {{pp}}Privacy Policy{{/pp}}. {{br/}}{{readmore}}View billing and renewal details{{/readmore}}.',
+				{ components: { ...components, br: <br /> } }
+			);
+		}
+		return translate(
+			'By purchasing, you accept the {{tos}}Terms of Service{{/tos}} and {{pp}}Privacy Policy{{/pp}}. {{readmore}}View billing and renewal details{{/readmore}}',
+			{ components }
+		);
+	};
+
+	if ( part === 'assurance' ) {
+		return (
+			<Wrapper className="checkout-pay-button-footer">
+				<MoneyBackLine cart={ cart } />
+			</Wrapper>
+		);
+	}
+
+	if ( part === 'legal' ) {
+		return (
+			<Wrapper className="checkout-pay-button-footer is-legal">
+				<LegalNotice>{ getLegalText() }</LegalNotice>
+				<CheckoutProcessorNotice />
+				<CheckoutTermsModal
+					cart={ cart }
+					isOpen={ isTermsModalOpen }
+					onClose={ () => setIsTermsModalOpen( false ) }
+				/>
+			</Wrapper>
+		);
+	}
+
 	return (
 		<Wrapper className="checkout-pay-button-footer">
-			<TrustLine>
-				<Icon icon={ lock } size={ 18 } />
-				<span>{ translate( 'SSL secure payment · 256-bit encryption' ) }</span>
-			</TrustLine>
+			{ paymentMethod?.id !== 'free-purchase' && ! hasRedesignCopy && (
+				<TrustLine>
+					<Icon icon={ lock } size={ 18 } />
+					<span>{ translate( 'SSL secure payment · 256-bit encryption' ) }</span>
+				</TrustLine>
+			) }
 
-			{ refundWindowCopy && (
+			{ hasRedesignCopy && <MoneyBackLine cart={ cart } /> }
+			{ refundWindowCopy && ! hasRedesignCopy && (
 				<TrustLine>
 					<Icon icon={ reusableBlock } size={ 18 } />
 					<span>{ refundWindowCopy }</span>
 				</TrustLine>
 			) }
 
-			<Divider />
+			{ ! hasRedesignCopy && <Divider /> }
 
-			<LegalNotice>
-				{ hasStudioCodeAiCredits( cart )
-					? translate(
-							'By checking out, you agree to our {{tos}}Terms of Service{{/tos}} and {{guidelines}}AI Credits Guidelines{{/guidelines}}, and have read our {{pp}}Privacy Policy{{/pp}}. {{readmore}}View billing and renewal details{{/readmore}}',
-							{
-								components: {
-									...components,
-									guidelines: (
-										<a
-											href={ getStudioCodeAiCreditsGuidelinesUrl() }
-											target="_blank"
-											rel="noopener noreferrer"
-										/>
-									),
-								},
-							}
-						)
-					: translate(
-							'By purchasing, you accept the {{tos}}Terms of Service{{/tos}} and {{pp}}Privacy Policy{{/pp}}. {{readmore}}View billing and renewal details{{/readmore}}',
-							{ components }
-						) }
-			</LegalNotice>
+			<LegalNotice>{ getLegalText() }</LegalNotice>
 
 			<CheckoutProcessorNotice />
 

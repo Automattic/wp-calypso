@@ -1,5 +1,7 @@
-import { __experimentalHStack as HStack, ProgressBar } from '@wordpress/components';
+import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Progress } from '@wordpress/ui';
 import clsx from 'clsx';
+import { useId } from 'react';
 import { TextBlur } from '../text-blur';
 import './style.scss';
 
@@ -26,13 +28,14 @@ interface StatProps {
 	metric?: string;
 
 	/**
-	 * The color of the progress bar. If none is provided the admin theme colour
-	 * will be used.
+	 * The color of the progress bar. If none is provided the default indicator
+	 * color will be used.
 	 */
 	progressColor?: 'alert-yellow' | 'alert-red' | 'alert-green';
 
 	/**
-	 * Accessible label for the progress bar.
+	 * The value screen readers announce for the progress bar, after the
+	 * strapline that names it. Also its name when there is no strapline.
 	 */
 	progressLabel?: string;
 
@@ -48,6 +51,12 @@ interface StatProps {
 	strapline?: string;
 }
 
+const PROGRESS_COLORS = {
+	'alert-yellow': 'var( --dashboard__background-color-warning )',
+	'alert-red': 'var( --dashboard__background-color-error )',
+	'alert-green': 'var( --dashboard__background-color-success )',
+};
+
 export function Stat( {
 	density = 'low',
 	description,
@@ -58,13 +67,18 @@ export function Stat( {
 	progressLabel = `${ progressValue }%`,
 	strapline,
 }: StatProps ) {
+	const straplineId = useId();
 	return (
 		<div
 			className={ clsx( `dashboard-stat--density-${ density }`, {
 				'dashboard-stat--is-loading': isLoading,
 			} ) }
 		>
-			{ strapline && <div className="dashboard-stat__strapline">{ strapline }</div> }
+			{ strapline && (
+				<div id={ straplineId } className="dashboard-stat__strapline">
+					{ strapline }
+				</div>
+			) }
 			<HStack
 				alignment="baseline"
 				spacing={ 2 }
@@ -80,12 +94,18 @@ export function Stat( {
 				) }
 			</HStack>
 			{ progressValue !== undefined && (
-				<ProgressBar
-					className={ `dashboard-stat__progress-bar dashboard-stat__progress-bar--${ progressColor }` }
+				<Progress.Root
+					className="dashboard-stat__progress-bar"
 					value={ progressValue }
-					aria-label={ progressLabel }
+					aria-labelledby={ strapline ? straplineId : undefined }
+					aria-label={ strapline ? undefined : progressLabel }
+					aria-valuetext={ progressLabel }
 					aria-hidden={ isLoading }
-				/>
+				>
+					<Progress.Track>
+						<Progress.Indicator color={ progressColor && PROGRESS_COLORS[ progressColor ] } />
+					</Progress.Track>
+				</Progress.Root>
 			) }
 		</div>
 	);

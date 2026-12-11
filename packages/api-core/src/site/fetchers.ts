@@ -1,4 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
+import { withSafeAdminUrl } from './safe-admin-url';
 import type { Site } from './types';
 
 export interface FetchSiteOptions {
@@ -36,11 +37,7 @@ export const SITE_FIELDS = [
 	'was_migration_trial',
 	'was_hosting_trial',
 	'was_upgraded_from_trial',
-	'is_garden',
 	'is_multisite',
-	'garden_name',
-	'garden_partner',
-	'garden_is_provisioned',
 	'big_sky_enabled',
 	'atomic_email_block',
 ];
@@ -57,6 +54,7 @@ export const SITE_OPTIONS = [
 	'is_gating_business_q1',
 	'is_legacy_gating_site',
 	'is_domain_only',
+	'is_mapped_domain',
 	'is_redirect',
 	'is_wpforteams_site',
 	'jetpack_connection_active_plugins',
@@ -84,8 +82,9 @@ export async function fetchSite(
 	siteIdOrSlug: number | string,
 	options: FetchSiteOptions = {}
 ): Promise< Site > {
-	return await wpcom.req.get(
+	const site: Site = await wpcom.req.get(
 		{ path: `/sites/${ siteIdOrSlug }` },
 		{ ...options, fields: JOINED_SITE_FIELDS, options: JOINED_SITE_OPTIONS }
 	);
+	return withSafeAdminUrl( site );
 }

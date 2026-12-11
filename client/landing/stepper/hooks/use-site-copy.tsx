@@ -88,9 +88,21 @@ export const useSiteCopy = (
 
 	const { setPlanCartItem, setProductCartItems, resetOnboardStore } = useDispatch( ONBOARD_STORE );
 
-	const shouldShowSiteCopyItem = useMemo( () => {
-		return hasCopySiteFeature && isSiteOwner && plan && isAtomic && ! isLoadingPurchases;
-	}, [ hasCopySiteFeature, isSiteOwner, plan, isLoadingPurchases, isAtomic ] );
+	const shouldShowSiteCopyItem = Boolean(
+		options.enabled && hasCopySiteFeature && isSiteOwner && plan && isAtomic && ! isLoadingPurchases
+	);
+
+	const prepareCopyCart = useCallback(
+		( productSlug?: string ) => {
+			if ( ! site?.ID || ! plan || isLoadingPurchases ) {
+				return false;
+			}
+			setPlanCartItem( productSlug ? { product_slug: productSlug } : getPlanProduct( plan ) );
+			setProductCartItems( getMarketplaceProducts( purchases, site.ID ) );
+			return true;
+		},
+		[ site?.ID, plan, isLoadingPurchases, purchases, setPlanCartItem, setProductCartItems ]
+	);
 
 	const startSiteCopy = useCallback( () => {
 		if ( ! shouldShowSiteCopyItem || ! site?.ID ) {
@@ -98,29 +110,20 @@ export const useSiteCopy = (
 		}
 		clearSignupDestinationCookie();
 		resetOnboardStore();
-		const planProduct = getPlanProduct( plan );
-		setPlanCartItem( planProduct );
-		const marketplaceProducts = getMarketplaceProducts( purchases, site?.ID );
-		setProductCartItems( marketplaceProducts );
-	}, [
-		shouldShowSiteCopyItem,
-		site?.ID,
-		resetOnboardStore,
-		plan,
-		setPlanCartItem,
-		purchases,
-		setProductCartItems,
-	] );
+		prepareCopyCart();
+	}, [ shouldShowSiteCopyItem, site?.ID, resetOnboardStore, prepareCopyCart ] );
 
 	const resumeSiteCopy = useCallback(
-		async ( destinationSiteSlug: string ) => {
+		async ( destinationSiteSlug: string, destinationSiteId?: number ) => {
 			if ( ! shouldShowSiteCopyItem || ! site?.ID ) {
 				return;
 			}
-			await addProductsToCart( destinationSiteSlug, COPY_SITE_FLOW, [
-				getPlanProduct( plan ),
-				...getMarketplaceProducts( purchases, site.ID ),
-			] );
+			await addProductsToCart(
+				destinationSiteSlug,
+				COPY_SITE_FLOW,
+				[ getPlanProduct( plan ), ...getMarketplaceProducts( purchases, site.ID ) ],
+				{ cartKey: destinationSiteId }
+			);
 		},
 		[ plan, purchases, shouldShowSiteCopyItem, site?.ID ]
 	);
@@ -129,6 +132,7 @@ export const useSiteCopy = (
 		() => ( {
 			shouldShowSiteCopyItem,
 			startSiteCopy,
+			prepareCopyCart,
 			resumeSiteCopy,
 			isFetching: isLoadingPurchases || isFetchingSiteFeatures || requestingSiteFeatures,
 		} ),
@@ -139,6 +143,7 @@ export const useSiteCopy = (
 			resumeSiteCopy,
 			shouldShowSiteCopyItem,
 			startSiteCopy,
+			prepareCopyCart,
 		]
 	);
 };

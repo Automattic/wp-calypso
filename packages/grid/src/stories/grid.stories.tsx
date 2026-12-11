@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fn } from 'storybook/test';
 import { Grid } from '../grid';
 import type { GridLayoutItem } from '../types';
 import type { Meta, StoryObj } from '@storybook/react';
@@ -10,6 +11,9 @@ const meta: Meta< typeof Grid > = {
 	tags: [ 'autodocs' ],
 	parameters: {
 		layout: 'centered',
+	},
+	args: {
+		onChangeLayout: fn(),
 	},
 	argTypes: {
 		children: { control: false },

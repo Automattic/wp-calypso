@@ -14,7 +14,7 @@ export type SummaryButtonBadgeProps = {
 	text: string;
 	/**
 	 * Optional property to specify the intent of the badge.
-	 * @default 'draft'
+	 * @default 'none'
 	 */
 	intent?: React.ComponentProps< typeof Badge >[ 'intent' ];
 };
@@ -69,6 +69,11 @@ export interface SummaryButtonProps {
 	 * component (intent and text).
 	 */
 	badges?: SummaryButtonBadgeProps[];
+	/**
+	 * Optional content shown where badges go, for values a text badge can't hold.
+	 * Not rendered in `low` density variant.
+	 */
+	suffix?: React.ReactNode;
 	/**
 	 * A flag that indicates whether to show an arrow at the UI.
 	 * @default true

@@ -1,18 +1,22 @@
-import { launchSite } from '@automattic/api-core';
+import { DomainProductSlugs, fetchShoppingCart, launchSite } from '@automattic/api-core';
+import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import {
 	addProductsToCart,
 	clearStepPersistedState,
 	LAUNCH_SITE_FLOW,
 } from '@automattic/onboarding';
-import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
+import { useQuery as useApiQuery } from '@tanstack/react-query';
+import { resolveSelect, select, useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
+import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import { getCurrentQueryParams } from 'calypso/landing/stepper/utils/get-current-query-params';
+import { getSingleMappingDomain } from 'calypso/landing/stepper/utils/get-single-mapping-domain';
 import { stepsWithRequiredLogin } from 'calypso/landing/stepper/utils/steps-with-required-login';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -20,6 +24,10 @@ import {
 	supportsPrivacyProtectionPurchase,
 	updatePrivacyForDomain,
 } from 'calypso/lib/cart-values/cart-items';
+import {
+	BLACK_FRIDAY_2026_COUPON,
+	isBlackFriday2026Active,
+} from 'calypso/lib/promotions/black-friday-2026';
 import {
 	getLaunchCheckoutUrl,
 	getLaunchDestination,
@@ -38,13 +46,60 @@ import {
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getProductsList } from 'calypso/state/products-list/selectors/get-products-list';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
 import { getLaunchSiteSteps } from './get-launch-site-steps';
 import type { FlowV2, SubmitHandler } from '../../internals/types';
 import type { OnboardActions, OnboardSelect, SiteSelect } from '@automattic/data-stores';
-import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
+import type { MinimalRequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 import type { Store } from 'redux';
+
+// The cart endpoint occasionally leaves a request unanswered while asking again succeeds at once,
+// so the read makes several attempts, with the same limit as `findCartKeyFromSiteSlug`. On a slow
+// connection, a cart can take over a second to answer. The user waits on the processing screen.
+const CART_READ_ATTEMPTS = 3;
+const CART_READ_ATTEMPT_TIMEOUT_MS = 5000;
+
+// The first cart to answer, or null when none answers in time. A request that runs out of time
+// cannot be aborted, so later attempts keep waiting on it, and a slow answer still counts.
+function readCart( requests: Promise< ResponseCart >[] ): Promise< ResponseCart | null > {
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	const timeout = new Promise< null >( ( resolve ) => {
+		timer = setTimeout( () => resolve( null ), CART_READ_ATTEMPT_TIMEOUT_MS );
+	} );
+
+	return Promise.race( [ ...requests, timeout ] ).finally( () => clearTimeout( timer ) );
+}
+
+/**
+ * The connection for `domain` as the site's cart holds it, or null. Adding to the cart swallows its
+ * own failures, so this reads back the cart checkout will open, which is keyed by site ID.
+ */
+async function findMappingInCart( siteId: number, domain: string ): Promise< string | null > {
+	const requests: Promise< ResponseCart >[] = [];
+
+	try {
+		for ( let attempt = 1; attempt <= CART_READ_ATTEMPTS; attempt++ ) {
+			requests.push( fetchShoppingCart( siteId ) );
+			const cart = await readCart( requests );
+
+			if ( cart ) {
+				const mapping = cart.products.find(
+					( product ) =>
+						product.product_slug === DomainProductSlugs.DOMAIN_MAPPING &&
+						product.meta.toLowerCase() === domain.toLowerCase()
+				);
+
+				return mapping?.meta ?? null;
+			}
+		}
+	} catch {
+		// An error answer, unlike silence, won't change by asking again.
+	}
+
+	return null;
+}
 
 // Mirrors the event legacy signup records when it auto-skips a step, keyed by the legacy step names.
 function recordExcludedStep( step: 'domains-launch' | 'plans-launch', value: string ) {
@@ -55,7 +110,33 @@ function recordExcludedStep( step: 'domains-launch' | 'plans-launch', value: str
 	} );
 }
 
+/**
+ * During the Black Friday sale, a preview's launch link gets the sale coupon, unless it brings its
+ * own. Only preview links send `hide_free_plan`. The coupon goes in the URL, where the plans step
+ * and checkout read it.
+ */
+function addBlackFridayCoupon() {
+	const query = getCurrentQueryParams();
+
+	if (
+		! isBlackFriday2026Active() ||
+		query.get( 'hide_free_plan' ) !== '1' ||
+		query.get( 'coupon' )
+	) {
+		return;
+	}
+
+	window.history.replaceState(
+		window.history.state,
+		'',
+		addQueryArgs( window.location.href, { coupon: BLACK_FRIDAY_2026_COUPON } )
+	);
+}
+
 async function initialize( reduxStore: Store ) {
+	// Before the login check, so the coupon survives the trip to log in.
+	addBlackFridayCoupon();
+
 	// Logged-out users are sent to log in, which comes back with a page load that runs this again.
 	if ( ! isUserLoggedIn( reduxStore.getState() ) ) {
 		return stepsWithRequiredLogin( getLaunchSiteSteps( null, null ) );
@@ -132,7 +213,27 @@ function useLaunchParams(): LaunchParams {
 		ref: query.get( 'ref' ),
 		coupon: query.get( 'coupon' ),
 		dashboard: query.get( 'dashboard' ),
+		checkoutSource: query.get( 'checkout_source' ),
+		hideFreePlan: query.get( 'hide_free_plan' ) === '1',
 	};
+}
+
+/**
+ * The site being launched, when it's an unpaid preview: WordPress.com lists those apart, each with
+ * the address that gets past Coming Soon.
+ */
+function usePreviewSite() {
+	const siteSlug = useQuery().get( 'siteSlug' ) ?? '';
+	const siteId = useSelect(
+		( select ) =>
+			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug )?.ID : undefined,
+		[ siteSlug ]
+	);
+	const { data } = useApiQuery( { ...wowFunnelPendingQuery(), enabled: !! siteId } );
+
+	return siteId
+		? data?.preview_sites?.find( ( preview ) => preview.blog_id === siteId )
+		: undefined;
 }
 
 const launchSiteFlow: FlowV2< typeof initialize > = {
@@ -182,14 +283,21 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepsProps() {
 		const launchParams = useLaunchParams();
+		const previewSite = usePreviewSite();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
+		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
+		// subheader instead.
+		const { hideFreePlan } = launchParams;
 
 		return {
 			[ STEPS.UNIFIED_PLANS.slug ]: {
 				isInSignup: true,
 				isLaunchPage: true,
 				isCustomDomainAllowedOnFreePlan: true,
-				deemphasizeFreePlan: true,
+				deemphasizeFreePlan: ! hideFreePlan,
+				...( hideFreePlan && { hideFreePlan } ),
+				// A preview can be looked around without a plan, so it can leave the plans for now.
+				...( previewSite && { skippable: true } ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
 						goBack: () => window.location.assign( getLaunchReturnUrl( launchParams ) ),
@@ -201,6 +309,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepNavigation( currentStepSlug, navigate ) {
 		const launchParams = useLaunchParams();
+		const previewSite = usePreviewSite();
 		const stepSlugs = getStepSlugs( this );
 		const productsList = useSelector( getProductsList );
 		const { getDomainCartItem, getDomainCartItems, getPlanCartItem, getProductCartItems } =
@@ -238,9 +347,22 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 					throw new Error( 'Unknown site' );
 				}
 
-				await launchSite( siteId );
+				// WordPress.com refuses to launch a preview site nobody has bought: buying its plan at
+				// checkout launches it, so with a plan in the cart the flow goes on to checkout. Without
+				// one, such as Free picked, the refusal stands, and the plans are offered again.
+				const launched = await launchSite( siteId ).then(
+					() => true,
+					( error ) => {
+						const isBuyingPlan =
+							stepSlugs.includes( STEPS.UNIFIED_PLANS.slug ) && !! getPlanCartItem();
+						if ( error?.error !== 'preview_site_unpaid' || ! isBuyingPlan ) {
+							throw error;
+						}
+						return false;
+					}
+				);
 
-				return { siteSlug: launchParams.siteSlug };
+				return { siteSlug: launchParams.siteSlug, launched };
 			} );
 
 			return navigate( STEPS.PROCESSING.slug );
@@ -267,8 +389,18 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 		// The onboarding store is shared with other flows and survives a visit that skips this flow's
 		// root, so only pick up what this flow's own steps could have chosen.
+		const getLaunchDomainItems = () =>
+			stepSlugs.includes( STEPS.DOMAIN_SEARCH.slug ) ? getDomainItems() : [];
+
+		// Checkout reads `source` from its URL only for the products its URL names, and the launch
+		// flow fills the cart before it gets there, so the attribution travels on each item instead.
+		const withCheckoutSource = ( item: MinimalRequestCartProduct ) =>
+			launchParams.checkoutSource
+				? { ...item, extra: { ...item.extra, source: launchParams.checkoutSource } }
+				: item;
+
 		const getLaunchCartItems = () => {
-			const domainItems = stepSlugs.includes( STEPS.DOMAIN_SEARCH.slug ) ? getDomainItems() : [];
+			const domainItems = getLaunchDomainItems();
 			const hasPlansStep = stepSlugs.includes( STEPS.UNIFIED_PLANS.slug );
 			const planCartItem = hasPlansStep ? getPlanCartItem() : null;
 			const productCartItems = hasPlansStep ? ( getProductCartItems() ?? [] ) : [];
@@ -277,39 +409,60 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...domainItems.map( addPrivacyIfSupported ),
 				...( planCartItem ? [ planCartItem ] : [] ),
 				...productCartItems,
-			];
+			].map( withCheckoutSource );
 		};
 
 		// The site is already live, so nothing here may keep the user from moving on.
-		const finishLaunch = async () => {
-			const destination = getLaunchDestination( launchParams );
+		const finishLaunch = async ( launched: boolean ) => {
+			const launchDestination = getLaunchDestination( launchParams );
 			let cartItems: MinimalRequestCartProduct[] | null;
+			let mappingDomain: string | null = null;
 
 			try {
 				cartItems = getLaunchCartItems();
+				mappingDomain = getSingleMappingDomain( getLaunchDomainItems() );
 			} catch {
 				// Unknown contents: let checkout show whatever the cart already holds.
 				cartItems = null;
 			}
 
 			if ( cartItems?.length === 0 ) {
-				return window.location.replace( destination );
+				return window.location.replace( launchDestination );
 			}
 
 			try {
 				if ( cartItems ) {
-					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems );
+					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems, {
+						cartKey: siteId,
+					} );
 				}
 			} catch {
 				// Checkout opens on whatever made it into the cart.
 			}
 
-			// Checkout reads these to send the user on once they have paid.
-			persistSignupDestination( destination );
+			// A connected domain still has to be pointed at the site once it is paid for, but only
+			// send the user to its setup when the connection really is in the cart.
+			const connectedDomain =
+				mappingDomain && siteId ? await findMappingInCart( siteId, mappingDomain ) : null;
+			const destination = connectedDomain
+				? buildDashboardLink( 'dotcom', `/domains/${ connectedDomain }/domain-connection-setup` )
+				: launchDestination;
+
+			// Checkout reads these to send the user on once they have paid. A later checkout without a
+			// `redirect_to` falls back to the cookie, and paying clears it only when it matches the
+			// destination. The connection setup needs no fallback, so drop the cookie rather than leave
+			// one behind for a later purchase to land on.
+			if ( connectedDomain ) {
+				clearSignupDestinationCookie();
+			} else {
+				persistSignupDestination( launchDestination );
+			}
 			setSignupCompleteSlug( launchParams.siteSlug );
 			setSignupCompleteFlowName( LAUNCH_SITE_FLOW );
 
-			return window.location.replace( getLaunchCheckoutUrl( launchParams ) );
+			return window.location.replace(
+				getLaunchCheckoutUrl( launchParams, destination, { launched } )
+			);
 		};
 
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
@@ -337,14 +490,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.USE_MY_DOMAIN.slug: {
-					if ( providedDependencies && 'mode' in providedDependencies ) {
-						const destination = addQueryArgs( STEPS.USE_MY_DOMAIN.slug, {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-
-						return navigate( destination as typeof currentStepSlug );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStepSlug,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					setSignupDomainOrigin( SIGNUP_DOMAIN_ORIGIN.USE_YOUR_DOMAIN );
@@ -362,6 +514,15 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
+					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
+					// Overview until its first build gives it a share link.
+					if ( providedDependencies?.action === 'skip_plan' ) {
+						return window.location.assign(
+							previewSite?.share_url ||
+								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
+						);
+					}
+
 					const [ planCartItem, ...productCartItems ] = providedDependencies?.cartItems ?? [];
 
 					setPlanCartItem( planCartItem ?? null );
@@ -373,6 +534,21 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies?.processingResult === ProcessingResult.FAILURE ) {
+						// A preview nobody has bought launches only with a paid plan, so offer those.
+						const { error } = ( select( SITE_STORE ) as SiteSelect ).getSiteSetupError() ?? {};
+
+						if (
+							error === 'preview_site_unpaid' &&
+							stepSlugs.includes( STEPS.UNIFIED_PLANS.slug )
+						) {
+							return navigate(
+								addQueryArgs( STEPS.UNIFIED_PLANS.slug, {
+									...getQueryArgs( window.location.href ),
+									hide_free_plan: 1,
+								} ) as typeof currentStepSlug
+							);
+						}
+
 						return navigate( STEPS.ERROR.slug );
 					}
 
@@ -381,7 +557,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return launch();
 					}
 
-					return finishLaunch();
+					const isLaunchRefused =
+						providedDependencies?.processingResult === ProcessingResult.SUCCESS &&
+						providedDependencies.launched === false;
+
+					return finishLaunch( ! isLaunchRefused );
 				}
 			}
 		};

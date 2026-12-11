@@ -9,7 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { RangeCalendar } from '@wordpress/ui';
 import { startOfMonth, subMonths } from 'date-fns';
 import { useState } from 'react';
-import { formatYmd, parseYmdLocal } from '../../utils/datetime';
+import { formatSiteYmd, parseYmdLocal } from '../../utils/datetime';
 import { ButtonStack } from '../button-stack';
 import { DateInputs } from './date-inputs';
 import { PresetsListbox } from './presets-listbox';
@@ -27,7 +27,6 @@ type DateRangeContentProps = {
 	setFromStr: ( string: string ) => void;
 	setToStr: ( string: string ) => void;
 	timezoneString?: string;
-	gmtOffset?: number;
 	onChange: ( next: { start: Date; end: Date } ) => void;
 	onClose?: () => void;
 	compositeActiveId: string | null;
@@ -52,7 +51,6 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 		setFromStr,
 		setToStr,
 		timezoneString,
-		gmtOffset,
 		onChange,
 		onClose,
 		compositeActiveId,
@@ -120,8 +118,8 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 		}
 		setFromDraft( range.from );
 		setToDraft( range.to );
-		setFromStr( formatYmd( range.from, timezoneString, gmtOffset ) );
-		setToStr( formatYmd( range.to, timezoneString, gmtOffset ) );
+		setFromStr( formatSiteYmd( range.from ) );
+		setToStr( formatSiteYmd( range.to ) );
 		onChange( { start: range.from, end: range.to } );
 		onClose?.();
 	};
@@ -139,42 +137,37 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 		return undefined;
 	} )();
 
-	// Site “today” as a site-day Date
-	const siteToday =
-		parseYmdLocal( formatYmd( today, timezoneString, gmtOffset ) ) ??
-		new Date( today.getFullYear(), today.getMonth(), today.getDate() );
-
-	// Month anchors in site time
-	const siteMonthStart = startOfMonth( siteToday );
-	const prevMonthStart = subMonths( siteMonthStart, 1 );
+	// `today` and drafts already carry site calendar days, not instants.
+	const siteMonthStart = startOfMonth( today );
+	// The calendar reads `defaultMonth` only on mount, so open on the start of the range being edited.
+	const [ initialFrom ] = useState( fromDraft );
 
 	// Build calendar month refs
-	const makeTZMonthFromDate = ( d: Date ) =>
+	const inCalendarTimeZone = ( d: Date ) =>
 		timeZoneForCalendar
-			? new TZDate( Date.UTC( d.getFullYear(), d.getMonth(), 1, 12 ), timeZoneForCalendar )
-			: new Date( d.getFullYear(), d.getMonth(), 1 );
+			? new TZDate( d.getFullYear(), d.getMonth(), d.getDate(), timeZoneForCalendar )
+			: d;
 
-	const defaultMonth = showTwoMonths
-		? makeTZMonthFromDate( prevMonthStart )
-		: makeTZMonthFromDate( siteMonthStart );
+	// DayPicker pulls the first month back so the last one shown never passes `endMonth`.
+	let defaultMonth = siteMonthStart;
+	if ( initialFrom ) {
+		defaultMonth = startOfMonth( initialFrom );
+	} else if ( showTwoMonths ) {
+		defaultMonth = subMonths( siteMonthStart, 1 );
+	}
 
-	const endMonth = makeTZMonthFromDate( siteMonthStart );
+	const endMonth = inCalendarTimeZone( siteMonthStart );
 
 	// Use TZDate for calendar selection when a valid IANA time zone is available
-	const value =
-		timeZoneForCalendar && ( fromDraft || toDraft )
-			? {
-					from: fromDraft ? new TZDate( +fromDraft, timeZoneForCalendar ) : undefined,
-					to: toDraft ? new TZDate( +toDraft, timeZoneForCalendar ) : undefined,
-				}
-			: { from: fromDraft ?? undefined, to: toDraft ?? undefined };
+	const value = {
+		from: fromDraft ? inCalendarTimeZone( fromDraft ) : undefined,
+		to: toDraft ? inCalendarTimeZone( toDraft ) : undefined,
+	};
 
 	// `today` is a site day held as a browser-local midnight, but the calendar matches days in
 	// `timeZoneForCalendar`, so rebuild it as that day's midnight in the site zone.
 	const disabledMatcher = {
-		after: timeZoneForCalendar
-			? new TZDate( today.getFullYear(), today.getMonth(), today.getDate(), timeZoneForCalendar )
-			: today,
+		after: inCalendarTimeZone( today ),
 	};
 
 	return (
@@ -238,7 +231,6 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					justify="flex-end"
 					className="daterange-inputs"
 					wrap={ false }
-					style={ { width: '100%' } }
 				>
 					<DateInputs
 						key={ `inputs-${ inputsVersion }-desktop` }
@@ -276,12 +268,18 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						fromStyle={ { minWidth: 220, flex: '0 0 auto' } }
 						toStyle={ { minWidth: 220, flex: '0 0 auto' } }
 						justify="flex-end"
-						containerStyle={ { width: '100%' } }
 					/>
 				</HStack>
 			) }
 
-			<HStack as="div" spacing={ 4 } justify="flex-start" className="daterange-body" wrap={ false }>
+			<HStack
+				as="div"
+				spacing={ 4 }
+				justify="flex-start"
+				alignment="top"
+				className="daterange-body"
+				wrap={ false }
+			>
 				{ ! isSmall && (
 					<PresetsListbox
 						labelId={ desktopLabelId }
@@ -296,7 +294,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					<RangeCalendar
 						timeZone={ timeZoneForCalendar }
 						numberOfMonths={ showTwoMonths ? 2 : 1 }
-						defaultMonth={ defaultMonth }
+						defaultMonth={ inCalendarTimeZone( defaultMonth ) }
 						endMonth={ endMonth }
 						disabled={ disabledMatcher }
 						excludeDisabled
@@ -304,12 +302,17 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 						value={ value }
 						onValueChange={ ( range ) => {
 							// A click after a complete range starts a new one with no end, so `to` must be cleared too.
-							const from = range?.from ? new Date( range.from.getTime() ) : undefined;
-							const to = range?.to ? new Date( range.to.getTime() ) : undefined;
+							// Preserve the calendar's zoned day before returning browser-local day carriers.
+							const from = range?.from
+								? new Date( range.from.getFullYear(), range.from.getMonth(), range.from.getDate() )
+								: undefined;
+							const to = range?.to
+								? new Date( range.to.getFullYear(), range.to.getMonth(), range.to.getDate() )
+								: undefined;
 							setFromDraft( from );
 							setToDraft( to );
-							setFromStr( from ? formatYmd( from, timezoneString, gmtOffset ) : '' );
-							setToStr( to ? formatYmd( to, timezoneString, gmtOffset ) : '' );
+							setFromStr( from ? formatSiteYmd( from ) : '' );
+							setToStr( to ? formatSiteYmd( to ) : '' );
 							setIsTyping( false );
 						} }
 					/>

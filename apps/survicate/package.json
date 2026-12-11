@@ -25,18 +25,19 @@
 	"dependencies": {
 		"@automattic/survicate": "workspace:^",
 		"@automattic/viewport": "workspace:^",
-		"@wordpress/data": "^10.48.0"
+		"@wordpress/data": "catalog:"
 	},
 	"devDependencies": {
 		"@automattic/calypso-apps-builder": "workspace:^",
 		"@automattic/calypso-build": "workspace:^",
-		"@wordpress/dependency-extraction-webpack-plugin": "^6.24.0",
-		"@wordpress/readable-js-assets-webpack-plugin": "^3.24.0",
-		"webpack": "^5.99.8"
-	},
-	"peerDependencies": {
+		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
+		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
 		"postcss": "*",
-		"react": "^18.2.0"
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2",
+		"webpack": "^5.113.0"
 	},
 	"private": true
 }

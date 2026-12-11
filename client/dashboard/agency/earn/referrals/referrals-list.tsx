@@ -1,14 +1,15 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { getReferralFields } from './dataviews/fields';
 import { DEFAULT_LAYOUTS } from './dataviews/views';
 import type { Referral } from '@automattic/api-core';
 import type { Action, View } from '@wordpress/dataviews';
 import type { ReactNode } from 'react';
 
-interface Props {
+interface ReferralsListProps {
 	referrals: Referral[];
 	view: View;
 	onChangeView: ( view: View ) => void;
@@ -30,7 +31,7 @@ export default function ReferralsList( {
 	actions,
 	selection,
 	onChangeSelection,
-}: Props ) {
+}: ReferralsListProps ) {
 	const fields = getReferralFields( renderClient );
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate( referrals, view, fields );
 

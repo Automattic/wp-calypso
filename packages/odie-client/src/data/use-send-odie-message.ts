@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import {
+	CHECKOUT_SUPPORT_HYBRID_BOT_VERSION,
+	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	getOdieRateLimitMessage,
 	getOdieEmailFallbackMessage,
 	getOdieErrorMessageNonEligible,
@@ -14,10 +16,17 @@ import {
 	getErrorMessageUnknownError,
 } from '../constants';
 import { useOdieAssistantContext } from '../context';
-import { useCreateZendeskConversation } from '../hooks';
+import { useRequestHumanSupport } from '../hooks';
 import { useLoggedOutSession } from '../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../hooks/use-open-interaction-status-map';
-import { generateUUID, getOdieIdFromInteraction, getIsRequestingHumanSupport } from '../utils';
+import {
+	generateUUID,
+	getHumanSupportFlags,
+	getOdieIdFromInteraction,
+	getIsRequestingHumanSupport,
+	NO_HUMAN_SUPPORT_FLAGS,
+	withHumanSupportFlags,
+} from '../utils';
 import { hasRecentEscalationAttempt } from '../utils/chat-utils';
 import { getBotSlug } from '../utils/get-bot-slug';
 import { getOpenLiveInteractions } from '../utils/get-open-live-interactions';
@@ -25,7 +34,7 @@ import { getIsAgentsManagerAvailable } from '../utils/is-agents-manager-availabl
 import { requestLoggedOutWpcomOdie } from './request-logged-out-wpcom-odie';
 import { useCurrentSupportInteraction } from './use-current-support-interaction';
 import { useManageSupportInteraction } from '.';
-import type { Chat, Message, ReturnedChat, SupportInteraction } from '../types';
+import type { Chat, HumanSupportFlags, Message, ReturnedChat, SupportInteraction } from '../types';
 
 const HELP_CENTER_STORE = HelpCenter.register();
 
@@ -76,7 +85,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 	const odieId = loggedOutOdieChatId || getOdieIdFromInteraction( currentSupportInteraction );
 
 	const { addEventToInteraction, startNewInteraction } = useManageSupportInteraction();
-	const createZendeskConversation = useCreateZendeskConversation();
+	const requestHumanSupport = useRequestHumanSupport();
 
 	const internal_message_id = generateUUID();
 	const queryClient = useQueryClient();
@@ -85,18 +94,29 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		createdFrom?: string;
 		isFromError?: boolean;
 		escalationOnSecondAttempt?: boolean;
+		flags?: HumanSupportFlags;
 		trigger: boolean;
 	} >( { isFromError: false, trigger: false } );
 
 	useEffect( () => {
-		const { createdFrom, isFromError, escalationOnSecondAttempt, trigger } =
-			shouldCreateConversation;
+		const {
+			createdFrom = '',
+			isFromError,
+			escalationOnSecondAttempt,
+			flags,
+			trigger,
+		} = shouldCreateConversation;
 
 		if ( trigger ) {
-			createZendeskConversation( { createdFrom, isFromError, escalationOnSecondAttempt } );
+			requestHumanSupport( {
+				createdFrom,
+				isFromError,
+				escalationOnSecondAttempt,
+				flags: flags ?? NO_HUMAN_SUPPORT_FLAGS,
+			} );
 			setShouldCreateConversation( { createdFrom: undefined, isFromError: false, trigger: false } );
 		}
-	}, [ createZendeskConversation, shouldCreateConversation ] );
+	}, [ requestHumanSupport, shouldCreateConversation ] );
 
 	const {
 		selectedSiteId,
@@ -108,6 +128,8 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		isUserEligibleForPaidSupport,
 		canConnectToZendesk,
 		forceEmailSupport,
+		humanSupportRouting,
+		setPendingHumanSupportRequest,
 		trackEvent,
 		newInteractionsBotSlug,
 		newLoggedOutInteractionsBotSlug,
@@ -200,11 +222,20 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					setChat( ( prevChat ) => ( {
 						...prevChat,
 						...props,
-						messages: [ ...prevChat.messages, getExistingConversationMessage() ],
+						// Its "connect me with someone new" button needs the bot's flags.
+						messages: [
+							...prevChat.messages,
+							withHumanSupportFlags( getExistingConversationMessage(), message ),
+						],
 						status: 'loaded',
 					} ) );
 					return;
-				} else if ( ! chat.conversationId && canConnectToZendesk && isUserEligibleForPaidSupport ) {
+				} else if (
+					! chat.conversationId &&
+					canConnectToZendesk &&
+					// With a routing step, the host decides who gets a human.
+					( isUserEligibleForPaidSupport || !! humanSupportRouting )
+				) {
 					setChat( ( prevChat ) => ( {
 						...prevChat,
 						...props,
@@ -216,6 +247,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 						createdFrom: 'automatic_escalation',
 						isFromError,
 						escalationOnSecondAttempt: hasTriedToEscalateToSupport,
+						flags: getHumanSupportFlags( message ),
 					} );
 					return;
 				}
@@ -242,6 +274,14 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 	return useMutation< ReturnedChat, Error, Message >( {
 		mutationFn: async ( message: Message ): Promise< ReturnedChat > => {
 			const chatIdSegment = odieId ? `/${ odieId }` : '';
+			// Odie keeps the version a chat started with, so only a new hybrid chat names it.
+			const requestVersion =
+				version ||
+				( ! odieId &&
+				checkoutSupportVariation === 'hybrid' &&
+				botSlug === ODIE_NEW_INTERACTIONS_BOT_SLUG
+					? CHECKOUT_SUPPORT_HYBRID_BOT_VERSION
+					: undefined );
 
 			const url = window.location.href;
 			const pathname = window.location.pathname;
@@ -265,7 +305,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 							signal,
 							body: {
 								message: message.content,
-								...( version && { version } ),
+								...( requestVersion && { version: requestVersion } ),
 								...( sessionId && { session_id: sessionId } ),
 								...( externalChatProvider && {
 									external_chat_provider: externalChatProvider,
@@ -284,7 +324,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					signal,
 					body: {
 						message: message.content,
-						...( version && { version } ),
+						...( requestVersion && { version: requestVersion } ),
 						...( externalChatProvider && { external_chat_provider: externalChatProvider } ),
 						...( externalChatId && { external_chat_id: externalChatId } ),
 						context,
@@ -298,7 +338,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				signal,
 				data: {
 					message: message.content,
-					...( version && { version } ),
+					...( requestVersion && { version: requestVersion } ),
 					...( sessionId && { session_id: sessionId } ),
 					...( externalChatProvider && { external_chat_provider: externalChatProvider } ),
 					...( externalChatId && { external_chat_id: externalChatId } ),
@@ -308,6 +348,9 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		},
 		onMutate: () => {
 			setChatStatus( 'sending' );
+			// Writing to the bot again moves on from a waiting request for a human. If the bot asks for
+			// a human again, the routing step comes back.
+			setPendingHumanSupportRequest( null );
 		},
 		onSuccess: async ( returnedChat ) => {
 			if (
@@ -316,15 +359,16 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				! returnedChat.messages[ 0 ].content
 			) {
 				// Handle empty/error response based on user eligibility
-				if ( isUserEligibleForPaidSupport && canConnectToZendesk ) {
+				if ( ( isUserEligibleForPaidSupport || !! humanSupportRouting ) && canConnectToZendesk ) {
 					// User is eligible for premium support - transfer to Zendesk
 					// Note: newConversation will add the ODIE_ON_ERROR_TRANSFER_MESSAGE automatically
-					createZendeskConversation( {
+					requestHumanSupport( {
 						createdFrom: 'empty_response_error',
 						isFromError: true,
 						errorReason: `messages: ${ returnedChat.messages
 							?.map( ( message ) => message.content )
 							.join( '|' ) }`,
+						flags: NO_HUMAN_SUPPORT_FLAGS,
 					} );
 				} else {
 					// User is not eligible for premium support - show error message with support buttons
@@ -381,6 +425,9 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				type: 'message',
 				context: returnedChat.messages[ 0 ].context,
 			};
+			trackEvent( 'bot_reply_received', {
+				forward_to_human_support: !! botMessage.context?.flags?.forward_to_human_support,
+			} );
 			setExperimentVariationName( returnedChat.experiment_name );
 			addMessage( {
 				message: botMessage,
@@ -389,8 +436,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			} );
 		},
 		onSettled: () => {
+			// Match on the chat id alone: `useOdieChat` keys it as a number, after a bot slug with
+			// its own fallbacks.
 			queryClient.invalidateQueries( {
-				queryKey: [ 'odie-chat', currentSupportInteraction?.bot_slug, odieId ],
+				queryKey: [ 'odie-chat' ],
+				predicate: ( { queryKey } ) => !! odieId && String( queryKey[ 2 ] ) === odieId,
 			} );
 		},
 		onError: ( error ) => {

@@ -1,9 +1,13 @@
+import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { logToLogstash } from 'calypso/lib/logstash';
 import wpcom from 'calypso/lib/wp';
+import { getSignupCompleteSiteID, getSignupCompleteSlug } from 'calypso/signup/storageUtils';
 import { pollUntil, PollTimeoutError } from './poll-until';
 
-export const BUILD_WOW_SITE_SPEC_PATH = '/setup/ai-site-builder-spec/site-spec';
+const BUILD_WOW_SITE_SPEC_PATH = '/setup/ai-site-builder-spec/site-spec';
+
+const BUILD_WOW_INTERVIEW_SITE_KEY = 'wpcom_build_wow_interview_site';
 
 /**
  * Generation graphs a build may ask for. The server takes this as an enum and
@@ -19,6 +23,29 @@ export function getBuildWowGraph( queryParams: URLSearchParams ): BuildWowGraph 
 
 	return BUILD_WOW_GRAPHS.find( ( graph ) => graph === requested );
 }
+
+/**
+ * Shows the site-spec widget's design picker in build-wow: after the user
+ * confirms the brief, four designs of the top of the front page to pick from
+ * before the build. The widget's site plan has its own picker.
+ */
+export const DESIGN_CANDIDATES_FLAG = 'site-spec/design-candidates';
+
+/**
+ * The design candidate the user picked in the site-spec widget: "1" to "4",
+ * or undefined when there is none. The build continues that candidate.
+ */
+export function getDesignCandidate( value: unknown ): string | undefined {
+	return typeof value === 'string' && /^[1-4]$/.test( value ) ? value : undefined;
+}
+
+/**
+ * The live feed's switch in Calypso. While it is on, every build asks for the
+ * feed and the generation screen follows the stream the server advertises.
+ */
+export const BUILD_WOW_STREAMING_FLAG = 'site-spec/build-wow-streaming';
+
+export const PREVIEW_BUILD_FLAG = 'site-spec/preview-build';
 
 type BuildWowAtomicState = {
 	is_atomic?: boolean;
@@ -36,6 +63,19 @@ export type BuildWowResponse = {
 		status?: string;
 	};
 };
+
+export type PreviewBuildResponse = {
+	blog_id?: number;
+	site_slug?: string;
+	state?: 'building' | 'failed' | string;
+	reason_code?: string;
+};
+
+export function isPreviewBuildStarted(
+	response: PreviewBuildResponse
+): response is PreviewBuildResponse & { blog_id: number } {
+	return Boolean( response.blog_id && response.blog_id > 0 && response.state !== 'failed' );
+}
 
 type SiteResponse = {
 	is_wpcom_atomic?: boolean;
@@ -64,6 +104,48 @@ export function getBuildWowSiteIdentifier( {
 	}
 
 	return null;
+}
+
+/**
+ * Whether this browser brought the customer to the site-spec page for this site,
+ * rather than a link somebody sent them. The page acts on its URL alone, so
+ * without this check a link naming any site the customer manages would start
+ * that site's transfer and build on load. The checkout and the post-checkout
+ * chooser leave the signup-complete site in sessionStorage; the interview
+ * leaves its own mark, so the widget's spec hand-off back to this page counts.
+ */
+export function isBuildWowRunForSite( {
+	siteSlug,
+	siteId,
+}: {
+	siteSlug?: string | null;
+	siteId?: string | number | null;
+} ): boolean {
+	const siteIdentifier = getBuildWowSiteIdentifier( { siteSlug, siteId } );
+	if ( ! siteIdentifier ) {
+		return false;
+	}
+
+	if ( siteSlug && getSignupCompleteSlug() === siteSlug ) {
+		return true;
+	}
+	if ( siteId && String( siteId ) !== '0' && getSignupCompleteSiteID() === String( siteId ) ) {
+		return true;
+	}
+
+	try {
+		return window.sessionStorage.getItem( BUILD_WOW_INTERVIEW_SITE_KEY ) === siteIdentifier;
+	} catch {
+		return false;
+	}
+}
+
+export function rememberBuildWowInterview( siteIdentifier: string ): void {
+	try {
+		window.sessionStorage.setItem( BUILD_WOW_INTERVIEW_SITE_KEY, siteIdentifier );
+	} catch {
+		// Storage is a convenience; without it the customer is asked again after the hand-off.
+	}
 }
 
 /**
@@ -96,23 +178,6 @@ export function getBuildWowSiteSpecUrl( {
 	} );
 }
 
-/**
- * Whether a Commerce purchase on this site builds a store through build-wow.
- * The server lets in only the accounts on the store rollout, and answers
- * before checkout, while the site has no Commerce plan yet.
- */
-export async function commerceUsesBuildWow( siteIdentifier: string | number ): Promise< boolean > {
-	try {
-		const response = ( await wpcom.req.get( {
-			path: `/sites/${ siteIdentifier }/big-sky/build-wow/store-builder`,
-			apiNamespace: 'wpcom/v2',
-		} ) ) as { enabled?: boolean };
-		return response?.enabled === true;
-	} catch {
-		return false;
-	}
-}
-
 export function isBuildWowSiteEditorReady( response: BuildWowResponse ): boolean {
 	return (
 		response.atomic?.ready_for_editor === true ||
@@ -124,8 +189,15 @@ export async function requestBuildWowSite(
 	siteIdentifier: string,
 	specId?: string,
 	graph?: BuildWowGraph,
-	blueprintId?: string
+	blueprintId?: string,
+	designCandidate?: string
 ): Promise< BuildWowResponse > {
+	// Like graph, only a call that queues a build carries the opt-in, and only
+	// while the streaming flag is on. It only requests the live feed: the server
+	// decides eligibility and pins the choice to the run, and the status
+	// endpoint's `stream` block says whether this run actually streams.
+	const streamEvents = Boolean( specId ) && config.isEnabled( BUILD_WOW_STREAMING_FLAG );
+
 	return wpcom.req.post(
 		{
 			path: `/sites/${ siteIdentifier }/big-sky/build-wow`,
@@ -137,9 +209,33 @@ export async function requestBuildWowSite(
 			// queues a build: the server records the graph with that build, and a
 			// call without a spec queues nothing to record it against.
 			...( specId && graph ? { graph } : {} ),
+			...( streamEvents ? { stream_events: true } : {} ),
 			// The blueprint hybrid: the blueprint onboarding already put the site on Atomic, which
 			// the server otherwise refuses as somebody's established site.
 			...( blueprintId ? { blueprint_id: blueprintId } : {} ),
+			// The design candidate the widget picked; the server builds it on the DSL graph.
+			...( specId && designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
+		}
+	);
+}
+
+export async function requestPreviewBuild(
+	specId: string,
+	graph?: BuildWowGraph,
+	designCandidate?: string
+): Promise< PreviewBuildResponse > {
+	const streamEvents = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
+
+	return wpcom.req.post(
+		{
+			path: '/big-sky/preview-build',
+			apiNamespace: 'wpcom/v2',
+		},
+		{
+			spec_id: specId,
+			...( graph ? { graph } : {} ),
+			...( streamEvents ? { stream_events: true } : {} ),
+			...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
 		}
 	);
 }
@@ -198,7 +294,8 @@ export async function waitForBuildWowSiteEditorReady(
 					lastIsAtomic
 				) }, remote_option_ready=${ String( lastRemoteOptionReady ) }, error=${
 					lastError ?? 'none'
-				}.`
+				}.`,
+				{ cause: error }
 			);
 		}
 		throw error;

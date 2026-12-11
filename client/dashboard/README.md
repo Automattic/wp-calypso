@@ -1,6 +1,6 @@
 # Multi-site Dashboard
 
-This is the new hosting dashboard for WordPress.com. It serves the WordPress.com dashboard (at my.wordpress.com) and Commerce-in-a-Box dashboard (CIAB, at my.woo.ai).
+This is the new hosting dashboard for WordPress.com. It serves the WordPress.com dashboard (at my.wordpress.com) and the Automattic for Agencies dashboard (A4A).
 
 This dashboard uses TanStack Query and TanStack Router.
 
@@ -13,6 +13,7 @@ This dashboard uses TanStack Query and TanStack Router.
 ## Documentation
 
 - [Running Dev Server](./docs/dev-server.md) - running the development server
+- [Directory Structure](./docs/directory-structure.md) - where screens, feature code and shared code live
 - [Router and Routes](./docs/router.md) - the routing system based on @tanstack/react-router
 - [Data Library and Layer](./docs/data-library.md) - the data fetching and state management approach
 - [UI Components](./docs/ui-components.md) - the component architecture and design principles
@@ -28,7 +29,7 @@ This dashboard uses TanStack Query and TanStack Router.
 
 ## Hacks
 
-- `client/dashboard/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
+- `client/dashboard/app-dotcom/routes/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
 
 ## E2E testing
 
@@ -49,4 +50,4 @@ The new Hosting Dashboard has stricter guidelines (see above) and ESlint rules, 
 
 Shared components:
 
-- `client/dashboard/sites/add-new-site/` - Add new site dropdown/modal content.
+- `client/dashboard/sites/site-list/components/add-new-site/` - Add new site dropdown/modal content.

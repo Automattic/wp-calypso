@@ -1,9 +1,12 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { CardNumberElement } from '@stripe/react-stripe-js';
-import { Icon, lock } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import CreditCardNumberInput from 'calypso/components/upgrades/credit-card-number-input';
-import { useMobileCheckoutStickySummaryExperiment } from 'calypso/my-sites/checkout/src/hooks/use-mobile-checkout-sticky-summary-experiment';
+import {
+	CardBrandLogos,
+	CardSecureNote,
+} from '../../components/checkout-redesign/card-field-extras';
+import { useCheckoutRedesignIdeas } from '../../components/checkout-redesign/ideas-context';
 import { Label, LabelText, StripeFieldWrapper, StripeErrorMessage } from './form-layout-components';
 import { useCreditCardStoreState } from './store';
 import type { CardStoreType, StripeFieldChangeInput } from './types';
@@ -29,9 +32,9 @@ export default function CreditCardNumberField( {
 	getFieldValue: ( key: string ) => string | undefined;
 } ) {
 	const { __ } = useI18n();
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
 
 	const cardNumberError = useCreditCardStoreState(
 		store,
@@ -65,7 +68,10 @@ export default function CreditCardNumberField( {
 	/* eslint-disable wpcalypso/jsx-classname-namespace */
 	return (
 		<Label>
-			<LabelText>{ __( 'Card number' ) }</LabelText>
+			<LabelText>
+				{ __( 'Card number' ) }
+				{ hasRedesignCopy && <CardSecureNote /> }
+			</LabelText>
 			<StripeFieldWrapper
 				className="number"
 				hasError={ !! cardNumberError }
@@ -85,12 +91,7 @@ export default function CreditCardNumberField( {
 						handleStripeFieldChange( input );
 					} }
 				/>
-
-				{ isMobileCheckoutStickySummary && (
-					<span className="credit-card-number-field__lock-icon" aria-hidden="true">
-						<Icon icon={ lock } size={ 20 } />
-					</span>
-				) }
+				{ hasRedesignCopy && <CardBrandLogos /> }
 
 				{ cardNumberError && <StripeErrorMessage>{ cardNumberError }</StripeErrorMessage> }
 			</StripeFieldWrapper>

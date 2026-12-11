@@ -1,19 +1,20 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
-	ExternalLink,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useIntlLocale } from '../../../app/locale';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
+import { crossoverLinkProps } from '../../crossover/store';
 import { OWNER_ROLE } from '../../team/constants';
 import { useAgencyPressablePlan } from '../use-agency-pressable-plan';
 import { calculateEffectiveCapacity } from './lib/pressable-capacity';
-import { PRESSABLE_AGENCY_URL, getPressablePlanInfo } from './lib/pressable-plans';
+import { getPressablePlanInfo } from './lib/pressable-plans';
 import PressableUsageStats from './pressable-usage-stats';
 import type { AgencyProduct } from '@automattic/api-core';
 
@@ -109,9 +110,9 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 						<>
 							<CardDivider />
 							<div>
-								<ExternalLink href={ PRESSABLE_AGENCY_URL }>
+								<Link openInNewTab { ...crossoverLinkProps( 'pressable' ) }>
 									{ __( 'Manage in Pressable' ) }
-								</ExternalLink>
+								</Link>
 							</div>
 						</>
 					) }

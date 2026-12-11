@@ -18,7 +18,8 @@ import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { PayPalLogo } from 'calypso/dashboard/components/paypal-logo';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { useCheckoutRedesignIdeas } from 'calypso/my-sites/checkout/src/components/checkout-redesign/ideas-context';
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { PaymentMethodLogos } from '../components/payment-method-logos';
 import { convertErrorToString, logStashEvent } from '../lib/analytics';
 
@@ -81,7 +82,7 @@ function PayPalSubmitButtonWrapper( {
 	disabled?: boolean;
 	onClick?: ProcessPayment;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	return (
 		<PayPalProvider
@@ -108,7 +109,9 @@ function PayPalSubmitButton( {
 	const translate = useTranslate();
 	const togglePaymentMethod = useTogglePaymentMethod();
 	const [ forceReRender, setForceReRender ] = useState< number >( 0 );
-	const cartKey = useCartKey();
+	// The redesign's payment buttons are all 48px tall with 2px corners, as Pay is.
+	const { hasCartCards: isRedesign } = useCheckoutRedesignIdeas();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 
 	// Wait for PayPal.js to load before marking this payment method as active.
@@ -124,7 +127,7 @@ function PayPalSubmitButton( {
 			togglePaymentMethod( 'paypal-js', true );
 		}
 		if ( isPayPalJsLoaded && ! arePayPalButtonsAvailable ) {
-			let paypalObjectString = '';
+			let paypalObjectString;
 			try {
 				paypalObjectString = JSON.stringify( window?.paypal );
 			} catch ( error ) {
@@ -261,7 +264,11 @@ function PayPalSubmitButton( {
 		<PayPalButtons
 			forceReRender={ [ forceReRender ] }
 			disabled={ disabled }
-			style={ { layout: 'horizontal' } }
+			style={
+				isRedesign
+					? { layout: 'horizontal', height: 48, borderRadius: 2 }
+					: { layout: 'horizontal' }
+			}
 			fundingSource="paypal"
 			createOrder={ createOrder }
 			onApprove={ onApprove }

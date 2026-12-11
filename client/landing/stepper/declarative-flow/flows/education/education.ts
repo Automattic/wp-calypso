@@ -19,14 +19,18 @@ import { useDispatch as useReduxDispatch } from 'calypso/state';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { useFlowLocale } from '../../../hooks/use-flow-locale';
 import { useQuery } from '../../../hooks/use-query';
-import { ONBOARD_STORE } from '../../../stores';
+import { ONBOARD_STORE, USER_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { withLocale } from '../../helpers/with-locale';
 import { STEPS } from '../../internals/steps';
-import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
+import {
+	getProcessingErrorReason,
+	ProcessingResult,
+} from '../../internals/steps-repository/processing-step/constants';
 import type { FlowV2, SubmitHandler } from '../../internals/types';
 import type { DomainSuggestion } from '@automattic/api-core';
-import type { OnboardActions, OnboardSelect } from '@automattic/data-stores';
+import type { OnboardActions, OnboardSelect, UserSelect } from '@automattic/data-stores';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 export const STUDENT_PLAN_SLUG = 'wp_bundle_student_yearly';
@@ -35,6 +39,8 @@ export const EDUCATION_BUNDLED_TLDS = [ 'blog', 'art' ];
 function initialize() {
 	const steps = [
 		STEPS.EDUCATION_STUDENT_VALIDATION,
+		STEPS.NEW_OR_EXISTING_SITE,
+		STEPS.EDUCATION_SITE_PICKER,
 		STEPS.DOMAIN_SEARCH,
 		STEPS.USE_MY_DOMAIN,
 		STEPS.SITE_CREATION_STEP,
@@ -68,6 +74,10 @@ const education: FlowV2< typeof initialize > = {
 		const flowName = this.name;
 		const locale = useFlowLocale();
 		const coupon = useQuery().get( 'coupon' );
+		const hasSite = !! useSelect(
+			( select ) => ( select( USER_STORE ) as UserSelect ).getCurrentUser()?.site_count,
+			[]
+		);
 		const {
 			setDomain,
 			setDomainCartItem,
@@ -87,7 +97,37 @@ const education: FlowV2< typeof initialize > = {
 					}
 
 					setPlanCartItem( { product_slug: STUDENT_PLAN_SLUG } );
+					// A student with sites can upgrade one of their free sites instead.
+					return navigate( hasSite ? STEPS.NEW_OR_EXISTING_SITE.slug : STEPS.DOMAIN_SEARCH.slug );
+				}
+
+				case STEPS.NEW_OR_EXISTING_SITE.slug: {
+					if ( providedDependencies.newExistingSiteChoice === 'existing-site' ) {
+						return navigate( STEPS.EDUCATION_SITE_PICKER.slug );
+					}
+
 					return navigate( STEPS.DOMAIN_SEARCH.slug );
+				}
+
+				case STEPS.EDUCATION_SITE_PICKER.slug: {
+					if ( 'createNewSite' in providedDependencies ) {
+						return navigate( STEPS.DOMAIN_SEARCH.slug );
+					}
+
+					const { siteSlug } = providedDependencies;
+					// Back from checkout keeps the coupon, so a second pick still gets it.
+					const checkoutBackUrl = addQueryArgs(
+						withLocale( `/setup/${ flowName }/${ STEPS.EDUCATION_SITE_PICKER.slug }`, locale ),
+						{ coupon: coupon ?? undefined }
+					);
+
+					return window.location.assign(
+						addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }/${ STUDENT_PLAN_SLUG }`, {
+							redirect_to: addQueryArgs( `/home/${ siteSlug }`, { ref: flowName } ),
+							checkoutBackUrl: pathToUrl( checkoutBackUrl ),
+							coupon: coupon ?? undefined,
+						} )
+					);
 				}
 
 				case STEPS.DOMAIN_SEARCH.slug: {
@@ -117,18 +157,13 @@ const education: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.USE_MY_DOMAIN.slug: {
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-						return navigate( destination as typeof currentStepSlug );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStepSlug,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					if ( providedDependencies && 'skipToPlan' in providedDependencies ) {
@@ -160,14 +195,16 @@ const education: FlowV2< typeof initialize > = {
 					}
 
 					if ( providedDependencies.processingResult !== ProcessingResult.SUCCESS ) {
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, {
+							errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+						} );
 					}
 
 					const siteSlug = providedDependencies.siteSlug as string | undefined;
 					const siteId = providedDependencies.siteId as number | undefined;
 
 					if ( ! siteSlug ) {
-						return navigate( STEPS.ERROR.slug );
+						return navigate( STEPS.ERROR.slug, { errorReason: 'processing_missing_site' } );
 					}
 
 					const destination = addQueryArgs( `/home/${ siteSlug }`, { ref: flowName } );
@@ -202,7 +239,19 @@ const education: FlowV2< typeof initialize > = {
 			}
 		};
 
-		return { submit };
+		// Back from the picker and the site choice can't rely on the browser history: after
+		// checkout it ends in checkout, and after Back from the picker it ends in the picker.
+		// Other steps keep the default Back, shown only when there is a previous step.
+		const backDestinations: Partial< Record< string, string > > = {
+			[ STEPS.EDUCATION_SITE_PICKER.slug ]: STEPS.NEW_OR_EXISTING_SITE.slug,
+			[ STEPS.NEW_OR_EXISTING_SITE.slug ]: STEPS.EDUCATION_STUDENT_VALIDATION.slug,
+		};
+		const backDestination = currentStepSlug ? backDestinations[ currentStepSlug ] : undefined;
+		const goBack = backDestination
+			? () => navigate( backDestination as typeof currentStepSlug )
+			: undefined;
+
+		return { submit, goBack };
 	},
 	useSideEffect( currentStepSlug, navigate ) {
 		const reduxDispatch = useReduxDispatch();
@@ -231,6 +280,8 @@ const education: FlowV2< typeof initialize > = {
 		// past validation — send them back to the start.
 		useEffect( () => {
 			const stepsRequiringValidation: string[] = [
+				STEPS.NEW_OR_EXISTING_SITE.slug,
+				STEPS.EDUCATION_SITE_PICKER.slug,
 				STEPS.DOMAIN_SEARCH.slug,
 				STEPS.USE_MY_DOMAIN.slug,
 				STEPS.SITE_CREATION_STEP.slug,

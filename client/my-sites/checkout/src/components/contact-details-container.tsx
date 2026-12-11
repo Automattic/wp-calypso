@@ -8,16 +8,19 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { Field, styled } from '@automattic/wpcom-checkout';
 import { useTranslate } from 'i18n-calypso';
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import isAkismetCheckout from 'calypso/lib/akismet/is-akismet-checkout';
 import isJetpackCheckout from 'calypso/lib/jetpack/is-jetpack-checkout';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { useCheckoutUiRedesignExperiment } from '../hooks/use-checkout-ui-redesign-experiment';
+import {
+	useCheckoutCartKey,
+	useCheckoutReturnUrls,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	contactDetailsActions,
 	useContactDetails,
 	vatDetailsInFormStore,
 } from '../lib/checkout-stores';
+import { validateLoggedOutEmailOnBlur } from '../lib/contact-validation';
 import { useValueStore } from '../lib/value-store';
 import {
 	prepareDomainContactDetails,
@@ -61,8 +64,7 @@ export default function ContactDetailsContainer( {
 	isLoggedOutCart: boolean;
 } ) {
 	const translate = useTranslate();
-	const [ , isCheckoutUiRedesignV1 ] = useCheckoutUiRedesignExperiment();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const domainNames: string[] = responseCart.products
 		.filter( ( product ) => isDomainProduct( product ) || isDomainTransfer( product ) )
@@ -79,7 +81,15 @@ export default function ContactDetailsContainer( {
 		} );
 	};
 
-	const { updateDomainContactFields, updateTaxFields, updateEmail } = contactDetailsActions;
+	const {
+		updateDomainContactFields,
+		updateTaxFields,
+		updateEmail,
+		applyDomainContactValidationResults,
+	} = contactDetailsActions;
+	const { getCheckoutUrl } = useCheckoutReturnUrls();
+	const latestEmailRef = useRef( email?.value ?? '' );
+	latestEmailRef.current = email?.value ?? '';
 	const contactDetails = prepareDomainContactDetails( contactInfo );
 	const contactDetailsErrors = prepareDomainContactDetailsErrors( contactInfo );
 	const onChangeContactInfo = ( newInfo: ManagedContactDetails ) => {
@@ -148,6 +158,18 @@ export default function ContactDetailsContainer( {
 							onChange={ ( value ) => {
 								updateEmail( value );
 							} }
+							onBlur={ async ( value ) => {
+								await validateLoggedOutEmailOnBlur(
+									value,
+									translate,
+									( errors ) => {
+										if ( latestEmailRef.current === value ) {
+											applyDomainContactValidationResults( errors );
+										}
+									},
+									getCheckoutUrl
+								);
+							} }
 							autoComplete="email"
 							isError={ email?.isTouched && ! isValid( email ) }
 							errorMessage={ email?.errors[ 0 ] || '' }
@@ -167,7 +189,6 @@ export default function ContactDetailsContainer( {
 						countriesList={ countriesList }
 						isDisabled={ isDisabled }
 						allowVat
-						fullWidthCountryField={ isCheckoutUiRedesignV1 }
 					/>
 					{ /* For Jetpack and Akismet - we want to inform users that by continuing checkout process they create WordPress.com account */ }
 					{ ( isJetpackCheckout() || isAkismetCheckout() ) && isLoggedOutCart && (
@@ -178,7 +199,7 @@ export default function ContactDetailsContainer( {
 									components: {
 										tosLink: (
 											<a
-												href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+												href={ localizeUrl( 'https://automattic.com/tos/' ) }
 												target="_blank"
 												rel="noreferrer"
 											/>

@@ -13,6 +13,7 @@ import {
 } from 'calypso/components/domains/contact-details-form-fields/custom-form-fieldsets/utils';
 import { StateSelect } from 'calypso/my-sites/domains/components/form';
 import { isValid } from '../types/wpcom-store-state';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
 import CountrySelectMenu from './country-select-menu';
 import { LeftColumn, RightColumn } from './ie-fallback';
 import { IsForBusinessCheckbox } from './is-for-business-checkbox';
@@ -48,7 +49,6 @@ type TaxFieldsPropsBase = {
 	onChange: ( taxInfo: ManagedContactDetails ) => void;
 	allowVat?: boolean;
 	isDisabled?: boolean;
-	fullWidthCountryField?: boolean;
 };
 
 // Conditional type: If `showForBusinessUseCheckbox` is true, require `isForBusiness` and `handleIsForBusinessChange`.
@@ -77,9 +77,9 @@ export default function TaxFields( {
 	allowIsForBusinessUseCheckbox = false,
 	allowVat,
 	isDisabled,
-	fullWidthCountryField,
 }: TaxFieldsProps ) {
 	const translate = useTranslate();
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 	const { postalCode, countryCode, city, state, organization, address1 } = taxInfo;
 	const arePostalCodesSupported =
 		countriesList.length && countryCode?.value
@@ -270,14 +270,17 @@ export default function TaxFields( {
 				.filter( ( _field, index ) => index % 2 === 0 )
 				.map( ( field, index ) => (
 					<FieldRow key={ index }>
-						<LeftColumn fullWidth={ fullWidthCountryField && ! fields[ index * 2 + 1 ] }>
-							{ field }
-						</LeftColumn>
+						<LeftColumn>{ field }</LeftColumn>
 						{ fields[ index * 2 + 1 ] && <RightColumn>{ fields[ index * 2 + 1 ] }</RightColumn> }
 					</FieldRow>
 				) ) }
 			{ allowVat && (
-				<VatForm section={ section } isDisabled={ isDisabled } countryCode={ countryCode?.value } />
+				<VatForm
+					section={ section }
+					isDisabled={ isDisabled }
+					countryCode={ countryCode?.value }
+					variant={ hasRedesignCopy ? 'business-link' : 'checkbox' }
+				/>
 			) }
 			{ allowIsForBusinessUseCheckbox && handleIsForBusinessChange && (
 				<IsForBusinessCheckbox

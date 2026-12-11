@@ -4,7 +4,7 @@
  * record rather than the page's blocks.
  */
 
-import { getBlockParents } from '../../utils/editor-blocks';
+import { getBlockParents, getBlocks } from '../../utils/editor-blocks';
 import {
 	getMenuIdAround,
 	getMenuIdOf,
@@ -56,4 +56,26 @@ export function getEditedMenuIds( edits: BlockEdits, resolve: ResolveClientId ):
 	return menuIds.filter(
 		( id, index ) => menuIds.findIndex( ( o ) => isSameMenuId( o, id ) ) === index
 	);
+}
+
+/**
+ * The saved menu an insert lands in while the editor shows none of its items,
+ * as for an empty menu or one still loading. The editor then drops the insert,
+ * and the fallback writes it to the navigation block itself, where the menu
+ * never sees it.
+ */
+export function getMenuIdShowingNoItems(
+	edits: BlockEdits,
+	resolve: ResolveClientId
+): MenuId | undefined {
+	for ( const { parentClientId } of edits.inserts ) {
+		const parent = parentClientId ? resolve( parentClientId ) : undefined;
+		const menuId = parent ? getMenuIdOf( [ parent ] ) : undefined;
+
+		if ( menuId !== undefined && ! getBlocks( parent ).length ) {
+			return menuId;
+		}
+	}
+
+	return undefined;
 }

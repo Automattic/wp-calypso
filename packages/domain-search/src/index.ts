@@ -5,3 +5,5 @@ export { useDomainSuggestionContainer } from './hooks/use-domain-suggestion-cont
 export { useTypedPlaceholder } from './hooks/use-typed-placeholder';
 
 export * from './page';
+export { DomainSearchInline } from './inline';
+export type { DomainSearchInlineProps } from './inline';

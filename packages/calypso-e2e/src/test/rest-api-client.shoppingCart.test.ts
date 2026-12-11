@@ -3,8 +3,8 @@
  * products they add to a shared site cart: getShoppingCart reads the cart, and
  * removeCartProducts posts it back without the products matching a keyword.
  */
-import { describe, expect, test, jest, beforeEach, afterAll } from '@jest/globals';
 import nock from 'nock';
+import { describe, expect, test, beforeEach, vi } from 'vitest';
 import { RestAPIClient, BEARER_TOKEN_URL } from '../rest-api-client';
 import { SecretsManager } from '../secrets';
 import type { Secrets } from '../secrets';
@@ -16,7 +16,7 @@ const fakeSecrets = {
 	},
 } as unknown as Secrets;
 
-jest.spyOn( SecretsManager, 'secrets', 'get' ).mockImplementation( () => fakeSecrets );
+vi.spyOn( SecretsManager, 'secrets', 'get' ).mockImplementation( () => fakeSecrets );
 
 const SITE_ID = 5;
 // Differs from SITE_ID to prove the posted blog_id comes from the read cart.
@@ -94,8 +94,6 @@ describe( 'RestAPIClient: shopping cart', function () {
 
 	beforeEach( function () {
 		nock.cleanAll();
-		// A request no interceptor matches must fail, not reach the real API.
-		nock.disableNetConnect();
 		nock( BEARER_TOKEN_URL )
 			.persist()
 			.post( /.*/ )
@@ -103,10 +101,6 @@ describe( 'RestAPIClient: shopping cart', function () {
 				success: true,
 				data: { bearer_token: 'abcdefghijklmn', token_links: [] },
 			} );
-	} );
-
-	afterAll( function () {
-		nock.enableNetConnect();
 	} );
 
 	test( 'getShoppingCart returns the site cart', async function () {

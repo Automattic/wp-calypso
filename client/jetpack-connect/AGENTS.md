@@ -10,15 +10,28 @@ The user-facing flows that connect a self-hosted WordPress site to WordPress.com
 
 The authorize page (`authorize.jsx`) chooses its visual treatment from the `from` query parameter on the URL. The high-level branches:
 
-- `from=jetpack-connector` — unified connector flow (`renderContent()` connector branch). Plugin-aware via `connection-content/`. The only branch that supports secondary connections (see signal table below).
-- `from=jetpack-onboarding` — unified flow (no plugin-aware cards), shares wrapper with the connector branch via `isUnifiedConnectionFlow()`.
+- `from=jetpack-connector` — the Connectors card, the first entry point on the unified flow (`isUnifiedFlow()` in [`entry-points.ts`](./entry-points.ts); the `renderContent()` unified branch). Plugin-aware via `connection-content/`. The unified flow is the only one that supports secondary connections (see signal table below).
+- Standard entry-point names (`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`, at most 64 characters, e.g. `jetpack_premium_analytics_onboarding`) — the unified flow, like `jetpack-connector`. After approving, they go straight back to `redirect_after_auth`: no plans page, no `from` appended. Legacy values all contain a hyphen, so they never match.
+- `from=jetpack-onboarding` — My Jetpack's onboarding takeover, on the unified flow. Matched exactly, so variants and typos don't inherit it. After approving, it returns to `redirect_after_auth` with `from=jetpack-onboarding` appended, which starts My Jetpack's onboarding tour. New onboarding screens, such as the setup wizard, should use a standard name instead.
+- `from=sso` — Jetpack SSO's connect step, on the unified flow and kept for shipped Jetpack versions. It shows the Approve screen like any other entry point: logging in with SSO is not consent to connect. After approving, the user returns to the site (`redirect_after_auth`, or wp-admin when it is missing or relative).
 - `from=my-jetpack`, `from=connect-after-checkout` — legacy My Jetpack connect/reconnect surfaces.
-- `from=woocommerce-core-profiler`, `from=woocommerce-onboarding`, `from=woocommerce-services-auto-authorize`, `from=woocommerce-setup-wizard`, plus any `wooDnaConfig().isWooDnaFlow()` match — Woo JPC / Woo DNA flows.
-- `from=sso` — Jetpack SSO authorize handshake.
+- `from=woocommerce-core-profiler`, `from=woocommerce-onboarding`, `from=woocommerce-services-auto-authorize`, `from=woocommerce-setup-wizard`, plus any `wooDnaConfig().isWooDnaFlow()` match — Woo JPC / Woo DNA flows. These values only change copy and redirects: none of them skips the Approve screen.
 - Per-plugin redirects (`jetpack-boost*`, `jetpack-backup*`, `jetpack-search*`, `jetpack-social*`, `jetpack-videopress*`, `blaze-ads*`, `automattic-for-agencies-client*`, `jpo*`, `connection-ui*`, `jetpack-partner-coupon*`, `wpcom-migration*`) — handled with dedicated `isFrom…()` helpers in `authorize.jsx`; most are pass-through redirects to wp-admin after authorize.
 - Anything else — default Calypso authorize card (`jetpack-connect__logged-in-card`).
 
-When adding a new `from` value, prefer extending the unified `jetpack-connector` flow (and adding the plugin to `connection-content/`) over creating a new `isFrom…()` branch.
+When adding a new entry point, give it a standard name: it gets the unified screen with no Calypso change. Add the plugin to `connection-content/` if it's new. Don't create a new `isFrom…()` branch.
+
+## Skipping the Approve screen
+
+`shouldAutoAuthorize()` authorizes on mount, without showing Approve, in one case only: the `__Host-jetpack_connect_auth_approved` cookie (`jetpack_connect_auth_approved` on plain-http dev servers; `persistAuthApproval()` in [`persistence-utils.js`](./persistence-utils.js)), matched on `client_id`, `state` (the site's local user) and the WordPress.com username. It lasts 10 minutes and is written only when the user clicks Approve, re-issues an expired secret, or creates an account on the Jetpack signup page. It's cleared when authorization succeeds.
+
+Woo flows sign up on `/start/account` instead of the Jetpack signup page, so they don't record an approval: after signing up, the user sees Approve once. Connections started from Calypso's site search (`jetpack_connect_session_url`) also show Approve; that cookie only shapes the redirects after connecting.
+
+Woo DNA hides the WordPress.com account only while auto-authorizing or once connected. Any screen that asks the user to approve shows the account, since `woodna_service_name` comes from the URL.
+
+The `__Host-` prefix stops other `*.wordpress.com` hosts from planting an approval: browsers refuse a `__Host-` cookie that sets a Domain. Don't drop the prefix or add a `domain` option. The cookie is `SameSite=Lax`: only Calypso's JavaScript reads it, and some browsers hide `Strict` cookies from `document.cookie` after the cross-site redirect back from the site.
+
+Never let a URL value (`from`, `auth_approved`, or anything else a link can set) skip Approve: a crafted link could then connect an account the user never saw. Approving one thing doesn't approve another either: an SSO login is not consent to connect. `auth_approved` is still accepted by `schema.js` so URLs from older Jetpack and Woo versions validate, but `authQueryTransformer()` drops it: don't add it back to `authQuery`.
 
 ## Authorize-page signals
 

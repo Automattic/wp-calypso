@@ -1,37 +1,32 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import PluginDetailsHeader from 'calypso/my-sites/plugins/plugin-details-header';
 
-jest.mock( 'react-redux', () => ( {
-	...jest.requireActual( 'react-redux' ),
-	useSelector: jest.fn(),
+vi.mock( 'react-redux', async () => ( {
+	...( await vi.importActual( 'react-redux' ) ),
+	useSelector: vi.fn(),
 } ) );
 
-jest.mock( '../../plugin-management-v2/hooks/use-plugin-version-info', () => {
-	return jest.fn().mockImplementation( () => {
-		return {
-			currentVersionsRange: {
-				min: '1.0.0',
-				max: null,
-			},
-			updatedVersions: [ '1.0.0' ],
-			hasUpdate: true,
-		};
-	} );
+vi.mock( '../../plugin-management-v2/hooks/use-plugin-version-info', () => {
+	return {
+		default: vi.fn().mockImplementation( () => {
+			return {
+				currentVersionsRange: {
+					min: '1.0.0',
+					max: null,
+				},
+				updatedVersions: [ '1.0.0' ],
+				hasUpdate: true,
+			};
+		} ),
+	};
 } );
 
-const mockUseMarketplaceReviewsQuery = jest.fn();
-const mockUseMarketplaceReviewsStatsQuery = jest.fn().mockReturnValue( { data: [] } );
-
-jest.mock( 'calypso/data/marketplace/use-marketplace-reviews', () => ( {
-	useMarketplaceReviewsQuery: () => mockUseMarketplaceReviewsQuery(),
-	useMarketplaceReviewsStatsQuery: () => mockUseMarketplaceReviewsStatsQuery(),
-} ) );
-
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( '@automattic/calypso-config', () => {
 	const fn = ( key ) => {
 		if ( 'magnificent_non_en_locales' === key ) {
 			return [
@@ -54,8 +49,8 @@ jest.mock( '@automattic/calypso-config', () => {
 			];
 		}
 	};
-	fn.isEnabled = jest.fn();
-	return fn;
+	fn.isEnabled = vi.fn();
+	return { ...fn, default: fn };
 } );
 
 const plugin = {
@@ -75,16 +70,7 @@ describe( 'PluginDetailsHeader', () => {
 	};
 
 	beforeEach( () => {
-		mockUseMarketplaceReviewsQuery.mockReturnValue( {
-			data: [
-				{
-					id: 0,
-					meta: {
-						wpcom_marketplace_rating: 1,
-					},
-				},
-			],
-		} );
+		config.isEnabled.mockImplementation( () => false );
 	} );
 
 	test.each( [ { configEnabled: true }, { configEnabled: false } ] )(
@@ -113,28 +99,31 @@ describe( 'PluginDetailsHeader', () => {
 		expect( ratingElement ).toHaveTextContent( '1.2/5' );
 	} );
 
-	test( 'should render "add a review" if marketplace product with no ratings', () => {
-		mockUseMarketplaceReviewsQuery.mockReturnValue( { data: [] } );
+	test( 'should render the rating without a review link if marketplace product', () => {
 		const props = {
 			...mockedProps,
 			isMarketplaceProduct: true,
-			plugin: { ...mockedProps.plugin, num_ratings: 0, rating: 0 },
+			plugin: { ...mockedProps.plugin, num_ratings: undefined, rating: 90 },
 		};
-		render( <PluginDetailsHeader { ...props } /> );
-		const button = screen.getByText( 'Add a review' );
-		expect( button.tagName.toLowerCase() ).toBe( 'button' );
+		const { container } = render( <PluginDetailsHeader { ...props } /> );
+		const ratingElement = container.querySelector( '.plugin-details-header__info-value' );
+		expect( ratingElement ).toHaveTextContent( '4.5/5' );
+		expect( screen.queryByText( 'Add a review' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'should render review count if marketplace product', () => {
-		const props = {
-			...mockedProps,
-			isMarketplaceProduct: true,
-			plugin: { ...mockedProps.plugin, num_ratings: 0, rating: 0 },
-		};
-		render( <PluginDetailsHeader { ...props } /> );
-		const button = screen.getByText( '1 review' );
-		expect( button.tagName.toLowerCase() ).toBe( 'button' );
-	} );
+	test.each( [ { rating: NaN }, { rating: 0 }, { rating: undefined } ] )(
+		'should not render ratings if marketplace product without a rating (rating: $rating)',
+		( { rating } ) => {
+			const props = {
+				...mockedProps,
+				isMarketplaceProduct: true,
+				plugin: { ...mockedProps.plugin, num_ratings: undefined, rating },
+			};
+			render( <PluginDetailsHeader { ...props } /> );
+			expect( screen.queryByText( /^Ratings?$/ ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Add a review' ) ).not.toBeInTheDocument();
+		}
+	);
 
 	test( 'should render "add a review" if dotOrg plugin with no ratings', () => {
 		const props = {

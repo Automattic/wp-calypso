@@ -44,13 +44,15 @@
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/calypso-paypal#readme",
 	"dependencies": {
 		"@paypal/react-paypal-js": "^8.7.0",
-		"@wordpress/i18n": "^6.21.0"
+		"@wordpress/i18n": "catalog:",
+		"@wordpress/react-i18n": "catalog:"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"typescript": "^6.0.3"
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"private": true,
 	"peerDependencies": {

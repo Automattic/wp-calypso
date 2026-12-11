@@ -27,10 +27,17 @@ import {
 	Theme,
 } from '@automattic/composite-checkout';
 import { useLocale } from '@automattic/i18n-utils';
-import { formatCurrency } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import styled from '@emotion/styled';
-import { useTranslate } from 'i18n-calypso';
-import { useState, PropsWithChildren, useRef, Dispatch, SetStateAction } from 'react';
+import { fixMe, useTranslate } from 'i18n-calypso';
+import {
+	useState,
+	PropsWithChildren,
+	useRef,
+	Dispatch,
+	SetStateAction,
+	type ReactNode,
+} from 'react';
 import { A4ATitanInboxMeta, isA4ATitanInboxProduct } from './a4a-titan-inbox';
 import { getLabel, DefaultLineItemSublabel } from './checkout-labels';
 import { type CartBundleLineItem } from './group-bundle-line-items';
@@ -239,25 +246,11 @@ const BundleMemberList = styled.div< { theme?: Theme } >`
 	line-height: 1.4;
 `;
 
-const BundleTermRow = styled.div< { theme?: Theme } >`
-	box-sizing: border-box;
+const BundleRenewalNote = styled.div< { theme?: Theme } >`
 	width: 100%;
-	border: 1px solid ${ ( props ) => props.theme.colors.borderColor };
-	border-radius: 4px;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
-	margin-top: 16px;
-	padding: 16px;
+	margin: 8px 0;
 	color: ${ ( props ) => props.theme.colors.textColorDark };
 	font-size: 14px;
-`;
-
-const BundleTermPrice = styled.span`
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
 `;
 
 const DeleteButton = styled( Button )< { theme?: Theme } >`
@@ -410,7 +403,13 @@ function WPCouponLineItem( {
 	);
 }
 
-function EmailMeta( { product, isRenewal }: { product: ResponseCartProduct; isRenewal: boolean } ) {
+export function EmailMeta( {
+	product,
+	isRenewal,
+}: {
+	product: ResponseCartProduct;
+	isRenewal: boolean;
+} ) {
 	const translate = useTranslate();
 
 	if ( isRenewal ) {
@@ -566,7 +565,13 @@ export function BundleLineItem( {
 
 			<LineItemMeta>
 				<LineItemSublabelTitle>
-					{ translate( 'Domain Bundle Registration: billed annually' ) }
+					{ fixMe( {
+						text: 'Domain Bundle Registration: One-year registration, billed annually',
+						newCopy: translate(
+							'Domain Bundle Registration: One-year registration, billed annually'
+						),
+						oldCopy: translate( 'Domain Bundle Registration: billed annually' ),
+					} ) }
 				</LineItemSublabelTitle>
 				{ isBundleDiscounted && (
 					<DiscountCallout>{ translate( 'Discount for first year' ) }</DiscountCallout>
@@ -579,13 +584,13 @@ export function BundleLineItem( {
 				) ) }
 			</BundleMemberList>
 
-			<BundleTermRow>
-				<span>{ translate( 'One year' ) }</span>
-				<BundleTermPrice>
-					<span>{ bundleTotalDisplay }</span>
-					<Gridicon icon="chevron-down" size={ 16 } aria-hidden="true" />
-				</BundleTermPrice>
-			</BundleTermRow>
+			{ /* Bundle members renew at full price, so the renewal amount is the
+			     pre-discount group total. */ }
+			<BundleRenewalNote>
+				{ translate( 'Auto-renews at %(price)s/year.', {
+					args: { price: bundleOriginalDisplay },
+				} ) }
+			</BundleRenewalNote>
 
 			{ hasDeleteButton && removeProductFromCart && (
 				<>
@@ -636,12 +641,88 @@ export function BundleLineItem( {
 	/* eslint-enable wpcalypso/jsx-classname-namespace */
 }
 
+/**
+ * Identical lines of one product, as one read-only line: the product, the total
+ * for all of them, and the count with the price of one. The count is set before
+ * checkout; `children` holds the term picker when the line keeps one.
+ */
+export function MergedLineItem( {
+	products,
+	className = null,
+	children,
+}: {
+	products: ResponseCartProduct[];
+	className?: string | null;
+	children?: ReactNode;
+} ) {
+	const translate = useTranslate();
+	const { formStatus } = useFormStatus();
+	const isCartUpdating = formStatus === FormStatus.VALIDATING;
+
+	const [ firstProduct ] = products;
+	const label = getLabel( firstProduct );
+	const currency = firstProduct.currency;
+	const format = ( amount: number ) =>
+		formatCurrency( amount, currency, { isSmallestUnit: true, stripZeros: true } );
+	const totalInteger = products.reduce(
+		( total, product ) => total + product.item_subtotal_integer,
+		0
+	);
+	const originalInteger = products.reduce(
+		( total, product ) => total + product.item_original_subtotal_integer,
+		0
+	);
+	const count = products.length;
+
+	/* eslint-disable wpcalypso/jsx-classname-namespace */
+	return (
+		<BundleLineItemWrapper
+			className={ joinClasses( [ className, 'checkout-line-item' ] ) }
+			data-e2e-product-slug={ firstProduct.product_slug }
+			data-product-type={ firstProduct.product_slug }
+		>
+			<LineItemTitle className="checkout-line-item__title">{ label }</LineItemTitle>
+
+			<span className="checkout-line-item__price">
+				{ isCartUpdating ? (
+					<LoadingCopy width="60px" height="16px" noMargin />
+				) : (
+					<LineItemPrice
+						actualAmount={ format( totalInteger ) }
+						crossedOutAmount={
+							totalInteger < originalInteger ? format( originalInteger ) : undefined
+						}
+					/>
+				) }
+			</span>
+
+			<LineItemMeta>
+				<LineItemSublabelTitle>
+					{ translate( 'Quantity: %(count)s at %(price)s each', {
+						args: {
+							count: formatNumber( count ),
+							price: format( firstProduct.item_subtotal_integer ),
+						},
+						comment: '%(price)s is the price of one, such as "$149".',
+					} ) }
+				</LineItemSublabelTitle>
+			</LineItemMeta>
+			<LineItemMeta>
+				<LineItemSublabelAndPrice product={ firstProduct } isCartUpdating={ isCartUpdating } />
+			</LineItemMeta>
+
+			{ children }
+		</BundleLineItemWrapper>
+	);
+	/* eslint-enable wpcalypso/jsx-classname-namespace */
+}
+
 interface ModalCopy {
 	title: string;
 	description: string;
 }
 
-function returnModalCopyForProduct(
+export function returnModalCopyForProduct(
 	product: ResponseCartProduct,
 	translate: ReturnType< typeof useTranslate >,
 	hasBundledDomainInCart: boolean,
@@ -742,7 +823,7 @@ function returnModalCopy(
 				};
 			}
 			const title = String( translate( 'You are about to remove your plan from the cart' ) );
-			let description = '';
+			let description;
 
 			if ( createUserAndSiteBeforeTransaction ) {
 				description = String(
@@ -916,28 +997,38 @@ function ProductTier( { product }: { product: ResponseCartProduct } ) {
 	return null;
 }
 
+/**
+ * Whether a product's sublabel breaks down what its quantity buys (extra
+ * storage, P2 members, extra DIFM pages), which a price alone doesn't say.
+ */
+export function hasQuantityBreakdown( product: ResponseCartProduct ): boolean {
+	if ( isP2Plus( product ) || isTieredVolumeSpaceAddon( product ) ) {
+		return true;
+	}
+	return (
+		isDIFMProduct( product ) &&
+		!! product.quantity &&
+		!! product.price_tier_maximum_units &&
+		product.quantity > product.price_tier_maximum_units
+	);
+}
+
 export function LineItemSublabelAndPrice( {
 	product,
 	shouldShowComparison,
 	compareToPrice,
 	isRenewalPricingExperiment,
-	isMobileCheckoutStickySummary,
 	isCartUpdating,
 }: {
 	product: ResponseCartProduct;
 	shouldShowComparison?: boolean;
 	compareToPrice?: number;
 	isRenewalPricingExperiment?: boolean;
-	isMobileCheckoutStickySummary?: boolean;
 	isCartUpdating?: boolean;
 } ) {
 	const translate = useTranslate();
 	const productSlug = product.product_slug;
 	const price = formatCurrency( product.item_original_subtotal_integer, product.currency, {
-		isSmallestUnit: true,
-		stripZeros: true,
-	} );
-	const actualSubtotal = formatCurrency( product.item_subtotal_integer, product.currency, {
 		isSmallestUnit: true,
 		stripZeros: true,
 	} );
@@ -1101,13 +1192,9 @@ export function LineItemSublabelAndPrice( {
 			isSmallestUnit: true,
 			stripZeros: true,
 		} );
-		// Gated off for the sticky summary: the strikethrough moves inline next to
-		// the price (see mobileCheckoutStickyMonthlyCycleCrossedOutDisplay), so without this
-		// it would render in both places.
 		const showCrossedOutPrice =
-			! isMobileCheckoutStickySummary &&
 			product.item_original_subtotal_integer / ( product.months_per_bill_period ?? 1 ) !==
-				compareToPrice;
+			compareToPrice;
 
 		// Renewal Pricing: Calculate actual monthly renewal price
 		const actualMonthlyPrice = formatCurrency(
@@ -1146,21 +1233,11 @@ export function LineItemSublabelAndPrice( {
 							translate( 'Auto-renews at %(price)s/month. Billed every 12 months.', {
 								args: { price: actualMonthlyPrice },
 							} ) }
-						{ ! isRenewalPricingExperiment &&
-							isMobileCheckoutStickySummary &&
-							translate( '%(price)s billed annually', {
-								args: { price: actualSubtotal },
-								comment:
-									"Annual price formatted with the currency (e.g. '$99.99'); shown as the sublabel of a yearly plan line item in the mobile sticky checkout summary.",
-							} ) }
-						{ ! isRenewalPricingExperiment &&
-							! isMobileCheckoutStickySummary &&
-							translate( 'Billed every year' ) }
+						{ ! isRenewalPricingExperiment && translate( 'Billed every year' ) }
 					</LineItemSublabelTitle>
 					{ showCrossedOutPrice && (
 						<s>
-							{ monthlyPrice }
-							{ ! isMobileCheckoutStickySummary && <> { translate( '/month' ) }</> }
+							{ monthlyPrice } { translate( '/month' ) }
 						</s>
 					) }
 				</>
@@ -1175,16 +1252,7 @@ export function LineItemSublabelAndPrice( {
 							translate( 'Auto-renews at %(price)s/month. Billed every 24 months.', {
 								args: { price: actualMonthlyPrice },
 							} ) }
-						{ ! isRenewalPricingExperiment &&
-							isMobileCheckoutStickySummary &&
-							translate( '%(price)s billed every two years', {
-								args: { price: actualSubtotal },
-								comment:
-									"Total price formatted with the currency (e.g. '$99.99'); shown as the sublabel of a two-year plan line item in the mobile sticky checkout summary.",
-							} ) }
-						{ ! isRenewalPricingExperiment &&
-							! isMobileCheckoutStickySummary &&
-							translate( 'Billed every 2 years' ) }
+						{ ! isRenewalPricingExperiment && translate( 'Billed every 2 years' ) }
 					</LineItemSublabelTitle>
 					{ showCrossedOutPrice && (
 						<s>
@@ -1203,16 +1271,7 @@ export function LineItemSublabelAndPrice( {
 							translate( 'Auto-renews at %(price)s/month. Billed every 36 months.', {
 								args: { price: actualMonthlyPrice },
 							} ) }
-						{ ! isRenewalPricingExperiment &&
-							isMobileCheckoutStickySummary &&
-							translate( '%(price)s billed every three years', {
-								args: { price: actualSubtotal },
-								comment:
-									"Total price formatted with the currency (e.g. '$99.99'); shown as the sublabel of a three-year plan line item in the mobile sticky checkout summary.",
-							} ) }
-						{ ! isRenewalPricingExperiment &&
-							! isMobileCheckoutStickySummary &&
-							translate( 'Billed every 3 years' ) }
+						{ ! isRenewalPricingExperiment && translate( 'Billed every 3 years' ) }
 					</LineItemSublabelTitle>
 					{ showCrossedOutPrice && (
 						<s>
@@ -1288,7 +1347,7 @@ function getApproximateDifferenceInMonths( dateFrom: Date, dateTo: Date ): numbe
 	);
 }
 
-function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
+export function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
 	const locale = useLocale();
 	const translate = useTranslate();
 
@@ -1420,7 +1479,7 @@ const UpgradeCreditHelpIconLink = () => {
 	);
 };
 
-function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
+export function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	return (
 		product.cost_overrides?.some(
 			( override ) => override.override_code === 'recent-plan-proration'
@@ -1428,7 +1487,7 @@ function hasUpgradeCredit( product: ResponseCartProduct ): boolean {
 	);
 }
 
-function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
+export function UpgradeCreditInformation( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
 	const origCost = product.item_original_subtotal_integer;
 	const finalCost = product.item_subtotal_integer;
@@ -1455,17 +1514,19 @@ function UpgradeCreditInformation( { product }: { product: ResponseCartProduct }
 	if ( isMonthlyProduct( product ) ) {
 		return (
 			<>
-				{ translate( 'Upgrade Credit: %(upgradeCredit)s applied in first month only', {
-					comment:
-						'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
-						'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
-					args: {
-						upgradeCredit: formatCurrency( upgradeCredit, product.currency, {
-							isSmallestUnit: true,
-							stripZeros: true,
-						} ),
-					},
-				} ) }
+				<span>
+					{ translate( 'Upgrade Credit: %(upgradeCredit)s applied in first month only', {
+						comment:
+							'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
+							'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
+						args: {
+							upgradeCredit: formatCurrency( upgradeCredit, product.currency, {
+								isSmallestUnit: true,
+								stripZeros: true,
+							} ),
+						},
+					} ) }
+				</span>
 				<UpgradeCreditHelpIconLink />
 			</>
 		);
@@ -1474,17 +1535,19 @@ function UpgradeCreditInformation( { product }: { product: ResponseCartProduct }
 	if ( isYearly( product ) ) {
 		return (
 			<>
-				{ translate( 'Upgrade Credit: %(upgradeCredit)s applied in first year only', {
-					comment:
-						'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
-						'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
-					args: {
-						upgradeCredit: formatCurrency( upgradeCredit, product.currency, {
-							isSmallestUnit: true,
-							stripZeros: true,
-						} ),
-					},
-				} ) }
+				<span>
+					{ translate( 'Upgrade Credit: %(upgradeCredit)s applied in first year only', {
+						comment:
+							'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
+							'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
+						args: {
+							upgradeCredit: formatCurrency( upgradeCredit, product.currency, {
+								isSmallestUnit: true,
+								stripZeros: true,
+							} ),
+						},
+					} ) }
+				</span>
 				<UpgradeCreditHelpIconLink />
 			</>
 		);
@@ -1493,17 +1556,19 @@ function UpgradeCreditInformation( { product }: { product: ResponseCartProduct }
 	if ( isBiennially( product ) || isTriennially( product ) ) {
 		return (
 			<>
-				{ translate( 'Upgrade Credit: %(discount)s applied in first term only', {
-					comment:
-						'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
-						'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
-					args: {
-						discount: formatCurrency( upgradeCredit, product.currency, {
-							isSmallestUnit: true,
-							stripZeros: true,
-						} ),
-					},
-				} ) }
+				<span>
+					{ translate( 'Upgrade Credit: %(discount)s applied in first term only', {
+						comment:
+							'The upgrade credit is a pro rated balance of the previous plan which is to be applied' +
+							'as a deduction to the first year of next purchased plan. It will be applied once only in the first term',
+						args: {
+							discount: formatCurrency( upgradeCredit, product.currency, {
+								isSmallestUnit: true,
+								stripZeros: true,
+							} ),
+						},
+					} ) }
+				</span>
 				<UpgradeCreditHelpIconLink />
 			</>
 		);
@@ -1618,7 +1683,7 @@ function GSuiteDiscountCallout( { product }: { product: ResponseCartProduct } ) 
 
 	if (
 		isGSuiteOrGoogleWorkspaceProductSlug( product.product_slug ) &&
-		product.item_original_subtotal_integer < product.item_original_subtotal_integer &&
+		product.item_subtotal_integer < product.item_original_subtotal_integer &&
 		product.is_sale_coupon_applied
 	) {
 		return <DiscountCallout>{ translate( 'Discount for first year' ) }</DiscountCallout>;
@@ -1656,8 +1721,6 @@ function LineItemPriceContent( {
 	actualAmountDisplay,
 	originalAmountDisplay,
 	stackedCrossedOutDisplay,
-	isMobileCheckoutStickySummary,
-	mobileCheckoutStickyMonthlyCycleCrossedOutDisplay,
 }: {
 	isCartUpdating: boolean;
 	shouldShowComparison?: boolean;
@@ -1668,8 +1731,6 @@ function LineItemPriceContent( {
 	actualAmountDisplay: string;
 	originalAmountDisplay: string;
 	stackedCrossedOutDisplay?: string;
-	isMobileCheckoutStickySummary?: boolean;
-	mobileCheckoutStickyMonthlyCycleCrossedOutDisplay?: string;
 } ) {
 	const translate = useTranslate();
 
@@ -1683,12 +1744,10 @@ function LineItemPriceContent( {
 				<LineItemPrice
 					actualAmount={ monthlyAmountDisplay }
 					crossedOutAmount={
-						isDiscounted && ! isRenewalPricingExperiment
-							? originalMonthlyAmountDisplay
-							: mobileCheckoutStickyMonthlyCycleCrossedOutDisplay
+						isDiscounted && ! isRenewalPricingExperiment ? originalMonthlyAmountDisplay : undefined
 					}
 				/>
-				{ isMobileCheckoutStickySummary ? translate( '/mo' ) : <> { translate( '/month' ) }</> }
+				<> { translate( '/month' ) }</>
 			</>
 		);
 	}
@@ -1723,7 +1782,6 @@ function CheckoutLineItem( {
 	shouldShowComparison,
 	compareToPrice,
 	isRenewalPricingExperiment,
-	isMobileCheckoutStickySummary,
 }: PropsWithChildren< {
 	product: ResponseCartProduct;
 	className?: string;
@@ -1744,7 +1802,6 @@ function CheckoutLineItem( {
 	shouldShowComparison?: boolean;
 	compareToPrice?: number;
 	isRenewalPricingExperiment?: boolean;
-	isMobileCheckoutStickySummary?: boolean;
 } > ) {
 	const translate = useTranslate();
 	const hasBundledDomainsInCart = responseCart.products.some(
@@ -1823,22 +1880,6 @@ function CheckoutLineItem( {
 		itemSubtotalInteger < originalAmountInteger && originalAmountDisplay
 	);
 
-	// Monthly-cycle strikethrough shown inline in the main price column (Figma
-	// 3838:3619/3620). Only fills in where control shows none — the consumer keeps
-	// the pre-discount strikethrough ahead of this. Gated on isRenewalPricingExperiment
-	// so it doesn't leak a strikethrough into that experiment's arm.
-	const mobileCheckoutStickyMonthlyCycleCrossedOutDisplay =
-		isMobileCheckoutStickySummary &&
-		! isRenewalPricingExperiment &&
-		shouldShowComparison &&
-		compareToPrice &&
-		pricePerMonth !== compareToPrice
-			? formatCurrency( compareToPrice, product.currency, {
-					isSmallestUnit: true,
-					stripZeros: true,
-				} )
-			: undefined;
-
 	// For products with stacked cost overrides (e.g. premium domains with a
 	// price-increasing intro offer + sale coupon: $80 → $1,100 → $275), show
 	// the pre-discount price ($1,100) crossed out next to the final price.
@@ -1858,42 +1899,6 @@ function CheckoutLineItem( {
 		isGoogleWorkspaceProductSlug( productSlug ) ||
 		isGSuiteOrExtraLicenseProductSlug( productSlug ) ||
 		isTitanMail( product );
-
-	// Under the mobile sticky experiment the remove link uses a per-product
-	// label ("Remove plan/domain/email/…") instead of the generic "Remove
-	// from cart" — Figma 2392:15397. Order matters: storage is also an
-	// add-on, Akismet has its own slug pattern distinct from Jetpack, so the
-	// specific checks come before the broader ones.
-	const removeLabel = ( () => {
-		if ( ! isMobileCheckoutStickySummary ) {
-			return translate( 'Remove from cart' );
-		}
-		if ( isPlan( product ) ) {
-			return translate( 'Remove plan' );
-		}
-		if ( isDomainRegistration( product ) ) {
-			return translate( 'Remove domain' );
-		}
-		if ( isEmail ) {
-			return translate( 'Remove email' );
-		}
-		if ( isTieredVolumeSpaceAddon( product ) ) {
-			return translate( 'Remove storage' );
-		}
-		if ( isDIFMProduct( product ) ) {
-			return translate( 'Remove service' );
-		}
-		if ( isAkismetProduct( product ) ) {
-			return translate( 'Remove Akismet' );
-		}
-		if ( isJetpackProductSlug( productSlug ) ) {
-			return translate( 'Remove Jetpack' );
-		}
-		if ( isAddOn( product ) ) {
-			return translate( 'Remove add-on' );
-		}
-		return translate( 'Remove from cart' );
-	} )();
 
 	const containsPartnerCoupon = getPartnerCoupon( {
 		coupon: responseCart.coupon,
@@ -1962,7 +1967,11 @@ function CheckoutLineItem( {
 				) }
 			</LineItemTitle>
 
-			<span className="checkout-line-item__price">
+			{ /* Keyed so a cart update replaces this container rather than removing its bare text nodes, which browser page-translation detaches. */ }
+			<span
+				key={ isCartUpdating ? 'price-loading' : 'price' }
+				className="checkout-line-item__price"
+			>
 				<LineItemPriceContent
 					isCartUpdating={ isCartUpdating }
 					shouldShowComparison={ shouldShowComparison }
@@ -1973,10 +1982,6 @@ function CheckoutLineItem( {
 					actualAmountDisplay={ actualAmountDisplay }
 					originalAmountDisplay={ originalAmountDisplay }
 					stackedCrossedOutDisplay={ stackedCrossedOutDisplay }
-					isMobileCheckoutStickySummary={ isMobileCheckoutStickySummary }
-					mobileCheckoutStickyMonthlyCycleCrossedOutDisplay={
-						mobileCheckoutStickyMonthlyCycleCrossedOutDisplay
-					}
 				/>
 			</span>
 
@@ -1986,13 +1991,15 @@ function CheckoutLineItem( {
 						<UpgradeCreditInformationLineItem>
 							<UpgradeCreditInformation product={ product } />
 						</UpgradeCreditInformationLineItem>
-						<LineItemMeta isRenewalPricingExperiment={ isRenewalPricingExperiment }>
+						<LineItemMeta
+							key={ isCartUpdating ? 'sublabel-loading' : 'sublabel' }
+							isRenewalPricingExperiment={ isRenewalPricingExperiment }
+						>
 							<LineItemSublabelAndPrice
 								product={ product }
 								shouldShowComparison={ shouldShowComparison }
 								compareToPrice={ compareToPrice }
 								isRenewalPricingExperiment={ isRenewalPricingExperiment }
-								isMobileCheckoutStickySummary={ isMobileCheckoutStickySummary }
 								isCartUpdating={ isCartUpdating }
 							/>
 							<DomainDiscountCallout product={ product } />
@@ -2008,11 +2015,13 @@ function CheckoutLineItem( {
 			) }
 
 			{ containsPartnerCoupon && (
-				<LineItemMeta isRenewalPricingExperiment={ isRenewalPricingExperiment }>
+				<LineItemMeta
+					key={ isCartUpdating ? 'sublabel-loading' : 'sublabel' }
+					isRenewalPricingExperiment={ isRenewalPricingExperiment }
+				>
 					<LineItemSublabelAndPrice
 						product={ product }
 						isRenewalPricingExperiment={ isRenewalPricingExperiment }
-						isMobileCheckoutStickySummary={ isMobileCheckoutStickySummary }
 						isCartUpdating={ isCartUpdating }
 					/>
 				</LineItemMeta>
@@ -2067,7 +2076,7 @@ function CheckoutLineItem( {
 								onRemoveProductClick?.( label );
 							} }
 						>
-							{ removeLabel }
+							{ translate( 'Remove from cart' ) }
 						</DeleteButton>
 					</DeleteButtonWrapper>
 

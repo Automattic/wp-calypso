@@ -11,10 +11,11 @@ import {
 	PLAN_WOO_HOSTED_FREE_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { getUrlParts } from '@automattic/calypso-url';
-import { Site } from '@automattic/data-stores';
+import { normalizeNewSiteResponse, Site } from '@automattic/data-stores';
 import { isBlankCanvasDesign } from '@automattic/design-picker';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
 import { pick, isEmpty } from '@automattic/js-utils';
+import { isDIFMFlow } from '@automattic/onboarding';
 import debugFactory from 'debug';
 import { buildUpgradeFunction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/unified-plans/util';
 import { recordRegistration } from 'calypso/lib/analytics/signup';
@@ -27,12 +28,18 @@ import {
 } from 'calypso/lib/cart-values/cart-items';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
+import {
+	forgetSavedEmailTrackingConsent,
+	getEmailTrackingConsentPayloadForSocialLogin,
+} from 'calypso/lib/signup/email-tracking-consent';
 import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-and-user';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
+import { convertErrorToString, logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
 import flows from 'calypso/signup/config/flows';
 import steps from 'calypso/signup/config/steps';
+import { getTitanEmailItem, isTitanTier } from 'calypso/signup/steps/emails/titan-email-item';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import {
 	buildDIFMCartExtrasObject,
@@ -48,7 +55,6 @@ import {
 	getProductBillingSlugByThemeId,
 } from 'calypso/state/products-list/selectors';
 import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/selectors';
-import { getDesignType } from 'calypso/state/signup/steps/design-type/selectors';
 import { getWebsiteContent } from 'calypso/state/signup/steps/website-content/selectors';
 import { requestSite } from 'calypso/state/sites/actions';
 import { getSiteId } from 'calypso/state/sites/selectors';
@@ -140,6 +146,9 @@ export function createSiteOrDomain( callback, dependencies, data, reduxStore ) {
 	}
 }
 
+const isFlowWithoutAiLaunchpad = ( flowName ) =>
+	isDIFMFlow( flowName ?? null ) || flowName === 'onboarding-with-email';
+
 export const getNewSiteParams = ( {
 	dependencies,
 	flowToCheck,
@@ -150,7 +159,6 @@ export const getNewSiteParams = ( {
 	siteAccentColor,
 } ) => {
 	const signupDependencies = getSignupDependencyStore( state );
-	const designType = getDesignType( state ).trim();
 	const siteTitle = ( signupDependencies?.siteTitle || '' ).trim();
 	const selectedDesign = signupDependencies?.selectedDesign ?? false;
 
@@ -175,7 +183,6 @@ export const getNewSiteParams = ( {
 		blog_title: siteTitle,
 		public: launchAsComingSoon ? Visibility.PublicNotIndexed : Visibility.PublicIndexed,
 		options: {
-			designType: designType || undefined,
 			theme,
 			use_theme_annotation: signupDependencies?.useThemeHeadstart ?? false,
 			default_annotation_as_primary_fallback: shouldUseDefaultAnnotationAsFallback,
@@ -186,6 +193,9 @@ export const getNewSiteParams = ( {
 			timezone_string: guessTimezone(),
 			wpcom_public_coming_soon: launchAsComingSoon,
 			...( siteAccentColor && { site_accent_color: siteAccentColor } ),
+			// /start flows get the wp-admin AI Launchpad (Site Setup), except where we build the site
+			// for the user (DIFM) or the signup is about email.
+			...( ! isFlowWithoutAiLaunchpad( flowToCheck ) && { wpcom_ai_launchpad_enabled: true } ),
 		},
 		validate: false,
 	};
@@ -214,31 +224,6 @@ export const getNewSiteParams = ( {
 	return newSiteParams;
 };
 
-function saveToLocalStorageAndProceed( state, domainItem, themeItem, newSiteParams, callback ) {
-	const cartItem = getSignupDependencyStore( state )?.cartItem;
-	const newCartItems = [ cartItem, domainItem ].filter( ( item ) => item );
-
-	const newCartItemsToAdd = newCartItems.map( ( item ) =>
-		addPrivacyProtectionIfSupported( item, state )
-	);
-
-	try {
-		window.localStorage.setItem( 'shoppingCart', JSON.stringify( newCartItemsToAdd ) );
-		window.localStorage.setItem( 'siteParams', JSON.stringify( newSiteParams ) );
-	} catch ( e ) {
-		throw new Error( 'An unexpected error occured while saving your cart: ' + e );
-	}
-
-	const providedDependencies = {
-		domainItem,
-		themeItem,
-		siteId: undefined,
-		siteSlug: 'no-site',
-	};
-
-	callback( undefined, providedDependencies );
-}
-
 export function createSiteWithCart( callback, dependencies, stepData, reduxStore ) {
 	const {
 		domainItem,
@@ -264,7 +249,6 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 
 	const isFreeThemePreselected = ( themeSlugWithRepo ?? '' ).startsWith( 'pub' ) && ! themeItem;
 	const state = reduxStore.getState();
-	const bearerToken = getSignupDependencyStore( state )?.bearer_token ?? null;
 
 	const isManageSiteFlow = getSignupDependencyStore( state )?.isManageSiteFlow ?? false;
 
@@ -287,11 +271,6 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 		siteAccentColor,
 	} );
 
-	if ( isEmpty( bearerToken ) && 'onboarding-registrationless' === flowToCheck ) {
-		saveToLocalStorageAndProceed( state, domainItem, themeItem, newSiteParams, callback );
-		return;
-	}
-
 	const locale = getLocaleSlug();
 
 	wpcom.req.post(
@@ -309,9 +288,10 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 				return;
 			}
 
-			const parsedBlogURL = getUrlParts( response.blog_details.url );
+			const { blog_details: blogDetails } = normalizeNewSiteResponse( response );
+			const parsedBlogURL = getUrlParts( blogDetails.url );
 			const siteSlug = parsedBlogURL.hostname;
-			const siteId = response.blog_details.blogid;
+			const siteId = blogDetails.blogid;
 			const providedDependencies = {
 				siteId,
 				siteSlug,
@@ -320,6 +300,7 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 			};
 
 			processItemCart( providedDependencies, newCartItems, callback, reduxStore, siteSlug, {
+				siteId,
 				isFreeThemePreselected,
 				themeSlugWithRepo,
 				themeStyleVariation,
@@ -608,12 +589,17 @@ async function addExternalManagedThemeToCart(
 	const cartItems = [ planCartItem, externalManagedThemeProduct ];
 
 	dispatch( setIsLoadingCart( true ) );
-	const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
-	cartManagerClient
-		.forCartKey( cartKey )
-		.actions.addProductsToCart( cartItems )
+	return getCartKey( state, siteSlug )
+		.then( ( cartKey ) =>
+			cartManagerClient.forCartKey( cartKey ).actions.addProductsToCart( cartItems )
+		)
 		.then( () => {
 			callback( undefined, providedDependencies );
+		} )
+		.catch( ( error ) => {
+			debug( 'product add request had an error', error );
+			dispatch( errorNotice( error.message ) );
+			callback( error, providedDependencies );
 		} )
 		.finally( () => {
 			dispatch( setIsLoadingCart( false ) );
@@ -648,8 +634,13 @@ export function addWithPluginPlanToCart( callback, dependencies, stepProvidedIte
 export function addPlanToCart( callback, dependencies, stepProvidedItems, reduxStore ) {
 	// Note that we pull in emailItem to avoid race conditions from multiple step API functions
 	// trying to fetch and update the cart simultaneously, as both of those actions are asynchronous.
-	const { emailItem, siteSlug } = dependencies;
+	const { domainItem, siteSlug } = dependencies;
 	const { cartItems, lastKnownFlow } = stepProvidedItems;
+	// A skipped mailbox step isn't revisited, so its email item can predate a later domain change.
+	const emailItem =
+		dependencies.emailItem && domainItem?.meta
+			? { ...dependencies.emailItem, meta: domainItem.meta }
+			: dependencies.emailItem;
 	if ( isEmpty( cartItems ) && isEmpty( emailItem ) ) {
 		// the user selected the free plan
 		setTimeout( callback, 0 );
@@ -680,15 +671,39 @@ export function addDomainToCart(
 	processItemCart( providedDependencies, newCartItems, callback, reduxStore, slug );
 }
 
+// Looking up the cart key from the slug is one more request that can fail, so use the site ID
+// when it's known. `fetchSitesAndUser` puts the site in Redux.
+async function getCartKey( state, siteSlug, siteId ) {
+	return Number( siteId ) || getSiteId( state, siteSlug ) || lookUpCartKey( siteSlug );
+}
+
+async function lookUpCartKey( siteSlug ) {
+	try {
+		return await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+	} catch ( error ) {
+		logStashEvent(
+			'calypso_cart_key_lookup_error',
+			{
+				type: 'cart_key_lookup_error',
+				message: convertErrorToString( error ),
+				site_slug: siteSlug,
+				tags: [ 'cart-key-lookup' ],
+			},
+			'warning'
+		);
+		throw error;
+	}
+}
+
 function processItemCart(
 	providedDependencies,
 	newCartItems,
 	callback,
 	reduxStore,
 	siteSlug,
-	{ isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
+	{ siteId, isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
 ) {
-	const addToCartAndProceed = async () => {
+	const addToCartAndProceed = () => {
 		debug( 'preparing to add cart items (if any) from', newCartItems );
 		const reduxState = reduxStore.getState();
 		const newCartItemsToAdd = newCartItems
@@ -697,10 +712,10 @@ function processItemCart(
 
 		if ( newCartItemsToAdd.length ) {
 			debug( 'adding products to cart', newCartItemsToAdd );
-			const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
-			cartManagerClient
-				.forCartKey( cartKey )
-				.actions.addProductsToCart( newCartItemsToAdd )
+			getCartKey( reduxStore.getState(), siteSlug, siteId )
+				.then( ( cartKey ) =>
+					cartManagerClient.forCartKey( cartKey ).actions.addProductsToCart( newCartItemsToAdd )
+				)
 				.then( ( updatedCart ) => {
 					debug( 'product add request complete', updatedCart );
 					callback( undefined, providedDependencies );
@@ -762,22 +777,12 @@ function addPrivacyProtectionIfSupported( item, state ) {
 	return item;
 }
 
-export function launchSiteApi( callback, dependencies ) {
-	const { siteSlug } = dependencies;
-
-	wpcom.req
-		.post( `/sites/${ siteSlug }/launch` )
-		.then( () => callback( null ) )
-		.catch( ( error ) => callback( error ) );
-}
-
 export function createAccount(
 	callback,
 	dependencies,
 	{
 		userData,
 		flowName,
-		lastKnownFlow,
 		queryArgs,
 		service,
 		access_token,
@@ -788,20 +793,6 @@ export function createAccount(
 		recaptchaToken,
 	}
 ) {
-	const flowToCheck = flowName || lastKnownFlow;
-
-	if ( 'onboarding-registrationless' === flowToCheck ) {
-		const { cartItem, domainItem, cartItems } = dependencies;
-		const isPurchasingItem =
-			! isEmpty( cartItem ) || ! isEmpty( domainItem ) || ! isEmpty( cartItems );
-
-		// If purchasing item in this flow, return without creating a user account.
-		if ( isPurchasingItem ) {
-			const providedDependencies = { allowUnauthenticated: true };
-			return setTimeout( () => callback( undefined, providedDependencies ), 0 );
-		}
-	}
-
 	const SIGNUP_TYPE_SOCIAL = 'social';
 	const SIGNUP_TYPE_DEFAULT = 'default';
 
@@ -840,6 +831,7 @@ export function createAccount(
 		const bearerToken = {};
 		if ( response && response.bearer_token ) {
 			bearerToken.bearer_token = response.bearer_token;
+			forgetSavedEmailTrackingConsent();
 		} else {
 			// something odd happened...
 			// eslint-disable-next-line no-console
@@ -908,6 +900,7 @@ export function createAccount(
 				...userData,
 				tos: getToSAcceptancePayload(),
 				anon_id: getTracksAnonymousUserId(),
+				...getEmailTrackingConsentPayloadForSocialLogin(),
 			},
 			responseHandler( SIGNUP_TYPE_SOCIAL )
 		);
@@ -969,71 +962,22 @@ function shouldExcludeStep( stepName, fulfilledDependencies ) {
 	return isEmpty( dependenciesNotProvided );
 }
 
-function excludeDomainStep( stepName, tracksEventValue, submitSignupStep ) {
-	let fulfilledDependencies = [];
-	const domainItem = undefined;
-	const domainCart = undefined;
+/**
+ * Skips the mailbox step when the entry URL already picked a Titan tier, adding
+ * that tier to the cart instead.
+ */
+export function isMailboxFulfilled( stepName, defaultDependencies, nextProps ) {
+	const { signupDependencies, submitSignupStep } = nextProps;
+	const { domainItem, tier, billing } = signupDependencies ?? {};
 
-	submitSignupStep( { stepName, domainItem, wasSkipped: true }, { domainItem, domainCart } );
-	recordExcludeStepEvent( stepName, tracksEventValue );
-
-	fulfilledDependencies = [ 'domainItem', 'domainCart', 'siteId', 'siteSlug', 'themeItem' ];
-
-	if ( shouldExcludeStep( stepName, fulfilledDependencies ) ) {
-		flows.excludeStep( stepName );
-	}
-}
-
-export function isDomainFulfilled( stepName, defaultDependencies, nextProps ) {
-	const { siteDomains, submitSignupStep, flowName } = nextProps;
-
-	// Prevent duplicate processing for launch-site flow's domains-launch step
-	if (
-		flowName === 'launch-site' &&
-		stepName === 'domains-launch' &&
-		flows.excludedSteps.includes( stepName )
-	) {
+	if ( ! isTitanTier( tier ) || flows.excludedSteps.includes( stepName ) ) {
 		return;
 	}
 
-	const customDomains = siteDomains?.filter( ( siteDomain ) => ! siteDomain.isWPCOMDomain ) ?? [];
-
-	if ( customDomains.length > 0 ) {
-		const tracksEventValue = customDomains.map( ( siteDomain ) => siteDomain.domain ).join( ', ' );
-		excludeDomainStep( stepName, tracksEventValue, submitSignupStep );
-	}
-}
-
-export function maybeRemoveStepForUserlessCheckout( stepName, defaultDependencies, nextProps ) {
-	if ( 'onboarding-registrationless' !== nextProps.flowName ) {
-		return;
-	}
-
-	const { submitSignupStep } = nextProps;
-	const cartItem = nextProps?.signupDependencies?.cartItem ?? false;
-	const domainItem = nextProps?.signupDependencies?.domainItem ?? false;
-	const isPurchasingItem = ! isEmpty( cartItem ) || ! isEmpty( domainItem );
-
-	if ( isPurchasingItem ) {
-		if ( flows.excludedSteps.includes( stepName ) ) {
-			return;
-		}
-
-		submitSignupStep(
-			{ stepName },
-			{ bearer_token: null, username: null, marketing_price_group: null }
-		);
-		recordExcludeStepEvent( stepName, null );
-
-		const fulfilledDependencies = [ 'bearer_token', 'username', 'marketing_price_group' ];
-
-		if ( shouldExcludeStep( stepName, fulfilledDependencies ) ) {
-			flows.excludeStep( stepName );
-		}
-	} else if ( flows.excludedSteps.includes( stepName ) ) {
-		flows.resetExcludedStep( stepName );
-		nextProps.removeStep( { stepName } );
-	}
+	const emailItem = getTitanEmailItem( domainItem.meta, tier, billing );
+	submitSignupStep( { stepName, emailItem, wasSkipped: true }, { domainItem, emailItem } );
+	recordExcludeStepEvent( stepName, emailItem.product_slug );
+	flows.excludeStep( stepName );
 }
 
 const FREE_TRIAL_PLAN_SLUGS = [

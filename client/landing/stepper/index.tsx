@@ -1,4 +1,3 @@
-import '@automattic/calypso-polyfills';
 import accessibleFocus from '@automattic/accessible-focus';
 import { initializeAnalytics } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
@@ -6,18 +5,16 @@ import {
 	setRequester as setDataStoresRequester,
 	UserActions,
 	User as UserStore,
-	HelpCenter,
 } from '@automattic/data-stores';
 import { setRequester as setLaunchpadRequester } from '@automattic/launchpad';
 import {
 	AI_SITE_BUILDER_FLOW,
 	AI_SITE_BUILDER_SPEC_FLOW,
 	DOMAIN_FLOW,
-	WOO_HOSTED_PLANS_FLOW,
 	setRequester as setOnboardingRequester,
 } from '@automattic/onboarding';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useSelect, dispatch } from '@wordpress/data';
+import { dispatch } from '@wordpress/data';
 import defaultCalypsoI18n from 'i18n-calypso';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
@@ -28,13 +25,14 @@ import AsyncLoad from 'calypso/components/async-load';
 import CalypsoI18nProvider from 'calypso/components/calypso-i18n-provider';
 import { AsyncHelpCenterApp } from 'calypso/components/help-center';
 import getSuperProps from 'calypso/lib/analytics/super-props';
+import { loadBilmurSpa, setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { setupErrorLogger } from 'calypso/lib/error-logger/setup-error-logger';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import { addQueryArgs } from 'calypso/lib/url';
 import { initializeCurrentUser } from 'calypso/lib/user/shared-utils';
 import { onDisablePersistence } from 'calypso/lib/user/store';
 import wpcom from 'calypso/lib/wp';
-import { createReduxStore } from 'calypso/state';
+import { createReduxStore } from 'calypso/state/create-store';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { getInitialState, getStateFromCache, persistOnChange } from 'calypso/state/initial-state';
 import { createQueryClient } from 'calypso/state/query-client';
@@ -56,7 +54,7 @@ import { DEFAULT_FLOW, getFlowFromURL, getStepFromURL } from './utils/get-flow-f
 import { startStepperPerformanceTracking } from './utils/performance-tracking';
 import { getSessionId } from './utils/use-session-id';
 import { WindowLocaleEffectManager } from './utils/window-locale-effect-manager';
-import type { CurrentUser, HelpCenterSelect, HelpCenterDispatch } from '@automattic/data-stores';
+import type { CurrentUser } from '@automattic/data-stores';
 import type { AnyAction } from 'redux';
 import type { WpcomRequestParams } from 'wpcom-proxy-request';
 
@@ -100,25 +98,6 @@ const FLOWS_WITHOUT_HELP_CENTER = new Set< string >( [
 	AI_SITE_BUILDER_SPEC_FLOW,
 	DOMAIN_FLOW,
 ] );
-
-const HELP_CENTER_STORE = HelpCenter.register();
-
-/**
- * Mounts the Help Center only when programmatically opened. Prevents the disruptive auto-open
- * from persisted preferences while still allowing on-demand opens (e.g., plan downgrade support).
- */
-function LazyHelpCenter( { currentUser }: { currentUser: UserStore.CurrentUser } ) {
-	const isHelpCenterShown = useSelect(
-		( select ) => ( select( HELP_CENTER_STORE ) as HelpCenterSelect ).isHelpCenterShown(),
-		[]
-	);
-
-	if ( ! isHelpCenterShown ) {
-		return null;
-	}
-
-	return <AsyncHelpCenterApp currentUser={ currentUser } sectionName="stepper" />;
-}
 
 async function main() {
 	const { pathname, search } = window.location;
@@ -182,6 +161,7 @@ async function main() {
 
 	// Start tracking performance, bearing in mind this is a full page load.
 	startStepperPerformanceTracking( { fullPageLoad: true } );
+	loadBilmurSpa();
 
 	setupWpDataDebug();
 
@@ -260,13 +240,10 @@ async function main() {
 		flow = enhanceFlowWithAuth( flow );
 	}
 
-	// Clear any persisted help_center_open preference before React renders so the
-	// isHelpCenterShown resolver won't auto-open the Help Center in this flow.
-	if ( flowName === WOO_HOSTED_PLANS_FLOW ) {
-		( dispatch( HELP_CENTER_STORE ) as HelpCenterDispatch[ 'dispatch' ] ).showHelpCenter( false );
-	}
-
-	const root = createRoot( document.getElementById( 'wpcom' ) as HTMLElement );
+	const rootElement = document.getElementById( 'wpcom' ) as HTMLElement;
+	// Steps and the loading screens between them replace each other at the top of the root.
+	setRouteRegion( rootElement );
+	const root = createRoot( rootElement );
 
 	root.render(
 		<CalypsoI18nProvider i18n={ defaultCalypsoI18n }>
@@ -276,16 +253,22 @@ async function main() {
 					<BrowserRouter basename="setup">
 						<FlowRenderer flow={ flow } steps={ flowSteps } />
 						{ config.isEnabled( 'cookie-banner' ) && (
-							<AsyncLoad require={ loadCookieBanner } placeholder={ null } />
+							<AsyncLoad
+								require={ loadCookieBanner }
+								placeholder={ null }
+								loadFailureFallback={ null }
+							/>
 						) }
-						<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
+						<AsyncLoad
+							require={ loadGlobalNotices }
+							placeholder={ null }
+							loadFailureFallback={ null }
+							id="notices"
+						/>
 					</BrowserRouter>
-					{ ! FLOWS_WITHOUT_HELP_CENTER.has( flowName ) &&
-						( flowName === WOO_HOSTED_PLANS_FLOW ? (
-							<LazyHelpCenter currentUser={ user as UserStore.CurrentUser } />
-						) : (
-							<AsyncHelpCenterApp requireLogin sectionName="stepper" />
-						) ) }
+					{ ! FLOWS_WITHOUT_HELP_CENTER.has( flowName ) && (
+						<AsyncHelpCenterApp requireLogin sectionName="stepper" />
+					) }
 					{ 'development' === process.env.NODE_ENV && (
 						<AsyncLoad require={ loadWebpackBuildMonitor } placeholder={ null } />
 					) }

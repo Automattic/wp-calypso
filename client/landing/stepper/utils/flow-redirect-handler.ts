@@ -1,14 +1,26 @@
+import { PLAN_ECOMMERCE } from '@automattic/calypso-products';
+import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
 	AI_SITE_BUILDER_FLOW,
 	AI_SITE_BUILDER_ONBOARDING_FLOW,
 	BLOG_FLOW,
+	BUILD_FLOW,
+	ENTREPRENEUR_FLOW,
+	NEW_HOSTED_SITE_FLOW,
+	ONBOARDING_FLOW,
+	WRITE_FLOW,
 } from '@automattic/onboarding';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 
 type RedirectRule = {
 	flow: string;
-	to: string;
-	shouldRedirect?: ( searchParams: URLSearchParams ) => boolean;
+	to: string | ( ( searchParams: URLSearchParams ) => string );
+	shouldRedirect?: ( searchParams: URLSearchParams, pathname: string ) => boolean;
+	// Query args set on the destination, replacing any incoming value of the same name.
+	query?: Record< string, string >;
+	// For links to a live flow: keep any supported locale, including ones like sr_latin that
+	// `langPattern` misses.
+	keepAnyLocale?: boolean;
 	replace?: boolean;
 };
 
@@ -19,6 +31,66 @@ const AI_SITE_BUILDER_REDIRECT: RedirectRule = {
 	shouldRedirect: ( searchParams ) =>
 		! searchParams.has( 'siteId' ) && ! searchParams.has( 'siteSlug' ),
 	replace: true,
+};
+
+// Blog sites' Launchpad, hosted by the build flow. Not a removed flow: My Home still opens it for them.
+const WRITE_REDIRECT: RedirectRule = {
+	flow: WRITE_FLOW,
+	to: `/setup/${ BUILD_FLOW }/launchpad:lang?`,
+	keepAnyLocale: true,
+	replace: true,
+};
+
+// A trial started before the redirect went live is still being set up on these steps,
+// so they stay reachable. The slugs are literals because importing the `STEPS` registry here
+// would pull it into every bundle that imports `isRemovedFlow`, such as My Home.
+const ENTREPRENEUR_POST_SITE_CREATION_STEPS = [
+	'processing',
+	'waitForAtomic',
+	'waitForPluginInstall',
+	'error',
+];
+
+// A WooCommerce Playground store that started its trial before onboarding took the store path
+// over was imported on this step. The site-setup flow runs the same importer.
+const ENTREPRENEUR_PLAYGROUND_IMPORT_REDIRECT: RedirectRule = {
+	flow: ENTREPRENEUR_FLOW,
+	to: '/setup/site-setup/importerPlayground:lang?',
+	query: { intent: 'woocommerce' },
+	keepAnyLocale: true,
+	shouldRedirect: ( searchParams, pathname ) => pathname.split( '/' )[ 3 ] === 'importerPlayground',
+	replace: true,
+};
+
+// A store saved from the WooCommerce Playground used to start a trial here. Onboarding now saves
+// it with a Commerce purchase, and the Playground's ID keeps the store to import.
+const ENTREPRENEUR_PLAYGROUND_STORE_REDIRECT: RedirectRule = {
+	flow: ENTREPRENEUR_FLOW,
+	to: `/setup/${ ONBOARDING_FLOW }/playground:lang?`,
+	query: { intent: 'woocommerce' },
+	keepAnyLocale: true,
+	shouldRedirect: ( searchParams, pathname ) =>
+		searchParams.get( 'from' ) === 'playground-publish' &&
+		searchParams.has( 'playground' ) &&
+		! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( pathname.split( '/' )[ 3 ] ?? '' ),
+	replace: true,
+};
+
+// The Commerce free trial is closed, so new visitors buy the plan instead (DOTPM-571).
+const ENTREPRENEUR_REDIRECT: RedirectRule = {
+	flow: ENTREPRENEUR_FLOW,
+	to: `/setup/${ NEW_HOSTED_SITE_FLOW }:lang?`,
+	query: { plan: PLAN_ECOMMERCE },
+	keepAnyLocale: true,
+	shouldRedirect: ( searchParams, pathname ) =>
+		! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( pathname.split( '/' )[ 3 ] ?? '' ),
+	replace: true,
+};
+
+// Bare `/home` follows the account's landing-page preference, which may be another site.
+const toSiteHome = ( searchParams: URLSearchParams ) => {
+	const site = searchParams.get( 'siteId' ) || searchParams.get( 'siteSlug' );
+	return site ? `/home/${ encodeURIComponent( site ) }` : '/home';
 };
 
 // Flows to redirect and treat as removed throughout Calypso.
@@ -37,9 +109,22 @@ const REMOVED_TAILORED_FLOWS: RedirectRule[] = [
 	{ flow: 'migration-signup', to: '/setup/site-migration' },
 	{ flow: 'hosted-site-migration', to: '/setup/site-migration' },
 	{ flow: 'domain-upsell', to: '/setup/domain-and-plan' },
+	{ flow: 'flex-site', to: '/sites' },
+	{ flow: 'connect-domain', to: '/start:lang?' },
+	{ flow: 'reblogging', to: '/setup/onboarding:lang?' },
+	{ flow: 'update-options', to: toSiteHome },
+	// Still linked from the store admin, so don't leave a Back button that bounces here.
+	{ flow: 'woo-hosted-plans', to: '/setup/plan-upgrade', replace: true },
 ];
 
-const FLOW_REDIRECTS = [ AI_SITE_BUILDER_REDIRECT, ...REMOVED_TAILORED_FLOWS ];
+const FLOW_REDIRECTS = [
+	AI_SITE_BUILDER_REDIRECT,
+	WRITE_REDIRECT,
+	ENTREPRENEUR_PLAYGROUND_IMPORT_REDIRECT,
+	ENTREPRENEUR_PLAYGROUND_STORE_REDIRECT,
+	ENTREPRENEUR_REDIRECT,
+	...REMOVED_TAILORED_FLOWS,
+];
 
 export const isRemovedFlow = ( flowToCheck: string ) =>
 	!! REMOVED_TAILORED_FLOWS.find( ( { flow } ) => flow === flowToCheck );
@@ -57,7 +142,7 @@ const redirectPathIfNecessary = ( pathname: string, search: string ) => {
 	const route = FLOW_REDIRECTS.find(
 		( { flow, shouldRedirect } ) =>
 			normalizedPathname.startsWith( `/setup/${ flow }/` ) &&
-			( shouldRedirect?.( searchParams ) ?? true )
+			( shouldRedirect?.( searchParams, normalizedPathname ) ?? true )
 	);
 
 	// If no route is found we don't redirect and return false
@@ -66,13 +151,27 @@ const redirectPathIfNecessary = ( pathname: string, search: string ) => {
 	}
 
 	// Find the language code in the pathname if present
-	const [ , lang ] = normalizedPathname.match( langPattern ) ?? [];
+	let lang: string | undefined = normalizedPathname.match( langPattern )?.[ 1 ];
+
+	if ( route.keepAnyLocale ) {
+		const lastSegment = normalizedPathname.split( '/' ).at( -2 ) ?? '';
+		lang = getLanguageSlugs().includes( lastSegment ) ? lastSegment : undefined;
+	}
 
 	// Replace the ":lang?" placeholder in the "to" field with the matched language or empty string if not present
-	const redirectUrl = route.to.replace( ':lang?', lang ? `/${ lang }` : '' );
+	const to = typeof route.to === 'function' ? route.to( searchParams ) : route.to;
+	const redirectUrl = to.replace( ':lang?', lang ? `/${ lang }` : '' );
 
 	// Construct the final URL with search parameters if present
-	const finalUrl = `${ redirectUrl }${ search }`;
+	let finalSearch = search;
+	if ( route.query ) {
+		const finalSearchParams = new URLSearchParams( search );
+		Object.entries( route.query ).forEach( ( [ key, value ] ) =>
+			finalSearchParams.set( key, value )
+		);
+		finalSearch = `?${ finalSearchParams }`;
+	}
+	const finalUrl = `${ redirectUrl }${ finalSearch }`;
 
 	if ( route.flow === AI_SITE_BUILDER_FLOW ) {
 		const legacyStep =

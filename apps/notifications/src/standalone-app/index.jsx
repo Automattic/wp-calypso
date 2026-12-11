@@ -1,15 +1,18 @@
-import '@automattic/calypso-polyfills';
 import { useViewportMatch } from '@wordpress/compose';
 import { setLocaleData } from '@wordpress/i18n';
+import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import debugFactory from 'debug';
 import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { openFullViewInNewTab } from '../app/open-full-view';
+import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
+import { initTracks, recordPanelOpen } from '../standalone/tracks';
 
 import './style.scss';
 
@@ -21,6 +24,9 @@ const locale = match ? match[ 1 ] : 'en';
 const features =
 	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
 const isViewSettingsEnabled = features.includes( 'view-settings' );
+const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
+const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
+const isFullViewEnabled = features.includes( 'full-view' );
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -40,16 +46,6 @@ const fetchLocale = async ( localeSlug ) => {
 	} catch {}
 };
 
-// The notifications app (src/app) owns its Redux store internally and exposes
-// no isShowing/isVisible props (it is built for popover hosts where mount means
-// "open"). The standalone widget instead lives in a long-lived iframe whose
-// host toggles it open/closed via postMessage, so we keep a reference to that
-// store through a custom enhancer and drive the open/visibility state into it
-// directly — the same effect the old panel component performed via props.
-let store = { dispatch: () => {}, getState: () => {} };
-const customEnhancer = ( next ) => ( reducer, initialState ) =>
-	( store = next( reducer, initialState ) );
-
 const ACTION_HANDLERS = {
 	APP_RENDER_NOTES: [
 		( st, { latestType, newNoteCount } ) =>
@@ -62,23 +58,23 @@ const ACTION_HANDLERS = {
 				: sendMessage( { action: 'renderAllSeen' } ),
 	],
 	CLOSE_PANEL: [ () => sendMessage( { action: 'togglePanel' } ) ],
-	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank' ) ],
+	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank', 'noopener' ) ],
 	OPEN_SITE: [
 		( st, { siteId, href } ) => {
 			sendMessage( { action: 'openSite', siteId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
 	OPEN_POST: [
 		( st, { siteId, postId, href } ) => {
 			sendMessage( { action: 'openPost', siteId, postId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
 	OPEN_COMMENT: [
 		( st, { siteId, postId, commentId, href } ) => {
 			sendMessage( { action: 'openComment', siteId, postId, commentId } );
-			window.open( href, '_blank' );
+			window.open( href, '_blank', 'noopener' );
 		},
 	],
 	// Note: the host widescreen resize is driven from the detail pane's
@@ -105,6 +101,7 @@ const ACTION_HANDLERS = {
 };
 
 const NotesWrapper = ( { wpcom } ) => {
+	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
@@ -124,9 +121,16 @@ const NotesWrapper = ( { wpcom } ) => {
 		if ( ! isShowing ) {
 			// Unselect the note so key handlers don't steal keystrokes while hidden.
 			store.dispatch( actions.ui.unselectNote() );
+			store.dispatch( actions.ui.closeShortcutsPopover() );
 		}
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
+
+	useEffect( () => {
+		if ( isShowing ) {
+			recordPanelOpen();
+		}
+	}, [ isShowing ] );
 
 	// The card sits inside a wider iframe, so the host can't detect clicks on
 	// the empty area around it. Dismiss from inside instead: close on any click
@@ -138,12 +142,15 @@ const NotesWrapper = ( { wpcom } ) => {
 				return;
 			}
 			// The panes' own popovers (the Actions menu with its Settings /
-			// Keyboard shortcuts items, and the shortcuts popover) portal to the
-			// iframe body, outside the panes. Treat them as inside, otherwise this
-			// mousedown closes the panel before the menu item's click fires and
-			// those actions appear to do nothing.
+			// Keyboard shortcuts items, and the shortcuts popover) and modals (Mark
+			// all as read asks first in one) portal to the iframe body, outside the
+			// panes. Treat them as inside, otherwise this mousedown closes the panel
+			// before the menu item's or button's click fires and those actions
+			// appear to do nothing.
 			if (
-				event.target.closest( '.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover' )
+				event.target.closest(
+					'.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover, .components-modal__screen-overlay'
+				)
 			) {
 				return;
 			}
@@ -202,8 +209,6 @@ const NotesWrapper = ( { wpcom } ) => {
 		window.addEventListener( 'message', receiveMessage( handleMessages ) );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		// The app dispatches APP_IS_READY into a transient store created before
-		// our custom enhancer takes over, so we signal readiness directly here.
 		sendMessage( { action: 'iFrameReady' } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
@@ -215,13 +220,15 @@ const NotesWrapper = ( { wpcom } ) => {
 
 	return (
 		<NotificationApp
-			customEnhancer={ customEnhancer }
 			actionHandlers={ ACTION_HANDLERS }
 			locale={ locale }
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
+			constrainTabbing
 			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isSimplifiedNoteEnabled={ isViewSettingsEnabled }
+			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
 		/>
 	);
 };
@@ -259,18 +266,8 @@ const render = ( wpcom ) => {
 	root.render( <NotesWrapper wpcom={ wpcom } /> );
 };
 
-const setTracksUser = ( wpcom ) => {
-	wpcom.req
-		.get( '/me', { fields: 'ID,username' } )
-		.then( ( { ID, username } ) => {
-			window._tkq = window._tkq || [];
-			window._tkq.push( [ 'identifyUser', ID, username ] );
-		} )
-		.catch( () => {} );
-};
-
 const init = ( wpcom ) => {
-	setTracksUser( wpcom );
+	initTracks( wpcom );
 	render( wpcom );
 };
 

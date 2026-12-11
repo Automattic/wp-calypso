@@ -43,18 +43,20 @@
 }
 
 .transfer-wait__progress-bar {
-	width: 100% !important;
-	background: var( --color-neutral-5 );
+	width: 100%;
+	--wpds-color-background-track-neutral: var( --color-neutral-5 );
+	--wpds-color-background-indicator-neutral: var( --color-accent );
+}
 
-	> div {
-		background: var( --color-accent );
-	}
+.transfer-wait__actions {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	margin-block-start: 16px;
+	line-height: 1.5;
 }
 
 .transfer-wait__escape {
-	display: flex;
-	margin-block-start: 16px;
-	margin-inline: auto;
 	font-size: 0.875rem;
-	line-height: 1.5;
 }

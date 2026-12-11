@@ -12,26 +12,20 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useCallback } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { hasP2PlusPlan } from 'calypso/lib/cart-values/cart-items';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { useSelector } from 'calypso/state';
+import { withoutHttp } from 'calypso/lib/url';
+import {
+	useCheckoutCartKey,
+	useCheckoutSignupFlow,
+	useCheckoutSiteId,
+	useCheckoutUser,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
-import {
-	currentUserHasFlag,
-	getCurrentUser,
-	getCurrentUserEmail,
-} from 'calypso/state/current-user/selectors';
-import {
-	getIsOnboardingAffiliateFlow,
-	getIsOnboardingUnifiedFlow,
-} from 'calypso/state/signup/flow/selectors';
-import getSelectedSite from 'calypso/state/ui/selectors/get-selected-site';
-import { useCheckoutUiRedesignExperiment } from '../hooks/use-checkout-ui-redesign-experiment';
-import { useMobileCheckoutStickySummaryExperiment } from '../hooks/use-mobile-checkout-sticky-summary-experiment';
+import { useCheckoutSite } from '../hooks/use-checkout-site';
 import Coupon from './coupon';
 import { WPOrderReviewLineItems, WPOrderReviewSection } from './wp-order-review-line-items';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type { CouponFieldStateProps } from '../hooks/use-coupon-field-state';
-import type { SiteDetails } from '@automattic/data-stores';
+import type { Site } from '@automattic/api-core';
 import type {
 	ResponseCart,
 	RemoveProductFromCart,
@@ -119,7 +113,7 @@ export default function WPCheckoutOrderReview( {
 	createUserAndSiteBeforeTransaction?: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 
 	const onRemoveProductCancel = useCallback( () => {
@@ -136,33 +130,33 @@ export default function WPCheckoutOrderReview( {
 		} );
 	}, [] );
 
-	const selectedSiteData = useSelector( getSelectedSite );
-	const [ , isCheckoutUiRedesignV1 ] = useCheckoutUiRedesignExperiment();
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
+	const selectedSiteId = useCheckoutSiteId();
+	const { data: selectedSite } = useCheckoutSite( selectedSiteId );
 
 	// A cart without a site in its key (eg: a renewal at `/checkout/renew/:id`)
 	// can still belong to a site if the server assigned one to it.
 	const cartBlogId = Number( responseCart.blog_id ) || 0;
 	const { data: cartSite } = useQuery( {
 		...siteByIdQuery( cartBlogId ),
-		enabled: ! selectedSiteData && cartBlogId > 0,
+		enabled: ! selectedSiteId && cartBlogId > 0,
 	} );
 
 	// This is what will be displayed at the top of checkout prefixed by "Site: ".
 	const domainUrl = getDomainToDisplayInCheckoutHeader(
 		responseCart,
-		selectedSiteData,
+		selectedSiteId,
+		selectedSite,
 		siteUrl,
 		cartSite?.slug
 	);
 
 	const planIsP2Plus = hasP2PlusPlan( responseCart );
 
-	const isPwpoUser = useSelector(
-		( state ) =>
-			getCurrentUser( state ) && currentUserHasFlag( state, NON_PRIMARY_DOMAINS_TO_FREE_USERS )
+	const user = useCheckoutUser();
+	const isPwpoUser = !! user?.meta?.data?.flags?.active_flags?.includes(
+		NON_PRIMARY_DOMAINS_TO_FREE_USERS
 	);
-	const currentUserEmail = useSelector( getCurrentUserEmail ) as string | undefined;
+	const currentUserEmail = user?.email;
 	const isGiftPurchase = Boolean( responseCart.gift_details?.receiver_blog_slug );
 
 	return (
@@ -174,39 +168,20 @@ export default function WPCheckoutOrderReview( {
 					isSummary && 'is-summary',
 				] ) }
 			>
-				{ isMobileCheckoutStickySummary ? (
-					currentUserEmail &&
-					! isGiftPurchase && (
-						<p className="checkout-review-order__signed-in">
-							{ translate( 'You’re signed in as {{em}}%(email)s{{/em}}.', {
-								args: { email: currentUserEmail },
-								components: { em: <strong /> },
-								comment: 'Shown at the top of mobile checkout under the order details heading.',
-							} ) }
-						</p>
-					)
-				) : (
-					<>
-						{ domainUrl && (
-							<SiteSummary className="checkout-review-order__site">
-								{ isCheckoutUiRedesignV1
-									? domainUrl
-									: translate( 'Site: %s', { args: domainUrl } ) }
-							</SiteSummary>
-						) }
-						{ currentUserEmail && ! isGiftPurchase && (
-							<EmailSummary className="checkout-review-order__email">
-								{ isCheckoutUiRedesignV1
-									? currentUserEmail
-									: translate( 'Account: %s', { args: currentUserEmail } ) }
-							</EmailSummary>
-						) }
-					</>
+				{ domainUrl && (
+					<SiteSummary className="checkout-review-order__site">
+						{ translate( 'Site: %s', { args: domainUrl } ) }
+					</SiteSummary>
 				) }
-				{ planIsP2Plus && selectedSiteData?.name && (
+				{ currentUserEmail && ! isGiftPurchase && (
+					<EmailSummary className="checkout-review-order__email">
+						{ translate( 'Account: %s', { args: currentUserEmail } ) }
+					</EmailSummary>
+				) }
+				{ planIsP2Plus && selectedSite?.name && (
 					<SiteSummary className="checkout-review-order__site">
 						{ translate( 'Upgrade: {{strong}}%s{{/strong}}', {
-							args: selectedSiteData.name,
+							args: selectedSite.name,
 							components: {
 								strong: <strong />,
 							},
@@ -224,7 +199,7 @@ export default function WPCheckoutOrderReview( {
 						isSummary={ isSummary }
 						createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
 						responseCart={ responseCart }
-						isPwpoUser={ isPwpoUser ?? false }
+						isPwpoUser={ isPwpoUser }
 						onRemoveProduct={ onRemoveProduct }
 						onRemoveProductClick={ onRemoveProductClick }
 						onRemoveProductCancel={ onRemoveProductCancel }
@@ -251,8 +226,7 @@ export function CouponFieldArea( {
 	const { formStatus } = useFormStatus();
 	const translate = useTranslate();
 	const { setCouponFieldValue } = couponFieldStateProps;
-	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
-	const isOnboardingUnifiedFlow = useSelector( getIsOnboardingUnifiedFlow );
+	const affiliateFlow = useCheckoutSignupFlow()?.affiliateFlow;
 
 	useEffect( () => {
 		if ( couponStatus === 'applied' ) {
@@ -261,12 +235,7 @@ export function CouponFieldArea( {
 		}
 	}, [ couponStatus, setCouponFieldValue ] );
 
-	if (
-		isPurchaseFree ||
-		couponStatus === 'applied' ||
-		isOnboardingAffiliateFlow ||
-		isOnboardingUnifiedFlow
-	) {
+	if ( isPurchaseFree || couponStatus === 'applied' || affiliateFlow ) {
 		return null;
 	}
 
@@ -299,7 +268,8 @@ export function CouponFieldArea( {
 
 function getDomainToDisplayInCheckoutHeader(
 	responseCart: ResponseCart,
-	selectedSiteData: SiteDetails | undefined | null,
+	selectedSiteId: number | null,
+	selectedSite: Site | undefined,
 	sitelessCheckoutSlug: string | undefined,
 	cartSiteSlug: string | undefined
 ): string | undefined {
@@ -307,14 +277,11 @@ function getDomainToDisplayInCheckoutHeader(
 		return undefined;
 	}
 
-	const primaryDomainForMapping = selectedSiteData?.options?.is_mapped_domain
-		? selectedSiteData?.domain
-		: undefined;
-	if ( primaryDomainForMapping ) {
-		return primaryDomainForMapping;
+	if ( selectedSite?.options?.is_mapped_domain ) {
+		return selectedSite.options.is_redirect ? selectedSite.slug : withoutHttp( selectedSite.URL );
 	}
 
-	const domainUrl = getDomainProductUrlToDisplayInCheckoutHeader( responseCart, selectedSiteData );
+	const domainUrl = getDomainProductUrlToDisplayInCheckoutHeader( responseCart, selectedSiteId );
 	if ( domainUrl ) {
 		return domainUrl;
 	}
@@ -336,7 +303,7 @@ function getDomainToDisplayInCheckoutHeader(
 
 function getDomainProductUrlToDisplayInCheckoutHeader(
 	responseCart: ResponseCart,
-	selectedSiteData: SiteDetails | undefined | null
+	selectedSiteId: number | null
 ): string | undefined {
 	const domainProducts = responseCart.products.filter(
 		( product ) =>
@@ -345,7 +312,7 @@ function getDomainProductUrlToDisplayInCheckoutHeader(
 
 	const firstDomainProduct = domainProducts.length > 0 ? domainProducts[ 0 ] : undefined;
 
-	const isPurchaseSiteless = ! selectedSiteData;
+	const isPurchaseSiteless = ! selectedSiteId;
 
 	if ( ! firstDomainProduct?.meta ) {
 		return undefined;

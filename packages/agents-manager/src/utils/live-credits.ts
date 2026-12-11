@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { getBrowserSafeLocale } from 'i18n-calypso';
 import { ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
+import { getActiveSessionId } from './agent-session';
 import type { CreditsPlanTier, CreditsStatus } from './credits';
 import type { UseAgentChatConfig } from '@automattic/agenttic-client';
 import type { AgentsManagerSite } from '@automattic/data-stores';
@@ -30,6 +30,14 @@ export interface CreditSnapshot {
 	/** All-time usage: top-ups never reset. */
 	top_up_credits_used?: number;
 	top_up_credits_remaining?: number | null;
+	/**
+	 * The next plan up with more monthly credits, and that allowance. Both or neither: absent on Business and
+	 * Commerce, since no plan has more credits, and from older snapshots.
+	 */
+	upgrade_plan_tier?: string;
+	upgrade_credits_limit?: number;
+	/** That plan's name in the user's language, e.g. "Premium", when the server can name it. */
+	upgrade_plan_name?: string;
 	exhausted: boolean;
 	blocked: boolean;
 	resets_at: string;
@@ -46,6 +54,32 @@ function isUtcTimestamp( value: unknown ): value is string {
 
 function isCreditAmount( value: unknown ): value is number {
 	return typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0;
+}
+
+/** Drops an upgrade with no more credits than the site has now: the offer sells the upgrade on its credits. */
+function parseUpgrade(
+	snapshot: Record< string, unknown >,
+	limit: number
+): Pick< CreditSnapshot, 'upgrade_plan_tier' | 'upgrade_credits_limit' | 'upgrade_plan_name' > {
+	const {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		upgrade_plan_name: planName,
+	} = snapshot;
+	if (
+		typeof planTier !== 'string' ||
+		! planTier ||
+		! isCreditAmount( credits ) ||
+		credits <= limit
+	) {
+		return {};
+	}
+	const name = typeof planName === 'string' ? planName.trim() : '';
+	return {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		...( name ? { upgrade_plan_name: name } : {} ),
+	};
 }
 
 /**
@@ -124,6 +158,9 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		top_up_credits_purchased,
 		top_up_credits_used,
 		top_up_credits_remaining,
+		upgrade_plan_tier,
+		upgrade_credits_limit,
+		upgrade_plan_name,
 		...balance
 	} = snapshot;
 	const isKnownTier =
@@ -135,6 +172,7 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		...balance,
 		...( isKnownTier ? { plan_tier: planTier } : {} ),
 		...parseTopUps( snapshot, remaining, available ),
+		...parseUpgrade( snapshot, limit ),
 	} as CreditSnapshot;
 }
 
@@ -151,32 +189,47 @@ export function getLiveCreditSiteId(
 		: undefined;
 }
 
-/** The dot's status for a valid allowance snapshot, so other chats can show the same balance. */
+/** The meter's status for a valid allowance snapshot, so other chats can show the same balance. */
 export function parseLiveCreditsStatus(
 	value: unknown,
-	siteId: number
+	siteId: number,
+	locale: string
 ): CreditsStatus | undefined {
 	const snapshot = parseCreditSnapshot( value, siteId );
-	return snapshot && buildLiveCreditsStatus( snapshot );
+	return snapshot && buildLiveCreditsStatus( snapshot, locale );
 }
 
-export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatus {
-	const percent = ( 100 * snapshot.credits_remaining ) / snapshot.credits_limit;
-	const { top_up_credits_purchased: topUpsPurchased, top_up_credits_remaining: topUpsRemaining } =
-		snapshot;
+/** The reset date as the credits UI shows it: month and day in UTC, in the chat's language. */
+function formatCreditsResetDate( resetsAt: string, locale: string ): string {
 	const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
-	let resetDate: string;
 	try {
-		resetDate = new Date( snapshot.resets_at ).toLocaleDateString(
-			getBrowserSafeLocale() ?? 'en',
-			options
-		);
+		return new Date( resetsAt ).toLocaleDateString( locale, options );
 	} catch {
-		resetDate = new Date( snapshot.resets_at ).toLocaleDateString( 'en', options );
+		return new Date( resetsAt ).toLocaleDateString( 'en', options );
 	}
+}
+
+export function buildLiveCreditsStatus( snapshot: CreditSnapshot, locale: string ): CreditsStatus {
+	const percent = ( 100 * snapshot.credits_remaining ) / snapshot.credits_limit;
+	const {
+		top_up_credits_purchased: topUpsPurchased,
+		top_up_credits_remaining: topUpsRemaining,
+		upgrade_plan_tier: upgradePlanTier,
+		upgrade_credits_limit: upgradeCredits,
+		upgrade_plan_name: upgradePlanName,
+	} = snapshot;
+	const resetDate = formatCreditsResetDate( snapshot.resets_at, locale );
 	return {
 		plan: 'paid',
 		...( snapshot.plan_tier ? { planTier: snapshot.plan_tier } : {} ),
+		...( upgradePlanTier && upgradeCredits
+			? {
+					upgrade: {
+						monthlyCredits: upgradeCredits,
+						...( upgradePlanName ? { planName: upgradePlanName } : {} ),
+					},
+				}
+			: {} ),
 		percent,
 		remaining: snapshot.credits_available ?? snapshot.credits_remaining,
 		pools: [
@@ -192,7 +245,7 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 					resetDate
 				),
 			},
-			// No row for a site that never bought top-ups, or whose purchases are unreadable.
+			// No top-ups pool for a site that never bought top-ups, or whose purchases are unreadable.
 			...( ( topUpsPurchased ?? 0 ) > 0 && typeof topUpsRemaining === 'number'
 				? [
 						{
@@ -206,26 +259,99 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 	};
 }
 
-/** Tags upgrades from the credits prompts. Checkout copies it onto the purchase, and Tracks events send it as `ref`. */
+/** Tags purchases from the credits prompts. Checkout copies it onto the purchase, and Tracks events send it as `ref`. */
 export const CREDITS_UPGRADE_SOURCE = 'wp_ai_credits';
 
-/**
- * The plans page for a plan with a higher plan to move to. Calypso's plans
- * route takes the site's domain or its ID.
- */
-export function getCreditsUpgradeUrl(
-	status: CreditsStatus,
-	site: string | number
-): string | undefined {
-	if ( ! [ 'personal', 'premium', 'business' ].includes( status.planTier ?? '' ) ) {
-		return undefined;
-	}
-	return `https://wordpress.com/plans/${ encodeURIComponent( site ) }?source=${ CREDITS_UPGRADE_SOURCE }`;
+/** The store's AI credits product. Kept here because this package doesn't depend on `@automattic/api-core`. */
+const CREDITS_TOP_UP_PRODUCT = 'ai-credits-lifetime';
+
+/** Credits one Add credits click buys: one pack, with no amount picker. */
+export const CREDITS_TOP_UP_AMOUNT = 100000;
+
+/** A plan upgrade, or a credits pack. Tracks events send it as `cta_type`. */
+export type CreditsPurchaseKind = 'upgrade' | 'top_up';
+
+export interface CreditsPurchaseLink {
+	kind: CreditsPurchaseKind;
+	url: string;
 }
 
-/** Bind the plans destination to the same site as the authenticated balance. */
-export function getLiveCreditsUpgradeUrl(
+// Upgrading is the better deal on the lower plans. Business and Commerce buy a
+// credits pack instead, and Commerce has no plan to upgrade to.
+const CREDITS_PURCHASE_KIND_BY_TIER: Record< CreditsPlanTier, CreditsPurchaseKind > = {
+	personal: 'upgrade',
+	premium: 'upgrade',
+	business: 'top_up',
+	commerce: 'top_up',
+};
+
+// Copied from `getWPComRedirectToURL` in Jetpack's projects/js-packages/ai-client/src/hooks/use-ai-checkout/index.ts.
+function getCreditsReturnUrl( siteFragment: string, isSimpleSite: boolean ): string {
+	const postId = new URLSearchParams( window.location.search ).get( 'post' );
+	if ( isSimpleSite && postId !== null ) {
+		return `https://wordpress.com/post/${ siteFragment }/${ encodeURIComponent( postId ) }`;
+	}
+	return `https://wordpress.com/home/${ siteFragment }`;
+}
+
+/** An empty ID, or the Tracks standard's `none` for a missing one, names no session. */
+function getAiSessionQuery( aiSessionId?: string ): { ai_session_id?: string } {
+	return aiSessionId && aiSessionId !== 'none' ? { ai_session_id: aiSessionId } : {};
+}
+
+/** The checkout for one credits pack, which any site can buy whatever its plan. */
+export function getTopUpPurchaseLink(
+	site: string | number,
+	isSimpleSite: boolean,
+	aiSessionId?: string
+): CreditsPurchaseLink {
+	const siteFragment = encodeURIComponent( site );
+	const returnUrl = getCreditsReturnUrl( siteFragment, isSimpleSite );
+	const query = new URLSearchParams( {
+		source: CREDITS_UPGRADE_SOURCE,
+		...getAiSessionQuery( aiSessionId ),
+		redirect_to: returnUrl,
+		cancel_to: returnUrl,
+	} );
+	return {
+		kind: 'top_up',
+		url: `https://wordpress.com/checkout/${ siteFragment }/${ CREDITS_TOP_UP_PRODUCT }:-q-${ CREDITS_TOP_UP_AMOUNT }?${ query }`,
+	};
+}
+
+/**
+ * The plans page or the credits pack checkout, by the site's plan. Calypso's
+ * plans and checkout routes take the site's domain or its ID. Add credits returns to
+ * the post open in a Simple site's editor, or else the site's home. Pass the
+ * `ai_session_id` the chat's click event sends, so checkout can save it on the purchase.
+ */
+export function getCreditsPurchaseLink(
 	status: CreditsStatus,
+	site: string | number,
+	isSimpleSite: boolean,
+	aiSessionId?: string
+): CreditsPurchaseLink | undefined {
+	const kind = status.planTier && CREDITS_PURCHASE_KIND_BY_TIER[ status.planTier ];
+	if ( ! kind ) {
+		return undefined;
+	}
+
+	if ( kind === 'upgrade' ) {
+		// No return address: the plans page passes `redirect_to` on to checkout, which then
+		// skips its own pages after a plan purchase. Only the plans page's downgrade and
+		// renewal buttons read `cancel_to`.
+		const query = new URLSearchParams( {
+			source: CREDITS_UPGRADE_SOURCE,
+			...getAiSessionQuery( aiSessionId ),
+		} );
+		return { kind, url: `https://wordpress.com/plans/${ encodeURIComponent( site ) }?${ query }` };
+	}
+
+	return getTopUpPurchaseLink( site, isSimpleSite, aiSessionId );
+}
+
+/** The site's domain when it is the one the authenticated balance belongs to. */
+function getLiveCreditsSiteDomain(
 	siteId: number | undefined,
 	site?: AgentsManagerSite | null
 ): string | undefined {
@@ -237,5 +363,36 @@ export function getLiveCreditsUpgradeUrl(
 	) {
 		return undefined;
 	}
-	return getCreditsUpgradeUrl( status, site.domain );
+	return site.domain;
+}
+
+/**
+ * Bind the purchase destination to the same site as the authenticated balance, and
+ * to the session the credits Tracks events send as `ai_session_id`.
+ */
+export function getLiveCreditsPurchaseLink(
+	status: CreditsStatus,
+	siteId: number | undefined,
+	site?: AgentsManagerSite | null
+): CreditsPurchaseLink | undefined {
+	const domain = getLiveCreditsSiteDomain( siteId, site );
+	return domain
+		? getCreditsPurchaseLink(
+				status,
+				domain,
+				window._currentSiteType === 'simple',
+				getActiveSessionId()
+			)
+		: undefined;
+}
+
+/** The credits pack checkout, bound to the balance's site as `getLiveCreditsPurchaseLink()` is. */
+export function getLiveCreditsTopUpLink(
+	siteId: number | undefined,
+	site?: AgentsManagerSite | null
+): CreditsPurchaseLink | undefined {
+	const domain = getLiveCreditsSiteDomain( siteId, site );
+	return domain
+		? getTopUpPurchaseLink( domain, window._currentSiteType === 'simple', getActiveSessionId() )
+		: undefined;
 }

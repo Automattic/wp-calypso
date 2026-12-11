@@ -121,9 +121,15 @@ const useStoryCart = (): DomainSearchCart => {
 const StoryDomainSearch = ( {
 	query,
 	slots,
+	queryStatus,
+	queryAvailability,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
+	/** Overrides the per-domain check of the typed domain. */
+	queryStatus?: DomainAvailabilityStatus;
+	/** Further fields for the per-domain check of the typed domain. */
+	queryAvailability?: Partial< DomainAvailability >;
 } ) => {
 	const cart = useStoryCart();
 	const [ currentQuery, setCurrentQuery ] = useState( query );
@@ -131,7 +137,13 @@ const StoryDomainSearch = ( {
 		cart,
 		query: currentQuery,
 		slots,
-		config: { showNamePulseSearch: true, showBundleSuggestions: true },
+		config: {
+			showNamePulseSearch: true,
+			showBundleSuggestions: true,
+			allowsUsingOwnDomain: true,
+			includeOwnedDomainInSuggestions: true,
+			getDomainManagementUrl: ( domainName ) => `https://my.wordpress.com/domains/${ domainName }`,
+		},
 		events: { onQueryChange: setCurrentQuery, onQueryClear: () => setCurrentQuery( '' ) },
 	} );
 
@@ -168,6 +180,14 @@ const StoryDomainSearch = ( {
 					domainAvailability: async ( domainName ) => {
 						await delay( 900 );
 
+						if ( queryStatus && domainName === currentQuery ) {
+							return {
+								...toRealtimeAvailability( domainName ),
+								status: queryStatus,
+								...queryAvailability,
+							};
+						}
+
 						return toRealtimeAvailability( domainName );
 					},
 					bundleForDomain: async ( fqdn ) => {
@@ -200,8 +220,35 @@ export const Fqdn = () => <StoryDomainSearch query="icecream.com" />;
 // `.blog` anchors no bundle, so the first top result that does (`.com`) stands in.
 export const FqdnWithoutOwnBundle = () => <StoryDomainSearch query="icecream.blog" />;
 
+export const FqdnPremium = () => <StoryDomainSearch query="icecream.co" />;
+
 // No card for a taken name; the bundle moves under Top results.
 export const FqdnTaken = () => <StoryDomainSearch query="icecream.io" />;
+
+// Registered elsewhere and can only be connected; a transferrable domain shows the same notice.
+export const FqdnConnectOnly = () => (
+	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.MAPPABLE } />
+);
+
+// Registered on another of the user's sites; the notice links to where they manage it.
+export const FqdnOwned = () => (
+	<StoryDomainSearch
+		query="icecream.io"
+		queryStatus={ DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER }
+	/>
+);
+
+// Connected to another of the user's sites; the notice offers to move it.
+export const FqdnConnectedMove = () => (
+	<StoryDomainSearch
+		query="icecream.io"
+		queryStatus={ DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER }
+		queryAvailability={ {
+			product_slug: 'domain_move_internal',
+			other_site_domain: 'icecreamshop.wordpress.com',
+		} }
+	/>
+);
 
 // `my.app` is promoted to the second top result.
 export const LabelEndsInTld = () => <StoryDomainSearch query="myapp" />;
