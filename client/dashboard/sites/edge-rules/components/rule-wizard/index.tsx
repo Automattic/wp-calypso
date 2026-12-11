@@ -396,7 +396,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				<VStack spacing={ 4 } style={ { flex: 2, minWidth: 0 } }>
 					<Card>
 						<CardBody>
-							<VStack spacing={ 6 }>
+							<VStack spacing={ 4 }>
 								<VStack spacing={ 1 }>
 									<Text variant="muted" size={ 12 }>
 										{ sprintf(

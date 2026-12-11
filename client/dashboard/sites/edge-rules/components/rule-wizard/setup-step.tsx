@@ -349,7 +349,7 @@ export default function SetupStep( props: SetupStepProps ) {
 	const minConditions = getMinConditions( data.ruleKey );
 
 	return (
-		<VStack spacing={ 8 }>
+		<VStack spacing={ 6 }>
 			{ entry.phase === 'cache' && isEdgeCacheOff && (
 				<Notice variant="warning" title={ __( 'Edge cache is off' ) }>
 					{ __(

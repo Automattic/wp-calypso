@@ -23,7 +23,7 @@ export default function ReviewStep( {
 	onDescriptionChange: ( description: string ) => void;
 } ) {
 	return (
-		<VStack spacing={ 8 }>
+		<VStack spacing={ 6 }>
 			<VStack spacing={ 2 }>
 				<SectionHeader title={ __( 'What this rule does' ) } level={ 3 } />
 				<Text size={ 15 } weight={ 500 }>
