@@ -19,8 +19,9 @@ import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../../app/locale';
-import { changePaymentMethodRoute, purchaseSettingsRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,

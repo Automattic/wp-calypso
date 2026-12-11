@@ -19,10 +19,8 @@ import type { View } from '@wordpress/dataviews';
 
 const mockSearch: { current: Record< string, string > } = { current: {} };
 
-vi.mock( '../../../../app/router/domains', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/domains' ) >(
-		'../../../../app/router/domains'
-	);
+vi.mock( '../route', async () => {
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
 		domainsIndexRoute: {
@@ -33,17 +31,16 @@ vi.mock( '../../../../app/router/domains', async () => {
 	};
 } );
 
-vi.mock( '../../../../app/router/sites', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/sites' ) >(
-		'../../../../app/router/sites'
-	);
+vi.mock( '../../sites/site/route', async () => {
+	const actual =
+		await vi.importActual< typeof import( '../../sites/site/route' ) >( '../../sites/site/route' );
 	return { ...actual, siteRoute: { fullPath: '/sites/$siteSlug' } };
 } );
 
-vi.mock( '../../../../app/router/me', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/me' ) >(
-		'../../../../app/router/me'
-	);
+vi.mock( '../../me/billing/purchases/purchase/route', async () => {
+	const actual = await vi.importActual<
+		typeof import( '../../me/billing/purchases/purchase/route' )
+	>( '../../me/billing/purchases/purchase/route' );
 	return {
 		...actual,
 		purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },

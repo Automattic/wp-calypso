@@ -4,17 +4,15 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import {
-	siteBackupsIndexRoute,
-	siteBackupDetailRoute,
-	siteBackupRestoreRoute,
-	siteBackupDownloadRoute,
-} from '../../../../../app/router/sites';
-import {
 	BackupsPage,
 	type BackupsNavigation,
 } from '../../../../../sites/backups/components/backups-page';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import { hasHostingFeature } from '../../../../../utils/site-features';
+import { siteBackupDownloadRoute } from './backup/download/route';
+import { siteBackupRestoreRoute } from './backup/restore/route';
+import { siteBackupDetailRoute } from './backup/route';
+import { siteBackupsIndexRoute } from './route';
 
 function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?: string } ) {
 	const router = useRouter();

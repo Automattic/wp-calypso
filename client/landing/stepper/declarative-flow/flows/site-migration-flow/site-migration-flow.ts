@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
@@ -7,7 +6,7 @@ import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
@@ -59,11 +58,8 @@ import type {
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
 
-/** Shown on plans when Skip couldn't build a preview; Skip stays hidden while it is. */
+/** Shown on plans when Skip couldn't build a preview. */
 const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
-
-/** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
-const canSkipToPreview = () => config.isEnabled( 'migration/preview-sites' );
 
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
@@ -81,6 +77,7 @@ const BASE_STEPS = [
 	STEPS.SITE_CREATION_STEP,
 	STEPS.PROCESSING,
 	STEPS.SITE_MIGRATION_PREPARE,
+	STEPS.STATIC_MIGRATION_PROGRESS,
 ];
 
 function initialize() {
@@ -178,6 +175,7 @@ type FlowQuery = {
 	start: string;
 	preview: '';
 	importIssue: '';
+	checkoutExit: '';
 };
 
 /**
@@ -194,6 +192,7 @@ export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
 	start: '',
 	preview: '',
 	importIssue: '',
+	checkoutExit: '',
 	...query,
 } );
 
@@ -248,9 +247,16 @@ const siteMigration: FlowV2< typeof initialize > = {
 				: visibleSiteCount - ( getCurrentUserJetpackVisibleSiteCount( state ) ?? 0 );
 		} );
 		const isLoggedIn = useSelector( isUserLoggedIn );
-		const isPreviewUnavailable = useSelector( ( state ) =>
+		const hasPreviewUnavailableNotice = useSelector( ( state ) =>
 			getNotices( state ).some( ( notice ) => notice.noticeId === PREVIEW_UNAVAILABLE_NOTICE )
 		);
+		// Once a preview couldn't be built (such as at the account's limit), it isn't offered again, even
+		// after the notice is dismissed.
+		const [ wasPreviewUnavailable, setWasPreviewUnavailable ] = useState( false );
+		if ( hasPreviewUnavailableNotice && ! wasPreviewUnavailable ) {
+			setWasPreviewUnavailable( true );
+		}
+		const isPreviewUnavailable = hasPreviewUnavailableNotice || wasPreviewUnavailable;
 		const query = useQuery();
 		const flowContext = readFlowContext( query );
 		const checkSourceEligibility = flowContext.isWPcomSource && !! flowContext.sourceHostname;
@@ -312,11 +318,13 @@ const siteMigration: FlowV2< typeof initialize > = {
 					hideFreePlan: true,
 					hideEnterprisePlan: true,
 				} ),
-				skippable: canSkipToPreview() && ! isPreviewUnavailable,
+				skippable: ! isPreviewUnavailable,
 				// Skipping leaves a free destination as it is and moves the source onto a new preview.
-				skipLabel: site?.plan?.is_free
-					? __( 'Skip for now, copy into a preview site' )
-					: __( 'Skip for now' ),
+				skipLabel: __( 'Preview my site for free' ),
+				// Someone who backed out of checkout gets Skip as a banner instead.
+				...( query.get( 'checkoutExit' ) === '1' && {
+					skipPromo: __( 'Not ready to choose a plan? Preview your site for free' ),
+				} ),
 			},
 		};
 	},
@@ -613,7 +621,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( hasSite( siteId, siteSlug ) ) {
 						return showDestination( siteId, siteSlug, from );
 					}
-					if ( canSkipToPreview() && urlQueryParams.get( 'preview' ) === '1' ) {
+					if ( urlQueryParams.get( 'preview' ) === '1' ) {
 						return migrateIntoPreview( from );
 					}
 					return navigate( paths.plansPath( { from, importIssue: '' } ) );
@@ -669,9 +677,10 @@ const siteMigration: FlowV2< typeof initialize > = {
 								withLocale( `/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`, locale )
 							),
 							cancelDestination: addQueryArgs(
-								Object.fromEntries( urlQueryParams ),
+								{ ...Object.fromEntries( urlQueryParams ), checkoutExit: 1 },
 								withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
 							),
+							extraQueryParams: { flow: flowPath },
 						} );
 					}
 					// Checkout creates the site, then returns to set the migration up on it. Checkout supplies
@@ -691,7 +700,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						) }&siteId=:siteId`,
 						// Empty, so plans doesn't pick up a destination chosen earlier in the session.
 						cancelDestination: addQueryArgs(
-							{ ...flowQuery, siteId: '', siteSlug: '' },
+							{ ...flowQuery, siteId: '', siteSlug: '', checkoutExit: 1 },
 							withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
 						),
 						siteIntent: Onboard.SiteIntent.SiteMigration,
@@ -754,18 +763,32 @@ const siteMigration: FlowV2< typeof initialize > = {
 							} )
 						);
 					}
-					if ( result.importSessionId ) {
-						return window.location.replace(
-							dashboardUrl( `/sites/${ result.siteSlug }`, {
+					// Prepare only passes through, so Back shouldn't land on it.
+					if ( result.action === 'static-migration' ) {
+						return replace(
+							paths.staticMigrationProgressPath( {
+								from: flowContext.from || '',
+								siteId: result.siteId,
+								siteSlug: result.siteSlug,
 								importSessionId: result.importSessionId,
-								from: flowContext.from,
-								platform: flowContext.platform,
-								launch: result.launch,
+								isPreview: result.isPreview ? 'true' : '',
+								launch: result.launch ? 'true' : '',
 							} )
 						);
 					}
-					// The prepare step only passes through, so Back from MSD shouldn't land on it.
 					return window.location.replace( migrationPageUrl( result.siteSlug ) );
+				}
+				// However the import ended, its site's Overview says so and offers what comes next.
+				case STEPS.STATIC_MIGRATION_PROGRESS.slug: {
+					return window.location.replace(
+						dashboardUrl( `/sites/${ siteSlug }`, {
+							importSessionId: urlQueryParams.get( 'importSessionId' ),
+							from: flowContext.from,
+							platform: flowContext.platform,
+							// A move that stopped short is named its destination again there, still to launch.
+							launch: urlQueryParams.get( 'launch' ) === 'true' || undefined,
+						} )
+					);
 				}
 				case STEPS.PICK_SITE.slug: {
 					switch ( providedDependencies?.action ) {

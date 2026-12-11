@@ -20,7 +20,7 @@ import { useReferral } from '../hooks/use-referral';
 import { getOrderSummary } from '../lib/get-order-summary';
 import { getProductName } from '../lib/get-product-name';
 import { getPurchaseStatus } from '../lib/get-purchase-status';
-import { getReferralStatus } from '../lib/get-referral-status';
+import { getReferralDisplayStatus, getReferralStatus } from '../lib/get-referral-status';
 import { getActivePurchases, sortReferralOrders } from '../lib/referral-orders';
 import SubscriptionStatus from '../subscription-status';
 import ReferralNotFound from './not-found';
@@ -76,7 +76,7 @@ const getReferralFields = ( products?: AgencyProduct[] ): Field< ReferralApiResp
 		enableHiding: false,
 		enableSorting: false,
 		getValue: ( { item } ) => item.status,
-		render: ( { item } ) => <StatusBadge status={ item.status } />,
+		render: ( { item } ) => <StatusBadge status={ getReferralDisplayStatus( item ) } />,
 	},
 ];
 

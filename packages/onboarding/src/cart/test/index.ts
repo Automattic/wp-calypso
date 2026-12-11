@@ -17,7 +17,7 @@ const mockCartActions = vi.hoisted( () => ( {
 } ) );
 const mockGetCartState = vi.hoisted( () => vi.fn() );
 const mockGetServerCart = vi.hoisted( () => vi.fn() );
-const mockCreateCartManagerClient = vi.hoisted( () => vi.fn() );
+const mockCartManagerClient = vi.hoisted( () => ( {} ) as Record< string, unknown > );
 const mockGetCartKeyForSiteSlug = vi.hoisted( () => vi.fn( async () => 123 ) );
 const mockForCartKey = vi.hoisted( () =>
 	vi.fn( () => ( { actions: mockCartActions, getState: mockGetCartState } ) )
@@ -30,8 +30,8 @@ vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
 vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
 vi.mock( '../../wpcom-request', () => ( { default: vi.fn() } ) );
 vi.mock( '../create-cart-manager-client', () => ( {
+	default: mockCartManagerClient,
 	wpcomGetCart: mockGetServerCart,
-	createCartManagerClient: mockCreateCartManagerClient,
 } ) );
 vi.mock( '@automattic/calypso-config', () => {
 	const config = ( key: string ) => `config:${ key }`;
@@ -88,10 +88,10 @@ describe( 'cart helpers', () => {
 	} );
 
 	beforeEach( () => {
-		mockCreateCartManagerClient.mockImplementation( () => ( {
+		Object.assign( mockCartManagerClient, {
 			getCartKeyForSiteSlug: mockGetCartKeyForSiteSlug,
 			forCartKey: mockForCartKey,
-		} ) );
+		} );
 		mockCartActions.addProductsToCart.mockRejectedValue( cartError );
 		mockCartActions.replaceProductsInCart.mockRejectedValue( cartError );
 	} );
@@ -177,7 +177,7 @@ describe( 'cart helpers', () => {
 	} );
 
 	// The cart manager retries a failed cart fetch twice before it rejects the add. The flow's retry
-	// runs on the same page and must still settle.
+	// runs on the same page with the same cart manager and must still settle.
 	test( 'addProductsToCart settles on a retry after the first cart fetch failed', async () => {
 		vi.useFakeTimers();
 		const getCart = vi
@@ -189,10 +189,10 @@ describe( 'cart helpers', () => {
 		const setCart = vi.fn().mockResolvedValue( {
 			products: [ { product_slug: 'personal-bundle', meta: '' } ],
 		} );
-		mockCreateCartManagerClient.mockImplementation( () => ( {
+		Object.assign( mockCartManagerClient, {
 			...createShoppingCartManagerClient( { getCart, setCart } ),
 			getCartKeyForSiteSlug: async () => 123,
-		} ) );
+		} );
 		mockGetServerCart.mockRejectedValue( new Error( 'Network failure.' ) );
 
 		try {

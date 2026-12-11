@@ -24,8 +24,11 @@ function createSite( migrationStatus: string | null ): Site {
 	} as unknown as Site;
 }
 
+// The page reads the site with `useSuspenseQuery`, which refetches it when a slow render mounts the
+// page more than a second after the first request.
 function mockSiteApi( site: Site ) {
 	return nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/rest/v1.1/sites/${ siteSlug }` )
 		.query( true )
 		.reply( 200, site );
@@ -53,6 +56,7 @@ describe( '<SiteMigrationOverview>', () => {
 		queryClient.setQueryData( siteWordPressMigrationStatusQuery( 1 ).queryKey, {
 			status: 'cancelled',
 		} as WordPressMigrationStatus );
+		nock.cleanAll();
 		mockSiteApi( createSite( 'migration-cancelled-diy' ) );
 		await queryClient.invalidateQueries( { queryKey: siteBySlugQuery( siteSlug ).queryKey } );
 

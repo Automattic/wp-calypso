@@ -23,12 +23,10 @@ vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
 	};
 } );
 
-vi.mock( '../../../../../../app/router/me', async () => {
+vi.mock( '../route', async () => {
 	const { useRouterState } =
 		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-	const actual = await vi.importActual< typeof import( '../../../../../../app/router/me' ) >(
-		'../../../../../../app/router/me'
-	);
+	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
 		purchasesRoute: {
@@ -76,7 +74,7 @@ function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0
 }
 
 describe( '<PurchasesList>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 

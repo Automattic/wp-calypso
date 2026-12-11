@@ -11,7 +11,7 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { Badge } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
-import { securityTwoStepAuthBackupCodesRoute } from '../../../../app/router/me';
+import { securityTwoStepAuthBackupCodesRoute } from '../../../../app-dotcom/routes/me/security/two-step-auth/backup-codes/route';
 import { ActionList } from '../../../../components/action-list';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';

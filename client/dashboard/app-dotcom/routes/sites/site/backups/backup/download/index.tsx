@@ -2,8 +2,8 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { siteBackupDownloadRoute } from '../../../../../../../app/router/sites';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
+import { siteBackupDownloadRoute } from './route';
 
 function SiteBackupDownload( {
 	siteSlug,

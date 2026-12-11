@@ -2,7 +2,7 @@ import calypsoConfig from '@automattic/calypso-config';
 import { createLazyRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
-import * as appRouterSites from 'calypso/dashboard/app/router/sites';
+import { sitesRoute as appRouterSitesRoute } from 'calypso/dashboard/app-dotcom/routes/sites/route';
 import { rootRoute } from '../router';
 import siteOverviewRouter from '../site-overview/router';
 import siteSettingsRouter from '../site-settings/router';
@@ -14,7 +14,7 @@ import type { ErrorInfo } from 'react';
 const infiniteLoader = () => new Promise( () => {} );
 
 const sitesRoute = createRoute( {
-	...appRouterSites.sitesRoute.options,
+	...appRouterSitesRoute.options,
 	getParentRoute: () => rootRoute,
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites' ).then( ( d ) =>
