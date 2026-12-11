@@ -221,13 +221,14 @@ export function WooHumanSupportRoutingStep( {
 	// The support form's block comes first, so wait for the merchant's details before going on, and
 	// for the chat's earlier ticket, if any. Runs after every render; continueTo goes on only once.
 	useEffect( () => {
-		if (
-			flagsDecision &&
-			! isPending &&
-			! isLoadingSentTicket &&
-			! isSupportBlocked &&
-			! sentTicket
-		) {
+		// The earlier ticket ends the step for good. A new chat drops the interaction, and with it the
+		// ticket, before this step unmounts, and the step would otherwise send it again.
+		if ( sentTicket ) {
+			hasContinuedRef.current = true;
+			return;
+		}
+
+		if ( flagsDecision && ! isPending && ! isLoadingSentTicket && ! isSupportBlocked ) {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );

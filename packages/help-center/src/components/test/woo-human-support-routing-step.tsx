@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
 import { WooHumanSupportRoutingStep } from '../woo-human-support-routing-step';
 import type { WooHandoff } from '../../data/use-woo-handoff';
 import type { WooHandoffData } from '../../human-routing/woo-handoff';
 import type { HumanSupportRequest, SupportInteractionEvent } from '@automattic/odie-client';
+import type { NavigateFunction } from 'react-router-dom';
 
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
 let mockMessagingAvailability: { data?: { is_available: boolean } };
@@ -91,6 +92,12 @@ const startChat = vi.fn();
 const dismiss = vi.fn();
 const setInputHint = vi.fn();
 
+let navigateInTest: NavigateFunction;
+const CaptureNavigate = () => {
+	navigateInTest = useNavigate();
+	return null;
+};
+
 /** The chat's support interaction, which the Help Center opens with its ID in the route. */
 const renderStep = ( humanSupportRequest = request, interactionId: string | null = null ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
@@ -108,6 +115,7 @@ const renderStep = ( humanSupportRequest = request, interactionId: string | null
 					<MemoryRouter
 						initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
 					>
+						<CaptureNavigate />
 						{ children }
 					</MemoryRouter>
 				</QueryClientProvider>
@@ -757,6 +765,26 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			);
 
 			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toHaveLength( 0 );
+		} );
+
+		/** A new chat drops the interaction before this step goes, and the step sent the ticket again. */
+		it( 'sends no ticket when a new chat drops the interaction', async () => {
+			mockInteraction( [
+				{
+					event_source: 'help-center',
+					event_external_id: '7873852',
+					metadata: '{"type":"woo_ticket","vendor_name":null}',
+				},
+			] );
+			renderStep(
+				{ ...request, flags: { ...request.flags, isUnknownCharge: true } },
+				INTERACTION_ID
+			);
+			await screen.findByText( 'Request sent' );
+
+			await act( async () => navigateInTest( '/odie' ) );
+
 			expect( ticketRequests() ).toHaveLength( 0 );
 		} );
 	} );
