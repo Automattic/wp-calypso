@@ -48,7 +48,7 @@ interface NewBlogsHistory {
 }
 
 interface VisitSession {
-	capturedAt: number;
+	lastActiveAt: number;
 	history: NewBlogsHistory;
 	followToggledBlogs: Set< number >;
 }
@@ -63,7 +63,7 @@ function getOrCreateVisitSession(
 	const now = Date.now();
 	if ( ! storageKey ) {
 		return {
-			capturedAt: now,
+			lastActiveAt: now,
 			history: EMPTY_HISTORY,
 			followToggledBlogs: new Set(),
 		};
@@ -74,11 +74,11 @@ function getOrCreateVisitSession(
 		visitSessionsByClient.set( queryClient, sessions );
 	}
 	const existing = sessions.get( storageKey );
-	if ( existing && now - existing.capturedAt < VISIT_WINDOW_MS ) {
+	if ( existing && now - existing.lastActiveAt < VISIT_WINDOW_MS ) {
 		return existing;
 	}
 	const fresh: VisitSession = {
-		capturedAt: now,
+		lastActiveAt: now,
 		history: readHistory( storageKey ),
 		followToggledBlogs: new Set(),
 	};
@@ -340,6 +340,7 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 
 	const markSeen = useCallback(
 		( rec: Pick< ReadNewBlogsRec, 'blogId' | 'postId' > ) => {
+			snapshotState.session.lastActiveAt = Date.now();
 			if ( ! userHistoryStorageKey ) {
 				return;
 			}
@@ -353,11 +354,12 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 				seen: appendRecentKey( current.seen, key ),
 			} );
 		},
-		[ userHistoryStorageKey ]
+		[ snapshotState.session, userHistoryStorageKey ]
 	);
 
 	const markOpened = useCallback(
 		( rec: Pick< ReadNewBlogsRec, 'blogId' | 'postId' > ) => {
+			snapshotState.session.lastActiveAt = Date.now();
 			if ( ! userHistoryStorageKey ) {
 				return;
 			}
@@ -371,20 +373,19 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 				opened: appendRecentKey( current.opened, key ),
 			} );
 		},
-		[ userHistoryStorageKey ]
+		[ snapshotState.session, userHistoryStorageKey ]
 	);
 
 	const markFollowToggled = useCallback(
 		( blogId: number ) => {
-			setSessionFollowToggledBlogs( ( prev ) => {
-				if ( prev.has( blogId ) ) {
-					return prev;
-				}
-				const next = new Set( prev );
-				next.add( blogId );
-				snapshotState.session.followToggledBlogs = next;
-				return next;
-			} );
+			snapshotState.session.lastActiveAt = Date.now();
+			if ( snapshotState.session.followToggledBlogs.has( blogId ) ) {
+				return;
+			}
+			const next = new Set( snapshotState.session.followToggledBlogs );
+			next.add( blogId );
+			snapshotState.session.followToggledBlogs = next;
+			setSessionFollowToggledBlogs( next );
 		},
 		[ snapshotState.session ]
 	);

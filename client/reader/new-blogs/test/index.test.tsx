@@ -130,7 +130,8 @@ describe( 'DiscoverNewBlogs', () => {
 		expect( screen.queryByRole( 'button', { name: 'More like this' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'falls back to the previous page when the current page is dismissed away', () => {
+	it( 'falls back to the previous page when the current page is dismissed away', async () => {
+		const user = userEvent.setup();
 		const recs = [ 1, 2, 3, 4 ].map( makeRec );
 		const noopProps = {
 			dismissBlog: vi.fn(),
@@ -140,7 +141,7 @@ describe( 'DiscoverNewBlogs', () => {
 			markFollowToggled: vi.fn(),
 		};
 		const { rerender } = render( <DiscoverNewBlogs recs={ recs } { ...noopProps } /> );
-		fireEvent.click( screen.getByRole( 'button', { name: 'More like this' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'More like this' } ) );
 		expect( screen.getByText( 'Post 40' ) ).toBeVisible();
 
 		// Blog 4 dismissed: page 2 is now empty, so page 1 should show again.
@@ -160,7 +161,7 @@ describe( 'DiscoverNewBlogs', () => {
 		expect( hidden ).toHaveLength( 3 );
 	} );
 
-	it( 'reports card impressions, post opens, and follow toggles to the rotation callbacks', async () => {
+	it( 'marks every impressed card as seen past the one-time module render guard', async () => {
 		const user = userEvent.setup();
 		const recs = [ makeRec( 1 ), makeRec( 2 ) ];
 		const { props } = renderModule( recs );
@@ -168,15 +169,28 @@ describe( 'DiscoverNewBlogs', () => {
 		const impressions = screen.getAllByRole( 'button', { name: 'impression' } );
 		await user.click( impressions[ 0 ] );
 		await user.click( impressions[ 1 ] );
+
 		expect( props.markSeen ).toHaveBeenNthCalledWith( 1, recs[ 0 ] );
 		expect( props.markSeen ).toHaveBeenNthCalledWith( 2, recs[ 1 ] );
+	} );
 
-		const opens = screen.getAllByRole( 'button', { name: 'open' } );
-		await user.click( opens[ 0 ] );
+	it( 'marks a recommendation as opened when its card is opened', async () => {
+		const user = userEvent.setup();
+		const recs = [ makeRec( 1 ), makeRec( 2 ) ];
+		const { props } = renderModule( recs );
+
+		await user.click( screen.getAllByRole( 'button', { name: 'open' } )[ 0 ] );
+
 		expect( props.markOpened ).toHaveBeenCalledWith( recs[ 0 ] );
+	} );
 
-		const follows = screen.getAllByRole( 'button', { name: 'follow' } );
-		await user.click( follows[ 1 ] );
+	it( 'reports follow toggles by blog id', async () => {
+		const user = userEvent.setup();
+		const recs = [ makeRec( 1 ), makeRec( 2 ) ];
+		const { props } = renderModule( recs );
+
+		await user.click( screen.getAllByRole( 'button', { name: 'follow' } )[ 1 ] );
+
 		expect( props.markFollowToggled ).toHaveBeenCalledWith( 2 );
 	} );
 } );

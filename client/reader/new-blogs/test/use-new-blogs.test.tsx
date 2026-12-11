@@ -245,9 +245,9 @@ describe( 'useNewBlogs hide preference', () => {
 	} );
 } );
 
-function makeCachedSnapshot( blogIds: number[], updated = '2026-12-01T00:00:00Z' ) {
+function makeCachedSnapshot( blogIds: number[] ) {
 	return {
-		updated,
+		updated: '2026-12-01T00:00:00Z',
 		recs: blogIds.map( ( blogId, index ) => ( {
 			blogId,
 			postId: blogId * 10,
@@ -277,11 +277,11 @@ function makeSubscriptionsData(
 	};
 }
 
-function createSeededQueryClient( blogIds: number[], updated = '2026-12-01T00:00:00Z' ) {
+function createSeededQueryClient( blogIds: number[] ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	} );
-	queryClient.setQueryData( readNewBlogsQueryKey, makeCachedSnapshot( blogIds, updated ) );
+	queryClient.setQueryData( readNewBlogsQueryKey, makeCachedSnapshot( blogIds ) );
 	return queryClient;
 }
 
@@ -298,7 +298,6 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		}
 		vi.restoreAllMocks();
 		window.localStorage.clear();
-		nock.cleanAll();
 	} );
 
 	it( 'advances returning readers to unseen recommendations while preserving snapshot fetch positions', () => {
@@ -334,10 +333,15 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		expect( secondVisit.result.current.recs[ 3 ].railcar.fetch_position ).toBe( 1 );
 	} );
 
-	it( 'keeps cards stable on SPA back navigation after opening a post, then excludes it on the next visit', () => {
+	it( 'keeps cards stable on SPA back navigation after opening a post, even in a long-lived tab, then excludes it on the next visit', () => {
+		let now = 1_700_000_000_000;
+		vi.spyOn( Date, 'now' ).mockImplementation( () => now );
+
 		const sharedClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
 		const firstMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
 
+		// Leave the tab open past 30 minutes before scrolling to and opening a card.
+		now += 35 * 60 * 1000;
 		act( () => {
 			firstMount.result.current.markSeen( firstMount.result.current.recs[ 0 ] );
 			firstMount.result.current.markSeen( firstMount.result.current.recs[ 1 ] );
@@ -346,7 +350,8 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		} );
 		firstMount.unmount();
 
-		// Navigating Back to Recent unmounts and remounts within the same SPA session.
+		// Navigating Back shortly after opening stays within the idle window.
+		now += 60 * 1000;
 		const backMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
 		expect( backMount.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104,
@@ -414,7 +419,7 @@ describe( 'useNewBlogs return-visit rotation', () => {
 
 		const refreshedVisit = renderUseNewBlogs( {
 			remoteValues: {},
-			queryClient: createSeededQueryClient( [ 101, 201, 202 ], '2026-12-08T00:00:00Z' ),
+			queryClient: createSeededQueryClient( [ 101, 201, 202 ] ),
 		} );
 		expect( refreshedVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			201, 202,
@@ -473,7 +478,7 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		expect( nextVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [ 103, 104 ] );
 	} );
 
-	it( 'scopes history per user and recovers from corrupt storage', () => {
+	it( 'scopes seen and opened history per user', () => {
 		const userA = renderUseNewBlogs( {
 			remoteValues: {},
 			userId: 123,
@@ -485,7 +490,6 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		} );
 		userA.unmount();
 
-		window.localStorage.setItem( 'reader-new-blogs-history-v1:456', '{not-json' );
 		const userB = renderUseNewBlogs( {
 			remoteValues: {},
 			userId: 456,
@@ -494,20 +498,39 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		expect( userB.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104,
 		] );
+	} );
 
-		act( () => {
-			userB.result.current.markSeen( userB.result.current.recs[ 0 ] );
-		} );
-		userB.unmount();
+	it( 'normalizes malformed stored history and persists later impressions', () => {
+		window.localStorage.setItem(
+			'reader-new-blogs-history-v1:456',
+			JSON.stringify( {
+				seen: [ '101:1010', null, 42, '102:1020', '101:1010' ],
+				opened: 'not-an-array',
+			} )
+		);
 
-		// A subsequent write overwrites the corrupt entry so rotation works on the next visit.
-		const userBNext = renderUseNewBlogs( {
+		const firstVisit = renderUseNewBlogs( {
 			remoteValues: {},
 			userId: 456,
 			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
 		} );
-		expect( userBNext.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
-			102, 103, 104, 101,
+		// Duplicate '101:1010' keeps its latest recency, so '102:1020' sorts ahead of '101:1010'.
+		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			103, 104, 102, 101,
+		] );
+
+		act( () => {
+			firstVisit.result.current.markSeen( firstVisit.result.current.recs[ 0 ] );
+		} );
+		firstVisit.unmount();
+
+		const nextVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			userId: 456,
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
+		} );
+		expect( nextVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			104, 102, 101, 103,
 		] );
 	} );
 
