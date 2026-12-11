@@ -123,9 +123,6 @@ export async function useBlackboxTestKeyForCollect(
 	let collectsSeen = 0;
 	const currentStep = () => outcomes[ Math.min( collectsSeen, outcomes.length - 1 ) ];
 
-	// Collect is a fetch from the cross-origin transport iframe. page.route()
-	// does not see that request, so the production key still mints a real
-	// session. The context route covers every frame and any popup login.
 	const context = page.context();
 	await context.unroute( BLACKBOX_COLLECT_ROUTE );
 	await context.route( BLACKBOX_COLLECT_ROUTE, async ( route ) => {
