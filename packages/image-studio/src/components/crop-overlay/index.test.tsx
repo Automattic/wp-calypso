@@ -1,5 +1,5 @@
 /* eslint-disable import/order */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { vi } from 'vitest';
@@ -144,48 +144,5 @@ describe( 'CropOverlay', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 
 		expect( onCancel ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'cancels on Escape before the unsaved-changes close handler sees it', () => {
-		const closeHandler = vi.fn();
-		document.addEventListener( 'keydown', closeHandler, true );
-		renderOverlay();
-
-		fireEvent.keyDown( document.body, { key: 'Escape' } );
-		document.removeEventListener( 'keydown', closeHandler, true );
-
-		expect( onCancel ).toHaveBeenCalledTimes( 1 );
-		expect( closeHandler ).not.toHaveBeenCalled();
-	} );
-
-	it( 'leaves Escape to a dialog opened over Image Studio', () => {
-		const dialogHandler = vi.fn();
-		renderOverlay();
-		const dialog = document.createElement( 'div' );
-		dialog.className = 'components-modal__screen-overlay';
-		const dialogButton = document.createElement( 'button' );
-		dialog.appendChild( dialogButton );
-		document.body.appendChild( dialog );
-		dialog.addEventListener( 'keydown', dialogHandler );
-
-		fireEvent.keyDown( dialogButton, { key: 'Escape' } );
-		dialog.remove();
-
-		expect( onCancel ).not.toHaveBeenCalled();
-		expect( dialogHandler ).toHaveBeenCalled();
-	} );
-
-	it( 'leaves Escape to a popover', () => {
-		renderOverlay();
-		const popover = document.createElement( 'div' );
-		popover.className = 'components-popover';
-		const popoverButton = document.createElement( 'button' );
-		popover.appendChild( popoverButton );
-		document.body.appendChild( popover );
-
-		fireEvent.keyDown( popoverButton, { key: 'Escape' } );
-		popover.remove();
-
-		expect( onCancel ).not.toHaveBeenCalled();
 	} );
 } );

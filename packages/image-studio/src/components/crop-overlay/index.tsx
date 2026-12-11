@@ -1,5 +1,5 @@
 import { Button, RangeControl } from '@wordpress/components';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { flipHorizontal, flipVertical, rotateLeft, rotateRight } from '@wordpress/icons';
 import { createImageEditorState, ImageEditorCanvas, useImageEditor } from '@wordpress/image-editor';
@@ -25,7 +25,6 @@ export function CropOverlay( {
 	onCancel,
 	onImageError,
 }: CropOverlayProps ) {
-	const rootRef = useRef< HTMLDivElement >( null );
 	const [ state, setState ] = useState( () => createImageEditorState() );
 	const controller = useImageEditor( {
 		state,
@@ -72,36 +71,8 @@ export function CropOverlay( {
 	const modifiers = getImageEditModifiers( controller.state );
 	const canApply = modifiers.length > 0;
 
-	// Escape also closes the modal or opens the unsaved-changes prompt from a document
-	// capture listener. Capturing on window runs first, so Escape only leaves crop mode.
-	useEffect( () => {
-		const handleKeyDown = ( event: KeyboardEvent ) => {
-			if ( event.key !== 'Escape' || event.defaultPrevented || event.isComposing ) {
-				return;
-			}
-			// A dialog opened over Image Studio (e.g. the unsaved-changes prompt) handles its own Escape.
-			const targetModal =
-				event.target instanceof Element
-					? event.target.closest( '.components-modal__screen-overlay' )
-					: null;
-			if ( targetModal && ! targetModal.contains( rootRef.current ) ) {
-				return;
-			}
-			// Popovers (e.g. dropdown menus) close themselves on Escape.
-			if ( event.target instanceof Element && event.target.closest( '.components-popover' ) ) {
-				return;
-			}
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			onCancel();
-		};
-		window.addEventListener( 'keydown', handleKeyDown, true );
-		return () => window.removeEventListener( 'keydown', handleKeyDown, true );
-	}, [ onCancel ] );
-
 	return (
 		<div
-			ref={ rootRef }
 			className="image-studio-crop"
 			role="group"
 			aria-label={ __( 'Crop and rotate image', __i18n_text_domain__ ) }

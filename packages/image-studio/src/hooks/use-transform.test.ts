@@ -98,7 +98,9 @@ describe( 'useTransform', () => {
 		];
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( modifiers );
+		const succeeded = await result.current.applyImageTransform( modifiers );
+
+		expect( succeeded ).toBe( true );
 
 		expect( mockApiFetch ).toHaveBeenCalledTimes( 1 );
 		expect( mockApiFetch ).toHaveBeenCalledWith( {
@@ -163,7 +165,9 @@ describe( 'useTransform', () => {
 		mockApiFetch.mockRejectedValue( { code: 'rest_image_rotation_failed' } );
 
 		const { result } = renderHook( () => useTransform() );
-		await result.current.applyImageTransform( ROTATE_RIGHT );
+		const succeeded = await result.current.applyImageTransform( ROTATE_RIGHT );
+
+		expect( succeeded ).toBe( false );
 
 		expect( mockAddNotice ).toHaveBeenCalledWith(
 			'Could not edit the image. Please try again.',
