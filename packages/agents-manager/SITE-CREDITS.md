@@ -11,21 +11,21 @@ Chats outside the dock that show the site's AI credits, such as Image Studio, us
 
 ## Purchase links
 
-`getCreditsPurchaseLink( status, site, isSimpleSite, aiSessionId? )` picks the dock's link by the site's plan. It takes the site's domain or ID, and returns `undefined` for an unknown plan.
+`getCreditsPurchaseLink( status, site, aiSessionId? )` picks the dock's link by the site's plan. It takes the site's domain or ID, and returns `undefined` for an unknown plan.
 
 | Plan               | Link        | Destination                          |
 | ------------------ | ----------- | ------------------------------------ |
 | Personal, Premium  | Upgrade     | The plans page                       |
 | Business, Commerce | Add credits | Checkout for one 100,000-credit pack |
 
-`getTopUpPurchaseLink( site, isSimpleSite, aiSessionId? )` gives the Add credits link for any plan, for the second offer below.
+`getTopUpPurchaseLink( site, aiSessionId? )` gives the Add credits link for any plan, for the second offer below.
 
 Both links carry:
 
 - **`source`**: `CREDITS_UPGRADE_SOURCE`, which Tracks events also send as `ref`.
 - **`ai_session_id`**: the session the chat's click event sends, which joins a purchase to the click and the conversation behind it. Checkout saves it on the purchase, and the plans page passes it on to checkout. A missing or empty session, or `none`, leaves it out.
 
-Add credits also carries a return address, as Jetpack AI's upgrade link does: the post open in a Simple site's editor, or else the site's home. Checkout gets it as both `redirect_to` and `cancel_to`. Upgrade carries neither: the plans page would pass `redirect_to` on to checkout, which then skips its own pages after a plan purchase, and only its downgrade and renewal buttons read `cancel_to`.
+Add credits also carries a return address: the page it was clicked on, without `plan_upgraded` and with `ai-open=true` so the chat opens there. On Calypso and the Dashboard, checkout gets that page as `redirect_to` and `cancel_to`. On a wp-admin page whose host is the site's domain, it gets the page as `redirect_to` and `checkoutBackUrl`, while `cancel_to`, which takes no wp-admin page, goes through Calypso as below. Anywhere else, and for a site given by ID, both go through Calypso: `/post/<site>/<id>` for a post, `/site-editor/<site>` with the page's query for the site editor, or else the site's home, where the chat does not open. Upgrade carries neither: the plans page would pass `redirect_to` on to checkout, which then skips its own pages after a plan purchase, and only its downgrade and renewal buttons read `cancel_to`.
 
 ## Who can buy
 

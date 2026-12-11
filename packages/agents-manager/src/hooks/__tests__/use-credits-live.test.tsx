@@ -187,7 +187,7 @@ afterEach( () => {
 
 const UPGRADE_URL = 'https://wordpress.com/plans/example.wordpress.com?source=wp_ai_credits';
 const ADD_CREDITS_URL =
-	'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com';
+	'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue';
 
 it.each( [ 'personal', 'premium' ] as const )(
 	'offers the selected-site plans flow for %s through GET and terminal updates',
@@ -232,33 +232,37 @@ it.each( [ 'business', 'commerce' ] as const )(
 	}
 );
 describe( 'return address', () => {
-	const POST_RETURN = 'https://wordpress.com/post/example.wordpress.com/42';
-	const HOME_RETURN = 'https://wordpress.com/home/example.wordpress.com';
-	const returnsOf = ( value: ReturnType< typeof useCredits > ) => {
-		const { searchParams } = new URL( props( value ).action?.href ?? '' );
+	const EDITOR = 'https://example.wordpress.com/wp-admin/post.php?post=42&action=edit';
+	const returnsOf = ( href?: string ) => {
+		const { searchParams } = new URL( href ?? '' );
 		return {
 			redirectTo: searchParams.get( 'redirect_to' ),
 			cancelTo: searchParams.get( 'cancel_to' ),
+			checkoutBackUrl: searchParams.get( 'checkoutBackUrl' ),
 		};
 	};
 
-	beforeEach( () => {
-		window.history.replaceState( {}, '', '/wp-admin/post.php?post=42&action=edit' );
-	} );
 	afterEach( () => {
-		delete window._currentSiteType;
+		vi.unstubAllGlobals();
 	} );
 
 	it.each( [
-		[ 'the open post on a Simple site', 'simple', POST_RETURN ],
-		[ 'home on an Atomic site', 'atomic', HOME_RETURN ],
-	] as const )( 'returns Add credits to %s', async ( _where, siteType, returnUrl ) => {
-		window._currentSiteType = siteType;
-		fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier: 'business' } ) ) );
-		const { result } = renderCredits();
-		await flush();
-		expect( returnsOf( result.current ) ).toEqual( { redirectTo: returnUrl, cancelTo: returnUrl } );
-	} );
+		[ 'Add credits', 'business', 'action' ],
+		[ 'the plan buyer’s Add credits', 'premium', 'secondaryAction' ],
+	] as const )(
+		'returns %s to the editor on the site’s domain',
+		async ( _link, plan_tier, action ) => {
+			vi.stubGlobal( 'location', new URL( EDITOR ) );
+			fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier } ) ) );
+			const { result } = renderCredits();
+			await flush();
+			expect( returnsOf( props( result.current )[ action ]?.href ) ).toEqual( {
+				redirectTo: `${ EDITOR }&ai-open=true`,
+				cancelTo: 'https://wordpress.com/post/example.wordpress.com/42?ai-open=true',
+				checkoutBackUrl: `${ EDITOR }&ai-open=true`,
+			} );
+		}
+	);
 } );
 describe( 'session', () => {
 	const LINKS = [
