@@ -6,9 +6,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { withSnackbar } from '../../../app/snackbars/with-snackbar';
-import { ActionList } from '../../../components/action-list';
-import ConfirmModal from '../../../components/confirm-modal';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { ActionList } from '../../../../components/action-list';
+import ConfirmModal from '../../../../components/confirm-modal';
 
 export default function EdgeRulesTroubleshooting( {
 	siteId,

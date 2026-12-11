@@ -25,6 +25,15 @@ import { trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { Badge, Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
+import {
+	SshKeyExpiryBadge,
+	SshKeyStudioBadge,
+} from '../../../../account/ssh-keys/components/ssh-key-badges';
+import {
+	getSshKeyLabel,
+	hasReachedSshKeyLimit,
+	isSshKeyExpired,
+} from '../../../../account/ssh-keys/utils';
 import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
 import { useIntlLocale } from '../../../../app/locale';
@@ -36,10 +45,8 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
-import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../../../../components/ssh-key-badges';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
-import { getSshKeyLabel, hasReachedSshKeyLimit, isSshKeyExpired } from '../../../../utils/ssh';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 
