@@ -1,11 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
+import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import { persistSignupDestination } from 'calypso/signup/storageUtils';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import aiSiteBuilderOnboarding from '../ai-site-builder-onboarding';
@@ -63,6 +65,15 @@ vi.mock( 'calypso/signup/storageUtils', () => ( {
 	getSignupCompleteSlug: vi.fn(),
 } ) );
 
+vi.mock( '@automattic/api-queries', () => ( {
+	fetchIsAutomattician: vi.fn(),
+	isAutomatticianQuery: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/state/current-user/selectors', () => ( {
+	isUserLoggedIn: vi.fn( () => false ),
+} ) );
+
 vi.mock( 'calypso/state/ui/actions', () => ( {
 	setSelectedSiteId: vi.fn(),
 } ) );
@@ -111,7 +122,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
 		} );
 
-		it( 'goes straight to the spec with no site, before any domain, plan or checkout', async () => {
+		it( 'sends everyone straight to the spec with no site where the flag is on', async () => {
 			const steps = await enterWith(
 				'?prompt=a+bakery+website&ref=landing&source=hero&spec_id=11111111-2222-3333-4444-555555555555'
 			);
@@ -133,26 +144,68 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			} );
 		} );
 
-		it( 'takes an Automattician test to the spec where the preview flag is off', async () => {
-			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+		describe( 'where the preview flag is off', () => {
+			beforeEach( () => {
+				isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+			} );
 
-			const steps = await enterWith( '?prompt=a+bakery+website&preview_build_test=1' );
+			afterEach( () => {
+				vi.useRealTimers();
+			} );
 
-			expect( steps ).toBe( false );
-			const destination = new URL(
-				( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
-				'https://wordpress.com'
-			);
-			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
-		} );
+			const expectPaidFunnel = ( steps: Awaited< ReturnType< typeof enterWith > > ) => {
+				expect( window.location.replace ).not.toHaveBeenCalled();
+				expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+			};
 
-		it( 'keeps the paid funnel when preview builds are off', async () => {
-			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+			it( 'takes a logged-in Automattician to the spec', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockResolvedValue( true );
 
-			const steps = await enterWith( '?prompt=a+bakery+website' );
+				const steps = await enterWith( '?prompt=a+bakery+website' );
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+				expect( steps ).toBe( false );
+				const destination = new URL(
+					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+					'https://wordpress.com'
+				);
+				expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			} );
+
+			it( 'keeps the paid funnel for a customer', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockResolvedValue( false );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'keeps the paid funnel, without the check, for a logged-out visitor', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( false );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).not.toHaveBeenCalled();
+			} );
+
+			it( 'keeps the paid funnel when the check fails', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockRejectedValue( new Error( 'offline' ) );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'keeps the paid funnel when the check is slow', async () => {
+				vi.useFakeTimers();
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockReturnValue( new Promise( () => {} ) );
+
+				const entered = enterWith( '?prompt=a+bakery+website' );
+				await vi.advanceTimersByTimeAsync( 3000 );
+
+				expectPaidFunnel( await entered );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
 		} );
 
 		it( 'keeps the paid funnel without the site-spec feature, whose spec flow would bounce back', async () => {

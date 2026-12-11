@@ -10,9 +10,7 @@ import {
 	getBuildWowSiteIdentifier,
 	getBuildWowSiteSpecUrl,
 	isBuildWowSiteEditorReady,
-	isPreviewBuildEnabled,
 	isPreviewBuildStarted,
-	isPreviewBuildTest,
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from '../build-wow';
@@ -212,86 +210,8 @@ describe( 'build-wow utilities', () => {
 		} );
 	} );
 
-	describe( 'isPreviewBuildEnabled', () => {
-		afterEach( () => {
-			window.sessionStorage.clear();
-			window.history.replaceState( null, '', '/' );
-			vi.mocked( config.isEnabled ).mockReturnValue( false );
-		} );
-
-		it( 'is on with the flag, or in a tab opened with ?preview_build_test=1 until =0', () => {
-			expect( isPreviewBuildEnabled() ).toBe( false );
-
-			vi.mocked( config.isEnabled ).mockImplementation(
-				( flag: string ) => flag === 'site-spec/preview-build'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( true );
-			vi.mocked( config.isEnabled ).mockReturnValue( false );
-
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=1'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=0'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( false );
-		} );
-
-		const enablePreviewBuildFlag = () =>
-			vi
-				.mocked( config.isEnabled )
-				.mockImplementation( ( flag: string ) => flag === 'site-spec/preview-build' );
-
-		it( 'saves an explicit =1 where the flag is already on', () => {
-			enablePreviewBuildFlag();
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=1'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
-			expect( isPreviewBuildTest() ).toBe( true );
-		} );
-
-		it( 'clears a saved test with an explicit =0 where the flag is already on', () => {
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=1'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			enablePreviewBuildFlag();
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=0'
-			);
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
-			expect( isPreviewBuildTest() ).toBe( false );
-		} );
-	} );
-
 	describe( 'requestPreviewBuild', () => {
 		const post = wpcom.req.post as Mock;
-
-		afterEach( () => {
-			window.sessionStorage.clear();
-			window.history.replaceState( null, '', '/' );
-		} );
 
 		beforeEach( () => {
 			post.mockReset();
@@ -312,9 +232,9 @@ describe( 'build-wow utilities', () => {
 					path: '/big-sky/preview-build',
 					apiNamespace: 'wpcom/v2',
 				},
+				{ preview_build_test: 1 },
 				{ spec_id: 'spec-1' }
 			);
-			expect( Object.keys( post.mock.calls[ 0 ][ 1 ] ) ).toEqual( [ 'spec_id' ] );
 		} );
 
 		it( 'asks for the feed on a preview build only where streaming is on', async () => {
@@ -323,7 +243,7 @@ describe( 'build-wow utilities', () => {
 			await requestPreviewBuild( 'spec-1' );
 
 			expect( config.isEnabled ).toHaveBeenCalledWith( 'site-spec/build-wow-streaming' );
-			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+			expect( post.mock.calls[ 0 ][ 2 ] ).toEqual( {
 				spec_id: 'spec-1',
 				stream_events: true,
 			} );
@@ -332,66 +252,25 @@ describe( 'build-wow utilities', () => {
 
 			await requestPreviewBuild( 'spec-2' );
 
-			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
-			expect( 'stream_events' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+			expect( post.mock.calls[ 1 ][ 2 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'stream_events' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
 		} );
 
 		it( 'sends the graph and design candidate on a preview build', async () => {
 			await requestPreviewBuild( 'spec-1', 'dsl', '3' );
 
-			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+			expect( post.mock.calls[ 0 ][ 2 ] ).toEqual( {
 				spec_id: 'spec-1',
 				graph: 'dsl',
 				design_candidate: 3,
 			} );
-			expect( typeof post.mock.calls[ 0 ][ 1 ].design_candidate ).toBe( 'number' );
+			expect( typeof post.mock.calls[ 0 ][ 2 ].design_candidate ).toBe( 'number' );
 
 			await requestPreviewBuild( 'spec-2' );
 
-			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
-			expect( 'graph' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
-			expect( 'design_candidate' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
-		} );
-
-		it( 'leaves test mode when the server refuses the test, and keeps it on other errors', async () => {
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=1'
-			);
-			isPreviewBuildEnabled();
-			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
-
-			post.mockRejectedValueOnce( { code: 'build_rate_limited', statusCode: 429 } );
-			await expect( requestPreviewBuild( 'spec-1' ) ).rejects.toMatchObject( {
-				code: 'build_rate_limited',
-			} );
-			expect( isPreviewBuildEnabled() ).toBe( true );
-
-			post.mockRejectedValueOnce( { code: 'preview_build_disabled', statusCode: 403 } );
-			await expect( requestPreviewBuild( 'spec-1' ) ).rejects.toMatchObject( {
-				code: 'preview_build_disabled',
-			} );
-			expect( isPreviewBuildEnabled() ).toBe( false );
-		} );
-
-		it( 'asks the server for an Automattician test only in a tab testing preview builds', async () => {
-			window.history.replaceState(
-				null,
-				'',
-				'/setup/ai-site-builder-onboarding?preview_build_test=1'
-			);
-			isPreviewBuildEnabled();
-			// Drops the arg, as the redirect, the login and the build screen do.
-			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
-
-			await requestPreviewBuild( 'spec-1' );
-
-			expect( post ).toHaveBeenCalledWith(
-				{ path: '/big-sky/preview-build', apiNamespace: 'wpcom/v2' },
-				{ preview_build_test: 1 },
-				{ spec_id: 'spec-1' }
-			);
+			expect( post.mock.calls[ 1 ][ 2 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'graph' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
+			expect( 'design_candidate' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
 		} );
 
 		it.each( [

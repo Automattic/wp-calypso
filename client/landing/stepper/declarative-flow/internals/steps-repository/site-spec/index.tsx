@@ -11,6 +11,7 @@ import {
 	DESIGN_PICKER_QUERY_ARG,
 	useDesignCandidatesEnabled,
 } from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
+import { usePreviewBuildEnabled } from 'calypso/landing/stepper/hooks/use-preview-build-enabled';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import {
@@ -37,7 +38,6 @@ import {
 	isPreviewBuildStarted,
 	logBuildWowEvent,
 	getDesignCandidate,
-	isPreviewBuildEnabled as isPreviewBuildOn,
 	rememberBuildWowInterview,
 	requestBuildWowSite,
 	requestPreviewBuild,
@@ -180,7 +180,9 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
-	const isPreviewBuildEnabled = isPreviewBuildOn();
+	// With no site given, the spec builds on a new preview site, which only some users may do.
+	const previewBuild = usePreviewBuildEnabled( shouldBuildWow && ! buildWowSiteIdentifier );
+	const isPreviewBuildEnabled = previewBuild.isEnabled;
 	// An Automattician gets the design picker on every build-wow run while the flag is off.
 	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
 	// build with no interview, so the step waits for the answer and does not drop the pick.
@@ -502,7 +504,10 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	// Without a target site nothing can be built, so there is no point loading the widget
 	// and letting the customer finish an interview that cannot be confirmed.
 	const isBuildWowMissingSite =
-		activeFlow === 'build-wow' && ! buildWowSiteIdentifier && ! isPreviewBuildEnabled;
+		activeFlow === 'build-wow' &&
+		! buildWowSiteIdentifier &&
+		! previewBuild.isLoading &&
+		! isPreviewBuildEnabled;
 
 	useEffect( () => {
 		if ( isBuildWowMissingSite ) {
@@ -520,13 +525,25 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
 
 	useEffect( () => {
-		if ( activeFlow === 'build-wow' && ! isBuildWowMissingSite && ! isBuildWowRun ) {
+		if (
+			activeFlow === 'build-wow' &&
+			! previewBuild.isLoading &&
+			! isBuildWowMissingSite &&
+			! isBuildWowRun
+		) {
 			logBuildWowEvent( 'spec_page_unmarked_arrival', {
 				site_identifier: buildWowSiteIdentifier,
 				has_spec_id: !! queryParams.get( 'spec_id' ),
 			} );
 		}
-	}, [ activeFlow, buildWowSiteIdentifier, isBuildWowMissingSite, isBuildWowRun, queryParams ] );
+	}, [
+		activeFlow,
+		buildWowSiteIdentifier,
+		isBuildWowMissingSite,
+		isBuildWowRun,
+		previewBuild.isLoading,
+		queryParams,
+	] );
 
 	// Start the Atomic transfer while the customer is still in the interview, so the build
 	// doesn't wait on it after confirm. Entries that skipped the post-checkout chooser (the
@@ -863,8 +880,11 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		// so the interview widget would only flash (and open a fresh spec session) before
 		// the redirect.
 		siteSpecStep = <Step.Loading />;
-	} else if ( activeFlow === 'build-wow' && designCandidates.isLoading ) {
-		// The widget reads its config once, so it waits for the Automattician check.
+	} else if (
+		activeFlow === 'build-wow' &&
+		( designCandidates.isLoading || previewBuild.isLoading )
+	) {
+		// The widget reads its config once, so it waits for the Automattician checks.
 		siteSpecStep = <Step.Loading />;
 	} else if ( activeFlow === 'build-wow' ) {
 		siteSpecStep = (
