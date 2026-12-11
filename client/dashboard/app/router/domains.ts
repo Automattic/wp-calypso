@@ -8,7 +8,7 @@ import {
 	domainNameServersQuery,
 	domainsQuery,
 	sitesQuery,
-	sslDetailsQuery,
+	sslDetailsOrNullQuery,
 	mailboxAccountsQuery,
 	siteByIdQuery,
 	queryClient,
@@ -555,7 +555,7 @@ export const domainSecurityRoute = createRoute( {
 	getParentRoute: () => domainRoute,
 	path: 'security',
 	loader: ( { params: { domainName } } ) => {
-		return queryClient.ensureQueryData( sslDetailsQuery( domainName ) );
+		return queryClient.ensureQueryData( sslDetailsOrNullQuery( domainName ) );
 	},
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/domains/domain/security' ).then( ( d ) =>
