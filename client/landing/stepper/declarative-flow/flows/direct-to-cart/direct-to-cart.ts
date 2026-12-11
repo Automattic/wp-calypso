@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { DIRECT_TO_CART_FLOW } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { dispatch } from '@wordpress/data';
@@ -101,7 +102,7 @@ async function initialize() {
 			? appendReturnSignals( sanitizedRedirect, resume.siteSlug )
 			: `/home/${ resume.siteSlug }`;
 		// replace(), not assign(): the back button shouldn't re-run the flow.
-		window.location.replace( externalRedirect );
+		browserLocation.replace( externalRedirect );
 		return [];
 	}
 
@@ -120,7 +121,7 @@ async function initialize() {
 			coupon: params.coupon,
 		} );
 		// replace(), not assign(): the back button shouldn't re-run the flow.
-		window.location.replace( checkoutUrl );
+		browserLocation.replace( checkoutUrl );
 		return [];
 	}
 
@@ -225,7 +226,7 @@ const flow: FlowV2< typeof initialize > = {
 						setSignupCompleteSiteID( siteId );
 					}
 
-					window.location.replace( checkoutUrl );
+					browserLocation.replace( checkoutUrl );
 					return;
 				}
 
