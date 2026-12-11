@@ -104,6 +104,7 @@ import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-
 import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
 import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
+import { markLaunchBigSkyHandoff } from '../../internals/steps-repository/launch-big-sky/handoff';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -869,7 +870,8 @@ const onboarding: FlowV2< typeof initialize > = {
 					const prompt = providedDependencies?.prompt as string | undefined;
 					const graph = providedDependencies?.graph as BuildWowGraph | undefined;
 
-					const openLegacyBuilder = () =>
+					const openLegacyBuilder = () => {
+						markLaunchBigSkyHandoff( siteSlug );
 						window.location.assign(
 							addQueryArgs( `/setup/${ SITE_SETUP_FLOW }/${ STEPS.LAUNCH_BIG_SKY.slug }`, {
 								siteSlug,
@@ -882,6 +884,7 @@ const onboarding: FlowV2< typeof initialize > = {
 								...( prompt ? { prompt } : {} ),
 							} )
 						);
+					};
 
 					switch ( setupChoice ) {
 						case 'build-with-ai':
