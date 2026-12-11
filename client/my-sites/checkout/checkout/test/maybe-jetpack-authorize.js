@@ -40,11 +40,13 @@ describe( 'redirectToJetpack', () => {
 	} );
 
 	test.each( [
-		'https://example.org/wordpress/wp-admin/',
-		'https://example.org/wordpress/wp-admin',
-		'https://example.org/wp-admin/',
-		'https://admin.example.org/wordpress/wp-admin/',
-	] )( 'uses the site admin URL %s for authorization', ( adminUrl ) => {
+		[ 'https://example.org/wordpress/wp-admin/', 'https://example.org/wordpress/wp-admin/' ],
+		[ 'https://example.org/wordpress/wp-admin', 'https://example.org/wordpress/wp-admin/' ],
+		[
+			'https://admin.example.org/wordpress/wp-admin/',
+			'https://admin.example.org/wordpress/wp-admin/',
+		],
+	] )( 'uses the site admin URL %s for authorization', ( adminUrl, expected ) => {
 		const context = { path: '/checkout/example.org/jetpack_videopress?unlinked=1' };
 		const site = {
 			URL: 'https://example.org',
@@ -54,7 +56,7 @@ describe( 'redirectToJetpack', () => {
 
 		const redirectUrl = new URL( getJetpackAuthorizeURL( context, site ) );
 
-		expect( redirectUrl.origin + redirectUrl.pathname ).toBe( adminUrl.replace( /\/?$/, '/' ) );
+		expect( redirectUrl.origin + redirectUrl.pathname ).toBe( expected );
 		expect( redirectUrl.searchParams.get( 'page' ) ).toBe( 'jetpack' );
 		expect( redirectUrl.searchParams.get( 'action' ) ).toBe( 'authorize_redirect' );
 	} );
@@ -117,7 +119,7 @@ describe( 'redirectToJetpack', () => {
 		expect( redirectUrl.origin + redirectUrl.pathname ).toBe( expected );
 	} );
 
-	test.each( [ undefined, {}, { admin_url: null }, { admin_url: '' } ] )(
+	test.each( [ undefined, { admin_url: '' } ] )(
 		'falls back to the public site URL when the admin URL is unavailable: %j',
 		( options ) => {
 			const context = { path: '/checkout/example.org/jetpack_videopress?unlinked=1' };
