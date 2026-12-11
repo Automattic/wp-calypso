@@ -60,6 +60,10 @@ describe( 'ReaderSidebar', () => {
 		isFollowingOpen: false,
 		isListsOpen: false,
 		isTagsOpen: false,
+		hasListsPreference: false,
+		hasTagsPreference: false,
+		openListsVisibility: vi.fn(),
+		openTagsVisibility: vi.fn(),
 		toggleFollowingVisibility: vi.fn(),
 		toggleListsVisibility: vi.fn(),
 		toggleTagsVisibility: vi.fn(),
@@ -152,6 +156,48 @@ describe( 'ReaderSidebar', () => {
 			expect( screen.getByRole( 'link', { name: 'New subscription' } ) ).not.toHaveClass(
 				'is-selected'
 			);
+		} );
+	} );
+
+	describe( 'openExpandableMenuForCurrentTagOrList', () => {
+		it( 'keeps Tags and Lists closed on their routes when a saved preference already exists', () => {
+			const tagSidebar = new ReaderSidebar( {
+				...defaultProps,
+				path: '/tag/wordpress',
+				isTagsOpen: false,
+				hasTagsPreference: true,
+			} );
+			tagSidebar.setState = vi.fn();
+			tagSidebar.openExpandableMenuForCurrentTagOrList();
+
+			expect( defaultProps.openTagsVisibility ).not.toHaveBeenCalled();
+			expect( defaultProps.toggleTagsVisibility ).not.toHaveBeenCalled();
+
+			const listSidebar = new ReaderSidebar( {
+				...defaultProps,
+				path: '/reader/list/alice/favorites',
+				isListsOpen: false,
+				hasListsPreference: true,
+			} );
+			listSidebar.setState = vi.fn();
+			listSidebar.openExpandableMenuForCurrentTagOrList();
+
+			expect( defaultProps.openListsVisibility ).not.toHaveBeenCalled();
+			expect( defaultProps.toggleListsVisibility ).not.toHaveBeenCalled();
+		} );
+
+		it( 'opens Tags locally without persisting when no saved preference exists', () => {
+			const tagSidebar = new ReaderSidebar( {
+				...defaultProps,
+				path: '/tag/wordpress',
+				isTagsOpen: false,
+				hasTagsPreference: false,
+			} );
+			tagSidebar.setState = vi.fn();
+			tagSidebar.openExpandableMenuForCurrentTagOrList();
+
+			expect( defaultProps.openTagsVisibility ).toHaveBeenCalledTimes( 1 );
+			expect( defaultProps.toggleTagsVisibility ).not.toHaveBeenCalled();
 		} );
 	} );
 

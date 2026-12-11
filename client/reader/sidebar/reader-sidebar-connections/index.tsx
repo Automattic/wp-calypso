@@ -6,15 +6,17 @@ import {
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import ExpandableSidebarMenu from 'calypso/layout/sidebar/expandable';
 import { DEFAULT_ATMOSPHERE_TAB } from 'calypso/reader/atmosphere/helper';
 import { DEFAULT_FEDIVERSE_TAB } from 'calypso/reader/fediverse/helper';
 import { DEFAULT_MASTODON_TAB } from 'calypso/reader/mastodon/helper';
 import { MenuItem, MenuItemLink } from 'calypso/reader/sidebar/menu';
 import { SocialAddAccountMenuItem } from 'calypso/reader/sidebar/social';
-import { useDispatch } from 'calypso/state';
+import { useDispatch, useSelector } from 'calypso/state';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import { toggleReaderSidebarConnections } from 'calypso/state/reader-ui/sidebar/actions';
+import { isConnectionsOpen } from 'calypso/state/reader-ui/sidebar/selectors';
 import { ConnectionMenuItem } from './connection-menu-item';
 import type { ConnectionProtocol, UnifiedConnection } from './types';
 import type {
@@ -133,7 +135,7 @@ function ReaderSidebarConnections( { path }: Props ) {
 		path.startsWith( PROTOCOL_PATHS.mastodon ) ||
 		path.startsWith( PROTOCOL_PATHS.fediverse );
 
-	const [ isOpen, setIsOpen ] = useState( () => isOnConnections );
+	const isOpen = useSelector( isConnectionsOpen );
 
 	// All three queries gated on the menu being expanded *or* on a
 	// connections route — i.e. whenever we'd actually render the rows.
@@ -221,7 +223,7 @@ function ReaderSidebarConnections( { path }: Props ) {
 				expanded={ isOpen }
 				title={ translate( 'Social feeds' ) }
 				onClick={ handleMainClick }
-				expandableIconClick={ () => setIsOpen( ! isOpen ) }
+				expandableIconClick={ () => dispatch( toggleReaderSidebarConnections() ) }
 				disableFlyout
 				className={ clsx( 'sidebar-streams__connections', {
 					'sidebar__menu--selected': path === BASE_PATH || ( ! isOpen && isOnConnections ),

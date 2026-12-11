@@ -1,20 +1,56 @@
 import { recordAction, recordGaEvent, recordTrack } from 'calypso/reader/stats';
+import { getCurrentUserId } from 'calypso/state/current-user/selectors';
+import { savePreference } from 'calypso/state/preferences/actions';
 import {
+	READER_SIDEBAR_CONNECTIONS_TOGGLE,
 	READER_SIDEBAR_LISTS_TOGGLE,
 	READER_SIDEBAR_TAGS_TOGGLE,
 	READER_SIDEBAR_ORGANIZATIONS_TOGGLE,
 	READER_SIDEBAR_FOLLOWING_TOGGLE,
 	READER_SIDEBAR_SELECT_RECENT_SITE,
 } from 'calypso/state/reader-ui/action-types';
+import { SIDEBAR_PREFERENCE_KEYS } from './constants';
+import {
+	getOpenOrganizations,
+	isConnectionsOpen,
+	isFollowingOpen,
+	isListsOpen,
+	isTagsOpen,
+} from './selectors';
 
 import 'calypso/state/reader-ui/init';
+
+function persistSidebarPreference( dispatch, getState, key, value ) {
+	if ( getCurrentUserId( getState() ) ) {
+		return dispatch( savePreference( key, value ) );
+	}
+}
+
+export function openReaderSidebarLists() {
+	return {
+		type: READER_SIDEBAR_LISTS_TOGGLE,
+		isOpen: true,
+	};
+}
+
+export function openReaderSidebarTags() {
+	return {
+		type: READER_SIDEBAR_TAGS_TOGGLE,
+		isOpen: true,
+	};
+}
 
 export function toggleReaderSidebarLists() {
 	recordAction( 'sidebar_toggle_lists_menu' );
 	recordGaEvent( 'Toggle Lists Menu' );
 	recordTrack( 'calypso_reader_sidebar_list_toggle' );
-	return {
-		type: READER_SIDEBAR_LISTS_TOGGLE,
+	return ( dispatch, getState ) => {
+		const isOpen = ! isListsOpen( getState() );
+		dispatch( {
+			type: READER_SIDEBAR_LISTS_TOGGLE,
+			isOpen,
+		} );
+		return persistSidebarPreference( dispatch, getState, SIDEBAR_PREFERENCE_KEYS.lists, isOpen );
 	};
 }
 
@@ -22,8 +58,13 @@ export function toggleReaderSidebarTags() {
 	recordAction( 'sidebar_toggle_tags_menu' );
 	recordGaEvent( 'Toggle Tags Menu' );
 	recordTrack( 'calypso_reader_sidebar_tags_toggle' );
-	return {
-		type: READER_SIDEBAR_TAGS_TOGGLE,
+	return ( dispatch, getState ) => {
+		const isOpen = ! isTagsOpen( getState() );
+		dispatch( {
+			type: READER_SIDEBAR_TAGS_TOGGLE,
+			isOpen,
+		} );
+		return persistSidebarPreference( dispatch, getState, SIDEBAR_PREFERENCE_KEYS.tags, isOpen );
 	};
 }
 
@@ -31,9 +72,22 @@ export function toggleReaderSidebarOrganization( { organizationId } ) {
 	recordAction( 'sidebar_toggle_organization_menu' );
 	recordGaEvent( 'Toggle Organizations Menu' );
 	recordTrack( 'calypso_reader_sidebar_organization_toggle' );
-	return {
-		type: READER_SIDEBAR_ORGANIZATIONS_TOGGLE,
-		organizationId,
+	return ( dispatch, getState ) => {
+		const current = getOpenOrganizations( getState() );
+		const next = current.includes( organizationId )
+			? current.filter( ( id ) => id !== organizationId )
+			: [ ...current, organizationId ];
+		dispatch( {
+			type: READER_SIDEBAR_ORGANIZATIONS_TOGGLE,
+			organizationId,
+			openOrganizations: next,
+		} );
+		return persistSidebarPreference(
+			dispatch,
+			getState,
+			SIDEBAR_PREFERENCE_KEYS.organizations,
+			next
+		);
 	};
 }
 
@@ -41,8 +95,37 @@ export function toggleReaderSidebarFollowing() {
 	recordAction( 'sidebar_toggle_following_menu' );
 	recordGaEvent( 'Toggle Following Menu' );
 	recordTrack( 'calypso_reader_sidebar_following_toggle' );
-	return {
-		type: READER_SIDEBAR_FOLLOWING_TOGGLE,
+	return ( dispatch, getState ) => {
+		const isOpen = ! isFollowingOpen( getState() );
+		dispatch( {
+			type: READER_SIDEBAR_FOLLOWING_TOGGLE,
+			isOpen,
+		} );
+		return persistSidebarPreference(
+			dispatch,
+			getState,
+			SIDEBAR_PREFERENCE_KEYS.following,
+			isOpen
+		);
+	};
+}
+
+export function toggleReaderSidebarConnections() {
+	recordAction( 'sidebar_toggle_connections_menu' );
+	recordGaEvent( 'Toggle Connections Menu' );
+	recordTrack( 'calypso_reader_sidebar_connections_toggle' );
+	return ( dispatch, getState ) => {
+		const isOpen = ! isConnectionsOpen( getState() );
+		dispatch( {
+			type: READER_SIDEBAR_CONNECTIONS_TOGGLE,
+			isOpen,
+		} );
+		return persistSidebarPreference(
+			dispatch,
+			getState,
+			SIDEBAR_PREFERENCE_KEYS.connections,
+			isOpen
+		);
 	};
 }
 
