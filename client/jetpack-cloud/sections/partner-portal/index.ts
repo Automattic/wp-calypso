@@ -24,6 +24,16 @@ export default function () {
 		clientRender
 	);
 
+	// Accept the Automattic for Agencies Platform Agreement before moving to Automattic for Agencies.
+	page(
+		'/partner-portal/a4a-agreement',
+		controller.requireAccessContext,
+		controller.a4aAgreementContext,
+		controller.allSitesContext,
+		makeLayout,
+		clientRender
+	);
+
 	// Display the list of partner keys for the user to select from.
 	page(
 		'/partner-portal/partner-key',
