@@ -376,6 +376,41 @@ describe( 'useUnsavedChangesConfirmation', () => {
 			expect( escapeEvent.defaultPrevented ).toBe( false );
 		} );
 
+		it.each( [
+			[ 'WordPress', ( el ) => ( el.className = 'components-popover' ) ],
+			[ 'Radix', ( el ) => el.setAttribute( 'data-radix-popper-content-wrapper', '' ) ],
+		] )( 'does not intercept ESC from inside a %s popover', ( _name, markAsPopover ) => {
+			mockGetHasUnsavedChanges.mockReturnValue( true );
+
+			const { result } = renderHook( () =>
+				useUnsavedChangesConfirmation( {
+					onSave: mockOnSave,
+					onDiscard: mockOnDiscard,
+					onExit: mockOnExit,
+				} )
+			);
+
+			const popover = document.createElement( 'div' );
+			markAsPopover( popover );
+			const button = document.createElement( 'button' );
+			popover.appendChild( button );
+			document.body.appendChild( popover );
+
+			const escapeEvent = new window.KeyboardEvent( 'keydown', {
+				key: 'Escape',
+				bubbles: true,
+				cancelable: true,
+			} );
+
+			act( () => {
+				button.dispatchEvent( escapeEvent );
+			} );
+			popover.remove();
+
+			expect( result.current.isConfirmDialogOpen ).toBe( false );
+			expect( escapeEvent.defaultPrevented ).toBe( false );
+		} );
+
 		it( 'removes keydown listener on unmount', () => {
 			mockGetHasUnsavedChanges.mockReturnValue( true );
 
