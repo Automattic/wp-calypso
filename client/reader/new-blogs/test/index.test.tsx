@@ -9,10 +9,18 @@ import type { NewBlogRec } from '../tracks';
 // Mock the card: it hydrates through the Reader post store and needs
 // redux / react-query / a real post.
 vi.mock( '../card', () => ( {
-	default: ( props: { rec: NewBlogRec; onDismiss: () => void; onImpression: () => void } ) => (
+	default: ( props: {
+		rec: NewBlogRec;
+		onDismiss: () => void;
+		onOpen: () => void;
+		onFollowToggle: ( isFollowing: boolean ) => void;
+		onImpression: () => void;
+	} ) => (
 		<li data-testid="new-blog-card">
 			<span>{ `Post ${ props.rec.postId }` }</span>
 			<button onClick={ props.onDismiss }>dismiss</button>
+			<button onClick={ props.onOpen }>open</button>
+			<button onClick={ () => props.onFollowToggle( true ) }>follow</button>
 			<button onClick={ props.onImpression }>impression</button>
 		</li>
 	),
@@ -54,7 +62,15 @@ const makeRec = ( n: number ): NewBlogRec => ( {
 } );
 
 const renderModule = ( recs: NewBlogRec[], overrides = {} ) => {
-	const props = { recs, dismissBlog: vi.fn(), hide: vi.fn(), ...overrides };
+	const props = {
+		recs,
+		dismissBlog: vi.fn(),
+		hide: vi.fn(),
+		markSeen: vi.fn(),
+		markOpened: vi.fn(),
+		markFollowToggled: vi.fn(),
+		...overrides,
+	};
 	return { ...render( <DiscoverNewBlogs { ...props } /> ), props };
 };
 
@@ -138,5 +154,24 @@ describe( 'DiscoverNewBlogs', () => {
 			( [ , action ] ) => action === 'recommended_module_hidden'
 		);
 		expect( hidden ).toHaveLength( 3 );
+	} );
+
+	it( 'reports card impressions, post opens, and follow toggles to the rotation callbacks', () => {
+		const recs = [ makeRec( 1 ), makeRec( 2 ) ];
+		const { props } = renderModule( recs );
+
+		const impressions = screen.getAllByRole( 'button', { name: 'impression' } );
+		fireEvent.click( impressions[ 0 ] );
+		fireEvent.click( impressions[ 1 ] );
+		expect( props.markSeen ).toHaveBeenNthCalledWith( 1, recs[ 0 ] );
+		expect( props.markSeen ).toHaveBeenNthCalledWith( 2, recs[ 1 ] );
+
+		const opens = screen.getAllByRole( 'button', { name: 'open' } );
+		fireEvent.click( opens[ 0 ] );
+		expect( props.markOpened ).toHaveBeenCalledWith( recs[ 0 ] );
+
+		const follows = screen.getAllByRole( 'button', { name: 'follow' } );
+		fireEvent.click( follows[ 1 ] );
+		expect( props.markFollowToggled ).toHaveBeenCalledWith( 2 );
 	} );
 } );

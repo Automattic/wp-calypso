@@ -47,6 +47,12 @@ A/B isn't measuring one recommendation design against another on Discover.
   disappears when the snapshot is exhausted. Each card: site icon + name, **Subscribe**
   (`ReaderFollowButton`, follow source `reader-discover-new-blogs`), an **X**,
   post title (opens the Reader full-post view) and a two-line excerpt.
+- Return visits advance past cards the reader already saw or opened (persisted per
+  user under `reader-new-blogs-history-v1:<userId>`) and exclude blogs the reader
+  already follows (while keeping a blog on screen during the visit it was subscribed
+  on). Once every eligible card has been seen, return visits rotate least-recently-seen
+  unopened cards first; if every card in the snapshot has been opened, dismissed, or
+  followed, the module hides until a data refresh brings new posts.
 - The X means "not interested": the card disappears immediately, every rec from
   that blog is filtered out (persisted under `reader-new-blogs-dismissed-v1`),
   and the Reader's existing recommended-site dismiss
@@ -62,7 +68,8 @@ to the server-side dismiss store). The hidden flag is stored in the account
 preference `reader-discover-new-blogs-hidden`; to reset and un-hide, delete
 `reader-discover-new-blogs-hidden` from the account's preferences and clear any
 `reader-new-blogs-hidden-v1` / `reader-new-blogs-hidden-v1:<userId>` keys in
-`localStorage`.
+`localStorage`. Clear `reader-new-blogs-history-v1:<userId>` to reset seen and
+opened rotation state.
 
 ## Data shape
 
