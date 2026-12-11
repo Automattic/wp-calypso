@@ -9,6 +9,7 @@ import {
 import { settings } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
+import { useId } from 'react';
 import type { HideableSidebarSection } from './use-hidden-sidebar-sections';
 
 interface ReaderSidebarCustomizeProps {
@@ -23,6 +24,7 @@ export function ReaderSidebarCustomize( {
 	onToggleSectionHidden,
 }: ReaderSidebarCustomizeProps ) {
 	const translate = useTranslate();
+	const headingId = useId();
 
 	const sections: Array< { key: HideableSidebarSection; label: string } > = [];
 
@@ -41,6 +43,7 @@ export function ReaderSidebarCustomize( {
 			} }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<Button
+					__next40pxDefaultSize
 					className={ clsx( 'reader-sidebar-customize__trigger', { 'is-opened': isOpen } ) }
 					disabled={ ! isReady }
 					icon={ settings }
@@ -61,8 +64,8 @@ export function ReaderSidebarCustomize( {
 					className="reader-sidebar-customize__content"
 					onClick={ ( event ) => event.stopPropagation() }
 				>
-					<VStack spacing={ 3 }>
-						<Text weight={ 600 } size={ 13 }>
+					<VStack role="group" aria-labelledby={ headingId } spacing={ 3 }>
+						<Text id={ headingId } weight={ 600 } size={ 13 }>
 							{ translate( 'Show in sidebar' ) }
 						</Text>
 						{ sections.map( ( { key, label } ) => (

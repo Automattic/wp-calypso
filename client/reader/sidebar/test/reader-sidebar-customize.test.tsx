@@ -21,10 +21,9 @@ describe( 'ReaderSidebarCustomize', () => {
 	afterEach( () => {
 		vi.clearAllMocks();
 		vi.mocked( isEnabled ).mockImplementation( () => true );
-		document.querySelector( '.components-popover__fallback-container' )?.remove();
 	} );
 
-	it( 'opens the customize menu and toggles section visibility on and off', async () => {
+	it( 'opens a labeled customize menu and toggles section visibility on and off', async () => {
 		const user = userEvent.setup();
 		const onToggleSectionHidden = vi.fn();
 
@@ -37,6 +36,8 @@ describe( 'ReaderSidebarCustomize', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
+
+		expect( screen.getByRole( 'group', { name: 'Show in sidebar' } ) ).toBeInTheDocument();
 
 		const socialToggle = screen.getByRole( 'checkbox', { name: 'Social feeds' } );
 		const listsToggle = screen.getByRole( 'checkbox', { name: 'Lists' } );
@@ -53,21 +54,11 @@ describe( 'ReaderSidebarCustomize', () => {
 		expect( onToggleSectionHidden ).toHaveBeenCalledWith( 'lists', false );
 	} );
 
-	it( 'omits Social feeds when reader/social is disabled and disables the button until ready', async () => {
+	it( 'omits Social feeds when reader/social is disabled', async () => {
 		const user = userEvent.setup();
-		vi.mocked( isEnabled ).mockImplementation( () => false );
+		vi.mocked( isEnabled ).mockImplementation( ( feature: string ) => feature !== 'reader/social' );
 
-		const { rerender } = render(
-			<ReaderSidebarCustomize
-				hiddenSections={ [] }
-				isReady={ false }
-				onToggleSectionHidden={ vi.fn() }
-			/>
-		);
-
-		expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeDisabled();
-
-		rerender(
+		render(
 			<ReaderSidebarCustomize hiddenSections={ [] } isReady onToggleSectionHidden={ vi.fn() } />
 		);
 

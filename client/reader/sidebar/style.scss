@@ -56,14 +56,10 @@
 }
 
 .reader-sidebar-customize__trigger.components-button {
-	color: var( --studio-gray-20 );
+	color: var( --color-sidebar-text-alternative );
 
 	&:not( [disabled] ):not( [data-disabled] ) {
 		cursor: pointer;
-	}
-
-	@include ui-mixins.when-dark-theme {
-		color: var( --studio-gray-70 );
 	}
 
 	&:hover,

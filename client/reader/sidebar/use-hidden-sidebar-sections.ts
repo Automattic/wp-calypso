@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
-import { savePreference } from 'calypso/state/preferences/actions';
+import { fetchPreferences, savePreference } from 'calypso/state/preferences/actions';
 import {
 	getAllRemotePreferences,
 	getPreference,
@@ -115,6 +115,8 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 	const [ isDrainActive, setIsDrainActive ] = useState( false );
 
 	const wasFetchingRef = useRef( isFetching );
+	const hasRequestedFetchRef = useRef( false );
+	const hasSavedInSessionRef = useRef( false );
 	const inFlightRef = useRef( false );
 	const queuedValueRef = useRef< HideableSidebarSection[] | null >( null );
 	const hasRetriedPendingRef = useRef( false );
@@ -129,9 +131,27 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 			setPendingLocalHidden( readPendingStorage( userStorageKey ) );
 			setHasFetchFailed( false );
 			queuedValueRef.current = null;
+			hasRequestedFetchRef.current = false;
+			hasSavedInSessionRef.current = false;
 			hasRetriedPendingRef.current = false;
 		}
 	}, [ userStorageKey ] );
+
+	// If Layout's initial QueryPreferences fetch already failed before this
+	// sidebar mounted (or remounted on a later visit), request preferences once
+	// so `isReady` cannot stay stuck false.
+	useEffect( () => {
+		if (
+			isLoggedIn &&
+			! hasFetchedPreferences &&
+			! isFetching &&
+			! hasFetchFailed &&
+			! hasRequestedFetchRef.current
+		) {
+			hasRequestedFetchRef.current = true;
+			dispatch( fetchPreferences() );
+		}
+	}, [ dispatch, isLoggedIn, hasFetchedPreferences, isFetching, hasFetchFailed ] );
 
 	useEffect( () => {
 		if ( isFetching ) {
@@ -178,25 +198,24 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 	);
 
 	useEffect( () => {
-		if (
-			! isLoggedIn ||
-			! hasFetchedPreferences ||
-			! userStorageKey ||
-			pendingLocalHidden === null ||
-			isDrainActive
-		) {
+		if ( ! isLoggedIn || ! userStorageKey || pendingLocalHidden === null || isDrainActive ) {
 			return;
 		}
 
 		const normalizedRemote = normalizeHiddenSections( remotePreferenceValue );
-		if ( areSectionListsEqual( normalizedRemote, pendingLocalHidden ) ) {
+		const canConfirmRemoteMatch =
+			hasFetchedPreferences ||
+			( hasSavedInSessionRef.current && remotePreferenceValue !== undefined );
+
+		if ( canConfirmRemoteMatch && areSectionListsEqual( normalizedRemote, pendingLocalHidden ) ) {
 			removePendingStorage( userStorageKey );
 			setPendingLocalHidden( null );
 			return;
 		}
 
-		if ( ! hasRetriedPendingRef.current ) {
+		if ( hasFetchedPreferences && ! hasRetriedPendingRef.current ) {
 			hasRetriedPendingRef.current = true;
+			hasSavedInSessionRef.current = true;
 			enqueueSave( pendingLocalHidden, currentUserId );
 		}
 	}, [
@@ -253,6 +272,7 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 				writePendingStorage( userStorageKey, next );
 			}
 			hasRetriedPendingRef.current = true;
+			hasSavedInSessionRef.current = true;
 			enqueueSave( next, currentUserId );
 		},
 		[ isLoggedIn, currentUserId, userStorageKey, enqueueSave ]
