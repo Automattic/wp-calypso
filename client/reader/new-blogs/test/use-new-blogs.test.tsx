@@ -14,6 +14,7 @@ import { type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { applyMiddleware, combineReducers, createStore } from 'redux';
 import { thunk as thunkMiddleware } from 'redux-thunk';
+import { vi } from 'vitest';
 import { PREFERENCES_FETCH_SUCCESS, PREFERENCES_RECEIVE } from 'calypso/state/action-types';
 import { USER_SETTING_KEY } from 'calypso/state/preferences/constants';
 import preferencesReducer from 'calypso/state/preferences/reducer';
@@ -295,13 +296,16 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		if ( ! wasEnabled ) {
 			config.disable( 'reader/discover-new-blogs' );
 		}
+		vi.restoreAllMocks();
 		window.localStorage.clear();
 		nock.cleanAll();
 	} );
 
 	it( 'advances returning readers to unseen recommendations while preserving snapshot fetch positions', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102, 103, 104, 105, 106 ] );
-		const firstVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const firstVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104, 105, 106 ] ),
+		} );
 
 		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104, 105, 106,
@@ -313,13 +317,16 @@ describe( 'useNewBlogs return-visit rotation', () => {
 			firstVisit.result.current.markSeen( firstVisit.result.current.recs[ 2 ] );
 		} );
 
-		// Marking cards seen must not reorder the list during the current visit.
 		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104, 105, 106,
 		] );
 		firstVisit.unmount();
 
-		const secondVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		// A fresh page load (new QueryClient) starts a new visit and rotates to unseen cards.
+		const secondVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104, 105, 106 ] ),
+		} );
 		expect( secondVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			104, 105, 106, 101, 102, 103,
 		] );
@@ -327,38 +334,49 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		expect( secondVisit.result.current.recs[ 3 ].railcar.fetch_position ).toBe( 1 );
 	} );
 
-	it( 'excludes opened posts on return visits without removing them mid-visit', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
-		const firstVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+	it( 'keeps cards stable on SPA back navigation after opening a post, then excludes it on the next visit', () => {
+		const sharedClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
+		const firstMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
 
 		act( () => {
-			firstVisit.result.current.markSeen( firstVisit.result.current.recs[ 0 ] );
-			firstVisit.result.current.markSeen( firstVisit.result.current.recs[ 1 ] );
-			firstVisit.result.current.markSeen( firstVisit.result.current.recs[ 2 ] );
-			firstVisit.result.current.markOpened( firstVisit.result.current.recs[ 1 ] );
+			firstMount.result.current.markSeen( firstMount.result.current.recs[ 0 ] );
+			firstMount.result.current.markSeen( firstMount.result.current.recs[ 1 ] );
+			firstMount.result.current.markSeen( firstMount.result.current.recs[ 2 ] );
+			firstMount.result.current.markOpened( firstMount.result.current.recs[ 1 ] );
 		} );
+		firstMount.unmount();
 
-		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+		// Navigating Back to Recent unmounts and remounts within the same SPA session.
+		const backMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
+		expect( backMount.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104,
 		] );
-		firstVisit.unmount();
+		backMount.unmount();
 
-		const secondVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
-		expect( secondVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+		// A subsequent visit excludes the opened post and advances to unseen cards.
+		const nextVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
+		} );
+		expect( nextVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			104, 101, 103,
 		] );
 	} );
 
 	it( 'rotates least-recently-seen recommendations across visits after the unseen list runs out', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102, 103, 104, 105 ] );
-
-		const visit1 = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const visit1 = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104, 105 ] ),
+		} );
 		act( () => {
 			visit1.result.current.recs.slice( 0, 3 ).forEach( visit1.result.current.markSeen );
 		} );
 		visit1.unmount();
 
-		const visit2 = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const visit2 = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104, 105 ] ),
+		} );
 		expect( visit2.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			104, 105, 101, 102, 103,
 		] );
@@ -367,38 +385,45 @@ describe( 'useNewBlogs return-visit rotation', () => {
 		} );
 		visit2.unmount();
 
-		const visit3 = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const visit3 = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104, 105 ] ),
+		} );
 		expect( visit3.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			102, 103, 104, 105, 101,
 		] );
 	} );
 
 	it( 'returns no recommendations once all are opened and resumes when a refresh brings new posts', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102 ] );
-		const firstVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const firstVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102 ] ),
+		} );
 
 		act( () => {
 			firstVisit.result.current.recs.forEach( firstVisit.result.current.markOpened );
 		} );
 		firstVisit.unmount();
 
-		const exhaustedVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const exhaustedVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 102 ] ),
+		} );
 		expect( exhaustedVisit.result.current.recs ).toStrictEqual( [] );
 		exhaustedVisit.unmount();
 
-		queryClient.setQueryData(
-			readNewBlogsQueryKey,
-			makeCachedSnapshot( [ 101, 201, 202 ], '2026-12-08T00:00:00Z' )
-		);
-		const refreshedVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
+		const refreshedVisit = renderUseNewBlogs( {
+			remoteValues: {},
+			queryClient: createSeededQueryClient( [ 101, 201, 202 ], '2026-12-08T00:00:00Z' ),
+		} );
 		expect( refreshedVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			201, 202,
 		] );
 	} );
 
-	it( 'excludes already-followed blogs while keeping a blog visible if subscribed during the current visit', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
-		queryClient.setQueryData(
+	it( 'excludes already-followed blogs while keeping a blog visible for the visit it was subscribed on', () => {
+		const sharedClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
+		sharedClient.setQueryData(
 			getSiteSubscriptionsQueryKey(),
 			makeSubscriptionsData( [
 				{ blogId: 102, isFollowing: true },
@@ -406,14 +431,14 @@ describe( 'useNewBlogs return-visit rotation', () => {
 			] )
 		);
 
-		const firstVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
-		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+		const firstMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
+		expect( firstMount.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 103, 104,
 		] );
 
 		act( () => {
-			firstVisit.result.current.markFollowToggled( 101 );
-			queryClient.setQueryData(
+			firstMount.result.current.markFollowToggled( 101 );
+			sharedClient.setQueryData(
 				getSiteSubscriptionsQueryKey(),
 				makeSubscriptionsData( [
 					{ blogId: 101, isFollowing: true },
@@ -423,38 +448,95 @@ describe( 'useNewBlogs return-visit rotation', () => {
 			);
 		} );
 
-		// Keep blog 101 on screen during the current visit so the Subscribe button shows confirmation.
-		expect( firstVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+		expect( firstMount.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 103, 104,
 		] );
-		firstVisit.unmount();
+		firstMount.unmount();
 
-		const secondVisit = renderUseNewBlogs( { remoteValues: {}, queryClient } );
-		expect( secondVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [ 103, 104 ] );
+		// Navigating Back in the same visit still keeps blog 101 visible.
+		const backMount = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
+		expect( backMount.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			101, 103, 104,
+		] );
+		backMount.unmount();
+
+		const nextClient = createSeededQueryClient( [ 101, 102, 103, 104 ] );
+		nextClient.setQueryData(
+			getSiteSubscriptionsQueryKey(),
+			makeSubscriptionsData( [
+				{ blogId: 101, isFollowing: true },
+				{ blogId: 102, isFollowing: true },
+				{ blogId: 103, isFollowing: false },
+			] )
+		);
+		const nextVisit = renderUseNewBlogs( { remoteValues: {}, queryClient: nextClient } );
+		expect( nextVisit.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [ 103, 104 ] );
 	} );
 
-	it( 'scopes history per user, recovers from corrupt storage, and refreshes rotation when returning from an inactive view', () => {
-		const queryClient = createSeededQueryClient( [ 101, 102, 103, 104, 105 ] );
-		const userA = renderUseNewBlogs( { remoteValues: {}, userId: 123, queryClient } );
-
+	it( 'scopes history per user and recovers from corrupt storage', () => {
+		const userA = renderUseNewBlogs( {
+			remoteValues: {},
+			userId: 123,
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
+		} );
 		act( () => {
 			userA.result.current.markSeen( userA.result.current.recs[ 0 ] );
 			userA.result.current.markOpened( userA.result.current.recs[ 1 ] );
 		} );
-
-		// Returning to the stream from another view in the same mount advances the rotation.
-		userA.rerender( { isActive: false } );
-		userA.rerender( { isActive: true } );
-		expect( userA.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
-			103, 104, 105, 101,
-		] );
 		userA.unmount();
 
-		// Another user on the same browser does not inherit user 123's history.
 		window.localStorage.setItem( 'reader-new-blogs-history-v1:456', '{not-json' );
-		const userB = renderUseNewBlogs( { remoteValues: {}, userId: 456, queryClient } );
+		const userB = renderUseNewBlogs( {
+			remoteValues: {},
+			userId: 456,
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
+		} );
 		expect( userB.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			101, 102, 103, 104,
+		] );
+
+		act( () => {
+			userB.result.current.markSeen( userB.result.current.recs[ 0 ] );
+		} );
+		userB.unmount();
+
+		// A subsequent write overwrites the corrupt entry so rotation works on the next visit.
+		const userBNext = renderUseNewBlogs( {
+			remoteValues: {},
+			userId: 456,
+			queryClient: createSeededQueryClient( [ 101, 102, 103, 104 ] ),
+		} );
+		expect( userBNext.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			102, 103, 104, 101,
+		] );
+	} );
+
+	it( 'refreshes the rotation when returning from an inactive view after the visit window elapses', () => {
+		let now = 1_700_000_000_000;
+		vi.spyOn( Date, 'now' ).mockImplementation( () => now );
+
+		const sharedClient = createSeededQueryClient( [ 101, 102, 103, 104, 105 ] );
+		const view = renderUseNewBlogs( { remoteValues: {}, queryClient: sharedClient } );
+
+		act( () => {
+			view.result.current.markSeen( view.result.current.recs[ 0 ] );
+			view.result.current.markOpened( view.result.current.recs[ 1 ] );
+		} );
+
+		// Returning quickly within the visit window keeps the current order.
+		view.rerender( { isActive: false } );
+		now += 5 * 60 * 1000;
+		view.rerender( { isActive: true } );
+		expect( view.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
 			101, 102, 103, 104, 105,
+		] );
+
+		// Returning after the 30-minute visit window advances to unseen cards.
+		view.rerender( { isActive: false } );
+		now += 31 * 60 * 1000;
+		view.rerender( { isActive: true } );
+		expect( view.result.current.recs.map( ( rec ) => rec.blogId ) ).toEqual( [
+			103, 104, 105, 101,
 		] );
 	} );
 } );

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import DiscoverNewBlogs from '../index';
 import type { NewBlogRec } from '../tracks';
@@ -131,16 +132,19 @@ describe( 'DiscoverNewBlogs', () => {
 
 	it( 'falls back to the previous page when the current page is dismissed away', () => {
 		const recs = [ 1, 2, 3, 4 ].map( makeRec );
-		const { rerender } = render(
-			<DiscoverNewBlogs recs={ recs } dismissBlog={ vi.fn() } hide={ vi.fn() } />
-		);
+		const noopProps = {
+			dismissBlog: vi.fn(),
+			hide: vi.fn(),
+			markSeen: vi.fn(),
+			markOpened: vi.fn(),
+			markFollowToggled: vi.fn(),
+		};
+		const { rerender } = render( <DiscoverNewBlogs recs={ recs } { ...noopProps } /> );
 		fireEvent.click( screen.getByRole( 'button', { name: 'More like this' } ) );
 		expect( screen.getByText( 'Post 40' ) ).toBeVisible();
 
 		// Blog 4 dismissed: page 2 is now empty, so page 1 should show again.
-		rerender(
-			<DiscoverNewBlogs recs={ recs.slice( 0, 3 ) } dismissBlog={ vi.fn() } hide={ vi.fn() } />
-		);
+		rerender( <DiscoverNewBlogs recs={ recs.slice( 0, 3 ) } { ...noopProps } /> );
 		expect( screen.getAllByTestId( 'new-blog-card' ) ).toHaveLength( 3 );
 		expect( screen.getByText( 'Post 10' ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'More like this' } ) ).not.toBeInTheDocument();
@@ -156,22 +160,23 @@ describe( 'DiscoverNewBlogs', () => {
 		expect( hidden ).toHaveLength( 3 );
 	} );
 
-	it( 'reports card impressions, post opens, and follow toggles to the rotation callbacks', () => {
+	it( 'reports card impressions, post opens, and follow toggles to the rotation callbacks', async () => {
+		const user = userEvent.setup();
 		const recs = [ makeRec( 1 ), makeRec( 2 ) ];
 		const { props } = renderModule( recs );
 
 		const impressions = screen.getAllByRole( 'button', { name: 'impression' } );
-		fireEvent.click( impressions[ 0 ] );
-		fireEvent.click( impressions[ 1 ] );
+		await user.click( impressions[ 0 ] );
+		await user.click( impressions[ 1 ] );
 		expect( props.markSeen ).toHaveBeenNthCalledWith( 1, recs[ 0 ] );
 		expect( props.markSeen ).toHaveBeenNthCalledWith( 2, recs[ 1 ] );
 
 		const opens = screen.getAllByRole( 'button', { name: 'open' } );
-		fireEvent.click( opens[ 0 ] );
+		await user.click( opens[ 0 ] );
 		expect( props.markOpened ).toHaveBeenCalledWith( recs[ 0 ] );
 
 		const follows = screen.getAllByRole( 'button', { name: 'follow' } );
-		fireEvent.click( follows[ 1 ] );
+		await user.click( follows[ 1 ] );
 		expect( props.markFollowToggled ).toHaveBeenCalledWith( 2 );
 	} );
 } );

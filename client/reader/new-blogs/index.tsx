@@ -21,8 +21,10 @@ import './style.scss';
 /** Fixed number of cards, per the READ-542 answers (no selector: keeps the A/B data comparable). */
 const DISPLAY_LIMIT = 3;
 
-type Props = Pick< UseNewBlogsResult, 'recs' | 'dismissBlog' | 'hide' > &
-	Partial< Pick< UseNewBlogsResult, 'markSeen' | 'markOpened' | 'markFollowToggled' > >;
+type Props = Pick<
+	UseNewBlogsResult,
+	'recs' | 'dismissBlog' | 'hide' | 'markSeen' | 'markOpened' | 'markFollowToggled'
+>;
 
 export default function DiscoverNewBlogs( {
 	recs,
@@ -53,7 +55,7 @@ export default function DiscoverNewBlogs( {
 	// mount — the block sits below the fold), so this count and the per-card
 	// TrainTracks renders measure the same thing.
 	const handleImpression = ( rec: NewBlogRec ) => {
-		markSeen?.( rec );
+		markSeen( rec );
 		if ( impressionTrackedRef.current ) {
 			return;
 		}
@@ -83,7 +85,7 @@ export default function DiscoverNewBlogs( {
 	const handleOpen = ( rec: NewBlogRec ) => {
 		recordCardEvent( 'calypso_reader_discover_new_blogs_post_click', rec );
 		recordNewBlogInteract( rec, NEW_BLOGS_ACTIONS.POST_CLICKED );
-		markOpened?.( rec );
+		markOpened( rec );
 	};
 
 	const handleFollowToggle = ( rec: NewBlogRec, isFollowing: boolean ) => {
@@ -94,7 +96,7 @@ export default function DiscoverNewBlogs( {
 			rec,
 			isFollowing ? NEW_BLOGS_ACTIONS.SITE_SUBSCRIBED : NEW_BLOGS_ACTIONS.SITE_UNSUBSCRIBED
 		);
-		markFollowToggled?.( rec.blogId );
+		markFollowToggled( rec.blogId );
 	};
 
 	const handleMore = () => {

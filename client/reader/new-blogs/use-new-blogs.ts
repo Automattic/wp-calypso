@@ -16,9 +16,9 @@
  *
  * See client/reader/new-blogs/README.md.
  */
-import { readNewBlogsQuery } from '@automattic/api-queries';
+import { getSiteSubscriptionsFromData, readNewBlogsQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDismissRecommendedSite } from 'calypso/reader/data/recommended-sites';
@@ -40,13 +40,51 @@ const DISMISSED_STORAGE_KEY = 'reader-new-blogs-dismissed-v1';
 const HIDDEN_STORAGE_KEY = 'reader-new-blogs-hidden-v1';
 const HISTORY_STORAGE_KEY = 'reader-new-blogs-history-v1';
 const MAX_HISTORY_ENTRIES = 200;
+const VISIT_WINDOW_MS = 30 * 60 * 1000;
 
 interface NewBlogsHistory {
 	seen: string[];
 	opened: string[];
 }
 
+interface VisitSession {
+	capturedAt: number;
+	history: NewBlogsHistory;
+	followToggledBlogs: Set< number >;
+}
+
 const EMPTY_HISTORY: NewBlogsHistory = { seen: [], opened: [] };
+const visitSessionsByClient = new WeakMap< QueryClient, Map< string, VisitSession > >();
+
+function getOrCreateVisitSession(
+	queryClient: QueryClient,
+	storageKey: string | null
+): VisitSession {
+	const now = Date.now();
+	if ( ! storageKey ) {
+		return {
+			capturedAt: now,
+			history: EMPTY_HISTORY,
+			followToggledBlogs: new Set(),
+		};
+	}
+	let sessions = visitSessionsByClient.get( queryClient );
+	if ( ! sessions ) {
+		sessions = new Map();
+		visitSessionsByClient.set( queryClient, sessions );
+	}
+	const existing = sessions.get( storageKey );
+	if ( existing && now - existing.capturedAt < VISIT_WINDOW_MS ) {
+		return existing;
+	}
+	const fresh: VisitSession = {
+		capturedAt: now,
+		history: readHistory( storageKey ),
+		followToggledBlogs: new Set(),
+	};
+	sessions.set( storageKey, fresh );
+	return fresh;
+}
 
 function getUserStorageKey( prefix: string, userId: number | null ): string | null {
 	return userId ? `${ prefix }:${ userId }` : null;
@@ -156,6 +194,7 @@ export interface UseNewBlogsResult {
 export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): UseNewBlogsResult {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
+	const queryClient = useQueryClient();
 	const currentUserId = useSelector( getCurrentUserId );
 	const isLoggedIn = currentUserId !== null;
 	// `preferences.remoteValues` is persisted to IndexedDB across page loads, so
@@ -173,29 +212,34 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 	const [ dismissedBlogs, setDismissedBlogs ] = useState< Set< number > >(
 		() => new Set( readStorage< number[] >( DISMISSED_STORAGE_KEY, [] ) )
 	);
-	const [ sessionFollowToggledBlogs, setSessionFollowToggledBlogs ] = useState< Set< number > >(
-		() => new Set()
-	);
-	// Snapshot seen/opened history per visit so impressions and opens never jump cards mid-visit.
-	const [ historySnapshot, setHistorySnapshot ] = useState< {
+	// Snapshot seen/opened history per browser visit (scoped to the QueryClient and
+	// bounded by VISIT_WINDOW_MS) so SPA back navigation from a post keeps cards in
+	// place while reloads and later visits advance to unseen recommendations.
+	const [ snapshotState, setSnapshotState ] = useState< {
 		key: string | null;
 		wasActive: boolean;
-		history: NewBlogsHistory;
+		session: VisitSession;
 	} >( () => ( {
 		key: userHistoryStorageKey,
 		wasActive: isActive,
-		history: readHistory( userHistoryStorageKey ),
+		session: getOrCreateVisitSession( queryClient, userHistoryStorageKey ),
 	} ) );
-	if ( historySnapshot.key !== userHistoryStorageKey || historySnapshot.wasActive !== isActive ) {
-		const shouldRefresh =
-			historySnapshot.key !== userHistoryStorageKey || ( ! historySnapshot.wasActive && isActive );
-		setHistorySnapshot( {
+	const [ sessionFollowToggledBlogs, setSessionFollowToggledBlogs ] = useState< Set< number > >(
+		() => snapshotState.session.followToggledBlogs
+	);
+	if ( snapshotState.key !== userHistoryStorageKey || snapshotState.wasActive !== isActive ) {
+		const shouldCheckSession =
+			snapshotState.key !== userHistoryStorageKey || ( ! snapshotState.wasActive && isActive );
+		const nextSession = shouldCheckSession
+			? getOrCreateVisitSession( queryClient, userHistoryStorageKey )
+			: snapshotState.session;
+		setSnapshotState( {
 			key: userHistoryStorageKey,
 			wasActive: isActive,
-			history: shouldRefresh ? readHistory( userHistoryStorageKey ) : historySnapshot.history,
+			session: nextSession,
 		} );
-		if ( shouldRefresh && sessionFollowToggledBlogs.size > 0 ) {
-			setSessionFollowToggledBlogs( new Set() );
+		if ( nextSession !== snapshotState.session ) {
+			setSessionFollowToggledBlogs( nextSession.followToggledBlogs );
 		}
 	}
 	const [ hasPendingUserHide, setHasPendingUserHide ] = useState< boolean >( () =>
@@ -207,7 +251,8 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 	const hasSavedHiddenRef = useRef( false );
 	const { mutate: dismissRecommendedSite } = useDismissRecommendedSite();
 	// Subscribe to the Reader's already-fetched subscriptions cache without triggering a new fetch.
-	const { subscriptions } = useSiteSubscriptions( { enabled: false } );
+	// Memoise off `data` rather than `subscriptions`, which allocates a new array each render.
+	const { data: subscriptionsData } = useSiteSubscriptions( { enabled: false } );
 
 	const isHidden =
 		hiddenPreference !== null
@@ -329,20 +374,24 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 		[ userHistoryStorageKey ]
 	);
 
-	const markFollowToggled = useCallback( ( blogId: number ) => {
-		setSessionFollowToggledBlogs( ( prev ) => {
-			if ( prev.has( blogId ) ) {
-				return prev;
-			}
-			const next = new Set( prev );
-			next.add( blogId );
-			return next;
-		} );
-	}, [] );
+	const markFollowToggled = useCallback(
+		( blogId: number ) => {
+			setSessionFollowToggledBlogs( ( prev ) => {
+				if ( prev.has( blogId ) ) {
+					return prev;
+				}
+				const next = new Set( prev );
+				next.add( blogId );
+				snapshotState.session.followToggledBlogs = next;
+				return next;
+			} );
+		},
+		[ snapshotState.session ]
+	);
 
 	const followedBlogs = useMemo( () => {
 		const ids = new Set< number >();
-		for ( const subscription of subscriptions ) {
+		for ( const subscription of getSiteSubscriptionsFromData( subscriptionsData ) ) {
 			if ( ! subscription.is_following || subscription.blog_ID == null ) {
 				continue;
 			}
@@ -352,7 +401,7 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 			}
 		}
 		return ids;
-	}, [ subscriptions ] );
+	}, [ subscriptionsData ] );
 
 	// One TrainTracks railcar per rec per snapshot (READ-543), minted once so
 	// every render / interact for the same card shares an id. `fetch_position`
@@ -372,9 +421,9 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 		if ( ! hasFetchedPreferences || isHidden ) {
 			return [];
 		}
-		const openedSet = new Set( historySnapshot.history.opened );
+		const openedSet = new Set( snapshotState.session.history.opened );
 		const seenRank = new Map< string, number >();
-		historySnapshot.history.seen.forEach( ( key, index ) => {
+		snapshotState.session.history.seen.forEach( ( key, index ) => {
 			seenRank.set( key, index );
 		} );
 
@@ -409,7 +458,7 @@ export function useNewBlogs( { isActive = true }: UseNewBlogsOptions = {} ): Use
 		dismissedBlogs,
 		followedBlogs,
 		sessionFollowToggledBlogs,
-		historySnapshot.history,
+		snapshotState.session.history,
 	] );
 
 	return { recs, isHidden, dismissBlog, hide, markSeen, markOpened, markFollowToggled };
