@@ -81,6 +81,7 @@ export const termsOfServiceContext: Callback = ( context, next ) => {
 
 export const a4aAgreementContext: Callback = ( context, next ) => {
 	context.header = <Header />;
+	setSidebar( context, true );
 	context.primary = <A4AAgreement />;
 	next();
 };

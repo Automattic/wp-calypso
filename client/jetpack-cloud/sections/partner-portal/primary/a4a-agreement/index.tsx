@@ -1,15 +1,22 @@
-import { Button, Card, FormLabel } from '@automattic/components';
+import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation } from '@tanstack/react-query';
+import { Button, CheckboxControl } from '@wordpress/components';
+import { Icon, check } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
-import CardHeading from 'calypso/components/card-heading';
-import FormInputCheckbox from 'calypso/components/forms/form-checkbox';
-import Main from 'calypso/components/main';
+import Layout from 'calypso/jetpack-cloud/components/layout';
+import LayoutBody from 'calypso/jetpack-cloud/components/layout/body';
+import PartnerPortalSidebarNavigation from 'calypso/jetpack-cloud/sections/partner-portal/sidebar-navigation';
 import wpcom from 'calypso/lib/wp';
 import { useDispatch, useSelector } from 'calypso/state';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { receivePartner } from 'calypso/state/partner-portal/partner/actions';
 import { getCurrentPartner } from 'calypso/state/partner-portal/partner/selectors';
+
+import './style.scss';
+
+const A4A_AGREEMENT_URL = 'https://automattic.com/for-agencies/platform-agreement/';
+const JETPACK_SUPPORT_URL = 'https://jetpack.com/contact-support/';
 
 export default function A4AAgreement() {
 	const translate = useTranslate();
@@ -40,60 +47,95 @@ export default function A4AAgreement() {
 	}
 
 	return (
-		<Main>
-			<CardHeading size={ 36 }>{ translate( 'Move to Automattic for Agencies' ) }</CardHeading>
-
-			{ partner.a4a_agreement_accepted ? (
-				<Card>
-					<p>
-						{ translate(
-							"Thanks, you've accepted the Automattic for Agencies Platform Agreement. We'll move your account to Automattic for Agencies and email you when it's done."
-						) }
-					</p>
-				</Card>
-			) : (
-				<Card>
-					<p>
-						{ translate(
-							'Jetpack Manage is winding down, and we are moving partners to Automattic for Agencies. Before we can move your account, please review and accept the Automattic for Agencies Platform Agreement. It replaces your Jetpack Manage agreement.'
-						) }
-					</p>
-
-					<FormLabel>
-						<FormInputCheckbox
-							checked={ checked }
-							onChange={ ( event: React.ChangeEvent< HTMLInputElement > ) =>
-								setChecked( event.target.checked )
-							}
-						/>
-						<span>
+		<Layout
+			className="a4a-agreement"
+			title={ translate( 'Move your account to Automattic for Agencies' ) }
+			wide
+			sidebarNavigation={ <PartnerPortalSidebarNavigation /> }
+		>
+			<LayoutBody>
+				<div className="a4a-agreement__split">
+					<section className="a4a-agreement__intro">
+						<h1 className="a4a-agreement__title">
+							{ translate( 'Move your account to Automattic for Agencies' ) }
+						</h1>
+						<p>
 							{ translate(
-								'I have read and agree to the {{link}}Automattic for Agencies Platform Agreement{{/link}}.',
-								{
+								'We’re winding down Jetpack Manage and moving agencies to Automattic for Agencies, Automattic’s program for agencies. You can keep using and managing your current purchases there without interruption, and use the program’s other benefits if you want to.'
+							) }
+						</p>
+						<p>
+							{ translate(
+								'Before we can move your account, you need to review and accept the Automattic for Agencies Platform Agreement. Its terms are different from the ones you agreed to when you signed up for Jetpack Manage.'
+							) }
+						</p>
+						<p>
+							{ translate(
+								'If you don’t accept it, we can’t move your account. Your Jetpack Manage agreement will end on [date], and your Jetpack Manage licenses will end with it.'
+							) }
+						</p>
+					</section>
+
+					<section className="a4a-agreement__panel">
+						<div className="a4a-agreement__panel-card">
+							{ partner.a4a_agreement_accepted ? (
+								<>
+									<Icon className="a4a-agreement__check" icon={ check } size={ 48 } />
+									<h2 className="a4a-agreement__panel-title">
+										{ translate( 'You’ve accepted the agreement' ) }
+									</h2>
+									<p>
+										{ translate(
+											'We’ll move your account to Automattic for Agencies and email you when it’s done.'
+										) }
+									</p>
+								</>
+							) : (
+								<>
+									<h2 className="a4a-agreement__panel-title">
+										{ translate( 'Review and accept the agreement' ) }
+									</h2>
+									<p>
+										<a href={ A4A_AGREEMENT_URL } target="_blank" rel="noopener noreferrer">
+											{ translate( 'Read the Automattic for Agencies Platform Agreement' ) }
+										</a>
+									</p>
+									<CheckboxControl
+										__nextHasNoMarginBottom
+										checked={ checked }
+										onChange={ setChecked }
+										label={ translate(
+											'I have read and agree to the Automattic for Agencies Platform Agreement.'
+										) }
+									/>
+									<Button
+										__next40pxDefaultSize
+										variant="primary"
+										onClick={ () => acceptance.mutate() }
+										disabled={ ! checked || acceptance.isPending }
+										isBusy={ acceptance.isPending }
+									>
+										{ translate( 'Accept agreement' ) }
+									</Button>
+								</>
+							) }
+							<p className="a4a-agreement__support">
+								{ translate( 'Questions? {{a}}Contact Jetpack support{{/a}}', {
 									components: {
-										link: (
+										a: (
 											<a
-												href="https://automattic.com/for-agencies/platform-agreement/"
+												href={ localizeUrl( JETPACK_SUPPORT_URL ) }
 												target="_blank"
 												rel="noopener noreferrer"
 											/>
 										),
 									},
-								}
-							) }
-						</span>
-					</FormLabel>
-
-					<Button
-						onClick={ () => acceptance.mutate() }
-						disabled={ ! checked || acceptance.isPending }
-						busy={ acceptance.isPending }
-						primary
-					>
-						{ translate( 'Accept' ) }
-					</Button>
-				</Card>
-			) }
-		</Main>
+								} ) }
+							</p>
+						</div>
+					</section>
+				</div>
+			</LayoutBody>
+		</Layout>
 	);
 }
