@@ -4,8 +4,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { useCallback } from 'react';
-import { siteRoute } from '../../../app/router/sites';
 import { purchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
+import { siteRoute } from '../../../app-dotcom/routes/sites/site/route';
 import type { Purchase } from '@automattic/api-core';
 
 export function usePostRemovalNavigation( purchase: Purchase ) {

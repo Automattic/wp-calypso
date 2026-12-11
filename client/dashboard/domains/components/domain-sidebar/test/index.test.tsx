@@ -32,8 +32,10 @@ vi.mock( '../../../../app-dotcom/routes/domains/domain/route', async () => {
 		domainTransferRoute: { fullPath: '/domains/$domainName/transfer' },
 	};
 } );
-vi.mock( '../../../../app/router/sites', () => ( {
+vi.mock( '../../../../app-dotcom/routes/sites/site/route', () => ( {
 	siteOverviewRoute: { fullPath: '/sites/$siteSlug' },
+} ) );
+vi.mock( '../../../../app-dotcom/routes/sites/site/domains/route', () => ( {
 	siteDomainsRoute: { fullPath: '/sites/$siteSlug/domains' },
 } ) );
 vi.mock( '../domain-switcher-item', () => ( { default: () => null } ) );

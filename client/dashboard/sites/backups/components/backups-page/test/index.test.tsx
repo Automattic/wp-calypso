@@ -13,13 +13,13 @@ import { speak } from '@wordpress/a11y';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { BackupsPage } from '..';
+import { siteBackupDownloadRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/download/route';
+import { siteBackupRestoreRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/restore/route';
+import { siteBackupDetailRoute } from '../../../../../app-dotcom/routes/sites/site/backups/backup/route';
 import {
-	siteBackupDetailRoute,
-	siteBackupDownloadRoute,
-	siteBackupRestoreRoute,
 	siteBackupsIndexRoute,
 	siteBackupsRoute,
-} from '../../../../../app/router/sites';
+} from '../../../../../app-dotcom/routes/sites/site/backups/route';
 import { buildRealRoutes, renderAtPath } from '../../../../../test-utils/render-at-path';
 import type { BackupsNavigation } from '..';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';

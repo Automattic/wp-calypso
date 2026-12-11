@@ -31,10 +31,9 @@ vi.mock( '../route', async () => {
 	};
 } );
 
-vi.mock( '../../../../app/router/sites', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/sites' ) >(
-		'../../../../app/router/sites'
-	);
+vi.mock( '../../sites/site/route', async () => {
+	const actual =
+		await vi.importActual< typeof import( '../../sites/site/route' ) >( '../../sites/site/route' );
 	return { ...actual, siteRoute: { fullPath: '/sites/$siteSlug' } };
 } );
 
