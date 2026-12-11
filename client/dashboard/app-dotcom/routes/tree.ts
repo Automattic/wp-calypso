@@ -1,3 +1,32 @@
+import { domainsContactInfoRoute } from './domains/contact-info/route';
+import { domainContactInfoRoute } from './domains/domain/contact-info/route';
+import { domainContactVerificationRoute } from './domains/domain/contact-verification/route';
+import { domainDiagnosticsRoute } from './domains/domain/diagnostics/route';
+import { domainDnsAddRoute } from './domains/domain/dns/add/route';
+import { domainDnsEditRoute } from './domains/domain/dns/edit/route';
+import { domainDnsIndexRoute, domainDnsRoute } from './domains/domain/dns/route';
+import { domainConnectionSetupRoute } from './domains/domain/domain-connection-setup/route';
+import { domainTransferSetupRoute } from './domains/domain/domain-transfer-setup/route';
+import { domainForwardingAddRoute } from './domains/domain/forwarding/add/route';
+import { domainForwardingEditRoute } from './domains/domain/forwarding/edit/forwarding/route';
+import {
+	domainForwardingIndexRoute,
+	domainForwardingRoute,
+} from './domains/domain/forwarding/route';
+import { domainGlueRecordsAddRoute } from './domains/domain/glue-records/add/route';
+import { domainGlueRecordsEditRoute } from './domains/domain/glue-records/edit/name-server/route';
+import {
+	domainGlueRecordsIndexRoute,
+	domainGlueRecordsRoute,
+} from './domains/domain/glue-records/route';
+import { domainNameServersRoute } from './domains/domain/name-servers/route';
+import { domainOverviewRoute, domainRoute } from './domains/domain/route';
+import { domainSecurityRoute } from './domains/domain/security/route';
+import { domainTransferToAnyUserRoute } from './domains/domain/transfer/any-user/route';
+import { domainTransferToOtherSiteRoute } from './domains/domain/transfer/other-site/route';
+import { domainTransferToOtherUserRoute } from './domains/domain/transfer/other-user/route';
+import { domainTransferRoute, domainTransferIndexRoute } from './domains/domain/transfer/route';
+import { domainsIndexRoute, domainsRoute } from './domains/route';
 import { emailRedirectRoute } from './email/route';
 import { addEmailForwarderRoute } from './emails/add-forwarder/route';
 import { addMailboxRoute } from './emails/add-mailbox/domain/provider/interval/route';
@@ -49,6 +78,39 @@ export const createEmailsRoutes = () => {
 			addEmailForwarderRoute,
 			mailboxesReadyRoute,
 			emailsDomainRedirectRoute,
+		] ),
+	];
+};
+
+export const createDomainsRoutes = () => {
+	return [
+		domainsRoute.addChildren( [ domainsIndexRoute, domainsContactInfoRoute ] ),
+		domainRoute.addChildren( [
+			domainOverviewRoute,
+			domainDnsRoute.addChildren( [ domainDnsIndexRoute, domainDnsAddRoute, domainDnsEditRoute ] ),
+			domainDiagnosticsRoute,
+			domainConnectionSetupRoute,
+			domainTransferSetupRoute,
+			domainForwardingRoute.addChildren( [
+				domainForwardingIndexRoute,
+				domainForwardingAddRoute,
+				domainForwardingEditRoute,
+			] ),
+			domainContactInfoRoute,
+			domainContactVerificationRoute,
+			domainNameServersRoute,
+			domainGlueRecordsRoute.addChildren( [
+				domainGlueRecordsIndexRoute,
+				domainGlueRecordsAddRoute,
+				domainGlueRecordsEditRoute,
+			] ),
+			domainTransferRoute.addChildren( [
+				domainTransferIndexRoute,
+				domainTransferToAnyUserRoute,
+				domainTransferToOtherUserRoute,
+				domainTransferToOtherSiteRoute,
+			] ),
+			domainSecurityRoute,
 		] ),
 	];
 };

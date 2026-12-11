@@ -10,10 +10,10 @@ import { vi } from 'vitest';
 import DangerZone from '..';
 import { render } from '../../../../../test-utils';
 
-vi.mock( '../../../../../app/router/domains', async () => ( {
-	...( await vi.importActual< typeof import( '../../../../../app/router/domains' ) >(
-		'../../../../../app/router/domains'
-	) ),
+vi.mock( '../../../../../app-dotcom/routes/domains/domain/route', async () => ( {
+	...( await vi.importActual<
+		typeof import( '../../../../../app-dotcom/routes/domains/domain/route' )
+	>( '../../../../../app-dotcom/routes/domains/domain/route' ) ),
 	domainRoute: {
 		useParams: () => ( { domainName: 'example.com' } ),
 	},

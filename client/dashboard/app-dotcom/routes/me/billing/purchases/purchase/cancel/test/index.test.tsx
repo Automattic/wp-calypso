@@ -25,7 +25,7 @@ import { render } from '../../../../../../../../test-utils';
 import CancelPurchase from '../index';
 import type { Domain, Purchase } from '@automattic/api-core';
 
-vi.mock( '../../../../../../../../app/router/domains', () => ( {
+vi.mock( '../../../../../../domains/domain/route', () => ( {
 	domainRoute: { fullPath: '/domains/$domainName' },
 } ) );
 

@@ -2,6 +2,7 @@ import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
 import {
+	createDomainsRoutes,
 	createEmailsRoutes,
 	createNotificationsRoutes,
 	createPluginsRoutes,
@@ -14,7 +15,6 @@ import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
-import { createDomainsRoutes } from './domains';
 import { createMeRoutes } from './me';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
