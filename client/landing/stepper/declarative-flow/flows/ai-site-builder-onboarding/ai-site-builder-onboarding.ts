@@ -1,3 +1,4 @@
+import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { isEcommercePlan } from '@automattic/calypso-products';
 import { Onboard } from '@automattic/data-stores';
@@ -20,10 +21,12 @@ import {
 	clearSignupCompleteSlug,
 	clearSignupCompleteSiteID,
 } from 'calypso/signup/storageUtils';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
+import { AUTOMATTICIAN_CHECK_DEADLINE_MS } from '../../../hooks/use-design-candidates-enabled';
 import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
-import { getBuildWowSiteSpecUrl, isPreviewBuildEnabled } from '../../../utils/build-wow';
+import { getBuildWowSiteSpecUrl, PREVIEW_BUILD_FLAG } from '../../../utils/build-wow';
 import { planSupportsBuildWow } from '../../../utils/build-wow-plans';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -64,12 +67,44 @@ function getBuildWowDestination( {
 	return specId ? addQueryArgs( specUrl, { spec_id: specId } ) : specUrl;
 }
 
+/**
+ * Whether this visit builds on a preview first and pays later: everyone with the flag, and only
+ * Automatticians without it. Without the flag, only a logged-in visitor waits for the check, and
+ * no longer than the deadline. A logged-out Automattician is asked to log in by the paid funnel,
+ * and the login returns here.
+ */
+async function shouldStartWithPreviewBuild( reduxStore: Store ): Promise< boolean > {
+	if ( ! config.isEnabled( 'site-spec' ) ) {
+		return false;
+	}
+	if ( config.isEnabled( PREVIEW_BUILD_FLAG ) ) {
+		return true;
+	}
+	if ( ! isUserLoggedIn( reduxStore.getState() ) ) {
+		return false;
+	}
+
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	try {
+		return await Promise.race( [
+			fetchIsAutomattician(),
+			new Promise< boolean >( ( resolve ) => {
+				timer = setTimeout( () => resolve( false ), AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			} ),
+		] );
+	} catch {
+		return false;
+	} finally {
+		clearTimeout( timer );
+	}
+}
+
 async function initialize( reduxStore: Store ) {
 	// A preview build skips domain, plan and checkout: the spec step builds the site on a new
 	// preview, and the preview's badge leads to the launch flow, where the user pays to keep it.
 	// The spec flow asks for the login itself. A spec_id is not carried over: with no site, the
 	// spec step starts a new interview rather than confirming one.
-	if ( config.isEnabled( 'site-spec' ) && isPreviewBuildEnabled() ) {
+	if ( await shouldStartWithPreviewBuild( reduxStore ) ) {
 		const query = new URLSearchParams( window.location.search );
 		window.location.replace(
 			getBuildWowDestination( {
