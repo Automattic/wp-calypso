@@ -97,17 +97,6 @@
 	}
 }
 
-@mixin dashboard-dark-theme-site-letter {
-	.site-letter {
-		background: color-mix(
-			in srgb,
-			var( --wpds-color-background-interactive-brand-strong ) 40%,
-			var( --wpds-color-background-surface-neutral-strong )
-		);
-		color: var( --wpds-color-foreground-content-neutral );
-	}
-}
-
 @mixin dashboard-dark-theme {
 	@include color-scheme-dark-theme-tokens;
 	@include color-scheme-dark-theme-calypso-properties;
@@ -116,7 +105,6 @@
 	@include dashboard-dark-theme-command-palette;
 	@include dashboard-dark-theme-emails;
 	@include dashboard-dark-theme-illustrations;
-	@include dashboard-dark-theme-site-letter;
 	@include color-scheme-dark-theme-palettes;
 	@include dashboard-dark-theme-pending-upstream;
 }
