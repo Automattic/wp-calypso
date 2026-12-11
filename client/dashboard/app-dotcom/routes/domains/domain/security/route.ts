@@ -1,4 +1,4 @@
-import { sslDetailsQuery, queryClient } from '@automattic/api-queries';
+import { sslDetailsOrNullQuery, queryClient } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { domainRoute } from '../route';
@@ -14,7 +14,7 @@ export const domainSecurityRoute = createRoute( {
 	getParentRoute: () => domainRoute,
 	path: 'security',
 	loader: ( { params: { domainName } } ) => {
-		return queryClient.ensureQueryData( sslDetailsQuery( domainName ) );
+		return queryClient.ensureQueryData( sslDetailsOrNullQuery( domainName ) );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>

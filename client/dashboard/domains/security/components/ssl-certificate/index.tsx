@@ -78,6 +78,10 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 		const hasFailureReasons =
 			!! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
 
+		if ( domain.expired ) {
+			return __( 'Your domain has expired. Renew your domain to issue a new SSL certificate.' );
+		}
+
 		if ( sslDetails.certificate_provisioned ) {
 			return createInterpolateElement(
 				__(
@@ -187,9 +191,11 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 		);
 	};
 
-	const showFailureReasons = !! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
+	const showFailureReasons =
+		! domain.expired && !! sslDetails.failure_reasons && sslDetails.failure_reasons.length > 0;
 
 	const canRetry =
+		! domain.expired &&
 		! sslDetails.certificate_provisioned &&
 		! sslDetails.is_newly_registered &&
 		! sslDetails.is_expired;
@@ -314,6 +320,9 @@ export default function SslCertificate( { domainName, domain, sslDetails }: SslC
 	};
 
 	const renderBadge = () => {
+		if ( domain.expired ) {
+			return <Badge intent="high">{ sslStatusLabels.disabled }</Badge>;
+		}
 		if ( sslDetails.certificate_provisioned || domain.wpcom_domain ) {
 			return <Badge intent="stable">{ sslStatusLabels.active }</Badge>;
 		}
