@@ -6,8 +6,10 @@
  * public/deleted guard and caps the list; the client hydrates each
  * ( blogId, postId ) per card via `usePost`.
  *
- * Dismissed blogs and the hidden flag live in localStorage until the
- * server-side dismiss store exists (READ-542 layer 3).
+ * The hidden flag is saved to the user's account preferences, with a
+ * user-scoped localStorage entry kept as a fallback until the remote save
+ * completes. Dismissed blogs are sent to the recommended-sites dismiss endpoint
+ * and cached in localStorage on this browser.
  *
  * See client/reader/new-blogs/README.md.
  */
@@ -15,15 +17,26 @@ import { readNewBlogsQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDismissRecommendedSite } from 'calypso/reader/data/recommended-sites';
 import { useDispatch, useSelector } from 'calypso/state';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
+import { savePreference } from 'calypso/state/preferences/actions';
+import {
+	getAllRemotePreferences,
+	getPreference,
+	preferencesLastFetchedTimestamp,
+} from 'calypso/state/preferences/selectors';
 import { buildRailcar, type NewBlogRec } from './tracks';
 
+const HIDDEN_PREFERENCE_KEY = 'reader-discover-new-blogs-hidden';
 const DISMISSED_STORAGE_KEY = 'reader-new-blogs-dismissed-v1';
 const HIDDEN_STORAGE_KEY = 'reader-new-blogs-hidden-v1';
+
+function getUserHiddenStorageKey( userId: number | null ): string | null {
+	return userId ? `${ HIDDEN_STORAGE_KEY }:${ userId }` : null;
+}
 
 function readStorage< T >( key: string, fallback: T ): T {
 	if ( typeof window === 'undefined' ) {
@@ -48,6 +61,17 @@ function writeStorage( key: string, value: unknown ): void {
 	}
 }
 
+function removeStorage( key: string ): void {
+	if ( typeof window === 'undefined' ) {
+		return;
+	}
+	try {
+		window.localStorage.removeItem( key );
+	} catch {
+		// storage disabled
+	}
+}
+
 export interface UseNewBlogsResult {
 	/**
 	 * Recommendations to render, best-first, minus dismissed blogs. Empty means
@@ -65,20 +89,70 @@ export interface UseNewBlogsResult {
 export function useNewBlogs(): UseNewBlogsResult {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const isLoggedIn = useSelector( isUserLoggedIn );
+	const currentUserId = useSelector( getCurrentUserId );
+	const isLoggedIn = currentUserId !== null;
+	// `preferences.remoteValues` is persisted to IndexedDB across page loads, so
+	// check the non-persisted fetch timestamp to wait for fresh server values.
+	const hasFetchedPreferences = Boolean( useSelector( preferencesLastFetchedTimestamp ) );
+	const hiddenPreference = useSelector( ( state ) =>
+		getPreference( state, HIDDEN_PREFERENCE_KEY )
+	) as boolean | null;
+	const remoteHiddenPreference = useSelector( ( state ) => {
+		const remotePreferences = getAllRemotePreferences( state ) as Record< string, unknown > | null;
+		return remotePreferences?.[ HIDDEN_PREFERENCE_KEY ];
+	} );
+	const userHiddenStorageKey = getUserHiddenStorageKey( currentUserId );
 	const [ dismissedBlogs, setDismissedBlogs ] = useState< Set< number > >(
 		() => new Set( readStorage< number[] >( DISMISSED_STORAGE_KEY, [] ) )
 	);
-	const [ isHidden, setIsHidden ] = useState< boolean >( () =>
-		readStorage< boolean >( HIDDEN_STORAGE_KEY, false )
+	const [ hasPendingUserHide, setHasPendingUserHide ] = useState< boolean >( () =>
+		userHiddenStorageKey ? Boolean( readStorage< boolean >( userHiddenStorageKey, false ) ) : false
 	);
+	const [ hasLegacyLocalHide ] = useState< boolean >( () =>
+		Boolean( readStorage< boolean >( HIDDEN_STORAGE_KEY, false ) )
+	);
+	const hasSavedHiddenRef = useRef( false );
 	const { mutate: dismissRecommendedSite } = useDismissRecommendedSite();
 
-	// Only fetch with the flag on, when logged in (the endpoint is user-scoped)
-	// and while the module isn't hidden.
+	const isHidden =
+		hiddenPreference !== null
+			? Boolean( hiddenPreference )
+			: hasPendingUserHide || hasLegacyLocalHide;
+
+	useEffect( () => {
+		if ( ! isLoggedIn || ! hasFetchedPreferences || ! userHiddenStorageKey ) {
+			return;
+		}
+		if ( remoteHiddenPreference != null ) {
+			if (
+				hasPendingUserHide &&
+				Boolean( remoteHiddenPreference ) === Boolean( hiddenPreference )
+			) {
+				removeStorage( userHiddenStorageKey );
+				setHasPendingUserHide( false );
+			}
+			return;
+		}
+		if ( hasPendingUserHide && hiddenPreference === null && ! hasSavedHiddenRef.current ) {
+			hasSavedHiddenRef.current = true;
+			dispatch( savePreference( HIDDEN_PREFERENCE_KEY, true ) );
+		}
+	}, [
+		dispatch,
+		isLoggedIn,
+		hasFetchedPreferences,
+		userHiddenStorageKey,
+		hasPendingUserHide,
+		hiddenPreference,
+		remoteHiddenPreference,
+	] );
+
+	// Only fetch with the flag on, when logged in (the endpoint is user-scoped),
+	// after fresh preferences load, and while the module isn't hidden.
 	const { data } = useQuery( {
 		...readNewBlogsQuery(),
-		enabled: isEnabled( 'reader/discover-new-blogs' ) && isLoggedIn && ! isHidden,
+		enabled:
+			isEnabled( 'reader/discover-new-blogs' ) && isLoggedIn && hasFetchedPreferences && ! isHidden,
 	} );
 
 	const dismissBlog = useCallback(
@@ -114,9 +188,15 @@ export function useNewBlogs(): UseNewBlogsResult {
 	);
 
 	const hide = useCallback( () => {
-		setIsHidden( true );
-		writeStorage( HIDDEN_STORAGE_KEY, true );
-	}, [] );
+		setHasPendingUserHide( true );
+		if ( userHiddenStorageKey ) {
+			writeStorage( userHiddenStorageKey, true );
+		}
+		if ( isLoggedIn ) {
+			hasSavedHiddenRef.current = true;
+			dispatch( savePreference( HIDDEN_PREFERENCE_KEY, true ) );
+		}
+	}, [ dispatch, isLoggedIn, userHiddenStorageKey ] );
 
 	// One TrainTracks railcar per rec per snapshot (READ-543), minted once so
 	// every render / interact for the same card shares an id. `fetch_position`
@@ -130,9 +210,14 @@ export function useNewBlogs(): UseNewBlogsResult {
 		[ data ]
 	);
 
+	// Gate on `hasFetchedPreferences` as well as `isHidden` so persisted query
+	// cache data cannot flash before fresh account preferences load.
 	const recs = useMemo(
-		() => recsWithRailcars.filter( ( rec ) => ! dismissedBlogs.has( rec.blogId ) ),
-		[ recsWithRailcars, dismissedBlogs ]
+		() =>
+			! hasFetchedPreferences || isHidden
+				? []
+				: recsWithRailcars.filter( ( rec ) => ! dismissedBlogs.has( rec.blogId ) ),
+		[ hasFetchedPreferences, isHidden, recsWithRailcars, dismissedBlogs ]
 	);
 
 	return { recs, isHidden, dismissBlog, hide };
