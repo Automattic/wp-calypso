@@ -1,6 +1,5 @@
 import {
 	dashboardAdminBarQuery,
-	omnibarCurrentUrlQuery,
 	omnibarSiteIdQuery,
 	siteAdminBarQuery,
 	siteByIdQuery,
@@ -12,13 +11,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Icon, home } from '@wordpress/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
 import { createHrefResolver, preferDashboardAdminBarNodes } from './admin-bar-nodes';
 import { useAiChatNode } from './ai-chat-node';
 import { addDashboardNode } from './dashboard-node';
 import { omnibarEvents } from './events';
-import { createFreeDomainUpsellNodeBuilder } from './free-domain-upsell-node';
 import { useHelpCenterNodeBuilder } from './help-center-node';
 import { OmnibarHomeIcon } from './home';
 import { useLanguageSwitcherNode } from './language-switcher-node';
@@ -75,7 +72,6 @@ function ConnectedOmnibar( {
 	preferDashboardAdminBar: boolean;
 } ) {
 	const { supports } = useAppContext();
-	const { recordTracksEvent } = useAnalytics();
 	const recordNodeClick = useRecordOmnibarNodeClick();
 	const [ hydrated, setHydrated ] = useState( false );
 	useEffect( () => {
@@ -85,7 +81,6 @@ function ConnectedOmnibar( {
 	const authUser = useOmnibarUser( { user, enabled: hydrated } );
 
 	const { data: siteId } = useQuery( omnibarSiteIdQuery() );
-	const { data: currentUrl } = useQuery( omnibarCurrentUrlQuery() );
 	const { data: site } = useQuery( {
 		...siteByIdQuery( siteId ?? 0 ),
 		enabled: hydrated && !! siteId,
@@ -121,12 +116,6 @@ function ConnectedOmnibar( {
 		() => ( {
 			'site-plan-badge': createSiteBadgeNodeBuilder(),
 			'site-status-badge': createSiteBadgeNodeBuilder(),
-			'free-domain-upsell': createFreeDomainUpsellNodeBuilder( {
-				currentUrl,
-				resolveHref,
-				sectionName,
-				recordTracksEvent,
-			} ),
 			stats: createStatsSparklineNodeBuilder( { siteId } ),
 			'launch-site': launchSiteNodeBuilder,
 			...( supports.commandPalette ? {} : { 'command-palette': () => null } ),
@@ -138,11 +127,7 @@ function ConnectedOmnibar( {
 		} ),
 		[
 			siteId,
-			currentUrl,
-			resolveHref,
 			sectionGroup,
-			sectionName,
-			recordTracksEvent,
 			supports,
 			launchSiteNodeBuilder,
 			helpCenterNodeBuilder,
