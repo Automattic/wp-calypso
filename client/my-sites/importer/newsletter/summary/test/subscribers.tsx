@@ -200,7 +200,7 @@ describe( '<SubscriberSummary>', () => {
 		).toBeVisible();
 	} );
 
-	it( 'surfaces failed paid subscribers with friendly known reasons and decoded unknown reasons', () => {
+	it( 'surfaces failed paid subscribers with structured codes, legacy text, and decoded fallback reasons', () => {
 		render(
 			<SubscriberSummary
 				status="done"
@@ -211,6 +211,7 @@ describe( '<SubscriberSummary>', () => {
 					paid_failed_emails: [
 						{
 							email: 'alice@example.com',
+							code: 'no_customer',
 							error: 'No Stripe customer found with email: &quot;alice@example.com&quot;',
 						},
 						{
@@ -250,7 +251,7 @@ describe( '<SubscriberSummary>', () => {
 	} );
 
 	it( 'lists failed paid subscriber emails when the server omits error reasons', () => {
-		const { container } = render(
+		render(
 			<SubscriberSummary
 				status="done"
 				stepContent={ stepContent( {
@@ -262,13 +263,7 @@ describe( '<SubscriberSummary>', () => {
 			/>
 		);
 
-		expect(
-			screen.getByRole( 'heading', { name: 'Items that need your attention' } )
-		).toBeVisible();
-		expect( screen.getByText( 'missing-reason@example.com' ) ).toBeVisible();
-		expect(
-			container.querySelector( '.summary__paid-subscriber-errors-reason' )
-		).not.toBeInTheDocument();
+		expect( screen.getByRole( 'listitem' ) ).toHaveTextContent( /^missing-reason@example\.com$/ );
 	} );
 
 	it( 'caps displayed paid subscriber errors at 50 and reports how many remain', () => {

@@ -6,6 +6,7 @@ import { caution, Icon, people } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import {
 	CompSkipReason,
+	PaidFailedEmail,
 	SubscribersStepContent,
 	StepStatus,
 } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
@@ -22,14 +23,28 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 	const { __, _n } = useI18n();
 	const paidErrorsHeadingId = useId();
 
-	function getPaidFailureReason( rawError?: string ) {
-		const trimmed = rawError?.trim();
+	function getPaidFailureReason( item: PaidFailedEmail ) {
+		switch ( item.code ) {
+			case 'no_subscription':
+				return __( 'No matching Stripe subscription was found.' );
+			case 'no_customer':
+				return __( 'No matching Stripe customer was found for this email address.' );
+			case 'customer_mismatch':
+				return __( 'The email address does not match the Stripe subscription customer.' );
+			case 'failed_to_cancel':
+				return __( 'The existing Stripe subscription could not be cancelled.' );
+			case 'import_failed':
+				return __( 'An error occurred while importing the subscription.' );
+		}
+
+		const trimmed = item.error?.trim();
 		if ( ! trimmed ) {
 			return null;
 		}
 
 		const decoded = decodeEntities( trimmed );
 
+		// Legacy imports before structured error codes stored only English exception text.
 		if ( /^No subscription found with this ID:/i.test( decoded ) ) {
 			return __( 'No matching Stripe subscription was found.' );
 		}
@@ -42,7 +57,7 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 		if ( /^An error happened while cancelling subscription/i.test( decoded ) ) {
 			return __( 'The existing Stripe subscription could not be cancelled.' );
 		}
-		if ( /^An error occurred while importing the subscription$/i.test( decoded ) ) {
+		if ( /^An error occurred while importing the subscription\.?$/i.test( decoded ) ) {
 			return __( 'An error occurred while importing the subscription.' );
 		}
 
@@ -120,7 +135,7 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 		// contradict what the rest of the summary says.
 		const notComped = parseInt( stepContent.meta?.comp_failed_subscribed_count || '0' );
 		const paidFailedEmails = Array.isArray( stepContent.meta?.paid_failed_emails )
-			? stepContent.meta.paid_failed_emails.filter( ( item ) => item?.email?.trim() )
+			? stepContent.meta.paid_failed_emails.filter( ( item ) => item.email.trim() !== '' )
 			: [];
 		const totalPaidFailures = Math.max(
 			parseInt( stepContent.meta?.paid_failed_subscribed_count || '0', 10 ) || 0,
@@ -199,7 +214,7 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 								aria-labelledby={ paidErrorsHeadingId }
 							>
 								{ displayedPaidFailedEmails.map( ( item, index ) => {
-									const errorMessage = getPaidFailureReason( item.error );
+									const errorMessage = getPaidFailureReason( item );
 
 									return (
 										<li
