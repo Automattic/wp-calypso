@@ -122,11 +122,22 @@ describe( 'syncPostCache', () => {
 					'<p>Known image dimensions</p>' +
 					'<img src="https://example.files.wordpress.com/2026/01/inline.jpg?w=800&h=600" />',
 			},
+			{
+				ID: 3,
+				site_ID: 100,
+				global_ID: 'global-unknown',
+				content: '<p>Unknown image</p><img src="https://example.com/unknown.jpg" />',
+			},
 		] );
 
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		await waitFor( () => {
+			expect( getCachedPost( queryClient, { blogId: 100, postId: 3 } ) ).toMatchObject( {
+				slow_cache_test_marker: true,
+			} );
+		} );
 
-		expect( mockWaitForImagesToLoad ).not.toHaveBeenCalled();
+		expect( mockWaitForImagesToLoad ).toHaveBeenCalledTimes( 1 );
+		expect( mockWaitForImagesToLoad ).toHaveBeenCalledWith( expect.objectContaining( { ID: 3 } ) );
 		expect( getCachedPost( queryClient, { blogId: 100, postId: 2 } )?.images ).toEqual( [
 			{
 				src: 'https://example.files.wordpress.com/2026/01/hero.jpg?quality=80&strip=info&w=600',
