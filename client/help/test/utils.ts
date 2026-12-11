@@ -1,4 +1,4 @@
-import { getSupportDocLink } from '../utils';
+import { getEmbedModeFromQuery, getSupportDocLink } from '../utils';
 
 describe( 'getSupportDocLink', () => {
 	it.each( [
@@ -18,5 +18,15 @@ describe( 'getSupportDocLink', () => {
 		[ 'no link', undefined ],
 	] )( 'drops %s', ( _, link ) => {
 		expect( getSupportDocLink( link ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'getEmbedModeFromQuery', () => {
+	it.each( [
+		[ 'a frame', { iframe: '', siteId: '1' }, 'iframe' ],
+		[ 'its own window', { popup: '' }, 'popup' ],
+		[ 'neither, which is the legacy page', { siteId: '1' }, undefined ],
+	] )( 'reads %s', ( _, query, mode ) => {
+		expect( getEmbedModeFromQuery( query ) ).toBe( mode );
 	} );
 } );

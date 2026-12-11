@@ -99,14 +99,15 @@ This "always include both" rule exists because nearly everything in `packages/he
 - **Data fetching**: Use TanStack Query hooks in `src/data/`. Follow existing patterns. See the API Endpoints section below for full details.
 - **Styling**: SCSS. Global styles in `src/styles.scss`.
 
-## Its own window
+## Embedded from its own page
 
-The Help Center can open in a small separate WordPress.com window instead of in place.
+On WoA sites the Help Center can run on a WordPress.com page of its own, which wp-admin shows in a frame or in a small separate window. It then uses the visitor's own WordPress.com session, as the panel already does in Calypso and on Simple sites, which keep the panel.
 
-- **The page**: `wordpress.com/help?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set: it fills the window and has no minimize or close control, since the window has its own. It takes a `siteId` hint and a `link` to a WordPress.com support doc. Without `popup`, `/help` is still the legacy redirect.
-- **Opening it**: when the host page sets `window.helpCenterPopup` (`{ url, features, name }`), `setShowHelpCenter( true )` and `setShowSupportDoc()` open that window, or focus it when the same page already opened it, and leave the panel closed (`packages/data-stores/src/help-center/popup.ts`), so every entry point that goes through the store follows.
-- **One window per tab**: a page can only find a window it opened, so each browser tab opens its own. They don't coordinate.
-- **Who sets it**: wp-admin, from `jetpack-help-center` behind its `help-center-popup` feature flag, and Calypso, behind the `help-center/popup` config flag (`client/layout/help-center-loader.tsx`).
+- **The page (the app)**: `wordpress.com/help?iframe` or `?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set. A frame keeps the minimize and close controls (`hasPanelControls`); a window has its own. Both take a `siteId`, and the window a `link` to a WordPress.com support doc. Without either argument, `/help` is still the legacy redirect.
+- **The page that shows it (the host)**: `src/embed/host.ts`, with no dependencies, bundled into the `*-embed` entry points of `apps/help-center`. `jetpack-help-center` loads them on WoA sites behind its `help-center-iframe-popup` feature flag. The host tries the frame first, and falls back to the window when the app can't run in it (the browser blocks third-party cookies) or the frame never loads. It remembers that for a while, because a window only opens from the click itself.
+- **The messages**: `src/embed/protocol.ts`. The app says `listening`, the host answers `hello`, and the app checks that message's origin before it answers `ready` or renders anything (`src/embed/app.ts`, `client/help/use-embedded-help-center.ts`). The origin must be the site named by `siteId`, loaded as one of the visitor's. Any other host only learns that the app is `unavailable`. A host can open the Help Center or a support doc and close it, nothing else: a route could start a chat or fill in a message.
+- **Framing**: the server only lets other origins frame `/help?iframe` when the `help-center/iframe-popup` config flag is on, or in an environment that takes `?flags=` and gets it (`client/server/pages/frame-options.js`). Until then every host ends up with the window.
+- **Not there yet**: the frame can't be dragged, and a window only takes a support doc from the page that opens it.
 
 ## API Endpoints
 

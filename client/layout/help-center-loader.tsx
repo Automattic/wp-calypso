@@ -1,15 +1,15 @@
 import { activeAgencyQuery, userPurchasesQuery } from '@automattic/api-queries';
-import config from '@automattic/calypso-config';
 import { HelpCenter } from '@automattic/data-stores';
 import { useLocale } from '@automattic/i18n-utils';
 import { useBreakpoint } from '@automattic/viewport-react';
 import { useQuery } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import { hasCancelablePurchases } from 'calypso/dashboard/utils/purchase';
+import { useEmbeddedHelpCenter } from 'calypso/help/use-embedded-help-center';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { getGoogleMailServiceFamily } from 'calypso/lib/gsuite';
 import { onboardingUrl } from 'calypso/lib/paths';
@@ -31,8 +31,9 @@ type Props = {
 export default function HelpCenterLoader( { sectionName, loadHelpCenter, currentRoute }: Props ) {
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const isDesktop = useBreakpoint( '>782px' );
-	// The `help` section is the Help Center's own window, which it fills.
+	// The `help` section is the Help Center's own page, which a site shows in a frame or a window.
 	const isOwnWindow = sectionName === 'help';
+	const embedded = useEmbeddedHelpCenter( isOwnWindow );
 	const handleClose = useCallback( () => {
 		setShowHelpCenter( false, undefined, true );
 	}, [ setShowHelpCenter ] );
@@ -47,23 +48,6 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 	const user = useSelector( getCurrentUser );
 	const { site } = useHelpCenterSite();
 
-	const opensInPopup = config.isEnabled( 'help-center/popup' ) && ! isOwnWindow;
-	const popupSiteId = site?.ID;
-	useEffect( () => {
-		if ( ! opensInPopup ) {
-			return;
-		}
-
-		// Every entry point opens the Help Center through its store, which reads this.
-		window.helpCenterPopup = {
-			url: `/help?popup${ popupSiteId ? `&siteId=${ popupSiteId }` : '' }`,
-		};
-
-		return () => {
-			delete window.helpCenterPopup;
-		};
-	}, [ opensInPopup, popupSiteId ] );
-
 	// Checkout on the A4A dashboard host doesn't run as A4A, so the host decides there. The agency
 	// store isn't loaded there either, so the agency comes from the dashboard's query.
 	const isOnA4ADashboardHost =
@@ -76,7 +60,11 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 	} );
 	const agency = isOnA4ADashboardHost ? dashboardAgency : storeAgency;
 
-	if ( ! loadHelpCenter || opensInPopup ) {
+	if ( ! loadHelpCenter ) {
+		return null;
+	}
+
+	if ( isOwnWindow && ! embedded.isReady ) {
 		return null;
 	}
 
@@ -97,16 +85,17 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 		<AsyncLoad
 			require={ importHelpCenter }
 			placeholder={ null }
-			handleClose={ handleClose }
-			currentRoute={ currentRoute }
+			handleClose={ isOwnWindow ? embedded.handleClose : handleClose }
+			currentRoute={ embedded.context?.currentRoute ?? currentRoute }
 			locale={ locale }
-			sectionName={ sectionName }
+			sectionName={ embedded.context?.sectionName ?? sectionName }
 			site={ site }
 			currentUser={ user }
 			hasPurchases={ hasPurchases }
 			// hide Calypso's version of the help-center on Desktop, because the Editor has its own help-center
 			hidden={ sectionName === 'gutenberg-editor' && isDesktop }
 			fullScreen={ isOwnWindow }
+			hasPanelControls={ ! isOwnWindow || embedded.mode === 'iframe' }
 			onboardingUrl={ onboardingUrl() }
 			googleMailServiceFamily={ getGoogleMailServiceFamily() }
 			{ ...additionalHelpCenterProps }

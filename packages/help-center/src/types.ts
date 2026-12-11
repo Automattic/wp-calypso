@@ -10,18 +10,20 @@ export interface Container {
 	hidden?: boolean;
 	currentRoute?: string;
 	/**
-	 * Fill the whole window, with no minimize or close control, for a page that shows nothing else.
+	 * Fill the whole window, for a page that shows nothing else.
 	 */
 	fullScreen?: boolean;
+	/**
+	 * Whether to offer the minimize and close controls. A window has its own; a frame relies on
+	 * these. Defaults to whether the Help Center is a panel.
+	 */
+	hasPanelControls?: boolean;
 }
 export interface Header {
 	isMinimized?: boolean;
 	onMinimize?: () => void;
 	onMaximize?: () => void;
 	onDismiss: () => void;
-	/**
-	 * Whether to offer the minimize and close controls. The window has its own when the Help Center fills it.
-	 */
 	hasPanelControls?: boolean;
 }
 

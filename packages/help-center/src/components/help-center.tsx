@@ -15,6 +15,7 @@ import {
 	useHelpCenterContext,
 	type HelpCenterRequiredInformation,
 } from '../contexts/HelpCenterContext';
+import { EMBED_APP_ID } from '../embed/protocol';
 import { useClearCheckoutSupportVariation } from '../hooks/use-clear-checkout-support-variation';
 import { useGetSupportInteractions } from '../hooks/use-get-support-interactions';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
@@ -29,6 +30,7 @@ const HelpCenter: React.FC< Container > = ( {
 	handleClose,
 	hidden,
 	fullScreen,
+	hasPanelControls,
 	currentRoute = window.location.pathname + window.location.search + window.location.hash,
 } ) => {
 	const [ container, setContainer ] = useState< HTMLDivElement >();
@@ -85,6 +87,7 @@ const HelpCenter: React.FC< Container > = ( {
 				hidden={ hidden }
 				currentRoute={ currentRoute }
 				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
 			/>
 			{ canConnectToZendesk && (
 				<HelpCenterSmooch
@@ -102,16 +105,15 @@ export default function ContextualizedHelpCenter( {
 	currentRoute,
 	handleClose,
 	fullScreen,
+	hasPanelControls,
 	...props
 }: Container &
 	Partial< HelpCenterRequiredInformation > &
 	Pick< HelpCenterRequiredInformation, 'currentUser' | 'sectionName' > ) {
 	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
-	// Its own window keeps its own open state, so it can't reopen the panel on other pages.
+	// Its own page keeps its own open state, so it can't reopen the panel on other pages.
 	HelpCenterStore.setHelpCenterAppId(
-		fullScreen
-			? [ productAppId, HelpCenterStore.HELP_CENTER_WINDOW_APP_ID ].filter( Boolean ).join( '_' )
-			: productAppId
+		fullScreen ? [ productAppId, EMBED_APP_ID ].filter( Boolean ).join( '_' ) : productAppId
 	);
 
 	return (
@@ -121,6 +123,7 @@ export default function ContextualizedHelpCenter( {
 				currentRoute={ currentRoute }
 				handleClose={ handleClose }
 				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
 			/>
 		</HelpCenterRequiredContextProvider>
 	);

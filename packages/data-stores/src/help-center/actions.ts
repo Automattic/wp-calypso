@@ -5,7 +5,6 @@ import { GeneratorReturnType } from '../mapped-types';
 import { SiteDetails } from '../site';
 import { CurrentUser } from '../user/types';
 import { STORE_KEY } from './constants';
-import { openHelpCenterPopup } from './popup';
 import { persistPreference } from './utils';
 import type {
 	CheckoutSupportVariation,
@@ -201,11 +200,6 @@ export const setShowHelpCenter = function* (
 	 */
 	forceClose = false
 ) {
-	// Before the first yield: browsers only let a click handler open a window.
-	if ( show && openHelpCenterPopup() ) {
-		return { type: 'HELP_CENTER_SET_SHOW', show: false } as const;
-	}
-
 	const isMinimized: boolean = yield controls.resolveSelect( STORE_KEY, 'getIsMinimized' );
 
 	// Opening or closing the Help Center should reset the minimized state.
@@ -336,10 +330,6 @@ export const setOpenOdieWithContext = function* ( {
 };
 
 export const setShowSupportDoc = function* ( link: string, postId?: number, blogId?: number ) {
-	if ( openHelpCenterPopup( { link } ) ) {
-		return;
-	}
-
 	const params = new URLSearchParams( {
 		link,
 		...( postId && { postId: String( postId ) } ),

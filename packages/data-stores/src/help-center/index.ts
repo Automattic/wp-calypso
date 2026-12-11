@@ -45,11 +45,5 @@ export function register(): typeof STORE_KEY {
 }
 
 export { setHelpCenterAppId } from './utils';
-export { getHelpCenterPopup, openHelpCenterPopup } from './popup';
-export type { HelpCenterPopup } from './popup';
-export {
-	PLANS_PRESALES_LAUNCHER_CONTEXT,
-	CHECKOUT_SUPPORT_VARIATIONS,
-	HELP_CENTER_WINDOW_APP_ID,
-} from './constants';
+export { PLANS_PRESALES_LAUNCHER_CONTEXT, CHECKOUT_SUPPORT_VARIATIONS } from './constants';
 export type { CheckoutSupportVariation, HelpCenterSite } from './types';

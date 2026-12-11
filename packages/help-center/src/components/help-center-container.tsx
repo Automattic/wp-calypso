@@ -60,6 +60,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 	hidden,
 	currentRoute,
 	fullScreen = false,
+	hasPanelControls = ! fullScreen,
 } ) => {
 	const { isShown, isMinimizedInStore } = useSelect( ( select ) => {
 		const store = select( HELP_CENTER_STORE ) as HelpCenterSelect;
@@ -69,16 +70,17 @@ const HelpCenterContainer: React.FC< Container > = ( {
 		};
 	}, [] );
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
-	// A full-screen Help Center is all the page shows, so it is always open and never minimized.
+	// A full-screen Help Center is all the page shows, so it is always open. Without its own
+	// controls it can't be brought back from minimized, so it never is.
 	const show = isShown || fullScreen;
-	const isMinimized = isMinimizedInStore && ! fullScreen;
+	const isMinimized = isMinimizedInStore && hasPanelControls;
 
 	useEffect( () => {
 		// The saved state of another page can arrive minimized; children read it from the store.
-		if ( fullScreen && isMinimizedInStore ) {
+		if ( ! hasPanelControls && isMinimizedInStore ) {
 			setIsMinimized( false );
 		}
-	}, [ fullScreen, isMinimizedInStore, setIsMinimized ] );
+	}, [ hasPanelControls, isMinimizedInStore, setIsMinimized ] );
 	const { sectionName } = useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const nodeRef = useRef< HTMLDivElement >( null );
@@ -121,8 +123,8 @@ const HelpCenterContainer: React.FC< Container > = ( {
 
 	const shouldCloseOnEscapeRef = useRef( false );
 
-	// Escape would close the whole window when the Help Center is all it shows.
-	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized && ! fullScreen;
+	// Without its own controls the Help Center is a window, which Escape must not close.
+	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized && hasPanelControls;
 
 	useEffect( () => {
 		const handleKeydown = ( e: KeyboardEvent ) => {
@@ -160,7 +162,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ ! fullScreen } />
+					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ hasPanelControls } />
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } />
 					{ ! isMinimized && <HelpCenterFooter /> }

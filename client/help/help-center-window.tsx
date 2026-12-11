@@ -1,4 +1,5 @@
 import { HelpCenter } from '@automattic/data-stores';
+import { EMBED_APP_ID, type HelpCenterEmbedMode } from '@automattic/help-center/src/embed/protocol';
 import { useDispatch } from '@wordpress/data';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
@@ -9,6 +10,7 @@ import { getSupportDocLink } from './utils';
 const HELP_CENTER_STORE = HelpCenter.register();
 
 type Props = {
+	mode: HelpCenterEmbedMode;
 	/**
 	 * Site the visitor asked for help from. It only counts once it loads as one of their sites.
 	 */
@@ -20,23 +22,28 @@ type Props = {
 };
 
 /**
- * The page of the Help Center's own window. The layout renders the Help Center itself, full screen.
+ * The page of the embedded Help Center. The layout renders the Help Center itself, full screen.
  */
-export default function HelpCenterWindow( { siteId, link }: Props ) {
+export default function HelpCenterWindow( { mode, siteId, link }: Props ) {
 	const translate = useTranslate();
 	const { setShowHelpCenter, setShowSupportDoc } = useDispatch( HELP_CENTER_STORE );
 	const supportDocLink = getSupportDocLink( link );
 
 	useEffect( () => {
-		// Before anything is saved, so this window's state stays apart from the panel's on other pages.
-		HelpCenter.setHelpCenterAppId( HelpCenter.HELP_CENTER_WINDOW_APP_ID );
+		// Before anything is saved, so the embedded state stays apart from the panel's on other pages.
+		HelpCenter.setHelpCenterAppId( EMBED_APP_ID );
+
+		// In a frame the host says when to open, and what.
+		if ( mode === 'iframe' ) {
+			return;
+		}
 
 		if ( supportDocLink ) {
 			setShowSupportDoc( supportDocLink );
 		} else {
 			setShowHelpCenter( true );
 		}
-	}, [ supportDocLink, setShowHelpCenter, setShowSupportDoc ] );
+	}, [ mode, supportDocLink, setShowHelpCenter, setShowSupportDoc ] );
 
 	return (
 		<>
