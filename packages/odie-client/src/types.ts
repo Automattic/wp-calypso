@@ -344,7 +344,7 @@ export type HumanSupportRoutingStepProps = {
 	request: HumanSupportRequest;
 	/** Starts the Zendesk chat for the request, with what the step learned about it. */
 	startChat: ( values?: HumanSupportChatValues ) => void;
-	/** Drops the request, for example after sending the user somewhere else. */
+	/** Drops the request when the user cancels it. The chat then offers a person again. */
 	dismiss: () => void;
 	/**
 	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
