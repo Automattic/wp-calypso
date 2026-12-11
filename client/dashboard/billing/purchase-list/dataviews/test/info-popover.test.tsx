@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BillingPurchaseInfoPopover } from '..';
 import { render } from '../../../../test-utils';
@@ -13,6 +13,7 @@ describe( 'BillingPurchaseInfoPopover', () => {
 
 		expect( screen.queryByText( 'Backup details' ) ).not.toBeInTheDocument();
 		await userEvent.click( screen.getByRole( 'button', { name: 'More information' } ) );
-		expect( screen.getByText( 'Backup details' ) ).toBeVisible();
+		// The popover fades in, so its text starts out transparent.
+		await waitFor( () => expect( screen.getByText( 'Backup details' ) ).toBeVisible() );
 	} );
 } );
