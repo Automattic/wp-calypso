@@ -127,6 +127,46 @@ describe( 'ReaderSidebar', () => {
 		} );
 	} );
 
+	describe( 'hidden sections', () => {
+		it( 'hides only the sections in hiddenSections while keeping the customize button visible', () => {
+			vi.mocked( isEnabled ).mockImplementation(
+				( feature: string ) => feature === 'reader/social'
+			);
+
+			render(
+				new ReaderSidebar( {
+					...defaultProps,
+					hiddenSections: [ 'social', 'tags' ],
+					isHiddenSectionsReady: true,
+				} ).renderSidebarMenu()
+			);
+
+			expect( screen.queryByText( 'Connections' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Tags' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( 'Lists' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
+		} );
+
+		it( 'does not flash hideable sections before preferences finish loading', () => {
+			vi.mocked( isEnabled ).mockImplementation(
+				( feature: string ) => feature === 'reader/social'
+			);
+
+			render(
+				new ReaderSidebar( {
+					...defaultProps,
+					hiddenSections: [],
+					isHiddenSectionsReady: false,
+				} ).renderSidebarMenu()
+			);
+
+			expect( screen.queryByText( 'Connections' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Lists' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Tags' ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeDisabled();
+		} );
+	} );
+
 	describe( 'title actions', () => {
 		it( 'links to the new subscription page and to search', () => {
 			const instance = new ReaderSidebar( defaultProps );

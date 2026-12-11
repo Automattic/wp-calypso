@@ -4,7 +4,7 @@ import { readSubscribedListsQuery, refetchSeenCounts } from '@automattic/api-que
 import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@wordpress/components';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { Icon, commentAuthorAvatar, plus, search } from '@wordpress/icons';
 import clsx from 'clsx';
 import i18n, { localize } from 'i18n-calypso';
@@ -42,11 +42,13 @@ import getCurrentIntlCollator from 'calypso/state/selectors/get-current-intl-col
 import { setNextLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import ReaderSidebarHelper from './helper';
 import ReaderSidebarConnections from './reader-sidebar-connections';
+import { ReaderSidebarCustomize } from './reader-sidebar-customize';
 import ReaderSidebarLists from './reader-sidebar-lists';
 import ReaderSidebarNudges from './reader-sidebar-nudges';
 import ReaderSidebarOrganizations from './reader-sidebar-organizations';
 import ReaderSidebarRecent from './reader-sidebar-recent';
 import ReaderSidebarTags from './reader-sidebar-tags';
+import { useHiddenSidebarSections } from './use-hidden-sidebar-sections';
 
 const TrackingKeys = {
 	conversations: {
@@ -169,8 +171,18 @@ export class ReaderSidebar extends Component {
 		}
 	};
 
+	handleToggleSectionHidden = ( section, hidden ) => {
+		this.props.setSectionHidden?.( section, hidden );
+		this.props.recordReaderTracksEvent?.( 'calypso_reader_sidebar_section_visibility_toggled', {
+			section,
+			visible: ! hidden,
+		} );
+	};
+
 	renderSidebarMenu() {
-		const { path, translate } = this.props;
+		const { path, translate, hiddenSections = [], isHiddenSectionsReady = true } = this.props;
+		const isSectionVisible = ( section ) =>
+			isHiddenSectionsReady && ! hiddenSections.includes( section );
 
 		return (
 			<div className="sidebar-menu-container">
@@ -235,9 +247,16 @@ export class ReaderSidebar extends Component {
 					/>
 
 					<li className="reader-sidebar__section-header" role="presentation">
-						<span role="heading" aria-level="3">
-							{ translate( 'Feeds' ) }
-						</span>
+						<HStack justify="space-between" alignment="center" spacing={ 1 }>
+							<span role="heading" aria-level="3">
+								{ translate( 'Feeds' ) }
+							</span>
+							<ReaderSidebarCustomize
+								hiddenSections={ hiddenSections }
+								isReady={ isHiddenSectionsReady }
+								onToggleSectionHidden={ this.handleToggleSectionHidden }
+							/>
+						</HStack>
 					</li>
 
 					<li className="sidebar-streams__following">
@@ -252,25 +271,31 @@ export class ReaderSidebar extends Component {
 						<ReaderSidebarOrganizations organizations={ this.props.organizations } path={ path } />
 					) }
 
-					{ isEnabled( 'reader/social' ) && <ReaderSidebarConnections path={ path } /> }
+					{ isEnabled( 'reader/social' ) && isSectionVisible( 'social' ) && (
+						<ReaderSidebarConnections path={ path } />
+					) }
 
-					<ReaderSidebarLists
-						lists={ this.props.subscribedLists }
-						path={ path }
-						isOpen={ this.props.isListsOpen }
-						onClick={ this.props.toggleListsVisibility }
-						currentListOwner={ this.state.currentListOwner }
-						currentListSlug={ this.state.currentListSlug }
-					/>
+					{ isSectionVisible( 'lists' ) && (
+						<ReaderSidebarLists
+							lists={ this.props.subscribedLists }
+							path={ path }
+							isOpen={ this.props.isListsOpen }
+							onClick={ this.props.toggleListsVisibility }
+							currentListOwner={ this.state.currentListOwner }
+							currentListSlug={ this.state.currentListSlug }
+						/>
+					) }
 
-					<ReaderSidebarTags
-						tags={ this.props.followedTags }
-						path={ path }
-						isOpen={ this.props.isTagsOpen }
-						onClick={ this.props.toggleTagsVisibility }
-						onFollowTag={ this.highlightNewTag }
-						currentTag={ this.state.currentTag }
-					/>
+					{ isSectionVisible( 'tags' ) && (
+						<ReaderSidebarTags
+							tags={ this.props.followedTags }
+							path={ path }
+							isOpen={ this.props.isTagsOpen }
+							onClick={ this.props.toggleTagsVisibility }
+							onFollowTag={ this.highlightNewTag }
+							currentTag={ this.state.currentTag }
+						/>
+					) }
 
 					<li className="reader-sidebar__section-header" role="presentation">
 						<span role="heading" aria-level="3">
@@ -381,26 +406,42 @@ function withSubscribedLists( WrappedComponent ) {
 	};
 }
 
-export default withSubscribedLists(
-	withCurrentRoute(
-		withReaderOrganizations(
-			connect(
-				( state ) => {
-					return {
-						isListsOpen: isListsOpen( state ),
-						isFollowingOpen: isFollowingOpen( state ),
-						isTagsOpen: isTagsOpen( state ),
-					};
-				},
-				{
-					recordReaderTracksEvent,
-					recordTracksEvent,
-					setNextLayoutFocus,
-					toggleListsVisibility: toggleReaderSidebarLists,
-					toggleFollowingVisibility: toggleReaderSidebarFollowing,
-					toggleTagsVisibility: toggleReaderSidebarTags,
-				}
-			)( localize( ReaderSidebar ) )
+function withHiddenSidebarSections( WrappedComponent ) {
+	return function WithHiddenSidebarSections( props ) {
+		const { hiddenSections, isReady, setSectionHidden } = useHiddenSidebarSections();
+		return (
+			<WrappedComponent
+				{ ...props }
+				hiddenSections={ hiddenSections }
+				isHiddenSectionsReady={ isReady }
+				setSectionHidden={ setSectionHidden }
+			/>
+		);
+	};
+}
+
+export default withHiddenSidebarSections(
+	withSubscribedLists(
+		withCurrentRoute(
+			withReaderOrganizations(
+				connect(
+					( state ) => {
+						return {
+							isListsOpen: isListsOpen( state ),
+							isFollowingOpen: isFollowingOpen( state ),
+							isTagsOpen: isTagsOpen( state ),
+						};
+					},
+					{
+						recordReaderTracksEvent,
+						recordTracksEvent,
+						setNextLayoutFocus,
+						toggleListsVisibility: toggleReaderSidebarLists,
+						toggleFollowingVisibility: toggleReaderSidebarFollowing,
+						toggleTagsVisibility: toggleReaderSidebarTags,
+					}
+				)( localize( ReaderSidebar ) )
+			)
 		)
 	)
 );

@@ -41,7 +41,7 @@
 		margin-top: 0;
 	}
 
-	span[role="heading"] {
+	span[role='heading'] {
 		font-size: 11px;
 		font-weight: 500;
 		letter-spacing: 0.06em;
@@ -52,6 +52,32 @@
 		@include ui-mixins.when-dark-theme {
 			color: var( --studio-gray-70 );
 		}
+	}
+}
+
+.reader-sidebar-customize__trigger.components-button {
+	color: var( --studio-gray-20 );
+
+	&:not( [disabled] ):not( [data-disabled] ) {
+		cursor: pointer;
+	}
+
+	@include ui-mixins.when-dark-theme {
+		color: var( --studio-gray-70 );
+	}
+
+	&:hover,
+	&:focus-visible,
+	&.is-opened {
+		background: var( --color-sidebar-menu-hover-background );
+		color: var( --color-sidebar-menu-hover-text );
+	}
+}
+
+.reader-sidebar-customize__popover {
+	.reader-sidebar-customize__content {
+		min-width: 210px;
+		padding: 12px;
 	}
 }
 
