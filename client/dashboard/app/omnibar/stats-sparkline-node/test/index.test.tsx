@@ -4,11 +4,10 @@
 
 import { siteHourlyViewsQuery } from '@automattic/api-queries';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { saveChartType, type ChartType } from 'calypso/lib/stats-chart-type';
 import { render } from '../../../../test-utils';
 import { createStatsSparklineNodeBuilder } from '../index';
 import type { AdminBarNode } from '@automattic/omnibar';
@@ -127,7 +126,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 			name: 'Stats for the last 7 days',
 		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
-		// The chart replaces the Stats text once the days load.
+		// The bars replace the Stats text once the days load.
 		await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
 
 		await user.hover( trigger );
@@ -148,63 +147,26 @@ describe( '<Omnibar> stats sparkline node', () => {
 		);
 	} );
 
-	test.each( [
-		[ 'line', 'line', 'path', 'rect', '.omnibar__stats-panel-line path' ],
-		[ 'bar', 'bar', 'rect', 'path', '.omnibar__stats-panel-bar' ],
-		[ 'no saved', null, 'rect', 'path', '.omnibar__stats-panel-bar' ],
-	] )(
-		'draws the days as Stats does with a %s chart type',
-		async ( _, saved, shape, otherShape, panelShape ) => {
-			const user = userEvent.setup();
-			localStorage.clear();
-			if ( saved ) {
-				saveChartType( siteId, saved as ChartType );
-			}
-			mockDailyVisits( 200, {
-				fields: [ 'period', 'views', 'visitors' ],
-				data: [
-					[ '2026-12-08', 100, 5 ],
-					[ '2026-12-09', 34, 5 ],
-				],
-			} );
-
-			const { container } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
-
-			const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
-			const trigger = await within( toolbar ).findByRole( 'button', {
-				name: 'Stats for the last 7 days',
-			} );
-			await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
-			const chart = container.querySelector( 'svg.omnibar__stats-trend' );
-			expect( chart?.querySelector( `${ shape }:not([d=""])` ) ).toBeInTheDocument();
-			expect( chart?.querySelector( otherShape ) ).not.toBeInTheDocument();
-
-			await user.hover( trigger );
-			await screen.findByText( 'Last 7 days' );
-			expect(
-				document.querySelector( `.omnibar__stats-panel-bars ${ panelShape }` )
-			).toBeInTheDocument();
-		}
-	);
-
-	test( 'follows a chart type switch on the Stats page without a reload', async () => {
-		localStorage.clear();
+	test( 'draws the days as bars against the busiest day, keeping a sliver for a quiet one', async () => {
 		mockDailyVisits( 200, {
 			fields: [ 'period', 'views', 'visitors' ],
 			data: [
 				[ '2026-12-08', 100, 5 ],
-				[ '2026-12-09', 34, 5 ],
+				[ '2026-12-09', 0, 0 ],
 			],
 		} );
+
 		const { container } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
+
 		await waitFor( () =>
-			expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).toBeInTheDocument()
+			expect( container.querySelectorAll( 'svg.omnibar__stats-trend rect' ) ).toHaveLength( 7 )
 		);
-
-		act( () => saveChartType( siteId, 'line' ) );
-
-		expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).not.toBeInTheDocument();
-		localStorage.clear();
+		const heights = Array.from(
+			container.querySelectorAll( 'svg.omnibar__stats-trend rect' ),
+			( bar ) => Number( bar.getAttribute( 'height' ) )
+		);
+		expect( Math.max( ...heights ) ).toBe( 20 );
+		expect( Math.min( ...heights ) ).toBe( 0.8 );
 	} );
 
 	test( 'keeps the Stats entry and its link when the days fail to load', async () => {

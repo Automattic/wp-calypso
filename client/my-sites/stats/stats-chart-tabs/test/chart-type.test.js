@@ -3,7 +3,7 @@
  */
 import { isMobile } from '@automattic/viewport';
 import { vi } from 'vitest';
-import { CHART_TYPE_CHANGE_EVENT, readChartType, saveChartType } from '../chart-type';
+import { readChartType, saveChartType } from '../chart-type';
 
 vi.mock( '@automattic/viewport', () => ( { isMobile: vi.fn( () => false ) } ) );
 
@@ -68,16 +68,10 @@ describe( 'saveChartType', () => {
 		vi.restoreAllMocks();
 	} );
 
-	it( 'saves the choice for this site and announces it', () => {
-		const onChange = vi.fn();
-		window.addEventListener( CHART_TYPE_CHANGE_EVENT, onChange );
-
+	it( 'saves the choice for this site', () => {
 		saveChartType( 7, 'line' );
-		window.removeEventListener( CHART_TYPE_CHANGE_EVENT, onChange );
-
 		expect( localStorage.getItem( 'jetpack_stats_chart_type_7' ) ).toBe( 'line' );
 		expect( readChartType( 7 ) ).toBe( 'line' );
-		expect( onChange ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'gives up quietly where site data is blocked', () => {
