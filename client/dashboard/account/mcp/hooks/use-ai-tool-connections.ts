@@ -77,9 +77,12 @@ export function useAiToolConnections() {
 				backSinceClick.current = false;
 				return;
 			}
-			backSinceClick.current = true;
 			// A return to the tab fires both events: one check is enough.
-			refetch( { cancelRefetch: false } );
+			if ( backSinceClick.current ) {
+				return;
+			}
+			backSinceClick.current = true;
+			refetch();
 		};
 		const onLeave = () => {
 			backSinceClick.current = false;

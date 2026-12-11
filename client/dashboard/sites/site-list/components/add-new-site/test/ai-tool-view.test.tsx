@@ -173,6 +173,43 @@ describe( '<AiToolView>', () => {
 		).toHaveAttribute( 'href', 'https://wp.me/chatgpt' );
 	} );
 
+	test( 'ignores a check sent before the user came back', async () => {
+		vi.useFakeTimers( { toFake: [ 'Date' ] } );
+		const startedAt = Date.UTC( 2026, 11, 10, 12 );
+		vi.setSystemTime( startedAt );
+		const user = userEvent.setup();
+		const firstCheck = mockConnections();
+		render( <AiToolView onBack={ vi.fn() } /> );
+		await vi.waitFor( () => expect( firstCheck.isDone() ).toBe( true ) );
+
+		await user.click(
+			screen.getByRole( 'link', { name: 'Connect (opens in a new tab)', description: 'Claude' } )
+		);
+		let answerStaleCheck = () => {};
+		const staleCheck = nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/mcp-connections' )
+			.reply(
+				() =>
+					new Promise( ( resolve ) => {
+						answerStaleCheck = () =>
+							resolve( [ 200, { connections: [], access_level: null, other_connections: 0 } ] );
+					} )
+			);
+		await returnToTab();
+		await vi.waitFor( () => expect( staleCheck.isDone() ).toBe( true ) );
+
+		await act( async () => {
+			window.dispatchEvent( new Event( 'blur' ) );
+		} );
+		vi.setSystemTime( startedAt + 31 * 1000 );
+		mockConnections( { connections: [ 'claude' ], access_level: 'full' }, { persist: true } );
+		await returnToTab();
+		await act( async () => answerStaleCheck() );
+
+		expect( await screen.findByText( 'Connected to your WordPress.com account' ) ).toBeVisible();
+		expect( screen.queryByText( 'Not connected yet' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'asks for full access when the account is read only', async () => {
 		mockConnections( { connections: [ 'chatgpt' ], access_level: 'read_only' } );
 		const { recordTracksEvent } = render( <AiToolView onBack={ vi.fn() } /> );
