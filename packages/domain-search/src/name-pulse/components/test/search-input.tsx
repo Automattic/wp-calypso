@@ -15,15 +15,18 @@ vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
 const StatefulSearch = ( {
 	onQueryChange,
 	onQueryClear,
+	showNamePulseTypedExamples = true,
 }: {
 	onQueryChange: Mock;
 	onQueryClear: Mock;
+	showNamePulseTypedExamples?: boolean;
 } ) => {
 	const [ query, setQuery ] = useState( '' );
 
 	return (
 		<TestDomainSearch
 			query={ query }
+			config={ { showNamePulseTypedExamples } }
 			events={ {
 				onQueryChange: ( value: string ) => {
 					onQueryChange( value );
@@ -145,6 +148,21 @@ describe( 'NamePulseSearchInput', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	} );
+
+	it( 'keeps the Search… placeholder and types no examples unless the page turns them on', () => {
+		render(
+			<StatefulSearch
+				onQueryChange={ vi.fn() }
+				onQueryClear={ vi.fn() }
+				showNamePulseTypedExamples={ false }
+			/>
+		);
+
+		expect( screen.getByRole( 'searchbox' ) ).toHaveAttribute( 'placeholder', 'Search…' );
+		expect(
+			document.querySelector( '.name-pulse-search-input__typed-example' )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'keeps the Search… placeholder and types no examples until they are translated', () => {

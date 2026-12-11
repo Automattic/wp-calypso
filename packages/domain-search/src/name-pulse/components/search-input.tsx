@@ -14,7 +14,7 @@ import './search-input.scss';
 
 export const NamePulseSearchInput = ( { showFilter = false }: { showFilter?: boolean } ) => {
 	const { __ } = useI18n();
-	const { query, setQuery, events } = useDomainSearch();
+	const { query, setQuery, events, config } = useDomainSearch();
 	const [ localQuery, setLocalQuery ] = useState( query );
 	const inputRef = useRef< HTMLInputElement >( null );
 	const hasLeftInput = useRef( false );
@@ -33,6 +33,7 @@ export const NamePulseSearchInput = ( { showFilter = false }: { showFilter?: boo
 		[ __ ]
 	);
 	const hasExamples =
+		config.showNamePulseTypedExamples &&
 		hasTranslation( 'Search a domain or describe your idea' ) &&
 		hasTranslation( 'icecream.shop' ) &&
 		hasTranslation( 'A sweet, simple name for my ice cream shop in Lisbon' );
