@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
-import { getSecurityKeyHostname } from '../../utils';
+import { getSecurityKeyHostname } from '../../utils/webauthn';
 import type { Field } from '@wordpress/dataviews';
 
 type SecurityKeyFormData = {

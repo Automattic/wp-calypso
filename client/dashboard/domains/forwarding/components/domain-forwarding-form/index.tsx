@@ -171,11 +171,11 @@ export default function DomainForwardingForm( {
 							placeholder={ field.placeholder }
 							disabled={ isDisabled }
 							value={ isDisabled ? domainName : value }
-							onChange={ ( value: string ) => {
-								return onChange( { [ id ]: value } );
-							} }
+							onValueChange={ ( value ) => onChange( { [ id ]: value } ) }
 							customValidity={
-								validationMessage ? { type: 'invalid', message: validationMessage } : undefined
+								typeof validationMessage === 'string'
+									? { type: 'invalid', message: validationMessage }
+									: undefined
 							}
 							suffix={ suffix }
 						/>

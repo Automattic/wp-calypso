@@ -1,7 +1,9 @@
 import { Site } from '@automattic/api-core';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import Grid from '../../../../components/grid';
-import { SiteLink, SiteIconLink, Name, URL } from '../../../../sites/site-fields';
+import { SiteLink, SiteIconLink } from '../../../../components/site-link';
+import { Name } from '../../../../components/site-name';
+import { URL } from '../../../../components/site-url';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 
 import './style.scss';

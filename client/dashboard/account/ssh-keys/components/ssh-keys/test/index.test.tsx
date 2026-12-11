@@ -117,6 +117,93 @@ describe( '<SshKeys>', () => {
 		expect( screen.getByText( /You can add up to 10 SSH keys/ ) ).toBeVisible();
 	} );
 
+	test( 'does not count Studio keys toward the limit', async () => {
+		mockSshKeys( [
+			...Array.from( { length: 9 }, ( _, index ) =>
+				buildKey( { name: `key-${ index }`, label: `Key ${ index }`, sha256: `SHA256:${ index }` } )
+			),
+			buildKey( { name: 'studio', label: 'Studio', managed_by: 'studio' } ),
+		] );
+
+		render( <SshKeys /> );
+
+		expect( await screen.findByRole( 'button', { name: 'Add SSH key' } ) ).toBeEnabled();
+		expect( screen.queryByText( /You can add up to/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows the Studio badge and expiry date of a Studio key', async () => {
+		mockSshKeys( [
+			buildKey( {
+				name: 'studio-key',
+				label: 'Studio on MacBook',
+				managed_by: 'studio',
+				expires_at: '2999-01-15T10:00:00+00:00',
+			} ),
+		] );
+
+		render( <SshKeys /> );
+
+		expect( await screen.findByText( 'Studio' ) ).toBeVisible();
+		expect( screen.getByText( /^Expires on January 15, 2999 at \d{1,2}:\d{2}/ ) ).toBeVisible();
+		expect( screen.queryByText( 'Expired' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows a Studio key past its expiry date as expired and still deletes it', async () => {
+		mockSshKeys( [
+			buildKey( {
+				name: 'studio-key',
+				label: 'Studio on MacBook',
+				managed_by: 'studio',
+				expires_at: '2026-01-15T10:00:00+00:00',
+			} ),
+		] );
+		const scope = nock( API ).delete( '/wpcom/v2/me/ssh-keys/studio-key' ).reply( 200, {} );
+
+		render( <SshKeys /> );
+
+		expect( await screen.findByText( 'Expired' ) ).toBeVisible();
+		expect( screen.queryByText( /Expires on/ ) ).not.toBeInTheDocument();
+
+		await openActionsMenu( 'Studio on MacBook' );
+		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Delete' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Delete SSH key' } ) );
+
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+	} );
+
+	test( 'leaves out the expiry date when it can’t be read', async () => {
+		mockSshKeys( [
+			buildKey( {
+				name: 'studio-key',
+				label: 'Studio on MacBook',
+				managed_by: 'studio',
+				expires_at: 'not a date',
+			} ),
+		] );
+
+		render( <SshKeys /> );
+
+		expect( await screen.findByText( 'Studio' ) ).toBeVisible();
+		expect( screen.queryByText( /Expire/ ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not offer to replace a Studio key', async () => {
+		mockSshKeys( [
+			buildKey( { name: 'studio-key', label: 'Studio on MacBook', managed_by: 'studio' } ),
+		] );
+
+		render( <SshKeys /> );
+
+		await openActionsMenu( 'Studio on MacBook' );
+		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Edit' } ) );
+
+		const dialog = screen.getByRole( 'dialog', { name: 'Edit SSH key' } );
+		expect( within( dialog ).getByLabelText( 'Label' ) ).toBeVisible();
+		expect(
+			within( dialog ).queryByLabelText( 'New public SSH key (optional)' )
+		).not.toBeInTheDocument();
+	} );
+
 	test( 'edits only the label when the key field is left empty', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 		const scope = nock( API )

@@ -46,6 +46,7 @@ async function startImportAndCreateSite(
 			return { site: { id: 456 }, license: {}, provision: {} };
 		} );
 	const sessionRead = nock( API )
+		.persist()
 		.get( `/wpcom/v2/static-site-import-session/${ SESSION_ID }` )
 		.reply( ...sessionReply );
 	render( <ImportFromPlatformModal onClose={ onClose } /> );

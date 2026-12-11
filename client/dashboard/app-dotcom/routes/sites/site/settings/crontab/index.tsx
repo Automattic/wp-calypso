@@ -23,7 +23,8 @@ import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../app/locale';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import ConfirmModal from '../../../../../../components/confirm-modal';
-import { DataViewsCard } from '../../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
@@ -39,6 +40,7 @@ import type { Crontab } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
 const metaIconStyle = { flexShrink: 0 } as const;
+const scheduleStyle = { whiteSpace: 'normal' } as const;
 
 function CrontabCreatedInfo( { item }: { item: Crontab } ) {
 	const timeSince = useTimeSince( item.created_at ?? '' );
@@ -108,7 +110,11 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 
 	const hasSshFeature = hasHostingFeature( site, HostingFeatures.SSH );
 
-	const { data: crontabs = [], isLoading: isLoadingCrontabs } = useQuery( {
+	const {
+		data: crontabs = [],
+		isLoading: isLoadingCrontabs,
+		isSuccess: hasLoadedCrontabs,
+	} = useQuery( {
 		...siteCrontabsQuery( site.ID ),
 		enabled: hasSshFeature,
 	} );
@@ -167,7 +173,7 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 				const description = formatScheduleDescription( requestedSchedule, item.schedule, locale );
 
 				return (
-					<div>
+					<div style={ scheduleStyle }>
 						<Text>{ label }</Text>{ ' ' }
 						<Text variant="muted" size={ 12 }>
 							({ description })
@@ -236,9 +242,6 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 		},
 	];
 
-	const hasFilterOrSearch = ( view.filters && view.filters.length > 0 ) || view.search;
-	const emptyTitle = hasFilterOrSearch ? __( 'No jobs found' ) : __( 'No jobs scheduled.' );
-
 	return (
 		<PageLayout
 			size="small"
@@ -280,20 +283,39 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 				upsellTitle={ __( 'Automate tasks with cron jobs' ) }
 				upsellDescription={ __( 'Schedule commands to run automatically at specified intervals.' ) }
 			>
-				<DataViewsCard>
-					<DataViews< Crontab >
-						getItemId={ ( item ) => String( item.cron_id ) }
-						data={ filteredData }
-						fields={ filteredData.length > 0 ? fields : [] }
-						actions={ filteredData.length > 0 ? actions : [] }
-						view={ view }
-						onChangeView={ setView }
-						isLoading={ isLoadingCrontabs }
-						defaultLayouts={ { table: {} } }
-						paginationInfo={ paginationInfo }
-						empty={ <p>{ emptyTitle }</p> }
+				{ hasLoadedCrontabs && crontabs.length === 0 ? (
+					<DataViewsEmptyStateLayout
+						isCompact
+						title={ __( 'Schedule your first job' ) }
+						description={ __(
+							'Run a WP-CLI or shell command on this site, on a schedule you set.'
+						) }
 					/>
-				</DataViewsCard>
+				) : (
+					<DataViewsCard>
+						<DataViews< Crontab >
+							getItemId={ ( item ) => String( item.cron_id ) }
+							data={ filteredData }
+							fields={ filteredData.length > 0 ? fields : [] }
+							actions={ filteredData.length > 0 ? actions : [] }
+							view={ view }
+							onChangeView={ setView }
+							isLoading={ isLoadingCrontabs }
+							defaultLayouts={ { table: {} } }
+							paginationInfo={ paginationInfo }
+							empty={
+								view.search ? (
+									<DataViewsEmptyStateLayout
+										isBorderless
+										isCompact
+										title={ __( 'No scheduled jobs match your search' ) }
+										description={ __( 'Try a different search term.' ) }
+									/>
+								) : undefined
+							}
+						/>
+					</DataViewsCard>
+				) }
 			</HostingFeatureGatedWithCallout>
 			<ConfirmModal
 				isOpen={ !! selectedCrontabToRemove }

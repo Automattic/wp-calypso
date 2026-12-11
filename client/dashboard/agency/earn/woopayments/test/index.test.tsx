@@ -21,6 +21,11 @@ function mockAgency() {
 		.query( true )
 		.reply( 200, [ { id: AGENCY_ID, approval_status: 'approved' } ] )
 		.persist();
+	nock( API )
+		.get( '/wpcom/v2/jetpack-agency/sites' )
+		.query( true )
+		.reply( 200, { sites: [], total: 0 } )
+		.persist();
 }
 
 function mockLicenses( items: unknown[] = [] ) {
@@ -77,7 +82,7 @@ function mockWooPaymentsSite() {
 const PICKER = { name: 'Which site would you like to add WooPayments to?' };
 
 describe( 'EarnWooPayments', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 

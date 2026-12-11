@@ -9,9 +9,9 @@ import ComponentViewTracker from '../../../components/component-view-tracker';
 import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { canManageSite } from '../../../utils/site-permissions';
 import { getSiteBlockingStatus } from '../../../utils/site-status';
-import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { canDisconnectSite, canLeaveSite, canRestoreSite } from '../../site-actions/utils';
+import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
 import type { Site } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
 
@@ -22,7 +22,7 @@ const SiteLeaveContentInfo = lazy(
 	() => import( '../../site-actions/components/site-leave-modal/content-info' )
 );
 const SiteRestoreContentInfo = lazy(
-	() => import( '../../site-actions/components/site-restore-modal/content-info' )
+	() => import( '../../site-actions/components/site-restore-modal' )
 );
 
 const noop = () => undefined;

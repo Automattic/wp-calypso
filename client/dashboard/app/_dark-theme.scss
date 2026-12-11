@@ -61,18 +61,6 @@
 	}
 }
 
-@mixin dashboard-dark-theme-form-controls {
-	// `@wordpress/components` hardcodes the invalid field border color; drop once it uses tokens.
-	.components-validated-control:has( :is( input, select ):invalid[data-validity-visible] )
-		.components-input-control__backdrop,
-	.components-validated-control__wrapper-with-error-delegate:has(
-			select:invalid[data-validity-visible]
-		)
-		.components-input-control__backdrop {
-		border-color: var( --wpds-color-stroke-interactive-error );
-	}
-}
-
 @mixin dashboard-dark-theme-agenttic {
 	// `@automattic/agenttic-ui` declares its own light tokens on `.agenttic`; drop once it reads WPDS tokens.
 	.agenttic {
@@ -93,7 +81,8 @@
 
 @mixin dashboard-dark-theme-emails {
 	// The provider logo ships as a dark image; drop once it has a light variant.
-	.email-provider-powered-by {
+	.email-provider-powered-by,
+	.email-titan-plan-powered-by {
 		filter: brightness( 0 ) invert( 1 );
 	}
 }
@@ -115,7 +104,6 @@
 	@include dashboard-dark-theme-agenttic;
 	@include dashboard-dark-theme-command-palette;
 	@include dashboard-dark-theme-emails;
-	@include dashboard-dark-theme-form-controls;
 	@include dashboard-dark-theme-illustrations;
 	@include color-scheme-dark-theme-palettes;
 	@include dashboard-dark-theme-pending-upstream;

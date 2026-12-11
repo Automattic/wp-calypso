@@ -6,6 +6,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
+import { VIEWPORT_BREAKPOINTS } from '../../constants';
 import {
 	Valuation,
 	getColorForStatus,
@@ -14,8 +15,7 @@ import {
 	getFormattedValue,
 	getStatusText,
 	mapThresholdsToStatus,
-} from '../../../../utils/site-performance';
-import { VIEWPORT_BREAKPOINTS } from '../../constants';
+} from '../../utils';
 import type { SitePerformanceReport, SitePerformanceHistory, Metrics } from '@automattic/api-core';
 
 const WEEK_TO_SHOW = 8;

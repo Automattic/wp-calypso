@@ -5,7 +5,13 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
-import { mockMediaStorage, mockPreferences, renderRoute } from '../../../test-utils/render-route';
+import {
+	mockPreferences,
+	mockSite,
+	mockSiteOverview,
+	mockSiteSettings,
+	renderRoute,
+} from '../../../../../test-utils/render-route';
 import '../critical-error';
 import '../site-building-in-progress';
 import '../migration-overview';
@@ -31,14 +37,6 @@ const site = {
 		features: { active: [] },
 	},
 } as unknown as Site;
-
-function mockSite( mockedSite: Site ) {
-	nock( 'https://public-api.wordpress.com' )
-		.persist()
-		.get( `/rest/v1.1/sites/${ mockedSite.slug }` )
-		.query( true )
-		.reply( 200, mockedSite );
-}
 
 function renderWithPermissionError( viewer: User = user ) {
 	const onCaughtError = vi.fn();
@@ -67,7 +65,8 @@ function expectOnlyPermissionError( {
 describe( '/sites/$siteSlug', () => {
 	beforeEach( () => {
 		mockPreferences();
-		mockMediaStorage( site );
+		mockSiteOverview( site );
+		mockSiteSettings( site );
 	} );
 
 	test( 'renders', async () => {
@@ -144,6 +143,14 @@ describe( '/sites/$siteSlug', () => {
 			...site,
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ site.ID }/wordpress-migration/status` )
+			.query( true )
+			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ site.ID }/wordpress-migration/configure` )
+			.query( true )
+			.reply( 200, {} );
 
 		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
@@ -166,10 +173,16 @@ describe( '/sites/$siteSlug', () => {
 		} );
 
 		test( 'loads the session before showing the overview', async () => {
+			const session = { session_id: 'abc123', state: 'capturing' };
 			const sessionRequest = nock( 'https://public-api.wordpress.com' )
+				.persist()
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
-				.reply( 200, { session_id: 'abc123', state: 'capturing' } );
+				.reply( 200, session );
+			nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.query( true )
+				.reply( 200, session );
 
 			renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
 
@@ -179,6 +192,7 @@ describe( '/sites/$siteSlug', () => {
 
 		test( 'renders when the import session can’t be read', async () => {
 			nock( 'https://public-api.wordpress.com' )
+				.persist()
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
 				.query( true )
 				.reply( 403, { code: 'static_site_import_session_forbidden', message: 'Not yours.' } );

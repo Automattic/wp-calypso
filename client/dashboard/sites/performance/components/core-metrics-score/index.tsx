@@ -1,6 +1,6 @@
 import { Metrics } from '@automattic/api-core';
 import { Text } from '../../../../components/text';
-import { getColorForStatus, getDisplayValue, Valuation } from '../../../../utils/site-performance';
+import { getColorForStatus, getDisplayValue, Valuation } from '../../utils';
 
 const getValueText = ( {
 	metric,

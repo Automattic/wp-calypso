@@ -1,10 +1,17 @@
-@import "@wordpress/base-styles/mixins";
+@import '@wordpress/base-styles/mixins';
 @import '@wordpress/base-styles/breakpoints';
 
 .components-search-control.dataviews-search {
 	@include break-small {
 		min-width: 250px; // makes the placeholder text fully visible on bigger screens
 	}
+}
+
+.activity-logs-loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 240px;
 }
 
 .site-logs-card--activity {
@@ -17,7 +24,7 @@
 		width: auto;
 
 		&::before {
-			content: "";
+			content: '';
 			position: absolute;
 			inset: 0;
 			z-index: 0;

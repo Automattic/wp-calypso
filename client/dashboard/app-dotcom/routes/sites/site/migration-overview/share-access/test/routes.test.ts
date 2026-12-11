@@ -8,7 +8,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../..';
 import '../../../layout';
@@ -29,6 +29,10 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			.get( '/wpcom/v2/imports/analyze-url' )
 			.query( true )
 			.reply( 200, { platform: 'wordpress', url: sourceUrl } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/configure` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {

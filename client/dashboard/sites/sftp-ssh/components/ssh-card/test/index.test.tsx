@@ -19,6 +19,7 @@ const sftpUsers = [ { username: 'example.wordpress.com', password: '' } ];
 describe( '<SshCard>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ siteId }/hosting/ssh-keys` )
 			.reply( 200, { ssh_keys: [] } );
 	} );
@@ -80,9 +81,10 @@ describe( '<SshCard>', () => {
 		expect( await screen.findByText( 'Connection command' ) ).toBeVisible();
 	} );
 
-	test( 'does not load user SSH keys when SSH is disabled', () => {
+	test( 'does not load user SSH keys when SSH is disabled', async () => {
 		render( <SshCard siteId={ siteId } sftpUsers={ sftpUsers } sshEnabled={ false } /> );
 
+		expect( await screen.findByRole( 'link', { name: /Learn more/ } ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable SSH access for this site' } )
 		).toBeEnabled();
@@ -162,7 +164,11 @@ describe( '<SshCard>', () => {
 		await waitFor( () => expect( stagingSshKeysRequest.isDone() ).toBe( true ) );
 	} );
 
-	const userSshKey = ( name: string, label?: string ) => ( {
+	const userSshKey = (
+		name: string,
+		label?: string,
+		overrides: { managed_by?: 'studio'; expires_at?: string } = {}
+	) => ( {
 		name,
 		label,
 		key: 'ssh-ed25519 AAAA',
@@ -171,13 +177,20 @@ describe( '<SshCard>', () => {
 		created_at: '2026-10-01T00:00:00Z',
 		updated_at: '2026-10-01T00:00:00Z',
 		site_ids: [],
+		...overrides,
 	} );
-	const siteSshKey = ( user_login: string, name: string, label?: string ) => ( {
+	const siteSshKey = (
+		user_login: string,
+		name: string,
+		label?: string,
+		overrides: { managed_by?: 'studio'; expires_at?: string } = {}
+	) => ( {
 		user_login,
 		name,
 		label,
 		sha256: `SHA256:${ user_login }-${ name }`,
 		attached_at: '2026-10-02T00:00:00Z',
+		...overrides,
 	} );
 
 	const renderCard = ( {
@@ -211,6 +224,28 @@ describe( '<SshCard>', () => {
 		expect( await screen.findByText( 'Personal laptop' ) ).toBeVisible();
 		expect( screen.getByText( 'CI deploys (otheruser)' ) ).toBeVisible();
 		expect( screen.getByText( 'default (otheruser)' ) ).toBeVisible();
+	} );
+
+	test( 'marks attached Studio keys and their expiry', async () => {
+		renderCard( {
+			userSshKeys: [],
+			siteSshKeys: [
+				siteSshKey( 'testuser', 'laptop', 'Personal laptop' ),
+				siteSshKey( 'testuser', 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2999-01-15T10:00:00Z',
+				} ),
+				siteSshKey( 'otheruser', 'studio', 'Studio on desktop', {
+					managed_by: 'studio',
+					expires_at: '2026-01-15T10:00:00Z',
+				} ),
+			],
+		} );
+
+		expect( await screen.findByText( 'Studio on MacBook' ) ).toBeVisible();
+		expect( screen.getAllByText( 'Studio' ) ).toHaveLength( 2 );
+		expect( screen.getByText( /^Expires on January 15, 2999 at / ) ).toBeVisible();
+		expect( screen.getByText( 'Expired' ) ).toBeVisible();
 	} );
 
 	test( 'lets the user attach keys that are not attached yet', async () => {
@@ -275,5 +310,45 @@ describe( '<SshCard>', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Attach SSH key to site' } )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'does not offer expired keys to attach', async () => {
+		renderCard( {
+			userSshKeys: [
+				userSshKey( 'laptop', 'Personal laptop' ),
+				userSshKey( 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2026-01-15T10:00:00Z',
+				} ),
+			],
+			siteSshKeys: [],
+		} );
+
+		await screen.findByRole( 'combobox', { name: 'SSH key' } );
+		expect( screen.getAllByRole( 'option' ).map( ( option ) => option.textContent ) ).toEqual( [
+			'Personal laptop',
+		] );
+	} );
+
+	test( 'does not count Studio keys toward the limit', async () => {
+		renderCard( {
+			userSshKeys: [
+				...Array.from( { length: 9 }, ( _, index ) => userSshKey( `key-${ index }` ) ),
+				userSshKey( 'studio', 'Studio on MacBook', { managed_by: 'studio' } ),
+			],
+			siteSshKeys: [],
+		} );
+
+		expect( await screen.findByRole( 'link', { name: /Add new SSH key/ } ) ).toBeVisible();
+	} );
+
+	test( 'hides adding keys at the limit', async () => {
+		renderCard( {
+			userSshKeys: Array.from( { length: 10 }, ( _, index ) => userSshKey( `key-${ index }` ) ),
+			siteSshKeys: [],
+		} );
+
+		await screen.findByRole( 'button', { name: 'Attach SSH key to site' } );
+		expect( screen.queryByRole( 'link', { name: /Add new SSH key/ } ) ).not.toBeInTheDocument();
 	} );
 } );

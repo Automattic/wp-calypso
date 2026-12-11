@@ -1,3 +1,4 @@
+import { isWpError } from '@automattic/api-core';
 import {
 	accountRecoveryQuery,
 	allowedPaymentMethodsQuery,
@@ -33,19 +34,20 @@ import {
 	userSettingsQuery,
 	userTaxDetailsQuery,
 	userTransferredPurchasesQuery,
+	wpcomGiftQuery,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { createRoute, createLazyRoute, Outlet } from '@tanstack/react-router';
+import { createRoute, createLazyRoute, notFound, Outlet } from '@tanstack/react-router';
 import { __, _x } from '@wordpress/i18n';
-import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/title';
-import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/title';
+import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/utils/setup-titles';
+import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/utils';
 import {
 	SITE_ACTION_TITLES,
 	getEligiblePurchases,
 	isSiteAction,
 	type SiteAction,
-} from '../../billing/site-level-actions/constants';
+} from '../../billing/site-actions/constants';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import {
 	getTitleForDisplay,
@@ -54,6 +56,7 @@ import {
 	getRenewUrlForPurchases,
 	hasQueryableSite,
 	isDotcomPlan,
+	isGiftedPlanPurchase,
 	CANCEL_FLOW_TYPE,
 	type CancelIntent,
 } from '../../utils/purchase';
@@ -222,8 +225,16 @@ export const receiptRoute = createRoute( {
 	} ),
 	getParentRoute: () => billingHistoryRoute,
 	loader: async ( { params: { receiptId } } ) => {
+		if ( ! /^[1-9]\d*$/.test( receiptId ) ) {
+			throw dashboardRedirect( { to: billingHistoryRoute.fullPath, replace: true } );
+		}
 		await Promise.all( [
-			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ),
+			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ).catch( ( error ) => {
+				if ( isWpError( error ) && error.statusCode === 404 ) {
+					throw notFound();
+				}
+				throw error;
+			} ),
 			queryClient.ensureQueryData( userReceiptsQuery() ),
 			queryClient.ensureQueryData( userTaxDetailsQuery() ),
 			queryClient.ensureQueryData( countryListQuery() ),
@@ -297,6 +308,23 @@ export const purchaseSettingsRoute = createRoute( {
 		],
 	} ),
 	getParentRoute: () => purchasesRoute,
+	beforeLoad: async ( { location, params } ) => {
+		if (
+			! /\/(payment-method\/change|move|cancel|site-actions\/[^/]+)\/?$/.test( location.pathname )
+		) {
+			return;
+		}
+		const purchase = await queryClient
+			.ensureQueryData( purchaseQuery( parseInt( params.purchaseId ) ) )
+			.catch( () => undefined );
+		if ( purchase && isGiftedPlanPurchase( purchase ) ) {
+			throw dashboardRedirect( {
+				to: purchaseSettingsRoute.fullPath,
+				params,
+				replace: true,
+			} );
+		}
+	},
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
 		return {
@@ -340,6 +368,11 @@ export const purchaseSettingsIndexRoute = createRoute( {
 	path: '/',
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
+
+		if ( isGiftedPlanPurchase( purchase ) ) {
+			await queryClient.ensureQueryData( wpcomGiftQuery( purchase.blog_id ) ).catch( () => {} );
+			return;
+		}
 
 		// Preload site and storage data for wpcom plans
 		if ( purchase.site_slug && purchase.blog_id && ! purchase.is_attached_to_holding_site ) {
@@ -696,9 +729,7 @@ export const securityIndexRoute = createRoute( {
 			queryClient.ensureQueryData( accountRecoveryQuery() ),
 			queryClient.ensureQueryData( connectedApplicationsQuery() ),
 			queryClient.ensureQueryData( sshKeysQuery() ),
-			...( isEnabled( 'me/legacy-contact' )
-				? [ queryClient.ensureQueryData( legacyContactsQuery() ) ]
-				: [] ),
+			queryClient.ensureQueryData( legacyContactsQuery() ),
 		] );
 	},
 } ).lazy( () =>
@@ -1525,14 +1556,10 @@ export const createMeRoutes = ( config: AppConfig ) => {
 				: [] ),
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,
-			...( isEnabled( 'me/legacy-contact' )
-				? [
-						securityLegacyContactRoute.addChildren( [
-							securityLegacyContactIndexRoute,
-							securityLegacyContactPrintRoute,
-						] ),
-					]
-				: [] ),
+			securityLegacyContactRoute.addChildren( [
+				securityLegacyContactIndexRoute,
+				securityLegacyContactPrintRoute,
+			] ),
 		] )
 	);
 

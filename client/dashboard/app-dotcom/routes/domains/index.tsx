@@ -1,6 +1,7 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { domainsQuery, sitesQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -8,21 +9,20 @@ import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
 import { domainsIndexRoute } from '../../../app/router/domains';
 import ComponentViewTracker from '../../../components/component-view-tracker';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import AddDomainButton from '../../../domains/domain-list/components/add-domain-button';
-import EmptyDomainsStateActions from '../../../domains/domain-list/components/empty-domains-state/actions';
-import { EmptyDomainsStateUpsell } from '../../../domains/domain-list/components/empty-domains-state/upsell';
+import { BulkActionsProgressNotice } from '../../../domains/domain-list/components/bulk-actions-progress-notice';
+import { DomainCardsLayout } from '../../../domains/domain-list/components/domain-cards-layout';
+import EmptyDomainsStateActions from '../../../domains/domain-list/components/empty-domains-state-actions';
+import { EmptyDomainsStateUpsell } from '../../../domains/domain-list/components/empty-domains-state-upsell';
 import {
-	BulkActionsProgressNotice,
 	DOMAINS_TABLE_CLASS_NAME,
-	DomainCardsLayout,
-	filterSortAndPaginateDomains,
-	getDomainId,
 	getTableActions,
 	useActions,
-	useDomainsListLayouts,
 	useFields,
 	DOMAINS_LIST_CONFIG,
 	DOMAINS_LIST_DEFAULT_VIEW,
@@ -32,7 +32,11 @@ import {
 	sanitizeDomainsListPageSize,
 	withDomainsListDefaultLayout,
 } from '../../../domains/domain-list/dataviews';
+import { useDomainsListLayouts } from '../../../domains/domain-list/hooks/use-domains-list-layouts';
+import { filterSortAndPaginateDomains } from '../../../domains/domain-list/utils/filter-sort-and-paginate';
+import { getDomainId } from '../../../domains/domain-list/utils/get-domain-id';
 import type { DomainSummary } from '@automattic/api-core';
+import type { View } from '@wordpress/dataviews';
 
 const defaultView = {
 	...DOMAINS_LIST_DEFAULT_VIEW,
@@ -73,18 +77,20 @@ function Domains() {
 		recordLayoutChoice,
 		resetView: resetViewAndLayoutChoice,
 	} = useDomainsListLayouts( { slug: 'domains', domainCount: domains.length, view, resetView } );
+	const isNarrow = useViewportMatch( 'xlarge', '<' );
+	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
 
-	const actions = useActions( { sites, layout: view.type } );
+	const actions = useActions( { sites, layout: shownView.type } );
 	const tableActions = useMemo( () => getTableActions( actions ), [ actions ] );
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginateDomains(
 		domains ?? [],
-		view,
+		shownView,
 		fields
 	);
 
 	const hasDomains = domains.length > 0;
-	const isCardsLayout = view.type === 'grid';
+	const isCardsLayout = shownView.type === 'grid';
 
 	return (
 		<>
@@ -111,18 +117,18 @@ function Domains() {
 							data={ filteredData || [] }
 							fields={ fields }
 							onChangeView={ ( nextView ) => {
-								recordDomainViewChanges( view, nextView, recordTracksEvent );
-								recordLayoutChoice( view, nextView );
-								updateView( nextView );
+								recordDomainViewChanges( shownView, nextView, recordTracksEvent );
+								recordLayoutChoice( shownView, nextView );
+								updateView( isNarrow ? ( { ...nextView, type: view.type } as View ) : nextView );
 							} }
 							onReset={ resetViewAndLayoutChoice }
-							view={ view }
+							view={ shownView }
 							// The cards render their own actions.
 							actions={ isCardsLayout ? undefined : tableActions }
 							search
 							paginationInfo={ paginationInfo }
 							getItemId={ getDomainId }
-							defaultLayouts={ layouts }
+							defaultLayouts={ isNarrow ? { grid: layouts.grid } : layouts }
 							config={ DOMAINS_LIST_CONFIG }
 							empty={
 								<DataViewsEmptyStateLayout
@@ -139,7 +145,7 @@ function Domains() {
 									data={ filteredData }
 									fields={ fields }
 									actions={ actions }
-									view={ view }
+									view={ shownView }
 								/>
 							) : undefined }
 						</DataViews>

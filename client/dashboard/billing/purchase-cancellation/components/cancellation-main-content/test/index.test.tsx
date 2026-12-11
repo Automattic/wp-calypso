@@ -4,6 +4,7 @@
 
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { type MockedFunction, vi } from 'vitest';
 import CancellationMainContent from '..';
 import { render } from '../../../../../test-utils';
@@ -82,6 +83,17 @@ const defaultProps = {
 describe( '<CancellationMainContent />', () => {
 	beforeEach( () => {
 		mockedIsEnabled.mockImplementation( () => false );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/sites/1' )
+			.query( true )
+			.reply( 200, makeSite() )
+			.get( '/wpcom/v2/sites/1/rewind/policies' )
+			.query( true )
+			.reply( 200, { policies: null } )
+			.get( '/wpcom/v2/sites/1/rewind/size' )
+			.query( true )
+			.reply( 200, { ok: true, error: '', size: 0, days_of_backups_saved: 0 } );
 	} );
 
 	test( 'non-primary domain bullets appear when site has custom primary domain and flag is on', () => {

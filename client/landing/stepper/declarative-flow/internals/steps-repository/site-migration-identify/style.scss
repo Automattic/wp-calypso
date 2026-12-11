@@ -2,7 +2,6 @@
 @import '@wordpress/base-styles/breakpoints';
 @import '@wordpress/base-styles/variables';
 @import '@automattic/onboarding/styles/mixins';
-@import 'calypso/assets/stylesheets/shared/mixins/hide-content-accessibly';
 
 .import__capture-container {
 	max-width: 368px;
@@ -270,14 +269,21 @@
 }
 
 .step-container-v2:has( .site-migration-identify--v2 ) {
-	// The placeholder names the field, so its label is for screen readers only.
-	.import__capture .form-label {
-		@include hide-content-accessibly;
+	.account-template {
+		gap: 30px;
+	}
+
+	// Left-aligned, so fill each line rather than evening them out.
+	.step-container-v2__heading h1,
+	.step-container-v2__heading p {
+		text-wrap: pretty;
+	}
+
+	.step-container-v2__heading p {
+		color: var( --studio-gray-80 );
 	}
 
 	.import__capture .action-buttons__importer-list {
-		margin-block-start: 32px;
-
 		button {
 			color: var( --color-link );
 			font-weight: 400;

@@ -3,12 +3,18 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
+import nock from 'nock';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/payment-methods', () => {
 	beforeEach( () => {
 		mockUserSettings();
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.2/me/payment-methods' )
+			.query( true )
+			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {

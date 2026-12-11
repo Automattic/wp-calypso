@@ -3,6 +3,7 @@ import { Primitive } from 'utility-types';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 /**
  * Builds a path helper function that can be used to build paths with query params and path params.
@@ -72,6 +73,8 @@ export const plansPath = buildPathHelper<
 			from: string;
 			siteId?: number;
 			siteSlug?: string;
+			preview?: '';
+			importIssue?: '';
 		};
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
@@ -86,15 +89,45 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
+			/** Why a static source's import couldn't start; blank once the source or destination changes. */
+			importIssue?: StaticImportIssue | '';
+			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
+			preview?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
-export const errorPath = buildPathHelper<
-	{ queryParams: { siteId: number; siteSlug: string } },
-	typeof STEPS.ERROR.slug
->( STEPS.ERROR.slug );
+export const preparePath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			/** Blank for a preview, which the step builds. */
+			siteId: number | '';
+			siteSlug: string;
+			/** The customer chose a preview, so confirming again builds one rather than opening plans. */
+			preview?: '1';
+			importIssue?: '';
+		};
+	},
+	typeof STEPS.SITE_MIGRATION_PREPARE.slug
+>( STEPS.SITE_MIGRATION_PREPARE.slug );
+
+export const staticMigrationProgressPath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** The site is a preview built for this move rather than one the customer bought. */
+			isPreview: 'true' | '';
+			/** Launch the site once the move lands on it: set when this move's checkout created the site. */
+			launch: 'true' | '';
+		};
+	},
+	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
+>( STEPS.STATIC_MIGRATION_PROGRESS.slug );
 
 export const processingPath = buildPathHelper<
 	{
@@ -190,7 +223,7 @@ export const identifyPath = buildPathHelper<
 			from: string | null;
 			siteId?: number | '';
 			siteSlug?: string;
-			platform?: ImporterPlatform;
+			platform?: ImporterPlatform | '';
 			manualPlatform?: 'wordpress' | '';
 			host?: string;
 			isWpcom?: '';
@@ -205,7 +238,7 @@ export const importListPath = buildPathHelper<
 	{
 		queryParams: {
 			from: string;
-			platform: ImporterPlatform;
+			platform: ImporterPlatform | '';
 			manualPlatform?: 'wordpress' | '';
 			host: string;
 			isWpcom: '';
@@ -249,7 +282,7 @@ export function legacyStepRedirect( { pathname, search, hash }: Location ) {
 	const query = new URLSearchParams( search );
 
 	// Landing pages (e.g. /move) analyze the URL themselves and deep link WordPress sources to the
-	// site picker; send them through the site checks and plans instead. Remove once landing pages
+	// site picker; identify hands what they found on to the confirmation. Remove once landing pages
 	// link to identify directly (see README).
 	if (
 		step === 'sitePicker' &&
@@ -278,6 +311,7 @@ export function legacyStepRedirect( { pathname, search, hash }: Location ) {
 			query.delete( 'action' );
 		}
 		if ( query.get( 'from' ) ) {
+			query.delete( 'platform' );
 			query.set( 'start', 'true' );
 		}
 		return toIdentify( `?${ query }` );

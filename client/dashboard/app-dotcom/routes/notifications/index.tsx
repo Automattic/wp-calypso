@@ -3,22 +3,24 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { VisuallyHidden } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
+import NotificationsFallbackNotice from '../../../account/components/notifications-fallback-notice';
+import NotificationsFeedbackNotice from '../../../account/components/notifications-feedback-notice';
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
 import { notificationsRoute } from '../../../app/router/notifications';
 import { Card } from '../../../components/card';
 import EmptyState from '../../../components/empty-state';
-import { Notice, NoticeActionLink } from '../../../components/notice';
 import PageLayout from '../../../components/page-layout';
 
 import './style.scss';
 
-const NotificationsInbox = lazy( () => import( '@automattic/notifications/src/inbox' ) );
+// The bell sends users here with this marker when the notifications panel can't load on the page they're on.
+const FALLBACK_PARAM = 'notifications_fallback';
 
-const FEEDBACK_URL = 'https://wp.me/p9zg7s-eO';
+const NotificationsInbox = lazy( () => import( '@automattic/notifications/src/inbox' ) );
 
 export default function Notifications() {
 	const navigate = useNavigate();
@@ -29,7 +31,34 @@ export default function Notifications() {
 		select: ( state ) => state.location.state.notificationsNoteId,
 	} );
 	// A panel outside the Dashboard opens this page in a new tab, where there is no history entry to hand its note over in.
-	const { note: linkedNote } = useConsumeSearchParams( [ 'note' ] );
+	// The list's first load can end before the arrival is recorded, so its result waits for it.
+	const fallbackEvents = useRef< { arrived: boolean; loadResult?: 'loaded' | 'failed' } >( {
+		arrived: false,
+	} );
+	const recordFallbackLoad = ( result: 'loaded' | 'failed' ) =>
+		recordTracksEvent( 'calypso_dashboard_notifications_fallback_load', {
+			surface: 'dashboard_page',
+			result,
+		} );
+	// One hook for both keys, so they leave the URL in one navigation.
+	const { note: linkedNote, [ FALLBACK_PARAM ]: fallback } = useConsumeSearchParams(
+		[ 'note', FALLBACK_PARAM ],
+		{
+			onConsume: ( params ) => {
+				if ( params[ FALLBACK_PARAM ] !== '1' || fallbackEvents.current.arrived ) {
+					return;
+				}
+				fallbackEvents.current.arrived = true;
+				recordTracksEvent( 'calypso_dashboard_notifications_fallback_arrival', {
+					surface: 'dashboard_page',
+				} );
+				if ( fallbackEvents.current.loadResult ) {
+					recordFallbackLoad( fallbackEvents.current.loadResult );
+				}
+			},
+		}
+	);
+	const isFallbackArrival = fallback === '1';
 	// The inbox matches the selection to loaded notes by their ID as text, so `042` would never match note 42.
 	const linkedNoteId = linkedNote && /^[1-9]\d*$/.test( linkedNote ) ? linkedNote : undefined;
 	const [ noteId, setSelectedNoteId ] = useState( handedOffNoteId ?? linkedNoteId );
@@ -53,25 +82,10 @@ export default function Notifications() {
 	return (
 		<PageLayout size="large">
 			<div className="dashboard-notifications-page">
-				<Notice
-					title={ __( 'This page is a work in progress' ) }
-					actions={
-						<NoticeActionLink
-							href={ FEEDBACK_URL }
-							openInNewTab
-							rel="noopener noreferrer"
-							onClick={ () =>
-								recordTracksEvent( 'calypso_dashboard_notifications_inbox_feedback_click' )
-							}
-						>
-							{ __( 'Leave feedback' ) }
-						</NoticeActionLink>
-					}
-				>
-					{ __(
-						'Some things are missing and others may change. Your feedback helps us shape it.'
-					) }
-				</Notice>
+				{ isFallbackArrival && <NotificationsFallbackNotice /> }
+				{ config.isEnabled( 'dashboard/notifications-feedback-notice' ) && (
+					<NotificationsFeedbackNotice />
+				) }
 				<div className="dashboard-notifications-page__inbox">
 					<Suspense fallback={ null }>
 						<NotificationsInbox
@@ -84,6 +98,16 @@ export default function Notifications() {
 							onViewSettings={ () => navigate( { to: '/me/notifications' } ) }
 							isMarkAsUnreadEnabled={ config.isEnabled( 'notifications/mark-as-unread' ) }
 							tracksSurface="dashboard_page"
+							onFirstLoad={ ( result ) => {
+								if ( ! isFallbackArrival ) {
+									return;
+								}
+								if ( fallbackEvents.current.arrived ) {
+									recordFallbackLoad( result );
+								} else {
+									fallbackEvents.current.loadResult = result;
+								}
+							} }
 							renderLayout={ ( { list, detail } ) => {
 								// A narrow screen hides the list behind the open note instead of unmounting it, so
 								// the list can put the focus back on the note's row when the note closes.

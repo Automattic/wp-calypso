@@ -6,6 +6,7 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
@@ -26,20 +27,6 @@ const isViewSettingsEnabled = features.includes( 'view-settings' );
 const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
 const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
 const isFullViewEnabled = features.includes( 'full-view' );
-
-const FULL_VIEW_URL = 'https://my.wordpress.com/notifications';
-
-// Opens in a new tab: the panel sits over pages where a same-tab navigation would lose unsaved work.
-const openFullView = ( { filterName, noteId } ) => {
-	const url = new URL( FULL_VIEW_URL );
-	if ( filterName !== 'all' ) {
-		url.searchParams.set( 'filter', filterName );
-	}
-	if ( noteId ) {
-		url.searchParams.set( 'note', noteId );
-	}
-	window.open( url.href, '_blank', 'noopener' );
-};
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -241,7 +228,7 @@ const NotesWrapper = ( { wpcom } ) => {
 			isViewSettingsEnabled={ isViewSettingsEnabled }
 			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
 			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullView : undefined }
+			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
 		/>
 	);
 };

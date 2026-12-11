@@ -1,4 +1,4 @@
-import { DomainProductSlugs, SubscriptionBillPeriod } from '@automattic/api-core';
+import { DomainProductSlugs } from '@automattic/api-core';
 import {
 	applyCancellationOfferMutation,
 	cancelAndRefundPurchaseMutation,
@@ -47,20 +47,15 @@ import {
 import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import CancelPurchaseForm from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form';
-import {
-	cancellationOptionsForPurchase,
-	nextAdventureOptionsForPurchase,
-} from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form/options-for-product';
+import CancelPurchaseNotice from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-notice';
+import CancellationPreSurveyContent from '../../../../../../../billing/purchase-cancellation/components/cancellation-pre-survey-content';
+import DomainRemovalFlow from '../../../../../../../billing/purchase-cancellation/components/domain-removal-flow';
+import MarketPlaceSubscriptionsDialog from '../../../../../../../billing/purchase-cancellation/components/marketplace-subscriptions-dialog';
 import {
 	CANCELLATION_OFFER_STEP,
 	REMOVE_PLAN_STEP,
 	UPSELL_STEP,
-} from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form/steps';
-import CancellationPreSurveyContent from '../../../../../../../billing/purchase-cancellation/components/cancellation-pre-survey-content';
-import DomainRemovalFlow from '../../../../../../../billing/purchase-cancellation/components/domain-removal-flow';
-import MarketPlaceSubscriptionsDialog from '../../../../../../../billing/purchase-cancellation/components/marketplace-subscriptions-dialog';
-import RefundEligibilityNotice from '../../../../../../../billing/purchase-cancellation/components/refund-eligibility-notice';
-import TimeRemainingNotice from '../../../../../../../billing/purchase-cancellation/components/time-remaining-notice';
+} from '../../../../../../../billing/purchase-cancellation/constants';
 import { useCancelMutationOnConfirm } from '../../../../../../../billing/purchase-cancellation/hooks/use-cancel-mutation-on-confirm';
 import { useCancelOptionsExperiment } from '../../../../../../../billing/purchase-cancellation/hooks/use-cancel-options-experiment';
 import { useDomainReturnLocation } from '../../../../../../../billing/purchase-cancellation/hooks/use-domain-return-location';
@@ -76,8 +71,14 @@ import { getDowngradePlanForPurchase } from '../../../../../../../billing/purcha
 import { getOfferDiscountBasedOnPurchasePrice } from '../../../../../../../billing/purchase-cancellation/utils/get-offer-discount-based-on-purchase-price';
 import { getSolutionsForReason } from '../../../../../../../billing/purchase-cancellation/utils/get-solutions-for-reason';
 import { getUpsellType } from '../../../../../../../billing/purchase-cancellation/utils/get-upsell-type';
+import { getYearlyPlanSlug } from '../../../../../../../billing/purchase-cancellation/utils/get-yearly-plan-slug';
 import initialSurveyState from '../../../../../../../billing/purchase-cancellation/utils/initial-survey-state';
 import nextStep from '../../../../../../../billing/purchase-cancellation/utils/next-step';
+import {
+	cancellationOptionsForPurchase,
+	nextAdventureOptionsForPurchase,
+} from '../../../../../../../billing/purchase-cancellation/utils/options-for-product';
+import { willShowDomainOptionsRadioButtons } from '../../../../../../../billing/purchase-cancellation/utils/will-show-domain-options-radio-buttons';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
@@ -89,8 +90,6 @@ import {
 	getDisplayVariant,
 	getDowngradeRefundAmount,
 	getIncludedDomainPurchase,
-	type CancelIntent,
-	type DisplayVariant,
 	getMutationFlowType,
 	getPurchaseCancellationFlowType,
 	hasAmountAvailableToRefund,
@@ -102,108 +101,14 @@ import {
 	isOneTimePurchase,
 } from '../../../../../../../utils/purchase';
 import type { CancelPurchaseState } from '../../../../../../../billing/purchase-cancellation/types';
-import type {
-	Purchase,
-	MarketingSurveyDetails,
-	PlanProduct,
-	UserPreferences,
-} from '@automattic/api-core';
+import type { Purchase, MarketingSurveyDetails, UserPreferences } from '@automattic/api-core';
 import type { ChangeEvent } from 'react';
-
-import '../../../../../../../billing/purchase-cancellation/style.scss';
-
-type TopNoticeArgs = {
-	surveyShown?: boolean;
-	showDomainOptionsStep?: boolean;
-	displayVariant: DisplayVariant;
-	purchase: Purchase;
-	intent: CancelIntent | null;
-};
 
 /**
  * How long the cache-subscription guard stays active after a remove mutation,
  * re-stripping stale server data that still includes the just-deleted purchase.
  */
 const CACHE_GUARD_DURATION_MS = 15_000;
-
-function renderTopNotice( args: TopNoticeArgs ) {
-	const { surveyShown, showDomainOptionsStep, displayVariant, purchase, intent } = args;
-
-	if ( surveyShown || showDomainOptionsStep ) {
-		return null;
-	}
-
-	// Intent-cancel with a refund (flag-on) → promo notice with inline link to
-	// switch the user into the remove flow.
-	if ( displayVariant === 'cancel' && hasAmountAvailableToRefund( purchase ) ) {
-		return <RefundEligibilityNotice mode="refund-eligibility" purchase={ purchase } />;
-	}
-
-	// Intent-remove with a refund → confirmed refund-amount notice (no CTA).
-	if ( displayVariant === 'remove' && hasAmountAvailableToRefund( purchase ) ) {
-		return <RefundEligibilityNotice mode="confirmed" purchase={ purchase } />;
-	}
-
-	// Everything else → time-remaining notice (itself suppressed on
-	// the Remove variant via its own displayVariant check).
-	return (
-		<TimeRemainingNotice
-			purchase={ purchase }
-			displayVariant={ displayVariant }
-			intent={ intent }
-		/>
-	);
-}
-
-const willShowDomainOptionsRadioButtons = (
-	includedDomainPurchase: Purchase,
-	purchase: Purchase
-) => {
-	return (
-		includedDomainPurchase.is_domain_registration &&
-		purchase.is_refundable &&
-		!! includedDomainPurchase.cost_to_unbundle_display &&
-		includedDomainPurchase.is_within_initial_refund_window
-	);
-};
-
-function getYearlyPlanSlug( plans: PlanProduct[], purchase: Purchase ): string {
-	if ( ! plans ) {
-		return '';
-	}
-	// Only for monthly plans
-	if ( purchase.bill_period_days !== SubscriptionBillPeriod.PLAN_MONTHLY_PERIOD ) {
-		return '';
-	}
-
-	const plan = plans.find( ( p ) => p.product_id === purchase.product_id );
-	if ( ! plan ) {
-		return '';
-	}
-
-	// Strategy 1: downgrade_paths — look for annual billing period
-	const annualPath = plan.downgrade_paths.find(
-		( path ) => path.bill_period === SubscriptionBillPeriod.PLAN_ANNUAL_PERIOD
-	);
-	if ( annualPath ) {
-		return annualPath.product_slug;
-	}
-
-	// Strategy 2: product_tier_id match from full plans list
-	if ( plan.product_tier_id ) {
-		const annualPlan = plans.find(
-			( p ) =>
-				p.product_tier_id === plan.product_tier_id &&
-				p.bill_period === SubscriptionBillPeriod.PLAN_ANNUAL_PERIOD
-		);
-		if ( annualPlan ) {
-			return annualPlan.product_slug;
-		}
-	}
-
-	return '';
-}
-
 export default function CancelPurchase() {
 	// TanStack Router keeps the component mounted across search-param changes,
 	// so stale state from a prior cancel-flow run can persist when the user
@@ -1547,13 +1452,15 @@ function CancelPurchaseInner() {
 					description={ description }
 				/>
 			}
-			notices={ renderTopNotice( {
-				surveyShown: state.surveyShown,
-				showDomainOptionsStep: state.showDomainOptionsStep,
-				displayVariant,
-				purchase,
-				intent,
-			} ) }
+			notices={
+				state.surveyShown || state.showDomainOptionsStep ? null : (
+					<CancelPurchaseNotice
+						displayVariant={ displayVariant }
+						purchase={ purchase }
+						intent={ intent }
+					/>
+				)
+			}
 		>
 			{ isSolutionsStep ? (
 				form

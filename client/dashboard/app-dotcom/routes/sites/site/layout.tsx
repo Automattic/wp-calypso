@@ -11,7 +11,7 @@ import { hasStagingSite } from '../../../../sites/staging-site/utils';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
-} from '../../../../utils/site-atomic-transfers';
+} from '../../../../sites/utils/atomic-transfers';
 import {
 	canManageSite,
 	isSiteMember,

@@ -11,7 +11,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 import '../../../../layout';
 
@@ -28,6 +28,10 @@ describe( '/sites/$siteSlug/settings/ai-tools/write', () => {
 			.get( '/rest/v1.1/me/settings' )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/read/teams' )
+			.query( true )
+			.reply( 200, { number: 0, teams: [] } );
 	} );
 
 	afterEach( () => {
