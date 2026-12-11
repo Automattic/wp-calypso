@@ -56,6 +56,7 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
+import { isFrustrationPrototypeEnabled } from '../../frustration-led/utils';
 import { isOffersPrototypeEnabled } from '../../offers/utils';
 import {
 	canViewApm,
@@ -672,6 +673,21 @@ export const siteOffersRoute = createRoute( {
 	import( '../../app-dotcom/routes/sites/site/offers' ).then( ( d ) =>
 		createLazyRoute( 'site-offers' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+		} )
+	)
+);
+
+export const siteFixRoute = createRoute( {
+	head: () => ( { meta: [ { title: __( 'Fix it' ) } ] } ),
+	getParentRoute: () => siteRoute,
+	path: 'fix/$problem',
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/fix' ).then( ( d ) =>
+		createLazyRoute( 'site-fix' )( {
+			component: () => {
+				const { siteSlug, problem } = siteFixRoute.useParams();
+				return <d.default siteSlug={ siteSlug } problem={ problem } />;
+			},
 		} )
 	)
 );
@@ -2145,6 +2161,7 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 	const siteRoutes: AnyRoute[] = [
 		siteOverviewRoute,
 		...( isOffersPrototypeEnabled() ? [ siteOffersRoute ] : [] ),
+		...( isFrustrationPrototypeEnabled() ? [ siteFixRoute ] : [] ),
 		siteCriticalErrorRoute,
 		siteTrialEndedRoute,
 		siteDifmLiteInProgressRoute,

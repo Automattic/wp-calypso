@@ -8,6 +8,7 @@ import { getCurrentDashboard } from '../../../../app/routing';
 import { Callout } from '../../../../components/callout';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
+import { planUpgradeLink } from '../../../../frustration-led/utils';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import illustrationDarkUrl from '../../images/upsell-illustration-dark.svg';
 import illustrationUrl from '../../images/upsell-illustration.svg';
@@ -59,7 +60,7 @@ export default function UpsellCallout( {
 	const handleUpsellClick = () => {
 		const backUrl = redirectToDashboardLink( { supportBackport: true } );
 
-		window.location.href = addQueryArgs( wpcomLink( '/setup/plan-upgrade/' ), {
+		window.location.href = addQueryArgs( planUpgradeLink( wpcomLink( '/setup/plan-upgrade/' ) ), {
 			siteSlug: site.slug,
 			cancel_to: backUrl,
 			redirect_to: backUrl,

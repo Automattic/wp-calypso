@@ -1,0 +1,151 @@
+// The hero is one tinted panel. The product preview sits low in it and runs off the bottom edge, so
+// it reads as a screenshot of the tool and not as another card on the page.
+.frustration-hero {
+	background: var( --wpds-color-background-surface-brand );
+	border-radius: var( --wpds-border-radius-xl );
+	overflow: hidden;
+	padding: var( --wpds-dimension-padding-3xl ) var( --wpds-dimension-padding-3xl ) 0;
+}
+
+.frustration-hero__copy {
+	padding-block-end: var( --wpds-dimension-padding-3xl );
+
+	// Balance the headline and subline so a single word is never left on its own line.
+	> * {
+		text-wrap: balance;
+	}
+}
+
+.frustration-hero__preview {
+	align-self: end;
+	margin-block-start: var( --wpds-dimension-padding-xl );
+}
+
+// The pricing cards stand on the page itself. The best fit is raised, outlined, and tagged.
+.frustration-plan-card {
+	background: var( --wpds-color-background-surface-neutral-strong );
+
+	.components-card__body {
+		padding: var( --wpds-dimension-padding-2xl );
+	}
+
+	.components-button {
+		justify-content: center;
+	}
+
+	&.is-best-fit {
+		outline: 2px solid var( --wpds-color-stroke-interactive-brand );
+	}
+}
+
+.frustration-plan-card__tag {
+	background: var( --wpds-color-background-interactive-brand-weak );
+	border-radius: var( --wpds-border-radius-sm );
+	color: var( --wpds-color-foreground-interactive-brand );
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	line-height: 20px;
+	padding: 0 var( --wpds-dimension-padding-sm );
+	text-transform: uppercase;
+}
+
+.frustration-plan-card__divider {
+	border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
+}
+
+// The real Performance screen, shown as a picture of the tool: not clickable.
+.frustration-real-ui {
+	pointer-events: none;
+	// The real screen is wide, so it is scaled down to fit the hero.
+	zoom: 0.75;
+
+	// The chart reserves empty headroom above the line and the cards stretch to the taller list. Pull
+	// the line up under the legend and end the cards where the chart does, so the hero has no dead space.
+	[class*='chart-layout__content'] {
+		margin-block: -28px -20px;
+	}
+
+	.components-card__body {
+		min-height: 0;
+	}
+
+	// The score list and the chart card read as one panel.
+	> .components-h-stack {
+		gap: 0;
+
+		// Join the two cards into one panel: square the inner corners and share one border.
+		> :first-child {
+			border-end-end-radius: 0;
+			border-start-end-radius: 0;
+		}
+
+		> :last-child {
+			border-end-start-radius: 0;
+			border-start-start-radius: 0;
+			margin-inline-start: -1px;
+		}
+	}
+}
+
+// Control preview: a terminal session.
+.frustration-terminal {
+	background: var( --wpds-color-background-surface-neutral-weak );
+	border-radius: var( --wpds-border-radius-md );
+	font-family: monospace;
+	font-size: 13px;
+	line-height: 24px;
+	padding: var( --wpds-dimension-padding-xl );
+}
+
+// Domain preview: a site on its own domain.
+.frustration-browser {
+	display: flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-lg, 16px );
+}
+
+.frustration-browser__bar {
+	align-items: center;
+	background: var( --wpds-color-background-surface-neutral-weak );
+	border-radius: var( --wpds-border-radius-lg );
+	display: flex;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	padding: var( --wpds-dimension-padding-md ) var( --wpds-dimension-padding-xl );
+}
+
+.frustration-browser__page {
+	display: flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	padding: var( --wpds-dimension-padding-md ) var( --wpds-dimension-padding-xs );
+}
+
+.frustration-browser__lines {
+	display: flex;
+	flex-direction: column;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	margin-block-start: var( --wpds-dimension-gap-md, 12px );
+
+	div {
+		background: var( --wpds-color-background-surface-neutral-weak );
+		border-radius: var( --wpds-border-radius-sm );
+		height: 10px;
+
+		&:nth-child( 2 ) {
+			width: 80%;
+		}
+
+		&:nth-child( 3 ) {
+			width: 55%;
+		}
+	}
+}
+
+.frustration-browser__mail {
+	align-items: center;
+	border-top: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
+	display: flex;
+	gap: var( --wpds-dimension-gap-sm, 8px );
+	padding-block-start: var( --wpds-dimension-padding-lg );
+}

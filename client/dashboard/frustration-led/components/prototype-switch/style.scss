@@ -1,0 +1,56 @@
+.frustration-switch {
+	position: fixed;
+	// Clear of the offers prototype rail, which is docked to the left edge and sets its own width.
+	inset-inline-start: calc( var( --offers-proto-width, 0px ) + 12px );
+	bottom: 12px;
+	z-index: 100020;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 6px;
+	border-radius: 8px;
+	background: #1d2327;
+	color: #fff;
+	font-size: 12px;
+	box-shadow: 0 6px 20px rgb( 0 0 0 / 30% );
+}
+
+.frustration-switch__title {
+	font-weight: 600;
+}
+
+.frustration-switch__toggle {
+	display: inline-flex;
+	border: 1px solid #50575e;
+	border-radius: 4px;
+	overflow: hidden;
+
+	button {
+		border: 0;
+		background: transparent;
+		color: #c3c4c7;
+		font: inherit;
+		font-weight: 600;
+		padding: 5px 12px;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			background: #3858e9;
+			color: #fff;
+		}
+	}
+}
+
+.frustration-switch__reset {
+	border: 0;
+	background: transparent;
+	color: #a7aaad;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+
+	&:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+}

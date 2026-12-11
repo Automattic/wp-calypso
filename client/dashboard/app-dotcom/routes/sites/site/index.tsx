@@ -20,6 +20,10 @@ import { GuidedTourContextProvider, GuidedTourStep } from '../../../../component
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import DomainsCard from '../../../../domains/domain-list/components/domains-card';
+import { FrustrationEntry } from '../../../../frustration-led/components/frustration-entry';
+import { useIsFrustrationLed } from '../../../../frustration-led/store';
+import { getDeveloperTools } from '../../../../frustration-led/tools';
+import { isFrustrationPrototypeEnabled } from '../../../../frustration-led/utils';
 import LatestActivityCard from '../../../../sites/activity/components/latest-activity-card';
 import BackupCard from '../../../../sites/backups/components/backup-card';
 import AgencySiteShareCard from '../../../../sites/components/agency-site-share-card';
@@ -60,11 +64,13 @@ import {
 	useShouldShowStorageWarningBanner,
 } from '../../../../sites/storage/components/storage-warning-banner';
 import VisibilityCard from '../../../../sites/visibility/components/visibility-card';
+import { hasHostingFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
+import '../../../../frustration-led/overview-top.scss';
 import './style.scss';
 
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
@@ -197,6 +203,15 @@ function SiteOverview( {
 		isSmallViewport: isSmallViewport || isSingleColumnGrid,
 	} );
 
+	// Frustration-led prototype: a free site gets two real cards and one locked-tools panel.
+	const isFrustrationLed = useIsFrustrationLed() && isFrustrationPrototypeEnabled();
+	const isCompressed =
+		isFrustrationLed &&
+		getDeveloperTools().some( ( tool ) => ! hasHostingFeature( site, tool.feature ) ) &&
+		! site.is_wpcom_staging_site &&
+		! isSelfHostedJetpackConnected( site ) &&
+		! site.is_a4a_dev_site;
+
 	const { recordTracksEvent } = useAnalytics();
 	const wpAdminButtonRef = useRef( null );
 
@@ -276,7 +291,7 @@ function SiteOverview( {
 						) }
 						{ showTwoStepRequiredNotice && <TwoStepRequiredNotice site={ site } /> }
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
-						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
+						{ isStorageWarningVisible && ! isCompressed && <StorageWarningBanner site={ site } /> }
 						{ search.migration !== 'completed' && migrationCompletedNotice }
 						{ isSiteCopyCompletedNoticeVisible && (
 							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
@@ -291,7 +306,28 @@ function SiteOverview( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ ! showImportProgress && ! showImportFailed && (
+			{ ! showImportProgress && ! showImportFailed && isCompressed && (
+				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 8 }>
+					{ /* Plan and visibility on the left, kept small; the latest activity top right. */ }
+					<Grid
+						className="frustration-overview-top"
+						columns={ isSmallViewport ? 1 : 2 }
+						gap={ gap }
+						align="stretch"
+					>
+						<VStack alignment="stretch" spacing={ 4 }>
+							<PlanCard site={ site } isCompact />
+							<VisibilityCard site={ site } />
+						</VStack>
+						{ ! site.__inaccessible_jetpack_error && (
+							<LatestActivityCard site={ site } isCompact={ isSmallViewport } limit={ 3 } />
+						) }
+					</Grid>
+					{ /* The locked-feature upsells, as the problems they solve. */ }
+					<FrustrationEntry site={ site } />
+				</VStack>
+			) }
+			{ ! showImportProgress && ! showImportFailed && ! isCompressed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
 						<SiteOverviewPrimaryCards site={ site } gap={ gap } />

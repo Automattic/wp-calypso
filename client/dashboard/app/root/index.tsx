@@ -15,6 +15,8 @@ import {
 import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
+import { FrustrationPrototypeSwitch } from '../../frustration-led/components/prototype-switch';
+import { isFrustrationPrototypeEnabled } from '../../frustration-led/utils';
 import { OfferDialog } from '../../offers/components/offer-dialog';
 import { OffersPrototypePanel } from '../../offers/components/prototype-panel';
 import { isOffersPrototypeEnabled } from '../../offers/utils';
@@ -230,6 +232,7 @@ function Root() {
 					<OffersPrototypePanel />
 				</>
 			) }
+			{ isFrustrationPrototypeEnabled() && <FrustrationPrototypeSwitch /> }
 			<PageViewTracker />
 			<MutationErrorTracker />
 			<NavigationBlockerRegistry />

@@ -1,0 +1,18 @@
+// The top row of the "after" Overview: plan and visibility on the left, latest activity on the right.
+// The activity card stretches to the height of the left column, and its footer stays at the bottom,
+// so the two columns end on the same line.
+.frustration-overview-top {
+	> .dashboard-overview-latest-activity-card {
+		height: 100%;
+
+		> :first-child {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+		}
+
+		.components-card__body {
+			flex: 1;
+		}
+	}
+}

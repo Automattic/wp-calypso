@@ -45,6 +45,7 @@
 		"dashboard/notifications-feedback-notice": true,
 		"dashboard/notifications-inbox": true,
 		"dashboard/offers-prototype": true,
+		"dashboard/frustration-led-prototype": true,
 		"dashboard/plans": true,
 		"dashboard/simulate-full-rollout": false,
 		"dashboard/wp-beta-program": true,
