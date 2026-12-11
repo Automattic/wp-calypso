@@ -92,13 +92,13 @@ export const leaveCheckout = ( {
 	if ( isTailoredSignupFlow( signupFlowName ) ) {
 		const urlFromCookie = addQueryArgs( retrieveSignupDestination(), { skippedCheckout: 1 } );
 		if ( urlFromCookie ) {
-			window.location.assign( urlFromCookie );
+			browserLocation.assign( urlFromCookie );
 		}
 	}
 
 	if ( redirectToParam && launchpadURLRegexMatch ) {
 		const launchpadUrl = addQueryArgs( redirectToParam?.toString(), { skippedCheckout: 1 } );
-		window.location.assign( launchpadUrl );
+		browserLocation.assign( launchpadUrl );
 		return;
 	}
 

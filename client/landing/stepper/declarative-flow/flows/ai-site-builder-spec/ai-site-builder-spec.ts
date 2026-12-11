@@ -13,7 +13,7 @@ function initialize() {
 	// Check if site-spec feature flag is enabled
 	if ( ! config.isEnabled( 'site-spec' ) ) {
 		// Redirect to default flow (same as Calypso's 404 behavior)
-		window.location.href = `/setup/${ ONBOARDING_FLOW }${ window.location.search }`;
+		browserLocation.assign( `/setup/${ ONBOARDING_FLOW }${ window.location.search }` );
 		return [];
 	}
 
