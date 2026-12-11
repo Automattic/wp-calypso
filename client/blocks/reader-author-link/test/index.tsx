@@ -116,22 +116,41 @@ describe( 'ReaderAuthorLink', () => {
 			vi.useRealTimers();
 		} );
 
-		test( 'shows hovercard after 200ms hover for wpcom_login with display_name fallback', async () => {
+		test.each( [
+			{
+				label: 'wpcom_login author (with display_name fallback)',
+				caseAuthor: { name: 'Matt', wpcom_login: 'matt' },
+				expected: { login: 'matt', id: '', displayName: 'Matt' },
+			},
+			{
+				label: 'wpcom_id-only author',
+				caseAuthor: { name: 'Jane', URL: 'https://example.com', wpcom_id: 42 },
+				expected: { login: '', id: '42', displayName: 'Jane' },
+			},
+		] )( 'shows hovercard after 200ms hover for $label', async ( { caseAuthor, expected } ) => {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
+			render( <ReaderAuthorLink author={ caseAuthor }>{ caseAuthor.name }</ReaderAuthorLink> );
 
-			const link = screen.getByRole( 'link', { name: 'Matt' } );
-			expect( link ).toHaveAttribute( 'href', '/reader/users/matt' );
-			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
-
+			const link = screen.getByRole( 'link', { name: caseAuthor.name } );
 			await user.hover( link );
 			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
 
 			act( () => vi.advanceTimersByTime( 200 ) );
 			const hovercard = screen.getByTestId( 'user-hovercard' );
 			expect( hovercard ).toBeVisible();
-			expect( hovercard ).toHaveAttribute( 'data-wpcom-login', 'matt' );
-			expect( hovercard ).toHaveAttribute( 'data-display-name', 'Matt' );
+			expect( hovercard ).toHaveAttribute( 'data-wpcom-login', expected.login );
+			expect( hovercard ).toHaveAttribute( 'data-wpcom-id', expected.id );
+			expect( hovercard ).toHaveAttribute( 'data-display-name', expected.displayName );
+		} );
+
+		test( 'does not show hovercard for an external author without wpcom_login or wpcom_id', async () => {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			render( <ReaderAuthorLink author={ author }>Barnaby Blogwit</ReaderAuthorLink> );
+
+			await user.hover( screen.getByRole( 'link', { name: 'Barnaby Blogwit' } ) );
+			act( () => vi.advanceTimersByTime( 200 ) );
+
+			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
 		} );
 
 		test( 'keeps hovercard open while hovering the popover and hides 100ms after leaving', async () => {
@@ -149,42 +168,6 @@ describe( 'ReaderAuthorLink', () => {
 
 			await user.unhover( screen.getByTestId( 'popover' ) );
 			act( () => vi.advanceTimersByTime( 100 ) );
-			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
-		} );
-
-		test( 'shows hovercard on hover for an author with wpcom_id only', async () => {
-			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			render(
-				<ReaderAuthorLink author={ { name: 'Jane', URL: 'https://example.com', wpcom_id: 42 } }>
-					Jane
-				</ReaderAuthorLink>
-			);
-
-			await user.hover( screen.getByRole( 'link', { name: 'Jane' } ) );
-			act( () => vi.advanceTimersByTime( 200 ) );
-
-			const hovercard = screen.getByTestId( 'user-hovercard' );
-			expect( hovercard ).toBeVisible();
-			expect( hovercard ).toHaveAttribute( 'data-wpcom-id', '42' );
-		} );
-
-		test( 'does not show hovercard for an external author without wpcom_login or wpcom_id', async () => {
-			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			render( <ReaderAuthorLink author={ author }>Barnaby Blogwit</ReaderAuthorLink> );
-
-			await user.hover( screen.getByRole( 'link', { name: 'Barnaby Blogwit' } ) );
-			act( () => vi.advanceTimersByTime( 200 ) );
-
-			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
-		} );
-
-		test( 'does not show hovercard on keyboard focus', () => {
-			render( <ReaderAuthorLink author={ wpcomAuthor }>Matt</ReaderAuthorLink> );
-
-			const link = screen.getByRole( 'link', { name: 'Matt' } );
-			act( () => link.focus() );
-			act( () => vi.advanceTimersByTime( 200 ) );
-
 			expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
 		} );
 

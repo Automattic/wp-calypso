@@ -77,8 +77,8 @@ export function useUserHovercard( {
 		if ( ! isVisible ) {
 			return;
 		}
-		// Run on window capture so Escape closes the hovercard before ReaderFullPost's
-		// document capture listener closes the post itself.
+		// Run on window capture so Escape closes the hovercard before document-level
+		// shortcut handlers (e.g. ReaderFullPost) close the post.
 		const handleKeyDown = ( event: KeyboardEvent ) => {
 			if ( event.key === 'Escape' ) {
 				event.stopPropagation();
