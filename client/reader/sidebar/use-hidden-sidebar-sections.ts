@@ -7,6 +7,7 @@ import {
 	getPreference,
 	isFetchingPreferences,
 	preferencesLastFetchedTimestamp,
+	preferencesLastSaveError,
 } from 'calypso/state/preferences/selectors';
 
 export const HIDDEN_SECTIONS_PREFERENCE_KEY = 'reader-sidebar-hidden-sections';
@@ -98,6 +99,7 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 	// `preferences.remoteValues` is persisted to IndexedDB across page loads, so
 	// check the non-persisted fetch timestamp to wait for fresh server values.
 	const hasFetchedPreferences = Boolean( useSelector( preferencesLastFetchedTimestamp ) );
+	const lastSaveError = useSelector( preferencesLastSaveError );
 	const preferenceValue = useSelector( ( state ) =>
 		getPreference( state, HIDDEN_SECTIONS_PREFERENCE_KEY )
 	);
@@ -139,12 +141,14 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 
 	// If Layout's initial QueryPreferences fetch already failed before this
 	// sidebar mounted (or remounted on a later visit), request preferences once
-	// so `isReady` cannot stay stuck false.
+	// so `isReady` cannot stay stuck false. Skip when a fetch was already
+	// observed in flight during this mount.
 	useEffect( () => {
 		if (
 			isLoggedIn &&
 			! hasFetchedPreferences &&
 			! isFetching &&
+			! wasFetchingRef.current &&
 			! hasFetchFailed &&
 			! hasRequestedFetchRef.current
 		) {
@@ -205,7 +209,7 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 		const normalizedRemote = normalizeHiddenSections( remotePreferenceValue );
 		const canConfirmRemoteMatch =
 			hasFetchedPreferences ||
-			( hasSavedInSessionRef.current && remotePreferenceValue !== undefined );
+			( hasSavedInSessionRef.current && ! lastSaveError && remotePreferenceValue !== undefined );
 
 		if ( canConfirmRemoteMatch && areSectionListsEqual( normalizedRemote, pendingLocalHidden ) ) {
 			removePendingStorage( userStorageKey );
@@ -224,6 +228,7 @@ export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
 		userStorageKey,
 		pendingLocalHidden,
 		isDrainActive,
+		lastSaveError,
 		remotePreferenceValue,
 		enqueueSave,
 		currentUserId,

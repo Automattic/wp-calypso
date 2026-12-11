@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { isEnabled } from '@automattic/calypso-config';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { ReaderSidebarCustomize } from '../reader-sidebar-customize';
@@ -37,11 +37,10 @@ describe( 'ReaderSidebarCustomize', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
 
-		expect( screen.getByRole( 'group', { name: 'Show in sidebar' } ) ).toBeInTheDocument();
-
-		const socialToggle = screen.getByRole( 'checkbox', { name: 'Social feeds' } );
-		const listsToggle = screen.getByRole( 'checkbox', { name: 'Lists' } );
-		const tagsToggle = screen.getByRole( 'checkbox', { name: 'Tags' } );
+		const group = screen.getByRole( 'group', { name: 'Show in sidebar' } );
+		const socialToggle = within( group ).getByRole( 'checkbox', { name: 'Social feeds' } );
+		const listsToggle = within( group ).getByRole( 'checkbox', { name: 'Lists' } );
+		const tagsToggle = within( group ).getByRole( 'checkbox', { name: 'Tags' } );
 
 		expect( socialToggle ).toBeChecked();
 		expect( listsToggle ).not.toBeChecked();

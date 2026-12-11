@@ -72,10 +72,10 @@ describe( 'useHiddenSidebarSections', () => {
 	it( 'saves hiding a section to account preferences and clears the local fallback', async () => {
 		const hideScope = nock( API_BASE )
 			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { 'reader-sidebar-hidden-sections': [ 'social' ] },
+				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
 			} )
 			.reply( 200, {
-				[ USER_SETTING_KEY ]: { 'reader-sidebar-hidden-sections': [ 'social' ] },
+				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
 			} );
 
 		const { result, store } = renderUseHiddenSidebarSections();
@@ -100,10 +100,10 @@ describe( 'useHiddenSidebarSections', () => {
 	it( 'saves unhiding a section back to an empty list in account preferences', async () => {
 		const showScope = nock( API_BASE )
 			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { 'reader-sidebar-hidden-sections': [] },
+				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [] },
 			} )
 			.reply( 200, {
-				[ USER_SETTING_KEY ]: { 'reader-sidebar-hidden-sections': [] },
+				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [] },
 			} );
 
 		const { result, store } = renderUseHiddenSidebarSections( {
@@ -222,7 +222,8 @@ describe( 'useHiddenSidebarSections', () => {
 
 	it( 'retains the local fallback without retry-looping when saving fails', async () => {
 		let requestCount = 0;
-		const failScope = nock( API_BASE )
+		nock( API_BASE )
+			.persist()
 			.post( '/rest/v1.1/me/preferences', {
 				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
 			} )
@@ -238,8 +239,12 @@ describe( 'useHiddenSidebarSections', () => {
 		} );
 
 		await waitFor( () => {
-			expect( failScope.isDone() ).toBe( true );
+			expect( requestCount ).toBe( 1 );
 			expect( store.getState().preferences.saving ).toBe( false );
+		} );
+
+		await act( async () => {
+			await Promise.resolve();
 		} );
 
 		expect( requestCount ).toBe( 1 );
