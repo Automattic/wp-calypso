@@ -2,7 +2,6 @@ import { agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { DataViews } from '../../../../components/dataviews';
 import { DataViewsCard } from '../../../../components/dataviews-card';
@@ -10,8 +9,8 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { useReferral } from '../hooks/use-referral';
 import { getOrderSummary } from '../lib/get-order-summary';
-import { getReferralStatus } from '../lib/get-referral-status';
 import { sortReferralOrders } from '../lib/referral-orders';
+import ReferralStatusBadge from '../referral-status-badge';
 import ReferralNotFound from './not-found';
 import OrderSummary from './order-summary';
 import { useReferralActions } from './referral-actions';
@@ -47,10 +46,7 @@ export default function ReferralReferralsTab() {
 				enableHiding: false,
 				enableSorting: false,
 				getValue: ( { item } ) => item.status,
-				render: ( { item } ) => {
-					const { status, type } = getReferralStatus( item.status );
-					return <Badge intent={ type }>{ status }</Badge>;
-				},
+				render: ( { item } ) => <ReferralStatusBadge referral={ item } />,
 			},
 		],
 		[ products ]

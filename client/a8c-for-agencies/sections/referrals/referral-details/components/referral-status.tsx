@@ -1,9 +1,6 @@
-import { Badge } from '@wordpress/ui';
-import { ReactNode } from 'react';
-import { getReferralStatus } from 'calypso/dashboard/agency/earn/referrals/lib/get-referral-status';
+import ReferralStatusBadge from 'calypso/dashboard/agency/earn/referrals/referral-status-badge';
+import type { ReferralAPIResponse } from '../../types';
 
-export default function ReferralStatus( { status }: { status: string } ): ReactNode {
-	const { status: statusText, type } = getReferralStatus( status );
-
-	return <Badge intent={ type }>{ statusText }</Badge>;
+export default function ReferralStatus( { referral }: { referral: ReferralAPIResponse } ) {
+	return <ReferralStatusBadge referral={ referral } />;
 }

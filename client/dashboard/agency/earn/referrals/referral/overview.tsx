@@ -20,8 +20,8 @@ import { useReferral } from '../hooks/use-referral';
 import { getOrderSummary } from '../lib/get-order-summary';
 import { getProductName } from '../lib/get-product-name';
 import { getPurchaseStatus } from '../lib/get-purchase-status';
-import { getReferralStatus } from '../lib/get-referral-status';
 import { getActivePurchases, sortReferralOrders } from '../lib/referral-orders';
+import ReferralStatusBadge from '../referral-status-badge';
 import SubscriptionStatus from '../subscription-status';
 import ReferralNotFound from './not-found';
 import OrderSummary from './order-summary';
@@ -51,11 +51,6 @@ function WrappableEmail( { email }: { email: string } ) {
 	);
 }
 
-function StatusBadge( { status }: { status: string } ) {
-	const { status: label, type } = getReferralStatus( status );
-	return <Badge intent={ type }>{ label }</Badge>;
-}
-
 function PurchaseStatusBadge( { purchase }: { purchase: ReferralPurchase } ) {
 	const { status, type } = getPurchaseStatus( purchase );
 	return <Badge intent={ type }>{ status }</Badge>;
@@ -76,7 +71,7 @@ const getReferralFields = ( products?: AgencyProduct[] ): Field< ReferralApiResp
 		enableHiding: false,
 		enableSorting: false,
 		getValue: ( { item } ) => item.status,
-		render: ( { item } ) => <StatusBadge status={ item.status } />,
+		render: ( { item } ) => <ReferralStatusBadge referral={ item } />,
 	},
 ];
 
