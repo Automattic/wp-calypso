@@ -293,7 +293,10 @@ export type SupportInteractionUser = {
 export type SupportInteractionEvent = {
 	event_external_id: string;
 	event_source: SupportProvider;
-	metadata?: object;
+	/** wpcom returns the JSON string the event was added with, not the object. */
+	metadata?: string | null;
+	/** The metadata as a JSON string, when adding an event. */
+	event_metadata?: string;
 	event_order?: number;
 };
 
