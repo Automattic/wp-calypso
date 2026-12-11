@@ -3,11 +3,15 @@
  */
 
 import { vi } from 'vitest';
-import { connectHelpCenterEmbedApp, isOriginOf, type HelpCenterEmbedApp } from '../app';
+import {
+	connectHelpCenterEmbedApp,
+	isMemberSite,
+	isOriginOf,
+	type HelpCenterEmbedApp,
+} from '../app';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
 
 const SITE_ORIGIN = 'https://example.com';
-const PENDING_ORIGIN = 'https://pending.example';
 const OTHER_ORIGIN = 'https://evil.example';
 
 describe( 'the embedded Help Center app', () => {
@@ -37,12 +41,7 @@ describe( 'the embedded Help Center app', () => {
 
 		app = connectHelpCenterEmbedApp( {
 			mode: 'popup',
-			isHostAllowed( origin ) {
-				if ( origin === PENDING_ORIGIN ) {
-					return undefined;
-				}
-				return origin === SITE_ORIGIN;
-			},
+			isHostAllowed: ( origin ) => origin === SITE_ORIGIN,
 			onMessage,
 		} );
 	} );
@@ -88,13 +87,15 @@ describe( 'the embedded Help Center app', () => {
 		);
 		expect( onMessage ).not.toHaveBeenCalled();
 	} );
+} );
 
-	it( 'leaves a host unanswered while it cannot tell whether to run for it', () => {
-		post.mockClear();
-
-		receive( { type: 'hello' }, PENDING_ORIGIN );
-
-		expect( post ).not.toHaveBeenCalled();
+describe( 'isMemberSite', () => {
+	it.each( [
+		[ 'a site the API lists capabilities for', { capabilities: { edit_posts: false } }, true ],
+		[ 'a public site described to a visitor', { URL: 'https://example.com' }, false ],
+		[ 'a site that did not load', undefined, false ],
+	] )( 'checks %s', ( _, site, expected ) => {
+		expect( isMemberSite( site ) ).toBe( expected );
 	} );
 } );
 

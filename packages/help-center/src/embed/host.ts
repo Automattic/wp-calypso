@@ -1,6 +1,4 @@
 import {
-	EMBED_FRAME_ARG,
-	EMBED_WINDOW_ARG,
 	createEmbedMessage,
 	readEmbedMessage,
 	type HelpCenterEmbedAppMessage,
@@ -38,6 +36,11 @@ export type HelpCenterEmbedHostOptions = {
 	 * URL of the WordPress.com page that runs the Help Center. Its query arguments are kept.
 	 */
 	url: string;
+	/**
+	 * URL of the page that says whether WordPress.com's cookies reach a frame on this page.
+	 * Defaults to the one on the same origin as `url`.
+	 */
+	cookieCheckUrl?: string;
 	siteId?: number;
 	context?: HelpCenterEmbedContext;
 	strings?: Partial< typeof DEFAULT_STRINGS >;
@@ -63,12 +66,16 @@ const WINDOW_NAME = 'wpcom-help-center';
 const WINDOW_WIDTH = 420;
 const WINDOW_FEATURES = `popup=yes,width=${ WINDOW_WIDTH },height=720`;
 
-const MODE_STORAGE_KEY = 'wpcom-help-center-embed-window-until';
+const MODE_STORAGE_KEY = 'wpcom-help-center-embed-mode';
 const OPEN_STORAGE_KEY = 'wpcom-help-center-embed-open';
 
-// How long a page keeps opening the window before it tries the frame again.
-const UNAVAILABLE_TTL = 24 * 60 * 60 * 1000;
+// How long a page goes by what it learned before it checks again.
+const MODE_TTL = 24 * 60 * 60 * 1000;
 const BLOCKED_FRAME_TTL = 60 * 60 * 1000;
+
+const COOKIE_CHECK_PATH = '/widgets/3rd-party-cookie-check/';
+const COOKIES_ALLOWED = 'WPCOM:3PC:allowed';
+const COOKIES_BLOCKED = 'WPCOM:3PC:blocked';
 
 const FRAME_ALIVE_TIMEOUT = 15 * 1000;
 // The frame's `load` event and the app's first message can reach the host in either order.
@@ -125,6 +132,24 @@ function isBlank( popup: Window ): boolean {
 	}
 }
 
+function readRememberedMode(): HelpCenterEmbedMode | undefined {
+	try {
+		const { mode, until } = JSON.parse( readStorage( 'localStorage', MODE_STORAGE_KEY ) || '{}' );
+
+		return until > Date.now() && ( mode === 'iframe' || mode === 'popup' ) ? mode : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function rememberMode( mode: HelpCenterEmbedMode, ttl: number ): void {
+	writeStorage(
+		'localStorage',
+		MODE_STORAGE_KEY,
+		JSON.stringify( { mode, until: Date.now() + ttl } )
+	);
+}
+
 function whenDomReady( callback: () => void ): void {
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', callback, { once: true } );
@@ -138,6 +163,7 @@ export function createHelpCenterEmbedHost(
 ): HelpCenterEmbedHost {
 	const appUrl = new URL( options.url, window.location.href );
 	const appOrigin = appUrl.origin;
+	const cookieCheckUrl = options.cookieCheckUrl || new URL( COOKIE_CHECK_PATH, appOrigin ).href;
 	const strings = { ...DEFAULT_STRINGS, ...options.strings };
 	const context = options.context;
 	let container: HTMLDivElement | undefined;
@@ -148,11 +174,10 @@ export function createHelpCenterEmbedHost(
 	let aliveTimer: ReturnType< typeof setTimeout > | undefined;
 	let readyTimer: ReturnType< typeof setTimeout > | undefined;
 	let isDestroyed = false;
-
-	const opensWindowUntil = Number( readStorage( 'localStorage', MODE_STORAGE_KEY ) ) || 0;
+	let stopCookieCheck: ( () => void ) | undefined;
 
 	let state: HelpCenterEmbedHostState = {
-		mode: opensWindowUntil > Date.now() ? 'popup' : undefined,
+		mode: readRememberedMode(),
 		shown: false,
 		minimized: false,
 		unreadCount: 0,
@@ -182,17 +207,15 @@ export function createHelpCenterEmbedHost(
 		options.onChange?.( state );
 	}
 
-	function getAppUrl( mode: HelpCenterEmbedMode, args: Record< string, string > = {} ): string {
+	function getAppUrl( args: Record< string, string > = {} ): string {
 		const url = new URL( appUrl.href );
 
-		url.searchParams.set( mode === 'iframe' ? EMBED_FRAME_ARG : EMBED_WINDOW_ARG, '' );
 		if ( options.siteId ) {
 			url.searchParams.set( 'siteId', String( options.siteId ) );
 		}
 		Object.entries( args ).forEach( ( [ key, value ] ) => url.searchParams.set( key, value ) );
 
-		// `?iframe=` reads the same as `?iframe`, which is the form people type.
-		return url.href.replace( /([?&])(iframe|popup)=(&|$)/, '$1$2$3' );
+		return url.href;
 	}
 
 	function postToApp( target: Window | null | undefined, message: HelpCenterEmbedHostMessage ) {
@@ -220,7 +243,7 @@ export function createHelpCenterEmbedHost(
 		}
 
 		if ( intent?.link || isBlank( popup ) ) {
-			popup.location.href = getAppUrl( 'popup', intent?.link ? { link: intent.link } : {} );
+			popup.location.href = getAppUrl( intent?.link ? { link: intent.link } : {} );
 		}
 
 		popup.focus();
@@ -234,7 +257,7 @@ export function createHelpCenterEmbedHost(
 	 */
 	function fallBackToWindow( ttl: number ): void {
 		clearTimers();
-		writeStorage( 'localStorage', MODE_STORAGE_KEY, String( Date.now() + ttl ) );
+		rememberMode( 'popup', ttl );
 
 		frame?.remove();
 		frame = undefined;
@@ -283,7 +306,7 @@ export function createHelpCenterEmbedHost(
 		frame.className = 'help-center-embed__frame';
 		frame.title = strings.title;
 		frame.allow = 'clipboard-write';
-		frame.src = getAppUrl( 'iframe' );
+		frame.src = getAppUrl();
 		const giveUpOnSilentFrame = () => {
 			if ( ! isFrameAlive ) {
 				fallBackToWindow( BLOCKED_FRAME_TTL );
@@ -318,12 +341,12 @@ export function createHelpCenterEmbedHost(
 				postToApp( frame?.contentWindow, { type: 'hello', context } );
 				break;
 			case 'unavailable':
-				fallBackToWindow( UNAVAILABLE_TTL );
+				fallBackToWindow( MODE_TTL );
 				break;
 			case 'ready':
 				clearTimers();
 				isAppReady = true;
-				writeStorage( 'localStorage', MODE_STORAGE_KEY, null );
+				rememberMode( 'iframe', MODE_TTL );
 				setState( { mode: 'iframe' } );
 				if ( state.shown ) {
 					sendOpen();
@@ -396,7 +419,53 @@ export function createHelpCenterEmbedHost(
 		postToApp( frame?.contentWindow, { type: 'close' } );
 	}
 
+	/**
+	 * Asks a small WordPress.com page whether its cookies reach a frame here, so that the first
+	 * click already knows whether the frame can work, and can open the window if it can't.
+	 */
+	function checkCookies(): void {
+		const check = document.createElement( 'iframe' );
+
+		function handleAnswer( event: MessageEvent ): void {
+			const isAnswer = event.data === COOKIES_ALLOWED || event.data === COOKIES_BLOCKED;
+
+			if ( event.origin !== appOrigin || event.source !== check.contentWindow || ! isAnswer ) {
+				return;
+			}
+
+			stopCookieCheck?.();
+
+			// What the Help Center's own frame said in the meantime stands.
+			if ( state.mode !== undefined ) {
+				return;
+			}
+
+			if ( event.data === COOKIES_BLOCKED ) {
+				fallBackToWindow( MODE_TTL );
+			} else {
+				rememberMode( 'iframe', MODE_TTL );
+				setState( { mode: 'iframe' } );
+			}
+		}
+
+		stopCookieCheck = () => {
+			window.removeEventListener( 'message', handleAnswer );
+			check.remove();
+			stopCookieCheck = undefined;
+		};
+
+		check.hidden = true;
+		check.title = '';
+		check.src = cookieCheckUrl;
+		window.addEventListener( 'message', handleAnswer );
+		document.body.append( check );
+	}
+
 	window.addEventListener( 'message', handleMessage );
+
+	if ( state.mode === undefined ) {
+		whenDomReady( checkCookies );
+	}
 
 	if (
 		options.restoreOpen &&
@@ -421,6 +490,7 @@ export function createHelpCenterEmbedHost(
 		getState: () => state,
 		destroy() {
 			isDestroyed = true;
+			stopCookieCheck?.();
 			clearTimers();
 			window.removeEventListener( 'message', handleMessage );
 			container?.remove();

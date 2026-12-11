@@ -1,7 +1,5 @@
 import {
-	EMBED_PATH,
 	createEmbedMessage,
-	getEmbedMode,
 	readEmbedMessage,
 	type HelpCenterEmbedAppMessage,
 	type HelpCenterEmbedHostMessage,
@@ -17,18 +15,13 @@ import {
 export type HelpCenterEmbedAppOptions = {
 	mode: HelpCenterEmbedMode;
 	/**
-	 * Whether the origin is the site the person asked for help from. Returns `undefined` while
-	 * that can't be told yet.
+	 * Whether the origin is the site the person asked for help from.
 	 */
-	isHostAllowed: ( origin: string ) => boolean | undefined;
+	isHostAllowed: ( origin: string ) => boolean;
 	onMessage?: ( message: HelpCenterEmbedHostMessage ) => void;
 };
 
 export type HelpCenterEmbedApp = {
-	/**
-	 * Asks the host to say hello again, after `isHostAllowed` learned to answer.
-	 */
-	announce(): void;
 	/**
 	 * Sends the state the host shows on its entry point.
 	 */
@@ -53,17 +46,20 @@ function getHostWindow( mode: HelpCenterEmbedMode ): Window | null {
  * it can answer, so the host can tell a slow page from one the browser refused to frame.
  */
 export function announceEmbeddedFrame(): void {
-	if (
-		typeof window === 'undefined' ||
-		window.parent === window ||
-		window.location.pathname !== EMBED_PATH ||
-		getEmbedMode() !== 'iframe'
-	) {
+	if ( window.parent === window ) {
 		return;
 	}
 
 	// The message says nothing, so any host may read it.
 	window.parent.postMessage( createEmbedMessage( { type: 'loading' } ), '*' );
+}
+
+/**
+ * Whether the person belongs to the site: the API describes any public site to anyone, and
+ * lists the person's capabilities only on a site they are a member of.
+ */
+export function isMemberSite( site: { capabilities?: object } | null | undefined ): boolean {
+	return !! site?.capabilities;
 }
 
 /**
@@ -112,13 +108,9 @@ export function connectHelpCenterEmbedApp(
 		}
 
 		if ( message.type === 'hello' ) {
-			const isAllowed = isHostAllowed( event.origin );
-
-			if ( ! isAllowed ) {
+			if ( ! isHostAllowed( event.origin ) ) {
 				// A host the app won't run for learns only that, so it can stop waiting.
-				if ( isAllowed === false ) {
-					post( { type: 'unavailable' }, event.origin );
-				}
+				post( { type: 'unavailable' }, event.origin );
 				return;
 			}
 
@@ -138,7 +130,6 @@ export function connectHelpCenterEmbedApp(
 	listen();
 
 	return {
-		announce: listen,
 		setState( nextState ) {
 			state = nextState;
 

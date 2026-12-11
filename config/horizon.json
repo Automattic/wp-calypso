@@ -61,7 +61,6 @@
 		"footer/light": false,
 		"google-my-business": true,
 		"help": true,
-		"help-center/iframe-popup": false,
 		"help-center/logged-out-fab": true,
 		"help/gpt-response": true,
 		"home/layout-dev": true,

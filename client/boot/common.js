@@ -6,7 +6,6 @@ import {
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { getUrlParts } from '@automattic/calypso-url';
-import { announceEmbeddedFrame } from '@automattic/help-center/src/embed/app';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import { getToken } from '@automattic/oauth-token';
 import { JETPACK_PRICING_PAGE } from '@automattic/urls';
@@ -361,8 +360,6 @@ const boot = async ( currentUser, registerRoutes ) => {
 };
 
 export const bootApp = async ( appName, registerRoutes ) => {
-	// Before anything asynchronous: a page that frames the Help Center waits for this.
-	announceEmbeddedFrame();
 	loadBilmurSpa();
 	const user = await initializeCurrentUser();
 	debug( `Starting ${ appName }. Let's do this.` );

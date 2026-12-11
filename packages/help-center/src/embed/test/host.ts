@@ -7,38 +7,41 @@ import { createHelpCenterEmbedHost, type HelpCenterEmbedHost } from '../host';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
 
 const APP_ORIGIN = 'https://wordpress.com';
+const APP_URL = `${ APP_ORIGIN }/widgets/help-center/`;
 const DOC = 'https://wordpress.com/support/domains/';
 
 function getFrame(): HTMLIFrameElement {
 	return document.querySelector( '.help-center-embed iframe' ) as HTMLIFrameElement;
 }
 
+function getCookieCheck(): HTMLIFrameElement {
+	return document.querySelector( 'iframe[src*="3rd-party-cookie-check"]' ) as HTMLIFrameElement;
+}
+
+function dispatch( data: unknown, origin: string, source: Window | null ) {
+	window.dispatchEvent( new MessageEvent( 'message', { origin, source, data } ) );
+}
+
 /**
  * Delivers a message as the app in the frame would send it.
  */
 function receive( data: object, { origin = APP_ORIGIN, source = getFrame().contentWindow } = {} ) {
-	window.dispatchEvent(
-		new MessageEvent( 'message', {
-			origin,
-			source,
-			data: { source: EMBED_MESSAGE_SOURCE, ...data },
-		} )
-	);
+	dispatch( { source: EMBED_MESSAGE_SOURCE, ...data }, origin, source );
 }
 
 describe( 'the Help Center embed host', () => {
 	let host: HelpCenterEmbedHost;
 	const open = vi.fn();
 
+	const opensWindow = () => host.getState().mode === 'popup';
+
 	beforeEach( () => {
 		open.mockReset();
 		vi.stubGlobal( 'open', open );
 		window.localStorage.clear();
 		window.sessionStorage.clear();
-		host = createHelpCenterEmbedHost( { url: `${ APP_ORIGIN }/help`, siteId: 1 } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1 } );
 	} );
-
-	const opensWindow = () => host.getState().mode === 'popup';
 
 	afterEach( () => {
 		host.destroy();
@@ -46,13 +49,13 @@ describe( 'the Help Center embed host', () => {
 		vi.unstubAllGlobals();
 	} );
 
-	it( 'shows the frame, and says what to open once the app has a session', () => {
+	it( 'shows the frame, and says what to open once the app is ready', () => {
 		host.open( { link: DOC } );
 
 		const frame = getFrame();
 		const post = vi.spyOn( frame.contentWindow as Window, 'postMessage' );
 
-		expect( frame.src ).toBe( `${ APP_ORIGIN }/help?iframe&siteId=1` );
+		expect( frame.src ).toBe( `${ APP_URL }?siteId=1` );
 		expect( host.getState() ).toMatchObject( { shown: true, mode: undefined } );
 
 		receive( { type: 'listening' } );
@@ -67,6 +70,36 @@ describe( 'the Help Center embed host', () => {
 			APP_ORIGIN
 		);
 		expect( host.getState().mode ).toBe( 'iframe' );
+	} );
+
+	it( 'opens its own window from the first click when cookies do not reach a frame', () => {
+		const check = getCookieCheck();
+		expect( check.src ).toBe( `${ APP_ORIGIN }/widgets/3rd-party-cookie-check/` );
+
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, check.contentWindow );
+		expect( getCookieCheck() ).toBeNull();
+
+		open.mockReturnValue( { location: { href: 'about:blank' }, focus: vi.fn() } );
+		expect( host.toggle() ).toBe( true );
+		expect( open ).toHaveBeenCalledWith( '', 'wpcom-help-center', expect.any( String ) );
+		expect( getFrame() ).toBeNull();
+	} );
+
+	it( 'uses the frame when cookies reach it, and does not ask again on the next page', () => {
+		dispatch( 'WPCOM:3PC:allowed', APP_ORIGIN, getCookieCheck().contentWindow );
+		expect( host.getState().mode ).toBe( 'iframe' );
+
+		const nextPage = createHelpCenterEmbedHost( { url: APP_URL } );
+		expect( getCookieCheck() ).toBeNull();
+		expect( nextPage.getState().mode ).toBe( 'iframe' );
+		nextPage.destroy();
+	} );
+
+	it( 'ignores a cookie answer that does not come from the check', () => {
+		dispatch( 'WPCOM:3PC:blocked', 'https://example.com', getCookieCheck().contentWindow );
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, window );
+
+		expect( opensWindow() ).toBe( false );
 	} );
 
 	it( 'offers its own window when the app cannot run in the frame, and remembers it', () => {
@@ -84,7 +117,7 @@ describe( 'the Help Center embed host', () => {
 		expect( host.getState().shown ).toBe( false );
 
 		// The next page opens the window from the click itself.
-		const nextPage = createHelpCenterEmbedHost( { url: `${ APP_ORIGIN }/help` } );
+		const nextPage = createHelpCenterEmbedHost( { url: APP_URL } );
 		expect( nextPage.getState().mode ).toBe( 'popup' );
 		nextPage.destroy();
 	} );
@@ -105,8 +138,11 @@ describe( 'the Help Center embed host', () => {
 		open.mockReturnValue( { location, focus: vi.fn() } );
 
 		expect( host.open( { link: DOC } ) ).toBe( true );
-		expect( new URL( location.assigned ).searchParams.get( 'link' ) ).toBe( DOC );
-		expect( new URL( location.assigned ).searchParams.has( 'popup' ) ).toBe( true );
+
+		const url = new URL( location.assigned );
+		expect( url.origin + url.pathname ).toBe( APP_URL );
+		expect( url.searchParams.get( 'link' ) ).toBe( DOC );
+		expect( url.searchParams.get( 'siteId' ) ).toBe( '1' );
 	} );
 
 	it( 'reports a blocked window, so the entry point can fall back to its link', () => {

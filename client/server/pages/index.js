@@ -441,20 +441,9 @@ function setUpLocalLanguageRevisions( req ) {
 	return langPromise;
 }
 
-function getRequestFrameHeaders( req ) {
-	return getFrameHeaders( {
-		env: calypsoEnv,
-		nodeEnv: process.env.NODE_ENV,
-		path: req.path,
-		query: req.query,
-		isHelpCenterEmbedEnabled: config.isEnabled( 'help-center/iframe-popup' ),
-		isCalypsoLive: isCalypsoLiveHostname( req.hostname ),
-	} );
-}
-
 function setUpLoggedOutRoute( req, res, next ) {
 	performanceMark( req.context, 'setup_logged_out_route', true );
-	res.set( getRequestFrameHeaders( req ) );
+	res.set( getFrameHeaders( { env: calypsoEnv, nodeEnv: process.env.NODE_ENV, path: req.path } ) );
 
 	const setupRequests = [];
 
@@ -482,7 +471,7 @@ function setUpLoggedInRoute( req, res, next ) {
 	let redirectUrl;
 	let start;
 
-	res.set( getRequestFrameHeaders( req ) );
+	res.set( getFrameHeaders( { env: calypsoEnv, nodeEnv: process.env.NODE_ENV, path: req.path } ) );
 
 	const setupRequests = [];
 
@@ -1552,22 +1541,9 @@ export default function pages() {
 		);
 	} );
 
-	// `/help` only shows the Help Center on its own when asked to, for a frame or a window;
-	// otherwise it falls through to the legacy redirect below.
-	const helpSectionDefinition = sections.find( ( s ) => s.name === 'help' );
-	if ( helpSectionDefinition && isSectionEnabled( helpSectionDefinition ) ) {
-		handleSectionPath(
-			helpSectionDefinition,
-			'/help',
-			undefined,
-			( req ) => 'popup' in req.query || 'iframe' in req.query
-		);
-	}
-
 	sections
 		.filter( ( section ) => ! section.envId || section.envId.indexOf( config( 'env_id' ) ) > -1 )
 		.filter( isSectionEnabled )
-		.filter( ( section ) => section !== helpSectionDefinition )
 		.forEach( ( section ) => {
 			section.paths.forEach( ( sectionPath ) => handleSectionPath( section, sectionPath ) );
 

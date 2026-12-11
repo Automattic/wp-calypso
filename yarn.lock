@@ -1663,6 +1663,7 @@ __metadata:
     "@wordpress/router": "catalog:"
     "@wordpress/url": "catalog:"
     copy-webpack-plugin: "npm:^14.0.0"
+    html-webpack-plugin: "npm:^5.6.8"
     postcss: "npm:*"
     postcss-prefix-selector: "npm:^1.16.1"
     react: "npm:^18.3.1"

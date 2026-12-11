@@ -1,16 +1,9 @@
 /**
  * Messages between a site's page that shows the Help Center (the host) and the WordPress.com page
- * that runs it (the app), which the host puts in a frame or in its own window.
+ * that runs it (the app), which the host puts in a frame or opens in its own window.
  */
 
 export const EMBED_MESSAGE_SOURCE = 'wpcom-help-center';
-
-/**
- * Path of the app's page, and the query arguments that say how it is shown.
- */
-export const EMBED_PATH = '/help';
-export const EMBED_FRAME_ARG = 'iframe';
-export const EMBED_WINDOW_ARG = 'popup';
 
 /**
  * App ID of the Help Center on that page, which keeps its saved state apart from the panel's.
@@ -74,14 +67,9 @@ export function readEmbedMessage< T extends Message >( data: unknown ): T | unde
 	return source === EMBED_MESSAGE_SOURCE && typeof type === 'string' ? ( data as T ) : undefined;
 }
 
-export function getEmbedMode(
-	search: string = window.location.search
-): HelpCenterEmbedMode | undefined {
-	const params = new URLSearchParams( search );
-
-	if ( params.has( EMBED_FRAME_ARG ) ) {
-		return 'iframe';
-	}
-
-	return params.has( EMBED_WINDOW_ARG ) ? 'popup' : undefined;
+/**
+ * How the app's page is shown: in a frame, or in a window of its own.
+ */
+export function getEmbedMode(): HelpCenterEmbedMode {
+	return window.parent !== window ? 'iframe' : 'popup';
 }

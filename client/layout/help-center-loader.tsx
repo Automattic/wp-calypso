@@ -9,7 +9,6 @@ import { useSelector } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import { hasCancelablePurchases } from 'calypso/dashboard/utils/purchase';
-import { useEmbeddedHelpCenter } from 'calypso/help/use-embedded-help-center';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { getGoogleMailServiceFamily } from 'calypso/lib/gsuite';
 import { onboardingUrl } from 'calypso/lib/paths';
@@ -31,9 +30,6 @@ type Props = {
 export default function HelpCenterLoader( { sectionName, loadHelpCenter, currentRoute }: Props ) {
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const isDesktop = useBreakpoint( '>782px' );
-	// The `help` section is the Help Center's own page, which a site shows in a frame or a window.
-	const isOwnWindow = sectionName === 'help';
-	const embedded = useEmbeddedHelpCenter( isOwnWindow );
 	const handleClose = useCallback( () => {
 		setShowHelpCenter( false, undefined, true );
 	}, [ setShowHelpCenter ] );
@@ -64,10 +60,6 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 		return null;
 	}
 
-	if ( isOwnWindow && ! embedded.isReady ) {
-		return null;
-	}
-
 	const additionalHelpCenterProps = isAgencyHelpCenter
 		? {
 				newInteractionsBotSlug: 'automattic-chat-support_a4a',
@@ -85,17 +77,15 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 		<AsyncLoad
 			require={ importHelpCenter }
 			placeholder={ null }
-			handleClose={ isOwnWindow ? embedded.handleClose : handleClose }
-			currentRoute={ embedded.context?.currentRoute ?? currentRoute }
+			handleClose={ handleClose }
+			currentRoute={ currentRoute }
 			locale={ locale }
-			sectionName={ embedded.context?.sectionName ?? sectionName }
+			sectionName={ sectionName }
 			site={ site }
 			currentUser={ user }
 			hasPurchases={ hasPurchases }
 			// hide Calypso's version of the help-center on Desktop, because the Editor has its own help-center
 			hidden={ sectionName === 'gutenberg-editor' && isDesktop }
-			fullScreen={ isOwnWindow }
-			hasPanelControls={ ! isOwnWindow || embedded.mode === 'iframe' }
 			onboardingUrl={ onboardingUrl() }
 			googleMailServiceFamily={ getGoogleMailServiceFamily() }
 			{ ...additionalHelpCenterProps }
