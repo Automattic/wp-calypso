@@ -125,7 +125,7 @@ export function toggleReaderSidebarOrganization( { organizationId } ) {
 			organizationId,
 			openOrganizations: next,
 		} );
-		// Wait until remote preferences have loaded before writing the shared array
+		// Skip persisting the shared array until remote preferences have loaded
 		// so an early toggle on a fresh device cannot wipe out other open orgs.
 		if ( ! hasReceivedRemotePreferences( getState() ) ) {
 			return;

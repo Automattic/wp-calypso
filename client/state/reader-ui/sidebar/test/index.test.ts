@@ -244,12 +244,8 @@ describe( 'reader-ui sidebar toggle persistence', () => {
 		expect( putSpy ).toHaveBeenCalledTimes( 1 );
 
 		pendingCalls[ 0 ].resolve( pendingCalls[ 0 ].payload );
-		await Promise.resolve();
-		await Promise.resolve();
-		await Promise.resolve();
-
+		await vi.waitFor( () => expect( putSpy ).toHaveBeenCalledTimes( 2 ) );
 		expect( isFollowingOpen( getState() ) ).toBe( false );
-		expect( putSpy ).toHaveBeenCalledTimes( 2 );
 
 		pendingCalls[ 1 ].resolve( pendingCalls[ 1 ].payload );
 		await Promise.all( [ firstSave, secondSave ] );
@@ -291,6 +287,17 @@ describe( 'reader-ui sidebar toggle persistence', () => {
 		expect( prefScope.isDone() ).toBe( false );
 		expect( store.getState().preferences.localValues ).toEqual( {} );
 		expect( store.getState().preferences.lastSaveError ).toBeNull();
+	} );
+
+	test( 'keeps organization toggles local until remote preferences finish loading', async () => {
+		const prefScope = nock( API_BASE ).post( '/rest/v1.1/me/preferences' ).reply( 200, {} );
+		const { store, dispatch, getState } = createTestStore( { remoteValues: null } );
+
+		await dispatch( toggleReaderSidebarOrganization( { organizationId: 1 } ) );
+
+		expect( isOrganizationOpen( getState(), 1 ) ).toBe( true );
+		expect( store.getState().preferences.localValues ).toEqual( {} );
+		expect( prefScope.isDone() ).toBe( false );
 	} );
 
 	test( 'opens sections locally without writing preferences and detects saved false preferences', () => {

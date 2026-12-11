@@ -4,10 +4,13 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk as thunkMiddleware } from 'redux-thunk';
 import { vi } from 'vitest';
 import { USER_SETTING_KEY } from 'calypso/state/preferences/constants';
 import preferencesReducer from 'calypso/state/preferences/reducer';
 import readerUiReducer from 'calypso/state/reader-ui/reducer';
+import initialReducer from 'calypso/state/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderSidebarConnections from '../index';
 
@@ -42,28 +45,35 @@ function renderConnections( {
 	path?: string;
 	remoteValues?: Record< string, unknown > | null;
 } = {} ) {
-	return renderWithProvider(
-		<ul>
-			<ReaderSidebarConnections path={ path } />
-		</ul>,
-		{
-			reducers: {
-				preferences: preferencesReducer,
-				readerUi: readerUiReducer,
-			},
-			initialState: {
-				currentUser: { id: 123 },
-				preferences: {
-					localValues: {},
-					remoteValues,
-					fetching: false,
-					saving: false,
-					lastFetchedTimestamp: remoteValues ? Date.now() : false,
-					lastSaveError: null,
-				},
-			},
-		}
+	const reducer = initialReducer.addReducer!( [ 'preferences' ], preferencesReducer ).addReducer!(
+		[ 'readerUi' ],
+		readerUiReducer
 	);
+	const store = createStore(
+		reducer,
+		{
+			currentUser: { id: 123 },
+			preferences: {
+				localValues: {},
+				remoteValues,
+				fetching: false,
+				saving: false,
+				lastFetchedTimestamp: remoteValues ? Date.now() : false,
+				lastSaveError: null,
+			},
+		},
+		applyMiddleware( thunkMiddleware )
+	);
+
+	return {
+		store,
+		...renderWithProvider(
+			<ul>
+				<ReaderSidebarConnections path={ path } />
+			</ul>,
+			{ store }
+		),
+	};
 }
 
 describe( 'ReaderSidebarConnections toggle persistence', () => {
@@ -94,23 +104,26 @@ describe( 'ReaderSidebarConnections toggle persistence', () => {
 		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
 	} );
 
-	test( 'keeps Social feeds collapsed on connections routes when saved closed, and auto-opens locally when unset', () => {
-		const prefScope = nock( API_BASE ).post( '/rest/v1.1/me/preferences' ).reply( 200, {} );
-
-		const { unmount } = renderConnections( {
+	test( 'keeps Social feeds collapsed on connections routes when saved closed', () => {
+		renderConnections( {
 			path: '/reader/connections',
 			remoteValues: { 'reader-sidebar-connections-open': false },
 		} );
 
 		expect( screen.getByRole( 'button', { name: 'Expand menu' } ) ).toBeVisible();
-		unmount();
+	} );
 
-		renderConnections( {
+	test( 'auto-opens Social feeds locally on connections routes when no preference is saved', async () => {
+		const prefScope = nock( API_BASE ).post( '/rest/v1.1/me/preferences' ).reply( 200, {} );
+
+		const { store } = renderConnections( {
 			path: '/reader/connections',
 			remoteValues: {},
 		} );
 
 		expect( screen.getByRole( 'button', { name: 'Collapse menu' } ) ).toBeVisible();
+		await Promise.resolve();
+		expect( store.getState().preferences.localValues ).toEqual( {} );
 		expect( prefScope.isDone() ).toBe( false );
 	} );
 } );
