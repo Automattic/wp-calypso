@@ -1,6 +1,15 @@
-@import "@wordpress/base-styles/mixins";
+@import '@wordpress/base-styles/mixins';
 @import '@wordpress/base-styles/variables';
 @import '@wordpress/base-styles/breakpoints';
+
+// Two classes, to outrank the Card's own variant background whichever stylesheet loads last.
+.offer-card.offer-card {
+	background-color: color-mix(
+		in srgb,
+		var( --wpds-color-foreground-content-neutral ) 5%,
+		var( --wpds-color-background-surface-neutral-strong )
+	);
+}
 
 .offer-card--stacked {
 	width: 100%;
