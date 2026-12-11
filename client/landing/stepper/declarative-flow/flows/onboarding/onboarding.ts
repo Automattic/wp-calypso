@@ -482,9 +482,18 @@ const onboarding: FlowV2< typeof initialize > = {
 			[]
 		);
 
+		// The cart refused an item, such as a domain that is no longer available. Trying again asks
+		// for the same item, so it would be refused again.
+		const isCartRejection = useSelect(
+			( select ) =>
+				!! ( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+					?.isCartRejection,
+			[]
+		);
+
 		return {
 			[ STEPS.PROCESSING.slug ]: { skipSignupComplete: isSiteSelectedHandOff },
-			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing },
+			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing && ! isCartRejection },
 		};
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
@@ -1129,7 +1138,12 @@ const onboarding: FlowV2< typeof initialize > = {
 						// fails at once and pushes the error step again, once per press.
 						return navigate(
 							'error' as typeof currentStepSlug,
-							{ errorReason: getProcessingErrorReason( providedDependencies.processingResult ) },
+							{
+								errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+								isCartRejection:
+									providedDependencies.processingResult === ProcessingResult.FAILURE &&
+									providedDependencies.isCartRejection,
+							},
 							true
 						);
 					}
