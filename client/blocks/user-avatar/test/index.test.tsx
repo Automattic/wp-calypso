@@ -2,10 +2,22 @@
  * @vitest-environment jsdom
  */
 import { UserResponse } from '@automattic/api-core';
-import { render, screen, act } from '@testing-library/react';
+import { screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import UserAvatar, { UserAvatarInfo } from '../index';
+
+vi.mock( 'calypso/state/analytics/actions', async () => {
+	const actual = await vi.importActual< typeof import( 'calypso/state/analytics/actions' ) >(
+		'calypso/state/analytics/actions'
+	);
+	return {
+		...actual,
+		recordTracksEvent: vi.fn( actual.recordTracksEvent ),
+	};
+} );
 
 vi.mock( '@tanstack/react-query', async () => ( {
 	...( await vi.importActual< typeof import( '@tanstack/react-query' ) >(
@@ -46,14 +58,16 @@ describe( 'UserAvatar', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.clearAllMocks();
+		window.history.pushState( {}, '', '/' );
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
+		window.history.pushState( {}, '', '/' );
 	} );
 
 	test( 'renders avatar image when avatar_URL is provided', () => {
-		render( <UserAvatar user={ defaultUser } size={ 48 } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } size={ 48 } /> );
 
 		const img = document.querySelector( '.user-avatar__image' );
 		expect( img ).toBeVisible();
@@ -62,7 +76,7 @@ describe( 'UserAvatar', () => {
 	} );
 
 	test( 'renders default avatar icon when avatar_URL is not provided', () => {
-		render( <UserAvatar user={ { ...defaultUser, avatar_URL: undefined } } /> );
+		renderWithProvider( <UserAvatar user={ { ...defaultUser, avatar_URL: undefined } } /> );
 
 		const svg = document.querySelector( '.user-avatar svg' );
 		expect( svg ).toBeVisible();
@@ -70,14 +84,14 @@ describe( 'UserAvatar', () => {
 	} );
 
 	test( 'renders default avatar when user is null', () => {
-		render( <UserAvatar user={ null } /> );
+		renderWithProvider( <UserAvatar user={ null } /> );
 
 		expect( document.querySelector( '.user-avatar__image' ) ).not.toBeInTheDocument();
 		expect( document.querySelector( '.user-avatar svg' ) ).toBeVisible();
 	} );
 
 	test( 'uses default size of 32', () => {
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 		const img = document.querySelector( '.user-avatar__image' );
 		expect( img ).toHaveAttribute( 'width', '32' );
@@ -85,20 +99,44 @@ describe( 'UserAvatar', () => {
 	} );
 
 	test( 'wraps avatar in profile link when wpcom_login is provided', () => {
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 		const link = document.querySelector( '.user-avatar a' );
 		expect( link ).toHaveAttribute( 'href', '/reader/users/testuser' );
 	} );
 
+	test( 'tracks avatar click with the current Reader view when opening a profile', async () => {
+		window.history.pushState( {}, '', '/reader/blogs/123/posts/456' );
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
+
+		const link = screen.getByRole( 'link' );
+		link.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( link );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_reader_user_avatar_clicked',
+			expect.objectContaining( { ui_algo: 'single_post' } )
+		);
+	} );
+
+	test( 'does not track avatar click when the user has no profile link', async () => {
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderWithProvider( <UserAvatar user={ { ...defaultUser, wpcom_login: undefined } } /> );
+
+		await user.click( screen.getByLabelText( 'User Profile: Test User' ) );
+
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+	} );
+
 	test( 'does not wrap avatar in link when wpcom_login is not provided', () => {
-		render( <UserAvatar user={ { ...defaultUser, wpcom_login: undefined } } /> );
+		renderWithProvider( <UserAvatar user={ { ...defaultUser, wpcom_login: undefined } } /> );
 
 		expect( document.querySelector( '.user-avatar a' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'does not make the container focusable when there is no link wrapper', () => {
-		render( <UserAvatar user={ { ...defaultUser, wpcom_login: undefined } } /> );
+		renderWithProvider( <UserAvatar user={ { ...defaultUser, wpcom_login: undefined } } /> );
 
 		const container = document.querySelector( '.user-avatar' );
 		expect( container ).not.toHaveAttribute( 'tabindex' );
@@ -106,7 +144,7 @@ describe( 'UserAvatar', () => {
 	} );
 
 	test( 'does not show hovercard on keyboard focus', () => {
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 		const link = document.querySelector( '.user-avatar a' ) as HTMLElement;
 		act( () => link.focus() );
@@ -116,7 +154,7 @@ describe( 'UserAvatar', () => {
 	} );
 
 	test( 'does not add tabIndex when avatar has a link wrapper', () => {
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 		const container = document.querySelector( '.user-avatar' );
 		expect( container ).not.toHaveAttribute( 'tabindex' );
@@ -125,7 +163,7 @@ describe( 'UserAvatar', () => {
 
 	test( 'does not show hovercard when hideHovercard is true', async () => {
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		render( <UserAvatar user={ defaultUser } hideHovercard /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } hideHovercard /> );
 
 		await user.hover( document.querySelector( '.user-avatar' )! );
 		act( () => vi.advanceTimersByTime( 200 ) );
@@ -135,7 +173,7 @@ describe( 'UserAvatar', () => {
 
 	test( 'does not show hovercard when user is null', async () => {
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		render( <UserAvatar user={ null } /> );
+		renderWithProvider( <UserAvatar user={ null } /> );
 
 		await user.hover( document.querySelector( '.user-avatar' )! );
 		act( () => vi.advanceTimersByTime( 200 ) );
@@ -145,7 +183,7 @@ describe( 'UserAvatar', () => {
 
 	test( 'shows hovercard after hover delay', async () => {
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 		expect( screen.queryByTestId( 'user-hovercard' ) ).not.toBeInTheDocument();
 
 		await user.hover( document.querySelector( '.user-avatar' )! );
@@ -160,7 +198,7 @@ describe( 'UserAvatar', () => {
 
 	test( 'hides hovercard on mouse leave', async () => {
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		render( <UserAvatar user={ defaultUser } /> );
+		renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 		await user.hover( document.querySelector( '.user-avatar' )! );
 		act( () => vi.advanceTimersByTime( 200 ) );
@@ -208,7 +246,7 @@ describe( 'UserAvatar', () => {
 
 		async function showHovercardAndTriggerPlacement( userData: UserResponse | null ) {
 			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-			render( <UserAvatar user={ defaultUser } /> );
+			renderWithProvider( <UserAvatar user={ defaultUser } /> );
 
 			await user.hover( document.querySelector( '.user-avatar' )! );
 			act( () => vi.advanceTimersByTime( 200 ) );
