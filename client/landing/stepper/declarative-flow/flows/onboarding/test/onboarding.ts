@@ -282,6 +282,13 @@ describe( 'onboarding flow step props', () => {
 
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
+
+	// Trying again asks for the refused item again, such as a domain that is no longer available.
+	it( 'does not offer to try again when the cart refused an item', () => {
+		stepData = { errorReason: 'processing_failed', isCartRejection: true };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
 } );
 
 describe( 'onboarding flow error step', () => {

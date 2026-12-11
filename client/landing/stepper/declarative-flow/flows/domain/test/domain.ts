@@ -54,7 +54,7 @@ test( 'replaces processing with the error step when processing fails', async () 
 
 	await result.current.submit( {
 		slug: 'processing',
-		providedDependencies: { processingResult: ProcessingResult.FAILURE },
+		providedDependencies: { processingResult: ProcessingResult.FAILURE, isCartRejection: false },
 	} );
 
 	expect( navigate ).toHaveBeenCalledWith( 'error', { errorReason: 'processing_failed' }, true );
