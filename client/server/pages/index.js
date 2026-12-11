@@ -17,7 +17,6 @@ import cookieParser from 'cookie-parser';
 import debugFactory from 'debug';
 import express from 'express';
 import { stringify } from 'qs';
-// eslint-disable-next-line no-restricted-imports
 import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import {

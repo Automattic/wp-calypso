@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { format as formatUrl } from 'url';
+import { stringify } from 'querystring';
 import { type Request } from 'express';
 
 interface UserParameters {
@@ -50,12 +50,7 @@ const analytics = {
 		createPixel: function ( data: Record< string, string | number | undefined > ) {
 			data._rt = new Date().getTime();
 			data._ = '_';
-			const pixelUrl = formatUrl( {
-				protocol: 'http',
-				host: 'pixel.wp.com',
-				pathname: '/t.gif',
-				query: data,
-			} );
+			const pixelUrl = `http://pixel.wp.com/t.gif?${ stringify( data ) }`;
 			fetch( pixelUrl )
 				.then( ( res ) => res.body?.cancel() )
 				.catch( () => {} );

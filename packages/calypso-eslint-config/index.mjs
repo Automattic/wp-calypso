@@ -17,7 +17,7 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
 
-// Shared with `client/eslint.config.mjs`.
+// Shared with `client/eslint.config.mjs` and `client/server/eslint.config.mjs`.
 export const restrictedImports = [
 	'error',
 	{
