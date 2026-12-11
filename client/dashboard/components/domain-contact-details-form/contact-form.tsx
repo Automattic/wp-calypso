@@ -1,4 +1,8 @@
-import { type DomainContactDetails, DomainContactValidationResponse } from '@automattic/api-core';
+import {
+	type DomainContactDetails,
+	DomainContactValidationResponse,
+	type WhoisLegalAgreement,
+} from '@automattic/api-core';
 import { countryListQuery, statesListQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -44,6 +48,7 @@ interface ContactFormProps {
 	 * requires on the payload for TLDs such as `.uk`.
 	 */
 	domainNames: string[];
+	legalAgreements?: WhoisLegalAgreement[];
 	isSubmitting: boolean;
 	onSubmit: ( normalizedFormData: DomainContactDetails ) => void;
 	validate: UseMutateAsyncFunction< DomainContactValidationResponse, Error, DomainContactDetails >;
@@ -53,6 +58,7 @@ export default function ContactForm( {
 	initialData,
 	title,
 	domainNames,
+	legalAgreements,
 	isSubmitting,
 	beforeFormCard,
 	beforeForm,
@@ -315,6 +321,20 @@ export default function ContactForm( {
 									}
 								) }
 							</Text>
+							{ legalAgreements && legalAgreements.length > 0 && (
+								<VStack spacing={ 1 }>
+									<Text as="p" variant="muted">
+										{ __( 'The following legal agreements also apply:' ) }
+									</Text>
+									{ legalAgreements.map( ( agreement ) => (
+										<Text as="p" variant="muted" key={ agreement.url }>
+											<Link openInNewTab href={ agreement.url }>
+												{ agreement.label }
+											</Link>
+										</Text>
+									) ) }
+								</VStack>
+							) }
 							<form onSubmit={ handleSubmit }>
 								<ButtonStack justify="flex-start">
 									<Button
