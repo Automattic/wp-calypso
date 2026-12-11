@@ -49,12 +49,12 @@ export default function SubscriptionStatus( { item }: { item: Referral } ) {
 		);
 
 	const status = overallStatus || 'mixed';
-	const { status: statusText, type, description } = getReferralStatus( status );
+	const { status: statusText, type } = getReferralStatus( status );
 
 	const badge = <Badge intent={ type }>{ statusText }</Badge>;
 
 	if ( status !== 'mixed' ) {
-		return description ? <Tooltip text={ description }>{ badge }</Tooltip> : badge;
+		return badge;
 	}
 
 	const tooltipText = [

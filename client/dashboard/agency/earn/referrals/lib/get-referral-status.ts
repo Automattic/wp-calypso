@@ -8,31 +8,22 @@ export type ReferralStatusBadgeIntent = NonNullable< ComponentProps< typeof Badg
 type ReferralLinkFields = Pick< ReferralApiResponse, 'status' | 'link_expires_at' >;
 
 /**
- * Whether the payment link emailed for a pending referral has expired. The
- * referral itself stays pending and payable; only the emailed link is dead.
- * A null or missing expiry means none is known, not that it expired.
- */
-export function isReferralLinkExpired( referral: ReferralLinkFields, now = Date.now() ): boolean {
-	return (
-		referral.status === 'pending' &&
-		typeof referral.link_expires_at === 'number' &&
-		referral.link_expires_at * 1000 < now
-	);
-}
-
-/**
  * The status to display for a referral order: its API status, or `expired`
- * for a pending one whose emailed link has expired. Gate actions such as
- * Resend on the API status, not on this.
+ * for a pending one whose emailed payment link has expired. The referral stays
+ * pending and payable, so gate actions such as Resend on the API status. A null
+ * or missing `link_expires_at` means no expiry is known, not that it expired.
  */
 export function getReferralDisplayStatus( referral: ReferralLinkFields, now = Date.now() ): string {
-	return isReferralLinkExpired( referral, now ) ? 'expired' : referral.status;
+	const isLinkExpired =
+		referral.status === 'pending' &&
+		typeof referral.link_expires_at === 'number' &&
+		referral.link_expires_at * 1000 < now;
+	return isLinkExpired ? 'expired' : referral.status;
 }
 
 export function getReferralStatus( status: string ): {
 	status: string;
 	type: ReferralStatusBadgeIntent;
-	description?: string;
 } {
 	switch ( status ) {
 		case 'active':
@@ -44,9 +35,6 @@ export function getReferralStatus( status: string ): {
 			return {
 				status: __( 'Expired' ),
 				type: 'informational',
-				description: __(
-					'The payment link sent to your client has expired. Resend it to send a new link.'
-				),
 			};
 		case 'pending':
 			return {
