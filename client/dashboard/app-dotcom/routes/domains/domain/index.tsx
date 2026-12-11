@@ -15,24 +15,24 @@ import { Badge } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { domainRoute } from '../../../../app/router/domains';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { TLDMaintenanceNotice } from '../../../../domains/components/maintenance-notice';
-import Actions from '../../../../domains/overview/components/actions';
-import { useRenewalNote } from '../../../../domains/overview/components/domain-renewal-summary';
-import IcannSuspensionNotice from '../../../../domains/overview/components/icann-suspension-notice';
-import PendingRegistrationNotice from '../../../../domains/overview/components/pending-registration-notice';
-import PointToWpcomNotice from '../../../../domains/overview/components/point-to-wpcom-notice';
+import IcannSuspensionNotice from '../../../../domains/contact-details/components/icann-suspension-notice';
+import DangerZone from '../../../../domains/overview/components/danger-zone';
 import DomainOverviewRegistration from '../../../../domains/overview/components/registration';
-import RenewalPaymentMethodNotice from '../../../../domains/overview/components/renewal-payment-method-notice';
 import DomainOverviewSettings from '../../../../domains/overview/components/settings';
-import DomainOverviewSslStatus from '../../../../domains/overview/components/ssl-status';
-import TransferredDomainDetails from '../../../../domains/overview/components/transferred-domain-details';
 import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/components/pending-primary-domain-notice';
+import PendingRegistrationNotice from '../../../../domains/registration/components/pending-registration-notice';
+import { useRenewalNote } from '../../../../domains/renewal/components/domain-renewal-summary';
+import RenewalPaymentMethodNotice from '../../../../domains/renewal/components/renewal-payment-method-notice';
+import DomainOverviewSslStatus from '../../../../domains/security/components/ssl-status';
+import PointToWpcomNotice from '../../../../domains/transfer/components/point-to-wpcom-notice';
+import TransferredDomainDetails from '../../../../domains/transfer/components/transferred-domain-details';
 import { formatDate } from '../../../../utils/datetime';
 import { getDomainTypeLabel, isTldInMaintenance } from '../../../../utils/domain';
 import { getRenewalUrlFromPurchase } from '../../../../utils/purchase';
+import { domainRoute } from './route';
 
 import './style.scss';
 
@@ -167,7 +167,7 @@ export default function DomainOverview() {
 						/>
 					</>
 				) }
-				<Actions isDisabled={ isTldInMaintenance( domain ) } />
+				<DangerZone isDisabled={ isTldInMaintenance( domain ) } />
 			</PageLayout>
 			<PerformanceTrackerStop />
 		</>

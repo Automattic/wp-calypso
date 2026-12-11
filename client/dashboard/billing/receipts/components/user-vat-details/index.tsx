@@ -7,8 +7,8 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { taxDetailsRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { taxDetailsRoute } from '../../../../app-dotcom/routes/me/billing/tax-details/route';
 import RouterLink from '../../../../components/router-link';
 import type { Receipt, TaxCustomerInfo } from '@automattic/api-core';
 

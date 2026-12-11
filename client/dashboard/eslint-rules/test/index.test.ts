@@ -70,6 +70,11 @@ ruleTester.run( 'no-router-mocks', plugin.rules![ 'no-router-mocks' ], {
 		{ code: "vi.mock( '../../app/router/sites' );", filename: testFile( 'domains' ) },
 		{ code: "vi.mock( '../sites' );", filename: testFile( 'app/router' ) },
 		{ code: "vi.mock( 'calypso/dashboard/app/router/sites' );", filename: testFile( 'sites' ) },
+		{ code: "vi.mock( '../route' );", filename: testFile( 'app-dotcom/routes/plugins' ) },
+		{
+			code: "vi.mock( '../../../app-dotcom/routes/tree' );",
+			filename: testFile( 'plugins/a' ),
+		},
 	].map( ( test ) => ( { ...test, errors: [ { messageId: 'routerMock' } ] } ) ),
 } );
 
@@ -104,6 +109,14 @@ ruleTester.run( 'import-order', plugin.rules![ 'import-order' ], {
 		{ code: "import 'calypso/sites/foo';", filename: sourceFile( 'sites/a/index.tsx' ) },
 		{ code: "import '@automattic/api-core';", filename: sourceFile( 'utils/a.ts' ) },
 		{ code: 'import( moduleName );', filename: sourceFile( 'utils/a.ts' ) },
+		{
+			code: "import { aRoute } from '../../app-dotcom/routes/a/route';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
+		},
+		{
+			code: "import { createARoutes } from '../../../app-dotcom/routes/tree';",
+			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
 	],
 	invalid: [
 		{ code: "import '../../plugins/types';", filename: sourceFile( 'sites/overview/index.tsx' ) },
@@ -114,6 +127,10 @@ ruleTester.run( 'import-order', plugin.rules![ 'import-order' ], {
 		{
 			code: "import '../../../app-dotcom/routes';",
 			filename: sourceFile( 'sites/a/test/x.test.ts' ),
+		},
+		{
+			code: "import '../../app-dotcom/routes/a';",
+			filename: sourceFile( 'domains/a/index.tsx' ),
 		},
 	].map( ( test ) => ( { ...test, errors: [ { messageId: 'upward' } ] } ) ),
 } );

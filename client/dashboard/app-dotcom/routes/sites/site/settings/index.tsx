@@ -8,7 +8,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 import { SummaryButtonList } from '../../../../../components/summary-button-list';
-import AgencySettingsSummary from '../../../../../sites/agency-wpcom/components/agency-wpcom-summary';
+import AgencySettingsSummary from '../../../../../sites/agency/components/agency-summary';
 import AISiteToolsSettingsSummary from '../../../../../sites/ai-tools/components/ai-tools-summary';
 import ApmSettingsSummary from '../../../../../sites/apm/components/apm-summary';
 import { useCanViewApm } from '../../../../../sites/apm/utils/backend-access';

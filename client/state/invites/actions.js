@@ -260,7 +260,7 @@ export function acceptInvite(
 	return async ( dispatch ) => {
 		try {
 			const data = await wpcom.req.get(
-				`/sites/${ invite.site.ID }/invites/${ invite.inviteKey }/accept`,
+				`/sites/${ invite.site.ID }/invites/${ encodeURIComponent( invite.inviteKey ) }/accept`,
 				{
 					activate: invite.activationKey,
 					email_verification_secret: emailVerificationSecret,

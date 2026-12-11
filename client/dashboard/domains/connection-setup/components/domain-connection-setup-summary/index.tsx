@@ -4,7 +4,7 @@ import {
 	type DomainMappingStatus,
 } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
-import { domainConnectionSetupRoute } from '../../../../app/router/domains';
+import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { isMappingVerificationSuccess } from '../../utils/mapping-verification';
 import type { SummaryButtonBadgeProps } from '@automattic/components/src/summary-button/types';

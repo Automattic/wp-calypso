@@ -5,10 +5,21 @@ import { UserResponse } from '@automattic/api-core';
 import { useQuery } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { UserAvatarInfo } from '../../index';
 import UserHovercard from '../index';
 import { useGravatarProfileV3Query } from '../queries/use-gravatar-profile-v3-query';
+
+vi.mock( 'calypso/state/analytics/actions', async () => {
+	const actual = await vi.importActual< typeof import( 'calypso/state/analytics/actions' ) >(
+		'calypso/state/analytics/actions'
+	);
+	return {
+		...actual,
+		recordTracksEvent: vi.fn( actual.recordTracksEvent ),
+	};
+} );
 
 vi.mock( '@tanstack/react-query', async () => ( {
 	...( await vi.importActual< typeof import( '@tanstack/react-query' ) >(
@@ -89,7 +100,7 @@ function setupMocks( {
 function renderUserHovercard(
 	props?: Partial< { user: UserAvatarInfo; onUserLoaded: ( user: UserResponse | null ) => void } >
 ) {
-	renderWithProvider(
+	return renderWithProvider(
 		<UserHovercard user={ defaultUserProp } onUserLoaded={ vi.fn() } { ...props } />
 	);
 }
@@ -105,6 +116,35 @@ describe( 'UserHovercard', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+	} );
+
+	afterEach( () => {
+		window.history.pushState( {}, '', '/' );
+	} );
+
+	test( 'tracks hovercard open on mount with the current Reader view', () => {
+		window.history.pushState( {}, '', '/reader/conversations/inbox/10/100' );
+		setupMocks( { wpcomLoading: true } );
+
+		renderUserHovercard();
+
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_reader_user_hovercard_opened',
+			expect.objectContaining( { ui_algo: 'conversations_inbox' } )
+		);
+	} );
+
+	test( 'does not track hovercard open again when user data loads', () => {
+		const onUserLoaded = vi.fn();
+		setupMocks( { wpcomLoading: true } );
+		const { rerender } = renderUserHovercard( { onUserLoaded } );
+		vi.mocked( recordTracksEvent ).mockClear();
+
+		setupMocks( { wpcomData: wpcomUserResponse } );
+		rerender( <UserHovercard user={ defaultUserProp } onUserLoaded={ onUserLoaded } /> );
+
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	test( 'renders spinner when wpcom data is loading', () => {

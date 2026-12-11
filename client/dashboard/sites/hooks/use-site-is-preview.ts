@@ -11,13 +11,15 @@ import type { Site } from '@automattic/api-core';
  * the same gate.
  * @param site The site to check.
  * @returns Whether the answer is still loading, whether the site is a standing preview, the
- *          share link the server gives it once it is built, and when the server will delete it.
+ *          share link the server gives it once it is built, when the server will delete it, and
+ *          where the server sends its owner to buy it.
  */
 export function useSiteIsPreview( site: Site ): {
 	isLoading: boolean;
 	isPreview: boolean;
 	shareUrl?: string;
 	expiresAt?: Date;
+	launchUrl?: string;
 } {
 	const couldBePreview = couldBeUnpaidFunnelSite( site );
 
@@ -35,5 +37,6 @@ export function useSiteIsPreview( site: Site ): {
 		isPreview: !! preview,
 		shareUrl: preview?.share_url || undefined,
 		expiresAt: preview && new Date( preview.expires_at * 1000 ),
+		launchUrl: preview?.launch_url || undefined,
 	};
 }

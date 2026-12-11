@@ -82,6 +82,43 @@ const requests = {};
 let _isCookieAuthMissing = false;
 
 /**
+ * Whether a request path could leave the route its caller built: a `\` or a `.`/`..`
+ * segment (also percent-encoded) before the query, or a `#` or control character anywhere.
+ * Keep in sync with the copy in packages/wpcom-xhr-request/src/index.js.
+ * @param {string} [path] - request path, optionally with a query string
+ * @returns {boolean} whether the path must not be sent
+ */
+function isUnsafeRequestPath( path ) {
+	if ( typeof path !== 'string' ) {
+		return false;
+	}
+	// eslint-disable-next-line no-control-regex
+	if ( /[#\x00-\x1f\x7f]/.test( path ) ) {
+		return true;
+	}
+	let pathname = path.split( '?', 1 )[ 0 ];
+	if ( pathname.includes( '\\' ) ) {
+		return true;
+	}
+	// Three rounds undo up to triple encoding; deeper layers stay encoded and never resolve.
+	for ( let i = 0; i < 3 && /%(25|2e|2f|5c)/i.test( pathname ); i++ ) {
+		pathname = pathname
+			.replace( /%25/gi, '%' )
+			.replace( /%2e/gi, '.' )
+			.replace( /%2f/gi, '/' )
+			.replace( /%5c/gi, '\\' );
+	}
+	// URL parsers strip surrounding spaces, so `/x/.. ` still resolves as `..`.
+	return (
+		pathname
+			.split( /[\\/]/ )
+			// eslint-disable-next-line no-control-regex
+			.map( ( segment ) => segment.replace( /^[\x00-\x20]+|[\x00-\x20]+$/g, '' ) )
+			.some( ( segment ) => segment === '.' || segment === '..' )
+	);
+}
+
+/**
  * Performs a "proxied REST API request". This happens by calling
  * `iframe.postMessage()` on the proxy iframe instance, which from there
  * takes care of WordPress.com user authentication (via the currently
@@ -147,6 +184,18 @@ const makeRequest = ( originalParams, fn ) => {
 		xhr.addEventListener( 'load', xhrOnLoad );
 		xhr.addEventListener( 'abort', xhrOnError );
 		xhr.addEventListener( 'error', xhrOnError );
+	}
+
+	if ( isUnsafeRequestPath( params.path ) ) {
+		debug( 'refusing to send request with unsafe path %o', params.path );
+		delete requests[ id ];
+		const error = WPError( { path: params.path, method: params.method }, 400, {
+			error: 'invalid_path',
+			message: 'The request path contains a disallowed segment or character.',
+			data: { status: 400 },
+		} );
+		setTimeout( () => reject( xhr, error, {} ) );
+		return xhr;
 	}
 
 	if ( 'function' === typeof params.onStreamRecord ) {

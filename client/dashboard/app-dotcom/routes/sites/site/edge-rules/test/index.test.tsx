@@ -168,6 +168,66 @@ describe( '<EdgeRules>', () => {
 		expect( await screen.findByText( 'Pausing…' ) ).toBeVisible();
 	} );
 
+	test( 'links to adding a rule and to editing one', async () => {
+		const user = userEvent.setup();
+		mockSite();
+		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
+
+		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		await screen.findByText( 'Skip the edge cache where the path is /wp-login.php' );
+
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).not.toHaveAttribute(
+			'aria-disabled'
+		);
+
+		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
+		expect( screen.getByRole( 'menuitem', { name: 'Edit' } ) ).toHaveAttribute(
+			'href',
+			`/sites/${ site.slug }/edge-rules/12/edit`
+		);
+	} );
+
+	test( 'doesn’t offer Edit for rule types the wizard doesn’t cover yet', async () => {
+		const user = userEvent.setup();
+		const rewriteRule = {
+			...baseRule,
+			atomic_edge_rule_id: 14,
+			rule_name: 'rewrite',
+			rule_key: 'managed.rewrite',
+			phase: 'rewrite',
+			phase_label: 'Rewrite',
+			rule_definition: {
+				version: 1,
+				input: {
+					path: '/new',
+					conditions: [ { field: 'http.path', op: 'eq', value: '/old' } ],
+				},
+			},
+		} as EdgeRule;
+		mockSite();
+		mockRules( { ...rulesResponse, rules: [ rewriteRule ] } );
+
+		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		await screen.findByText( 'Serve /new where the path is /old' );
+
+		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
+		expect( await screen.findByRole( 'menuitem', { name: 'Delete' } ) ).toBeInTheDocument();
+		expect( screen.queryByRole( 'menuitem', { name: 'Edit' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'disables Add rule when the site has used all its rules', async () => {
+		mockSite();
+		mockRules( { ...rulesResponse, quota: { site: { used: 20, limit: 20 } } } );
+
+		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+
+		expect( await screen.findByText( 'Rules used: 20 of 20' ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+	} );
+
 	test( 'deletes a rule after confirmation', async () => {
 		const user = userEvent.setup();
 		mockSite();
@@ -271,7 +331,7 @@ describe( '<EdgeRules>', () => {
 		);
 	} );
 
-	test( 'shows an error and keeps Suspend all available when the rules fail to load', async () => {
+	test( 'shows an error, keeps Suspend all available and disables Add rule when the rules fail to load', async () => {
 		mockSite();
 		api()
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
@@ -283,6 +343,10 @@ describe( '<EdgeRules>', () => {
 
 		expect( await screen.findByText( 'We couldn’t load your edge rules.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).not.toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);

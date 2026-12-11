@@ -22,7 +22,7 @@ function renderCard() {
 }
 
 describe( '<DpaCard>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
