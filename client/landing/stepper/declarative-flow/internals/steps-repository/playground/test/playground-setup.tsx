@@ -113,6 +113,12 @@ describe( 'PlaygroundSetupStep', () => {
 		vi.clearAllMocks();
 		delete mockBoot.isNewPlayground;
 		mockSiteData.siteSlug = 'example.wordpress.com';
+		// Onboarding leaves the site it created here before it hands over.
+		window.sessionStorage.setItem( 'wpcom_signup_complete_site_slug', 'example.wordpress.com' );
+	} );
+
+	afterEach( () => {
+		window.sessionStorage.clear();
 	} );
 
 	it( 'shows that the Playground site is loading before packing starts', async () => {
@@ -260,6 +266,34 @@ describe( 'PlaygroundSetupStep', () => {
 			siteId: 123,
 		} );
 		expect( importPlaygroundSiteMock ).not.toHaveBeenCalled();
+		expect( props.navigation.submit ).toHaveBeenCalledWith( {
+			siteSlug: 'example.wordpress.com',
+			siteId: 123,
+		} );
+	} );
+
+	it( 'asks before importing a blueprint into a site this browser did not create', async () => {
+		window.sessionStorage.clear();
+		const props = await renderSetupStep( BLUEPRINT_SEARCH );
+
+		expect( screen.getByText( 'Import a design into your site?' ) ).toBeVisible();
+		expect( importBlueprintMock ).not.toHaveBeenCalled();
+		expect( props.navigation.submit ).not.toHaveBeenCalled();
+	} );
+
+	it( 'imports the blueprint once the user confirms', async () => {
+		window.sessionStorage.clear();
+		importBlueprintMock.mockResolvedValueOnce( { importId: '1' } );
+		const props = await renderSetupStep( BLUEPRINT_SEARCH );
+
+		await act( async () => {
+			screen.getByRole( 'button', { name: 'Import design' } ).click();
+		} );
+
+		expect( importBlueprintMock ).toHaveBeenCalledWith( {
+			blueprint: 'my-blueprint',
+			siteId: 123,
+		} );
 		expect( props.navigation.submit ).toHaveBeenCalledWith( {
 			siteSlug: 'example.wordpress.com',
 			siteId: 123,

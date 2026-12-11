@@ -18,7 +18,7 @@ import { Callout } from '../../../components/callout';
 import { Card, CardBody, CardDivider } from '../../../components/card';
 import Divider from '../../../components/divider';
 import { TextBlur } from '../../../components/text-blur';
-import { DomainUpsellIllustraction } from '../../../sites/domains/components/domain-upsell-card/upsell-illustration';
+import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
 import { ApprovalGate, useIsApprovalGated } from '../../approval-gate';
 import { useRecordViewOnce } from '../../lib/use-record-view-once';

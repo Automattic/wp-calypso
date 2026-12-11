@@ -6,16 +6,19 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import Notice from '../../../../../../components/notice';
-import { useSiteExpiryNoticeCandidate } from '../../../../../../components/site-expiry-notice';
+import { useSiteExpiryNoticeCandidate } from '../../../../../../sites/site-expiry-notice/hooks/use-site-expiry-notice-candidate';
 import { render } from '../../../../../../test-utils';
 import SitePerformance from '../layout';
 import type { Site } from '@automattic/api-core';
 
 // The candidate reads the leaf route match, which the test router does not
 // have; the arbiter's own tests cover the real hook.
-vi.mock( '../../../../../../components/site-expiry-notice', () => ( {
-	useSiteExpiryNoticeCandidate: vi.fn( () => null ),
-} ) );
+vi.mock(
+	'../../../../../../sites/site-expiry-notice/hooks/use-site-expiry-notice-candidate',
+	() => ( {
+		useSiteExpiryNoticeCandidate: vi.fn( () => null ),
+	} )
+);
 const mockCandidate = vi.mocked( useSiteExpiryNoticeCandidate );
 
 const site = {

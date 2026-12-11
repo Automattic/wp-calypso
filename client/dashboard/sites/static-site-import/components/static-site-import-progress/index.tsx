@@ -1,6 +1,6 @@
-import { getStaticSiteImportHost } from '@automattic/api-core';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import {
+	getStaticSiteImportDescription,
 	StaticSiteImportPreviewWindow,
 	StaticSiteImportStageProgress,
 } from '@automattic/components/src/static-site-import-progress';
@@ -10,7 +10,7 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { createPortal } from 'react-dom';
 import { Text } from '../../../../components/text';
 import type { StaticSiteImportSearch } from '../../types';
@@ -31,7 +31,7 @@ export function StaticSiteImportProgress( {
 	isPreview: boolean;
 } ) {
 	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
-	const sourceHost = getStaticSiteImportHost( search.from );
+	const description = getStaticSiteImportDescription( search.from, isPreview );
 
 	return createPortal(
 		<div className="static-site-import-fullscreen">
@@ -48,19 +48,7 @@ export function StaticSiteImportProgress( {
 						<Heading level={ 1 } className="static-site-import-fullscreen__title">
 							{ __( 'Copying your site' ) }
 						</Heading>
-						<Text className="static-site-import-fullscreen__description">
-							{ sourceHost
-								? sprintf(
-										/* translators: %s: the domain of the site being copied, e.g. example.com. */
-										__(
-											'We’re copying %s into a private preview on WordPress.com. Your current site stays live and unchanged.'
-										),
-										sourceHost
-									)
-								: __(
-										'We’re copying your site into a private preview on WordPress.com. Your current site stays live and unchanged.'
-									) }
-						</Text>
+						<Text className="static-site-import-fullscreen__description">{ description }</Text>
 					</VStack>
 					<StaticSiteImportStageProgress
 						session={ siteImport.session }

@@ -16,7 +16,7 @@ import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { stepWithRequiredLogin } from 'calypso/landing/stepper/utils/step-with-required-login';
 import { addQueryArgs, addSchemeIfMissing } from 'calypso/lib/url';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import { canUseStaticSiteImport } from '../../migration/static-import';
 import type {
 	FlowV2,
 	NavigateV2,
@@ -235,6 +235,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						destination: overviewUrl( started.previewSiteSlug, started.importSessionId ),
 						// The session keeps the started move, which plans needs to skip or buy again.
 						cancelDestination: plansUrl( sessionId ? { sessionId } : {} ),
+						extraQueryParams: { flow: STATIC_SITE_IMPORT_PREVIEW_FLOW },
 					} );
 				}
 

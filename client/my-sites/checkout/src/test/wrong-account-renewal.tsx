@@ -53,6 +53,7 @@ function CheckoutWrapper( {
 			onLeave={ () => {} }
 			logOut={ logOut }
 			onQuantityChange={ () => {} }
+			notices={ { showNotice: () => {}, removeNotice: () => {} } }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }

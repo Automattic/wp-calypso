@@ -123,7 +123,8 @@ ENV NODE_ENV production
 # Delete sourcemaps in the same layer as the build so trunk's hidden-source-map
 # artifacts do not have to be committed and then whiteouted in a later snapshot.
 RUN yarn run build 2>&1 | tee /tmp/build_log.txt \
-     && find /calypso/build /calypso/public -name "*.*.map" -delete
+     && find /calypso/build /calypso/public -name "*.*.map" -delete \
+     && rm -rf /calypso/build/strings /calypso/build/dependency-strings
 
 # This will output a service message to TeamCity if the build cache was invalidated as seen in the build_log file.
 RUN ./bin/check-log-for-cache-invalidation.sh /tmp/build_log.txt

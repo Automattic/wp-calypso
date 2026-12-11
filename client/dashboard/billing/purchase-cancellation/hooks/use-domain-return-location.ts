@@ -1,8 +1,8 @@
 import { OFFSITE_REDIRECT } from '@automattic/api-core';
 import { useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import { domainRoute } from '../../../app/router/domains';
-import { cancelPurchaseRoute } from '../../../app/router/me';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
+import { cancelPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import type { Purchase } from '@automattic/api-core';
 
 /**

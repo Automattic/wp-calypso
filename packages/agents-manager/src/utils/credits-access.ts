@@ -127,9 +127,9 @@ export function getCreditsCtaType(
 	return 'none';
 }
 
-/** The low, zero-balance or top-ups notice for site credits, with who to ask or where credits come from when the reader can't buy. */
+/** The low or zero-balance notice for site credits, with who to ask or where credits come from when the reader can't buy. */
 export function getCreditsNoticeMessage(
-	level: 'low' | 'out' | 'top_ups',
+	level: 'low' | 'out',
 	remaining: number,
 	askToUpgrade?: CreditsAskToUpgrade
 ): string {
@@ -147,30 +147,6 @@ export function getCreditsNoticeMessage(
 			);
 		}
 		return __( 'You’ve used all your site credits.', __i18n_text_domain__ );
-	}
-	if ( level === 'top_ups' ) {
-		if ( askToUpgrade === 'site-admin' ) {
-			return sprintf(
-				/* translators: %s: top-up credits left in short form, e.g. "25k" */
-				__( 'Now using top-ups: %s left. Ask a site admin to add more.', __i18n_text_domain__ ),
-				formatCreditsShort( remaining )
-			);
-		}
-		if ( askToUpgrade === 'production-site' ) {
-			return sprintf(
-				/* translators: %s: top-up credits left in short form, e.g. "25k" */
-				__(
-					'Now using top-ups: %s left. Credits are shared with your production site.',
-					__i18n_text_domain__
-				),
-				formatCreditsShort( remaining )
-			);
-		}
-		return sprintf(
-			/* translators: %s: top-up credits left in short form, e.g. "25k" */
-			__( 'Now using top-ups: %s left.', __i18n_text_domain__ ),
-			formatCreditsShort( remaining )
-		);
 	}
 	if ( askToUpgrade === 'site-admin' ) {
 		return sprintf(
@@ -216,24 +192,6 @@ export function getCreditsOutNotice(
 		action,
 		secondaryAction,
 		dismissible: false,
-	};
-}
-
-/** Once plan credits are used up and top-ups pay for replies. The caller keeps whether it was closed. */
-export function getCreditsTopUpsNotice(
-	remaining: number,
-	askToUpgrade: CreditsAskToUpgrade | undefined,
-	action: CreditsPurchaseAction | undefined,
-	secondaryAction: CreditsPurchaseAction | undefined,
-	onDismiss: () => void
-): NoticeConfig {
-	return {
-		icon: false,
-		message: getCreditsNoticeMessage( 'top_ups', remaining, askToUpgrade ),
-		action,
-		secondaryAction,
-		dismissible: true,
-		onDismiss,
 	};
 }
 

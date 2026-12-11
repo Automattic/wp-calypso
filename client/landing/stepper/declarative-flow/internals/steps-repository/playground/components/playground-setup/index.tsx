@@ -1,6 +1,7 @@
 import { ProgressBar } from '@automattic/components';
 import { Progress, SubTitle, Title } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useCallback, useRef, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { isPlaygroundStoreRun } from 'calypso/landing/stepper/utils/playground-woo-intent';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import StepWrapper from 'calypso/signup/step-wrapper';
+import { getSignupCompleteSiteID, getSignupCompleteSlug } from 'calypso/signup/storageUtils';
 import { useImportBlueprint } from '../../lib/import-blueprint';
 import {
 	importPlaygroundSite,
@@ -31,6 +33,18 @@ type ImportFailureReason =
 	| 'blueprint_import_failure';
 
 const RETRYABLE_REASONS: ImportFailureReason[] = [ 'import_failure', 'blueprint_import_failure' ];
+
+/**
+ * Whether onboarding in this browser created the site the URL names. The step takes its
+ * site from the URL, so a link somebody sent could otherwise name any site the user manages.
+ */
+function isSiteCreatedInThisBrowser( query: URLSearchParams, siteId?: number | null ): boolean {
+	const siteSlug = query.get( 'siteSlug' );
+	if ( siteSlug && getSignupCompleteSlug() === siteSlug ) {
+		return true;
+	}
+	return Boolean( siteId ) && getSignupCompleteSiteID() === String( siteId );
+}
 
 function getFailureReason( error: unknown ): ImportFailureReason {
 	if ( error instanceof ImportTimeoutError ) {
@@ -58,6 +72,7 @@ export const PlaygroundSetupStep: Step< {
 
 	const [ progress, setProgress ] = useState< PlaygroundImportProgress | null >( null );
 	const [ failureReason, setFailureReason ] = useState< ImportFailureReason | null >( null );
+	const [ isImportConfirmed, setIsImportConfirmed ] = useState( false );
 	const keepOpenSubtitle = __(
 		'This usually takes a few minutes. Keep this window open until your site is ready.'
 	);
@@ -89,7 +104,7 @@ export const PlaygroundSetupStep: Step< {
 
 	useEffect( () => {
 		const blueprint = query.get( 'blueprint' );
-		if ( ! blueprint || ! siteId ) {
+		if ( ! blueprint || ! siteId || ! isSiteCreatedInThisBrowser( query, siteId ) ) {
 			return;
 		}
 		startBlueprintImport( blueprint );
@@ -196,7 +211,48 @@ export const PlaygroundSetupStep: Step< {
 		),
 	};
 
+	const confirmBlueprintImport = () => {
+		const blueprint = query.get( 'blueprint' );
+		if ( ! blueprint || ! siteId ) {
+			return;
+		}
+		setIsImportConfirmed( true );
+		startBlueprintImport( blueprint );
+	};
+
+	const isAwaitingConfirmation =
+		Boolean( query.get( 'blueprint' ) ) &&
+		! isImportConfirmed &&
+		! isSiteCreatedInThisBrowser( query, siteId );
+
 	const getStatus = () => {
+		if ( isAwaitingConfirmation ) {
+			return (
+				<div className="import-layout__center">
+					<div className="import__heading import__heading-center">
+						<Title>{ __( 'Import a design into your site?' ) }</Title>
+						<SubTitle>
+							{ sprintf(
+								/* translators: %s is the site address, such as example.wordpress.com. */
+								__(
+									"This adds the design's pages to %s and replaces its homepage, title and other settings."
+								),
+								siteSlug || String( siteId ?? '' )
+							) }
+						</SubTitle>
+						<div className="playground-setup__actions">
+							<Button variant="primary" disabled={ ! siteId } onClick={ confirmBlueprintImport }>
+								{ __( 'Import design' ) }
+							</Button>
+							<Button variant="secondary" href={ `/home/${ siteSlug || siteId }` }>
+								{ __( 'Go to dashboard' ) }
+							</Button>
+						</div>
+					</div>
+				</div>
+			);
+		}
+
 		if ( failureReason ) {
 			return (
 				<div className="import-layout__center">

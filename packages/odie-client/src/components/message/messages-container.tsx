@@ -28,9 +28,13 @@ import {
 } from '../../hooks/use-is-pending-direct-chat';
 import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../../hooks/use-open-interaction-status-map';
+import { getIsRequestingHumanSupport } from '../../utils';
 import { START_ON_MESSAGE_PARAM } from '../../utils/direct-chat-route';
 import { getOpenLiveInteractions } from '../../utils/get-open-live-interactions';
-import { NO_HUMAN_SUPPORT_FLAGS } from '../../utils/human-support-flags';
+import {
+	getHumanSupportOfferMessage,
+	NO_HUMAN_SUPPORT_FLAGS,
+} from '../../utils/human-support-flags';
 import { getOdieIdFromInteraction } from '../../utils/support-interaction-utils';
 import { JumpToRecent } from './jump-to-recent';
 import { MessagesClusterizer } from './messages-cluster/messages-cluster';
@@ -245,6 +249,19 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 			tags,
 		} );
 	};
+	// The step shows in place of the bot's request for a human, and the bot doesn't ask twice in a
+	// chat. Offer a person again, so the user can still change their mind, unless the chat ends with
+	// a request already, as after a reload or an earlier Cancel.
+	const dismissRoutedRequest = () => {
+		if ( ! pendingHumanSupportRequest ) {
+			return;
+		}
+		setPendingHumanSupportRequest( null );
+		const lastMessage = chat.messages?.at( -1 );
+		if ( ! lastMessage || ! getIsRequestingHumanSupport( lastMessage ) ) {
+			addMessage( getHumanSupportOfferMessage( pendingHumanSupportRequest.flags ) );
+		}
+	};
 
 	return (
 		<>
@@ -308,7 +325,7 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 						<RoutingStep
 							request={ pendingHumanSupportRequest }
 							startChat={ startRoutedChat }
-							dismiss={ () => setPendingHumanSupportRequest( null ) }
+							dismiss={ dismissRoutedRequest }
 							setInputHint={ setInputHint }
 						/>
 					) }

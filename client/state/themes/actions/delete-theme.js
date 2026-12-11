@@ -14,7 +14,7 @@ import 'calypso/state/themes/init';
 export function deleteTheme( themeId, siteId ) {
 	return ( dispatch ) => {
 		return wpcom.req
-			.post( `/sites/${ siteId }/themes/${ themeId }/delete` )
+			.post( `/sites/${ siteId }/themes/${ encodeURIComponent( themeId ) }/delete` )
 			.then( ( { name: themeName } ) => {
 				dispatch( {
 					type: THEME_DELETE_SUCCESS,

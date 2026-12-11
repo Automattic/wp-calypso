@@ -11,10 +11,8 @@ import { render } from '../../../../../../test-utils';
 
 const domainName = 'example.com';
 
-vi.mock( '../../../../../../app/router/domains', async () => ( {
-	...( await vi.importActual< typeof import( '../../../../../../app/router/domains' ) >(
-		'../../../../../../app/router/domains'
-	) ),
+vi.mock( '../../route', async () => ( {
+	...( await vi.importActual< typeof import( '../../route' ) >( '../../route' ) ),
 	domainRoute: {
 		useParams: () => ( { domainName: 'example.com' } ),
 	},
@@ -65,7 +63,7 @@ test( 'renders empty state when no glue records exist', async () => {
 	render( <DomainGlueRecords /> );
 
 	expect( await screen.findByRole( 'link', { name: 'Add glue record' } ) ).toBeInTheDocument();
-	expect( screen.getByText( 'No glue records found for this domain.' ) ).toBeInTheDocument();
+	expect( screen.getByText( 'Register your own name servers' ) ).toBeInTheDocument();
 } );
 
 test( 'renders actions when the actions menu is clicked', async () => {

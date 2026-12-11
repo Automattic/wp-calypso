@@ -6,8 +6,6 @@ import { __ } from '@wordpress/i18n';
 import { category, envelope } from '@wordpress/icons';
 import { useEffect } from 'react';
 import { useAppContext } from '../../../app/context';
-import { domainRoute } from '../../../app/router/domains';
-import { emailsRoute } from '../../../app/router/emails';
 import {
 	getSnackbarBackButtonNavigateOptions,
 	type SnackbarBackTo,
@@ -16,7 +14,8 @@ import {
 	getTransientQueryParamsAtPathname,
 	setTransientQueryParamsAtPathname,
 } from '../../../app/transient-query-params';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar';
+import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
+import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
 import DomainSwitcherItem from './domain-switcher-item';
 
 export default function DomainSidebar() {
@@ -104,7 +103,7 @@ function DomainMenuSidebar( {
 					icon={ envelope }
 					to={
 						router.buildLocation( {
-							to: emailsRoute.fullPath,
+							to: '/emails',
 							search: { domainName },
 						} ).href
 					}

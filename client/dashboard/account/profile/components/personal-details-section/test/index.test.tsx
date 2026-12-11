@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
 import { render as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
@@ -85,6 +85,19 @@ function render( ...args: Parameters< typeof testUtilsRender > ) {
 	mockReminderPreferences();
 	mockAccountRecovery().persist();
 	return testUtilsRender( ...args );
+}
+
+function mockLocationReplace() {
+	const originalLocation = window.location;
+	const replace = vi.fn();
+	Object.defineProperty( window, 'location', {
+		writable: true,
+		value: { ...originalLocation, replace },
+	} );
+	onTestFinished( () => {
+		Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+	} );
+	return replace;
 }
 
 describe( '<PersonalDetailsSection>', () => {
@@ -283,7 +296,7 @@ describe( '<PersonalDetailsSection>', () => {
 					timeout: 2000,
 				} )
 			).toBeVisible();
-			expect( usernameInput ).toBeInvalid();
+			expect( usernameInput ).toHaveProperty( 'validity.valid', false );
 		} );
 
 		test( 'flags a confirmation that does not match the new username', async () => {
@@ -303,7 +316,7 @@ describe( '<PersonalDetailsSection>', () => {
 			await user.tab();
 
 			expect( screen.getByText( 'Usernames do not match.' ) ).toBeVisible();
-			expect( confirmInput ).toBeInvalid();
+			expect( confirmInput ).toHaveProperty( 'validity.valid', false );
 
 			await user.clear( confirmInput );
 			await user.type( confirmInput, 'newusername' );
@@ -379,6 +392,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
 				.reply( 200, { success: true } );
+			const locationReplace = mockLocationReplace();
 
 			expect( dialog ).toHaveTextContent(
 				'Your username will change from johndoe to newusername. This can’t be undone.'
@@ -398,6 +412,9 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'none' }
 				);
 			} );
+			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+				expect.stringContaining( 'flash=username' )
+			);
 		} );
 
 		test( 'records the matching blog address choice', async () => {
@@ -417,6 +434,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'new' } )
 				.reply( 200, { success: true } );
+			const locationReplace = mockLocationReplace();
 
 			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
 
@@ -429,6 +447,9 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'new' }
 				);
 			} );
+			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+				expect.stringContaining( 'flash=username' )
+			);
 		} );
 
 		test( 'records a cancelled username change', async () => {
@@ -705,9 +726,8 @@ describe( '<PersonalDetailsSection>', () => {
 			expect(
 				screen.queryByRole( 'button', { name: 'Dismiss this notice' } )
 			).not.toBeInTheDocument();
-			// Before `toBeInvalid()`, whose `invalid` event focuses the field.
 			expect( emailInput ).toHaveFocus();
-			expect( emailInput ).toBeInvalid();
+			expect( emailInput ).toHaveProperty( 'validity.valid', false );
 			expect( screen.getByRole( 'button', { name: 'Save' } ) ).toBeDisabled();
 
 			await user.clear( emailInput );

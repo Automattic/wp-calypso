@@ -18,10 +18,9 @@ import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { useAppContext } from '../../../app/context';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
-import { DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { InviteAcceptedFlashMessage } from '../../../sites/components/invite-accepted-flash-message';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
 import AddNewSite from '../../../sites/site-list/components/add-new-site';
 import {
@@ -144,7 +143,6 @@ export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 
 	return (
 		<>
-			<InviteAcceptedFlashMessage />
 			{ isModalOpen && (
 				<Modal title={ __( 'Add new site' ) } onRequestClose={ () => setIsModalOpen( false ) }>
 					<AddNewSite context="sites-dashboard" />

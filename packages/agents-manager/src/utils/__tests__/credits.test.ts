@@ -14,7 +14,6 @@ import {
 	getTopUpCreditsLeft,
 	isCreditsExhausted,
 	isCreditsLow,
-	isCreditsOnTopUps,
 } from '../credits';
 import { localNumber } from './fixtures/local-number';
 
@@ -98,31 +97,6 @@ describe( 'getCreditsRingPercent', () => {
 	it( 'falls back to the status’s share without a pool, clamped', () => {
 		expect( getCreditsRingPercent( { ...paid( 30 ), pools: [] } ) ).toBe( 30 );
 		expect( getCreditsRingPercent( { ...paid( 140 ), pools: [] } ) ).toBe( 100 );
-	} );
-} );
-
-describe( 'isCreditsOnTopUps', () => {
-	const planPool = ( remaining?: number ): CreditsStatus => ( {
-		plan: 'paid',
-		percent: 0,
-		remaining: 25000,
-		pools: [ { id: 'plan', label: 'Monthly plan', percent: 0, remaining, total: 15000 } ],
-	} );
-
-	it.each( [
-		[ 'a used-up plan pool', planPool( 0 ) ],
-		[ 'a plan pool at 0% with no amount', planPool() ],
-	] )( 'is true with credits left and %s', ( _case, status ) => {
-		expect( isCreditsOnTopUps( status ) ).toBe( true );
-	} );
-
-	it.each( [
-		[ 'nothing left at all', paid( 0 ) ],
-		[ 'plan credits left', { ...paid( 1 ), remaining: 25000 } ],
-		[ 'a plan pool with an amount left', planPool( 5 ) ],
-		[ 'a free plan', free( 50 ) ],
-	] )( 'is false with %s', ( _case, status ) => {
-		expect( isCreditsOnTopUps( status ) ).toBe( false );
 	} );
 } );
 

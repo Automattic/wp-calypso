@@ -46,7 +46,7 @@ vi.mock( 'calypso/dashboard/utils/site-plan', () => ( {
 	isSitePlanPaid: () => mockIsPaid,
 } ) );
 
-vi.mock( 'calypso/dashboard/sites/site-preview/components/site-preview', () => ( {
+vi.mock( 'calypso/dashboard/sites/components/site-preview', () => ( {
 	__esModule: true,
 	default: () => <div data-testid="site-preview" />,
 } ) );

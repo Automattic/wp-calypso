@@ -20,6 +20,7 @@ const mockSetPlanCartItem = vi.fn();
 const mockSetProductCartItems = vi.fn();
 const mockSetDomainCartItem = vi.fn();
 const mockSetDomainCartItems = vi.fn();
+const mockSetSiteUrl = vi.fn();
 
 // The product catalog's feature list pulls @wordpress/components in through this, and that
 // chain needs a real @wordpress/data, which this file mocks. Only JSX uses these.
@@ -38,7 +39,7 @@ vi.mock( '@wordpress/data', () => ( {
 		setPlanCartItem: mockSetPlanCartItem,
 		setProductCartItems: mockSetProductCartItems,
 		setSignupDomainOrigin: vi.fn(),
-		setSiteUrl: vi.fn(),
+		setSiteUrl: mockSetSiteUrl,
 	} ),
 	useSelect: vi.fn( () => ( {} ) ),
 	resolveSelect: vi.fn(),
@@ -428,7 +429,8 @@ describe( 'onboarding flow domains navigation', () => {
 	const submitDomains = (
 		search: string,
 		cartPlan?: string,
-		domainItem?: Record< string, unknown >
+		domainItem?: Record< string, unknown >,
+		extra: Record< string, unknown > = {}
 	) => {
 		const query = new URLSearchParams( search );
 		( useQuery as Mock ).mockReturnValue( query );
@@ -450,7 +452,7 @@ describe( 'onboarding flow domains navigation', () => {
 
 		result.current.submit?.( {
 			slug: 'domains',
-			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem },
+			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
 		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
 		return navigate;
@@ -500,6 +502,74 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+
+	// A preselected Free plan keeps the cart empty, so the plans step has nothing to ask.
+	it( 'skips the plans step for a preselected Free plan', () => {
+		const navigate = submitDomains( 'plan=free_plan' );
+
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+
+	// The paid-domain warning on the domain step can swap Free for a paid plan.
+	it( 'takes a plan picked on the domain step to site creation with that plan', () => {
+		const navigate = submitDomains(
+			'plan=free_plan',
+			undefined,
+			{ product_slug: 'dotcom_domain', meta: 'example.com' },
+			{ planCartItem: { product_slug: 'personal-bundle' } }
+		);
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'personal-bundle' } );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	// Free can't keep a connected domain, so the grid has to ask for a paid plan.
+	it( 'goes to the plans step for a connected domain move on a preselected Free plan', () => {
+		const navigate = submitDomains( 'plan=free_plan', undefined, {
+			product_slug: 'domain_move_internal',
+			meta: 'connected.com',
+			extra: { is_connected_domain_move: true },
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+	} );
+
+	it( 'clears a previously selected paid plan when the visitor chooses Free after going back', () => {
+		const navigate = submitDomains( 'plan=free_plan', 'personal-bundle', undefined, {
+			planCartItem: null,
+			domainCart: [],
+		} );
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( null );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the suggested free address and only the eligible moved domain', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		const navigate = submitDomains( 'plan=free_plan', undefined, registeredMove, {
+			siteUrl: 'suggested-address',
+			domainCart: [ registeredMove, registration ],
+			planCartItem: null,
+		} );
+
+		expect( mockSetSiteUrl ).toHaveBeenCalledWith( 'suggested-address' );
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registeredMove ] );
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registeredMove );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the whole domain cart when the visitor upgrades', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		submitDomains( 'plan=free_plan', undefined, registration, {
+			domainCart: [ registration, registeredMove ],
+			planCartItem: { product_slug: 'personal-bundle' },
+		} );
+
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registration, registeredMove ] );
 	} );
 } );
 
@@ -610,6 +680,14 @@ describe( 'onboarding flow plan preselection', () => {
 		expect( mockResetOnboardStore.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 			mockSetPlanCartItem.mock.invocationCallOrder[ 0 ]
 		);
+	} );
+
+	// Any plan in the cart sends site creation to checkout.
+	it( 'keeps the cart empty for a preselected Free plan', () => {
+		enterFlowAt( '?plan=free_plan', null );
+
+		expect( mockResetOnboardStore ).toHaveBeenCalled();
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
 	} );
 
 	it( 'carries a storage add-on into the cart alongside the plan', () => {

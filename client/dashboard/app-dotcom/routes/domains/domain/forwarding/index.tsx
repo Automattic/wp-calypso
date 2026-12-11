@@ -9,12 +9,8 @@ import { __ } from '@wordpress/i18n';
 import { useState, useMemo } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	domainRoute,
-	domainForwardingAddRoute,
-	domainForwardingEditRoute,
-} from '../../../../../app/router/domains';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -23,6 +19,9 @@ import { Text } from '../../../../../components/text';
 import DomainForwardingDeleteModal from '../../../../../domains/forwarding/components/domain-forwarding-delete-modal';
 import { DomainForwardingNotice } from '../../../../../domains/forwarding/components/domain-forwarding-notice';
 import { getForwardingSummary } from '../../../../../domains/forwarding/utils';
+import { domainRoute } from '../route';
+import { domainForwardingAddRoute } from './add/route';
+import { domainForwardingEditRoute } from './edit/forwarding/route';
 import type { DomainForwarding as DomainForwardingType } from '@automattic/api-core';
 import type { Action, Field, ViewTable, ViewList, View } from '@wordpress/dataviews';
 
@@ -157,7 +156,7 @@ function DomainForwarding() {
 	const [ view, setView ] = useState< ForwardingView >( DEFAULT_VIEW );
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate(
-		forwardingData ?? [],
+		forwardingData,
 		view,
 		fields
 	);
@@ -194,20 +193,35 @@ function DomainForwarding() {
 			}
 		>
 			<DomainForwardingNotice domainName={ domainName } domainData={ domainData } />
-			<DataViewsCard>
-				<DataViews< DomainForwardingType >
-					data={ filteredData || [] }
-					fields={ fields }
-					onChangeView={ ( view: View ) => setView( view as ForwardingView ) }
-					view={ view }
-					actions={ actions }
-					search
-					paginationInfo={ paginationInfo }
-					getItemId={ getForwardingId }
-					defaultLayouts={ DEFAULT_LAYOUTS }
-					empty={ <p>{ __( 'No forwarding rules found for this domain.' ) }</p> }
+			{ ! forwardingData.length ? (
+				<DataViewsEmptyStateLayout
+					isCompact
+					title={ __( 'Send visitors to another address' ) }
+					description={ __( 'Each forwarding rule can be temporary or permanent.' ) }
 				/>
-			</DataViewsCard>
+			) : (
+				<DataViewsCard>
+					<DataViews< DomainForwardingType >
+						data={ filteredData || [] }
+						fields={ fields }
+						onChangeView={ ( view: View ) => setView( view as ForwardingView ) }
+						view={ view }
+						actions={ actions }
+						search
+						paginationInfo={ paginationInfo }
+						getItemId={ getForwardingId }
+						defaultLayouts={ DEFAULT_LAYOUTS }
+						empty={
+							<DataViewsEmptyStateLayout
+								isBorderless
+								isCompact
+								title={ __( 'No forwarding rules match your search' ) }
+								description={ __( 'Try a different search term.' ) }
+							/>
+						}
+					/>
+				</DataViewsCard>
+			) }
 			<PerformanceTrackerStop />
 		</PageLayout>
 	);

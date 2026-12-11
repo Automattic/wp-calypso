@@ -141,7 +141,6 @@ describe( '<TierBenefits>', () => {
 		const link = screen.getByRole( 'link', { name: 'Manage sites' } );
 		expect( link ).toHaveAttribute( 'href', '/sites' );
 
-		link.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( link );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(

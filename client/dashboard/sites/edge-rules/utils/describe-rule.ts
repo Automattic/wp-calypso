@@ -305,6 +305,41 @@ export function describeRule(
 }
 
 /**
+ * What a rule type does, for choosing one. Falls back to the catalog's description,
+ * which isn't translated.
+ */
+export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string {
+	switch ( ruleKey ) {
+		case 'managed.redirect':
+			return __( 'Send visitors from one URL to another, such as an old page to its new address.' );
+		case 'managed.cache_bypass':
+			return __(
+				'Never cache matching pages at the edge, so every visitor gets a fresh copy from your site.'
+			);
+		case 'managed.cache_ignore_args':
+			return __(
+				'Cache pages that differ only by tracking parameters, such as utm_source or gclid, as one page.'
+			);
+		case 'managed.ip_allowlist':
+			return __(
+				'Let IP addresses you trust, such as your office or your tools, skip browser checks or your other security rules.'
+			);
+		case 'managed.security_fence':
+			return __(
+				'Block requests, or make them pass a browser check, by country, IP address, network or other details.'
+			);
+		case 'managed.block_ai_crawlers':
+			return __( 'Block known AI crawlers, so they can’t read your site.' );
+		case 'managed.challenge_ai_crawlers':
+			return __(
+				'Make known AI crawlers pass a browser check first. People visiting in a browser pass it without noticing.'
+			);
+		default:
+			return fallback;
+	}
+}
+
+/**
  * The name of a rule's type, such as "Redirect".
  */
 export function getRuleTypeLabel( ruleKey: string ): string {

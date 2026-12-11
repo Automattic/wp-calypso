@@ -1,5 +1,5 @@
 import { TextBlur } from '../../../components/text-blur';
-import { Plan } from '../../../sites/site-fields/components/plan';
+import { Plan } from '../../../sites/plan/components/plan-field';
 import { getSitePlanDisplayName } from '../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { isPressableSite } from '../lib';

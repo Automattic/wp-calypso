@@ -10,8 +10,8 @@ import { useState } from 'react';
 import { vi } from 'vitest';
 import { MigrationCompletedNotice, useShouldShowMigrationCompletedNotice } from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { createDomainsRoutes } from '../../../../../app/router/domains';
 import { rootRoute } from '../../../../../app/router/root';
+import { createDomainsRoutes } from '../../../../../app-dotcom/routes/tree';
 import { render } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
@@ -55,7 +55,7 @@ async function waitForDomains( client: QueryClient, status: 'success' | 'error' 
 }
 
 function getConnectLink() {
-	return screen.getByRole( 'link', { name: 'Connect example.com' } ).getAttribute( 'href' );
+	return screen.getByRole( 'link', { name: 'Connect domain name' } ).getAttribute( 'href' );
 }
 
 function completedSite( {
@@ -108,10 +108,89 @@ test( 'confirms a migration that just finished, with a link to connect its domai
 	const { queryClient: client } = render( <Harness site={ completedSite( { hoursAgo: 1 } ) } /> );
 
 	await waitFor( () => expect( screen.getByText( 'Your site is ready' ) ).toBeInTheDocument() );
+	expect( screen.getByText( 'Connect example.com so visitors land here.' ) ).toBeVisible();
 	await waitForDomains( client );
 	expect( getConnectLink() ).toContain( '/setup/domain/use-my-domain' );
 	expect( getConnectLink() ).toContain( 'initialQuery=example.com' );
 	expect( getConnectLink() ).toContain( 'step=transfer-or-connect' );
+} );
+
+test( 'asks the owner of a preview to choose a plan before connecting its domain', async () => {
+	mockPreferences();
+	const expiresAt = now + 6.5 * 24 * HOUR_IN_SECONDS;
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/wow-funnel/pending' )
+		.reply( 200, {
+			pending: false,
+			preview_sites: [
+				{
+					blog_id: siteId,
+					site_slug: 'example.wpcomstaging.com',
+					share_url: 'https://example.wpcomstaging.com/?share=abc',
+					expires_at: expiresAt,
+				},
+			],
+		} );
+	const site = {
+		...completedSite( { hoursAgo: 1 } ),
+		is_wpcom_atomic: true,
+		plan: { is_free: true },
+	} as Site;
+	render( <Harness site={ site } /> );
+
+	expect(
+		await screen.findByText( 'Your site preview is ready, only you can see it.' )
+	).toBeVisible();
+	expect(
+		screen.getByText( /This preview site will be deleted in 7 days without a purchased plan\./ )
+	).toBeVisible();
+	expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+		'href',
+		expect.stringMatching(
+			/\/setup\/plan-upgrade\/plans\?siteSlug=example\.wpcomstaging\.com&hide_free_plan=1&hide_enterprise_plan=1/
+		)
+	);
+	expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+		'href',
+		expect.stringContaining( encodeURIComponent( '/sites/example.wpcomstaging.com' ) )
+	);
+	expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
+	expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
+		'href',
+		'https://example.wpcomstaging.com/?share=abc'
+	);
+	expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
+} );
+
+test( 'tells the owner of a preview with hours left that it goes in less than a day', async () => {
+	mockPreferences();
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/wow-funnel/pending' )
+		.reply( 200, {
+			pending: false,
+			preview_sites: [
+				{
+					blog_id: siteId,
+					site_slug: 'example.wpcomstaging.com',
+					expires_at: now + 5 * HOUR_IN_SECONDS,
+				},
+			],
+		} );
+	render(
+		<Harness
+			site={
+				{
+					...completedSite( { hoursAgo: 1 } ),
+					is_wpcom_atomic: true,
+					plan: { is_free: true },
+				} as Site
+			}
+		/>
+	);
+
+	expect(
+		await screen.findByText( /will be deleted in less than a day unless a plan is purchased\./ )
+	).toBeVisible();
 } );
 
 test( 'links to the connection setup once the domain is on the site', async () => {

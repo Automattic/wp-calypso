@@ -32,7 +32,7 @@ export default function ClientReferrals( {
 				label: translate( 'Status' ),
 				getValue: () => '-',
 				render: ( { item }: { item: ReferralAPIResponse } ): ReactNode => {
-					return <ReferralStatus status={ item.status } />;
+					return <ReferralStatus referral={ item } />;
 				},
 				enableHiding: false,
 				enableSorting: false,

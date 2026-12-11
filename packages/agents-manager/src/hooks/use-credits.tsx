@@ -1,6 +1,6 @@
 import { useLocale } from '@automattic/i18n-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import CreditsMeter from '../components/credits-meter';
 import { API_BASE_URL } from '../constants';
 import { useAgentsManagerContext } from '../contexts';
@@ -27,6 +27,11 @@ import {
 	getCreditsPurchaseOptions,
 	parseCreditsAccess,
 } from '../utils/credits-access';
+import {
+	CREDITS_ADDED_NOTICE_DURATION,
+	getCreditsAdded,
+	getCreditsAddedNotice,
+} from '../utils/credits-added';
 import {
 	CREDITS_EXHAUSTED_REFUSAL,
 	type CreditsState,
@@ -76,7 +81,6 @@ interface MockCreditsSeed {
 
 // Each sent message spends this much of the balance in the mock.
 const MOCK_COST_PER_MESSAGE = 5;
-const TOP_UP_CONFIRMATION_DURATION = 5000;
 
 /** A 5xx, a network error or an unreadable answer is read again after each of these, so a metered site doesn't look unmetered. */
 const RETRY_DELAYS_MS = [ 2000, 5000, 15000 ];
@@ -372,13 +376,10 @@ export function useCredits( {
 			const previous = lastTopUpsPurchased.current;
 			const previouslyPurchased = previous?.scope === scope ? previous.purchased : undefined;
 			const purchased = snapshot.top_up_credits_purchased ?? previouslyPurchased;
+			const added = getCreditsAdded( previouslyPurchased, purchased );
 
-			if (
-				previouslyPurchased !== undefined &&
-				purchased !== undefined &&
-				purchased > previouslyPurchased
-			) {
-				setTopUpConfirmation( { scope, amount: purchased - previouslyPurchased } );
+			if ( added ) {
+				setTopUpConfirmation( { scope, amount: added } );
 			}
 
 			lastTopUpsPurchased.current = { scope, purchased };
@@ -971,7 +972,7 @@ export function useCredits( {
 					? { ...confirmation, isExpired: true }
 					: confirmation
 			);
-		}, TOP_UP_CONFIRMATION_DURATION );
+		}, CREDITS_ADDED_NOTICE_DURATION );
 		return () => clearTimeout( timer );
 	}, [ currentTopUpConfirmation, isNoticeVisible, hasContinue ] );
 
@@ -980,16 +981,10 @@ export function useCredits( {
 			return undefined;
 		}
 
-		const { amount } = currentTopUpConfirmation;
-		return {
-			message: sprintf(
-				/* translators: %s: number of credits added by a top-up. */
-				_n( '%s credit added', '%s credits added', amount, __i18n_text_domain__ ),
-				amount.toLocaleString()
-			),
-			status: 'success',
-			action: hasContinue ? tryAgainAction : undefined,
-		};
+		return getCreditsAddedNotice(
+			currentTopUpConfirmation.amount,
+			hasContinue ? tryAgainAction : undefined
+		);
 	}, [ currentTopUpConfirmation, hasContinue, tryAgainAction ] );
 
 	// The card stays in the thread as a record once credits are back; the composer says so.

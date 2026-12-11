@@ -22,8 +22,8 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import ResetPasswordModal from '../../../../../../sites/database/components/reset-password-modal';
-import upsellIllustrationDarkUrl from '../../../../../../sites/database/components/upsell-illustration/upsell-illustration-dark.svg';
-import upsellIllustrationUrl from '../../../../../../sites/database/components/upsell-illustration/upsell-illustration.svg';
+import upsellIllustrationDarkUrl from '../../../../../../sites/database/images/upsell-illustration-dark.svg';
+import upsellIllustrationUrl from '../../../../../../sites/database/images/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasPlanFeature } from '../../../../../../utils/site-features';
 
