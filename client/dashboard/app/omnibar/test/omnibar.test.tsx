@@ -9,7 +9,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../test-utils';
-import { dashboardLink, wpcomLink } from '../../../utils/link';
+import { dashboardLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
 import OmnibarContainer from '../omnibar';
@@ -342,17 +342,6 @@ const siteAdminBarNodes = [
 		},
 	},
 	{
-		id: 'free-domain-upsell',
-		title:
-			'<span class="ab-icon" aria-hidden="true"><svg></svg></span><span class="ab-label">Free domain</span>',
-		parent: false,
-		href: 'https://wordpress.com/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain',
-		group: false,
-		meta: {
-			menu_title: 'Free domain',
-		},
-	},
-	{
 		id: 'launch-site',
 		title: '<span class="ab-icon"><svg></svg></span><span class="ab-label">Launch site</span>',
 		parent: false,
@@ -568,7 +557,6 @@ describe( '<Omnibar>', () => {
 			await within( toolbar ).findByRole( 'button', {
 				name: 'Views over 48 hours. Click for more Stats.',
 			} ),
-			within( toolbar ).getByRole( 'button', { name: 'Free domain' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Launch site' } ),
 			within( toolbar ).getByRole( 'button', { name: '1 update available' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Open command palette' } ),
@@ -581,10 +569,6 @@ describe( '<Omnibar>', () => {
 			within( toolbar ).getByRole( 'button', { name: 'Manage your notifications' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ),
 		] );
-		expect( within( toolbar ).getByRole( 'button', { name: 'Free domain' } ) ).toHaveAttribute(
-			'href',
-			wpcomLink( '/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain' )
-		);
 		expect( within( toolbar ).getByRole( 'button', { name: 'New' } ) ).toHaveAttribute(
 			'href',
 			'https://test-site.wordpress.com/wp-admin/post-new.php?post_type=post'
