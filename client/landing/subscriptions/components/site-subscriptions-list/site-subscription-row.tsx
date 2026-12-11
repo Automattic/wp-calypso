@@ -157,7 +157,7 @@ const SiteSubscriptionRow = ( {
 	const { isLoggedIn } = SubscriptionManager.useIsLoggedIn();
 	const sanitizedBlogId =
 		Reader.isValidId( blogId ) && Number( blogId ) > 0 ? Number( blogId ) : undefined;
-	const isFeedOnly = Boolean( is_rss ) || ! sanitizedBlogId;
+	const isFeedOnly = ! sanitizedBlogId;
 	const deliveryFrequencyLabel = useDeliveryFrequencyLabel(
 		delivery_methods.email?.post_delivery_frequency as Reader.EmailDeliveryFrequency | undefined,
 		delivery_methods.email?.send_posts,
@@ -504,7 +504,7 @@ const SiteSubscriptionRow = ( {
 					updatingEmailMeNewComments={ updatingEmailMeNewComments }
 					onUnsubscribe={ onUnsubscribe }
 					unsubscribing={ unsubscribing }
-					blogId={ isFeedOnly ? undefined : sanitizedBlogId }
+					blogId={ sanitizedBlogId }
 					feedId={ Number( feedId ) }
 					subscriptionId={ Number( subscriptionId ) }
 				/>

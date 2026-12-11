@@ -32,31 +32,25 @@ vi.mock( '@automattic/components', () => ( {
 	TimeSince: () => <span />,
 } ) );
 
-vi.mock( '@automattic/data-stores', () => ( {
-	Reader: {
-		EmailDeliveryFrequency: {
-			Instantly: 'instantly',
+vi.mock( '@automattic/data-stores', async () => {
+	const actual =
+		await vi.importActual< typeof import( '@automattic/data-stores' ) >(
+			'@automattic/data-stores'
+		);
+	return {
+		...actual,
+		SubscriptionManager: {
+			...actual.SubscriptionManager,
+			useIsLoggedIn: () => ( { isLoggedIn: true } ),
+			useSiteDeliveryFrequencyMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteEmailMeNewCommentsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteEmailMeNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteNotifyMeOfNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteSubscribeMutation: () => ( { mutate: vi.fn(), isPending: false } ),
+			useSiteUnsubscribeMutation: () => ( { mutate: mockUnsubscribe, isPending: false } ),
 		},
-		isValidId: ( id?: number | string | null ) => {
-			if ( typeof id === 'number' ) {
-				return Number.isInteger( id ) && id >= 0;
-			}
-			if ( typeof id === 'string' && /^[0-9]+$/.test( id ) ) {
-				return Number.isInteger( Number( id ) ) && Number( id ) >= 0;
-			}
-			return false;
-		},
-	},
-	SubscriptionManager: {
-		useIsLoggedIn: () => ( { isLoggedIn: true } ),
-		useSiteDeliveryFrequencyMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteEmailMeNewCommentsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteEmailMeNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteNotifyMeOfNewPostsMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteSubscribeMutation: () => ( { mutate: vi.fn(), isPending: false } ),
-		useSiteUnsubscribeMutation: () => ( { mutate: mockUnsubscribe, isPending: false } ),
-	},
-} ) );
+	};
+} );
 
 vi.mock( 'calypso/blocks/site-icon', () =>
 	( ( m ) => ( { ...m, default: m } ) )( {
@@ -279,15 +273,23 @@ describe( 'SiteSubscriptionRow', () => {
 		} );
 
 		expect( screen.getByText( 'Paused' ) ).toBeVisible();
+	} );
+
+	it( 'passes the numeric blogId to SiteSettingsPopover for a connected site', () => {
+		const queryClient = makeQueryClient();
+
+		renderRow( queryClient, { blog_ID: '123' } );
+
 		expect( mockSiteSettingsPopover ).toHaveBeenCalledWith(
 			expect.objectContaining( { blogId: 123 } )
 		);
 	} );
 
 	it.each( [
-		[ 'an RSS feed', { is_rss: true, blog_ID: null } ],
+		[ 'an RSS feed with null blog_ID', { is_rss: true, blog_ID: null } ],
 		[ 'a disconnected Jetpack site with blog_ID 0', { is_rss: false, blog_ID: 0 } ],
-		[ 'a disconnected Jetpack site with null blog_ID', { is_rss: false, blog_ID: null } ],
+		[ 'a disconnected Jetpack site with string blog_ID "0"', { is_rss: false, blog_ID: '0' } ],
+		[ 'a subscription with a negative blog_ID', { is_rss: false, blog_ID: -1 } ],
 	] )( 'shows Unavailable and omits blogId for %s', ( _label, overrides ) => {
 		const queryClient = makeQueryClient();
 
