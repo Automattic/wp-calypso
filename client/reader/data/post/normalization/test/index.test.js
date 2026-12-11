@@ -183,6 +183,28 @@ describe( 'normalization-rules', () => {
 
 			expect( domForHtml( post.content ).querySelector( '[href^="javascript:"]' ) ).toBeNull();
 		} );
+
+		test( 'classifies a gallery post synchronously when all image dimensions are known', () => {
+			const post = runFastRules( {
+				content:
+					'<img src="https://example.files.wordpress.com/2026/01/1.jpg" width="800" height="600" />' +
+					'<img src="https://example.files.wordpress.com/2026/01/2.jpg?w=800&h=600" />' +
+					'<img src="https://i0.wp.com/example.com/3.jpg?resize=800,600" />' +
+					'<img src="https://example.files.wordpress.com/2026/01/4.jpg" data-orig-size="800,600" />' +
+					'<img src="https://example.files.wordpress.com/2026/01/5.jpg" />',
+				attachments: {
+					5: {
+						URL: 'https://example.files.wordpress.com/2026/01/5.jpg',
+						mime_type: 'image/jpeg',
+						width: 800,
+						height: 600,
+					},
+				},
+			} );
+
+			expect( post.images ).toHaveLength( 5 );
+			expect( post.display_type & DISPLAY_TYPES.GALLERY ).toEqual( DISPLAY_TYPES.GALLERY );
+		} );
 	} );
 
 	describe( 'the rendered content', () => {

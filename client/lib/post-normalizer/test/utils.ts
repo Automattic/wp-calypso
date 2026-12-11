@@ -1,4 +1,48 @@
-import { isFeaturedImageInContent, makeImageURLSafe } from '../utils';
+import { deduceImageWidthAndHeight, isFeaturedImageInContent, makeImageURLSafe } from '../utils';
+
+describe( 'deduceImageWidthAndHeight', () => {
+	test( 'reads dimensions from Photon and WordPress.com resize and w/h URL params', () => {
+		expect(
+			deduceImageWidthAndHeight( {
+				src: 'https://i0.wp.com/example.com/photo.jpg?resize=800%2C600',
+			} )
+		).toEqual( { width: 800, height: 600 } );
+
+		expect(
+			deduceImageWidthAndHeight( {
+				src: 'https://example.files.wordpress.com/2026/01/photo.jpg?w=1024&h=683',
+			} )
+		).toEqual( { width: 1024, height: 683 } );
+	} );
+
+	test( 'ignores fit, single-axis w, non-Photon hosts, and invalid origSize', () => {
+		expect(
+			deduceImageWidthAndHeight( {
+				src: 'https://i0.wp.com/example.com/photo.jpg?fit=800,600',
+			} )
+		).toBeNull();
+		expect(
+			deduceImageWidthAndHeight( {
+				src: 'https://i0.wp.com/example.com/photo.jpg?w=800',
+			} )
+		).toBeNull();
+		expect(
+			deduceImageWidthAndHeight( {
+				src: 'https://cdn.example.com/photo.jpg?w=800&h=600',
+			} )
+		).toBeNull();
+		expect(
+			deduceImageWidthAndHeight( {
+				dataset: { origSize: 'bad,size' },
+			} )
+		).toBeNull();
+		expect(
+			deduceImageWidthAndHeight( {
+				dataset: { origSize: '0,0' },
+			} )
+		).toBeNull();
+	} );
+} );
 
 describe( 'isFeaturedImageInContent', () => {
 	test( 'should detect identical urls', () => {
