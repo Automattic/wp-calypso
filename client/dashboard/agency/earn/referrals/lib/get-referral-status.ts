@@ -17,7 +17,7 @@ export function getReferralDisplayStatus( referral: ReferralLinkFields, now = Da
 	const isLinkExpired =
 		referral.status === 'pending' &&
 		typeof referral.link_expires_at === 'number' &&
-		referral.link_expires_at * 1000 < now;
+		referral.link_expires_at * 1000 <= now;
 	return isLinkExpired ? 'expired' : referral.status;
 }
 

@@ -15,6 +15,12 @@ describe( 'getReferralDisplayStatus', () => {
 		} );
 	} );
 
+	test( 'treats the expiry second itself as expired', () => {
+		expect(
+			getReferralDisplayStatus( { status: 'pending', link_expires_at: NOW / 1000 }, NOW )
+		).toBe( 'expired' );
+	} );
+
 	test( 'keeps a pending referral whose link has not expired yet pending', () => {
 		expect( getReferralDisplayStatus( { status: 'pending', link_expires_at: FUTURE }, NOW ) ).toBe(
 			'pending'
