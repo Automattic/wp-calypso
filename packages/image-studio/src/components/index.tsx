@@ -578,7 +578,6 @@ const ImageStudioContent = withInstanceId(
 			async ( modifiers: ImageEditModifier[] ) => {
 				if ( await applyImageTransform( modifiers ) ) {
 					const { activeElement } = document;
-					// Focus may have moved elsewhere (e.g. a dialog) while the transform ran.
 					const isFocusInCrop =
 						activeElement === document.body || !! activeElement?.closest( '.image-studio-crop' );
 					setActiveToolbarOption( null );
