@@ -22,7 +22,7 @@ const SiteLeaveContentInfo = lazy(
 	() => import( '../../site-actions/components/site-leave-modal/content-info' )
 );
 const SiteRestoreContentInfo = lazy(
-	() => import( '../../site-actions/components/site-restore-modal/content-info' )
+	() => import( '../../site-actions/components/site-restore-modal' )
 );
 
 const noop = () => undefined;

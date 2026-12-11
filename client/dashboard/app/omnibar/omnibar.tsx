@@ -127,7 +127,7 @@ function ConnectedOmnibar( {
 				sectionName,
 				recordTracksEvent,
 			} ),
-			stats: createStatsSparklineNodeBuilder( { siteId } ),
+			stats: createStatsSparklineNodeBuilder( { siteId, resolveHref } ),
 			'launch-site': launchSiteNodeBuilder,
 			...( supports.commandPalette ? {} : { 'command-palette': () => null } ),
 			reader: supports.reader ? createReaderNodeBuilder( { sectionGroup } ) : () => null,

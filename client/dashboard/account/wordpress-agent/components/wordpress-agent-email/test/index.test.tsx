@@ -129,7 +129,6 @@ describe( '<WordPressAgentEmail />', () => {
 			'EMAIL;TYPE=INTERNET:agent+secret@post.wordpress.com'
 		);
 
-		addToContacts.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( addToContacts );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_wordpress_agent_email_vcard_downloaded',

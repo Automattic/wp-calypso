@@ -15,8 +15,14 @@ import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
-import { getSshKeyLabel, isSshKeyValid, SSH_KEY_LABEL_MAX_LENGTH } from '../../../../utils/ssh';
-import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../utils';
+import {
+	getInvalidSshKeyMessage,
+	getSshKeyHelpText,
+	getSshKeyLabel,
+	isSshKeyValid,
+	isStudioSshKey,
+	SSH_KEY_LABEL_MAX_LENGTH,
+} from '../../utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 export default function EditSshKeyModal( {
@@ -87,16 +93,18 @@ export default function EditSshKeyModal( {
 							{ sshKey.sha256 }
 						</Text>
 					</VStack>
-					<TextareaControl
-						__nextHasNoMarginBottom
-						label={ __( 'New public SSH key (optional)' ) }
-						help={ `${ __(
-							'Leave empty to keep the current key. A new key replaces the current one on all attached sites.'
-						) } ${ getSshKeyHelpText() }` }
-						value={ key }
-						onChange={ setKey }
-						disabled={ isPending }
-					/>
+					{ ! isStudioSshKey( sshKey ) && (
+						<TextareaControl
+							__nextHasNoMarginBottom
+							label={ __( 'New public SSH key (optional)' ) }
+							help={ `${ __(
+								'Leave empty to keep the current key. A new key replaces the current one on all attached sites.'
+							) } ${ getSshKeyHelpText() }` }
+							value={ key }
+							onChange={ setKey }
+							disabled={ isPending }
+						/>
+					) }
 					<ButtonStack justify="flex-end">
 						<Button
 							__next40pxDefaultSize

@@ -35,14 +35,19 @@ If a loader throws, the route renders the error page instead of the screen. Only
 To add a new route to the dashboard:
 
 1. Create the screen as the default export of `index.tsx` in the `app-dotcom/routes/` folder that follows the route's URL, as [Directory Structure](./directory-structure.md#screens) describes.
-2. Create the route in its section's file in `app/router/` (e.g., `app/router/sites.tsx`), lazy-loading the screen and, for a site screen, passing it its params as in [Reading Params and Search Params](#reading-params-and-search-params), and add it to that file's `create…Routes()` list.
-3. Define loaders for any data requirements.
+2. Create the route in `route.ts` next to the screen (`route.tsx` if it has JSX). Its `getParentRoute` returns the route from the parent folder's `route.ts`. Lazy-load the screen with `import( '.' )` and, for a site screen, pass it its params as in [Reading Params and Search Params](#reading-params-and-search-params).
+3. Add the route to its section's list in `app-dotcom/routes/tree.ts`. Only `tree.ts` calls `addChildren()`, so a parent route never imports its children, and route files never import each other in a cycle.
+4. Define loaders for any data requirements.
+
+`route.ts` and `tree.ts` are in the main bundle, so they import screens only through `import()`. A static import would put the screen in the main bundle with no error. `import type` is fine.
+
+The `sites`, `domains`, `emails` and `me` routes haven't moved yet. Until they do, add a route in those sections to the section's file in `app/router/` (e.g., `app/router/sites.tsx`) and its `create…Routes()` list.
 
 ## Reading Params and Search Params
 
 A4A and Classic render dotcom's site screens, the ones under `app-dotcom/routes/sites/`, in their own route trees. So a site screen, and everything it renders, never reads a route object: `someRoute.useParams()`, `someRoute.useSearch()` or `useSearch( { from: someRoute.fullPath } )`. In a tree without that route, the route has no ID, so the call falls back to the nearest match: it works by accident, and throws once the route is in the tree but not matched. Instead:
 
-- **The route's component** in `app/router/` reads the params from its route objects and passes the screen the ones it uses as props. Declare the search params in the route's `validateSearch`, as the dashboard's `AGENTS.md` requires, and type the screen's `search` prop with what it returns.
+- **The route's component** reads the params from its route objects and passes the screen the ones it uses as props. Declare the search params in the route's `validateSearch`, as the dashboard's `AGENTS.md` requires, and type the screen's `search` prop with what it returns.
 - **Hooks and components below the screen** get path params as props, and read search params with `useSearch( { strict: false } )`. They change search params with `router.navigate`, and read and remove one-shot params with `useConsumeSearchParams`.
 
 ```tsx

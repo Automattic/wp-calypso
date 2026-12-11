@@ -1,6 +1,7 @@
 import path from 'path';
 
 const CLIENT_DIR = path.resolve( import.meta.dirname, '../..' );
+const DASHBOARD_DIR = path.join( CLIENT_DIR, 'dashboard' );
 const ROUTER_DIR = path.join( CLIENT_DIR, 'dashboard/app/router' );
 
 const MOCK_FUNCTIONS = new Set( [ 'mock', 'doMock', 'importMock' ] );
@@ -50,6 +51,19 @@ function resolveModulePath( module, filename ) {
 	return null;
 }
 
+// Under an app's `routes/` folder, `route.ts(x)` defines the routes and `tree.ts` puts them together.
+const ROUTE_MODULE_NAMES = new Set( [ 'route', 'tree' ] );
+
+// Whether a file path, with or without its extension, is a `route` or `tree` module under `app-*/routes/`.
+function isRouteModule( filePath ) {
+	const [ app, routes ] = path.relative( DASHBOARD_DIR, filePath ).split( path.sep );
+	return (
+		app.startsWith( 'app-' ) &&
+		routes === 'routes' &&
+		ROUTE_MODULE_NAMES.has( path.parse( filePath ).name )
+	);
+}
+
 const queryMockMessage =
 	'Mocking `{{ module }}` replaces the code under test. Mock the network request with `nock`, or pass a `QueryClient` holding the data to `render()` from test-utils. See docs/testing.md.';
 
@@ -94,11 +108,12 @@ const noRouterMocks = {
 	meta: {
 		type: 'problem',
 		docs: {
-			description: 'Disallow mocking `@tanstack/react-router` or the Dashboard’s `app/router/*`.',
+			description:
+				'Disallow mocking `@tanstack/react-router`, the Dashboard’s `app/router/*` or a route folder’s `route.ts` or `tree.ts`.',
 		},
 		messages: {
 			routerMock:
-				'Mocking `@tanstack/react-router` or `app/router/*` breaks whenever the code reads a route the mock doesn’t define. Build the real route tree and a test router instead. See docs/testing.md.',
+				'Mocking `@tanstack/react-router`, `app/router/*` or a `route.ts` breaks whenever the code reads a route the mock doesn’t define. Build the real route tree and a test router instead. See docs/testing.md.',
 		},
 		schema: [],
 	},
@@ -113,7 +128,9 @@ const noRouterMocks = {
 				if (
 					isPackageOrSubpath( module, '@tanstack/react-router' ) ||
 					( modulePath &&
-						( modulePath === ROUTER_DIR || modulePath.startsWith( ROUTER_DIR + path.sep ) ) )
+						( modulePath === ROUTER_DIR ||
+							modulePath.startsWith( ROUTER_DIR + path.sep ) ||
+							isRouteModule( modulePath ) ) )
 				) {
 					context.report( { node, messageId: 'routerMock' } );
 				}
@@ -185,8 +202,6 @@ const noSkippedTestFile = {
 		};
 	},
 };
-
-const DASHBOARD_DIR = path.join( CLIENT_DIR, 'dashboard' );
 
 // The import order in docs/directory-structure.md: a folder may import folders of its own rank
 // or below. `app/` isn't ranked, so everything may import it.

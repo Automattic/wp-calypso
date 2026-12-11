@@ -210,6 +210,7 @@ function TestWrapper( {
 						onLeave={ () => {} }
 						logOut={ () => {} }
 						onQuantityChange={ () => {} }
+						notices={ { showNotice: () => {}, removeNotice: () => {} } }
 					>
 						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
 					</CheckoutHostProvider>

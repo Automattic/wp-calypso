@@ -20,9 +20,11 @@ const SiteGeneration: StepType = function SiteGeneration() {
 	const query = useMemo( () => new URLSearchParams( window.location.search ), [] );
 	const siteIdentifier = query.get( 'siteId' ) || query.get( 'siteSlug' );
 	const siteSlug = query.get( 'siteSlug' );
+	const ref = query.get( 'ref' );
 	const source = query.get( 'source' );
 	const specId = query.get( 'specId' );
 	const graph = getBuildWowGraph( query );
+	const isPreview = query.get( 'preview' ) === '1';
 	// A retry sends the pick again only while the picker is on, as the first request did.
 	// The pick is kept while the check runs: the site-spec step added it only for a picker that was on.
 	const pickedCandidate = getDesignCandidate( query.get( 'designCandidate' ) );
@@ -49,10 +51,12 @@ const SiteGeneration: StepType = function SiteGeneration() {
 	const shouldReduceMotion = useReducedMotion();
 	const state = useSiteGeneration( {
 		siteIdentifier,
+		ref,
 		source,
 		specId,
 		graph,
 		designCandidate,
+		isPreview,
 		steps,
 		completionDelayMs: previewReady && ! shouldReduceMotion ? 2600 : 0,
 	} );

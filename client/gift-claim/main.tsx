@@ -16,7 +16,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import Loading from 'calypso/components/loading';
 import Main from 'calypso/components/main';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
-import { createAccountUrl, login } from 'calypso/lib/paths';
+import { createAccountUrl } from 'calypso/lib/paths';
 import { useDispatch, useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { hideMasterbar, showMasterbar } from 'calypso/state/ui/actions';
@@ -41,9 +41,8 @@ function GiftClaimNotFound() {
 	);
 }
 
-function GiftClaimClaimed( { gift, loginUrl }: { gift: WpcomGiftClaim; loginUrl: string } ) {
+function GiftClaimClaimed( { gift }: { gift: WpcomGiftClaim } ) {
 	const translate = useTranslate();
-	const isLoggedIn = useSelector( isUserLoggedIn );
 	const args = { productName: gift.product_name, buyerName: gift.buyer_name };
 
 	return (
@@ -56,26 +55,14 @@ function GiftClaimClaimed( { gift, loginUrl }: { gift: WpcomGiftClaim; loginUrl:
 					{ translate( 'This gift has already been claimed' ) }
 				</Heading>
 				<Text as="p" size={ 18 } align="center">
-					{ isLoggedIn
-						? translate(
-								'The %(productName)s plan from %(buyerName)s is already active on a site.',
-								{ args }
-							)
-						: translate(
-								'The %(productName)s plan from %(buyerName)s is already active on a site. If that was you, log in to see it.',
-								{ args }
-							) }
+					{ translate(
+						'The %(productName)s plan %(buyerName)s gifted is now active on a website. Thanks to them, someone has a little corner of the internet to call their own.',
+						{
+							args,
+						}
+					) }
 				</Text>
 			</VStack>
-			{ isLoggedIn ? (
-				<Button __next40pxDefaultSize variant="secondary" href="/sites">
-					{ translate( 'Go to your sites' ) }
-				</Button>
-			) : (
-				<Button __next40pxDefaultSize variant="secondary" href={ loginUrl }>
-					{ translate( 'Log in' ) }
-				</Button>
-			) }
 			<Button variant="link" href={ localizeUrl( 'https://wordpress.com/help/contact' ) }>
 				{ translate( 'Contact support' ) }
 			</Button>
@@ -125,7 +112,7 @@ export default function GiftClaim( {
 	if ( isLoading || signupUrl ) {
 		content = <Loading />;
 	} else if ( gift?.is_claimed ) {
-		content = <GiftClaimClaimed gift={ gift } loginUrl={ login( { redirectTo: claimPath } ) } />;
+		content = <GiftClaimClaimed gift={ gift } />;
 	} else if ( gift ) {
 		content = <GiftClaimChooseSite gift={ gift } blogId={ blogId } claimKey={ claimKey } />;
 	}

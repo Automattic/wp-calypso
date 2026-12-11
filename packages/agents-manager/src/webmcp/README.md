@@ -14,10 +14,14 @@ Add a tool only if it needs the open page: it reads or changes the live page sta
 feeds an edit on the canvas. General site and account operations belong in the WordPress.com MCP
 server. Leave saving and publishing to the user: a tool that saves as a side effect, such as
 `big-sky/editor-navigate`, does not belong here. Return no personal data the edit doesn't need, such
-as email addresses: a tool's result reaches the browser agent's AI provider.
+as email addresses: a tool's result reaches the browser agent's AI provider. When an ability you
+don't own returns such a field, as `core/get-site-info` does with `admin_email`, list the field in
+`WEBMCP_PRIVATE_FIELDS` (`contracts.ts`). The tool then drops it from the top level of its result,
+and from the options of a `fields` list input, the shape core's abilities use.
 
-1. Register a client ability with a callback, in the `@wordpress/abilities` registry or through an
-   Agents Manager provider. Report a failure by throwing or returning `success: false`.
+1. Register a client ability with a callback, through WordPress's abilities API (`wp.abilities` in
+   the browser) or an Agents Manager provider. Report a failure by throwing or returning
+   `success: false`.
 2. Set `meta.webmcp.public: true`.
 3. Set what applies:
    - `meta.annotations.readonly: true` if it only reads. Otherwise, edits the user makes during its
@@ -64,14 +68,15 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
   `Failed to synchronize WebMCP tools` warning shows the first error of each sync.
 - **Server ability**: one the site doesn't list, or that isn't read-only, is hidden without a warning.
   If the list can't be fetched, a warning says so, and the next sync tries again.
-- **Not synced yet**: tools sync when the `@wordpress/abilities` registry or the loaded providers change.
+- **Not synced yet**: tools sync when an abilities registry or the loaded providers change.
 
 ## How a call works
 
 What the code doesn't make obvious:
 
-- **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
-  get `toolCallId: null`. A listed server ability replaces any ability of that name.
+- **Same ability, several sources**: the provider's ability wins over a registry's, because only its calls
+  get `toolCallId: null`, and the bundled registry's wins over WordPress's. A listed server ability
+  replaces any ability of that name.
 - **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
   against the page open when it started, except through a registry-only ability.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.
@@ -166,18 +171,21 @@ is no other.
 
 1. Run `await document.modelContext.getTools()`. Confirm the twelve tools are there, each with
    `untrustedContentHint: true` and `consequentialHint: false`.
-2. Register a flagged ability, for example with `wp.data.dispatch( 'core/abilities' ).registerAbility()`
-   and `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
+2. Run `core__get_site_info` through `document.modelContext.executeTool()`, with no input and with
+   `fields: [ 'name', 'admin_email' ]`. Confirm `admin_email` is in neither the tool's `fields` options
+   nor either result.
+3. Register a flagged ability, for example with `wp.abilities.registerAbility()` and
+   `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
    without a reload, and disappears when you unregister the ability.
-3. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
+4. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
    `webmcp-demo/a/b`. Confirm none appears, and one warning explains each case. A warning shows once per
    name until a reload.
-4. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
+5. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
    both are refused, and work once you read the block tree again, which returns the new page's blocks.
    Confirm a site rename or a menu edit isn't refused before that read.
-5. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
+6. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
    register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the twelve
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.
-6. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
-7. Reload with `isDevMode: false` in the inline data, for example with a DevTools local override or off
+7. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
+8. Reload with `isDevMode: false` in the inline data, for example with a DevTools local override or off
    the proxy. Confirm there are no tools.

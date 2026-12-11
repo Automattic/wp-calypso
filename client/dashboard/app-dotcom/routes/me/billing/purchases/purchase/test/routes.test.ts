@@ -14,7 +14,7 @@ import {
 	renderRoute,
 	testPurchase,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/purchases/$purchaseId', () => {

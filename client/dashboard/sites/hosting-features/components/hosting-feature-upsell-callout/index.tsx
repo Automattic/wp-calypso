@@ -9,8 +9,8 @@ import { Callout } from '../../../../components/callout';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
-import illustrationDarkUrl from '../upsell-illustration/upsell-illustration-dark.svg';
-import illustrationUrl from '../upsell-illustration/upsell-illustration.svg';
+import illustrationDarkUrl from '../../images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../images/upsell-illustration.svg';
 import type { CalloutProps } from '../../../../components/callout/types';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
 

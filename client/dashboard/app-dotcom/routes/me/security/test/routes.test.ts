@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/security', () => {
@@ -20,6 +20,10 @@ describe( '/me/security', () => {
 			.reply( 200, { connected_applications: [] } );
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/me/ssh-keys' )
+			.query( true )
+			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/legacy-contacts' )
 			.query( true )
 			.reply( 200, [] );
 	} );

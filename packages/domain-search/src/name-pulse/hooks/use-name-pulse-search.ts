@@ -116,7 +116,7 @@ const useNamePulseSuggestions = ( {
  * verdict. Until the TLD list arrives no rows are generated.
  */
 export const useNamePulseSearch = ( query: string ) => {
-	const { queries, filter, events, currentSiteUrl } = useDomainSearch();
+	const { queries, filter, events, currentSiteUrl, currentSiteId, config } = useDomainSearch();
 	const [ settledQuery, setSettledQuery ] = useState( query );
 	const isSettled = query === settledQuery;
 
@@ -301,9 +301,14 @@ export const useNamePulseSearch = ( query: string ) => {
 	const notice = useMemo(
 		() =>
 			isSettled
-				? getNamePulseNotice( layout, typedDomainAvailability, { events, currentSiteUrl } )
+				? getNamePulseNotice( layout, typedDomainAvailability, {
+						events,
+						currentSiteUrl,
+						currentSiteId,
+						config,
+					} )
 				: null,
-		[ isSettled, layout, typedDomainAvailability, events, currentSiteUrl ]
+		[ isSettled, layout, typedDomainAvailability, events, currentSiteUrl, currentSiteId, config ]
 	);
 
 	// Each section drops domains already listed above it. Full lists are compared,

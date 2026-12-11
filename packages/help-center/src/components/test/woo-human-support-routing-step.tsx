@@ -10,6 +10,7 @@ import type { WooHandoffData } from '../../human-routing/woo-handoff';
 import type { HumanSupportRequest, SupportInteractionEvent } from '@automattic/odie-client';
 
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
+let mockMessagingAvailability: { data?: { is_available: boolean } };
 let mockIsChatLoaded = true;
 const mockRecordTracksEvent = vi.fn();
 
@@ -21,6 +22,12 @@ const loaded = ( data: WooHandoffData | null, isSupportBlocked = false ) => ( {
 	data: { merchant: data, isSupportBlocked },
 	isPending: false,
 } );
+
+// Whether a Woo HE is online, from WordPress.com's chat availability check.
+vi.mock( '@automattic/zendesk-client', async ( importOriginal ) => ( {
+	...( await importOriginal< object >() ),
+	useZendeskMessagingAvailability: () => mockMessagingAvailability,
+} ) );
 
 vi.mock( '../../hooks/use-help-center-tracks-event', () => ( {
 	useHelpCenterTracksEvent: () => mockRecordTracksEvent,
@@ -145,6 +152,7 @@ beforeEach( () => {
 	// jsdom doesn't scroll, and the chat's waiting line scrolls itself into view.
 	Element.prototype.scrollIntoView = vi.fn();
 	mockHandoff = loaded( merchant() );
+	mockMessagingAvailability = { data: { is_available: true } };
 	mockIsChatLoaded = true;
 	vi.mocked( apiFetch ).mockResolvedValue( { success: true, data: 'Sent' } );
 } );
@@ -202,20 +210,47 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		}
 	);
 
-	it( 'routes the request with the table and starts the chat', async () => {
+	/** A failed availability check must not turn every chat into a ticket. */
+	it.each( [
+		[ 'an HE is online', { is_available: true }, true ],
+		[ "the availability check doesn't answer", undefined, null ],
+	] )(
+		'routes the request with the table and starts the chat when %s',
+		async ( _name, availability, isHeOnline ) => {
+			mockMessagingAvailability = { data: availability };
+			renderStep();
+
+			await userEvent.selectOptions( question(), 'account' );
+			await userEvent.click( continueButton() );
+
+			expect( lastDecision() ).toMatchObject( {
+				route: 'chat',
+				row_id: 12,
+				question: 'account',
+				has_merchant_data: true,
+				is_he_online: isHeOnline,
+				created_from: 'automatic_escalation',
+			} );
+			expect( startChat ).toHaveBeenCalled();
+			expect( ticketRequests() ).toEqual( [] );
+		}
+	);
+
+	/** With nobody online, a chat waits in an empty queue, so it becomes a ticket (WOOPUBR-2430). */
+	it( 'files a ticket instead of a chat when no HE is online', async () => {
+		mockMessagingAvailability = { data: { is_available: false } };
 		renderStep();
 
+		// A paying Tier 2 merchant with an account question gets a chat (row 12).
 		await userEvent.selectOptions( question(), 'account' );
 		await userEvent.click( continueButton() );
 
-		expect( lastDecision() ).toMatchObject( {
-			route: 'chat',
-			row_id: 12,
-			question: 'account',
-			has_merchant_data: true,
-			created_from: 'automatic_escalation',
-		} );
-		expect( startChat ).toHaveBeenCalled();
+		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+		expect( ticketRequests() ).toEqual( [
+			expect.objectContaining( { tags: [ 'woo_support_flow_help_center', 'woo_no_he_online' ] } ),
+		] );
+		expect( startChat ).not.toHaveBeenCalled();
+		expect( lastDecision()?.is_he_online ).toBe( false );
 	} );
 
 	/** While Woo has chat switched off for a closure, nobody should land in a chat no one answers. */
