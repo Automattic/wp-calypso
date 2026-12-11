@@ -25,6 +25,7 @@ const post = {
 	date: '2026-12-01T00:00:00Z',
 	feed_ID: 1,
 	blog_ID: 2,
+	site_URL: 'https://ma.tt',
 };
 
 const renderRecentHeader = ( { author, siteName } ) =>
@@ -53,14 +54,29 @@ describe( 'ReaderFullPostHeader recent layout', () => {
 		);
 	} );
 
-	it( 'hides the author when the author name matches the site name', () => {
+	it( 'links the author to their profile and labels the site link with its domain when names match', () => {
 		renderRecentHeader( {
 			author: { name: 'matt mullenweg', wpcom_login: 'matt' },
 			siteName: 'Matt Mullenweg',
 		} );
 
+		expect( screen.getByRole( 'link', { name: 'matt mullenweg' } ) ).toHaveAttribute(
+			'href',
+			'/reader/users/matt'
+		);
+		expect( screen.getByRole( 'link', { name: 'ma.tt' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/1'
+		);
+	} );
+
+	it( 'hides the author when names match and the author has no Reader profile', () => {
+		renderRecentHeader( {
+			author: { name: 'matt mullenweg', URL: 'https://ma.tt' },
+			siteName: 'Matt Mullenweg',
+		} );
+
 		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toBeVisible();
-		const hrefs = screen.getAllByRole( 'link' ).map( ( link ) => link.getAttribute( 'href' ) );
-		expect( hrefs ).not.toContain( '/reader/users/matt' );
+		expect( screen.queryByRole( 'link', { name: 'matt mullenweg' } ) ).not.toBeInTheDocument();
 	} );
 } );
