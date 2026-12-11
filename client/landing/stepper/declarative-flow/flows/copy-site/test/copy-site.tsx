@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { WPCOM_FEATURES_COPY_SITE } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import wpcomRequest from '@automattic/data-stores/src/wpcom-request';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
@@ -73,7 +74,6 @@ const source = {
 	options: { is_wpcom_atomic: true },
 } satisfies SiteDetails;
 const destination = { ID: 2, URL: `https://${ destinationSlug }` };
-const locationDescriptor = Object.getOwnPropertyDescriptor( window, 'location' )!;
 const navigate = vi.fn();
 
 function renderAssertions( source = sourceSlug, step = 'domains' ) {
@@ -139,13 +139,10 @@ function renderEntry( features = {}, mountCopyStep = false ) {
 }
 
 beforeAll( () => {
-	Object.defineProperty( window, 'location', {
-		configurable: true,
-		value: { ...window.location, assign: vi.fn() },
-	} );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 } );
 
-afterAll( () => Object.defineProperty( window, 'location', locationDescriptor ) );
+afterAll( () => vi.restoreAllMocks() );
 
 beforeEach( () => {
 	vi.clearAllMocks();
@@ -218,7 +215,7 @@ it.each( [ true, false ] )(
 		expect( navigate.mock.calls ).toEqual( tagged ? [] : [ [ 'error' ] ] );
 		expect(
 			vi
-				.mocked( window.location.assign )
+				.mocked( browserLocation.assign )
 				.mock.calls.map( ( [ redirect ] ) => new URL( redirect, 'https://wordpress.com' ).pathname )
 		).toEqual( tagged ? [ `/checkout/${ destinationSlug }` ] : [] );
 	}
@@ -230,7 +227,7 @@ describe( 'copy site source validation', () => {
 		const { result } = renderAssertions( '' );
 		await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.FAILURE ) );
 		expect( result.current?.message ).toBe( 'Copy Site flow requires a valid source site.' );
-		expect( window.location.assign ).toHaveBeenCalledWith( '/sites' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/sites' );
 		expect( wpcom.req.get ).not.toHaveBeenCalled();
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
 	} );
@@ -265,12 +262,12 @@ describe( 'copy site source validation', () => {
 				} );
 			}
 			expect( result.current?.state ).toBe( AssertConditionState.CHECKING );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 			await act( async () => sourceRequest.resolve( source ) );
 			await waitFor( () => expect( wpcom.req.get ).toHaveBeenCalledWith( '/sites/1/features' ) );
 			expect( result.current?.state ).toBe( AssertConditionState.CHECKING );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 			await act( async () => featuresRequest.resolve( { active: [ WPCOM_FEATURES_COPY_SITE ] } ) );
 			await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.SUCCESS ) );
@@ -278,7 +275,7 @@ describe( 'copy site source validation', () => {
 				await act( async () => destinationRequest.resolve( destination ) );
 			}
 			expect( result.current?.state ).toBe( AssertConditionState.SUCCESS );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		}
 	);
 
@@ -291,7 +288,7 @@ describe( 'copy site source validation', () => {
 		const { result } = renderAssertions();
 		await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.FAILURE ) );
 		expect( result.current?.message ).toBe( 'Copy Site flow couldn´t fetch source site details.' );
-		expect( window.location.assign ).toHaveBeenCalledWith( '/sites' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/sites' );
 	} );
 
 	it.each( [ 'unavailable feature', 'failed features request' ] )(
@@ -307,7 +304,7 @@ describe( 'copy site source validation', () => {
 			}
 			const { result } = renderAssertions();
 			await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.FAILURE ) );
-			expect( window.location.assign ).toHaveBeenCalledWith( '/sites' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/sites' );
 		}
 	);
 } );
@@ -325,13 +322,13 @@ describe( 'copy site failure handling', () => {
 		await waitFor( () =>
 			expect( screen.getByTestId( 'validation' ) ).toHaveTextContent( AssertConditionState.SUCCESS )
 		);
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
 		expect( navigate ).not.toHaveBeenCalled();
 		await act( async () => request.resolve( destination ) );
 		await waitFor( () => expect( navigate ).toHaveBeenCalledWith( 'processing-copy' ) );
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( wpcomRequest ).not.toHaveBeenCalledWith(
 			expect.objectContaining( { path: `/sites/${ sourceSlug }` } )
 		);
@@ -379,7 +376,7 @@ describe( 'copy site failure handling', () => {
 			};
 			const { states } = renderEntry( features );
 			expect( states[ 0 ] ).toBe( AssertConditionState.CHECKING );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			await waitFor( () => expect( wpcom.req.get ).toHaveBeenCalledWith( '/sites/1/features' ) );
 			await act( async () => request.resolve( { active: [ WPCOM_FEATURES_COPY_SITE ] } ) );
 			await waitFor( () =>
@@ -387,7 +384,7 @@ describe( 'copy site failure handling', () => {
 					AssertConditionState.SUCCESS
 				)
 			);
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		}
 	);
 
@@ -403,7 +400,7 @@ describe( 'copy site failure handling', () => {
 			expect( screen.getByTestId( 'validation' ) ).toHaveTextContent( AssertConditionState.SUCCESS )
 		);
 		view.rerender( view.ui );
-		await waitFor( () => expect( window.location.assign ).toHaveBeenCalledWith( '/sites' ) );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( '/sites' ) );
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
 		expect( navigate ).not.toHaveBeenCalled();
 		expect( select( ONBOARD_STORE ).getPendingAction() ).toBeUndefined();
@@ -432,7 +429,7 @@ describe( 'copy site failure handling', () => {
 				await result.current.submit( { processingResult } );
 			} );
 			expect( navigate ).toHaveBeenCalledWith( step );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		}
 	);
 
@@ -453,7 +450,7 @@ describe( 'copy site failure handling', () => {
 		} );
 		expect( navigate ).not.toHaveBeenCalled();
 		const redirect = new URL(
-			vi.mocked( window.location.assign ).mock.calls[ 0 ][ 0 ] as string,
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
 			'https://wordpress.com'
 		);
 		expect( redirect.pathname ).toMatch( new RegExp( `/sites/${ destinationSlug }$` ) );
@@ -463,7 +460,7 @@ describe( 'copy site failure handling', () => {
 		vi.mocked( wpcomRequest ).mockResolvedValue( destination );
 		const { result } = renderAssertions( '', 'error' );
 		await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.SUCCESS ) );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( wpcom.req.get ).not.toHaveBeenCalled();
 	} );
 } );

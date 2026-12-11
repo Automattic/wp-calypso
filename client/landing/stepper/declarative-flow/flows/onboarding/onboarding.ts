@@ -272,7 +272,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 			pending_funnel: pending.funnelSlug,
 			blog_id: pending.blogId,
 		} );
-		window.location.assign(
+		browserLocation.assign(
 			addQueryArgs(
 				withLocale( `/setup/${ ONBOARDING_FLOW }/${ STEPS.WOW_FUNNEL_PENDING.slug }`, locale ),
 				getQueryArgs( window.location.href )
@@ -334,7 +334,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 
 	// Carry the entry URL's own params, so the resumed run stays a funnel run: wow_funnel, dest
 	// and the funnel args all still have work to do downstream.
-	window.location.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
+	browserLocation.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
 
 	return true;
 }
@@ -360,7 +360,7 @@ async function goToOwnPreviewSiteLaunch( reduxStore: Store ): Promise< boolean >
 		return false;
 	}
 
-	window.location.assign(
+	browserLocation.assign(
 		addQueryArgs( '/setup/launch-site', { siteSlug: previewSite, hide_free_plan: 1, ...args } )
 	);
 	return true;
