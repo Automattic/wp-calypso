@@ -171,7 +171,7 @@ async function pickPlanTooExpensive( user: ReturnType< typeof userEvent.setup > 
 	await user.click( screen.getByRole( 'button', { name: 'Continue removal' } ) );
 }
 
-const optionsListName = 'Before canceling, you can consider these options:';
+const optionsListName = 'Before you remove your plan, here are a few ways to keep building:';
 
 const EXPOSURE = 'calypso_purchases_cancel_options_eligible';
 

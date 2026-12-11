@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
+import { CANCEL_FLOW_TYPE } from '../../../../../utils/purchase';
 import {
 	ATOMIC_REVERT_STEP,
 	FEEDBACK_STEP,
@@ -259,7 +260,7 @@ describe( '<CancelPurchaseForm />', () => {
 			clickNext: noop,
 			onSubmit: noop,
 		};
-		const cardsListName = 'Before canceling, you can consider these options:';
+		const cardsListName = 'Before you remove your plan, here are a few ways to keep building:';
 
 		afterEach( () => {
 			disable( 'purchases/cancel-options-cards' );
@@ -341,6 +342,21 @@ describe( '<CancelPurchaseForm />', () => {
 				screen.getByRole( 'heading', { name: 'Switch to a more affordable plan' } )
 			).toBeVisible();
 			expect( screen.queryByRole( 'list', { name: cardsListName } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows the remove heading when there is no intent and the flow type is remove', () => {
+			enable( 'purchases/cancel-options-cards' );
+
+			render(
+				<CancelPurchaseForm
+					{ ...upsellStepProps }
+					intent={ null }
+					flowType={ CANCEL_FLOW_TYPE.REMOVE }
+					questionOneText="slowOrUnhelpful"
+				/>
+			);
+
+			expect( screen.getByRole( 'list', { name: cardsListName } ) ).toBeVisible();
 		} );
 	} );
 
@@ -434,7 +450,7 @@ describe( '<CancelPurchaseForm />', () => {
 			const { freeMonthOfferClick, recordEvent } = renderFreeMonthOffer();
 
 			const list = screen.getByRole( 'list', {
-				name: 'Before canceling, you can consider these options:',
+				name: 'Before you remove your plan, here are a few ways to keep building:',
 			} );
 			const firstCard = within( within( list ).getAllByRole( 'listitem' )[ 0 ] );
 			expect( firstCard.getByText( freeMonthOfferText ) ).toBeVisible();
@@ -457,7 +473,9 @@ describe( '<CancelPurchaseForm />', () => {
 			renderFreeMonthOffer( 'built-by' );
 
 			expect(
-				screen.getByRole( 'list', { name: 'Before canceling, you can consider these options:' } )
+				screen.getByRole( 'list', {
+					name: 'Before you remove your plan, here are a few ways to keep building:',
+				} )
 			).toBeVisible();
 			expect(
 				screen.queryByRole( 'button', { name: /^How about a free month\?/ } )

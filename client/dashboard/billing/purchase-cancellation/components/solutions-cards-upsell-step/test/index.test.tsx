@@ -8,6 +8,7 @@ import SolutionsCardsUpsellStep from '..';
 import { setSessionLocale } from '../../../../../app/locale/session-locale';
 import { render } from '../../../../../test-utils';
 import { dashboardLink } from '../../../../../utils/link';
+import { CANCEL_FLOW_TYPE } from '../../../../../utils/purchase';
 import type { Purchase, User } from '@automattic/api-core';
 
 const mockSetNewMessagingChat = vi.fn();
@@ -515,6 +516,54 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			expect( screen.queryAllByRole( 'link', { name: /Book a 1:1 session/ } ) ).toHaveLength(
 				shown ? 1 : 0
 			);
+		}
+	);
+
+	test.each( [
+		{
+			intent: 'remove',
+			flowType: CANCEL_FLOW_TYPE.CANCEL_AUTORENEW,
+			reason: 'slowOrUnhelpful',
+			heading: 'Before you remove your plan, here are a few ways to keep building:',
+		},
+		{
+			intent: undefined,
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'wrongSite',
+			heading: 'Before you remove your plan, here’s an idea:',
+		},
+		{
+			intent: 'cancel',
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'slowOrUnhelpful',
+			heading: 'Not ready to let your plan go? A few options:',
+		},
+		{
+			intent: 'auto-renew',
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'wrongSite',
+			heading: 'Not ready to let your plan go? Here’s an idea:',
+		},
+		{
+			intent: undefined,
+			flowType: CANCEL_FLOW_TYPE.CANCEL_AUTORENEW,
+			reason: 'wrongSite',
+			heading: "Before you cancel, here's an idea:",
+		},
+	] )(
+		'shows "$heading" for intent $intent, flow type $flowType and reason $reason',
+		( { intent, flowType, reason, heading } ) => {
+			render(
+				<SolutionsCardsUpsellStep
+					cancellationReason={ reason }
+					flowType={ flowType }
+					intent={ intent }
+					purchase={ purchase }
+					onDeclineUpsell={ vi.fn() }
+				/>
+			);
+
+			expect( screen.getByRole( 'list', { name: heading } ) ).toBeVisible();
 		}
 	);
 } );
