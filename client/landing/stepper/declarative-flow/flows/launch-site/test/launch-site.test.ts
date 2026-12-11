@@ -1084,6 +1084,22 @@ describe( 'launch-site flow', () => {
 			expect( replaced() ).toBe( '/sites' );
 		} );
 
+		it( 'leaves for the sites list when siteId names a different site from siteSlug', async () => {
+			mockQuery.siteId = '2';
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it( 'goes on when siteId names the same site as siteSlug', async () => {
+			mockQuery.siteId = '1';
+
+			const steps = await initializeWith( paidSite, [ customDomain ] );
+
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.SITE_LAUNCH.slug );
+			expect( window.location.replace ).not.toHaveBeenCalled();
+		} );
+
 		it( 'asks for everything on a free site without a custom domain', async () => {
 			const steps = await initializeWith( freeSite, [ wpcomDomain ] );
 

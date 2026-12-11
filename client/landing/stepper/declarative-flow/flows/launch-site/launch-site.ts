@@ -142,14 +142,18 @@ async function initialize( reduxStore: Store ) {
 		return stepsWithRequiredLogin( getLaunchSiteSteps( null, null ) );
 	}
 
-	const siteSlug = getCurrentQueryParams().get( 'siteSlug' );
+	const query = getCurrentQueryParams();
+	const siteSlug = query.get( 'siteSlug' );
+	const siteIdParam = query.get( 'siteId' );
 	const site = siteSlug
 		? await resolveSelect( SITE_STORE )
 				.getSite( siteSlug )
 				.catch( () => undefined )
 		: undefined;
 
-	if ( ! site ) {
+	// The site-launch step shows the site `siteId` names, when there is one, but the flow launches
+	// the one `siteSlug` names, so both must be the same site.
+	if ( ! site || ( siteIdParam && siteIdParam !== String( site.ID ) ) ) {
 		window.location.replace( '/sites' );
 		return false;
 	}
