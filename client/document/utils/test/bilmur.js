@@ -17,7 +17,8 @@ describe( 'isBilmurSpaEnabled', () => {
 		expect( isBilmurSpaEnabled( 'entry-dashboard-a4a' ) ).toBe( true );
 		expect( isBilmurSpaEnabled( 'entry-stepper' ) ).toBe( true );
 		expect( isBilmurSpaEnabled( 'entry-login' ) ).toBe( true );
-		expect( isBilmurSpaEnabled( 'entry-subscriptions' ) ).toBe( false );
+		expect( isBilmurSpaEnabled( 'entry-subscriptions' ) ).toBe( true );
+		expect( isBilmurSpaEnabled( 'entry-domains-landing' ) ).toBe( false );
 	} );
 
 	it( 'is disabled without the feature', () => {

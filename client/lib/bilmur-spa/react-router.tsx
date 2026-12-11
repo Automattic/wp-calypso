@@ -1,13 +1,13 @@
 import { useLayoutEffect } from 'react';
-import { completeNavigation, startNavigation } from 'calypso/lib/bilmur-spa/module';
+import { completeNavigation, startNavigation } from './module';
 
 let pendingNavigation: { key: object; pathname: string } | undefined;
 let committedPathname: string | undefined;
 
 /**
  * Signals the start of a navigation.
- * It has to be called while the step's route renders, and not from an effect, since
- * effects run too late.
+ * It has to be called while the new route renders, and not from an effect, since effects run
+ * too late.
  */
 export function trackNavigationStart( routeName: string, pathname: string, search: string ) {
 	// A redirect while the page is loading is part of the page load, which `bilmur-spa`
@@ -37,7 +37,7 @@ function trackNavigationComplete( pathname: string ) {
 }
 
 /**
- * Signals that the step at `pathname` is in the DOM, which completes the navigation that led to
+ * Signals that the route at `pathname` is in the DOM, which completes the navigation that led to
  * it (if any).
  */
 export function NavigationComplete( { pathname }: { pathname: string } ) {

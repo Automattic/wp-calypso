@@ -10,6 +10,7 @@ const SPA_ENTRYPOINTS = [
 	'entry-dashboard-a4a',
 	'entry-stepper',
 	'entry-login',
+	'entry-subscriptions',
 ];
 
 // Manual cache-bust, to help with grabbing a new version before the weekly cycle.

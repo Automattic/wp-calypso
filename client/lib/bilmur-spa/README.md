@@ -10,7 +10,7 @@ This functionality is behind the `bilmur-spa` feature flag. When the flag is ena
 
 ## Main app
 
-The main app's integration is in two files. `calypso-router.tsx` has what any client that routes with `@automattic/calypso-router` and renders through `calypso/controller/web-util` can use:
+The main app's integration is in two files. `calypso-router.tsx` has helper methods for clients that use `@automattic/calypso-router` and render through `calypso/controller/web-util`:
 
 - `createNavigationStartMiddleware( getRouteName, getMatchedRouteName )` creates the route middleware that signals the start of each navigation, named by `getRouteName`. `getMatchedRouteName` is optional, and renames the navigation once a route renders.
 - `withNavigationComplete()` wraps the layouts that routes render, and signals the navigation as complete.
@@ -31,11 +31,19 @@ Login is built from the same router, `render()` and logged-out layout as the mai
 
 ## Stepper
 
-`client/landing/stepper/utils/bilmur-spa.tsx` handles the integration with Stepper:
+`react-router.tsx` has helper methods for React Router-based clients (like Stepper):
 
 - `trackNavigationStart()` signals the start of a navigation. `StepRoute` calls it while it renders, since that happens as soon as the router has a new location, before the step's code has loaded. The navigation gets named after its flow and step (e.g. `/setup/onboarding/domains`). Only a change of pathname counts as a navigation, same as for Stepper's page views, since the query string holds the state of a step.
 - `<NavigationComplete>` goes after the step's content in `StepRoute`, and signals the navigation as complete once that content is in the DOM.
 - `#wpcom` is the route region, set through `setRouteRegion()` at boot. Steps and the loading screens between them replace each other at the top of that element, so there's nothing closer to them that stays in place.
+
+## Subscriptions
+
+Subscriptions also uses React Router, so it relies on the helpers in `react-router.tsx`. `client/landing/subscriptions/bilmur-spa.tsx` handles the integration through `<TrackNavigations>`, which wraps the app's routes:
+
+- It signals the start of a navigation when it renders, and signals the navigation as complete once the route is in the DOM. Navigations use the same names as page views, which leave out the locale (e.g. `/subscriptions/site/:blogId`). Only pathname changes count as navigations.
+- `/subscriptions` is just a redirect to the Sites tab, so navigations don't complete there. This way, when the page loads at `/subscriptions`, the redirect is part of the page load.
+- `#wpcom` is the route region, set through `setRouteRegion()` at boot, since pages replace each other at the top of that element.
 
 ## Developing
 
