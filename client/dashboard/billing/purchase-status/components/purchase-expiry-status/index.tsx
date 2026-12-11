@@ -6,7 +6,7 @@ import { formatCurrency } from '@automattic/number-formatters';
 import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowUpRight } from '@wordpress/icons';
+import { arrowUpRight, caution } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -325,15 +325,18 @@ export function PurchaseNextRenewal( {
 	const date = getNextRenewalDate( purchase );
 
 	// The date takes the color of an expiring or expired status, so that what
-	// needs attention stands out from the column.
+	// needs attention stands out from the column. The icon marks it too, for
+	// anyone who can't tell the colors apart. It goes after the date so that
+	// the dates stay aligned down the column.
 	const status = describePurchaseExpiry( purchase, locale, hasEnTranslation, { omitDate: true } );
 	const intent = isUrgentExpiry( status ) ? status.copy.intent : undefined;
 
 	return (
 		<VStack spacing={ 0 } className="purchase-next-renewal">
 			{ date && (
-				<Text weight={ 500 } intent={ intent }>
+				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
+					{ intent && <Icon icon={ caution } size={ 16 } /> }
 				</Text>
 			) }
 			<div>

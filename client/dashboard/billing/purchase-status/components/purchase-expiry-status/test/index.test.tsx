@@ -370,6 +370,33 @@ describe( '<PurchaseNextRenewal>', () => {
 		expect( screen.getByText( 'Auto-renew is disabled' ) ).toBeVisible();
 	} );
 
+	test( 'marks the date of a purchase expiring soon with an icon, not only a color', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_date: '2026-03-10T12:00:00+00:00',
+					is_auto_renew_enabled: false,
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'March 10, 2026' ).querySelector( 'svg' ) ).toBeVisible();
+	} );
+
+	test( 'leaves the date of a purchase that renews as usual unmarked', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_status: 'active',
+					renew_date: '2026-11-03T00:00:00+00:00',
+					expiry_date: '2026-12-03T00:00:00+00:00',
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'November 3, 2026' ).querySelector( 'svg' ) ).toBeNull();
+	} );
+
 	test( 'says it needs a payment method when auto-renew is on but it still expires', () => {
 		render(
 			<PurchaseNextRenewal

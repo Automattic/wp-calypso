@@ -23,3 +23,14 @@
 .purchase-next-renewal {
 	white-space: normal;
 }
+
+.purchase-next-renewal__date {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+
+	svg {
+		flex-shrink: 0;
+		fill: currentColor;
+	}
+}
