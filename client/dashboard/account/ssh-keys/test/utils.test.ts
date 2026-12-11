@@ -4,7 +4,7 @@ import {
 	isSshKeyExpired,
 	isSshKeyValid,
 	MAX_SSH_KEYS,
-} from '../ssh';
+} from '../utils';
 
 describe( 'isSshKeyValid', () => {
 	test.each( [
