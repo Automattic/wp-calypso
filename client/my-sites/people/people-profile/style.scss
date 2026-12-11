@@ -112,8 +112,12 @@
 	}
 }
 
+.people-profile__badge-with-info {
+	display: flex;
+	gap: 4px;
+}
+
 .people-profile__role-badge-info {
-	margin-left: -4px;
 	margin-top: 2px;
 
 	button {
