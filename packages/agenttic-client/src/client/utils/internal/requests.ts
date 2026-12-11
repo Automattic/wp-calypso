@@ -47,7 +47,7 @@ function constructAgentUrl( agentUrl: string, agentId: string ): string {
  */
 export interface RequestOptions {
 	isStreaming?: boolean; // Use message/stream endpoint for SSE
-	enableTokenStreaming?: boolean; // Yield streamed text from `artifact-update` events (requires isStreaming)
+	enableTokenStreaming?: boolean; // Yield streamed text and tool calls from `artifact-update` events (requires isStreaming)
 	streamingTimeout?: number;
 	abortSignal?: AbortSignal; // Optional external abort signal
 }

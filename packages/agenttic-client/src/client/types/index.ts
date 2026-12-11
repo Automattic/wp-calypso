@@ -364,7 +364,20 @@ export interface ContentStreamDelta {
 	content: string;
 }
 
-export type StreamDelta = ContentStreamDelta;
+/**
+ * A streamed piece of a tool call's name or arguments. Each tool call streams as its own artifact,
+ * named by its tool call ID, whose data parts carry these deltas.
+ */
+export interface ToolCallStreamDelta {
+	type?: 'delta';
+	deltaType: 'tool_name' | 'tool_argument';
+	content: string;
+	toolCallId: string;
+	toolCallName?: string;
+	toolCallIndex?: number;
+}
+
+export type StreamDelta = ContentStreamDelta | ToolCallStreamDelta;
 
 export interface TaskUpdate {
 	id: string;

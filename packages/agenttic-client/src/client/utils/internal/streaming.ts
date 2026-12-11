@@ -7,6 +7,8 @@ import type {
 	TaskStatusUpdateEvent,
 	TaskUpdate,
 	TextPart,
+	ToolCallDataPart,
+	ToolCallStreamDelta,
 } from '../../types/index';
 
 /**
@@ -103,8 +105,46 @@ export function parseStreamChunk(
  * Options for parsing SSE streams
  */
 export interface ParseSSEStreamOptions {
-	/** Whether to yield streamed text from `artifact-update` events. Default: false */
+	/** Whether to yield streamed text and tool calls from `artifact-update` events. Default: false */
 	supportDeltas?: boolean;
+}
+
+function isToolCallStreamDelta( data: unknown ): data is ToolCallStreamDelta {
+	const delta = data as Partial< ToolCallStreamDelta > | null | undefined;
+	return (
+		( delta?.deltaType === 'tool_name' || delta?.deltaType === 'tool_argument' ) &&
+		typeof delta.toolCallId === 'string' &&
+		typeof delta.content === 'string'
+	);
+}
+
+/** A tool call taking shape from its streamed name and argument pieces. */
+interface StreamedToolCall {
+	toolCallId: string;
+	toolName: string;
+	argumentFragments: string[];
+}
+
+/**
+ * The tool call as a data part: its arguments once they parse, or the raw text streamed so far
+ * under `_raw`.
+ * @param toolCall - The streamed tool call
+ * @returns The data part
+ */
+function toToolCallPart( toolCall: StreamedToolCall ): ToolCallDataPart {
+	const raw = toolCall.argumentFragments.join( '' );
+	let args: Record< string, unknown > = {};
+	if ( raw ) {
+		try {
+			args = JSON.parse( raw );
+		} catch {
+			args = { _raw: raw };
+		}
+	}
+	return {
+		kind: 'data',
+		data: { toolCallId: toolCall.toolCallId, toolId: toolCall.toolName, arguments: args },
+	};
 }
 
 function isTerminalState( state: string | undefined ): boolean {
@@ -190,10 +230,11 @@ function toStatusUpdate( result: Task | TaskStatusUpdateEvent, fallbackId: strin
 /**
  * Parse an A2A 0.3 SSE stream and yield task updates.
  *
- * `task` and `status-update` results become `status` updates. Text streamed in
- * `artifact-update` results becomes `delta` updates that carry the text of the
- * current artifact so far: an `append` chunk adds onto it, and any other chunk
- * starts a new one.
+ * `task` and `status-update` results become `status` updates. `artifact-update`
+ * results become `delta` updates whose message holds what has streamed so far:
+ * the reply text, where an `append` chunk adds onto the current artifact and any
+ * other chunk starts a new one, and each tool call taking shape, streamed as its
+ * own artifact of name and argument deltas.
  * @param stream  - The readable stream to parse
  * @param options - Configuration options for parsing
  */
@@ -209,20 +250,50 @@ export async function* parseSSEStream(
 	let currentContextId: string | undefined;
 	let artifactId: string | null = null;
 	let artifactText = '';
+	const toolCalls = new Map< string, StreamedToolCall >();
 	let hasProcessedDelta = false;
 	let lastFrameYieldTime = 0;
 
+	const applyToolCallDelta = ( delta: ToolCallStreamDelta, append: boolean ) => {
+		let toolCall = toolCalls.get( delta.toolCallId );
+		if ( ! toolCall || ! append ) {
+			toolCall = { toolCallId: delta.toolCallId, toolName: '', argumentFragments: [] };
+			toolCalls.set( delta.toolCallId, toolCall );
+		}
+		if ( delta.toolCallName ) {
+			toolCall.toolName = delta.toolCallName;
+		} else if ( delta.deltaType === 'tool_name' ) {
+			toolCall.toolName += delta.content;
+		}
+		if ( delta.deltaType === 'tool_argument' && delta.content.length > 0 ) {
+			toolCall.argumentFragments.push( delta.content );
+		}
+	};
+
 	const processArtifactUpdate = ( result: TaskArtifactUpdateEvent ): TaskUpdate | null => {
-		const chunk = ( result.artifact?.parts ?? [] )
+		const parts = result.artifact?.parts ?? [];
+		const toolDeltas = parts.flatMap( ( part ) =>
+			part.kind === 'data' && isToolCallStreamDelta( part.data ) ? [ part.data ] : []
+		);
+		const chunk = parts
 			.filter( ( part ): part is TextPart => part.kind === 'text' )
 			.map( ( part ) => part.text )
 			.join( '' );
 
-		if ( result.append === true && artifactId === result.artifact?.artifactId ) {
-			artifactText += chunk;
+		let delta: TaskUpdate[ 'delta' ];
+		if ( toolDeltas.length > 0 ) {
+			toolDeltas.forEach( ( toolDelta, index ) =>
+				applyToolCallDelta( toolDelta, result.append === true || index > 0 )
+			);
+			delta = toolDeltas[ toolDeltas.length - 1 ];
 		} else {
-			artifactId = result.artifact?.artifactId ?? null;
-			artifactText = chunk;
+			if ( result.append === true && artifactId === result.artifact?.artifactId ) {
+				artifactText += chunk;
+			} else {
+				artifactId = result.artifact?.artifactId ?? null;
+				artifactText = chunk;
+			}
+			delta = { deltaType: 'content', content: chunk };
 		}
 
 		const taskId = result.taskId ?? currentTaskId;
@@ -240,14 +311,17 @@ export async function* parseSSEStream(
 				message: {
 					role: 'agent',
 					kind: 'message',
-					parts: artifactText ? [ { kind: 'text', text: artifactText } ] : [],
+					parts: [
+						...( artifactText ? [ { kind: 'text' as const, text: artifactText } ] : [] ),
+						...[ ...toolCalls.values() ].filter( ( call ) => call.toolName ).map( toToolCallPart ),
+					],
 					messageId: generateMessageId(),
 				},
 			},
 			final: false,
 			text: artifactText,
 			kind: 'delta',
-			delta: { deltaType: 'content', content: chunk },
+			delta,
 		};
 	};
 
@@ -297,10 +371,11 @@ export async function* parseSSEStream(
 				if ( update.contextId ) {
 					currentContextId = update.contextId;
 				}
-				// A whole message closes the artifact being streamed: its text is in the
-				// status message, and the next streamed text starts a new artifact.
+				// A whole message closes what was being streamed: its text and tool calls are
+				// in the status message, and the next streamed text starts a new artifact.
 				artifactId = null;
 				artifactText = '';
+				toolCalls.clear();
 
 				yield update;
 			}

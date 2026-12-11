@@ -60,6 +60,39 @@ function artifactUpdate(
 	};
 }
 
+function toolDeltaUpdate(
+	toolCallId: string,
+	deltaType: 'tool_name' | 'tool_argument',
+	content: string,
+	append = true
+): Record< string, unknown > {
+	return {
+		jsonrpc: '2.0',
+		id: 'req-1',
+		result: {
+			kind: 'artifact-update',
+			taskId: 'task-1',
+			contextId: 'ctx-1',
+			artifact: {
+				artifactId: toolCallId,
+				parts: [
+					{
+						kind: 'data',
+						data: {
+							type: 'delta',
+							deltaType,
+							content,
+							toolCallId,
+							...( deltaType === 'tool_name' && { toolCallName: content } ),
+						},
+					},
+				],
+			},
+			append,
+		},
+	};
+}
+
 const toolCallPart = {
 	kind: 'data',
 	data: {
@@ -158,10 +191,77 @@ describe( 'parseSSEStream', () => {
 		] );
 	} );
 
+	it( 'shows each streamed tool call taking shape beside the reply text, until a whole message', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				artifactUpdate( 'Designing', { append: false } ),
+				toolDeltaUpdate( 'call-1', 'tool_name', 'big-sky/stream-page-design', false ),
+				toolDeltaUpdate( 'call-1', 'tool_argument', '{"markup":"<p>Hi' ),
+				toolDeltaUpdate( 'call-2', 'tool_name', 'search', false ),
+				artifactUpdate( '…' ),
+				toolDeltaUpdate( 'call-1', 'tool_argument', '</p>"}' ),
+				statusUpdate( 'working', [ toolCallPart ], { final: false } ),
+				toolDeltaUpdate( 'call-3', 'tool_name', 'search', false ),
+			] ),
+			{ supportDeltas: true }
+		);
+
+		const shape = ( update: TaskUpdate ) => [
+			update.kind,
+			update.text,
+			update.status.message?.parts.flatMap( ( part ) =>
+				part.kind === 'data'
+					? [ [ part.data.toolCallId, part.data.toolId, part.data.arguments ] ]
+					: []
+			),
+		];
+		expect( updates.map( shape ) ).toEqual( [
+			[ 'delta', 'Designing', [] ],
+			[ 'delta', 'Designing', [ [ 'call-1', 'big-sky/stream-page-design', {} ] ] ],
+			[
+				'delta',
+				'Designing',
+				[ [ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ] ],
+			],
+			[
+				'delta',
+				'Designing',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[
+				'delta',
+				'Designing…',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[
+				'delta',
+				'Designing…',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { markup: '<p>Hi</p>' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[ 'status', '', [ [ 'call-site-title', 'wpcom__site_title', { title: 'Example Site' } ] ] ],
+			[ 'delta', '', [ [ 'call-3', 'search', {} ] ] ],
+		] );
+		expect( updates[ 2 ].delta ).toMatchObject( {
+			deltaType: 'tool_argument',
+			content: '{"markup":"<p>Hi',
+			toolCallId: 'call-1',
+		} );
+	} );
+
 	it( 'ignores artifact updates when supportDeltas is false', async () => {
 		const updates = await collect(
 			streamFromEvents( [
 				artifactUpdate( 'Hello', { append: false } ),
+				toolDeltaUpdate( 'call-1', 'tool_name', 'search', false ),
 				statusUpdate( 'completed', [ { kind: 'text', text: 'Hello' } ] ),
 			] )
 		);
