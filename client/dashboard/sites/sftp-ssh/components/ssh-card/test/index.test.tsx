@@ -81,9 +81,10 @@ describe( '<SshCard>', () => {
 		expect( await screen.findByText( 'Connection command' ) ).toBeVisible();
 	} );
 
-	test( 'does not load user SSH keys when SSH is disabled', () => {
+	test( 'does not load user SSH keys when SSH is disabled', async () => {
 		render( <SshCard siteId={ siteId } sftpUsers={ sftpUsers } sshEnabled={ false } /> );
 
+		expect( await screen.findByRole( 'link', { name: /Learn more/ } ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable SSH access for this site' } )
 		).toBeEnabled();

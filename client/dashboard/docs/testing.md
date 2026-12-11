@@ -86,6 +86,7 @@ Assert on what the user sees on the screen, with simple, readable assertions rat
 - Query text that has no role of its own, such as a notice, a description or a value in a card, with `ByText`.
 - Never query by test ID, CSS class or DOM structure. If a control can't be reached by its role, fix the component's accessibility instead.
 - To assert that something isn't there, query it with `queryBy`, which returns `null` where `getBy` throws.
+- An assertion mustn't change the page. `toBeInvalid()` and `toBeValid()` do: they call the field's `checkValidity()`, which fires an `invalid` event at an invalid field, and validated controls such as `ValidatedInputControl` handle that like a failed submit, so they show the error and focus the field. Assert a field's validity with `expect( input ).toHaveProperty( 'validity.valid', false )` instead.
 
 [`client/AGENTS.md`](../../AGENTS.md#testing) says which matchers to assert with and how to simulate user input.
 

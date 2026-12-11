@@ -71,7 +71,7 @@
 		"mcp-settings": true,
 		"me/account-close": true,
 		"migration/non-wordpress-source": true,
-		"migration/preview-sites": true,
+		"notifications/full-view": false,
 		"notifications/no-cookie-full-page": false,
 		"onboarding/create-course": false,
 		"onboarding/import-from-blogger": true,

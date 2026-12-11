@@ -49,6 +49,7 @@ import {
 	siteWordPressTrackVersionsQuery,
 	siteWordPressVersionQuery,
 	staticSiteImportSessionQuery,
+	wowFunnelPendingQuery,
 	queryClient,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
@@ -73,6 +74,7 @@ import {
 	mayBeAwaitingAtomicTransfer,
 } from '../../sites/utils/atomic-transfers';
 import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
+import { couldBeUnpaidFunnelSite } from '../../sites/utils/wow-funnel';
 import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
@@ -327,6 +329,13 @@ export const siteOverviewRoute = createRoute( {
 			} ),
 
 			ensureSiteCopyCompletedNoticeData( site ),
+
+			// A migrated site may be an unpaid preview, which gets its own migration notice.
+			isWordPressMigration( site ) &&
+				couldBeUnpaidFunnelSite( site ) &&
+				queryClient.ensureQueryData( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
+					// Without the lookup, the regular migration notice shows. Not retried, so it can't hold up the page.
+				} ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&

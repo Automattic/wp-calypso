@@ -9,7 +9,7 @@ import AutoDirection from 'calypso/components/auto-direction';
 import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { getPostIcon } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
-import { recordPermalinkClick } from 'calypso/reader/stats';
+import { getPermalinkClickHandlers } from 'calypso/reader/stats';
 import ReaderFullPostHeaderMeta from './header-meta';
 import ReaderFullPostHeaderPlaceholder from './placeholders/header';
 
@@ -23,14 +23,6 @@ const ReaderFullPostHeader = ( {
 	siteId,
 	tags,
 } ) => {
-	const handlePermalinkClick = () => {
-		recordPermalinkClick( 'full_post_title', post );
-	};
-
-	const recordDateClick = () => {
-		recordPermalinkClick( 'timestamp_full_post', post );
-	};
-
 	const classes = {
 		'reader-full-post__header': true,
 		'reader-full-post__header--recent': layout === 'recent',
@@ -84,7 +76,7 @@ const ReaderFullPostHeader = ( {
 							className="reader-full-post__header-title-link"
 							href={ post.URL }
 							target="_blank"
-							onClick={ handlePermalinkClick }
+							{ ...getPermalinkClickHandlers( 'full_post_title', post ) }
 						>
 							{ post.title }
 						</ExternalLink>
@@ -141,7 +133,7 @@ const ReaderFullPostHeader = ( {
 						<span className="reader-full-post__header-date">
 							<a
 								className="reader-full-post__header-date-link"
-								onClick={ recordDateClick }
+								{ ...getPermalinkClickHandlers( 'timestamp_full_post', post ) }
 								href={ post.URL }
 								target="_blank"
 								rel="noopener noreferrer"

@@ -23,6 +23,7 @@ export interface Email {
 		| 'mx_records_missing'
 		| 'google_pending_tos_acceptance'
 		| 'unverified_forwards'
+		| 'domain_activating'
 		| 'no_subscription'
 		| 'unused_mailboxes'
 		| 'pending_deletion'

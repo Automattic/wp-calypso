@@ -16,14 +16,14 @@ const matchedRouteId = ( appConfig: AppConfig, pathname: string ) =>
 
 describe( 'notifications routes', () => {
 	afterEach( () => {
-		config.disable( 'dashboard/notifications-inbox' );
+		config.disable( 'notifications/full-view' );
 	} );
 
 	test.each( [ true, false ] )(
 		'serve the inbox, with no address for a note, whether "Open full view" is on or not (%s)',
 		( isOpenFullViewEnabled ) => {
 			if ( isOpenFullViewEnabled ) {
-				config.enable( 'dashboard/notifications-inbox' );
+				config.enable( 'notifications/full-view' );
 			}
 
 			expect( matchedRouteId( dashboardConfig( true ), '/notifications' ) ).toBe(

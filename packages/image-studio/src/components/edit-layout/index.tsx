@@ -13,6 +13,7 @@ interface EditLayoutProps {
 	image: ReactNode;
 	overlay?: ReactNode;
 	isAiProcessing: boolean;
+	isTransforming?: boolean;
 	isAiProcessed: boolean;
 	isAnnotationSaving?: boolean;
 	showProcessingOverlay?: boolean;
@@ -21,6 +22,7 @@ interface EditLayoutProps {
 	isRenderedImageLoaded?: boolean;
 	attachmentId?: number | null;
 	isCurrentAttachmentAnnotated?: boolean;
+	isCurrentAttachmentTransformed?: boolean;
 	originalAttachmentId?: number | null;
 }
 
@@ -28,6 +30,7 @@ export const EditLayout = ( {
 	image,
 	overlay,
 	isAiProcessing,
+	isTransforming = false,
 	isAiProcessed,
 	isAnnotationSaving = false,
 	showProcessingOverlay = false,
@@ -35,6 +38,7 @@ export const EditLayout = ( {
 	isRenderedImageLoaded = false,
 	attachmentId,
 	isCurrentAttachmentAnnotated,
+	isCurrentAttachmentTransformed = false,
 	originalAttachmentId,
 	imageUrl,
 }: EditLayoutProps ) => {
@@ -47,7 +51,23 @@ export const EditLayout = ( {
 
 	const prevAttachmentId = useRef< typeof attachmentId >( null );
 
+	// The image the last rotate, flip or revert started on, so a failed one announces nothing.
+	const [ transformStartId, setTransformStartId ] = useState< number | null | undefined >();
+	const wasTransformingRef = useRef( false );
+	useEffect( () => {
+		if ( isTransforming && ! wasTransformingRef.current ) {
+			setTransformStartId( attachmentId ?? null );
+		} else if ( isAiProcessing && ! isTransforming ) {
+			setTransformStartId( undefined );
+		}
+		wasTransformingRef.current = isTransforming;
+	}, [ isTransforming, isAiProcessing, attachmentId ] );
+	const isLastEditTransform = transformStartId !== undefined;
+	const didTransformChangeImage =
+		isLastEditTransform && ( attachmentId ?? null ) !== transformStartId;
+
 	const isAnnotatedImage = isCurrentAttachmentAnnotated || isAnnotationSaving;
+	const isOriginalImage = attachmentId != null && attachmentId === originalAttachmentId;
 
 	// Use attachmentId as key for non-annotated images to trigger cross fade between images
 	// Use stable imageKey for annotated images to prevent fade during annotation flow
@@ -91,15 +111,27 @@ export const EditLayout = ( {
 			<div role="status" aria-live="polite" aria-atomic="true" className="image-studio-sr-only">
 				{ isAnnotationSaving && __( 'Saving your annotation…', __i18n_text_domain__ ) }
 				{ ! isAnnotationSaving &&
+					isTransforming &&
+					__( 'Updating your image…', __i18n_text_domain__ ) }
+				{ ! isAnnotationSaving &&
 					isAiProcessing &&
+					! isTransforming &&
 					__( 'AI is currently editing your image. Please wait.', __i18n_text_domain__ ) }
 				{ ! isAnnotationSaving &&
 					! isAiProcessing &&
+					isCurrentAttachmentTransformed &&
+					didTransformChangeImage &&
+					__( 'Your image has been updated.', __i18n_text_domain__ ) }
+				{ ! isAnnotationSaving &&
+					! isAiProcessing &&
 					isAiProcessed &&
+					! isCurrentAttachmentTransformed &&
+					! isLastEditTransform &&
+					! isOriginalImage &&
 					__( 'AI has finished editing your image.', __i18n_text_domain__ ) }
 			</div>
 
-			<Canvas fit="contain" overlay={ overlay } loading={ shouldShowLoading }>
+			<Canvas fit="contain" overlay={ overlay } loading={ shouldShowLoading || isTransforming }>
 				{ /* Hidden placeholder image to maintain layout dimensions during transitions */ }
 				{ placeholderUrl && (
 					<img

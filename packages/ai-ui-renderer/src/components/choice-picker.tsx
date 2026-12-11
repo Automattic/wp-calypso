@@ -1,4 +1,3 @@
-import { createComponentImplementation } from '@a2ui/react';
 import { DataBindingSchema } from '@a2ui/web_core/v1_0';
 import { useId } from '@wordpress/element';
 import {
@@ -13,10 +12,10 @@ import {
 import clsx from 'clsx';
 import { z } from 'zod';
 import { useFieldProps } from '../hooks/use-field-props';
-import { useInputValue } from '../hooks/use-input-value';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
 import { ChecksSchema, StringValueSchema } from '../utils/schemas';
 
-export const ChoicePicker = createComponentImplementation(
+export const ChoicePicker = createInputImplementation(
 	{
 		name: 'ChoicePicker',
 		schema: z.object( {
@@ -28,8 +27,8 @@ export const ChoicePicker = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, setValue ] = useInputValue( props.value ?? [], props.setValue, context );
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, [] );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 		const descriptionId = useId();
 		const describedBy = fieldProps.description ? descriptionId : undefined;

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { RefObject } from 'react';
 
 const recordedViews = new Set< string >();
 
@@ -15,4 +16,41 @@ export function useRecordViewOnce( key: string, record: () => void ) {
 		recordedViews.add( key );
 		record();
 	}, [ key, record ] );
+}
+
+/**
+ * Like `useRecordViewOnce`, but waits until the element is on screen. A mobile
+ * drawer stays mounted while closed, so mounting alone doesn't mean anyone saw
+ * it. Without `IntersectionObserver`, it records on mount.
+ */
+export function useRecordViewWhenVisible(
+	key: string,
+	ref: RefObject< Element | null >,
+	record: () => void
+) {
+	useEffect( () => {
+		if ( recordedViews.has( key ) ) {
+			return;
+		}
+		const element = ref.current;
+		const markViewed = () => {
+			if ( recordedViews.has( key ) ) {
+				return;
+			}
+			recordedViews.add( key );
+			record();
+		};
+		if ( ! element || typeof IntersectionObserver === 'undefined' ) {
+			markViewed();
+			return;
+		}
+		const observer = new IntersectionObserver( ( entries ) => {
+			if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
+				markViewed();
+				observer.disconnect();
+			}
+		} );
+		observer.observe( element );
+		return () => observer.disconnect();
+	}, [ key, ref, record ] );
 }
