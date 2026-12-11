@@ -236,8 +236,8 @@ export function WooHumanSupportRoutingStep( {
 		}
 	} );
 
-	// The message box points to the questions while they're open. Writing to the bot meanwhile keeps
-	// the request, so the merchant can still answer them.
+	// The message box points to the questions while they're open, or to Continue when an unverified
+	// email leaves none. Writing to the bot meanwhile keeps the request, so the merchant can go on.
 	const isAskingQuestions =
 		! isSupportBlocked && ! ticket && ! sentTicket && ! outcome && ! flagsDecision;
 	useEffect( () => {
@@ -245,13 +245,15 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 		setInputHint(
-			__(
-				'Please answer the questions above so your request can be forwarded',
-				__i18n_text_domain__
-			)
+			isEmailUnverified
+				? __( 'Please click Continue above so your request can be forwarded', __i18n_text_domain__ )
+				: __(
+						'Please answer the questions above so your request can be forwarded',
+						__i18n_text_domain__
+					)
 		);
 		return () => setInputHint( null );
-	}, [ isAskingQuestions, setInputHint ] );
+	}, [ isAskingQuestions, isEmailUnverified, setInputHint ] );
 
 	const onContinue = () => {
 		if ( ! canContinue ) {

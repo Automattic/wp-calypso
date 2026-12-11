@@ -617,13 +617,19 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( startChat ).not.toHaveBeenCalled();
 	} );
 
-	/** Writing to the bot instead drops the request, and the bot asks for a person again. */
-	it( 'points the message box to its questions', () => {
+	/** The message box points to what the step waits for. With an unverified email, that's Continue. */
+	it.each( [
+		[ 'its questions', true, 'Please answer the questions above so your request can be forwarded' ],
+		[
+			'Continue with an unverified email',
+			false,
+			'Please click Continue above so your request can be forwarded',
+		],
+	] )( 'points the message box to %s', ( _name, isEmailVerified, hint ) => {
+		mockHandoff = loaded( merchant( { isEmailVerified } ) );
 		renderStep();
 
-		expect( setInputHint ).toHaveBeenLastCalledWith(
-			'Please answer the questions above so your request can be forwarded'
-		);
+		expect( setInputHint ).toHaveBeenLastCalledWith( hint );
 	} );
 
 	it( 'stops pointing the message box to the questions once they are answered', async () => {
