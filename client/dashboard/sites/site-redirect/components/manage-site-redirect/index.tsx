@@ -4,8 +4,8 @@ import { __experimentalVStack as VStack, __experimentalText as Text } from '@wor
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useAppContext } from '../../../../app/context';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { Card, CardBody } from '../../../../components/card';
 import RouterLink from '../../../../components/router-link';
 import SiteRedirectForm, { SiteRedirectFormData } from '../site-redirect-form';

@@ -7,7 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { purchasesRoute } from '../../../app/router/me';
+import { purchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
 import {
 	buildTitanMailboxLink,
 	buildGoogleMailboxLink,

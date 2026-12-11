@@ -18,7 +18,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
-import { purchaseSettingsRoute } from '../../../../../app/router/me';
 import { siteDomainsRoute } from '../../../../../app/router/sites';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../components/button-stack';
@@ -32,6 +31,7 @@ import DomainRegistrarBanner from '../../../../../domains/connection-setup/compo
 import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
 import { shouldShowRemoveAction } from '../../../../../domains/overview/utils/domain-actions';
+import { purchaseSettingsRoute } from '../../../me/billing/purchases/purchase/route';
 import { domainTransferSetupRoute } from './route';
 
 export default function DomainTransferSetupScreen() {

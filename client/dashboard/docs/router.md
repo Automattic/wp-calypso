@@ -41,7 +41,7 @@ To add a new route to the dashboard:
 
 `route.ts` and `tree.ts` are in the main bundle, so they import screens only through `import()`. A static import would put the screen in the main bundle with no error. `import type` is fine.
 
-The `sites` and `me` routes haven't moved yet. Until they do, add a route in those sections to the section's file in `app/router/` (e.g., `app/router/sites.tsx`) and its `create…Routes()` list.
+The `sites` routes haven't moved yet. Until they do, add a route in that section to its file in `app/router/` (e.g., `app/router/sites.tsx`) and its `create…Routes()` list.
 
 ## Reading Params and Search Params
 

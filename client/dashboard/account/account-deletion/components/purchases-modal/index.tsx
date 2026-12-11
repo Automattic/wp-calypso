@@ -6,7 +6,7 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { purchasesRoute } from '../../../../app/router/me';
+import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
 

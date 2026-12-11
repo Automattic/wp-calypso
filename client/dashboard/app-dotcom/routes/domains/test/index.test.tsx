@@ -38,10 +38,10 @@ vi.mock( '../../../../app/router/sites', async () => {
 	return { ...actual, siteRoute: { fullPath: '/sites/$siteSlug' } };
 } );
 
-vi.mock( '../../../../app/router/me', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/me' ) >(
-		'../../../../app/router/me'
-	);
+vi.mock( '../../me/billing/purchases/purchase/route', async () => {
+	const actual = await vi.importActual<
+		typeof import( '../../me/billing/purchases/purchase/route' )
+	>( '../../me/billing/purchases/purchase/route' );
 	return {
 		...actual,
 		purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },

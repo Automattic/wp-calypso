@@ -29,9 +29,15 @@ vi.mock( '../../../../../../domains/domain/route', () => ( {
 	domainRoute: { fullPath: '/domains/$domainName' },
 } ) );
 
-vi.mock( '../../../../../../../../app/router/me', () => ( {
+vi.mock( '../route', () => ( {
 	cancelPurchaseRoute: { fullPath: '__root__', useParams: () => ( { purchaseId: '123' } ) },
+} ) );
+
+vi.mock( '../../route', () => ( {
 	purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
+} ) );
+
+vi.mock( '../../../route', () => ( {
 	purchasesRoute: { to: '/me/billing/purchases' },
 } ) );
 
