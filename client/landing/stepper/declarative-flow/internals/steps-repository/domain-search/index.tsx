@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { isMonthly } from '@automattic/calypso-products';
 import { HelpCenter } from '@automattic/data-stores';
 import { DomainSuggestionBadge } from '@automattic/domain-search';
@@ -59,6 +58,7 @@ import { OnboardingProgress } from '../components/onboarding-progress';
 import { useShowOnboardingProgress } from '../components/onboarding-progress/use-show-onboarding-progress';
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
+import { useNamePulseExperiment } from './name-pulse-experiment';
 import { useDomainSearchResultsExperiment } from './results-experiment';
 import type { Step as StepType } from '../../types';
 import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
@@ -159,10 +159,9 @@ const DomainSearchStep: StepType< {
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
-	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
-	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
-	const showNamePulseSearch =
-		isOnboardingFlow( flow ) && isEnabled( 'domain-search/name-pulse-onboarding' );
+	const { isLoading: isLoadingNamePulseExperiment, variation: namePulseVariation } =
+		useNamePulseExperiment( flow );
+	const showNamePulseSearch = namePulseVariation !== 'control';
 
 	const storedSiteTitle = useSelect(
 		( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedSiteTitle(),
@@ -240,7 +239,8 @@ const DomainSearchStep: StepType< {
 			hideFreeSubdomainSuggestion: isWowFunnel,
 			skipSuggestionPlacement:
 				resultsVariation === 'free_banner_top' ? ( 'top' as const ) : undefined,
-			showSelectCta: resultsVariation === 'tone_down_purchase',
+			showSelectCta:
+				resultsVariation === 'tone_down_purchase' || namePulseVariation === 'name_pulse_select',
 			showContinueCtaInCart: true,
 			includeDotBlogSubdomain:
 				! isHundredYearPlanFlow( flow ) &&
@@ -267,6 +267,7 @@ const DomainSearchStep: StepType< {
 		isWowFunnel,
 		wowSkipCopy,
 		resultsVariation,
+		namePulseVariation,
 		showNamePulseSearch,
 		tldQuery,
 		query,
@@ -547,34 +548,35 @@ const DomainSearchStep: StepType< {
 		return __( 'Make it yours with a .com, .blog, or one of 350+ domain options.' );
 	}, [ flow, isCiab, isWooHostingSolutions, __, subHeaderTextOverride ] );
 
-	// Holding the search until the experiment is assigned keeps users from seeing control
+	// Holding the search until the experiments are assigned keeps users from seeing control
 	// and then switching to their variation.
-	const domainSearchElement = isLoadingResultsExperiment ? (
-		<></>
-	) : (
-		<WPCOMDomainSearch
-			className={
-				shouldUseStepContainerV2( flow )
-					? 'domain-search--step-container-v2'
-					: 'domain-search--step-container'
-			}
-			currentSiteId={ currentSiteId }
-			currentSiteUrl={ currentSiteUrl }
-			flowName={ flow }
-			config={ config }
-			query={ query }
-			isFirstDomainFreeForFirstYear={ isFirstDomainFreeForFirstYear }
-			events={ events }
-			flowAllowsMultipleDomainsInCart={
-				isOnboardingFlow( flow ) ||
-				( isDomainFlow( flow ) && ! isCiab ) ||
-				isNewHostedSiteCreationFlow( flow ) ||
-				isDomainAndPlanFlow( flow )
-			}
-			slots={ slots }
-			analyticsSection="signup"
-		/>
-	);
+	const domainSearchElement =
+		isLoadingResultsExperiment || isLoadingNamePulseExperiment ? (
+			<></>
+		) : (
+			<WPCOMDomainSearch
+				className={
+					shouldUseStepContainerV2( flow )
+						? 'domain-search--step-container-v2'
+						: 'domain-search--step-container'
+				}
+				currentSiteId={ currentSiteId }
+				currentSiteUrl={ currentSiteUrl }
+				flowName={ flow }
+				config={ config }
+				query={ query }
+				isFirstDomainFreeForFirstYear={ isFirstDomainFreeForFirstYear }
+				events={ events }
+				flowAllowsMultipleDomainsInCart={
+					isOnboardingFlow( flow ) ||
+					( isDomainFlow( flow ) && ! isCiab ) ||
+					isNewHostedSiteCreationFlow( flow ) ||
+					isDomainAndPlanFlow( flow )
+				}
+				slots={ slots }
+				analyticsSection="signup"
+			/>
+		);
 
 	const [ sitesBackLabelText, defaultBackUrl ] =
 		userSiteCount === 1
