@@ -2,7 +2,7 @@
 
 ## Top Level
 
-- `app/`: the shell, with what every page needs and no area owns. Routes live in `app/router/` and lazy-load each screen.
+- `app/`: the shell, with what every page needs and no area owns. `app/router/` holds the root route and builds the route tree.
 - `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
 - `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
@@ -14,13 +14,16 @@
 
 Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, with a route parameter's folder named for the thing it identifies. A route folder holds only:
 
+- `route.ts`: the route for the folder's URL, and its index route when it has one (`route.tsx` if it has JSX)
 - `index.tsx`: the screen
 - `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
 - `style.scss`: the screen's stylesheet, when only that screen uses it
-- `test/`: `index.test.tsx` for the screen (`index.test.ts` if it has no JSX), `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
+- `test/`: `index.test.tsx` for the screen (`index.test.ts` if it has no JSX), `layout.test.tsx` for the layout and `route.test.ts` for the route's wiring
 - the folders of the URLs below it
 
 Everything else a screen uses lives in an area.
+
+`app-dotcom/routes/tree.ts` puts the routes together. The routes of `sites`, `domains`, `emails`, `me` and `notifications` haven't moved yet: they're still in `app/router/`, with their tests still named `routes.test.ts`.
 
 ## Areas
 

@@ -1,6 +1,7 @@
 import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
+import { createPluginsRoutes } from '../../app-dotcom/routes/tree';
 import NotFound from '../404';
 import UnknownError from '../500';
 import { trackNavigations } from '../bilmur-spa';
@@ -13,7 +14,6 @@ import { createDomainsRoutes } from './domains';
 import { createEmailsRoutes } from './emails';
 import { createMeRoutes } from './me';
 import { createNotificationsRoutes } from './notifications';
-import { createPluginsRoutes } from './plugins';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
