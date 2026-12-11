@@ -264,7 +264,7 @@ export function getFrustrations(): Frustration[] {
 			worry: __( 'Do more with your site' ),
 			card: {
 				label: __( 'Plugins and themes' ),
-				heading: __( 'Want to do more with your site?' ),
+				heading: __( 'Want to do more?' ),
 				description: __( 'Install any plugin and choose from more themes. Upgrade to do more.' ),
 			},
 			headline: __( 'Do more with your site.' ),
