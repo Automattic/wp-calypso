@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
+import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { WooHumanSupportRoutingStep } from '../woo-human-support-routing-step';
 import type { WooHandoff } from '../../data/use-woo-handoff';
@@ -88,7 +89,7 @@ const startChat = vi.fn();
 const dismiss = vi.fn();
 const setInputHint = vi.fn();
 
-const renderStep = ( humanSupportRequest = request ) => {
+const renderStep = ( humanSupportRequest = request, route = '/odie' ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -100,7 +101,9 @@ const renderStep = ( humanSupportRequest = request ) => {
 		/>,
 		{
 			wrapper: ( { children } ) => (
-				<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+				<MemoryRouter initialEntries={ [ route ] }>
+					<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+				</MemoryRouter>
 			),
 		}
 	);
@@ -402,6 +405,80 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			question: 'pre-sales',
 			product: null,
 			has_store: false,
+		} );
+	} );
+
+	describe( 'fills in the answers from the route', () => {
+		const presetRoute = ( params: Record< string, string > ) =>
+			`/odie?${ new URLSearchParams( params ).toString() }`;
+
+		it( 'fills in the question, product and connected store for the merchant to confirm', async () => {
+			renderStep(
+				request,
+				presetRoute( {
+					wooQuestion: 'technical-support',
+					wooProduct: 'woocommerce-subscriptions',
+					siteUrl: 'https://www.two.example/',
+				} )
+			);
+
+			expect( question() ).toHaveValue( 'technical-support' );
+			expect( screen.getByLabelText( 'Product' ) ).toHaveValue( 'woocommerce-subscriptions' );
+			expect( screen.getByLabelText( 'Store' ) ).toHaveValue( 'https://two.example' );
+			expect( startChat ).not.toHaveBeenCalled();
+
+			await userEvent.click( continueButton() );
+
+			expect( startChat ).toHaveBeenCalledWith( {
+				siteUrl: 'https://two.example',
+				ticketFields: { 25254766: 'woocommerce_subscriptions' },
+			} );
+		} );
+
+		it( "fills in a store that isn't connected as another site", () => {
+			renderStep(
+				request,
+				presetRoute( { wooQuestion: 'pre-sales', siteUrl: 'https://other.example' } )
+			);
+
+			expect( screen.getByLabelText( 'Store' ) ).toHaveValue( 'another-site' );
+			expect( screen.getByLabelText( 'Store address' ) ).toHaveValue( 'https://other.example' );
+		} );
+
+		it.each( [
+			[ 'a question the merchant is not offered', { wooQuestion: 'marketplace-vendor' } ],
+			[ 'an unknown question', { wooQuestion: 'broken' } ],
+		] )( 'leaves the question empty for %s', ( _name, params ) => {
+			renderStep( request, presetRoute( params ) );
+
+			expect( question() ).toHaveValue( '' );
+		} );
+
+		it( "leaves the product empty when the merchant doesn't have it", () => {
+			renderStep(
+				request,
+				presetRoute( { wooQuestion: 'technical-support', wooProduct: 'unknown-product' } )
+			);
+
+			expect( screen.getByLabelText( 'Product' ) ).toHaveValue( '' );
+			expect( continueButton() ).toHaveAttribute( 'aria-disabled', 'true' );
+		} );
+
+		it( "fills in the answers once the merchant's details are in", () => {
+			mockHandoff = { isPending: true };
+			const { rerender } = renderStep( request, presetRoute( { wooQuestion: 'account' } ) );
+
+			mockHandoff = loaded( merchant() );
+			rerender(
+				<WooHumanSupportRoutingStep
+					request={ request }
+					startChat={ startChat }
+					dismiss={ dismiss }
+					setInputHint={ setInputHint }
+				/>
+			);
+
+			expect( question() ).toHaveValue( 'account' );
 		} );
 	} );
 

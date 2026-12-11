@@ -114,6 +114,49 @@ export function getWooRoutingInput( {
 	};
 }
 
+const QUESTION_TYPES: HumanSupportQuestionType[] = [
+	'technical-support',
+	'pre-sales',
+	'account',
+	'start-scale-store',
+	'marketplace-vendor',
+];
+
+/** Answers the merchant already gave before the chat, which fill in the routing questions. */
+export type WooRoutingPresets = {
+	question: HumanSupportQuestionType | null;
+	productSlug: string | null;
+	storeUrl: string | null;
+};
+
+/**
+ * Reads the answers from the chat route's `wooQuestion`, `wooProduct` and `siteUrl` params, which
+ * WooCommerce.com's support form sends when it opens the chat.
+ */
+export function getWooRoutingPresets( search: string ): WooRoutingPresets {
+	const params = new URLSearchParams( search );
+	const question = params.get( 'wooQuestion' ) as HumanSupportQuestionType | null;
+
+	return {
+		question: question && QUESTION_TYPES.includes( question ) ? question : null,
+		productSlug: params.get( 'wooProduct' ) || null,
+		storeUrl: params.get( 'siteUrl' ) || null,
+	};
+}
+
+/** Compares store addresses without the scheme, `www.` or a trailing slash. */
+export const isSameStoreUrl = ( a: string, b: string ) => {
+	const strip = ( url: string ) =>
+		url
+			.trim()
+			.toLowerCase()
+			.replace( /^https?:\/\//, '' )
+			.replace( /^www\./, '' )
+			.replace( /\/+$/, '' );
+
+	return strip( a ) === strip( b );
+};
+
 /** A typed store address without a scheme gets one, as the support form does. */
 export const normalizeStoreUrl = ( url: string ) =>
 	/^https?:\/\//i.test( url ) ? url : `https://${ url }`;
