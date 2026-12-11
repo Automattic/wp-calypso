@@ -7,6 +7,8 @@ import { vi } from 'vitest';
 import SolutionsCardsUpsellStep from '..';
 import { setSessionLocale } from '../../../../../app/locale/session-locale';
 import { render } from '../../../../../test-utils';
+import { dashboardLink } from '../../../../../utils/link';
+import { CANCEL_FLOW_TYPE } from '../../../../../utils/purchase';
 import type { Purchase, User } from '@automattic/api-core';
 
 const mockSetNewMessagingChat = vi.fn();
@@ -108,6 +110,12 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			365,
 			'book-expert-session,built-by,ask-ai-assistant,speak-with-support',
 		],
+		[
+			'justExploring',
+			'personal-bundle-monthly',
+			31,
+			'change-plan,ask-ai-assistant,connect-ai-assistant,speak-with-support',
+		],
 	] )(
 		'fires view event on mount with visible card IDs %s %s',
 		( cancellationReason, productSlug, billPeriodDays, solutionIds ) => {
@@ -156,6 +164,30 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			solution_id: 'speak-with-support',
 			cancellation_reason: 'noLongerNeedSite',
 		} );
+	} );
+
+	test( 'fires decline event with the visible card IDs on No, thanks', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const onDeclineUpsell = vi.fn();
+
+		render(
+			<SolutionsCardsUpsellStep
+				cancellationReason="noLongerNeedSite"
+				purchase={ purchase }
+				closeDialog={ vi.fn() }
+				onDeclineUpsell={ onDeclineUpsell }
+				recordEvent={ recordEvent }
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'No, thanks' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: 'change-plan,speak-with-support',
+			cancellation_reason: 'noLongerNeedSite',
+		} );
+		expect( onDeclineUpsell ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'does not throw when recordEvent is not provided', async () => {
@@ -380,6 +412,50 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 		}
 	} );
 
+	test( 'the AI tool card opens the site AI tools settings in a new tab and records the click', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const open = vi.spyOn( window, 'open' ).mockImplementation( () => null );
+		const aiToolsUrl = dashboardLink( '/sites/example.wordpress.com/settings/ai-tools' );
+
+		try {
+			render(
+				<SolutionsCardsUpsellStep
+					cancellationReason="justExploring"
+					purchase={ purchase }
+					closeDialog={ vi.fn() }
+					onDeclineUpsell={ vi.fn() }
+					recordEvent={ recordEvent }
+				/>
+			);
+
+			const link = await screen.findByRole( 'link', {
+				name: /^Connect your AI tool to this site/,
+			} );
+			expect( within( link ).getByText( 'Connect your AI tool to this site' ) ).toBeVisible();
+			expect(
+				within( link ).getByText(
+					'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+				)
+			).toBeVisible();
+			expect( link ).toHaveAttribute( 'href', aiToolsUrl );
+
+			const documentClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+			document.addEventListener( 'click', documentClick, { once: true } );
+			await user.click( link );
+
+			expect( open ).toHaveBeenCalledWith( aiToolsUrl, '_blank' );
+			// This tab stays on the cancel flow.
+			expect( documentClick ).toHaveReturnedWith( true );
+			expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_card_click', {
+				solution_id: 'connect-ai-assistant',
+				cancellation_reason: 'justExploring',
+			} );
+		} finally {
+			open.mockRestore();
+		}
+	} );
+
 	test.each( [
 		{ label: 'English', language: 'en', shown: true },
 		{ label: 'British English', language: 'en-gb', shown: true },
@@ -440,6 +516,54 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			expect( screen.queryAllByRole( 'link', { name: /Book a 1:1 session/ } ) ).toHaveLength(
 				shown ? 1 : 0
 			);
+		}
+	);
+
+	test.each( [
+		{
+			intent: 'remove',
+			flowType: CANCEL_FLOW_TYPE.CANCEL_AUTORENEW,
+			reason: 'slowOrUnhelpful',
+			heading: 'Before you remove your plan, here are a few ways to keep building:',
+		},
+		{
+			intent: undefined,
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'wrongSite',
+			heading: 'Before you remove your plan, here’s an idea:',
+		},
+		{
+			intent: 'cancel',
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'slowOrUnhelpful',
+			heading: 'Not ready to let your plan go? A few options:',
+		},
+		{
+			intent: 'auto-renew',
+			flowType: CANCEL_FLOW_TYPE.REMOVE,
+			reason: 'wrongSite',
+			heading: 'Not ready to let your plan go? Here’s an idea:',
+		},
+		{
+			intent: undefined,
+			flowType: CANCEL_FLOW_TYPE.CANCEL_AUTORENEW,
+			reason: 'wrongSite',
+			heading: "Before you cancel, here's an idea:",
+		},
+	] )(
+		'shows "$heading" for intent $intent, flow type $flowType and reason $reason',
+		( { intent, flowType, reason, heading } ) => {
+			render(
+				<SolutionsCardsUpsellStep
+					cancellationReason={ reason }
+					flowType={ flowType }
+					intent={ intent }
+					purchase={ purchase }
+					onDeclineUpsell={ vi.fn() }
+				/>
+			);
+
+			expect( screen.getByRole( 'list', { name: heading } ) ).toBeVisible();
 		}
 	);
 } );

@@ -1,4 +1,5 @@
 import {
+	geoLocationQuery,
 	siteDomainsQuery,
 	siteEdgeCacheStatusQuery,
 	siteEdgeRuleCatalogQuery,
@@ -8,6 +9,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { speak } from '@wordpress/a11y';
 import {
 	Button,
 	__experimentalHStack as HStack,
@@ -18,7 +20,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
-import { useLocale } from '../../../../app/locale';
+import { useIntlLocale, useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -27,8 +29,10 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import { describeRule, getRuleTypeLabel } from '../../utils/describe-rule';
+import { getLockoutRisk, getVisitorIp } from '../../utils/lockout';
 import {
 	buildRuleDefinition,
+	createCondition,
 	generateRuleName,
 	getDefaultFormData,
 	getFormDataFromRule,
@@ -38,6 +42,7 @@ import {
 	hasErrors,
 } from '../../utils/rule-form';
 import ChooseStep from './choose-step';
+import LockoutWarning from './lockout-warning';
 import ReviewStep from './review-step';
 import SetupStep from './setup-step';
 import SummaryPanel from './summary-panel';
@@ -74,6 +79,17 @@ function getWarningMessages( warnings: unknown[] = [] ): string[] {
 		.filter( Boolean );
 }
 
+function getCountryName( country: string | undefined, locale: string ) {
+	if ( ! country ) {
+		return undefined;
+	}
+	try {
+		return new Intl.DisplayNames( [ locale ], { type: 'region' } ).of( country );
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * Adds a rule, or edits one when `rule` is given. Editing starts at step 2: a rule's
  * type and the domains it applies to can't change.
@@ -82,6 +98,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const isEditing = !! rule;
 	const firstStep = isEditing ? 2 : 1;
 	const locale = useLocale();
+	const intlLocale = useIntlLocale();
 	const navigate = useNavigate();
 	const isDesktop = useViewportMatch( 'medium' );
 
@@ -91,6 +108,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		select: ( list ) => list.map( ( domain ) => domain.domain ),
 	} );
 	const { data: isEdgeCacheActive } = useQuery( siteEdgeCacheStatusQuery( site.ID ) );
+	const [ visitorIp ] = useState( getVisitorIp );
 
 	const entries = useMemo( () => getWizardCatalogEntries( catalog.catalog ), [ catalog ] );
 	const matchers = catalog.matchers?.fields ?? {};
@@ -105,8 +123,21 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		definition: EdgeRuleDefinition;
 		warnings: string[];
 	} | null >( null );
+	const [ isLockoutConfirmed, setIsLockoutConfirmed ] = useState( false );
 
 	const entry = entries.find( ( item ) => item.rule_key === data.ruleKey );
+
+	const { data: geo, isFetching: isCheckingCountry } = useQuery( {
+		...geoLocationQuery(),
+		enabled: data.ruleKey === 'managed.security_fence',
+		staleTime: Infinity,
+		retry: false,
+	} );
+	const visitorCountry = geo?.country_short || undefined;
+	const lockoutRisk = getLockoutRisk( data, { ip: visitorIp, country: visitorCountry } );
+	const isSaveBlocked =
+		( lockoutRisk !== null && ! isLockoutConfirmed ) ||
+		( isCheckingCountry && data.ruleKey === 'managed.security_fence' );
 
 	const stepHeadingRef = useRef< HTMLHeadingElement >( null );
 	const isFirstRender = useRef( true );
@@ -132,6 +163,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const edit = ( edits: Partial< RuleFormData > ) => {
 		setData( ( current ) => ( { ...current, ...edits } ) );
 		setValidated( null );
+		setIsLockoutConfirmed( false );
 	};
 
 	const goToStep = ( next: number ) => {
@@ -151,27 +183,29 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		if ( ruleKey !== data.ruleKey ) {
 			setData( { ...getDefaultFormData( ruleKey ), description: data.description } );
 			setValidated( null );
+			setIsLockoutConfirmed( false );
 		}
 		goToStep( 2 );
 	};
 
-	const onContinue = () => {
+	const validate = ( formData: RuleFormData, onValid?: () => void ) => {
 		if ( ! entry ) {
 			return;
 		}
-		const requiredErrors = getRequiredFieldErrors( data, keyedFields );
+		const requiredErrors = getRequiredFieldErrors( formData, keyedFields );
 		if ( hasErrors( requiredErrors ) ) {
 			setErrors( requiredErrors );
+			setStep( 2 );
 			return;
 		}
 
-		const definition = buildRuleDefinition( data, entry, keyedFields );
+		const definition = buildRuleDefinition( formData, entry, keyedFields );
 		validateMutation.mutate(
 			{
-				rule_key: data.ruleKey,
+				rule_key: formData.ruleKey,
 				rule_definition: definition,
-				scope: data.scope,
-				...( data.scope === 'domain' && { domain_name: data.domainName } ),
+				scope: formData.scope,
+				...( formData.scope === 'domain' && { domain_name: formData.domainName } ),
 			},
 			{
 				onSuccess: ( response ) => {
@@ -187,14 +221,35 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						warnings: getWarningMessages( response.warnings ),
 					} );
 					goToStep( 3 );
+					onValid?.();
 				},
 				onError: showServerErrors,
 			}
 		);
 	};
 
+	const onContinue = () => validate( data );
+
+	const onAddVisitorException = () => {
+		if ( ! visitorIp ) {
+			return;
+		}
+		const next = {
+			...data,
+			conditions: [
+				...data.conditions,
+				createCondition( { field: 'ip.src', op: 'eq', negate: true, value: visitorIp } ),
+			],
+		};
+		edit( next );
+		validate( next, () => {
+			stepHeadingRef.current?.focus();
+			speak( __( 'Your IP address was left out of this rule.' ) );
+		} );
+	};
+
 	const onSave = () => {
-		if ( ! validated ) {
+		if ( ! validated || isSaveBlocked ) {
 			return;
 		}
 		const description = data.description.trim();
@@ -292,6 +347,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 					domains={ domains }
 					isEditing={ isEditing }
 					isEdgeCacheOff={ isEdgeCacheActive === false }
+					visitorIp={ visitorIp }
 					errors={ errors.fields }
 					disabled={ isBusy }
 					onChange={ edit }
@@ -303,6 +359,19 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				sentence={ sentence }
 				scopeLabel={ scopeLabel }
 				warnings={ validated?.warnings ?? [] }
+				lockoutWarning={
+					lockoutRisk && (
+						<LockoutWarning
+							risk={ lockoutRisk }
+							ip={ visitorIp }
+							countryName={ getCountryName( visitorCountry, intlLocale ) ?? geo?.country_long }
+							confirmed={ isLockoutConfirmed }
+							disabled={ isBusy }
+							onConfirm={ setIsLockoutConfirmed }
+							onAddException={ visitorIp ? onAddVisitorException : undefined }
+						/>
+					)
+				}
 				description={ data.description }
 				disabled={ isBusy }
 				onDescriptionChange={ ( description ) =>
@@ -327,7 +396,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				<VStack spacing={ 4 } style={ { flex: 2, minWidth: 0 } }>
 					<Card>
 						<CardBody>
-							<VStack spacing={ 6 }>
+							<VStack spacing={ 4 }>
 								<VStack spacing={ 1 }>
 									<Text variant="muted" size={ 12 }>
 										{ sprintf(
@@ -392,7 +461,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 										<Button
 											variant="primary"
 											isBusy={ createMutation.isPending || updateMutation.isPending }
-											disabled={ isBusy || ! validated }
+											disabled={ isBusy || ! validated || isSaveBlocked }
 											onClick={ onSave }
 											__next40pxDefaultSize
 										>

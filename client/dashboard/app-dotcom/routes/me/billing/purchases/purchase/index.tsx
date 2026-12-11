@@ -19,7 +19,6 @@ import { calendar, commentAuthorAvatar, layout, info } from '@wordpress/icons';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../../../app/context';
-import { purchaseSettingsRoute } from '../../../../../../app/router/me';
 import { ManageSubscriptionCard } from '../../../../../../billing/auto-renew/components/manage-subscription-card';
 import GiftPurchaseSettings, {
 	ReceivedGiftBadge,
@@ -71,6 +70,7 @@ import {
 	mightStillAutoRenew,
 	isCentennialPurchase,
 } from '../../../../../../utils/purchase';
+import { purchaseSettingsRoute } from './route';
 import type { Purchase } from '@automattic/api-core';
 
 import './style.scss';

@@ -41,7 +41,6 @@ type RecurringPaymentsPlanAddEditModalProps = {
 	siteId?: number;
 	isOnlyTier?: boolean;
 	hasNewsletterTier?: boolean;
-	nameHelp?: string;
 	hideWelcomeEmailInput?: boolean;
 	hideAdvancedSettings?: boolean;
 };
@@ -85,7 +84,6 @@ const RecurringPaymentsPlanAddEditModal = ( {
 	siteId,
 	isOnlyTier = false,
 	hasNewsletterTier,
-	nameHelp,
 	hideWelcomeEmailInput = false,
 	hideAdvancedSettings = false,
 }: RecurringPaymentsPlanAddEditModalProps ) => {
@@ -402,8 +400,11 @@ const RecurringPaymentsPlanAddEditModal = ( {
 					<FormSettingExplanation>
 						{ /* FormSettingExplanation doesn't accept an id prop, so wrap the text for aria-describedby. */ }
 						<span id={ nameHelpId }>
-							{ nameHelp ??
-								translate( "Let your audience know what they'll get when they subscribe." ) }
+							{ editedPostIsTier
+								? translate(
+										'Use a name that fits both the monthly and annual plans. Subscribers will see this name on their receipts.'
+									)
+								: translate( "Let your audience know what they'll get when they subscribe." ) }
 						</span>
 					</FormSettingExplanation>
 					{ ! isFormValid( 'name' ) && focusedName && (

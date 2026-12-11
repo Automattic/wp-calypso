@@ -10,7 +10,8 @@ import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
 import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
-import { paymentMethodsRoute, purchaseSettingsRoute } from '../../../app/router/me';
+import { paymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
+import { purchaseSettingsRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import {
@@ -32,17 +33,28 @@ import {
 	ReceivedGiftBadge,
 } from '../../components/gift-purchase';
 import { PurchasePaymentMethod } from '../../payment-methods/components/purchase-payment-method';
-import { PurchaseExpiryStatus } from '../../purchase-status/components/purchase-expiry-status';
+import {
+	PurchaseNextRenewal,
+	getNextRenewalDate,
+} from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
 import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
-import type { SortDirection, View, Fields } from '@wordpress/dataviews';
+import type { ColumnStyle, SortDirection, View, Fields } from '@wordpress/dataviews';
 import type { ReactNode, ComponentProps, ReactElement } from 'react';
 
 import './style.scss';
 
 export const WIDE_FIELDS = [ 'status', 'payment-method' ];
-export const DESKTOP_FIELDS = [ 'status' ];
+export const DESKTOP_FIELDS = WIDE_FIELDS;
 export const MOBILE_FIELDS: string[] = [];
+
+// Without fixed widths, the table sizes its columns from the longest cell on
+// each page, so they move as you page through the list. The product column
+// takes the rest.
+export const COLUMN_STYLES: Record< string, ColumnStyle > = {
+	status: { width: '22%' },
+	'payment-method': { width: '15%' },
+};
 
 export const DEFAULT_VIEW: View = {
 	type: 'table',
@@ -56,11 +68,12 @@ export const DEFAULT_VIEW: View = {
 	showLevels: false,
 	fields: DESKTOP_FIELDS,
 	sort: {
-		field: 'site',
-		direction: 'desc' as SortDirection,
+		field: 'status',
+		direction: 'asc' as SortDirection,
 	},
 	layout: {
 		density: 'balanced',
+		styles: COLUMN_STYLES,
 	},
 };
 
@@ -74,7 +87,13 @@ export function BillingPurchaseInfoPopover( { children }: { children: ReactNode 
 
 	return (
 		<span style={ { display: 'inline-flex', pointerEvents: 'auto' } }>
-			<Button icon={ info } iconSize={ 24 } size="small" onClick={ handleClick } />
+			<Button
+				icon={ info }
+				iconSize={ 16 }
+				size="small"
+				label={ __( 'More information' ) }
+				onClick={ handleClick }
+			/>
 			{ isTooltipVisible && (
 				<Popover className="billing-purchase-info-popover">{ children }</Popover>
 			) }
@@ -240,12 +259,12 @@ function PurchasePaymentMethodCell( {
 	}
 
 	return (
-		<HStack justify="flex-start" spacing={ 1 }>
-			<PurchasePaymentMethod purchase={ purchase } isSiteMissing={ isSiteMissing } />
-			{ isBackupMethodAvailable && mightStillAutoRenew( purchase ) && (
-				<BackupPaymentMethodNotice />
-			) }
-		</HStack>
+		<PurchasePaymentMethod
+			purchase={ purchase }
+			isSiteMissing={ isSiteMissing }
+			compact
+			notice={ isBackupMethodAvailable && <BackupPaymentMethodNotice /> }
+		/>
 	);
 }
 
@@ -386,7 +405,7 @@ export function getFields( {
 								{ isGiftedPlanPurchase( item ) ? (
 									<GiftPurchaseStatusBadge purchase={ item } />
 								) : (
-									<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+									<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
 								) }
 							</div>
 						) }
@@ -488,26 +507,19 @@ export function getFields( {
 		},
 		{
 			id: 'status',
-			label: __( 'Renewal/expiry' ),
-			type: 'text',
-			enableGlobalSearch: true,
+			label: __( 'Next renewal' ),
+			type: 'date',
 			enableSorting: true,
 			enableHiding: false,
 			filterBy: false,
-			getValue: ( { item }: { item: Purchase } ) => {
-				// Include date in value to sort similar expiries together.
-				return item.expiry_date + ' ' + item.expiry_status;
-			},
+			getValue: ( { item }: { item: Purchase } ) => getNextRenewalDate( item ),
+			sort: sortDatesWithUndatedLast,
 			render: ( { item }: { item: Purchase } ) => {
 				const site = sites.find( ( site ) => site.ID === item.blog_id );
-				return (
-					<div>
-						{ isGiftedPlanPurchase( item ) ? (
-							<GiftPurchaseStatusBadge purchase={ item } />
-						) : (
-							<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
-						) }
-					</div>
+				return isGiftedPlanPurchase( item ) ? (
+					<GiftPurchaseStatusBadge purchase={ item } />
+				) : (
+					<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
 				);
 			},
 		},
@@ -548,6 +560,18 @@ export function getFields( {
 			},
 		},
 	];
+}
+
+// DataViews passes the field's values here, not the items, despite its types.
+// Its own date sort would compare `NaN` for a purchase with no date, which
+// scatters those through the list; keep them at the end in either direction.
+function sortDatesWithUndatedLast( a: unknown, b: unknown, direction: SortDirection ) {
+	const timeA = a ? new Date( a as string ).getTime() : NaN;
+	const timeB = b ? new Date( b as string ).getTime() : NaN;
+	if ( isNaN( timeA ) || isNaN( timeB ) ) {
+		return Number( isNaN( timeA ) ) - Number( isNaN( timeB ) );
+	}
+	return direction === 'asc' ? timeA - timeB : timeB - timeA;
 }
 
 export const getItemId = ( purchase: Purchase ) => {

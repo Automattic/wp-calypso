@@ -1,0 +1,22 @@
+@import '@wordpress/base-styles/colors';
+
+// Logos are drawn for a light tile, so the badge stays white in dark mode too.
+.mcp-agent-logo {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border: 1px solid var( --dashboard-surface__border-color );
+	border-radius: 8px;
+	background: $white;
+	color: $gray-900;
+	font-weight: 600;
+
+	img {
+		display: block;
+		width: 20px;
+		height: 20px;
+		object-fit: contain;
+	}
+}

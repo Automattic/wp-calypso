@@ -96,7 +96,7 @@ describe( '<SiteChangeAddressContent>', () => {
 		expect( screen.getByRole( 'link', { name: 'adding a custom domain' } ) ).toBeVisible();
 	} );
 
-	afterEach( () => {
+	beforeEach( () => {
 		select( noticesStore )
 			.getNotices()
 			.forEach( ( notice ) => dispatch( noticesStore ).removeNotice( notice.id ) );

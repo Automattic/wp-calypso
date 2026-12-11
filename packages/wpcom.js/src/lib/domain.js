@@ -25,7 +25,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	status( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/status', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/status', query, fn );
 	}
 
 	/**
@@ -35,7 +35,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	isAvailable( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/is-available', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/is-available', query, fn );
 	}
 
 	/**
@@ -46,7 +46,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	isMappable( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/is-mappable', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/is-mappable', query, fn );
 	}
 
 	/**
@@ -57,7 +57,8 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	canRedirect( siteId, query, fn ) {
-		const path = root + siteId + '/' + this._id + '/can-redirect';
+		const path =
+			root + encodeURIComponent( siteId ) + '/' + encodeURIComponent( this._id ) + '/can-redirect';
 		return this.wpcom.req.get( path, query, fn );
 	}
 
@@ -68,7 +69,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	emailForwards( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/email', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/email', query, fn );
 	}
 
 	/**
@@ -78,7 +79,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	nameserversList( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/nameservers', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/nameservers', query, fn );
 	}
 
 	/**
@@ -90,7 +91,12 @@ class Domain {
 	 */
 	updateNameservers( nameservers, query, fn ) {
 		const body = { nameservers: nameservers };
-		return this.wpcom.req.post( root + this._id + '/nameservers', query, body, fn );
+		return this.wpcom.req.post(
+			root + encodeURIComponent( this._id ) + '/nameservers',
+			query,
+			body,
+			fn
+		);
 	}
 
 	/**
@@ -100,7 +106,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	dnsList( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/dns', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/dns', query, fn );
 	}
 
 	/**
@@ -110,7 +116,7 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	googleAppsList( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/google-apps', query, fn );
+		return this.wpcom.req.get( root + encodeURIComponent( this._id ) + '/google-apps', query, fn );
 	}
 
 	/**
@@ -120,7 +126,11 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	resendICANN( query, fn ) {
-		return this.wpcom.req.post( root + this._id + '/resend-icann', query, fn );
+		return this.wpcom.req.post(
+			root + encodeURIComponent( this._id ) + '/resend-icann',
+			query,
+			fn
+		);
 	}
 
 	/**
@@ -148,7 +158,11 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	mappingSetupInfo( siteId, query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/mapping-setup-info/' + siteId, query, fn );
+		return this.wpcom.req.get(
+			root + encodeURIComponent( this._id ) + '/mapping-setup-info/' + siteId,
+			query,
+			fn
+		);
 	}
 
 	/**
@@ -158,7 +172,11 @@ class Domain {
 	 * @returns {Function} request handler
 	 */
 	mappingStatus( query, fn ) {
-		return this.wpcom.req.get( root + this._id + '/mapping-status', query, fn );
+		return this.wpcom.req.get(
+			root + encodeURIComponent( this._id ) + '/mapping-status',
+			query,
+			fn
+		);
 	}
 
 	/**
@@ -170,7 +188,12 @@ class Domain {
 	 */
 	updateConnectionModeAndGetMappingStatus( mode, query, fn ) {
 		const body = { mode };
-		return this.wpcom.req.post( root + this._id + '/mapping-status', query, body, fn );
+		return this.wpcom.req.post(
+			root + encodeURIComponent( this._id ) + '/mapping-status',
+			query,
+			body,
+			fn
+		);
 	}
 }
 

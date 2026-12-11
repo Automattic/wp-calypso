@@ -10,7 +10,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import { addMailboxRoute, chooseEmailSolutionRoute } from '../../../../../app/router/emails';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { EmailNonDomainOwnerNotice } from '../../../../../emails/components/email-non-domain-owner-notice';
@@ -35,6 +34,8 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../../utils/domain';
+import { addMailboxRoute } from '../../add-mailbox/domain/provider/interval/route';
+import { chooseEmailSolutionRoute } from './route';
 import type { PendingTitanDowngrade } from '../../../../../emails/plans/components/titan-downgrade-modal';
 
 import './style.scss';

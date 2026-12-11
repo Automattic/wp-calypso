@@ -5,9 +5,9 @@ import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { createPluginsRoutes } from '../../../../../app/router/plugins';
 import { rootRoute } from '../../../../../app/router/root';
 import { render } from '../../../../../test-utils';
+import { createPluginsRoutes } from '../../../tree';
 import PluginsScheduledUpdates from '../index';
 
 const API_BASE = 'https://public-api.wordpress.com';

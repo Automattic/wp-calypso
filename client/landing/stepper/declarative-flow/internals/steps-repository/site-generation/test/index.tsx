@@ -257,4 +257,21 @@ describe( 'SiteGeneration recovery', () => {
 		expect( window.location.reload ).toHaveBeenCalledTimes( 1 );
 		expect( window.location.assign ).not.toHaveBeenCalled();
 	} );
+
+	it.each( [
+		[ 'preview=1', true ],
+		[ '', false ],
+	] )( 'passes isPreview=%s from the URL to useSiteGeneration (%s)', ( previewParam, expected ) => {
+		window.location.search = `?build_wow=1&siteId=4242&siteSlug=stub4242.wordpress.com&specId=spec-1&ref=site-card${
+			previewParam ? `&${ previewParam }` : ''
+		}`;
+		renderStep();
+
+		expect( useSiteGenerationMock ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				isPreview: expected,
+				ref: 'site-card',
+			} )
+		);
+	} );
 } );

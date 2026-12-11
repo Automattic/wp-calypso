@@ -38,7 +38,7 @@ const notificationSnackBar = () => {
 describe( '<EmailVerificationBanner>', () => {
 	// Both outlive a render, so one case's announcement would otherwise be found by the next:
 	// snackbars are their own notice type, and `@wordpress/a11y` keeps a live region on the body.
-	afterEach( () => {
+	beforeEach( () => {
 		setSearch( '' );
 		// Snackbars are their own notice type, so the default clear leaves them behind for the
 		// next case to find.

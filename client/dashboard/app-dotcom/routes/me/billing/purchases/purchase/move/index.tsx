@@ -4,7 +4,6 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { movePurchaseRoute } from '../../../../../../../app/router/me';
 import { SiteTransferReview } from '../../../../../../../billing/move-purchase/components/site-transfer-review';
 import {
 	canSiteReceivePurchase,
@@ -15,6 +14,7 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import { SelectSite } from '../../../../../../../domains/transfer/components/select-site';
 import { getTitleForDisplay, isDotcomPlan } from '../../../../../../../utils/purchase';
+import { movePurchaseRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';

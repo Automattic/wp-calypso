@@ -10,7 +10,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainOverviewRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../components/card';
@@ -19,6 +18,7 @@ import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
+import { domainOverviewRoute, domainRoute } from '../route';
 
 import './style.scss';
 

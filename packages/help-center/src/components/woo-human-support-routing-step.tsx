@@ -7,6 +7,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useWooHandoff } from '../data/use-woo-handoff';
+import { useWooSentTicket } from '../data/use-woo-sent-ticket';
 import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import {
@@ -25,6 +26,7 @@ import {
 	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
 	WooHumanSupportTicket,
+	WooHumanSupportTicketSent,
 } from './woo-human-support-route-outcome';
 import type { WooHumanSupportOutcome, WooTicketStatus } from './woo-human-support-route-outcome';
 import type { HumanRoutingDecision, HumanSupportQuestionType } from '../human-routing/types';
@@ -33,6 +35,9 @@ import type { HumanSupportRouting, HumanSupportRoutingStepProps } from '@automat
 import './woo-human-support-routing-step.scss';
 
 const ANOTHER_SITE = 'another-site';
+// For a product that isn't in the merchant's list. It matches none of their products, so the request
+// is routed and filed as one without a product.
+const ANOTHER_PRODUCT = 'another-product';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/';
 
 const getQuestionOptions = ( isVendor: boolean ) => [
@@ -61,6 +66,7 @@ export function WooHumanSupportRoutingStep( {
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { chat, isChatLoaded } = useOdieAssistantContext();
+	const { sentTicket, isLoading: isLoadingSentTicket, recordSentTicket } = useWooSentTicket();
 	const [ ticket, setTicket ] = useState< {
 		plan: WooTicketPlan;
 		rowId: number;
@@ -73,20 +79,23 @@ export function WooHumanSupportRoutingStep( {
 		status: sendStatus,
 		error: sendError,
 	} = useMutation( {
-		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number } ) => sendWooTicket( plan ),
-		onSuccess: ( { ssrRefreshed }, { plan, rowId } ) =>
+		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number; vendorName: string | null } ) =>
+			sendWooTicket( plan ),
+		onSuccess: ( { ssrRefreshed }, { plan, rowId, vendorName } ) => {
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_created', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
 				ssr_refreshed: ssrRefreshed,
-			} ),
+			} );
+			recordSentTicket( chat.odieId, vendorName );
+		},
 		onError: ( _error, { plan, rowId } ) =>
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
 			} ),
 	} );
-	const [ question, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
+	const [ pickedQuestion, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
 	const [ productSlug, setProductSlug ] = useState< string | null >( null );
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
 	const [ otherStoreUrl, setOtherStoreUrl ] = useState( '' );
@@ -105,16 +114,17 @@ export function WooHumanSupportRoutingStep( {
 	} else if ( isHeOnline === false ) {
 		chatFallback = 'no-he-online';
 	}
+	// The support form takes only account requests until the merchant confirms their email address,
+	// so the step says so up front instead of asking.
+	const isEmailUnverified = wooHandoff?.isEmailVerified === false;
+	const question = isEmailUnverified ? 'account' : pickedQuestion;
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
 	const product = products.find( ( { slug } ) => slug === productSlug ) ?? null;
 
-	// The support form takes only account requests until the merchant confirms their email address.
-	const needsVerifiedEmail =
-		wooHandoff?.isEmailVerified === false && !! question && question !== 'account';
-	const showProduct = ! needsVerifiedEmail && isProductAsked( question ) && products.length > 0;
-	const storeIsAsked = ! needsVerifiedEmail && isStoreAsked( question, product );
+	const showProduct = isProductAsked( question ) && products.length > 0;
+	const storeIsAsked = isStoreAsked( question, product );
 	// With one connected store, use it without asking.
 	const onlyStore = stores.length === 1 ? stores[ 0 ] : null;
 	const showStorePicker = storeIsAsked && ! onlyStore && stores.length > 0;
@@ -132,8 +142,8 @@ export function WooHumanSupportRoutingStep( {
 
 	const canContinue =
 		! isPending &&
+		! isLoadingSentTicket &&
 		!! question &&
-		! needsVerifiedEmail &&
 		( ! showProduct || !! productSlug ) &&
 		( ! storeIsAsked || ! isStoreRequired( question ) || !! storeUrl );
 
@@ -197,7 +207,7 @@ export function WooHumanSupportRoutingStep( {
 
 			setTicket( { plan, rowId, vendorName, isConfirmed: ! vendorName } );
 			if ( ! vendorName ) {
-				sendTicket( { plan, rowId } );
+				sendTicket( { plan, rowId, vendorName } );
 			}
 			return;
 		}
@@ -211,29 +221,39 @@ export function WooHumanSupportRoutingStep( {
 		);
 	};
 
-	// The support form's block comes first, so wait for the merchant's details before going on.
-	// Runs after every render; continueTo goes on only once.
+	// The support form's block comes first, so wait for the merchant's details before going on, and
+	// for the chat's earlier ticket, if any. Runs after every render; continueTo goes on only once.
 	useEffect( () => {
-		if ( flagsDecision && ! isPending && ! isSupportBlocked ) {
+		// The earlier ticket ends the step for good. A new chat drops the interaction, and with it the
+		// ticket, before this step unmounts, and the step would otherwise send it again.
+		if ( sentTicket ) {
+			hasContinuedRef.current = true;
+			return;
+		}
+
+		if ( flagsDecision && ! isPending && ! isLoadingSentTicket && ! isSupportBlocked ) {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );
 
-	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
-	// as a loop, so the message box points to the questions while they're open.
-	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
+	// The message box points to the questions while they're open, or to Continue when an unverified
+	// email leaves none. Writing to the bot meanwhile keeps the request, so the merchant can go on.
+	const isAskingQuestions =
+		! isSupportBlocked && ! ticket && ! sentTicket && ! outcome && ! flagsDecision;
 	useEffect( () => {
 		if ( ! isAskingQuestions ) {
 			return;
 		}
 		setInputHint(
-			__(
-				'Please answer the questions above so your request can be forwarded',
-				__i18n_text_domain__
-			)
+			isEmailUnverified
+				? __( 'Please click Continue above so your request can be forwarded', __i18n_text_domain__ )
+				: __(
+						'Please answer the questions above so your request can be forwarded',
+						__i18n_text_domain__
+					)
 		);
 		return () => setInputHint( null );
-	}, [ isAskingQuestions, setInputHint ] );
+	}, [ isAskingQuestions, isEmailUnverified, setInputHint ] );
 
 	const onContinue = () => {
 		if ( ! canContinue ) {
@@ -300,10 +320,20 @@ export function WooHumanSupportRoutingStep( {
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
-						sendTicket( { plan: ticket.plan, rowId: ticket.rowId } );
+						sendTicket( { plan: ticket.plan, rowId: ticket.rowId, vendorName: ticket.vendorName } );
 					} }
 					onCancel={ dismiss }
 				/>
+			</div>
+		);
+	}
+
+	// The chat already sent a ticket, so a person has its request. Show that one instead of sending
+	// another, which support would have to merge by hand.
+	if ( sentTicket ) {
+		return (
+			<div className="help-center-woo-routing-step">
+				<WooHumanSupportTicketSent vendorName={ sentTicket.vendorName } />
 			</div>
 		);
 	}
@@ -331,31 +361,19 @@ export function WooHumanSupportRoutingStep( {
 			<h3 className="help-center-woo-routing-step__title">
 				{ __( 'Before we connect you', __i18n_text_domain__ ) }
 			</h3>
-			<p className="help-center-woo-routing-step__intro">
-				{ __(
-					'Answer a few questions so we can get you to the right place.',
-					__i18n_text_domain__
-				) }
-			</p>
+			{ ! isEmailUnverified && (
+				<p className="help-center-woo-routing-step__intro">
+					{ __(
+						'Answer a few questions so we can get you to the right place.',
+						__i18n_text_domain__
+					) }
+				</p>
+			) }
 			{ isPending ? (
 				<Spinner className="help-center-woo-routing-step__spinner" />
 			) : (
 				<>
-					<SelectControl
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						label={ __( 'What do you need help with?', __i18n_text_domain__ ) }
-						value={ question ?? '' }
-						options={ [
-							{ value: '', label: __( 'Select an option', __i18n_text_domain__ ), disabled: true },
-							...getQuestionOptions( !! wooHandoff?.isVendor ),
-						] }
-						onChange={ ( value ) => {
-							setQuestion( ( value || null ) as HumanSupportQuestionType | null );
-							setProductSlug( null );
-						} }
-					/>
-					{ needsVerifiedEmail && (
+					{ isEmailUnverified ? (
 						<p className="help-center-woo-routing-step__message">
 							{ createInterpolateElement(
 								__(
@@ -369,6 +387,25 @@ export function WooHumanSupportRoutingStep( {
 								}
 							) }
 						</p>
+					) : (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'What do you need help with?', __i18n_text_domain__ ) }
+							value={ question ?? '' }
+							options={ [
+								{
+									value: '',
+									label: __( 'Select an option', __i18n_text_domain__ ),
+									disabled: true,
+								},
+								...getQuestionOptions( !! wooHandoff?.isVendor ),
+							] }
+							onChange={ ( value ) => {
+								setQuestion( ( value || null ) as HumanSupportQuestionType | null );
+								setProductSlug( null );
+							} }
+						/>
 					) }
 					{ showProduct && (
 						<SelectControl
@@ -383,6 +420,7 @@ export function WooHumanSupportRoutingStep( {
 									disabled: true,
 								},
 								...products.map( ( { slug, name } ) => ( { value: slug, label: name } ) ),
+								{ value: ANOTHER_PRODUCT, label: __( 'Another product', __i18n_text_domain__ ) },
 							] }
 							onChange={ ( value ) => setProductSlug( value || null ) }
 						/>

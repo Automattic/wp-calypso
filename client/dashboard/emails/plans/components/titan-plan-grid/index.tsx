@@ -7,7 +7,6 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
-import { addMailboxRoute } from '../../../../app/router/emails';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
 import { useEmailProduct } from '../../../hooks/use-email-product';
@@ -354,7 +353,7 @@ export function TitanPlanGrid( {
 									return;
 								}
 								navigate( {
-									to: addMailboxRoute.to,
+									to: '/emails/add-mailbox/$domain/$provider/$interval',
 									params: {
 										domain: domainName,
 										provider: MailboxProvider.Titan,
