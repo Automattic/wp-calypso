@@ -1,7 +1,6 @@
 import crypto from 'crypto';
 import config from '@automattic/calypso-config';
 import debugFactory from 'debug';
-import superagent from 'superagent';
 import { decodeUserObject, filterUserObject } from 'calypso/lib/user/shared-utils';
 
 const debug = debugFactory( 'calypso:bootstrap' );
@@ -44,16 +43,15 @@ export default async function getBootstrappedUser( request ) {
 
 	const decodedAuthCookieValue = decodeURIComponent( authCookieValue );
 
-	// create HTTP Request object
-	const req = superagent.get( url );
-	req.set( 'User-Agent', 'WordPress.com Calypso' );
-	req.set( 'X-Forwarded-GeoIP-Country-Code', geoCountry );
-
 	const cookies = [ `${ AUTH_COOKIE_NAME }=${ decodedAuthCookieValue }` ];
 	if ( supportSessionCookie ) {
 		cookies.push( `${ SUPPORT_SESSION_COOKIE_NAME }=${ supportSessionCookie }` );
 	}
-	req.set( 'Cookie', cookies.join( '; ' ) );
+	const headers = {
+		'User-Agent': 'WordPress.com Calypso',
+		'X-Forwarded-GeoIP-Country-Code': geoCountry,
+		Cookie: cookies.join( '; ' ),
+	};
 
 	if ( supportSessionHeader ) {
 		const supportSessionApiKey = getSupportSessionApiKey();
@@ -67,8 +65,8 @@ export default async function getBootstrappedUser( request ) {
 		hmac.update( supportSessionHeader );
 		const hash = hmac.digest( 'hex' );
 
-		req.set( 'Authorization', `X-WPCALYPSO-SUPPORT-SESSION ${ hash }` );
-		req.set( 'x-support-session', supportSessionHeader );
+		headers.Authorization = `X-WPCALYPSO-SUPPORT-SESSION ${ hash }`;
+		headers[ 'x-support-session' ] = supportSessionHeader;
 	} else {
 		const apiKey = getApiKey();
 
@@ -80,30 +78,25 @@ export default async function getBootstrappedUser( request ) {
 		hmac.update( decodedAuthCookieValue );
 		const hash = hmac.digest( 'hex' );
 
-		req.set( 'Authorization', 'X-WPCALYPSO ' + hash );
+		headers.Authorization = 'X-WPCALYPSO ' + hash;
 	}
 
-	// start the request
-	try {
-		const res = await req;
-		debug( '%o -> %o status code', url, res.status );
-		return {
-			...filterUserObject( decodeUserObject( res.body ) ),
-			bootstrapped: true,
-		};
-	} catch ( err ) {
-		if ( ! err.response ) {
-			throw err;
-		}
+	const res = await fetch( url, { headers } );
+	const body = await res.json().catch( () => ( {} ) );
+	debug( '%o -> %o status code', url, res.status );
 
-		const { body, status } = err.response;
-		debug( '%o -> %o status code', url, status );
+	if ( ! res.ok ) {
 		const error = new Error();
-		error.statusCode = status;
+		error.statusCode = res.status;
 		for ( const key in body ) {
 			error[ key ] = body[ key ];
 		}
 
 		throw error;
 	}
+
+	return {
+		...filterUserObject( decodeUserObject( body ) ),
+		bootstrapped: true,
+	};
 }

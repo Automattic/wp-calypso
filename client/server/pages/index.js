@@ -18,7 +18,6 @@ import debugFactory from 'debug';
 import express from 'express';
 import { stringify } from 'qs';
 // eslint-disable-next-line no-restricted-imports
-import superagent from 'superagent'; // Don't have Node.js fetch lib yet.
 import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import {
@@ -480,10 +479,15 @@ function setUpLoggedInRoute( req, res, next ) {
 	} else {
 		performanceMark( req.context, 'download_lang_revs', true );
 		const LANG_REVISION_FILE_URL = 'https://widgets.wp.com/languages/calypso/lang-revisions.json';
-		const langPromise = superagent
-			.get( LANG_REVISION_FILE_URL )
+		const langPromise = fetch( LANG_REVISION_FILE_URL )
 			.then( ( response ) => {
-				const languageRevisions = filterLanguageRevisions( response.body );
+				if ( ! response.ok ) {
+					throw new Error( `HTTP ${ response.status }` );
+				}
+				return response.json();
+			} )
+			.then( ( body ) => {
+				const languageRevisions = filterLanguageRevisions( body );
 
 				req.context.languageRevisions = languageRevisions;
 				performanceMark( req.context, 'finish_download_lang_revs', true );
