@@ -7,6 +7,12 @@ export function getImageEditModifiers( state: ImageEditorState ): ImageEditModif
 		return [];
 	}
 
+	// Flipping both axes equals a 180° rotation, so a flip + 180° edit is a no-op.
+	if ( edit.flip?.horizontal && edit.flip.vertical ) {
+		delete edit.flip;
+		edit.rotation = ( ( edit.rotation ?? 0 ) + 180 ) % 360 || undefined;
+	}
+
 	return mapImageEdit< ImageEditModifier >( edit, {
 		flip: ( flip ) => ( { type: 'flip', args: { flip } } ),
 		rotation: ( angle ) => ( { type: 'rotate', args: { angle } } ),
