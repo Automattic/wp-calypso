@@ -187,7 +187,7 @@ afterEach( () => {
 
 const UPGRADE_URL = 'https://wordpress.com/plans/example.wordpress.com?source=wp_ai_credits';
 const ADD_CREDITS_URL =
-	'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue';
+	'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com';
 
 it.each( [ 'personal', 'premium' ] as const )(
 	'offers the selected-site plans flow for %s through GET and terminal updates',
@@ -257,9 +257,9 @@ describe( 'return address', () => {
 			const { result } = renderCredits();
 			await flush();
 			expect( returnsOf( props( result.current )[ action ]?.href ) ).toEqual( {
-				redirectTo: `${ EDITOR }&ai-open=true`,
-				cancelTo: 'https://wordpress.com/post/example.wordpress.com/42?ai-open=true',
-				checkoutBackUrl: `${ EDITOR }&ai-open=true`,
+				redirectTo: EDITOR,
+				cancelTo: 'https://wordpress.com/post/example.wordpress.com/42',
+				checkoutBackUrl: EDITOR,
 			} );
 		}
 	);

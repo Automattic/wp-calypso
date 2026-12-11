@@ -54,7 +54,7 @@ describe( 'getCreditsPurchaseLink', () => {
 		const { origin, pathname, searchParams } = new URL( url );
 		return { page: `${ origin }${ pathname }`, query: Object.fromEntries( searchParams ) };
 	};
-	const HOME = 'https://wordpress.com/home/example.wordpress.com?ai-open=true';
+	const HOME = 'https://wordpress.com/home/example.wordpress.com';
 	const SAVED_POST = '/wp-admin/post.php?post=42&action=edit';
 
 	afterEach( () => {
@@ -74,7 +74,7 @@ describe( 'getCreditsPurchaseLink', () => {
 		( planTier ) => {
 			expect( getCreditsPurchaseLink( statusOn( planTier ), 'example.wordpress.com' ) ).toEqual( {
 				kind: 'top_up',
-				url: 'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com%3Fai-open%3Dtrue',
+				url: 'https://wordpress.com/checkout/example.wordpress.com/ai-credits-lifetime:-q-100000?source=wp_ai_credits&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2Fexample.wordpress.com',
 			} );
 		}
 	);
@@ -98,28 +98,17 @@ describe( 'getCreditsPurchaseLink', () => {
 			[
 				'the site editor',
 				SITE_EDITOR,
-				`${ SITE_EDITOR }&ai-open=true`,
-				`https://wordpress.com/site-editor/${ SITE }?${ SITE_EDITOR_QUERY }&ai-open=true`,
+				`https://wordpress.com/site-editor/${ SITE }?${ SITE_EDITOR_QUERY }`,
 			],
-			[
-				'the post editor',
-				POST_EDITOR,
-				`${ POST_EDITOR }&ai-open=true`,
-				`https://wordpress.com/post/${ SITE }/42?ai-open=true`,
-			],
-			[
-				'the Media Library',
-				MEDIA_LIBRARY,
-				`${ MEDIA_LIBRARY }?ai-open=true`,
-				`https://wordpress.com/home/${ SITE }?ai-open=true`,
-			],
+			[ 'the post editor', POST_EDITOR, `https://wordpress.com/post/${ SITE }/42` ],
+			[ 'the Media Library', MEDIA_LIBRARY, `https://wordpress.com/home/${ SITE }` ],
 		] )(
 			'returns from %s on the site’s host to that page, through Calypso if checkout refuses it',
-			( _page, href, pageUrl, calypsoUrl ) => {
+			( _page, href, calypsoUrl ) => {
 				expect( returnsFrom( href ) ).toEqual( {
-					redirect_to: pageUrl,
+					redirect_to: href,
 					cancel_to: calypsoUrl,
-					checkoutBackUrl: pageUrl,
+					checkoutBackUrl: href,
 				} );
 			}
 		);
@@ -128,18 +117,10 @@ describe( 'getCreditsPurchaseLink', () => {
 			[
 				'the site editor',
 				SITE_EDITOR,
-				`https://wordpress.com/site-editor/${ MAPPED_SITE }?${ SITE_EDITOR_QUERY }&ai-open=true`,
+				`https://wordpress.com/site-editor/${ MAPPED_SITE }?${ SITE_EDITOR_QUERY }`,
 			],
-			[
-				'the post editor',
-				POST_EDITOR,
-				`https://wordpress.com/post/${ MAPPED_SITE }/42?ai-open=true`,
-			],
-			[
-				'the Media Library',
-				MEDIA_LIBRARY,
-				`https://wordpress.com/home/${ MAPPED_SITE }?ai-open=true`,
-			],
+			[ 'the post editor', POST_EDITOR, `https://wordpress.com/post/${ MAPPED_SITE }/42` ],
+			[ 'the Media Library', MEDIA_LIBRARY, `https://wordpress.com/home/${ MAPPED_SITE }` ],
 		] )( 'returns from %s on another host through Calypso', ( _page, href, calypsoUrl ) => {
 			expect( returnsFrom( href, MAPPED_SITE ) ).toEqual( {
 				redirect_to: calypsoUrl,
@@ -149,15 +130,15 @@ describe( 'getCreditsPurchaseLink', () => {
 
 		it( 'returns from a page on the site’s host outside wp-admin through Calypso', () => {
 			expect( returnsFrom( `https://${ SITE }/2026/12/hello/` ) ).toEqual( {
-				redirect_to: `https://wordpress.com/home/${ SITE }?ai-open=true`,
-				cancel_to: `https://wordpress.com/home/${ SITE }?ai-open=true`,
+				redirect_to: `https://wordpress.com/home/${ SITE }`,
+				cancel_to: `https://wordpress.com/home/${ SITE }`,
 			} );
 		} );
 
 		it( 'returns a site given by ID through Calypso, as Image Studio gives it', () => {
 			expect( returnsFrom( POST_EDITOR, 123 ) ).toEqual( {
-				redirect_to: 'https://wordpress.com/post/123/42?ai-open=true',
-				cancel_to: 'https://wordpress.com/post/123/42?ai-open=true',
+				redirect_to: 'https://wordpress.com/post/123/42',
+				cancel_to: 'https://wordpress.com/post/123/42',
 			} );
 		} );
 
@@ -166,8 +147,8 @@ describe( 'getCreditsPurchaseLink', () => {
 			`https://my.wordpress.com/sites/${ SITE }/settings`,
 		] )( 'returns from %s to that page', ( href ) => {
 			expect( returnsFrom( href ) ).toEqual( {
-				redirect_to: `${ href }?ai-open=true`,
-				cancel_to: `${ href }?ai-open=true`,
+				redirect_to: href,
+				cancel_to: href,
 			} );
 		} );
 
@@ -192,7 +173,7 @@ describe( 'getCreditsPurchaseLink', () => {
 			( _where, page, site, param, returnPage ) => {
 				const href = `${ page }?item=7&plan_upgraded=1`;
 				expect( returnsFrom( href, site ) ).toMatchObject( {
-					[ param ]: `${ returnPage }?item=7&ai-open=true`,
+					[ param ]: `${ returnPage }?item=7`,
 				} );
 			}
 		);
@@ -213,8 +194,8 @@ describe( 'getCreditsPurchaseLink', () => {
 			'business',
 			'https://wordpress.com/checkout/123/ai-credits-lifetime:-q-100000',
 			{
-				redirect_to: 'https://wordpress.com/post/123/42?ai-open=true',
-				cancel_to: 'https://wordpress.com/post/123/42?ai-open=true',
+				redirect_to: 'https://wordpress.com/post/123/42',
+				cancel_to: 'https://wordpress.com/post/123/42',
 			},
 		],
 	] as const )( 'links the %s by site ID', ( _kind, planTier, page, returns ) => {
@@ -228,8 +209,8 @@ describe( 'getCreditsPurchaseLink', () => {
 	it( 'keeps the encoded site in the return address', () => {
 		const link = getCreditsPurchaseLink( statusOn( 'business' ), 'mapped.example::blog' );
 		expect( partsOf( link?.url ).query ).toMatchObject( {
-			redirect_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog?ai-open=true',
-			cancel_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog?ai-open=true',
+			redirect_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog',
+			cancel_to: 'https://wordpress.com/home/mapped.example%3A%3Ablog',
 		} );
 	} );
 
