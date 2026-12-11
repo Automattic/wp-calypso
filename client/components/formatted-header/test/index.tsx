@@ -1,11 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import FormattedHeader from '../index';
 
-jest.mock( 'calypso/components/info-popover', () => () => null );
+vi.mock( 'calypso/components/info-popover', () => ( { default: () => null } ) );
 
 describe( 'FormattedHeader', () => {
 	it( 'renders a header by default', () => {

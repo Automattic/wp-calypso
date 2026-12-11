@@ -1,14 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
+import { vi } from 'vitest';
 import NavigationHeader from '../index';
 
-jest.mock( '@automattic/components', () => ( { Gridicon: () => null } ) );
-jest.mock( 'calypso/components/info-popover', () => () => null );
-jest.mock( 'calypso/components/screen-options-tab', () => () => null );
+vi.mock( '@automattic/components', () => ( { Gridicon: () => null } ) );
+vi.mock( 'calypso/components/info-popover', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/screen-options-tab', () => ( { default: () => null } ) );
 
 const navigationItems = [ { label: 'Reader', href: '/reader' }, { label: 'Recent' } ];
 
