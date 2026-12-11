@@ -52,7 +52,7 @@ export const MOBILE_FIELDS: string[] = [];
 // each page, so they move as you page through the list. The product column
 // takes the rest.
 export const COLUMN_STYLES: Record< string, ColumnStyle > = {
-	status: { width: '35%' },
+	status: { width: '22%' },
 	'payment-method': { width: '15%' },
 };
 
