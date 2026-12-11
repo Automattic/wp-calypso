@@ -8,11 +8,10 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Icon,
-	Tooltip,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Tooltip } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { useLocale } from '../../../../app/locale';
@@ -152,11 +151,16 @@ function JetpackPlanCard( {
 						gap="sm"
 					>
 						{ productsToDisplay.map( ( product ) => (
-							<Tooltip key={ product.id } text={ product.label } placement="top">
-								<div tabIndex={ -1 }>
-									<Icon icon={ product.icon } />
-								</div>
-							</Tooltip>
+							<Tooltip.Root key={ product.id }>
+								<Tooltip.Trigger
+									render={
+										<div role="img" aria-label={ product.label }>
+											<Icon icon={ product.icon } />
+										</div>
+									}
+								/>
+								<Tooltip.Popup>{ product.label }</Tooltip.Popup>
+							</Tooltip.Root>
 						) ) }
 					</Grid>
 					<Text variant="muted" lineHeight="16px" size={ 12 }>
