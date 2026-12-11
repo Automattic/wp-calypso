@@ -1,8 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
-import { useLocale } from '../../app/locale';
-import { formatDate } from '../../utils/datetime';
-import { isSshKeyExpired, isStudioSshKey } from '../../utils/ssh';
+import { useLocale } from '../../../../app/locale';
+import { formatDate } from '../../../../utils/datetime';
+import { isSshKeyExpired, isStudioSshKey } from '../../utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 type SshKeyStatus = Pick< UserSshKey, 'managed_by' | 'expires_at' >;
