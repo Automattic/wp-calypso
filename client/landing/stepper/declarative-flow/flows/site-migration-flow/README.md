@@ -2,7 +2,7 @@
 
 Shared migration router for source identification, destination selection, and plan selection. WordPress source access and migration execution belong to the Migration Status Dashboard (MSD).
 
-Static sources (Wix, Squarespace and the like, identified as `static_site_importable`) are imported through the same confirmation, plans and prepare step, and their import shows on the site's Overview in the dashboard. Other non-WordPress sources use the importers. Backup upload is deferred and has no entry point in this flow.
+Static sources (Wix, Squarespace and the like, identified as `static_site_importable`) are imported through the same confirmation, plans and prepare step, and their import shows in this flow as it copies, then on the site's Overview in the dashboard. Other non-WordPress sources use the importers. Backup upload is deferred and has no entry point in this flow.
 
 ## Entry points
 
@@ -19,7 +19,7 @@ Static sources (Wix, Squarespace and the like, identified as `static_site_import
 
 ## Handoff
 
-Every destination goes through one prepare step (`site-migration-prepare`), which configures a WordPress source's migration and opens the site's migration page, or starts a static source's import and opens the site's Overview:
+Every destination goes through one prepare step (`site-migration-prepare`), which configures a WordPress source's migration and opens the site's migration page, or starts a static source's import and shows it copying (`static-migration-progress`) before opening the site's Overview:
 
 - New destination: choose a plan → unified checkout, which creates the site → prepare → site migration page.
 - Eligible existing destination: confirm replacement → prepare → site migration page.
@@ -31,7 +31,8 @@ Configure saves only `source_url`. It resets migration state, so it runs only fo
 A static source takes the same paths, with differences:
 
 - Plans hide Free and Enterprise, and keep the standard badges (Premium "Most popular", Business "Best value"). Any paid plan skips plans for an existing destination; a WordPress migration needs one that installs plugins.
-- The prepare step starts an import session (`POST /wpcom/v2/static-site-import-session`) instead of configuring, then opens the site's Overview with `importSessionId`, `from` and `platform` (and `launch` for a site checkout created). The Overview names the site as the import's destination. For a preview, the session comes first and the `preview` funnel takes its `import_session_id`, delivering the import as soon as the site is built.
+- The prepare step starts an import session (`POST /wpcom/v2/static-site-import-session`) instead of configuring, then replaces itself with `static-migration-progress` (`siteId`, `siteSlug`, `importSessionId`, `isPreview` for a preview, and `launch` for a site checkout created). For a preview, the session comes first and the `preview` funnel takes its `import_session_id`, delivering the import once the preview's site is ready.
+- The progress step names the site as the import's destination (`POST …/{id}/approve`) as the Overview does. However the import ends (finished, failed, stalled, or unreadable), the flow opens the site's Overview with `importSessionId`, `from`, `platform` and `launch`, never the site itself; the Overview's notices say what happened, and it names the destination again for a move that stopped short.
 - The server hands back the customer's live session for the same source rather than starting another, so a retry never starts a second import. A session already going to another site sends the customer back to the confirmation, which says so.
 - When the session can't start, refused content goes back to the confirmation, which explains it with the destination still shown and offers **Change the address** or **Contact us**. Any other failure hands the site to the platform's importer, or the import list for a platform without one; a preview has no site yet, so its confirmation offers **Try again**. A source the server finds WordPress behind goes back to the confirmation as a WordPress migration.
 - A new site from checkout records the signup with the `static-site-import` intent.
@@ -55,9 +56,9 @@ Checkout for an existing destination returns to the prepare step, and cancelling
 12. On the WordPress.com choices screen, select the top option to migrate into this site from elsewhere. The option requires a resolved Simple or Atomic site with management access, excluding staging and deleted sites; it stays hidden while loading or if lookup fails. Verify address entry opens empty, the entered WordPress.com site becomes the destination (replacing any earlier selection), and the next source is analyzed afresh. Continue with an external WordPress source and verify the confirm screen shows that destination before configuring a migration.
 13. With a selected destination, enter its current or default address as the source. Verify the form explains that this is the destination and does not analyze or continue. Check HTTP/HTTPS, `www`, and trailing paths, then enter a different source and verify the error clears and checking continues.
 14. Open `/setup/site-migration/site-migration-how-to-migrate?siteSlug=<site>&siteId=<id>&from=<wordpress-url>&how=difm` and verify it lands on identify, checks the source, and opens the confirm screen with that destination. Without `from`, verify it shows the address form. Repeat with `site-migration-upgrade-plan`.
-15. Enter a Wix or Squarespace address. Verify the confirmation names the platform and has no destination **Change** link, and **Copy my site** opens this flow's plans without Free or Enterprise. Buy a plan in a test account and verify one import session starts, then the new site's Overview shows the import and launches the site when it finishes.
-16. Repeat for an existing paid site (Personal is enough): **Replace and continue** skips plans and opens its Overview with the import. With a free site, verify plans comes first. Start the same source again into another site while the first import runs, and verify the confirmation says it's already being copied.
-17. Choose **Preview my site for free** on plans for a static source. Verify the import session starts before the preview is built, and the preview's Overview shows the import.
+15. Enter a Wix or Squarespace address. Verify the confirmation names the platform and has no destination **Change** link, and **Copy my site** opens this flow's plans without Free or Enterprise. Buy a plan in a test account and verify one import session starts, then the copy shows in this flow and the new site's Overview opens with **Your site is ready** once it finishes, with the site launched.
+16. Repeat for an existing paid site (Personal is enough): **Replace and continue** skips plans and shows the import copying, then its Overview. With a free site, verify plans comes first. Start the same source again into another site while the first import runs, and verify the confirmation says it's already being copied.
+17. Choose **Preview my site for free** on plans for a static source. Verify the import session starts before the preview is built, the copy shows in this flow with preview copy, and the preview's Overview opens with **Your preview is ready** (not the preview's own page).
 18. Open `/setup/static-site-import/plans?from=<wix-url>&platform=wix` and `/setup/static-site-import/static-site-import-reading?from=<wix-url>&platform=wix&siteId=<id>`. Verify both land on this flow's confirmation, the second with that site as the destination.
 
 ## Owned by
