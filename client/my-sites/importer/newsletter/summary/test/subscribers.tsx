@@ -215,7 +215,7 @@ describe( '<SubscriberSummary>', () => {
 			entry: {
 				email: 'bob@example.com',
 				error:
-					'The provided email &quot;bob@example.com&quot; does not match the subscription customer&#039;s email &quot;sub_123&quot;',
+					'The provided email "bob@example.com" does not match the subscription customer\'s email "sub_123"',
 			},
 			expectedReason: 'The email address does not match the Stripe subscription customer.',
 		},
