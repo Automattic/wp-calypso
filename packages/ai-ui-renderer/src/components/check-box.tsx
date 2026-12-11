@@ -1,20 +1,32 @@
-import { createComponentImplementation } from '@a2ui/react';
-import { CheckboxControl } from '@wordpress/components';
+import { CheckboxControl } from '@wordpress/ui';
 import { z } from 'zod';
-import { useInputValue } from '../hooks/use-input-value';
-import { BooleanValueSchema, StringValueSchema } from '../utils/schemas';
+import { useFieldProps } from '../hooks/use-field-props';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
+import { BooleanValueSchema, ChecksSchema, StringValueSchema } from '../utils/schemas';
 
-export const CheckBox = createComponentImplementation(
+export const CheckBox = createInputImplementation(
 	{
 		name: 'CheckBox',
 		schema: z.object( {
 			label: StringValueSchema,
 			value: BooleanValueSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, onChange ] = useInputValue( props.value ?? false, props.setValue, context );
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, false );
+		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 
-		return <CheckboxControl label={ props.label } checked={ value } onChange={ onChange } />;
+		return (
+			<CheckboxControl
+				{ ...fieldProps }
+				label={ props.label }
+				checked={ value }
+				onCheckedChange={ ( checked ) => {
+					setValue( checked );
+					touch();
+				} }
+			/>
+		);
 	}
 );

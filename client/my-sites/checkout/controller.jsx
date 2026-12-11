@@ -1,4 +1,9 @@
-import { isJetpackLegacyItem, isJetpackLegacyTermUpgrade } from '@automattic/calypso-products';
+import {
+	isJetpackLegacyItem,
+	isJetpackLegacyTermUpgrade,
+	isJetpackPlanSlug,
+	isJetpackProductSlug,
+} from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
@@ -8,13 +13,13 @@ import { setSectionMiddleware } from 'calypso/controller';
 import { CALYPSO_PLANS_PAGE } from 'calypso/jetpack-connect/constants';
 import { MARKETING_COUPONS_KEY } from 'calypso/lib/analytics/utils';
 import { getQueryArgs } from 'calypso/lib/query-args';
+import { getStudentFlowRedirect } from 'calypso/lib/signup/student-flow-redirect';
 import { addQueryArgs } from 'calypso/lib/url';
 import LicensingPendingAsyncActivation from 'calypso/my-sites/checkout/checkout-thank-you/licensing-pending-async-activation';
 import LicensingThankYouAutoActivation from 'calypso/my-sites/checkout/checkout-thank-you/licensing-thank-you-auto-activation';
 import LicensingThankYouAutoActivationCompleted from 'calypso/my-sites/checkout/checkout-thank-you/licensing-thank-you-auto-activation-completed';
 import LicensingThankYouManualActivationInstructions from 'calypso/my-sites/checkout/checkout-thank-you/licensing-thank-you-manual-activation-instructions';
 import LicensingThankYouManualActivationLicenseKey from 'calypso/my-sites/checkout/checkout-thank-you/licensing-thank-you-manual-activation-license-key';
-import PostCheckoutUpsellExperimentRedirector from 'calypso/my-sites/checkout/post-checkout-upsell-experiment-redirector';
 import { sites } from 'calypso/my-sites/controller';
 import {
 	retrieveSignupDestination,
@@ -48,9 +53,11 @@ import GiftThankYou from './checkout-thank-you/gift/gift-thank-you';
 import HundredYearThankYou from './checkout-thank-you/hundred-year-thank-you';
 import JetpackCheckoutThankYou from './checkout-thank-you/jetpack-checkout-thank-you';
 import CheckoutPending from './checkout-thank-you/pending';
+import WpcomGiftThankYou from './checkout-thank-you/wpcom-gift-thank-you';
 import StudioReturn from './studio-return';
 import {
 	buildStudioCancelTo,
+	buildStudioCheckoutRedirectTo,
 	buildStudioRedirectTo,
 	getStudioCheckoutParams,
 } from './studio-return/round-trip';
@@ -59,7 +66,11 @@ import UpsellNudge, {
 	CONCIERGE_QUICKSTART_SESSION,
 	PROFESSIONAL_EMAIL_UPSELL,
 } from './upsell-nudge';
-import { getProductSlugFromContext, isContextJetpackSitelessCheckout } from './utils';
+import {
+	getProductSlugFromContext,
+	isContextJetpackSitelessCheckout,
+	isSitelessCheckoutSource,
+} from './utils';
 
 const debug = debugFactory( 'calypso:checkout-controller' );
 
@@ -138,6 +149,17 @@ export function checkoutUnifiedSiteless( context, next ) {
 
 export function checkoutWpcomSiteless( context, next ) {
 	sitelessCheckout( context, next, { sitelessCheckoutType: 'wpcom' } );
+}
+
+export function checkoutStudioSiteless( context, next ) {
+	sitelessCheckout( context, next, {
+		sitelessCheckoutType: 'studio',
+		redirectTo: context.query.redirect_to || buildStudioCheckoutRedirectTo( context.query ),
+	} );
+}
+
+export function checkoutGiftSiteless( context, next ) {
+	sitelessCheckout( context, next, { sitelessCheckoutType: 'wpcom-gift' } );
 }
 
 export function checkoutRenewalBySubscriptionId( context, next ) {
@@ -321,7 +343,6 @@ export function checkout( context, next ) {
 		context.pathname.includes( '/checkout/no-site' ) &&
 		( isLoggedOut || ! hasSite || isDomainOnlyFlow );
 	const jetpackPurchaseToken = context.query.purchasetoken;
-	const jetpackPurchaseNonce = context.query.purchaseNonce;
 	const isUserComingFromLoginForm = context.query?.flow === 'coming_from_login';
 	// TODO: The only thing that we really need to check for here is whether or not the user is logged out.
 	// A siteless Jetpack purchase (logged in or out) will be handled by checkoutJetpackSiteless
@@ -468,13 +489,77 @@ export function checkout( context, next ) {
 				sitelessCheckoutType={ sitelessCheckoutType }
 				isGiftPurchase={ isGiftPurchase }
 				jetpackSiteSlug={ jetpackSiteSlug }
-				jetpackPurchaseToken={ jetpackPurchaseToken || jetpackPurchaseNonce }
+				jetpackPurchaseToken={ jetpackPurchaseToken }
 				isUserComingFromLoginForm={ isUserComingFromLoginForm }
 			/>
 		</>
 	);
 
 	next();
+}
+
+/**
+ * The site's wp-admin URL (e.g. `https://example.com/wp-admin/`), taken from a
+ * `redirect_to` that is an absolute URL into wp-admin. Checkout appends wp-admin paths to it.
+ * @param   {string|undefined} redirectTo The `redirect_to` the site sent to checkout
+ * @returns {string|undefined}            The wp-admin URL, or undefined when `redirectTo` isn't an absolute wp-admin URL
+ */
+function getAdminUrlFromRedirectTo( redirectTo ) {
+	if ( typeof redirectTo !== 'string' ) {
+		return undefined;
+	}
+
+	return redirectTo.match( /^https?:\/\/[^?#]*?\/wp-admin\// )?.[ 0 ];
+}
+
+/**
+ * Middleware to send logged-out users coming from My Jetpack or the Premium
+ * Analytics upgrade page to siteless checkout
+ * @see pbNhbs-ag3-p2
+ * @param   {Object}   context Context object
+ * @param   {Function} next    Calls next middleware
+ * @returns {void}
+ */
+export function redirectMyJetpack( context, next ) {
+	const state = context.store.getState();
+	const productSlug = getProductSlugFromContext( context );
+	// Strip the slug's quantity suffix, for upgradable quantity based products.
+	const product = productSlug.replace( /:-q-\d+/, '' );
+	const isJetpackProduct = isJetpackPlanSlug( product ) || isJetpackProductSlug( product );
+
+	if ( isJetpackProduct && ! isUserLoggedIn( state ) && isSitelessCheckoutSource( context ) ) {
+		// Redirect to the siteless checkout page
+		const redirectUrl = addQueryArgs(
+			{
+				connect_after_checkout: true,
+				from_site_slug: context.query.site,
+				admin_url: getAdminUrlFromRedirectTo( context.query.redirect_to ),
+			},
+			context.path.replace( /checkout\/[^?/]+\//, 'checkout/jetpack/' )
+		);
+		page( redirectUrl );
+		return;
+	}
+
+	next();
+}
+
+/**
+ * Middleware to send a Jetpack checkout link for a site that has no purchase
+ * token to the site's normal checkout, which handles login and site selection.
+ * @param   {Object}   context Context object
+ * @param   {Function} next    Calls next middleware
+ * @returns {void}
+ */
+export function redirectJetpackSiteCheckoutWithoutPurchaseToken( context, next ) {
+	if ( context.query.purchasetoken ) {
+		next();
+		return;
+	}
+
+	const { siteSlug, productSlug } = context.params;
+	const newPath = `/checkout/${ siteSlug }/${ encodeURIComponent( productSlug ) }`;
+	page.redirect( context.querystring ? `${ newPath }?${ context.querystring }` : newPath );
 }
 
 export function redirectJetpackLegacyPlans( context, next ) {
@@ -627,37 +712,7 @@ export function upsellNudge( context, next ) {
 }
 
 export function upsellRedirect( context, next ) {
-	const { receiptId, site /*, upsellMeta, upsellType */ } = context.params;
-
 	setSectionMiddleware( { name: 'checkout-offer-redirect' } )( context );
-
-	let upsellExperimentName;
-	let upsellExperimentAssignmentName;
-	let upsellUrl;
-
-	/*
-	 * When next we need a redirect based on A/B test, add any logic based on upsellType here
-	 * While this code block is empty, this function is effectively a no-op.
-
-	if ( PROFESSIONAL_EMAIL_OFFER === upsellType ) {
-		upsellExperimentName = 'calypso_promote_professional_email_post_checkout_2022_02';
-		upsellExperimentAssignmentName = 'treatment';
-		upsellUrl = `/checkout/offer-professional-email/${ upsellMeta }/${ receiptId }/${ site }`;
-	}
-	*/
-
-	if ( upsellExperimentName && upsellExperimentAssignmentName && upsellUrl ) {
-		context.primary = (
-			<PostCheckoutUpsellExperimentRedirector
-				receiptId={ receiptId }
-				siteSlug={ site }
-				upsellExperimentName={ upsellExperimentName }
-				upsellExperimentAssignmentName={ upsellExperimentAssignmentName }
-				upsellUrl={ upsellUrl }
-			/>
-		);
-	}
-
 	next();
 }
 
@@ -820,10 +875,15 @@ export function akismetCheckoutThankYou( context, next ) {
 	next();
 }
 
+// The Student flow lives in Stepper, outside this router, so it takes a full page load.
+export function studentCheckoutRedirect( context ) {
+	window.location.replace( getStudentFlowRedirect( '', context.querystring ) );
+}
+
 export function studioCheckoutReturn( context, next ) {
 	const studioCheckoutParams = getStudioCheckoutParams( context.query );
 
-	// Without a valid `studioSiteId` there is nothing to hand back to, so there is no page worth
+	// Without valid Studio params there is nothing to hand back to, so there is no page worth
 	// rendering.
 	if ( ! studioCheckoutParams ) {
 		page.redirect( '/sites' );
@@ -850,6 +910,20 @@ export function giftThankYou( context, next ) {
 		</CheckoutQueryClientProvider>
 	);
 	next( context );
+}
+
+export function wpcomGiftThankYou( context, next ) {
+	const receiptId = Number( context.params.receiptId );
+
+	setSectionMiddleware( { name: 'checkout-thank-you' } )( context );
+
+	context.primary = (
+		<CheckoutQueryClientProvider>
+			<WpcomGiftThankYou receiptId={ Number.isInteger( receiptId ) ? receiptId : undefined } />
+		</CheckoutQueryClientProvider>
+	);
+
+	next();
 }
 
 export function transferDomainToAnyUser( context, next ) {

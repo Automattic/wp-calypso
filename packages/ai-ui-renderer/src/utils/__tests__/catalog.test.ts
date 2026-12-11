@@ -1,7 +1,9 @@
 import { memo } from '@wordpress/element';
+import { vi } from 'vitest';
 import { BASIC_CATALOG_ID } from '../../capabilities';
 import { createInteractiveUiCatalog } from '../catalog';
 import type { InteractiveUiCatalogDefinition } from '../definitions';
+import type { DataContext } from '@a2ui/web_core';
 
 const hostCatalog: InteractiveUiCatalogDefinition = {
 	catalog: {
@@ -19,7 +21,7 @@ const hostCatalog: InteractiveUiCatalogDefinition = {
 		},
 	},
 	components: { HostColorPicker: () => null },
-	functions: { hostOpenHelpCenter: jest.fn() },
+	functions: { hostOpenHelpCenter: vi.fn() },
 };
 
 it( 'builds A2UI’s Basic catalog by default', () => {
@@ -28,6 +30,28 @@ it( 'builds A2UI’s Basic catalog by default', () => {
 	expect( catalog.id ).toBe( BASIC_CATALOG_ID );
 	expect( catalog.components.has( 'Text' ) ).toBe( true );
 	expect( catalog.functions.has( 'formatString' ) ).toBe( true );
+} );
+
+it.each( [
+	[ 'required', {} ],
+	[ 'email', {} ],
+	[ 'regex', { pattern: '^a$' } ],
+	[ 'length', { min: 3 } ],
+	[ 'numeric', { min: 3 } ],
+] )(
+	'keeps only %s’s validation result, and takes a missing value as empty, in a host catalog',
+	( name, args ) => {
+		const validate = createInteractiveUiCatalog( hostCatalog ).functions.get( name );
+
+		expect( validate?.schema.safeParse( args ).success ).toBe( true );
+		expect( validate?.execute( args, {} as DataContext ) ).toEqual( { valid: false } );
+	}
+);
+
+it.each( [ 'length', 'numeric' ] )( 'still needs a min or max on %s', ( name ) => {
+	const validate = createInteractiveUiCatalog( hostCatalog ).functions.get( name );
+
+	expect( validate?.schema.safeParse( { value: 'a' } ).success ).toBe( false );
 } );
 
 it( 'adds a catalog’s own components and functions to the basic ones', () => {

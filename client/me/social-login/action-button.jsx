@@ -175,7 +175,6 @@ class SocialLoginActionButton extends Component {
 				<GithubLoginButton
 					onClick={ this.handleButtonClick }
 					responseHandler={ this.handleSocialServiceResponse }
-					socialServiceResponse={ this.props.socialServiceResponse }
 					userHasDisconnected={ userHasDisconnected }
 					overrideRedirectUri={ redirectUri }
 				>
@@ -189,7 +188,6 @@ class SocialLoginActionButton extends Component {
 				<PayPalLoginButton
 					onClick={ this.handleButtonClick }
 					responseHandler={ this.handleSocialServiceResponse }
-					socialServiceResponse={ this.props.socialServiceResponse }
 					userHasDisconnected={ userHasDisconnected }
 					overrideRedirectUri={ redirectUri }
 				>

@@ -47,6 +47,7 @@ const UseMyDomain: StepType< {
 		| {
 				mode: 'transfer' | 'connect';
 				domain: string;
+				replace?: boolean;
 		  }
 		| {
 				domainCartItem: MinimalRequestCartProduct;
@@ -155,6 +156,12 @@ const UseMyDomain: StepType< {
 		submit?.( { domainCartItem } );
 	};
 
+	const handleOnAlreadyConnected = ( { domain }: { domain: string } ) => {
+		clearQueryParams();
+		// The mapping already exists, as it does after ownership verification, so flows send the user on to its setup.
+		submit?.( { ownershipVerificationCompleted: true, domain } );
+	};
+
 	const getInitialQuery = function () {
 		const lastQuery = String( getQueryArg( window.location.search, 'lastQuery' ) ?? '' );
 		const initialQuery = String( getQueryArg( window.location.search, 'initialQuery' ) ?? '' );
@@ -169,8 +176,16 @@ const UseMyDomain: StepType< {
 		return inputMode.domainInput;
 	};
 
-	const handleOnNext = ( { mode, domain }: { mode: 'transfer' | 'connect'; domain: string } ) => {
-		submit?.( { mode, domain, shouldSkipSubmitTracking: true } );
+	const handleOnNext = ( {
+		mode,
+		domain,
+		replace,
+	}: {
+		mode: 'transfer' | 'connect';
+		domain: string;
+		replace?: boolean;
+	} ) => {
+		submit?.( { mode, domain, replace, shouldSkipSubmitTracking: true } );
 	};
 
 	const handleOnSkip = () => {
@@ -188,6 +203,7 @@ const UseMyDomain: StepType< {
 					isSignupStep
 					onTransfer={ handleOnTransfer }
 					onConnect={ handleOnConnect }
+					onAlreadyConnected={ handleOnAlreadyConnected }
 					onSkip={ handleOnSkip }
 					useMyDomainMode={ useMyDomainMode }
 					setUseMyDomainMode={ setUseMyDomainMode }
@@ -209,7 +225,7 @@ const UseMyDomain: StepType< {
 		if ( useMyDomainMode === 'domain-input' ) {
 			columnWidth = 4 as const;
 			headingText = __( 'Enter your domain' );
-			subText = __( 'Type the domain you already own, like yourdomain.com.' );
+			subText = __( 'Type the domain you already own, like yourgroovydomain.com.' );
 		} else {
 			columnWidth = 6 as const;
 			headingText = __( 'Set up your domain' );

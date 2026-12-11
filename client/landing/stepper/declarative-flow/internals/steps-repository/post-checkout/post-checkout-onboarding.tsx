@@ -7,7 +7,7 @@ import {
 	isPremium,
 } from '@automattic/calypso-products';
 import { SiteIntent } from '@automattic/data-stores/src/onboard';
-import { Step } from '@automattic/onboarding';
+import { ONBOARDING_FLOW, Step } from '@automattic/onboarding';
 import { useQuery } from '@tanstack/react-query';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
@@ -45,7 +45,11 @@ const PostCheckoutOnboarding: StepType< {
 		siteSlug: string;
 		postCheckoutBigSky?: boolean;
 	};
-} > = ( { flow, navigation } ) => {
+	accepts: {
+		// The site was created by checkout, which can't set the AI Launchpad option on it.
+		enableAiLaunchpad?: boolean;
+	};
+} > = ( { flow, navigation, enableAiLaunchpad } ) => {
 	const { __ } = useI18n();
 	const { submit } = navigation;
 	const { setPendingAction } = useDispatch( ONBOARD_STORE );
@@ -62,7 +66,10 @@ const PostCheckoutOnboarding: StepType< {
 
 	const showBigSkyChoice =
 		!! site?.plan &&
-		( isPersonal( site.plan ) || isPremium( site.plan ) || isBusiness( site.plan ) ) &&
+		( isPersonal( site.plan ) ||
+			isPremium( site.plan ) ||
+			isBusiness( site.plan ) ||
+			isEcommerce( site.plan ) ) &&
 		site.plan.features?.active?.includes( FEATURE_BIG_SKY );
 
 	const intent = useSelect(
@@ -103,7 +110,7 @@ const PostCheckoutOnboarding: StepType< {
 	const { waitForInitiateTransfer, waitForTransfer, waitForFeature, waitForLatestSiteData } =
 		useWaitForAtomic( { siteId: site?.ID } );
 
-	const { setIntentOnSite, setGoalsOnSite } = useDispatch( SITE_STORE );
+	const { setIntentOnSite, setGoalsOnSite, saveSiteSettings } = useDispatch( SITE_STORE );
 
 	const waitForAtomic = async () => {
 		await waitForTransfer();
@@ -191,7 +198,6 @@ const PostCheckoutOnboarding: StepType< {
 				siteSlug,
 				hasExternalTheme,
 				hasPluginByGoal,
-				...( showBigSkyChoice ? { postCheckoutBigSky: true } : {} ),
 			};
 
 			if ( ! isJetpackOrAtomic ) {
@@ -203,6 +209,11 @@ const PostCheckoutOnboarding: StepType< {
 				}
 			}
 
+			// After any transfer, so the option lands on the site the user ends up with.
+			if ( enableAiLaunchpad ) {
+				await saveSiteSettings( site.ID, { wpcom_ai_launchpad_enabled: true } );
+			}
+
 			// Poll for the Woo ref regardless of the atomic path above — the
 			// site may already be Atomic when this effect mounts while
 			// WooCommerce is still finishing installation. This covers both the
@@ -210,9 +221,25 @@ const PostCheckoutOnboarding: StepType< {
 			// via the transfer initiated above).
 			if ( isWooHostingSolutions ) {
 				await waitForPluginsActive( site.ID, [ 'woocommerce' ] );
+			} else if ( isCommercePlan && showBigSkyChoice && flow === ONBOARDING_FLOW ) {
+				// A Commerce site headed for the onboarding setup chooser waits too, so neither
+				// builder opens on a half-made store. A store still not ready after the wait skips
+				// the chooser instead of failing a paid checkout.
+				try {
+					await waitForPluginsActive( site.ID, [ 'woocommerce' ] );
+				} catch {
+					recordTracksEvent( 'calypso_onboarding_post_checkout_setup_error', {
+						flow,
+						error_woocommerce_timeout: true,
+					} );
+					return providedDependencies;
+				}
 			}
 
-			return providedDependencies;
+			return {
+				...providedDependencies,
+				...( showBigSkyChoice ? { postCheckoutBigSky: true } : {} ),
+			};
 		} );
 
 		submit?.( {
@@ -232,6 +259,7 @@ const PostCheckoutOnboarding: StepType< {
 		isMarketplaceThemeSubscribed,
 		isExternallyManagedThemeAvailable,
 		shouldInstallPlugin,
+		enableAiLaunchpad,
 	] );
 
 	if ( hasError ) {

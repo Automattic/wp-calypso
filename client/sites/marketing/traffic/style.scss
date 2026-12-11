@@ -6,7 +6,6 @@
 
 body.is-section-marketing-traffic {
 	@include admin-ui-page-layout;
-	@include admin-ui-page-layout-constrained-content;
 	@include admin-ui-page-sticky-footer;
 
 	// The admin-ui Page content box scrolls but isn't positioned, so absolutely positioned
@@ -17,6 +16,10 @@ body.is-section-marketing-traffic {
 }
 
 .settings-traffic.site-settings {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 660px;
+	margin-inline: auto;
 	font-size: $font-body-small;
 
 	fieldset {

@@ -6,6 +6,24 @@ export interface RefundOptions {
 	refund_currency_symbol: string;
 }
 
+export type DowngradeInfo =
+	| {
+			to_product_id: number;
+			can_change_now: true;
+			refund_amount: number;
+			/** The refund in the currency's smallest unit (eg: cents). */
+			refund_integer: number;
+			/** The refund's currency code (eg: USD). */
+			refund_currency: string;
+	  }
+	| {
+			to_product_id: number;
+			can_change_now: false;
+			refund_amount: null;
+			refund_integer: null;
+			refund_currency: null;
+	  };
+
 export interface RawPurchaseIntroductoryOffer {
 	cost_per_interval: number;
 	cost_per_interval_integer: number;
@@ -252,6 +270,9 @@ export interface Purchase {
 	 * rather than a regular wpcom site that a user can view and manage.
 	 */
 	is_attached_to_holding_site: boolean;
+
+	/** Name of the gift buyer once claimed by the current user; null otherwise. */
+	wpcom_gift_buyer_name?: string | null;
 
 	/**
 	 * True if the subscription can be removed by the user (directly removed,
@@ -675,6 +696,17 @@ export interface Purchase {
 	 * be resolved; undefined from backends that predate the field.
 	 */
 	delayed_downgrade_price_integer?: number | null;
+
+	/**
+	 * The billing period, in days, of the plan the scheduled delayed downgrade
+	 * moves to (see `bill_period_days`). A value shorter than
+	 * `bill_period_days` means the change also shortens the term, e.g. from
+	 * yearly to monthly.
+	 *
+	 * Null when no delayed downgrade is scheduled; undefined from backends that
+	 * predate the field.
+	 */
+	delayed_downgrade_bill_period_days?: SubscriptionBillPeriodValue | null;
 }
 
 export type RawPurchase = Purchase & {
@@ -769,4 +801,10 @@ export interface UpgradesCancelFeaturesResponse {
 	 * Array of features that would be lost if this subscription is cancelled
 	 */
 	features: CancellationFeature[];
+
+	/**
+	 * When `target_product_slug` is passed, whether the change moves from an
+	 * annual-or-longer term to a monthly one. Always false without a target.
+	 */
+	is_change_to_monthly?: boolean;
 }

@@ -13,7 +13,10 @@ export const List = createComponentImplementation(
 		} ),
 	},
 	( { props, buildChild } ) => (
+		// Safari drops the list role of a list without markers.
+		// eslint-disable-next-line jsx-a11y/no-redundant-roles
 		<ul
+			role="list"
 			className={ clsx(
 				'ai-ui-renderer__list',
 				{ 'ai-ui-renderer__list--horizontal': props.direction === 'horizontal' },
@@ -21,13 +24,8 @@ export const List = createComponentImplementation(
 			) }
 		>
 			{ props.children.map( ( child ) => (
-				<li
-					key={ typeof child === 'string' ? child : child.id }
-					className="ai-ui-renderer__list-item"
-				>
-					{ typeof child === 'string'
-						? buildChild( child )
-						: buildChild( child.id, child.basePath ) }
+				<li key={ child } className="ai-ui-renderer__list-item">
+					{ buildChild( child ) }
 				</li>
 			) ) }
 		</ul>

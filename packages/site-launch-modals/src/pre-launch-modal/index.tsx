@@ -7,6 +7,7 @@ import {
 	Modal,
 	Spinner,
 } from '@wordpress/components';
+import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { globe, payment } from '@wordpress/icons';
 import type { ReactNode } from 'react';
@@ -62,7 +63,7 @@ export default function PreLaunchModal( {
 						{ preview }
 						<VStack spacing={ 1 } className="site-launch-pre-launch-modal__meta">
 							<Text size={ 16 } weight={ 400 } truncate>
-								{ siteName }
+								{ decodeEntities( siteName ) }
 							</Text>
 							<HStack spacing={ 2 } justify="flex-start" alignment="center">
 								<Icon icon={ globe } size={ 20 } />

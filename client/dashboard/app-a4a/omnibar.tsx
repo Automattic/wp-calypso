@@ -1,11 +1,11 @@
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar } from '@automattic/omnibar';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../app/context';
 import { omnibarEvents } from '../app/omnibar/events';
-import { useHelpCenterNodeBuilder } from '../app/omnibar/node-help-center';
-import { createLogoutNodeBuilder } from '../app/omnibar/node-logout';
+import { useHelpCenterNodeBuilder } from '../app/omnibar/help-center-node';
+import { createLogoutNodeBuilder } from '../app/omnibar/logout-node';
 import { InitialOmnibar } from '../app/omnibar/omnibar';
 import {
 	RESPONSIVE_MENU_NODE_ID,
@@ -104,7 +104,13 @@ export default function A4AOmnibar( { user }: { user?: User } ) {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } homeIcon={ <A4AOmnibarHomeIcon /> } />;
+		return (
+			<InitialOmnibar
+				user={ user }
+				homeIcon={ <A4AOmnibarHomeIcon /> }
+				isSupportSession={ isSupportNextSession() }
+			/>
+		);
 	}
 
 	return (

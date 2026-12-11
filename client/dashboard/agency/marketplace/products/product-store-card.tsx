@@ -15,7 +15,7 @@ import { getProductDescription } from './lib/product-descriptions';
 import { getItemProducts } from './lib/product-groups';
 import { getProductPriceInfo, getTermAvailabilityNote } from './lib/product-pricing';
 import { BACKUP_STORAGE_FAMILY_SLUG } from './lib/product-slugs';
-import { getProductShortTitle, getProductTitle } from './lib/product-title';
+import { getProductListTitle, getProductShortTitle } from './lib/product-title';
 import { getVendorInfo } from './lib/vendor-info';
 import ProductPrice from './product-price';
 import ProductTile from './product-tile';
@@ -23,7 +23,7 @@ import type { TermPricing } from '../use-term-pricing';
 import type { ProductListItem } from './lib/product-groups';
 import type { AgencyProduct } from '@automattic/api-core';
 
-interface Props {
+interface ProductStoreCardProps {
 	item: ProductListItem;
 	term: TermPricing;
 	isReferralMode: boolean;
@@ -31,6 +31,8 @@ interface Props {
 	onToggleCart: ( product: AgencyProduct ) => void;
 	onViewDetails: ( product: AgencyProduct ) => void;
 	onSelectVariant?: ( product: AgencyProduct ) => void;
+	/** Set when a product in the cart has its count set there. */
+	onOpenCart?: () => void;
 }
 
 // The products API returns a PHP memory add-on once per Pressable site, so its
@@ -57,13 +59,6 @@ function getCardByline( product: AgencyProduct ) {
 		: undefined;
 }
 
-// Out of their own section, the backup storage add-ons need their full name:
-// their short title is only the size.
-const getCardTitle = ( product: AgencyProduct, hasVariants: boolean ) =>
-	product.family_slug === BACKUP_STORAGE_FAMILY_SLUG
-		? getProductTitle( product.name )
-		: getProductShortTitle( product, hasVariants );
-
 export default function ProductStoreCard( {
 	item,
 	term,
@@ -72,7 +67,8 @@ export default function ProductStoreCard( {
 	onToggleCart,
 	onViewDetails,
 	onSelectVariant,
-}: Props ) {
+	onOpenCart,
+}: ProductStoreCardProps ) {
 	const variants = getItemProducts( item );
 	const [ selectedSlug, setSelectedSlug ] = useState( variants[ 0 ].slug );
 	const product = variants.find( ( variant ) => variant.slug === selectedSlug ) ?? variants[ 0 ];
@@ -84,7 +80,9 @@ export default function ProductStoreCard( {
 
 	return (
 		<BodyCard
-			title={ getCardTitle( product, variants.length > 1 ) }
+			title={
+				variants.length > 1 ? getProductShortTitle( product, true ) : getProductListTitle( product )
+			}
 			byline={ getCardByline( product ) }
 			description={ getProductDescription( product.slug ).description ?? undefined }
 			tile={ <ProductTile product={ product } /> }
@@ -136,9 +134,9 @@ export default function ProductStoreCard( {
 							variant="secondary"
 							size="compact"
 							icon={ inCart ? check : undefined }
-							onClick={ () => onToggleCart( product ) }
+							onClick={ () => ( inCart && onOpenCart ? onOpenCart() : onToggleCart( product ) ) }
 						>
-							{ getCartActionLabel( isReferralMode, inCart ) }
+							{ getCartActionLabel( isReferralMode, inCart, !! onOpenCart ) }
 						</Button>
 						{ canViewDetails && (
 							<Button variant="link" onClick={ () => onViewDetails( product ) }>

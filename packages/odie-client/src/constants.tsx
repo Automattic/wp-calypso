@@ -2,7 +2,7 @@ import { HelpCenter } from '@automattic/data-stores';
 import { isTestModeEnvironment } from '@automattic/zendesk-client';
 import { __, sprintf } from '@wordpress/i18n';
 import { PLANS_PRESALES_INTRO_MESSAGE } from './presales-constants';
-import type { Context, Message, OdieAllowedBots } from './types';
+import type { Message } from './types';
 declare const __i18n_text_domain__: string;
 
 type HasEnTranslation = ( single: string, context?: string, domain?: string ) => boolean;
@@ -199,20 +199,17 @@ export const getOdieThirdPartyMessageContent = (): string =>
 		__i18n_text_domain__
 	) }`;
 
-export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string => {
-	const unavailableMessage = isChatRestricted
+// Points to the email button below it, so users who want a person don't keep asking the bot.
+export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string =>
+	isChatRestricted
 		? __(
-				"I'm sorry, our human chat support is unavailable, but I'm here and ready to assist.",
+				"Sorry, our human chat support isn't available. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			)
 		: __(
-				"I'm sorry, our human chat support is down for maintenance, but I'm here and ready to assist.",
+				"Sorry, our human chat support is down for maintenance. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			);
-
-	const followUp = __( 'What can I help you with?', __i18n_text_domain__ );
-	return `${ unavailableMessage } \n\n ${ followUp }`;
-};
 
 export const getOdieEmailFallbackMessage = (): Message => ( {
 	content: getOdieEmailFallbackMessageContent(),
@@ -264,20 +261,6 @@ export const getConversationLimitReachedMessage = (): Message => ( {
 	},
 } );
 
-const getOdieInitialPromptContext = ( botNameSlug: OdieAllowedBots ): Context | undefined => {
-	switch ( botNameSlug ) {
-		case 'wpcom-plan-support':
-			return {
-				flags: {
-					forward_to_human_support: true,
-				},
-				site_id: null,
-			};
-		default:
-			return undefined;
-	}
-};
-
 const getOdieIntroMessage = (
 	launcherContext?: string,
 	hasEnTranslation?: HasEnTranslation
@@ -304,8 +287,18 @@ const getOdieIntroMessage = (
 			);
 };
 
+// The bold "Howdy" line that opens a greeting.
+const getHowdyHeading = ( displayName: string ): string =>
+	`**${ sprintf(
+		/* translators: %(name)s: the user's display name */
+		__( 'Howdy %(name)s', __i18n_text_domain__ ),
+		{
+			/* translators: fallback used when the user's display name isn't available */
+			name: displayName || __( 'there', __i18n_text_domain__ ),
+		}
+	).trim() } 👋**`;
+
 export const getOdieInitialMessage = (
-	botNameSlug: OdieAllowedBots,
 	displayName: string,
 	hasEnTranslation?: ( single: string, context?: string, domain?: string ) => boolean,
 	launcherContext?: string
@@ -313,19 +306,31 @@ export const getOdieInitialMessage = (
 	const introMessage = getOdieIntroMessage( launcherContext, hasEnTranslation );
 
 	return {
-		content: `**${ sprintf(
-			/* translators: %(name)s: the user's display name */
-			__( 'Howdy %(name)s', __i18n_text_domain__ ),
-			{
-				/* translators: fallback used when the user's display name isn't available */
-				name: displayName || __( 'there', __i18n_text_domain__ ),
-			}
-		).trim() } 👋** \n\n ${ introMessage }`,
+		content: `${ getHowdyHeading( displayName ) } \n\n ${ introMessage }`,
 		role: 'bot',
 		type: 'introduction',
-		context: getOdieInitialPromptContext( botNameSlug ),
 	};
 };
+
+/**
+ * Greets the user and says what happens next while a chat that goes straight to a person waits for
+ * their first message. The chat shows it but doesn't keep it, so it's never sent or saved.
+ */
+export const getDirectChatWaitingMessage = ( displayName: string ): Message => ( {
+	content: `${ getHowdyHeading( displayName ) } \n\n ${ __(
+		"Send your question and a Happiness Engineer will reply as soon as they're available, here or by email.",
+		__i18n_text_domain__
+	) }`,
+	role: 'bot',
+	type: 'introduction',
+	context: {
+		flags: {
+			// A person answers this chat, not the AI.
+			show_ai_avatar: false,
+		},
+		site_id: null,
+	},
+} );
 
 export const getErrorMessageUnknownError = (): Message => {
 	return {
@@ -429,11 +434,19 @@ export const ODIE_DEFAULT_BOT_SLUG_LEGACY = 'wpcom-support-chat';
  * New interactions will target this bot slug and store it in the interaction object. All future events of those interactions will use this bot slug.
  */
 export const ODIE_NEW_INTERACTIONS_BOT_SLUG = 'wpcom-workflow-support_chat';
+
+/**
+ * The version of ODIE_NEW_INTERACTIONS_BOT_SLUG for the checkout support experiment's hybrid group,
+ * which offers a Happiness Engineer sooner. Odie reads the version from the experiment's hybrid
+ * variation, but that variation's value is `hybrid`, which isn't a version, so Odie falls back to
+ * the default bot. It must stay a published version: Odie fails a chat that asks for one it can't use.
+ */
+export const CHECKOUT_SUPPORT_HYBRID_BOT_VERSION = '7.2.5';
+
 export { ODIE_NEW_LOGGED_OUT_INTERACTIONS_BOT_SLUG } from './presales-constants';
 
 export const ODIE_ALLOWED_BOTS = [
 	ODIE_DEFAULT_BOT_SLUG_LEGACY,
 	ODIE_NEW_INTERACTIONS_BOT_SLUG,
-	'wpcom-plan-support',
 	'automattic-chat-support_a4a',
 ];

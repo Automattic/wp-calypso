@@ -1,9 +1,8 @@
-import { ProgressBar } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Progress } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { connect } from 'react-redux';
 import { UrlData } from 'calypso/blocks/import/types';
 import FormattedHeader from 'calypso/components/formatted-header';
 import StepProgress from 'calypso/components/step-progress';
@@ -24,8 +23,6 @@ import Summary from 'calypso/my-sites/importer/newsletter/summary';
 import { EngineTypes } from 'calypso/my-sites/importer/newsletter/types';
 import { getImporterStatus } from 'calypso/my-sites/importer/newsletter/utils';
 import { useCompleteImportSubscribersTask } from 'calypso/my-sites/subscribers/hooks/use-complete-import-subscribers-task';
-import { resetImport, startImport } from 'calypso/state/imports/actions';
-import { importSite } from 'calypso/state/imports/site-importer/actions';
 import { Importer, ImporterBaseProps } from '../types';
 import { getStepsProgress } from './utils';
 
@@ -50,7 +47,9 @@ function getTitle( engine: EngineTypes, urlData?: UrlData ) {
 	return __( 'Import your newsletter' );
 }
 
-export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( props ) => {
+export const SubstackImporter: React.FunctionComponent<
+	Omit< ImporterBaseProps, 'importSite' | 'startImport' | 'resetImport' >
+> = ( props ) => {
 	const importer: Importer = 'substack';
 	const engine = importer;
 
@@ -175,7 +174,15 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 		return (
 			<div className={ clsx( 'newsletter-importer', 'newsletter-importer__step-' + step ) }>
 				<div className="step-container-v2--loading import-layout__center">
-					<ProgressBar className="step-container-v2--loading__progress-bar" />
+					<Progress.Root
+						className="step-container-v2--loading__progress-bar"
+						aria-label={ __( 'Loading…' ) }
+						value={ null }
+					>
+						<Progress.Track>
+							<Progress.Indicator />
+						</Progress.Track>
+					</Progress.Root>
 				</div>
 			</div>
 		);
@@ -257,8 +264,4 @@ export const SubstackImporter: React.FunctionComponent< ImporterBaseProps > = ( 
 	);
 };
 
-export default connect( null, {
-	importSite,
-	startImport,
-	resetImport,
-} )( SubstackImporter );
+export default SubstackImporter;

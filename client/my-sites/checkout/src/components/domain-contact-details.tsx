@@ -12,8 +12,13 @@ import {
 	hasTransferProduct,
 } from 'calypso/lib/cart-values/cart-items';
 import { getTopLevelOfTld } from 'calypso/lib/domains';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { VatForm } from './vat-form';
+import {
+	useCheckoutCartKey,
+	useCheckoutUser,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import useCountryList from 'calypso/my-sites/checkout/src/hooks/use-country-list';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
+import { VatForm, isVatSupportedForCountry, useSavedVatDetails } from './vat-form';
 import type { DomainContactDetails as DomainContactDetailsData } from '@automattic/shopping-cart';
 import type { DomainContactDetailsErrors } from '@automattic/wpcom-checkout';
 
@@ -36,13 +41,23 @@ export default function DomainContactDetails( {
 	isLoggedOutCart: boolean;
 	emailOnly?: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const user = useCheckoutUser();
 	const needsOnlyGoogleAppsDetails =
 		hasGoogleApps( responseCart ) &&
 		! hasDomainRegistration( responseCart ) &&
 		! hasTransferProduct( responseCart );
 	const getIsFieldDisabled = () => isDisabled;
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
+	// Saved VAT details only reach the cart through the VatForm, which sits in
+	// the business section here, so that section opens for them where they apply.
+	const vatDetails = useSavedVatDetails();
+	const countries = useCountryList();
+	const hasSavedVatForCountry =
+		Boolean( vatDetails.id ) &&
+		!! contactDetails.countryCode &&
+		isVatSupportedForCountry( countries, contactDetails.countryCode );
 	const needsAlternateEmailForGSuite = needsOnlyGoogleAppsDetails;
 	const tlds = getAllTopLevelTlds( domainNames );
 
@@ -58,7 +73,32 @@ export default function DomainContactDetails( {
 				onContactDetailsChange={ updateDomainContactFields }
 				getIsFieldDisabled={ getIsFieldDisabled }
 				isLoggedOutCart={ isLoggedOutCart }
+				userEmail={ user?.email }
+				isUserEmailVerified={ user?.email_verified ?? false }
 				emailOnly={ emailOnly }
+				isOrganizationBehindLink={ hasRedesignCopy }
+				isBusinessOpen={ hasRedesignCopy && hasSavedVatForCountry }
+				isStackedLayout={ hasRedesignCopy }
+				businessFields={
+					hasRedesignCopy && (
+						<VatForm
+							variant="embedded"
+							section="domain-contact-form"
+							isDisabled={ isDisabled }
+							countryCode={ contactDetails.countryCode }
+							organization={ contactDetails.organization }
+							address={ [
+								contactDetails.address1,
+								contactDetails.address2,
+								contactDetails.city,
+								contactDetails.state,
+								contactDetails.postalCode,
+							]
+								.filter( Boolean )
+								.join( ', ' ) }
+						/>
+					)
+				}
 			/>
 			{ tlds.includes( 'ca' ) && (
 				<RegistrantExtraInfoCaForm
@@ -113,11 +153,14 @@ export default function DomainContactDetails( {
 					}
 				/>
 			) }
-			<VatForm
-				section="domain-contact-form"
-				isDisabled={ isDisabled }
-				countryCode={ contactDetails.countryCode }
-			/>
+			{ /* Variant 1 asks for the tax ID inside "Buying for a business?" above. */ }
+			{ ! hasRedesignCopy && (
+				<VatForm
+					section="domain-contact-form"
+					isDisabled={ isDisabled }
+					countryCode={ contactDetails.countryCode }
+				/>
+			) }
 		</Fragment>
 	);
 }

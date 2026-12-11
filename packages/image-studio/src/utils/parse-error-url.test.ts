@@ -1,4 +1,63 @@
-import { parseErrorUrl } from './parse-error-url';
+import { getCheckoutSource, isTrustedUrl, parseErrorUrl } from './parse-error-url';
+
+describe( 'isTrustedUrl', () => {
+	it.each( [
+		'https://wordpress.com/plans/example.com',
+		'https://jetpack.com/redirect/?source=x',
+		'http://wordpress.com/plans/',
+		// A self-hosted site may have no HTTPS.
+		'http://localhost/wp-admin/admin.php?page=my-jetpack',
+	] )( 'trusts %s', ( url ) => {
+		expect( isTrustedUrl( url ) ).toBe( true );
+	} );
+
+	it.each( [
+		'javascript:alert(1)',
+		'javascript://wordpress.com/%0Aalert(1)',
+		'ftp://wordpress.com/',
+		'https://evil.example/',
+		'https://wordpress.com.evil.example/',
+		'https://wordpress.com@evil.example/',
+		'https://evil.example\\@wordpress.com/',
+		'//wordpress.com/plans/',
+		'not a url',
+		'',
+	] )( 'rejects %j', ( url ) => {
+		expect( isTrustedUrl( url ) ).toBe( false );
+	} );
+} );
+
+describe( 'getCheckoutSource', () => {
+	it( 'reads the source from a plans link', () => {
+		expect(
+			getCheckoutSource( 'https://wordpress.com/plans/example.com?source=image-studio' )
+		).toBe( 'image-studio' );
+	} );
+
+	it( 'reads the source that a Jetpack Redirect link passes on to checkout', () => {
+		expect(
+			getCheckoutSource(
+				'https://jetpack.com/redirect/?source=jetpack-ai-yearly-tier-upgrade-nudge&site=example.com&path=jetpack_ai_yearly&query=source%3Dimage-studio'
+			)
+		).toBe( 'image-studio' );
+	} );
+
+	it( 'ignores the redirect rule name on a Jetpack Redirect link', () => {
+		expect(
+			getCheckoutSource(
+				'https://jetpack.com/redirect/?source=jetpack-ai-yearly-tier-upgrade-nudge&site=example.com'
+			)
+		).toBe( 'none' );
+	} );
+
+	it( 'returns none for a link without a source', () => {
+		expect( getCheckoutSource( 'https://wordpress.com/plans/example.com' ) ).toBe( 'none' );
+	} );
+
+	it( 'returns none for an invalid URL', () => {
+		expect( getCheckoutSource( 'not a url' ) ).toBe( 'none' );
+	} );
+} );
 
 describe( 'parseErrorUrl', () => {
 	describe( 'Streaming error prefix stripping', () => {

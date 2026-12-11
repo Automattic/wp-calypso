@@ -21,15 +21,15 @@
 		"lib/"
 	],
 	"engines": {
-		"node": ">=v24.15.0"
+		"node": "^22.22.2 || >=24.15.0"
 	},
 	"dependencies": {
-		"@eslint/js": "^9.39.5"
+		"@eslint/js": "^10.0.1"
 	},
 	"peerDependencies": {
-		"eslint": "^10.13.0",
+		"eslint": "^10.16.0",
 		"eslint-plugin-inclusive-language": "^2.2.1",
-		"eslint-plugin-jsdoc": "^65.1.0",
+		"eslint-plugin-jsdoc": "^65.6.3",
 		"eslint-plugin-react": "^7.37.5",
 		"eslint-plugin-react-hooks": "^7.1.1"
 	},
@@ -44,6 +44,12 @@
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"espree": "^11.2.0"
+		"@typescript-eslint/parser": "^8.74.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"eslint": "^10.16.0",
+		"espree": "^11.2.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
 	}
 }

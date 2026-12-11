@@ -9,20 +9,22 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import { Text } from '../../../components/text';
 import { TextBlur } from '../../../components/text-blur';
 import { TextSkeleton } from '../../../components/text-skeleton';
 import { wpcomLink } from '../../../utils/link';
-import { WPCOM_CREATOR_PLAN_SLUG } from '../lib/wpcom-hosting';
+import { WPCOM_CREATOR_PLAN_SLUG, WPCOM_HOSTING_FAMILY_SLUG } from '../lib/wpcom-hosting';
+import { getLicenseCountText } from '../products/lib/cart-licenses';
 import { getTermSuffix } from '../products/lib/product-pricing';
-import { getProductShortTitle } from '../products/lib/product-title';
+import { getProductTitle } from '../products/lib/product-title';
 import type { CartLine } from '../products/use-cart-lines';
 import type { TermPricing } from '../use-term-pricing';
 import type { AgencyProduct } from '@automattic/api-core';
 
-interface Props {
+interface ReferralSummaryProps {
 	lines: CartLine[];
 	/** The development site whose plan the lines are, when there is one. */
 	siteUrl?: string;
@@ -51,7 +53,7 @@ const getLineName = ( product: AgencyProduct, quantity: number ) => {
 	const name =
 		product.slug === WPCOM_CREATOR_PLAN_SLUG
 			? __( 'WordPress.com Site' )
-			: getProductShortTitle( product );
+			: getProductTitle( product.name );
 	return quantity > 1
 		? sprintf(
 				/* translators: %1$s is the product name, %2$d the quantity. */
@@ -81,7 +83,7 @@ export default function ReferralSummary( {
 	onCopy,
 	onCheckout,
 	onPreview,
-}: Props ) {
+}: ReferralSummaryProps ) {
 	const suffix = getTermSuffix( term );
 
 	const actions = isFreeOnly ? (
@@ -150,9 +152,23 @@ export default function ReferralSummary( {
 								justify="space-between"
 								spacing={ 3 }
 							>
-								<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+								<HStack spacing={ 1 } justify="flex-start" alignment="top" expanded={ false }>
 									<Icon icon={ check } size={ 16 } className="referral-checkout__line-check" />
-									<Text>{ getLineName( product, item.quantity ) }</Text>
+									<VStack spacing={ 0 }>
+										<Text>{ getLineName( product, priceInfo.isFree ? item.quantity : 1 ) }</Text>
+										{ ! priceInfo.isFree && item.quantity > 1 && (
+											<Text variant="muted" size={ 12 }>
+												<TextBlur isBlurred={ ! isTotalReady }>
+													{ getLicenseCountText( {
+														quantity: item.quantity,
+														unitPrice:
+															formatCurrency( subtotal / item.quantity, currency ) + suffix,
+														isSite: product.family_slug === WPCOM_HOSTING_FAMILY_SLUG,
+													} ) }
+												</TextBlur>
+											</Text>
+										) }
+									</VStack>
 								</HStack>
 								<Text>
 									<TextBlur isBlurred={ ! isTotalReady }>
@@ -213,7 +229,7 @@ export default function ReferralSummary( {
 								__(
 									'Please verify your <a>account’s email</a> in order to begin referring products to clients.'
 								),
-								{ a: <a href={ wpcomLink( '/me' ) } target="_blank" rel="noreferrer" /> }
+								{ a: <Link href={ wpcomLink( '/me' ) } openInNewTab rel="noreferrer" /> }
 							) }
 						</Text>
 					) }

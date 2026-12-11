@@ -1,16 +1,32 @@
-/**
- * @jest-environment jsdom
- */
-/* eslint-disable import/order -- jest.mock calls must precede imports */
+import { BASIC_CATALOG_ID } from '@automattic/ai-ui-renderer/capabilities';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
+import { getShownInteractiveUiDataModel } from '../../interactive-ui/session';
+import { takeActionOrigin } from '../../utils/action-origin';
+import { getSessionId } from '../../utils/agent-session';
+import {
+	bindToNavigationTarget,
+	bindToOpenCanvas,
+	blockCurrentRequest,
+	clearCanvasBinding,
+	getBlockingMove,
+	startNewUserRequest,
+} from '../../utils/canvas-binding';
+import { bindToEditorPath } from '../../utils/canvas-guard';
+import * as convertToolMessages from '../../utils/convert-tool-messages-to-components';
+import * as externalContext from '../../utils/external-context';
+import { markNextPromptSource } from '../../utils/prompt-source';
+import { recordAgentsManagerTracksEvent, recordBigSkyTracksEvent } from '../../utils/tracks';
+import OrchestratorChat from '../orchestrator-chat';
+import type { InteractiveUiPresentation } from '../../interactive-ui/use-interactive-ui';
 import type { DataPart, TaskState, TaskUpdate } from '@automattic/agenttic-client';
 import type { Suggestion } from '@automattic/agenttic-ui';
 import type { ComponentProps } from 'react';
 
-const mockUseAgentChat = jest.fn();
-const mockUpdateSessionId = jest.fn();
+const mockUseAgentChat = vi.fn();
+const mockUpdateSessionId = vi.fn();
+const mockReplaceMessages = vi.fn();
 let mockManagerHasAgent = true;
-let mockManagerTurnInFlight = false;
 let mockConversationHistory: Array< {
 	role: string;
 	messageId?: string;
@@ -26,7 +42,8 @@ let mockConversationConfig:
 					parts: Array< { type: 'text'; text: string } >;
 					kind: 'message';
 				} >,
-				sessionId: string
+				sessionId: string,
+				isStale?: boolean
 			) => void;
 			waitForReply?: boolean;
 			onRetry?: ( question: string ) => void;
@@ -36,21 +53,25 @@ let mockConversationConfig:
 			) => Promise< boolean >;
 	  }
 	| undefined;
-const mockUseRegenerateAction = jest.fn();
-const mockUseCheckpointAction = jest.fn();
-const mockUseConversation = jest.fn();
-const mockUseImageUpload = jest.fn();
-const mockIsReaderChatAgent = jest.fn();
-let mockAgentConfig: { agentId: string; sessionId?: string } = {
+const mockUseRegenerateAction = vi.fn();
+const mockUseCheckpointAction = vi.fn();
+const mockUseConversation = vi.fn();
+const mockUseImageUpload = vi.fn();
+const mockIsReaderChatAgent = vi.fn();
+let mockAgentConfig: {
+	agentId: string;
+	sessionId?: string;
+	onTaskUpdate?: ( update: TaskUpdate ) => Promise< void >;
+} = {
 	agentId: 'wp-orchestrator',
 };
 let mockTabSessionId: string | undefined = 'session-id';
 let mockSiteKey = 'site-1';
 let mockCurrentUserId: number | undefined = 1;
-const mockInvalidateCheckpointAction = jest.fn();
+const mockInvalidateCheckpointAction = vi.fn();
 const mockInvalidatedCheckpointIds = new Set< string >();
 const mockRevertedCheckpointIds = new Set< string >();
-const mockSetCheckpointActionReverted = jest.fn(
+const mockSetCheckpointActionReverted = vi.fn(
 	( checkpointId: string, isReverted: boolean ): boolean => {
 		const wasReverted = mockRevertedCheckpointIds.has( checkpointId );
 		if ( isReverted ) {
@@ -143,7 +164,7 @@ const mockCheckpointActions = () => {
 				componentProps: {
 					initiallyReverted: isReverted,
 					...( showDisabledAction && { disabled: true } ),
-					...( canAct && { onUndo: jest.fn(), onRedo: jest.fn() } ),
+					...( canAct && { onUndo: vi.fn(), onRedo: vi.fn() } ),
 				},
 				order: 1,
 			},
@@ -161,7 +182,7 @@ const mockCheckpointActions = () => {
 	);
 };
 
-const mockAgentChat = jest.fn(
+const mockAgentChat = vi.fn(
 	( {
 		onSuggestionClick,
 		onSubmit,
@@ -294,6 +315,7 @@ const mockAgentChat = jest.fn(
 				Type padded message
 			</button>
 			<button onClick={ () => onSubmit( 'Describe these images' ) }>Submit message</button>
+			<button onClick={ () => onSubmit( ' /credits ' ) }>Submit credits command</button>
 			<button
 				onClick={ () =>
 					onContextCardAction?.(
@@ -323,37 +345,35 @@ const mockAgentChat = jest.fn(
 	)
 );
 
-jest.mock(
-	'@automattic/agenttic-client',
-	() => ( {
-		extractToolCallsFromMessage: ( message: { parts: Array< { type: string; data?: object } > } ) =>
-			message.parts.filter(
-				( { type, data } ) =>
-					type === 'data' &&
-					!! data &&
-					'toolCallId' in data &&
-					'toolId' in data &&
-					'arguments' in data
-			),
-		getAgentManager: () => ( {
-			updateSessionId: mockUpdateSessionId,
-			hasAgent: () => mockManagerHasAgent,
-			isTurnInFlight: () => mockManagerTurnInFlight,
-			getConversationHistory: () => mockConversationHistory,
-		} ),
-		useAgentChat: ( config: typeof mockAgentChatConfig ) => {
-			mockAgentChatConfig = config;
-			return mockUseAgentChat();
-		},
+vi.mock( '@automattic/agenttic-client', () => ( {
+	extractToolCallsFromMessage: ( message: { parts: Array< { type: string; data?: object } > } ) =>
+		message.parts.filter(
+			( { type, data } ) =>
+				type === 'data' &&
+				!! data &&
+				'toolCallId' in data &&
+				'toolId' in data &&
+				'arguments' in data
+		),
+	getAgentManager: () => ( {
+		updateSessionId: mockUpdateSessionId,
+		hasAgent: () => mockManagerHasAgent,
+		isTurnInFlight: () => false,
+		getConversationHistory: () => mockConversationHistory,
+		replaceMessages: mockReplaceMessages,
 	} ),
-	{ virtual: true }
-);
-jest.mock( '@wordpress/components', () => ( {
-	Button: 'button',
+	useAgentChat: ( config: typeof mockAgentChatConfig ) => {
+		mockAgentChatConfig = config;
+		return mockUseAgentChat();
+	},
 } ) );
-jest.mock( '@wordpress/data', () => {
+vi.mock( '@wordpress/components', () => ( {
+	Button: 'button',
+	VisuallyHidden: 'div',
+} ) );
+vi.mock( '@wordpress/data', async () => {
 	const { useEffect, useReducer, useRef } =
-		jest.requireActual< typeof import( 'react' ) >( 'react' );
+		await vi.importActual< typeof import( 'react' ) >( 'react' );
 
 	return {
 		select: ( storeName: string ) => mockSelectDataStore( storeName ),
@@ -383,13 +403,18 @@ jest.mock( '@wordpress/data', () => {
 		},
 	};
 } );
-jest.mock( '@wordpress/element', () => jest.requireActual( 'react' ) );
-jest.mock( '@wordpress/i18n', () => ( { __: ( text: string ) => text } ) );
-jest.mock( 'react-router-dom', () => ( {
-	useNavigate: () => jest.fn(),
+vi.mock(
+	'@wordpress/element',
+	async () => await vi.importActual< typeof import( 'react' ) >( 'react' )
+);
+vi.mock( '@wordpress/i18n', () => ( { __: ( text: string ) => text } ) );
+vi.mock( 'react-router-dom', () => ( {
+	useNavigate: () => vi.fn(),
 } ) );
-jest.mock( '../../contexts', () => {
-	const { saveSessionId } = jest.requireActual( '../../utils/agent-session' );
+vi.mock( '../../contexts', async () => {
+	const { saveSessionId } = await vi.importActual< typeof import( '../../utils/agent-session' ) >(
+		'../../utils/agent-session'
+	);
 	return {
 		useAgentsManagerContext: () => ( {
 			agentConfig: {
@@ -403,20 +428,22 @@ jest.mock( '../../contexts', () => {
 	};
 } );
 const mockRegisteredActions: Record< string, unknown > = {};
-jest.mock( '../../hooks/custom-actions', () => ( {
+vi.mock( '../../hooks/custom-actions', () => ( {
 	useRegisterCustomActions: ( actions: Record< string, unknown > ) =>
 		Object.assign( mockRegisteredActions, actions ),
 } ) );
-jest.mock( '../../utils/tracks', () => ( {
-	recordBigSkyTracksEvent: jest.fn(),
-	recordAgentsManagerTracksEvent: jest.fn(),
+vi.mock( '../../utils/tracks', () => ( {
+	recordBigSkyTracksEvent: vi.fn(),
+	recordAgentsManagerTracksEvent: vi.fn(),
 } ) );
-jest.mock( '../../hooks/use-abilities-registration', () => () => {} );
-jest.mock( '../../hooks/use-conversation', () => ( config: typeof mockConversationConfig ) => {
-	mockConversationConfig = config;
-	return mockUseConversation( config );
-} );
-jest.mock( '../../hooks/use-checkpoint-action', () => ( {
+vi.mock( '../../hooks/use-abilities-registration', () => ( { default: () => {} } ) );
+vi.mock( '../../hooks/use-conversation', () => ( {
+	default: ( config: typeof mockConversationConfig ) => {
+		mockConversationConfig = config;
+		return mockUseConversation( config );
+	},
+} ) );
+vi.mock( '../../hooks/use-checkpoint-action', () => ( {
 	__esModule: true,
 	default: ( ...args: unknown[] ) => mockUseCheckpointAction( ...args ),
 	getCheckpointIdForMessage: mockGetCheckpointIdForMessage,
@@ -429,84 +456,105 @@ jest.mock( '../../hooks/use-checkpoint-action', () => ( {
 	setCheckpointActionReverted: ( checkpointId: string, isReverted: boolean ) =>
 		mockSetCheckpointActionReverted( checkpointId, isReverted ),
 } ) );
-jest.mock( '../../hooks/use-feedback-action', () => () => ( {
-	showFeedbackInput: false,
-	submitFeedbackText: jest.fn(),
-	resetFeedback: jest.fn(),
-	getFeedbackActionsForMessage: () => [],
+vi.mock( '../../hooks/use-feedback-action', () => ( {
+	default: () => ( {
+		showFeedbackInput: false,
+		submitFeedbackText: vi.fn(),
+		resetFeedback: vi.fn(),
+		getFeedbackActionsForMessage: () => [],
+	} ),
 } ) );
-jest.mock( '../../hooks/use-regenerate-action', () => ( {
+vi.mock( '../../hooks/use-regenerate-action', () => ( {
 	__esModule: true,
 	default: ( config: unknown ) => mockUseRegenerateAction( config ),
 } ) );
-jest.mock( '../../hooks/use-copy-action', () => () => () => [] );
-jest.mock( '../../hooks/use-image-upload', () => ( {
+vi.mock( '../../hooks/use-copy-action', () => ( { default: () => () => [] } ) );
+vi.mock( '../../hooks/use-image-upload', () => ( {
 	useImageUpload: () => mockUseImageUpload(),
 } ) );
-jest.mock( '../../hooks/use-sources-action', () => () => {} );
+vi.mock( '../../hooks/use-sources-action', () => ( { default: () => {} } ) );
 const noSiteSetupChecklist = {
 	isLoading: false,
 	variant: null,
 	items: [],
 	focusHeaderOnMount: false,
 };
-const mockUseSiteSetupChecklist = jest.fn( (): unknown => noSiteSetupChecklist );
-jest.mock( '../../hooks/use-site-setup-checklist', () => ( {
+const mockUseSiteSetupChecklist = vi.fn( (): unknown => noSiteSetupChecklist );
+vi.mock( '../../hooks/use-site-setup-checklist', () => ( {
 	__esModule: true,
 	default: () => mockUseSiteSetupChecklist(),
 } ) );
-jest.mock( '../site-setup-checklist', () => ( {
+vi.mock( '../site-setup-checklist', () => ( {
 	__esModule: true,
 	default: ( props: { variant: string } ) => (
 		<div data-testid={ `site-setup-checklist-${ props.variant }` } />
 	),
 } ) );
 // Returns `undefined` after a mock reset, which the wrapper reads as allowed.
-const mockCreditsBeforeSubmit = jest.fn( (): boolean | undefined => true );
-const mockCreditsVisibility = jest.fn();
-const mockCreditsNoticeVisibility = jest.fn();
-const mockTakeRefusalCode = jest.fn( (): string | undefined => undefined );
-const mockCreditsNotice = jest.fn( (): unknown => undefined );
-const mockRefusalNotice = jest.fn( (): unknown => undefined );
+const mockCreditsBeforeSubmit = vi.fn( (): boolean | undefined => true );
+const mockCreditsVisibility = vi.fn();
+const mockCreditsNoticeVisibility = vi.fn();
+const mockTakeRefusalCode = vi.fn( (): string | undefined => undefined );
+const mockCreditsNotice = vi.fn( (): unknown => undefined );
+let mockCreditsCommand: unknown;
+const mockRefusalNotice = vi.fn( (): unknown => undefined );
+const mockTopUpConfirmationNotice = vi.fn( (): unknown => undefined );
 let mockCreditsOnTryAgain: ( ( message: string ) => void ) | undefined;
-jest.mock( '../../hooks/use-credits', () => ( {
+let mockCreditsOnShowCredits: ( () => void ) | undefined;
+const mockCreditsOnTaskUpdate = vi.fn();
+// One visit per site, as the real hook gives, each bound to its site.
+const mockCreditsVisits = new Map< string, { onTaskUpdate: ( update: TaskUpdate ) => void } >();
+vi.mock( '../../hooks/use-credits', () => ( {
+	useCreditsVisit: () => {
+		const siteKey = mockSiteKey;
+
+		if ( ! mockCreditsVisits.has( siteKey ) ) {
+			mockCreditsVisits.set( siteKey, {
+				onTaskUpdate: ( update ) => mockCreditsOnTaskUpdate( update, siteKey ),
+			} );
+		}
+
+		return mockCreditsVisits.get( siteKey );
+	},
 	useCredits: ( {
-		agentConfig,
 		isOpen,
 		isNoticeVisible,
 		onTryAgain,
+		onShowCredits,
 	}: {
-		agentConfig: unknown;
 		isOpen: boolean;
 		isNoticeVisible: boolean;
 		onTryAgain?: ( message: string ) => void;
+		onShowCredits?: () => void;
 	} ) => {
 		mockCreditsVisibility( isOpen );
 		mockCreditsNoticeVisibility( isNoticeVisible );
 		mockCreditsOnTryAgain = onTryAgain;
+		mockCreditsOnShowCredits = onShowCredits;
 		return {
-			chat: jest.requireMock( '@automattic/agenttic-client' ).useAgentChat( agentConfig ),
 			beforeSubmit: () => mockCreditsBeforeSubmit() !== false,
 			takeRefusalCode: mockTakeRefusalCode,
 			notice: mockCreditsNotice(),
+			creditsCommand: mockCreditsCommand,
 			refusalNotice: mockRefusalNotice(),
+			topUpConfirmationNotice: mockTopUpConfirmationNotice(),
 		};
 	},
 } ) );
-jest.mock( '../../utils/convert-tool-messages-to-components', () => ( {
+vi.mock( '../../utils/convert-tool-messages-to-components', () => ( {
 	__esModule: true,
-	default: jest.fn( ( { messages }: { messages: unknown[] } ) => messages ),
+	default: vi.fn( ( { messages }: { messages: unknown[] } ) => messages ),
 } ) );
-jest.mock( '../../utils/external-context', () => ( {
-	consumeNextMessageExternalContextEntries: jest.fn(),
-	removeExternalContextCard: jest.fn(),
-	removeExternalContextEntry: jest.fn(),
+vi.mock( '../../utils/external-context', () => ( {
+	consumeNextMessageExternalContextEntries: vi.fn(),
+	removeExternalContextCard: vi.fn(),
+	removeExternalContextEntry: vi.fn(),
 } ) );
-jest.mock( '../../utils/is-reader-chat-agent', () => ( {
+vi.mock( '../../utils/is-reader-chat-agent', () => ( {
 	isReaderChatAgent: () => mockIsReaderChatAgent(),
 } ) );
-jest.mock( '../agent-chat', () => {
-	const { useEffect, useRef } = jest.requireActual< typeof import( 'react' ) >( 'react' );
+vi.mock( '../agent-chat', async () => {
+	const { useEffect, useRef } = await vi.importActual< typeof import( 'react' ) >( 'react' );
 	// Report the empty-view chips the way Agenttic does: nothing behind the loading
 	// skeleton, once per distinct id set, truncated when a test simulates the
 	// floating limit.
@@ -531,53 +579,39 @@ jest.mock( '../agent-chat', () => {
 	return { __esModule: true, default: MockAgentChat };
 } );
 
-import { getSessionId } from '../../utils/agent-session';
-import { takeActionOrigin } from '../../utils/action-origin';
-import { markNextPromptSource } from '../../utils/prompt-source';
-import {
-	bindToNavigationTarget,
-	bindToOpenCanvas,
-	blockCurrentRequest,
-	clearCanvasBinding,
-	getBlockingMove,
-	startNewUserRequest,
-} from '../../utils/canvas-binding';
-import { bindToEditorPath } from '../../utils/canvas-guard';
-import { recordAgentsManagerTracksEvent, recordBigSkyTracksEvent } from '../../utils/tracks';
-import OrchestratorChat from '../orchestrator-chat';
-
 const chat = ( props: Partial< ComponentProps< typeof OrchestratorChat > > = {} ) => (
 	<OrchestratorChat
 		emptyViewSuggestions={ [] }
 		isDocked={ false }
 		isOpen
 		suggestionsVisible
-		onClose={ jest.fn() }
-		onExpand={ jest.fn() }
+		onClose={ vi.fn() }
+		onExpand={ vi.fn() }
 		chatHeaderOptions={ [] }
 		markdownComponents={ {} }
 		markdownExtensions={ {} }
 		isCompactMode={ false }
-		onHasMessagesChange={ jest.fn() }
+		onHasMessagesChange={ vi.fn() }
 		{ ...props }
 	/>
 );
 
 const agentChatReturn = ( overrides: Record< string, unknown > = {} ) => ( {
-	addMessage: jest.fn(),
+	addMessage: vi.fn(),
+	clearError: vi.fn(),
 	messages: [],
 	suggestions: [],
 	isProcessing: false,
 	error: null,
-	loadMessages: jest.fn(),
-	onSubmit: jest.fn(),
-	abortCurrentRequest: jest.fn(),
-	clearSuggestions: jest.fn(),
-	registerSuggestions: jest.fn(),
-	registerMessageActions: jest.fn(),
-	unregisterMessageActions: jest.fn(),
+	loadMessages: vi.fn(),
+	onSubmit: vi.fn(),
+	abortCurrentRequest: vi.fn(),
+	clearSuggestions: vi.fn(),
+	registerSuggestions: vi.fn(),
+	registerMessageActions: vi.fn(),
+	unregisterMessageActions: vi.fn(),
 	// Mirror production: agenttic hands back a real regenerate handler.
-	getRegenerateHandler: jest.fn( () => jest.fn() ),
+	getRegenerateHandler: vi.fn( () => vi.fn() ),
 	progressMessage: null,
 	...overrides,
 } );
@@ -586,10 +620,10 @@ const createImageUpload = ( overrides: Record< string, unknown > = {} ) => ( {
 	pendingImages: [],
 	uploadingImages: [],
 	isUploadingImages: false,
-	handleFilesSelected: jest.fn(),
-	handleRemoveImage: jest.fn(),
-	uploadImagesToWordPress: jest.fn(),
-	abortUpload: jest.fn( () => false ),
+	handleFilesSelected: vi.fn(),
+	handleRemoveImage: vi.fn(),
+	uploadImagesToWordPress: vi.fn(),
+	abortUpload: vi.fn( () => false ),
 	...overrides,
 } );
 
@@ -728,18 +762,18 @@ const createTaskMessageUpdate = (
 } );
 
 const createSwappableCheckpoint = () => ( {
-	getLastEditorState: jest.fn(),
-	setCheckpoint: jest.fn(),
-	addCheckpointKeys: jest.fn(),
-	restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-	canSwapCheckpoint: jest.fn().mockReturnValue( true ),
-	swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-	addNewPageToCheckpoint: jest.fn(),
-	addPageRenameToCheckpoint: jest.fn(),
-	addPageRemovalToCheckpoint: jest.fn(),
-	getLatestUserMessageId: jest.fn(),
-	clearCheckpoint: jest.fn(),
-	hasCheckpoint: jest.fn().mockReturnValue( true ),
+	getLastEditorState: vi.fn(),
+	setCheckpoint: vi.fn(),
+	addCheckpointKeys: vi.fn(),
+	restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+	canSwapCheckpoint: vi.fn().mockReturnValue( true ),
+	swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+	addNewPageToCheckpoint: vi.fn(),
+	addPageRenameToCheckpoint: vi.fn(),
+	addPageRemovalToCheckpoint: vi.fn(),
+	getLatestUserMessageId: vi.fn(),
+	clearCheckpoint: vi.fn(),
+	hasCheckpoint: vi.fn().mockReturnValue( true ),
 } );
 
 const getDisplayedCheckpointAction = ( messageId: string ) => {
@@ -785,9 +819,16 @@ const countShowComponentMessages = () => {
 	} ).length;
 };
 
+// The chat imports the interactive UI renderer and its styles on demand, which is slow from a cold
+// cache, so load them while the file is collected instead of within a test's timeout.
+await Promise.all( [
+	import( '@automattic/ai-ui-renderer' ),
+	import( '@automattic/ai-ui-renderer/style.scss' ),
+] );
+
 describe( 'OrchestratorChat', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		takeActionOrigin( 'open' );
 		takeActionOrigin( 'send' );
 		mockUseCheckpointAction.mockReturnValue( () => [] );
@@ -796,7 +837,9 @@ describe( 'OrchestratorChat', () => {
 		mockUseConversation.mockReturnValue( { isLoading: false } );
 		mockUseAgentChat.mockReturnValue( agentChatReturn() );
 		mockCreditsNotice.mockReturnValue( undefined );
+		mockCreditsCommand = undefined;
 		mockRefusalNotice.mockReturnValue( undefined );
+		mockTopUpConfirmationNotice.mockReturnValue( undefined );
 		mockUseImageUpload.mockReturnValue( createImageUpload() );
 		mockIsReaderChatAgent.mockReturnValue( false );
 		mockAgentConfig = { agentId: 'wp-orchestrator' };
@@ -809,7 +852,6 @@ describe( 'OrchestratorChat', () => {
 		mockRenderedSuggestionsLimit = undefined;
 		sessionStorage.clear();
 		mockManagerHasAgent = true;
-		mockManagerTurnInFlight = false;
 		mockConversationHistory = [];
 		mockHasEditorRedo = false;
 		mockOpenPost = null;
@@ -845,6 +887,38 @@ describe( 'OrchestratorChat', () => {
 		}
 	);
 
+	it( 'resumes a reply still streaming when the chat mounts again', () => {
+		render( chat() );
+
+		expect( mockAgentChatConfig ).toEqual( expect.objectContaining( { resumeOnRemount: true } ) );
+	} );
+
+	it( 'sends each task update to credits with the visit its request was sent in', async () => {
+		const update = { id: 'task', status: { state: 'completed' }, final: true } as TaskUpdate;
+		const { rerender } = render( chat() );
+		// Agenttic keeps the `onTaskUpdate` a request was sent with.
+		const sentOnFirstSite = mockAgentChatConfig?.onTaskUpdate;
+
+		mockSiteKey = 'site-2';
+		rerender( chat() );
+		await act( async () => sentOnFirstSite?.( update ) );
+
+		expect( mockCreditsOnTaskUpdate ).toHaveBeenCalledWith( update, 'site-1' );
+	} );
+
+	it( 'forwards a provider’s task observer error unchanged', async () => {
+		const error = new Error( 'provider observer failed' );
+		mockAgentConfig = { ...mockAgentConfig, onTaskUpdate: vi.fn().mockRejectedValue( error ) };
+		render( chat() );
+
+		await expect(
+			mockAgentChatConfig?.onTaskUpdate?.( {
+				id: 'task',
+				status: { state: 'working' },
+			} as TaskUpdate )
+		).rejects.toBe( error );
+	} );
+
 	it( 'ignores a conversation result for a discarded agent', () => {
 		mockManagerHasAgent = false;
 		render( chat() );
@@ -860,17 +934,16 @@ describe( 'OrchestratorChat', () => {
 		expect( getSessionId( 'wp-orchestrator' ) ).toBe( '' );
 	} );
 
-	it( 'keeps the live history when a remount fetches the conversation mid-turn', () => {
-		mockManagerTurnInFlight = true;
-		const loadMessages = jest.fn();
+	it( 'keeps the live history when it is newer than the fetched conversation', () => {
+		const loadMessages = vi.fn();
 		mockUseAgentChat.mockReturnValue( agentChatReturn( { loadMessages } ) );
 		render( chat() );
 
 		const { onSuccess } = mockUseConversation.mock.calls.at( -1 )![ 0 ] as {
-			onSuccess: ( messages: unknown[], sessionId: string ) => void;
+			onSuccess: ( messages: unknown[], sessionId: string, isStale: boolean ) => void;
 		};
 		act( () => {
-			onSuccess( [], 'canonical-session-id' );
+			onSuccess( [], 'canonical-session-id', true );
 		} );
 
 		expect( loadMessages ).not.toHaveBeenCalled();
@@ -891,7 +964,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'dispatches the inline suggestion event when an Agenttic suggestion is clicked', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 
 		render( chat() );
@@ -917,7 +990,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'dispatches and tracks the AI Editorial Review suggestion ID once', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 		const suggestion = {
 			id: 'ai-editorial-review',
@@ -926,7 +999,7 @@ describe( 'OrchestratorChat', () => {
 		};
 
 		render( chat( { emptyViewSuggestions: [ suggestion ] } ) );
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Editorial Review' } ) );
 
@@ -950,7 +1023,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'dispatches the inline suggestion event when Agenttic passes a prompt string', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 
 		render( chat() );
@@ -967,7 +1040,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'flags auto-submit suggestions so the input is not repopulated', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 
 		render( chat() );
@@ -993,7 +1066,7 @@ describe( 'OrchestratorChat', () => {
 
 	it( 'records block context on a regular block suggestion', () => {
 		mockSelectedBlockType = 'core/paragraph';
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 
 		render(
@@ -1010,7 +1083,7 @@ describe( 'OrchestratorChat', () => {
 				} ),
 			} )
 		);
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		fireEvent.click( screen.getByText( 'Click block suggestion' ) );
 
@@ -1047,7 +1120,7 @@ describe( 'OrchestratorChat', () => {
 
 	it( 'records the selected option and block context for a dropdown suggestion', () => {
 		mockSelectedBlockType = 'core/paragraph';
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'big-sky-inline-suggestion-click', listener );
 
 		render(
@@ -1071,7 +1144,7 @@ describe( 'OrchestratorChat', () => {
 				} ),
 			} )
 		);
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		fireEvent.click( screen.getByText( 'Click block dropdown suggestion' ) );
 
@@ -1126,7 +1199,7 @@ describe( 'OrchestratorChat', () => {
 		};
 
 		render( chat( { emptyViewSuggestions: [ feedback ] } ) );
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		fireEvent.click( screen.getByText( 'Click feedback dropdown without context' ) );
 
@@ -1142,7 +1215,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'passes the floating suggestion limit to external providers', () => {
-		const useSuggestions = jest.fn( () => ( { suggestions: [] } ) );
+		const useSuggestions = vi.fn( () => ( { suggestions: [] } ) );
 
 		render( chat( { useSuggestions: useSuggestions } ) );
 
@@ -1150,7 +1223,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'does not limit external provider suggestions while docked', () => {
-		const useSuggestions = jest.fn( () => ( { suggestions: [] } ) );
+		const useSuggestions = vi.fn( () => ( { suggestions: [] } ) );
 
 		render( chat( { isDocked: true, useSuggestions: useSuggestions } ) );
 
@@ -1196,7 +1269,7 @@ describe( 'OrchestratorChat', () => {
 		const staticDefaults: Suggestion[] = [
 			{ id: 'getting-started', label: 'Getting started with WordPress', prompt: 'getting-started' },
 		];
-		const useSuggestions = jest.fn( () => ( { suggestions: customSuggestions } ) );
+		const useSuggestions = vi.fn( () => ( { suggestions: customSuggestions } ) );
 
 		// Store is empty (as it is right after clearSuggestions()), no messages,
 		// and the input is empty — the empty-view fallback branch.
@@ -1218,20 +1291,20 @@ describe( 'OrchestratorChat', () => {
 		const dynamicSuggestions: Suggestion[] = [
 			{ id: 'dynamic-action', label: 'Dynamic action', prompt: 'Run the dynamic action' },
 		];
-		const useSuggestions = jest.fn( () => ( { suggestions: dynamicSuggestions } ) );
+		const useSuggestions = vi.fn( () => ( { suggestions: dynamicSuggestions } ) );
 
 		mockUseAgentChat.mockReturnValue( {
-			addMessage: jest.fn(),
+			addMessage: vi.fn(),
 			messages: [],
 			suggestions: dynamicSuggestions,
 			isProcessing: false,
 			error: null,
-			loadMessages: jest.fn(),
-			onSubmit: jest.fn(),
-			abortCurrentRequest: jest.fn(),
-			clearSuggestions: jest.fn(),
-			registerSuggestions: jest.fn(),
-			registerMessageActions: jest.fn(),
+			loadMessages: vi.fn(),
+			onSubmit: vi.fn(),
+			abortCurrentRequest: vi.fn(),
+			clearSuggestions: vi.fn(),
+			registerSuggestions: vi.fn(),
+			registerMessageActions: vi.fn(),
 			progressMessage: null,
 		} );
 
@@ -1241,14 +1314,14 @@ describe( 'OrchestratorChat', () => {
 				isDocked={ false }
 				isOpen
 				suggestionsVisible
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 				chatHeaderOptions={ [] }
 				markdownComponents={ {} }
 				markdownExtensions={ {} }
 				isCompactMode={ false }
 				useSuggestions={ useSuggestions }
-				onHasMessagesChange={ jest.fn() }
+				onHasMessagesChange={ vi.fn() }
 			/>
 		);
 
@@ -1267,23 +1340,23 @@ describe( 'OrchestratorChat', () => {
 			{ id: 'change-tone', label: 'Change tone', prompt: 'Change the tone' },
 			{ id: 'check-grammar', label: 'Check grammar', prompt: 'Check the grammar' },
 		];
-		const useSuggestions = jest.fn( () => ( {
+		const useSuggestions = vi.fn( () => ( {
 			suggestions: blockSuggestions,
 			replaceEmptyViewSuggestions: true,
 		} ) );
 
 		mockUseAgentChat.mockReturnValue( {
-			addMessage: jest.fn(),
+			addMessage: vi.fn(),
 			messages: [],
 			suggestions: blockSuggestions,
 			isProcessing: false,
 			error: null,
-			loadMessages: jest.fn(),
-			onSubmit: jest.fn(),
-			abortCurrentRequest: jest.fn(),
-			clearSuggestions: jest.fn(),
-			registerSuggestions: jest.fn(),
-			registerMessageActions: jest.fn(),
+			loadMessages: vi.fn(),
+			onSubmit: vi.fn(),
+			abortCurrentRequest: vi.fn(),
+			clearSuggestions: vi.fn(),
+			registerSuggestions: vi.fn(),
+			registerMessageActions: vi.fn(),
 			progressMessage: null,
 		} );
 
@@ -1293,14 +1366,14 @@ describe( 'OrchestratorChat', () => {
 				isDocked={ false }
 				isOpen
 				suggestionsVisible
-				onClose={ jest.fn() }
-				onExpand={ jest.fn() }
+				onClose={ vi.fn() }
+				onExpand={ vi.fn() }
 				chatHeaderOptions={ [] }
 				markdownComponents={ {} }
 				markdownExtensions={ {} }
 				isCompactMode={ false }
 				useSuggestions={ useSuggestions }
-				onHasMessagesChange={ jest.fn() }
+				onHasMessagesChange={ vi.fn() }
 			/>
 		);
 
@@ -1323,7 +1396,7 @@ describe( 'OrchestratorChat', () => {
 			{ id: 'change-tone', label: 'Change tone', prompt: 'Change the tone' },
 			{ id: 'check-grammar', label: 'Check grammar', prompt: 'Check the grammar' },
 		];
-		const useSuggestions = jest.fn( () => ( {
+		const useSuggestions = vi.fn( () => ( {
 			suggestions: blockSuggestions,
 			replaceEmptyViewSuggestions: true,
 		} ) );
@@ -1372,8 +1445,8 @@ describe( 'OrchestratorChat', () => {
 			const suggestions: Suggestion[] = [
 				{ id: 'change-tone', label: 'Change tone', prompt: 'Change the tone' },
 			];
-			const useSuggestions = jest.fn( () => ( { suggestions, replaceEmptyViewSuggestions } ) );
-			const registerSuggestions = jest.fn();
+			const useSuggestions = vi.fn( () => ( { suggestions, replaceEmptyViewSuggestions } ) );
+			const registerSuggestions = vi.fn();
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { registerSuggestions } ) );
 
 			const { rerender } = render( chat( { useSuggestions } ) );
@@ -1396,7 +1469,7 @@ describe( 'OrchestratorChat', () => {
 			{ id: 'change-tone', label: 'Change tone', prompt: 'Change the tone' },
 			{ id: 'check-grammar', label: 'Check grammar', prompt: 'Check the grammar' },
 		];
-		const useSuggestions = jest.fn( () => ( {
+		const useSuggestions = vi.fn( () => ( {
 			suggestions: blockSuggestions,
 			replaceEmptyViewSuggestions: true,
 		} ) );
@@ -1417,7 +1490,7 @@ describe( 'OrchestratorChat', () => {
 		const staticDefaults: Suggestion[] = [
 			{ id: 'getting-started', label: 'Getting started with WordPress', prompt: 'getting-started' },
 		];
-		const useSuggestions = jest.fn( () => ( { suggestions: [] } ) );
+		const useSuggestions = vi.fn( () => ( { suggestions: [] } ) );
 
 		render( chat( { emptyViewSuggestions: staticDefaults, useSuggestions: useSuggestions } ) );
 
@@ -1456,7 +1529,7 @@ describe( 'OrchestratorChat', () => {
 		const blockSuggestions: Suggestion[] = [
 			{ id: 'check-grammar', label: 'Check grammar', prompt: 'Check the grammar' },
 		];
-		const useSuggestions = jest.fn( () => ( {
+		const useSuggestions = vi.fn( () => ( {
 			suggestions: blockSuggestions,
 			replaceEmptyViewSuggestions: true,
 		} ) );
@@ -1508,7 +1581,7 @@ describe( 'OrchestratorChat', () => {
 		const blockSuggestions: Suggestion[] = [
 			{ id: 'check-grammar', label: 'Check grammar', prompt: 'Check the grammar' },
 		];
-		const useSuggestions = jest.fn( () => ( {
+		const useSuggestions = vi.fn( () => ( {
 			suggestions: blockSuggestions,
 			replaceEmptyViewSuggestions: true,
 		} ) );
@@ -1553,7 +1626,7 @@ describe( 'OrchestratorChat', () => {
 		const truncated: Suggestion = { id: 'seo-enhancer', label: 'SEO Enhancer', prompt: 'SEO' };
 
 		render( chat( { emptyViewSuggestions: [ feedback, truncated ] } ) );
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		fireEvent.click( screen.getByText( 'Click feedback dropdown without context' ) );
 
@@ -1573,7 +1646,7 @@ describe( 'OrchestratorChat', () => {
 		const truncated: Suggestion = { id: 'seo-enhancer', label: 'SEO Enhancer', prompt: 'SEO' };
 
 		render( chat( { emptyViewSuggestions: [ shown, truncated ] } ) );
-		jest.mocked( recordBigSkyTracksEvent ).mockClear();
+		vi.mocked( recordBigSkyTracksEvent ).mockClear();
 
 		// The mock's empty view passes its whole list, like GroupedEmptyView does.
 		fireEvent.click( screen.getByText( 'Getting started' ) );
@@ -1597,6 +1670,108 @@ describe( 'OrchestratorChat', () => {
 		await waitFor( () => {
 			expect( onSubmit ).toHaveBeenCalledWith( 'Describe these images' );
 		} );
+	} );
+
+	it( 'answers /credits in the thread without sending it to the model', () => {
+		const { onSubmit, addMessage, clearError } = mockUseAgentChat();
+		mockCreditsCommand = {
+			state: 'balance',
+			answer: { status: { plan: 'paid', remaining: 5, percent: 1, pools: [] } },
+		};
+
+		render( chat() );
+		fireEvent.click( screen.getByText( 'Submit credits command' ) );
+
+		expect( onSubmit ).not.toHaveBeenCalled();
+		expect( clearError ).toHaveBeenCalled();
+		expect( addMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { id: expect.stringMatching( /^credits-command-/ ), role: 'agent' } )
+		);
+		expect( addMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { role: 'user', content: [ { type: 'text', text: '/credits' } ] } )
+		);
+		expect( recordBigSkyTracksEvent ).not.toHaveBeenCalledWith(
+			'jetpack_big_sky_chat_input_send_message',
+			expect.anything()
+		);
+	} );
+
+	it( 'answers /credits when the credits popover asks for it', () => {
+		const { onSubmit, addMessage } = mockUseAgentChat();
+		mockCreditsCommand = {
+			state: 'balance',
+			answer: { status: { plan: 'paid', remaining: 5, percent: 1, pools: [] } },
+		};
+
+		render( chat() );
+		act( () => {
+			mockCreditsOnShowCredits!();
+		} );
+
+		expect( onSubmit ).not.toHaveBeenCalled();
+		expect( addMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { role: 'user', content: [ { type: 'text', text: '/credits' } ] } )
+		);
+		expect( addMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { id: expect.stringMatching( /^credits-command-/ ), role: 'agent' } )
+		);
+	} );
+
+	it.each( [
+		[ 'expands a compact chat first', { isOpen: false, isCompactMode: true }, 1 ],
+		[ 'leaves an open chat as it is', { isOpen: true }, 0 ],
+	] as const )( 'asking for /credits from the popover %s', ( _name, options, expands ) => {
+		const onExpand = vi.fn();
+		mockCreditsCommand = {
+			state: 'balance',
+			answer: { status: { plan: 'paid', remaining: 5, percent: 1, pools: [] } },
+		};
+
+		render( chat( { ...options, onExpand } ) );
+		act( () => {
+			mockCreditsOnShowCredits!();
+		} );
+
+		expect( onExpand ).toHaveBeenCalledTimes( expands );
+	} );
+
+	it( 'offers no credits popover button in the Reader chat', () => {
+		mockIsReaderChatAgent.mockReturnValue( true );
+		render( chat() );
+		expect( mockCreditsOnShowCredits ).toBeUndefined();
+	} );
+
+	it( 'clears an earlier upload error when /credits answers', async () => {
+		mockCreditsCommand = {
+			state: 'balance',
+			answer: { status: { plan: 'paid', remaining: 5, percent: 1, pools: [] } },
+		};
+		renderWithImageUpload(
+			createImageUpload( {
+				pendingImages: [ { id: 'p1' } ],
+				uploadImagesToWordPress: vi.fn().mockRejectedValue( new Error( 'network' ) ),
+			} )
+		);
+		fireEvent.click( screen.getByText( 'Submit message' ) );
+		expect( await screen.findByTestId( 'chat-error' ) ).toHaveTextContent(
+			'Failed to upload images. Please try again.'
+		);
+
+		fireEvent.click( screen.getByText( 'Submit credits command' ) );
+
+		await waitFor( () => expect( screen.queryByTestId( 'chat-error' ) ).not.toBeInTheDocument() );
+	} );
+
+	it( 'sends /credits as any other message when no site balance is known', async () => {
+		const { onSubmit, addMessage } = mockUseAgentChat();
+
+		render( chat() );
+		fireEvent.click( screen.getByText( 'Submit credits command' ) );
+
+		await waitFor( () => {
+			expect( onSubmit ).toHaveBeenCalledWith( ' /credits ' );
+		} );
+		expect( addMessage ).not.toHaveBeenCalled();
 	} );
 
 	it( 'labels a send from the composer', () => {
@@ -1658,7 +1833,7 @@ describe( 'OrchestratorChat', () => {
 
 		await act( async () => {} );
 		expect( mockCreditsBeforeSubmit ).toHaveBeenCalled();
-		const { removeExternalContextCard } = jest.requireMock( '../../utils/external-context' );
+		const { removeExternalContextCard } = vi.mocked( externalContext, true );
 		expect( removeExternalContextCard ).not.toHaveBeenCalled();
 		expect( recordBigSkyTracksEvent ).not.toHaveBeenCalledWith(
 			'jetpack_big_sky_chat_input_send_message',
@@ -1693,9 +1868,9 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'gates a regeneration on credits', async () => {
-		const agentticRegenerate = jest.fn();
+		const agentticRegenerate = vi.fn();
 		mockUseAgentChat.mockReturnValue(
-			agentChatReturn( { getRegenerateHandler: jest.fn( () => agentticRegenerate ) } )
+			agentChatReturn( { getRegenerateHandler: vi.fn( () => agentticRegenerate ) } )
 		);
 		mockCreditsBeforeSubmit.mockReturnValueOnce( false );
 		render( chat() );
@@ -1716,9 +1891,9 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'records a regeneration when credits allow it', async () => {
-		const agentticRegenerate = jest.fn();
+		const agentticRegenerate = vi.fn();
 		mockUseAgentChat.mockReturnValue(
-			agentChatReturn( { getRegenerateHandler: jest.fn( () => agentticRegenerate ) } )
+			agentChatReturn( { getRegenerateHandler: vi.fn( () => agentticRegenerate ) } )
 		);
 		mockCreditsBeforeSubmit.mockReturnValueOnce( true );
 		render( chat() );
@@ -1757,7 +1932,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'fires `file_upload_success` after images upload on send, with the uploaded media count', async () => {
-		const uploadImagesToWordPress = jest.fn().mockResolvedValue( [
+		const uploadImagesToWordPress = vi.fn().mockResolvedValue( [
 			{ id: 1, url: 'a' },
 			{ id: 2, url: 'b' },
 		] );
@@ -1784,7 +1959,7 @@ describe( 'OrchestratorChat', () => {
 
 	it( 'keeps the message in the input while uploading and clears it on dispatch', async () => {
 		let resolveUpload!: ( media: Array< { id: number; url: string } > ) => void;
-		const uploadImagesToWordPress = jest.fn(
+		const uploadImagesToWordPress = vi.fn(
 			() =>
 				new Promise( ( resolve ) => {
 					resolveUpload = resolve;
@@ -1825,7 +2000,7 @@ describe( 'OrchestratorChat', () => {
 		renderWithImageUpload(
 			createImageUpload( {
 				pendingImages: [ { id: 'p1' } ],
-				uploadImagesToWordPress: jest.fn().mockRejectedValue( abortError ),
+				uploadImagesToWordPress: vi.fn().mockRejectedValue( abortError ),
 			} )
 		);
 
@@ -1848,7 +2023,7 @@ describe( 'OrchestratorChat', () => {
 		renderWithImageUpload(
 			createImageUpload( {
 				pendingImages: [ { id: 'p1' } ],
-				uploadImagesToWordPress: jest.fn().mockRejectedValue( new Error( 'network' ) ),
+				uploadImagesToWordPress: vi.fn().mockRejectedValue( new Error( 'network' ) ),
 			} )
 		);
 
@@ -1866,10 +2041,10 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'restores the message when dispatch fails after a successful upload', async () => {
-		const uploadImagesToWordPress = jest.fn().mockResolvedValue( [ { id: 1, url: 'a' } ] );
+		const uploadImagesToWordPress = vi.fn().mockResolvedValue( [ { id: 1, url: 'a' } ] );
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( {
-				onSubmit: jest.fn().mockRejectedValue( new Error( 'dispatch failed' ) ),
+				onSubmit: vi.fn().mockRejectedValue( new Error( 'dispatch failed' ) ),
 			} )
 		);
 
@@ -1894,7 +2069,7 @@ describe( 'OrchestratorChat', () => {
 	it( 'restores the message when a text-only dispatch fails', async () => {
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( {
-				onSubmit: jest.fn().mockRejectedValue( new Error( 'dispatch failed' ) ),
+				onSubmit: vi.fn().mockRejectedValue( new Error( 'dispatch failed' ) ),
 			} )
 		);
 
@@ -1912,7 +2087,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'stops the upload instead of the agent request while images are uploading', () => {
-		const abortUpload = jest.fn( () => true );
+		const abortUpload = vi.fn( () => true );
 		const { abortCurrentRequest } = mockUseAgentChat();
 
 		renderWithImageUpload(
@@ -1947,9 +2122,289 @@ describe( 'OrchestratorChat', () => {
 		);
 	} );
 
+	describe( 'interactive UI', () => {
+		const formMessage = {
+			id: 'form-message',
+			role: 'agent',
+			content: [
+				{
+					type: 'data',
+					data: {
+						a2ui: {
+							data: [
+								{
+									version: 'v1.0',
+									createSurface: {
+										surfaceId: 'form',
+										catalogId: BASIC_CATALOG_ID,
+										sendDataModel: true,
+									},
+								},
+								{
+									version: 'v1.0',
+									updateDataModel: { surfaceId: 'form', path: '/', value: { name: 'Ada' } },
+								},
+								{
+									version: 'v1.0',
+									updateComponents: {
+										surfaceId: 'form',
+										components: [ { id: 'root', component: 'Text', text: 'Form' } ],
+									},
+								},
+							],
+							metadata: { mimeType: 'application/a2ui+json' },
+						},
+					},
+				},
+			],
+			timestamp: 1,
+		};
+
+		const formDataModel = { version: 'v1.0', surfaces: { form: { name: 'Ada' } } };
+		const prompt = { ...userMessage, id: 'user-2', timestamp: 2 };
+
+		// The form arrives in a reply, so it isn't restored from history.
+		async function renderLiveForm() {
+			const { rerender } = render( chat() );
+
+			mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing: true } ) );
+			rerender( chat() );
+
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( { messages: [ userMessage, formMessage ] } )
+			);
+			rerender( chat() );
+
+			await waitFor( () => expect( getShownInteractiveUiDataModel() ).toEqual( formDataModel ) );
+
+			return rerender;
+		}
+
+		async function dispatchFormAction( messageId = 'form-message', surfaceId = 'form' ) {
+			const messages = mockAgentChat.mock.calls.at( -1 )![ 0 ].messages as Array< {
+				id: string;
+				content: Array< { componentProps?: { presentation?: InteractiveUiPresentation } } >;
+			} >;
+
+			const runtime = messages
+				.find( ( message ) => message.id === messageId )!
+				.content.find( ( content ) => content.componentProps?.presentation )!.componentProps!
+				.presentation!.runtime!;
+
+			await act( async () => {
+				await runtime
+					.getSurface( surfaceId )!
+					.dispatchAction( { event: { name: 'submit' } }, 'root' );
+			} );
+		}
+
+		const actionEventCalls = () =>
+			vi
+				.mocked( recordAgentsManagerTracksEvent )
+				.mock.calls.filter(
+					( [ eventName ] ) => eventName === 'calypso_agents_manager_interactive_ui_action'
+				);
+
+		it( 'doesn’t record an action the credits gate blocks', async () => {
+			await renderLiveForm();
+			mockCreditsBeforeSubmit.mockReturnValueOnce( false );
+
+			await dispatchFormAction();
+
+			expect( mockCreditsBeforeSubmit ).toHaveBeenCalled();
+			expect( actionEventCalls() ).toEqual( [] );
+			expect( mockUseAgentChat.mock.results.at( -1 )!.value.onSubmit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'doesn’t send an action from a surface the user replied past', async () => {
+			const rerender = await renderLiveForm();
+
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( { messages: [ userMessage, formMessage, prompt ] } )
+			);
+			rerender( chat() );
+
+			await dispatchFormAction();
+
+			expect( actionEventCalls() ).toEqual( [] );
+			expect( mockUseAgentChat.mock.results.at( -1 )!.value.onSubmit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'records an action once, before sending it', async () => {
+			await renderLiveForm();
+
+			await dispatchFormAction();
+
+			const onSubmit = vi.mocked( mockUseAgentChat.mock.results.at( -1 )!.value.onSubmit );
+
+			const recordedCall = vi
+				.mocked( recordAgentsManagerTracksEvent )
+				.mock.calls.findIndex(
+					( [ eventName ] ) => eventName === 'calypso_agents_manager_interactive_ui_action'
+				);
+
+			expect( actionEventCalls() ).toHaveLength( 1 );
+			expect( onSubmit ).toHaveBeenCalledWith(
+				expect.stringContaining( '"action"' ),
+				expect.objectContaining( { type: 'context' } )
+			);
+			expect(
+				vi.mocked( recordAgentsManagerTracksEvent ).mock.invocationCallOrder[ recordedCall ]
+			).toBeLessThan( onSubmit.mock.invocationCallOrder[ 0 ] );
+		} );
+
+		it( 'records a live surface once it renders', async () => {
+			await renderLiveForm();
+
+			expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledWith(
+				'calypso_agents_manager_interactive_ui_rendered',
+				{ surface_id: 'form', catalog_id: BASIC_CATALOG_ID, component_type: 'Text' }
+			);
+		} );
+
+		describe( 'once Agenttic gives the prompt a new ID', () => {
+			const newFormMessage = {
+				...JSON.parse(
+					JSON.stringify( formMessage ).replaceAll( '"form"', '"new-form"' ).replace( 'Ada', '' )
+				),
+				id: 'new-form-message',
+			};
+
+			const newFormDataModel = { version: 'v1.0', surfaces: { 'new-form': { name: '' } } };
+
+			// A reply that ends without a streamed message is rebuilt from Agenttic's history, which
+			// gives each user message a new ID.
+			const rebuiltMessages = [
+				{ ...userMessage, id: 'history-1' },
+				formMessage,
+				{ ...prompt, id: 'history-2' },
+				newFormMessage,
+			];
+
+			async function renderRebuiltReply() {
+				const rerender = await renderLiveForm();
+
+				mockUseAgentChat.mockReturnValue(
+					agentChatReturn( { messages: [ userMessage, formMessage, prompt ], isProcessing: true } )
+				);
+				rerender( chat() );
+
+				mockUseAgentChat.mockReturnValue( agentChatReturn( { messages: rebuiltMessages } ) );
+				rerender( chat() );
+
+				await waitFor( () =>
+					expect( getShownInteractiveUiDataModel() ).toEqual( newFormDataModel )
+				);
+
+				return rerender;
+			}
+
+			it( 'sends only the newer form’s data with its action', async () => {
+				const rerender = await renderRebuiltReply();
+
+				const actionMessage = {
+					id: 'user-3',
+					role: 'user',
+					content: [ { type: 'context', text: '{"version":"v1.0","action":{}}' } ],
+					timestamp: 3,
+				};
+
+				await dispatchFormAction( 'new-form-message', 'new-form' );
+
+				mockUseAgentChat.mockReturnValue(
+					agentChatReturn( { messages: [ ...rebuiltMessages, actionMessage ], isProcessing: true } )
+				);
+				rerender( chat() );
+
+				expect( getShownInteractiveUiDataModel() ).toEqual( newFormDataModel );
+			} );
+
+			it( 'sends only the newer form’s data with the next prompt', async () => {
+				const rerender = await renderRebuiltReply();
+
+				mockUseAgentChat.mockReturnValue(
+					agentChatReturn( {
+						messages: [ ...rebuiltMessages, { ...userMessage, id: 'user-3', timestamp: 3 } ],
+						isProcessing: true,
+					} )
+				);
+				rerender( chat() );
+
+				expect( getShownInteractiveUiDataModel() ).toEqual( newFormDataModel );
+			} );
+		} );
+
+		it( 'sends the data a regenerated prompt first sent', async () => {
+			const rerender = await renderLiveForm();
+
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( { messages: [ userMessage, formMessage, prompt ], isProcessing: true } )
+			);
+			rerender( chat() );
+
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( {
+					messages: [
+						userMessage,
+						formMessage,
+						prompt,
+						showComponentMessage( 'agent-2', 'Saved.' ),
+					],
+				} )
+			);
+			rerender( chat() );
+
+			// Regenerating the reply re-sends the prompt as a new message.
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( {
+					messages: [ userMessage, formMessage, { ...prompt, id: 'user-2-regenerated' } ],
+					isProcessing: true,
+				} )
+			);
+			rerender( chat() );
+
+			expect( getShownInteractiveUiDataModel() ).toEqual( formDataModel );
+		} );
+
+		it( 'doesn’t send a form an unanswered prompt replied past while images upload', async () => {
+			const rerender = await renderLiveForm();
+
+			// The prompt is stopped before its reply starts.
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( { messages: [ userMessage, formMessage, prompt ], isProcessing: true } )
+			);
+			rerender( chat() );
+
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( { messages: [ userMessage, formMessage, prompt ] } )
+			);
+			rerender( chat() );
+
+			mockUseImageUpload.mockReturnValue( createImageUpload( { isUploadingImages: true } ) );
+			rerender( chat() );
+
+			expect( getShownInteractiveUiDataModel() ).toBeUndefined();
+		} );
+
+		it( 'doesn’t send the data of a form in a reply being regenerated', async () => {
+			const rerender = await renderLiveForm();
+
+			// Regenerating the form's reply re-sends the prompt without it.
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( {
+					messages: [ { ...userMessage, id: 'user-regenerated' } ],
+					isProcessing: true,
+				} )
+			);
+			rerender( chat() );
+
+			expect( getShownInteractiveUiDataModel() ).toBeUndefined();
+		} );
+	} );
+
 	describe( 'chat error tracking', () => {
 		const chatErrorCalls = () =>
-			jest
+			vi
 				.mocked( recordAgentsManagerTracksEvent )
 				.mock.calls.filter(
 					( [ eventName ] ) => eventName === 'calypso_agents_manager_chat_error'
@@ -2077,7 +2532,7 @@ describe( 'OrchestratorChat', () => {
 			renderWithImageUpload(
 				createImageUpload( {
 					pendingImages: [ { id: 'p1' } ],
-					uploadImagesToWordPress: jest.fn().mockRejectedValue( new Error( 'network' ) ),
+					uploadImagesToWordPress: vi.fn().mockRejectedValue( new Error( 'network' ) ),
 				} )
 			);
 
@@ -2092,14 +2547,14 @@ describe( 'OrchestratorChat', () => {
 
 	describe( 'response outcome tracking', () => {
 		const outcomeCalls = () =>
-			jest
+			vi
 				.mocked( recordAgentsManagerTracksEvent )
 				.mock.calls.filter(
 					( [ eventName ] ) => eventName === 'calypso_agents_manager_chat_response_completed'
 				);
 
 		beforeEach( () => {
-			jest.mocked( recordAgentsManagerTracksEvent ).mockClear();
+			vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 		} );
 
 		it( 'records one completed outcome per task, with the reply message id', async () => {
@@ -2156,7 +2611,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'drops a same-tick duplicate send before upload state propagates', async () => {
-		const uploadImagesToWordPress = jest.fn(
+		const uploadImagesToWordPress = vi.fn(
 			() => new Promise( () => {} ) // stays pending
 		);
 
@@ -2180,7 +2635,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'drops sends while an upload is in flight', () => {
-		const uploadImagesToWordPress = jest.fn();
+		const uploadImagesToWordPress = vi.fn();
 
 		renderWithImageUpload(
 			createImageUpload( {
@@ -2201,7 +2656,7 @@ describe( 'OrchestratorChat', () => {
 
 	it( 'ignores staged images on reader chat', async () => {
 		mockIsReaderChatAgent.mockReturnValue( true );
-		const uploadImagesToWordPress = jest.fn();
+		const uploadImagesToWordPress = vi.fn();
 		const { onSubmit } = mockUseAgentChat();
 
 		renderWithImageUpload(
@@ -2231,7 +2686,7 @@ describe( 'OrchestratorChat', () => {
 		const checkpointAction = {
 			id: 'checkpoint',
 			label: 'Undo',
-			onClick: jest.fn(),
+			onClick: vi.fn(),
 			order: 1,
 		};
 		const createOutcomeMessage = ( id: string, actions?: unknown[] ) => ( {
@@ -2254,7 +2709,7 @@ describe( 'OrchestratorChat', () => {
 			showIcon: true,
 			...( actions ? { actions } : {} ),
 		} );
-		const getCheckpointActions = jest.fn( ( message: { id: string } ) =>
+		const getCheckpointActions = vi.fn( ( message: { id: string } ) =>
 			message.id === 'agent-streaming-stale' ? [] : [ checkpointAction ]
 		);
 		mockUseCheckpointAction.mockReturnValue( getCheckpointActions );
@@ -2517,7 +2972,7 @@ describe( 'OrchestratorChat', () => {
 		);
 		const checkpointId = mockGetCheckpointIdForMessage( checkpointMessage )!;
 		const checkpointResult = checkpointMessage.content[ 0 ].text;
-		const loadMessages = jest.fn();
+		const loadMessages = vi.fn();
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( { loadMessages, messages: [ checkpointMessage ] } )
 		);
@@ -2552,18 +3007,18 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2633,18 +3088,18 @@ describe( 'OrchestratorChat', () => {
 			'pending-native-undo-checkpoint'
 		);
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn().mockReturnValue( true ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn().mockReturnValue( true ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2708,18 +3163,18 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2749,18 +3204,18 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2799,18 +3254,18 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2884,16 +3339,16 @@ describe( 'OrchestratorChat', () => {
 			'unsupported-native-undo-checkpoint'
 		);
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
 		mockCheckpointActions();
@@ -2922,22 +3377,24 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -2992,22 +3449,24 @@ describe( 'OrchestratorChat', () => {
 		);
 		let canSwapCheckpoint = true;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -3041,12 +3500,12 @@ describe( 'OrchestratorChat', () => {
 		let canSwapCheckpoint = true;
 		let resolveSwap: ( () => void ) | undefined;
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn( () => canSwapCheckpoint ),
-			swapCheckpoint: jest.fn(
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn( () => canSwapCheckpoint ),
+			swapCheckpoint: vi.fn(
 				() =>
 					new Promise< void >( ( resolve ) => {
 						canSwapCheckpoint = false;
@@ -3058,16 +3517,18 @@ describe( 'OrchestratorChat', () => {
 						};
 					} )
 			),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -3114,27 +3575,29 @@ describe( 'OrchestratorChat', () => {
 			'text-content'
 		);
 		const checkpoint = {
-			getLastEditorState: jest.fn(),
-			setCheckpoint: jest.fn(),
-			addCheckpointKeys: jest.fn(),
-			restoreCheckpoint: jest.fn().mockResolvedValue( undefined ),
-			canSwapCheckpoint: jest.fn().mockReturnValue( true ),
-			swapCheckpoint: jest.fn( () => {
+			getLastEditorState: vi.fn(),
+			setCheckpoint: vi.fn(),
+			addCheckpointKeys: vi.fn(),
+			restoreCheckpoint: vi.fn().mockResolvedValue( undefined ),
+			canSwapCheckpoint: vi.fn().mockReturnValue( true ),
+			swapCheckpoint: vi.fn( () => {
 				mockHasEditorRedo = true;
 				mockEditorBlocks = [ { clientId: 'inline-undo-restored-block' } ];
 				mockDataStoreSubscribers.forEach( ( notify ) => notify() );
 				return Promise.resolve();
 			} ),
-			addNewPageToCheckpoint: jest.fn(),
-			addPageRenameToCheckpoint: jest.fn(),
-			addPageRemovalToCheckpoint: jest.fn(),
-			getLatestUserMessageId: jest.fn(),
-			clearCheckpoint: jest.fn(),
-			hasCheckpoint: jest.fn().mockReturnValue( true ),
+			addNewPageToCheckpoint: vi.fn(),
+			addPageRenameToCheckpoint: vi.fn(),
+			addPageRemovalToCheckpoint: vi.fn(),
+			getLatestUserMessageId: vi.fn(),
+			clearCheckpoint: vi.fn(),
+			hasCheckpoint: vi.fn().mockReturnValue( true ),
 		};
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -3176,8 +3639,10 @@ describe( 'OrchestratorChat', () => {
 			return Promise.resolve();
 		} );
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -3233,8 +3698,10 @@ describe( 'OrchestratorChat', () => {
 			checkpointId === 'later-native-undo-checkpoint' ? canSwapLaterCheckpoint : true
 		);
 		const useCheckpoint = () => checkpoint;
-		const actualUseCheckpointAction = jest.requireActual(
-			'../../hooks/use-checkpoint-action'
+		const actualUseCheckpointAction = (
+			await vi.importActual< typeof import( '../../hooks/use-checkpoint-action' ) >(
+				'../../hooks/use-checkpoint-action'
+			)
 		).default;
 		mockUseCheckpointAction.mockImplementation( actualUseCheckpointAction );
 		mockUseAgentChat.mockReturnValue(
@@ -3442,7 +3909,7 @@ describe( 'OrchestratorChat', () => {
 			'onUndo'
 		);
 		view.unmount();
-		const remountLoadMessages = jest.fn();
+		const remountLoadMessages = vi.fn();
 		mockUseAgentChat.mockReturnValue( agentChatReturn( { loadMessages: remountLoadMessages } ) );
 		const remountedView = render( chat() );
 		act( () => {
@@ -3662,8 +4129,7 @@ describe( 'OrchestratorChat', () => {
 		} as unknown as TaskUpdate;
 		// The converter is mocked, so check the retries the chat hands it.
 		const isToolCallRetried = () => {
-			const convert = jest.requireMock( '../../utils/convert-tool-messages-to-components' )
-				.default as jest.Mock;
+			const convert = vi.mocked( convertToolMessages, true ).default as Mock;
 			const { retriedToolCallIds } = convert.mock.calls.at( -1 )![ 0 ] as {
 				retriedToolCallIds?: ReadonlySet< string >;
 			};
@@ -3860,7 +4326,7 @@ describe( 'OrchestratorChat', () => {
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( {
 				messages: [ finalMessage ],
-				getRegenerateHandler: jest.fn( () => () => regeneration ),
+				getRegenerateHandler: vi.fn( () => () => regeneration ),
 			} )
 		);
 		remountedView.rerender( chat() );
@@ -3992,7 +4458,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'disables stale regenerate actions on older agent messages before render', () => {
-		const onRegenerate = jest.fn();
+		const onRegenerate = vi.fn();
 		// Mirror production: the getter enables regenerate only on the latest
 		// agent message and disables it on older ones.
 		mockUseRegenerateAction.mockReturnValue(
@@ -4060,7 +4526,7 @@ describe( 'OrchestratorChat', () => {
 	} );
 
 	it( 'tells the regenerate getter which message is latest', () => {
-		const getRegenerateActions = jest.fn( () => [] );
+		const getRegenerateActions = vi.fn( () => [] );
 		mockUseRegenerateAction.mockReturnValue( getRegenerateActions );
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( {
@@ -4127,11 +4593,12 @@ describe( 'OrchestratorChat', () => {
 
 		expect( countShowComponentMessages() ).toBe( 1 );
 	} );
+
 	it( 'does not retain the live show-component message when the history is replaced', () => {
 		// The same picker serializes differently live (no tool_call_id) and in
 		// loaded history (with tool_call_id), so their identities never match.
-		// Server hydration replaces the whole history with freshly-id'd messages;
-		// that swap must not resurrect the live copy as a retained duplicate.
+		// A history that shares no message IDs, such as another chat's, replaces
+		// this one; that swap must not resurrect the live copy as a retained duplicate.
 		const livePicker = showComponentMessage(
 			'agent-live',
 			JSON.stringify( {
@@ -4146,8 +4613,7 @@ describe( 'OrchestratorChat', () => {
 		);
 		const { rerender } = render( chat() );
 
-		// Server hydration replaces the whole history; every loaded message gets
-		// a fresh id, including the echoed user message.
+		// The whole history is replaced, user message included.
 		mockUseAgentChat.mockReturnValue(
 			agentChatReturn( {
 				messages: [ { ...userMessage, id: 'user-loaded' }, showComponentMessage( 'agent-loaded' ) ],
@@ -4157,6 +4623,53 @@ describe( 'OrchestratorChat', () => {
 
 		expect( countShowComponentMessages() ).toBe( 1 );
 	} );
+
+	it( 'does not retain the live show-component message when a history load keeps message IDs', () => {
+		// Loaded messages keep their IDs, so only the history load marks the replacement.
+		const livePicker = showComponentMessage(
+			'agent-live',
+			JSON.stringify( {
+				tool_id: 'big_sky__show_component',
+				data: { type: 'titlePicker', summary: 'Optimize title' },
+			} )
+		);
+		mockUseAgentChat.mockReturnValue(
+			agentChatReturn( { messages: [ userMessage, livePicker ] } )
+		);
+		const { rerender } = render( chat() );
+
+		act( () => {
+			mockConversationConfig?.onSuccess?.( [], 'history-session' );
+		} );
+
+		mockUseAgentChat.mockReturnValue(
+			agentChatReturn( { messages: [ userMessage, showComponentMessage( 'agent-loaded' ) ] } )
+		);
+		rerender( chat() );
+
+		expect( countShowComponentMessages() ).toBe( 1 );
+	} );
+
+	it( 'keeps retaining the live show-component message when a fetch mid-turn keeps the live history', () => {
+		// A fetch during a turn doesn't load the transcript, so it mustn't reset retention.
+		mockUseAgentChat.mockReturnValue(
+			agentChatReturn( { messages: [ userMessage, showComponentMessage( 'agent-live' ) ] } )
+		);
+		const { rerender } = render( chat() );
+
+		act( () => {
+			mockConversationConfig?.onSuccess?.( [], 'history-session', true );
+		} );
+
+		// The stream drops the picker for a moment.
+		mockUseAgentChat.mockReturnValue(
+			agentChatReturn( { messages: [ userMessage ], isProcessing: true } )
+		);
+		rerender( chat() );
+
+		expect( countShowComponentMessages() ).toBe( 1 );
+	} );
+
 	it( 'hides the previous component while a regeneration is processing', async () => {
 		// Steady state: the picker is showing for the completed turn.
 		mockUseAgentChat.mockReturnValue(
@@ -4183,6 +4696,7 @@ describe( 'OrchestratorChat', () => {
 
 		expect( countShowComponentMessages() ).toBe( 0 );
 	} );
+
 	it( 'restores component retention after a regeneration finishes', async () => {
 		// Steady state, then a full regeneration cycle.
 		mockUseAgentChat.mockReturnValue(
@@ -4256,7 +4770,7 @@ describe( 'OrchestratorChat', () => {
 			expect( getBlockingMove() ).toEqual( { from: 'About', to: 'Contact' } );
 		} );
 
-		it( 'explains the cancellation in the thread, without sending it to the server', () => {
+		it( 'explains the cancellation in the thread, without starting another request', () => {
 			// An aborted turn otherwise stops mid-sentence and reads as a failure.
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing: true } ) );
 			const { addMessage } = mockUseAgentChat();
@@ -4277,6 +4791,101 @@ describe( 'OrchestratorChat', () => {
 			// `addMessage` only touches the UI list. Anything that dispatched to the
 			// agent would restart the request the abort just stopped.
 			expect( mockUseAgentChat().onSubmit ).not.toHaveBeenCalled();
+		} );
+
+		describe( 'telling the agent about the cancellation', () => {
+			const request = { role: 'user', messageId: 'request', parts: [] };
+			const toolResult = { role: 'agent', messageId: 'tool-result', parts: [] };
+
+			const renderChat = () => {
+				mockConversationHistory = [ request ];
+				const { rerender } = render( chat() );
+				bindToOpenCanvas();
+
+				return ( isProcessing: boolean ) => {
+					mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing } ) );
+					rerender( chat() );
+
+					return mockUseAgentChat();
+				};
+			};
+
+			const stopRequest = () => {
+				const setProcessing = renderChat();
+				const { addMessage } = setProcessing( true );
+				openPage( CONTACT_PAGE );
+
+				return { setProcessing, shown: addMessage.mock.calls[ 0 ][ 0 ] };
+			};
+
+			it( 'waits for the turn to end, after a running tool writes its result', () => {
+				const { setProcessing, shown } = stopRequest();
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+
+				mockConversationHistory = [ request, toolResult ];
+				setProcessing( false );
+
+				// Under the shown message's id, or the thread would show it twice.
+				expect( mockReplaceMessages ).toHaveBeenCalledExactlyOnceWith( 'wp-orchestrator', [
+					request,
+					toolResult,
+					expect.objectContaining( {
+						role: 'agent',
+						messageId: shown.id,
+						parts: shown.content,
+						metadata: { timestamp: shown.timestamp },
+					} ),
+				] );
+			} );
+
+			it( 'waits for the turn to end when the request is stopped as it starts', () => {
+				const setProcessing = renderChat();
+				openPage( CONTACT_PAGE );
+
+				setProcessing( true );
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+
+				setProcessing( false );
+				expect( mockReplaceMessages ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'tells the agent once', () => {
+				const { setProcessing } = stopRequest();
+				setProcessing( false );
+
+				startNewUserRequest();
+				setProcessing( true );
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'leaves the history of another session alone', () => {
+				const { setProcessing } = stopRequest();
+
+				mockConversationHistory = [ { ...request, messageId: 'another-session' } ];
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
+
+			it( 'does nothing when the agent is gone', () => {
+				const { setProcessing } = stopRequest();
+
+				mockManagerHasAgent = false;
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
+
+			it( 'leaves a request nothing stopped alone', () => {
+				const setProcessing = renderChat();
+
+				setProcessing( true );
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
 		} );
 
 		it( 'leaves the request running while the canvas has not moved', () => {
@@ -4557,6 +5166,49 @@ describe( 'OrchestratorChat', () => {
 			expect( mockConversationConfig?.waitForReply ).toBe( true );
 		} );
 
+		it( 'shows the confirmation over the reply notice and below the credits warning', () => {
+			const creditsNotice = { message: '6k credits left.', dismissible: true };
+			const replyNotice = { message: 'Waiting for the reply…' };
+			const topUpConfirmationNotice = { message: '100,000 credits added' };
+			const noticeProp = () =>
+				( mockAgentChat.mock.calls.at( -1 )![ 0 ] as { notice?: unknown } ).notice;
+			mockTopUpConfirmationNotice.mockReturnValue( topUpConfirmationNotice );
+			mockCreditsNotice.mockReturnValue( creditsNotice );
+			mockUseConversation.mockReturnValue( { isLoading: false, notice: replyNotice } );
+			const { rerender } = render( chat() );
+
+			expect( noticeProp() ).toBe( creditsNotice );
+
+			mockCreditsNotice.mockReturnValue( undefined );
+			rerender( chat() );
+
+			expect( noticeProp() ).toBe( topUpConfirmationNotice );
+
+			mockTopUpConfirmationNotice.mockReturnValue( undefined );
+			rerender( chat() );
+
+			expect( noticeProp() ).toBe( replyNotice );
+		} );
+
+		it( 'announces the confirmation only while the composer shows it', () => {
+			const announcement = () => screen.getByRole( 'status' ).textContent;
+			mockTopUpConfirmationNotice.mockReturnValue( { message: '100,000 credits added' } );
+			mockCreditsNotice.mockReturnValue( { message: '6k credits left.' } );
+			const { rerender } = render( chat( { isOpen: false } ) );
+
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '' );
+
+			mockCreditsNotice.mockReturnValue( undefined );
+			rerender( chat( { isOpen: false } ) );
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '100,000 credits added' );
+		} );
+
 		it( 'does not wait while a turn runs in this tab', () => {
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing: true } ) );
 
@@ -4566,8 +5218,8 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'resends a refused question through the retry path on the credits-back Continue', async () => {
-			const onSubmit = jest.fn().mockResolvedValue( undefined );
-			const uploadImagesToWordPress = jest.fn();
+			const onSubmit = vi.fn().mockResolvedValue( undefined );
+			const uploadImagesToWordPress = vi.fn();
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			renderWithImageUpload(
 				createImageUpload( { pendingImages: [ { id: 'p1' } ], uploadImagesToWordPress } )
@@ -4582,7 +5234,7 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'sends the edited draft instead on the credits-back Continue', async () => {
-			const onSubmit = jest.fn().mockResolvedValue( undefined );
+			const onSubmit = vi.fn().mockResolvedValue( undefined );
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			render( chat() );
 			fireEvent.click( screen.getByText( 'Type message' ) );
@@ -4596,7 +5248,7 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'sends a padded draft as typed on Continue, so the box clears', async () => {
-			const onSubmit = jest.fn().mockResolvedValue( undefined );
+			const onSubmit = vi.fn().mockResolvedValue( undefined );
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			render( chat() );
 			fireEvent.click( screen.getByText( 'Type padded message' ) );
@@ -4610,8 +5262,8 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'retries through the normal send, leaving images staged for the draft', async () => {
-			const onSubmit = jest.fn().mockResolvedValue( undefined );
-			const uploadImagesToWordPress = jest.fn();
+			const onSubmit = vi.fn().mockResolvedValue( undefined );
+			const uploadImagesToWordPress = vi.fn();
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			renderWithImageUpload(
 				createImageUpload( { pendingImages: [ { id: 'p1' } ], uploadImagesToWordPress } )
@@ -4632,7 +5284,7 @@ describe( 'OrchestratorChat', () => {
 				{ role: 'user', messageId: 'm-question', parts: [ { type: 'text', text: 'Top 5?' } ] },
 				{ role: 'agent', messageId: 'm-result', parts: [ { type: 'data', data: {} } ] },
 			];
-			const onSubmit = jest.fn( async () => {
+			const onSubmit = vi.fn( async () => {
 				mockConversationHistory = [
 					mockConversationHistory[ 0 ],
 					{
@@ -4661,7 +5313,7 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'reports no reply when the resume lost to another page', async () => {
-			const onSubmit = jest.fn().mockResolvedValue( undefined );
+			const onSubmit = vi.fn().mockResolvedValue( undefined );
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			render( chat() );
 
@@ -4682,7 +5334,7 @@ describe( 'OrchestratorChat', () => {
 		it( 'renders the checklist into the empty view of a new chat, which stays empty', () => {
 			mockUseSiteSetupChecklist.mockReturnValue( { ...noSiteSetupChecklist, variant: 'empty' } );
 			mockUseAgentChat.mockReturnValue( agentChatReturn() );
-			const onHasMessagesChange = jest.fn();
+			const onHasMessagesChange = vi.fn();
 			render( chat( { onHasMessagesChange } ) );
 
 			const props = mockAgentChat.mock.calls.at( -1 )![ 0 ];
@@ -4704,7 +5356,7 @@ describe( 'OrchestratorChat', () => {
 		} );
 
 		it( 'sends a task prompt with its prompt source, and the next message without', async () => {
-			const onSubmit = jest.fn( async () => {} );
+			const onSubmit = vi.fn( async () => {} );
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
 			render( chat() );
 			const { onSubmit: submit } = mockAgentChat.mock.calls.at( -1 )![ 0 ];

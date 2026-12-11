@@ -41,11 +41,12 @@
 		list-style: none;
 	}
 
+	// Schemes that set `--color-sidebar-count-*` get wp-admin's notification bubble in every state.
 	.a8c-count {
 		margin-left: 8px;
-		background-color: var(--color-sidebar-menu-hover-background);
-		border-color: var(--color-sidebar-menu-hover-background);
-		color: var(--color-sidebar-menu-hover-text);
+		background-color: var(--color-sidebar-count-background, var(--color-sidebar-menu-hover-background));
+		border-color: var(--color-sidebar-count-background, var(--color-sidebar-menu-hover-background));
+		color: var(--color-sidebar-count-text, var(--color-sidebar-menu-hover-text));
 	}
 }
 
@@ -79,6 +80,20 @@
 	color: var(--color-sidebar-gridicon-fill);
 	margin-right: 8px;
 	flex-shrink: 0;
+}
+
+// Takes the 20px box of a Dashicon, so labels stay aligned with items that still use Dashicons.
+.sidebar__menu-icon-svg {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+
+	svg {
+		flex: none;
+		fill: currentColor;
+	}
 }
 
 // Checklist progress
@@ -145,10 +160,11 @@
 
 		.sidebar__menu-icon {
 			fill: var(--color-sidebar-menu-hover-text);
+			color: var(--color-sidebar-menu-hover-text);
 		}
 
 		.a8c-count {
-			border-color: var(--color-sidebar-menu-hover-text);
+			border-color: var(--color-sidebar-count-background, var(--color-sidebar-menu-hover-text));
 		}
 	}
 
@@ -178,12 +194,13 @@
 
 		.sidebar__menu-icon {
 			fill: var(--color-sidebar-menu-selected-text);
+			color: var(--color-sidebar-menu-selected-text);
 		}
 
 		.a8c-count {
-			background-color: transparent;
-			border-color: var(--color-sidebar-menu-selected-text);
-			color: var(--color-sidebar-menu-selected-text);
+			background-color: var(--color-sidebar-count-background, transparent);
+			border-color: var(--color-sidebar-count-background, var(--color-sidebar-menu-selected-text));
+			color: var(--color-sidebar-count-text, var(--color-sidebar-menu-selected-text));
 		}
 	}
 
@@ -243,12 +260,13 @@
 			.sidebar__menu-icon,
 			.sidebar__expandable-arrow {
 				fill: var(--color-sidebar-menu-hover-text);
+				color: var(--color-sidebar-menu-hover-text);
 			}
 
 			.a8c-count {
-				background-color: transparent;
-				border-color: var(--color-sidebar-submenu-selected-text);
-				color: var(--color-sidebar-submenu-selected-text);
+				background-color: var(--color-sidebar-count-background, transparent);
+				border-color: var(--color-sidebar-count-background, var(--color-sidebar-submenu-selected-text));
+				color: var(--color-sidebar-count-text, var(--color-sidebar-submenu-selected-text));
 			}
 		}
 	}
@@ -272,6 +290,7 @@
 	.sidebar__expandable-arrow {
 		transition: transform 0.1s linear;
 		fill: var(--color-sidebar-gridicon-fill);
+		color: var(--color-sidebar-gridicon-fill);
 	}
 
 	&.is-toggle-open {
@@ -279,9 +298,9 @@
 			transform: rotate(180deg);
 		}
 		.a8c-count {
-			background-color: transparent;
-			border-color: var(--color-sidebar-submenu-selected-text);
-			color: var(--color-sidebar-submenu-selected-text);
+			background-color: var(--color-sidebar-count-background, transparent);
+			border-color: var(--color-sidebar-count-background, var(--color-sidebar-submenu-selected-text));
+			color: var(--color-sidebar-count-text, var(--color-sidebar-submenu-selected-text));
 		}
 	}
 

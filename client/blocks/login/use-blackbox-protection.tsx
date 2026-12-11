@@ -1,7 +1,11 @@
 import config from '@automattic/calypso-config';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import BlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
 import { getBlackboxApiKey } from 'calypso/blocks/login/utils/blackbox-sdk';
+import {
+	activateBlackboxSurface,
+	getBlackboxSignal,
+} from 'calypso/blocks/login/utils/blackbox-surface';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import type { ReactElement } from 'react';
 
@@ -10,20 +14,21 @@ export interface BlackboxProtection {
 	isSubmitBlocked: boolean;
 	/** Challenge container element to render in the form. */
 	challenge: ReactElement;
-	/** Resolves the Blackbox session ID (no-op when disabled). */
-	getSessionId: () => Promise< string | undefined >;
-	/** Resets the Blackbox session so a retry starts fresh. */
-	reset: () => void;
+	/** Resolves an ID, undefined without a session, or null when the form becomes inactive. */
+	getSessionId: () => Promise< string | undefined | null >;
+	/** Reset for a fresh attempt; an expected ID restricts reset to this active form and session. */
+	reset: ( expectedSessionId?: string ) => void;
 }
 
 interface UseBlackboxProtectionOptions {
 	/**
 	 * Feature flag gating Blackbox for this surface. Form is only protected when
-	 * this flag is enabled and that surface's public key is configured. Signup
-	 * surfaces use `blackbox_signup_api_key`; other surfaces use `blackbox_api_key`.
+	 * this flag is enabled and that surface's public key is configured.
 	 * When disabled, `getSessionId` is a no-op so no SDK load/collect happens.
 	 */
 	feature: string;
+	/** Collect flow sent as `X-Blackbox-Flow`. */
+	flow: 'login' | 'signup' | 'password_reset';
 	/**
 	 * Keep Blackbox off while the host form is mounted but not the active
 	 * surface (e.g. hidden behind another step). No collect happens and no
@@ -39,20 +44,37 @@ interface UseBlackboxProtectionOptions {
 
 const noopGetSessionId = () => Promise.resolve( undefined );
 
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 /**
  * Wire Blackbox into a form.
  */
 export function useBlackboxProtection( {
 	feature,
+	flow,
 	suspended,
 	resetOnError,
 }: UseBlackboxProtectionOptions ): BlackboxProtection {
-	const apiKey = getBlackboxApiKey( feature );
+	const apiKey = getBlackboxApiKey();
 	const enabled =
 		! suspended && !! apiKey && config.isEnabled( 'blackbox' ) && config.isEnabled( feature );
 	const [ challengeBlocksSubmit, setChallengeBlocksSubmit ] = useState( enabled );
-	const [ replacementInFlight, setReplacementInFlight ] = useState( false );
-	const isSubmitBlocked = challengeBlocksSubmit || replacementInFlight;
+
+	// Register before paint so a submit can never see the previous surface.
+	const surfaceSignal = useRef< AbortSignal | undefined >( undefined );
+	useIsomorphicLayoutEffect( () => {
+		if ( ! enabled ) {
+			return;
+		}
+		const { signal, deactivate } = activateBlackboxSurface( apiKey );
+		surfaceSignal.current = signal;
+		return () => {
+			deactivate();
+			if ( surfaceSignal.current === signal ) {
+				surfaceSignal.current = undefined;
+			}
+		};
+	}, [ enabled, apiKey ] );
 
 	// Re-block during render when a suspended surface re-enables: the challenge
 	// only re-blocks from a post-paint effect, which would leave the submit
@@ -68,47 +90,46 @@ export function useBlackboxProtection( {
 	}, [] );
 
 	const getSessionId = useCallback(
-		() => ( apiKey ? getBlackboxSessionId( apiKey ) : Promise.resolve( undefined ) ),
+		() =>
+			apiKey
+				? getBlackboxSessionId( apiKey, surfaceSignal.current, flow )
+				: Promise.resolve( undefined ),
+		[ apiKey, flow ]
+	);
+
+	const reset = useCallback(
+		( expectedSessionId?: string ) => {
+			try {
+				if (
+					expectedSessionId !== undefined &&
+					( ! surfaceSignal.current ||
+						surfaceSignal.current.aborted ||
+						getBlackboxSignal( apiKey ) !== surfaceSignal.current ||
+						window.Blackbox?.getSnapshot?.().sessionId !== expectedSessionId )
+				) {
+					return;
+				}
+				window.Blackbox?.reset?.();
+			} catch {
+				// Intentionally ignored — Blackbox must never block the host form.
+			}
+		},
 		[ apiKey ]
 	);
 
-	const reset = useCallback( () => {
-		try {
-			window.Blackbox?.reset?.();
-		} catch {
-			// Intentionally ignored — Blackbox must never block the host form.
-		}
-	}, [] );
-
 	useEffect( () => {
-		if ( ! enabled || ! resetOnError ) {
-			setReplacementInFlight( false );
-			return;
+		if ( enabled && resetOnError ) {
+			reset();
 		}
-
-		let cancelled = false;
-		// reset() aborts the visible challenge before the replacement collect
-		// decides, and that abort would re-enable submit. Hold it until the
-		// collect settles; a challenge that starts keeps its own block.
-		setReplacementInFlight( true );
-		reset();
-		getSessionId().finally( () => {
-			if ( ! cancelled ) {
-				setReplacementInFlight( false );
-			}
-		} );
-
-		return () => {
-			cancelled = true;
-		};
-	}, [ enabled, resetOnError, reset, getSessionId ] );
+	}, [ enabled, resetOnError, reset ] );
 
 	return {
-		isSubmitBlocked,
+		isSubmitBlocked: challengeBlocksSubmit,
 		challenge: (
 			<BlackboxChallenge
 				enabled={ enabled }
 				apiKey={ apiKey }
+				flow={ flow }
 				onSubmitBlockedChange={ handleSubmitBlockedChange }
 			/>
 		),

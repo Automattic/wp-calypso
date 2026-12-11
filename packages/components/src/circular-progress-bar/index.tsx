@@ -31,6 +31,7 @@ const CircularProgressBar = ( {
 	const SIZE = size;
 	const RADIUS = SIZE / 2 - strokeWidth / 2;
 	const FULL_ARC = 2 * Math.PI * RADIUS;
+	const renderedSize = `var(--circular-progress-bar-size, ${ SIZE }px)`;
 
 	if ( currentStep === null || ! numberOfSteps ) {
 		return null;
@@ -48,11 +49,15 @@ const CircularProgressBar = ( {
 				'desktop-scaling': enableDesktopScaling,
 				'is-success': variant === 'success',
 			} ) }
-			style={ { width: SIZE, height: SIZE, flex: `0 0 ${ SIZE }px` } }
+			style={ {
+				width: renderedSize,
+				height: renderedSize,
+				flex: `0 0 ${ renderedSize }`,
+			} }
 		>
 			<svg
 				viewBox={ `0 0 ${ SIZE } ${ SIZE }` }
-				style={ { width: SIZE, height: SIZE } }
+				style={ { width: '100%', height: '100%' } }
 				fill="none"
 				xmlns="http://www.w3.org/2000/svg"
 			>

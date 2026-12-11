@@ -1,10 +1,10 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 // eslint-disable-next-line import/no-nodejs-modules
 import fs from 'fs';
 import path from 'path';
-import ts from 'typescript';
+import { parseSync } from 'oxc-parser';
 
 const SOURCE_DIRECTORY = path.join( __dirname, '..' );
 // A superset of every entry, so a leak found here may not reach `reader-chat`.
@@ -22,11 +22,14 @@ const EDITOR_PACKAGES = [
 	'@wordpress/abilities',
 ];
 
-// The renderer's main entry carries A2UI; its `capabilities` entry and styles are light.
+// The renderer's main entry carries A2UI, and its stylesheet loads with it; only its
+// `capabilities` entry is light.
 const RENDERER_ENTRY = '@automattic/ai-ui-renderer';
+const RENDERER_STYLES = `${ RENDERER_ENTRY }/style.scss`;
 
 const isLazyOnly = ( specifier ) =>
 	specifier === RENDERER_ENTRY ||
+	specifier === RENDERER_STYLES ||
 	EDITOR_PACKAGES.some( ( name ) => specifier === name || specifier.startsWith( `${ name }/` ) );
 
 const isLocalImport = ( specifier ) =>
@@ -48,52 +51,27 @@ function resolveLocalImport( fromFile, specifier ) {
 	].find( isFile );
 }
 
+const isTypeOnly = ( { importKind, exportKind } ) => ( importKind ?? exportKind ) === 'type';
+
 // An empty clause (`import {} from 'x'`) still loads the module.
-const areAllTypeOnly = ( elements ) =>
-	elements.length > 0 && elements.every( ( element ) => element.isTypeOnly );
-
-function isTypeOnlyDeclaration( statement ) {
-	if ( ts.isExportDeclaration( statement ) ) {
-		const clause = statement.exportClause;
-
-		return (
-			statement.isTypeOnly ||
-			( !! clause && ts.isNamedExports( clause ) && areAllTypeOnly( clause.elements ) )
-		);
-	}
-
-	const clause = statement.importClause;
-	if ( ! clause ) {
-		return false;
-	}
-
-	const bindings = clause.namedBindings;
-
-	return (
-		clause.isTypeOnly ||
-		( ! clause.name &&
-			!! bindings &&
-			ts.isNamedImports( bindings ) &&
-			areAllTypeOnly( bindings.elements ) )
-	);
-}
+const areAllTypeOnly = ( specifiers = [] ) =>
+	specifiers.length > 0 && specifiers.every( isTypeOnly );
 
 // Top-level statements only, so `import()` and `typeof import()` are skipped.
 function getValueImports( file ) {
-	const source = ts.createSourceFile(
-		file,
-		fs.readFileSync( file, 'utf8' ),
-		ts.ScriptTarget.Latest
-	);
+	const { program, errors } = parseSync( file, fs.readFileSync( file, 'utf8' ) );
+	// A file that fails to parse has an empty `body`, which would hide its imports.
+	if ( errors.length ) {
+		throw new Error( `Can’t parse ${ toSourceRelativePath( file ) }: ${ errors[ 0 ].message }` );
+	}
 
-	return source.statements
+	// Only imports and re-exports have a `source`.
+	return program.body
 		.filter(
 			( statement ) =>
-				( ts.isImportDeclaration( statement ) || ts.isExportDeclaration( statement ) ) &&
-				statement.moduleSpecifier &&
-				! isTypeOnlyDeclaration( statement )
+				statement.source && ! isTypeOnly( statement ) && ! areAllTypeOnly( statement.specifiers )
 		)
-		.map( ( statement ) => statement.moduleSpecifier.text );
+		.map( ( statement ) => statement.source.value );
 }
 
 function findLazyImportChains() {

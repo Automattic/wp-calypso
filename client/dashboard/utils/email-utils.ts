@@ -2,7 +2,12 @@ import { EmailAccount } from '@automattic/api-core';
 import { dashboardLink } from './link';
 
 export type EmailWarningType =
-	'google_pending_tos_acceptance' | 'unverified_forwards' | 'unused_mailboxes';
+	| 'domain_not_connected'
+	| 'mx_records_missing'
+	| 'google_pending_tos_acceptance'
+	| 'unverified_forwards'
+	| 'domain_activating'
+	| 'unused_mailboxes';
 
 export function accountHasWarningWithSlug(
 	warningType: EmailWarningType,

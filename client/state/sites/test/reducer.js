@@ -1,6 +1,6 @@
 import deepFreeze from 'deep-freeze';
+import { vi } from 'vitest';
 import {
-	MEDIA_DELETE,
 	SITE_DELETE_RECEIVE,
 	JETPACK_DISCONNECT_RECEIVE,
 	SITE_RECEIVE,
@@ -23,11 +23,11 @@ import reducer, { items, requestingAll, requesting, hasAllSitesList } from '../r
 
 describe( 'reducer', () => {
 	beforeAll( () => {
-		jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
 	} );
 
 	afterAll( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	test( 'should export expected reducer keys', () => {
@@ -134,6 +134,19 @@ describe( 'reducer', () => {
 			expect( state ).toEqual( {
 				2916284: { ID: 2916284, name: 'WordPress.com Example Blog' },
 			} );
+		} );
+
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', '' ],
+			[ 'https:example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+			[ 'https://example.com/wp-admin/', 'https://example.com/wp-admin/' ],
+		] )( 'turns a received admin_url %s into %j', ( adminUrl, expected ) => {
+			const state = items( undefined, {
+				type: SITE_RECEIVE,
+				site: { ID: 2916284, options: { admin_url: adminUrl } },
+			} );
+
+			expect( state[ 2916284 ].options.admin_url ).toBe( expected );
 		} );
 
 		test( 'should accumulate sites', () => {
@@ -485,49 +498,6 @@ describe( 'reducer', () => {
 			} );
 		} );
 
-		test( 'should return same state if media deleted but not including site icon setting', () => {
-			const original = deepFreeze( {
-				2916284: {
-					ID: 2916284,
-					name: 'WordPress.com Example Blog',
-					icon: {
-						media_id: 42,
-					},
-				},
-			} );
-			const state = items( original, {
-				type: MEDIA_DELETE,
-				siteId: 2916284,
-				mediaIds: [ 36 ],
-			} );
-
-			expect( state ).toEqual( original );
-		} );
-
-		test( 'should return site with unset icon property if media deleted includes icon setting', () => {
-			const original = deepFreeze( {
-				2916284: {
-					ID: 2916284,
-					name: 'WordPress.com Example Blog',
-					icon: {
-						media_id: 42,
-					},
-				},
-			} );
-			const state = items( original, {
-				type: MEDIA_DELETE,
-				siteId: 2916284,
-				mediaIds: [ 42 ],
-			} );
-
-			expect( state ).toEqual( {
-				2916284: {
-					ID: 2916284,
-					name: 'WordPress.com Example Blog',
-				},
-			} );
-		} );
-
 		test( 'should persist state', () => {
 			const original = deepFreeze( {
 				2916284: {
@@ -559,6 +529,23 @@ describe( 'reducer', () => {
 			const state = deserialize( items, original );
 
 			expect( state ).toBeNull();
+		} );
+
+		test.each( [
+			[ 'ftp://example.com/wp-admin/', false ],
+			[ 'https://example.com/wp-admin/', true ],
+			[ null, true ],
+		] )( 'keeps persisted state with admin_url %s: %s', ( adminUrl, isKept ) => {
+			const original = deepFreeze( {
+				2916284: {
+					ID: 2916284,
+					name: 'WordPress.com Example Blog',
+					options: { admin_url: adminUrl },
+				},
+			} );
+			const state = deserialize( items, original );
+
+			expect( state ).toEqual( isKept ? original : null );
 		} );
 	} );
 

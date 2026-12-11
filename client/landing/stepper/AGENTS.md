@@ -69,7 +69,7 @@ const myFlow: FlowV2< typeof initialize > = {
 	initialize,
 
 	useStepNavigation( _currentStep, navigate ) {
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< typeof initialize >();
 		const { setPendingAction } = useDispatch( ONBOARD_STORE );
 		const createSite = useCreateSite();
 
@@ -139,7 +139,6 @@ export default myFlow;
 | `STEPS.*` constant         | slug                       | Purpose                             |
 | -------------------------- | -------------------------- | ----------------------------------- |
 | `LAUNCHPAD`                | `launchpad`                | Post-creation checklist / dashboard |
-| `CELEBRATION_STEP`         | `celebration-step`         | Congratulations screen              |
 | `SUBSCRIBERS`              | `subscribers`              | Add newsletter subscribers          |
 | `POST_CHECKOUT_ONBOARDING` | `post-checkout-onboarding` | Onboarding after checkout           |
 
@@ -149,14 +148,12 @@ export default myFlow;
 | ------------------ | ----------------- | ----------------------------- |
 | `NEWSLETTER_SETUP` | `newsletterSetup` | Newsletter name, description  |
 | `NEWSLETTER_GOALS` | `newsletterGoals` | Newsletter monetization goals |
-| `FREE_POST_SETUP`  | `freePostSetup`   | Free newsletter post setup    |
 
 ### Site picker / utility
 
 | `STEPS.*` constant     | slug                   | Purpose                                     |
 | ---------------------- | ---------------------- | ------------------------------------------- |
 | `NEW_OR_EXISTING_SITE` | `new-or-existing-site` | Ask user to create new or use existing site |
-| `SITES_CHECKER`        | `check-sites`          | Check whether user has existing sites       |
 | `PICK_SITE`            | `site-picker`          | Pick from a list of existing sites          |
 | `SITE_PICKER`          | `sitePicker`           | Single site picker variant                  |
 | `TRIAL_ACKNOWLEDGE`    | `trialAcknowledge`     | User acknowledges trial conditions          |
@@ -234,6 +231,8 @@ step" → Worked example** section of [`README.md`](README.md); the tables below
 | `isLaunchPage`                                                                                                           | `boolean`                                       | Launch-page CTAs ("Keep this plan" / "Select X")                                           |
 | `isCustomDomainAllowedOnFreePlan`                                                                                        | `boolean`                                       | Picking Free keeps a paid domain via a dialog                                              |
 | `deemphasizeFreePlan`                                                                                                    | `boolean`                                       | De-emphasizes the Free plan                                                                |
+| `skippable`                                                                                                              | `boolean`                                       | Adds a Skip button that submits `{ action: 'skip_plan' }` without a plan                   |
+| `skipLabel`                                                                                                              | `string`                                        | The Skip button's text, in place of "Skip"                                                 |
 | `wrapperProps.hideBack`                                                                                                  | `boolean`                                       | Hides the back button                                                                      |
 | `wrapperProps.goBack`                                                                                                    | `() => void`                                    | Custom back button handler                                                                 |
 
@@ -260,6 +259,12 @@ step" → Worked example** section of [`README.md`](README.md); the tables below
 Applies to the generic V1 `StepContainer` / `Loading` and V2 `Step.Loading` paths only. The
 tailored (`TailoredFlowPreCheckoutScreen`, newsletter / update-design) and hundred-year
 processing screens short-circuit earlier and keep their own dedicated copy.
+
+#### `STEPS.POST_CHECKOUT_ONBOARDING` (slug: `'post-checkout-onboarding'`)
+
+| Prop                | Type      | What it does                                                                             |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------- |
+| `enableAiLaunchpad` | `boolean` | Turns on the AI Launchpad (Site Setup) for the site checkout created, after any transfer |
 
 #### The register / user step (slug: `'user'`, auto-injected)
 
@@ -359,10 +364,10 @@ function initialize() {
 
 ## State management
 
-Use `useFlowState()` inside `useStepNavigation`. Requires `__experimentalUseSessions: true`.
+Use `useFlowState< typeof initialize >()` inside `useStepNavigation`. Requires `__experimentalUseSessions: true`.
 
 ```ts
-const { get, set } = useFlowState();
+const { get, set } = useFlowState< typeof initialize >();
 set( 'domains', providedDependencies ); // persist submitted data by step slug
 const domains = get( 'domains' ); // retrieve it later
 ```

@@ -5,7 +5,6 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const process = require( 'process' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
-const DuplicatePackageCheckerPlugin = require( 'duplicate-package-checker-webpack-plugin' );
 const webpack = require( 'webpack' );
 const FileConfig = require( './webpack/file-loader' );
 const Minify = require( './webpack/minify' );
@@ -19,7 +18,6 @@ const { cssNameFromFilename, shouldTranspileDependency } = require( './webpack/u
  */
 const isDevelopment = process.env.NODE_ENV !== 'production';
 const cachePath = path.resolve( '.cache' );
-const shouldCheckForDuplicatePackages = ! process.env.DISABLE_DUPLICATE_PACKAGE_CHECK;
 
 /**
  * Return a webpack config object
@@ -57,10 +55,7 @@ function getWebpackConfig(
 	let babelConfig = path.join( process.cwd(), 'babel.config.js' );
 	let presets = [];
 	if ( ! fs.existsSync( babelConfig ) ) {
-		presets = [
-			require.resolve( '@automattic/calypso-babel-config/presets/default' ),
-			env.WP && require.resolve( '@automattic/calypso-babel-config/presets/wordpress-element' ),
-		].filter( Boolean );
+		presets = [ require.resolve( '@automattic/calypso-babel-config/presets/default' ) ];
 		babelConfig = undefined;
 	}
 
@@ -122,7 +117,9 @@ function getWebpackConfig(
 		resolve: {
 			extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 			mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-			conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+			// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+			// `import` lets `require()` share a package's ES module build.
+			conditionNames: [ 'calypso:src', '...', 'import' ],
 			modules: [ 'node_modules' ],
 		},
 		node: false,
@@ -141,7 +138,6 @@ function getWebpackConfig(
 				filename: cssFilename,
 				minify: ! isDevelopment,
 			} ),
-			...( shouldCheckForDuplicatePackages ? [ new DuplicatePackageCheckerPlugin() ] : [] ),
 			...( env.WP ? [ new DependencyExtractionWebpackPlugin( { injectPolyfill: true } ) ] : [] ),
 		],
 	};

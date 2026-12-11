@@ -1,5 +1,4 @@
 import config from '@automattic/calypso-config';
-import { PLAN_ECOMMERCE } from '@automattic/calypso-products';
 import i18n from 'i18n-calypso';
 
 const noop = () => {};
@@ -11,53 +10,12 @@ export function generateSteps( {
 	createAccount = noop,
 	createSiteOrDomain = noop,
 	createSiteWithCart = noop,
-	addDomainToCart = noop,
-	launchSiteApi = noop,
 	isPlanFulfilled = noop,
-	isDomainFulfilled = noop,
+	isMailboxFulfilled = noop,
 	createSiteAndAddDIFMToCart = noop,
 	submitWebsiteContent = noop,
 } = {} ) {
 	return {
-		'domains-launch': {
-			stepName: 'domains-launch',
-			apiRequestFunction: addDomainToCart,
-			fulfilledStepCallback: isDomainFulfilled,
-			isReadyForFulfillmentCheck: ( stepName, defaultDependencies, props ) =>
-				props.hasLoadedSiteDomains && ! props.isRequestingSiteDomains,
-			providesDependencies: [
-				'domainItem',
-				'shouldHideFreePlan',
-				'signupDomainOrigin',
-				'siteUrl',
-				'lastDomainSearched',
-				'isManageSiteFlow',
-				'siteId',
-				'siteSlug',
-				'themeItem',
-				'useThemeHeadstart',
-				'domainCart',
-			],
-			optionalDependencies: [
-				'shouldHideFreePlan',
-				'signupDomainOrigin',
-				'siteUrl',
-				'lastDomainSearched',
-				'isManageSiteFlow',
-				'siteId',
-				'siteSlug',
-				'themeItem',
-				'useThemeHeadstart',
-			],
-			props: {
-				isDomainOnly: false,
-				showExampleSuggestions: false,
-				includeWordPressDotCom: false,
-				showSkipButton: true,
-			},
-			dependencies: [ 'siteSlug' ],
-		},
-
 		'plans-site-selected': {
 			stepName: 'plans-site-selected',
 			apiRequestFunction: addPlanToCart,
@@ -144,18 +102,6 @@ export function generateSteps( {
 			providesDependencies: [ 'stepperHostingFlow' ],
 		},
 
-		'plans-import': {
-			stepName: 'plans-import',
-			apiRequestFunction: addPlanToCart,
-			dependencies: [ 'siteSlug' ],
-			providesDependencies: [ 'cartItems', 'themeSlugWithRepo' ],
-			optionalDependencies: [ 'themeSlugWithRepo' ],
-			fulfilledStepCallback: isPlanFulfilled,
-			props: {
-				intent: 'plans-import',
-			},
-		},
-
 		'plans-with-plugin': {
 			stepName: 'plans-with-plugin',
 			apiRequestFunction: addWithPluginPlanToCart,
@@ -166,34 +112,6 @@ export function generateSteps( {
 			props: {
 				hideFreePlan: true,
 				hideEnterprisePlan: true,
-			},
-		},
-
-		'plans-ecommerce-fulfilled': {
-			stepName: 'plans-ecommerce-fulfilled',
-			apiRequestFunction: addPlanToCart,
-			fulfilledStepCallback: isPlanFulfilled,
-			dependencies: [ 'siteSlug' ],
-			providesDependencies: [ 'cartItems', 'themeSlugWithRepo' ],
-			defaultDependencies: {
-				cartItem: PLAN_ECOMMERCE,
-				themeSlugWithRepo: 'pub/twentytwentytwo',
-			},
-		},
-
-		'plans-launch': {
-			stepName: 'plans-launch',
-			apiRequestFunction: addPlanToCart,
-			fulfilledStepCallback: isPlanFulfilled,
-			isReadyForFulfillmentCheck: ( stepName, defaultDependencies, props ) =>
-				props.isPaidPlan != null,
-			dependencies: [ 'siteSlug' ],
-			providesDependencies: [ 'cartItems', 'themeSlugWithRepo' ],
-			optionalDependencies: [ 'themeSlugWithRepo' ],
-			props: {
-				isLaunchPage: true,
-				isCustomDomainAllowedOnFreePlan: true,
-				deemphasizeFreePlan: true,
 			},
 		},
 
@@ -213,7 +131,7 @@ export function generateSteps( {
 			stepName: 'mailbox-plan',
 			apiRequestFunction: addPlanToCart,
 			fulfilledStepCallback: isPlanFulfilled,
-			dependencies: [ 'siteSlug', 'emailItem' ],
+			dependencies: [ 'siteSlug', 'emailItem', 'domainItem' ],
 			providesDependencies: [ 'themeSlugWithRepo', 'cartItems' ],
 			optionalDependencies: [ 'themeSlugWithRepo' ],
 			props: {
@@ -253,6 +171,9 @@ export function generateSteps( {
 		},
 		mailbox: {
 			stepName: 'mailbox',
+			fulfilledStepCallback: isMailboxFulfilled,
+			isReadyForFulfillmentCheck: ( stepName, defaultDependencies, props ) =>
+				!! props.signupDependencies?.domainItem?.meta,
 			dependencies: [ 'domainItem', 'siteSlug' ],
 			providesDependencies: [ 'domainItem', 'emailItem' ],
 			props: {
@@ -441,16 +362,6 @@ export function generateSteps( {
 			delayApiRequestUntilComplete: true,
 		},
 
-		'creds-confirm': {
-			stepName: 'creds-confirm',
-			providesDependencies: [ 'rewindconfig' ],
-		},
-
-		'creds-permission': {
-			stepName: 'creds-permission',
-			providesDependencies: [ 'rewindconfig' ],
-		},
-
 		'rewind-were-backing': {
 			stepName: 'rewind-were-backing',
 			providesDependencies: [],
@@ -459,15 +370,6 @@ export function generateSteps( {
 		'rewind-form-creds': {
 			stepName: 'rewind-form-creds',
 			providesDependencies: [ 'rewindconfig' ],
-		},
-
-		launch: {
-			stepName: 'launch',
-			apiRequestFunction: launchSiteApi,
-			dependencies: [ 'siteSlug' ],
-			props: {
-				nonInteractive: true,
-			},
 		},
 
 		'new-or-existing-site': {

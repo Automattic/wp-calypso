@@ -1,25 +1,26 @@
-import { userPreferenceQuery, userPreferencesMutation } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Dropdown } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, isRTL } from '@wordpress/i18n';
-import { bellUnread, bell } from '@wordpress/icons';
+import { bell } from '@wordpress/icons';
 import clsx from 'clsx';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
 import { Text } from '../../components/text';
 import { dashboardLink } from '../../utils/link';
+import { useAnalytics } from '../analytics';
 import { useAuth } from '../auth';
 import { useHelpCenter } from '../help-center';
 import { useLocale } from '../locale';
 import { omnibarEvents, useOmnibarEvent } from '../omnibar/events';
-import { NOTIFICATIONS_ICON_CLASS } from '../omnibar/node-notifications-icon-class';
+import { NOTIFICATIONS_ICON_CLASS } from '../omnibar/notifications-node/icon-class';
 import useSubscriberAlerts from './use-subscriber-alerts';
-import type { UserPreferences } from '@automattic/api-core';
 import './style.scss';
+import type { NotificationsPanelView } from './panel-view';
 
 const AsyncNotificationApp = lazy( () => import( '@automattic/notifications/src/app' ) );
+
+const TRACKS_SURFACE = 'dashboard_panel';
 
 /**
  * Returns the position of the omnibar bell, or the end of the omnibar when the bell is missing.
@@ -37,13 +38,25 @@ function getBellRect() {
 
 const bellAnchor = { getBoundingClientRect: getBellRect };
 
+type LinkAction = {
+	href: string;
+	siteId?: string;
+	postId?: string;
+	commentId?: string;
+	tracksEvent?: string;
+};
+
 export default function Notifications( {
 	className,
 	anchor,
+	isInboxShown = false,
+	onOpenInbox,
 }: {
 	className?: string;
 	/** When true, hides the built-in toggle button (the omnibar provides its own). */
 	anchor?: boolean;
+	isInboxShown?: boolean;
+	onOpenInbox?: ( view: NotificationsPanelView ) => void;
 } ) {
 	const { user } = useAuth();
 	const locale = useLocale();
@@ -51,43 +64,33 @@ export default function Notifications( {
 	const { isShown: isHelpCenterShown, setShowHelpCenter } = useHelpCenter();
 	const [ isOpen, setIsOpen ] = useState( false );
 	const [ hasUnseenNotifications, setHasUnseenNotifications ] = useState( user.has_unseen_notes );
+	const unseenCountRef = useRef< number | undefined >( user.has_unseen_notes ? undefined : 0 );
+	const { recordTracksEvent } = useAnalytics();
 	const isViewSettingsEnabled = config.isEnabled( 'notifications/view-settings' );
-	const isSimplifiedNoteEnabled = isViewSettingsEnabled;
+	const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
+	const isMarkAllAsReadEnabled = config.isEnabled( 'notifications/mark-all-as-read' );
 	const onNotificationCount = useCallback( ( count: number ) => {
+		unseenCountRef.current = count;
 		setHasUnseenNotifications( count > 0 );
 		omnibarEvents.notificationsUnseenCount.emit( count );
 	}, [] );
-	useSubscriberAlerts( onNotificationCount, isSimplifiedNoteEnabled );
+	useSubscriberAlerts( onNotificationCount, isViewSettingsEnabled );
 
-	// Both share one query key, so this is a single request — and it is skipped entirely
-	// without the picker, where nothing reads either value.
-	const { data: layoutStyle } = useQuery( {
-		...userPreferenceQuery( 'notifications-layout-style' ),
-		enabled: isViewSettingsEnabled,
-	} );
-	const { data: viewSettingsSeen } = useQuery( {
-		...userPreferenceQuery( 'notifications-view-settings-seen' ),
-		enabled: isViewSettingsEnabled,
-	} );
-	const { mutateAsync: savePreferences } = useMutation( userPreferencesMutation() );
-
-	const handlePreferenceChange = useCallback(
-		( key: string, value: unknown ) =>
-			savePreferences( { [ key ]: value } as Partial< UserPreferences > ),
-		[ savePreferences ]
+	const handleToggle = useCallback(
+		( willOpen: boolean ) => {
+			if ( willOpen ) {
+				setShowHelpCenter( false, undefined, true );
+				recordTracksEvent( 'calypso_notification_open', {
+					surface: TRACKS_SURFACE,
+					unread_notifications: unseenCountRef.current,
+					unread_notifications_known: unseenCountRef.current !== undefined,
+					on_full_page: isInboxShown,
+				} );
+			}
+			setIsOpen( willOpen );
+		},
+		[ isInboxShown, setShowHelpCenter, recordTracksEvent ]
 	);
-
-	const notificationPreferences = useMemo(
-		() => ( layoutStyle === undefined ? undefined : { layoutStyle, viewSettingsSeen } ),
-		[ layoutStyle, viewSettingsSeen ]
-	);
-
-	const handleToggle = ( willOpen: boolean ) => {
-		if ( willOpen ) {
-			setShowHelpCenter( false, undefined, true );
-		}
-		setIsOpen( willOpen );
-	};
 
 	// Close notifications when help center opens.
 	useEffect( () => {
@@ -95,6 +98,53 @@ export default function Notifications( {
 			setIsOpen( false );
 		}
 	}, [ isHelpCenterShown ] );
+
+	// Opening the full page closes the panel it was opened from.
+	useEffect( () => {
+		if ( isInboxShown ) {
+			setIsOpen( false );
+		}
+	}, [ isInboxShown ] );
+
+	// On the full page, the panel stays open when the user moves into the page without leaving the
+	// panel first: from the omnibar, which onFocusOutside below leaves alone, or after its focus fell
+	// to the body. Close it on a click or focus in the page then, before the page acts on it.
+	useEffect( () => {
+		if ( ! isOpen || ! isInboxShown ) {
+			return;
+		}
+		const isOnPage = ( target: EventTarget | null ) =>
+			target instanceof Element &&
+			! target.closest(
+				'.components-popover, .components-modal__screen-overlay, [role="dialog"], #wpcom-omnibar'
+			);
+		// A press that starts in the panel and ends over the page, like selecting a note's text past the
+		// panel's edge, fires its click on an element that holds both, which looks like the page. A click
+		// without a press of its own, such as from the keyboard, goes by its target.
+		let isPressOffPage = false;
+		const rememberPress = ( { target }: PointerEvent ) => {
+			isPressOffPage = ! isOnPage( target );
+		};
+		const closeOnClick = ( { target }: MouseEvent ) => {
+			if ( isOnPage( target ) && ! isPressOffPage ) {
+				setIsOpen( false );
+			}
+			isPressOffPage = false;
+		};
+		const closeOnFocus = ( { target }: FocusEvent ) => {
+			if ( isOnPage( target ) ) {
+				setIsOpen( false );
+			}
+		};
+		document.addEventListener( 'pointerdown', rememberPress, true );
+		document.addEventListener( 'click', closeOnClick, true );
+		document.addEventListener( 'focusin', closeOnFocus );
+		return () => {
+			document.removeEventListener( 'pointerdown', rememberPress, true );
+			document.removeEventListener( 'click', closeOnClick, true );
+			document.removeEventListener( 'focusin', closeOnFocus );
+		};
+	}, [ isOpen, isInboxShown ] );
 
 	// Keep the omnibar button in sync with the panel open state.
 	useEffect( () => {
@@ -105,13 +155,25 @@ export default function Notifications( {
 		handleToggle( false );
 	};
 
-	const openInNewTab = ( store: unknown, { href }: { href: string } ) => {
+	const openInNewTab = ( store: unknown, { href }: LinkAction ) => {
 		window.open( href, '_blank', 'noopener' );
+	};
+
+	const trackAndOpen = ( name: string ) => ( store: unknown, action: LinkAction ) => {
+		const { siteId, postId, commentId } = action;
+		recordTracksEvent( name, {
+			surface: TRACKS_SURFACE,
+			site_id: siteId,
+			post_id: postId,
+			comment_id: commentId,
+		} );
+		openInNewTab( store, action );
 	};
 
 	const actionHandlers = {
 		APP_RENDER_NOTES: [
 			( store: unknown, { newNoteCount }: { newNoteCount: number } ) => {
+				unseenCountRef.current = newNoteCount;
 				setHasUnseenNotifications( newNoteCount > 0 );
 				omnibarEvents.notificationsUnseenCount.emit( newNoteCount );
 			},
@@ -122,23 +184,30 @@ export default function Notifications( {
 				window.open( dashboardLink( '/me/notifications' ), '_blank' );
 			},
 		],
-		EDIT_COMMENT: [ openInNewTab ],
-		ANSWER_PROMPT: [ openInNewTab ],
-		OPEN_LINK: [ openInNewTab ],
-		OPEN_POST: [ openInNewTab ],
-		OPEN_COMMENT: [ openInNewTab ],
-		OPEN_SITE: [ openInNewTab ],
+		EDIT_COMMENT: [ trackAndOpen( 'calypso_notifications_edit_comment' ) ],
+		ANSWER_PROMPT: [ trackAndOpen( 'calypso_notifications_answer_prompt' ) ],
+		OPEN_LINK: [
+			( store: unknown, action: LinkAction ) => {
+				if ( action.tracksEvent ) {
+					const suffix = action.tracksEvent.toLowerCase().replace( /[^a-z0-9_]+/g, '_' );
+					recordTracksEvent( 'calypso_notifications_' + suffix, {
+						surface: TRACKS_SURFACE,
+						link: action.href,
+					} );
+				}
+				openInNewTab( store, action );
+			},
+		],
+		OPEN_POST: [ trackAndOpen( 'calypso_notifications_open_post' ) ],
+		OPEN_COMMENT: [ trackAndOpen( 'calypso_notifications_open_comment' ) ],
+		OPEN_SITE: [ trackAndOpen( 'calypso_notifications_open_site' ) ],
 		CLOSE_PANEL: [ handleClose ],
 	};
 
-	const handleOmnibarToggle = useCallback( () => {
-		setIsOpen( ( prev ) => {
-			if ( ! prev ) {
-				setShowHelpCenter( false, undefined, true );
-			}
-			return ! prev;
-		} );
-	}, [ setShowHelpCenter ] );
+	const handleOmnibarToggle = useCallback(
+		() => handleToggle( ! isOpen ),
+		[ handleToggle, isOpen ]
+	);
 
 	useOmnibarEvent( 'notifications', handleOmnibarToggle );
 
@@ -196,12 +265,14 @@ export default function Notifications( {
 			renderToggle={ ( { isOpen, onToggle } ) =>
 				anchor ? null : (
 					<Button
-						className={ clsx( className, 'dashboard-notifications__icon' ) }
+						className={ clsx( className, 'dashboard-notifications__icon', {
+							'is-unread': hasUnseenNotifications,
+						} ) }
 						onClick={ onToggle }
 						aria-expanded={ isOpen }
 						variant="tertiary"
 						label={ __( 'Notifications' ) }
-						icon={ hasUnseenNotifications ? bellUnread : bell }
+						icon={ bell }
 					/>
 				)
 			}
@@ -217,9 +288,11 @@ export default function Notifications( {
 						locale={ locale }
 						isDismissible={ isMobileViewport }
 						isViewSettingsEnabled={ isViewSettingsEnabled }
-						isSimplifiedNoteEnabled={ isSimplifiedNoteEnabled }
-						preferences={ notificationPreferences }
-						onPreferenceChange={ handlePreferenceChange }
+						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+						// There's no full view to open from the full page.
+						onOpenFullView={ isInboxShown ? undefined : onOpenInbox }
+						tracksSurface={ TRACKS_SURFACE }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
 					/>

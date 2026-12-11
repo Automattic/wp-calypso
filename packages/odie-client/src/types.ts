@@ -1,7 +1,11 @@
 import { ODIE_ALLOWED_BOTS } from './constants';
 import type { CheckoutSupportVariation } from '@automattic/data-stores';
-import type { SmoochIntegrationKey, ZendeskConversation } from '@automattic/zendesk-client';
-import type { ReactNode, PropsWithChildren, SetStateAction } from 'react';
+import type {
+	SmoochIntegrationKey,
+	ZendeskConversation,
+	ZendeskTicketFields,
+} from '@automattic/zendesk-client';
+import type { ComponentType, ReactNode, PropsWithChildren, SetStateAction } from 'react';
 
 export type OdieAssistantContextInterface = {
 	isChatLoaded: boolean;
@@ -28,15 +32,23 @@ export type OdieAssistantContextInterface = {
 	userFieldFlowName?: string | null;
 	zendeskConversationTags?: string[];
 	zendeskIntegrationKey?: SmoochIntegrationKey | null;
+	humanSupportRouting?: HumanSupportRouting | null;
+	// A request for a human that the routing step hasn't decided on yet.
+	pendingHumanSupportRequest: HumanSupportRequest | null;
+	setPendingHumanSupportRequest: ( request: HumanSupportRequest | null ) => void;
 	externalChatProvider?: string | null;
 	externalChatId?: string | null;
 	forceEmailSupport: boolean;
 	isChatRestricted: boolean;
 	launcherContext?: string;
+	// The product's AI disclosure line, already translated.
+	aiDisclosureLine?: string;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
 	setChat: ( chat: Chat | SetStateAction< Chat > ) => void;
+	// Rebuilds the chat from fresh data while it stays on show and usable, without the loading state.
+	refreshChatInBackground: () => void;
 	setChatStatus: ( status: ChatStatus ) => void;
 	trackEvent: ( event: string, properties?: Record< string, unknown > ) => void;
 	version?: string | null;
@@ -59,12 +71,14 @@ export type OdieAssistantProviderProps = {
 	userFieldFlowName?: string | null;
 	zendeskConversationTags?: string[];
 	zendeskIntegrationKey?: SmoochIntegrationKey | null;
+	humanSupportRouting?: HumanSupportRouting | null;
 	externalChatProvider?: string | null;
 	externalChatId?: string | null;
 	version?: string | null;
 	forceEmailSupport?: boolean;
 	isChatRestricted?: boolean;
 	launcherContext?: string;
+	aiDisclosureLine?: string;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;
@@ -133,6 +147,11 @@ export type Context = {
 		hide_disclaimer_content?: boolean;
 		show_ai_avatar?: boolean;
 		is_error_message?: boolean;
+		// Sent with `forward_to_human_support` by the Woo bot.
+		is_emergency?: boolean;
+		emergency_type?: string | null;
+		route_to_email?: boolean;
+		is_unknown_charge?: boolean;
 	};
 };
 
@@ -287,4 +306,54 @@ export type SupportInteraction = {
 	users: SupportInteractionUser[];
 	events: SupportInteractionEvent[];
 	environment: 'staging' | 'production';
+};
+
+/** The bot's flags that come with a request for a human. */
+export type HumanSupportFlags = {
+	isEmergency: boolean;
+	emergencyType: string | null;
+	routeToEmail: boolean;
+	isUnknownCharge: boolean;
+};
+
+export type HumanSupportRequest = {
+	createdFrom: string;
+	flags: HumanSupportFlags;
+	isFromError?: boolean;
+	errorReason?: string;
+	escalationOnSecondAttempt?: boolean;
+};
+
+/**
+ * What the host knows about one request for a human, sent when its Zendesk conversation is
+ * created so routing can use it from the start.
+ */
+export type HumanSupportChatValues = {
+	/** The site the request is about, as the Site URL. Defaults to the selected site or the page. */
+	siteUrl?: string | null;
+	/** Zendesk ticket fields by field ID. */
+	ticketFields?: ZendeskTicketFields;
+	/** Tags added to the product's conversation tags. */
+	tags?: string[];
+};
+
+export type HumanSupportRoutingStepProps = {
+	request: HumanSupportRequest;
+	/** Starts the Zendesk chat for the request, with what the step learned about it. */
+	startChat: ( values?: HumanSupportChatValues ) => void;
+	/** Drops the request, for example after sending the user somewhere else. */
+	dismiss: () => void;
+	/**
+	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
+	 * Writing to the bot drops the request, so a step that waits on the user can point them back to it.
+	 */
+	setInputHint: ( hint: string | null ) => void;
+};
+
+/**
+ * Lets the host decide where a request for a human goes. When set, requests show `Step` in
+ * the chat instead of starting a Zendesk chat right away.
+ */
+export type HumanSupportRouting = {
+	Step: ComponentType< HumanSupportRoutingStepProps >;
 };

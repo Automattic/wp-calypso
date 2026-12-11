@@ -1,5 +1,4 @@
 import type { PerformanceMetricAudit } from '@automattic/api-core';
-import type { UrlData } from 'calypso/blocks/import/types';
 
 export interface DNS {
 	host: string;
@@ -65,14 +64,10 @@ export interface HostingProvider {
 	is_cdn: boolean;
 	support_url?: string;
 	homepage_url?: string;
-}
-
-export interface HostingProviderUrlDetails {
-	name: string;
-	is_a8c: boolean;
-	is_unknown: boolean;
-	hosting_provider?: HostingProvider;
-	url_data?: UrlData;
+	source?:
+		'blog_record' | 'domain_pattern' | 'ip_range' | 'asn' | 'nameserver' | 'dns_records' | 'none';
+	confidence?: 'confirmed' | 'likely' | 'unknown';
+	cdn?: { slug: string; name: string } | null;
 }
 
 export interface DomainAnalyzerQueryResponse {
@@ -110,21 +105,6 @@ export interface UrlBasicMetricsQueryResponse {
 	};
 	advanced: Record< string, string >;
 	token: string;
-}
-
-export interface UrlSecurityMetricsQueryResponse {
-	wpscan: {
-		report: {
-			audits: {
-				pass: Record< string, PerformanceMetricAudit >;
-				fail: Record< string, PerformanceMetricAudit >;
-				truncated: boolean;
-			};
-			ovc: number;
-		};
-		status: string;
-		errors: Record< string, Array< string > >;
-	};
 }
 
 export type ScreenShotsTimeLine = {
@@ -176,13 +156,6 @@ export interface FullPageScreenshot {
 	nodes: Record< string, ScreenshotNode >;
 }
 
-export interface UrlPerformanceMetricsQueryResponse {
-	webtestpage_org: {
-		report: PerformanceReport;
-		status: string;
-	};
-}
-
 export type PageSpeedReport = {
 	status: string;
 	mobile: PerformanceReport | string;
@@ -206,9 +179,3 @@ export interface PerformanceMetricsDataQueryResponse {
 export interface BasicMetricsResult extends Omit< UrlBasicMetricsQueryResponse, 'basic' > {
 	basic: BasicMetricsScored;
 }
-
-export type PerformanceCategories =
-	| 'wpcom-low-performer'
-	| 'wpcom-high-performer'
-	| 'non-wpcom-low-performer'
-	| 'non-wpcom-high-performer';

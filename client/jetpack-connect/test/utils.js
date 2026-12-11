@@ -1,34 +1,62 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import page from '@automattic/calypso-router';
+import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
 import { JPC_PATH_PLANS, JPC_PATH_REMOTE_INSTALL, REMOTE_PATH_AUTH } from '../constants';
 import {
 	addCalypsoEnvQueryArg,
 	authQueryTransformer,
 	cleanUrl,
+	getRetryAuthUrl,
 	getRoleFromScope,
 	parseAuthorizationQuery,
 	redirect,
 } from '../utils';
 
-jest.mock( '@automattic/calypso-config', () => ( input ) => {
-	const lookupTable = {
-		env_id: 'mocked-test-env-id',
-	};
-	if ( input in lookupTable ) {
-		return lookupTable[ input ];
-	}
-	throw new Error( 'Unrecognized input to mocked config' );
-} );
+vi.mock( '@automattic/calypso-config', () => ( {
+	default: ( input ) => {
+		const lookupTable = {
+			env_id: 'mocked-test-env-id',
+		};
+		if ( input in lookupTable ) {
+			return lookupTable[ input ];
+		}
+		throw new Error( 'Unrecognized input to mocked config' );
+	},
+} ) );
 
 describe( 'addCalypsoEnvQueryArg', () => {
 	test( 'should add config env_id as calypso_env', () => {
 		expect( addCalypsoEnvQueryArg( 'http://example.com' ) ).toBe(
 			'http://example.com/?calypso_env=mocked-test-env-id'
 		);
+	} );
+} );
+
+describe( 'getRetryAuthUrl', () => {
+	test( 'points at the site and keeps the query the site forwards', () => {
+		const redirectAfterAuth = 'http://example.com/wp-admin/admin.php?page=my-jetpack';
+		const url = new URL(
+			getRetryAuthUrl( 'http://example.com', {
+				from: 'my_jetpack_header',
+				redirectAfterAuth,
+				skipPricing: '1',
+			} )
+		);
+
+		expect( url.origin + url.pathname ).toBe( 'http://example.com/wp-admin/admin.php' );
+		expect( Object.fromEntries( url.searchParams ) ).toEqual( {
+			page: 'jetpack',
+			connect_url_redirect: 'true',
+			jetpack_connect_login_redirect: 'true',
+			calypso_env: 'mocked-test-env-id',
+			from: 'my_jetpack_header',
+			redirect_after_auth: redirectAfterAuth,
+			skip_pricing: '1',
+		} );
 	} );
 } );
 
@@ -71,26 +99,36 @@ describe( 'getRoleFromScope', () => {
 } );
 
 describe( 'parseAuthorizationQuery', () => {
+	const VALID_QUERY = {
+		_wp_nonce: 'foobar',
+		blogname: 'Just Another WordPress.com Site',
+		client_id: '12345',
+		close_window_after_login: '0',
+		close_window_after_auth: '0',
+		home_url: 'https://yourjetpack.blog',
+		redirect_uri: 'https://yourjetpack.blog/wp-admin/admin.php',
+		scope: 'administrator:34579bf2a3185a47d1b31aab30125d',
+		secret: '640fdbd69f96a8ca9e61',
+		site: 'https://yourjetpack.blog',
+		site_url: 'https://yourjetpack.blog',
+		state: '1',
+	};
+
 	test( 'should return transformed data on valid input', () => {
 		const data = {
-			_wp_nonce: 'foobar',
-			blogname: 'Just Another WordPress.com Site',
-			client_id: '12345',
-			close_window_after_login: '0',
-			close_window_after_auth: '0',
-			home_url: 'https://yourjetpack.blog',
-			redirect_uri: 'https://yourjetpack.blog/wp-admin/admin.php',
-			scope: 'administrator:34579bf2a3185a47d1b31aab30125d',
-			secret: '640fdbd69f96a8ca9e61',
-			site: 'https://yourjetpack.blog',
-			site_url: 'https://yourjetpack.blog',
-			state: '1',
+			...VALID_QUERY,
 			allow_site_connection: '1',
 			installed_ext_success: '1',
 		};
 		const result = parseAuthorizationQuery( data );
 		expect( result ).not.toBeNull();
 		expect( result ).toMatchSnapshot();
+	} );
+
+	test( 'accepts auth_approved but does not pass it on, so it never counts as consent', () => {
+		const result = parseAuthorizationQuery( { ...VALID_QUERY, auth_approved: '1' } );
+		expect( result ).not.toBeNull();
+		expect( result ).not.toHaveProperty( 'authApproved' );
 	} );
 
 	test( 'isPopup, closeWindowAfterLogin, closeWindowAfterAuthorize should be true if string is 1', () => {
@@ -140,6 +178,26 @@ describe( 'parseAuthorizationQuery', () => {
 	test( 'should return null data on valid input', () => {
 		expect( parseAuthorizationQuery( {} ) ).toBeNull();
 	} );
+
+	test.each( [ 'site', 'site_url', 'home_url' ] )(
+		'rejects a %s that is not a web URL',
+		( key ) => {
+			const data = {
+				_wp_nonce: 'foobar',
+				blogname: 'Just Another WordPress.com Site',
+				client_id: '12345',
+				home_url: 'https://yourjetpack.blog',
+				redirect_uri: 'https://yourjetpack.blog/wp-admin/admin.php',
+				scope: 'administrator:34579bf2a3185a47d1b31aab30125d',
+				secret: '640fdbd69f96a8ca9e61',
+				site: 'https://yourjetpack.blog',
+				site_url: 'https://yourjetpack.blog',
+				state: '1',
+			};
+			expect( parseAuthorizationQuery( data ) ).not.toBeNull();
+			expect( parseAuthorizationQuery( { ...data, [ key ]: 'javascript:alert(1)//' } ) ).toBeNull();
+		}
+	);
 } );
 
 describe( 'authQueryTransformer plugins param', () => {
@@ -166,19 +224,34 @@ describe( 'authQueryTransformer plugins param', () => {
 		expect( result.plugins ).toEqual( [ 'jetpack-social' ] );
 	} );
 
+	test.each( [
+		[ 'wpcom_migration', [ 'wpcom-migration', 'jetpack' ] ],
+		[ 'jetpack-connector', [ 'jetpack' ] ],
+	] )( 'keeps the raw plugins and filters connectorPlugins for from=%s', ( from, expected ) => {
+		const result = authQueryTransformer( {
+			...baseQuery,
+			from,
+			plugins: 'wpcom-migration,jetpack',
+		} );
+		expect( result.plugins ).toEqual( [ 'wpcom-migration', 'jetpack' ] );
+		expect( result.connectorPlugins ).toEqual( expected );
+	} );
+
 	test( 'should return an empty array when plugins is not provided', () => {
 		const result = authQueryTransformer( baseQuery );
 		expect( result.plugins ).toEqual( [] );
 	} );
 } );
 
-jest.mock( 'calypso/lib/navigate', () => ( {
-	navigate: jest.fn(),
+vi.mock( 'calypso/lib/navigate', () => ( {
+	navigate: vi.fn(),
 } ) );
 
-jest.mock( '@automattic/calypso-router', () => ( {
-	redirect: jest.fn(),
-} ) );
+vi.mock( '@automattic/calypso-router', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		redirect: vi.fn(),
+	} )
+);
 
 describe( 'redirect', () => {
 	beforeEach( () => {

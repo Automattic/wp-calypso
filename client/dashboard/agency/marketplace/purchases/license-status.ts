@@ -1,7 +1,7 @@
 import { JetpackLicenseFilter } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { parseDateAsUTC } from '../../../utils/datetime';
-import type { JetpackLicense } from '@automattic/api-core';
+import type { JetpackLicense, WooCommerceLicenseSites } from '@automattic/api-core';
 
 export type LicenseStatus = 'assigned' | 'unassigned' | 'revoked';
 
@@ -43,9 +43,10 @@ export function getLicenseDisplayStatus( license: JetpackLicense ): LicenseStatu
 }
 
 // A bundle's parent license holds the quantity; its child licenses are the
-// ones that get assigned to sites. Like classic, any quantity means a bundle.
+// ones that get assigned to sites. Any quantity means a bundle, except on a Titan
+// license, where it is the inbox count of a single subscription.
 export function isBundleParent( license: JetpackLicense ): boolean {
-	return !! license.quantity;
+	return !! license.quantity && ! isPressableTitanLicense( license );
 }
 
 // Standard licenses are owned by a WordPress.com user rather than the agency, so
@@ -72,6 +73,11 @@ export function isPressableAddonLicense( license: JetpackLicense ): boolean {
 	return license.license_key.startsWith( 'pressable-addon' );
 }
 
+// Titan inboxes belong to a domain rather than a site, and are managed and cancelled in Pressable.
+export function isPressableTitanLicense( license: JetpackLicense ): boolean {
+	return license.license_key.startsWith( 'pressable-addon-titan-inbox' );
+}
+
 // Jetpack CRM extensions are downloaded from a dedicated page rather than the license.
 export function isJetpackCrmLicense( license: JetpackLicense ): boolean {
 	return isJetpackCrmLicenseKey( license.license_key );
@@ -81,6 +87,8 @@ export function isJetpackCrmLicenseKey( key: string ): boolean {
 	return (
 		key.startsWith( 'jetpack-complete' ) ||
 		key.startsWith( 'jetpack_complete' ) ||
+		key.startsWith( 'jetpack-pro_' ) ||
+		key.startsWith( 'jetpack_pro_' ) ||
 		key.startsWith( 'jetpack-crm' ) ||
 		key.startsWith( 'jetpack_crm' )
 	);
@@ -142,6 +150,9 @@ export function getLicenseTags( license: JetpackLicense ): string[] {
 	if ( license.meta?.a4a_is_dev_site === '1' ) {
 		tags.push( __( 'Development' ) );
 	}
+	if ( ! isPartnerLicense( license ) ) {
+		tags.push( __( 'Standard license' ) );
+	}
 
 	return tags;
 }
@@ -159,9 +170,7 @@ export function isRecentlyTransferred( license: JetpackLicense ): boolean {
 
 // Classic lists every WordPress.com hosting product under one name.
 export function getLicenseProductName( license: JetpackLicense ): string {
-	return license.product.startsWith( 'WordPress.com' )
-		? __( 'WordPress.com Site' )
-		: license.product;
+	return /^WordPress\.com\b/.test( license.product ) ? __( 'WordPress.com Site' ) : license.product;
 }
 
 export function getSiteHostname( siteUrl: string ): string {
@@ -170,4 +179,37 @@ export function getSiteHostname( siteUrl: string ): string {
 	} catch {
 		return siteUrl;
 	}
+}
+
+// WooCommerce.com can move a Woo extension's subscription to another store, which leaves
+// the license's own site URL pointing at the store it was first assigned to. For these
+// licenses WooCommerce.com is the source of truth for the site.
+export function isWooCommerceSiteLicense( license: JetpackLicense ): boolean {
+	return (
+		license.license_key.startsWith( 'woocommerce-' ) &&
+		!! license.attached_at &&
+		! license.revoked_at
+	);
+}
+
+/**
+ * Points each Woo license at the store WooCommerce.com has it on. While that lookup is in
+ * flight the site is unknown rather than the possibly stale one, so nothing links to the
+ * wrong store; the license's own URL is only kept when WooCommerce.com can't tell us.
+ */
+export function withWooCommerceSites(
+	licenses: JetpackLicense[],
+	wooCommerceSites: WooCommerceLicenseSites | undefined,
+	isLoadingWooCommerceSites: boolean
+): JetpackLicense[] {
+	return licenses.map( ( license ) => {
+		if ( ! isWooCommerceSiteLicense( license ) ) {
+			return license;
+		}
+		if ( isLoadingWooCommerceSites ) {
+			return { ...license, siteurl: null };
+		}
+		const siteUrl = wooCommerceSites?.[ license.license_id ]?.site_url;
+		return siteUrl ? { ...license, siteurl: siteUrl } : license;
+	} );
 }

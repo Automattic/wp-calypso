@@ -127,7 +127,7 @@ export const useCampaignsQuery = ( siteId: number, campaignId: number, queryOpti
 		queryFn: async () => {
 			return await requestDSPHandleErrors< CampaignResponse >(
 				siteId,
-				`/sites/${ siteId }/campaigns/${ campaignId }`
+				`/sites/${ siteId }/campaigns/${ encodeURIComponent( campaignId ) }`
 			);
 		},
 		...queryOptions,

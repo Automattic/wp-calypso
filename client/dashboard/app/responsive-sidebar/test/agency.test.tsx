@@ -1,11 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
+import { getFeatureName } from '../../../agency/amplify/constants';
 import { render } from '../../../test-utils';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
+import { createRouteTree } from '../../router';
 import AgencySidebar from '../agency';
 import type { AgencySupports } from '../../context';
 
@@ -32,6 +35,11 @@ const config = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agency: agencySupports },
 };
+
+// A route only gets its `fullPath`, which the marketplace links use, once a router builds the tree.
+beforeAll( () => {
+	createRouter( { routeTree: createRouteTree( config ), context: { config } } );
+} );
 
 function mockAgency(
 	capabilities: string[],
@@ -252,25 +260,25 @@ describe( '<AgencySidebar>', () => {
 		expect( screen.queryByRole( 'link', { name: 'AI and MCP' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'shows Amplify under Clients as an external link when the agency and the user have access', async () => {
+	test( 'shows Amplify under Clients as an internal link when the user has access', async () => {
 		await renderSidebar( [ 'a4a_read_amplify' ] );
 
 		expect( screen.getByRole( 'button', { name: 'Clients' } ) ).toBeVisible();
-		const amplify = screen.getByRole( 'link', { name: /Amplify/ } );
+		const amplify = screen.getByRole( 'link', { name: getFeatureName() } );
 		expect( amplify ).toBeVisible();
-		expect( amplify ).toHaveAttribute( 'href', expect.stringMatching( /\/amplify$/ ) );
-		expect( amplify ).toHaveAttribute( 'target', '_blank' );
+		expect( amplify ).toHaveAttribute( 'href', expect.stringMatching( /\/prospect-reports$/ ) );
+		expect( amplify ).not.toHaveAttribute( 'target', '_blank' );
 	} );
 
 	test( 'hides Amplify when the user lacks the amplify capability', async () => {
 		await renderSidebar( [ 'a4a_read_managed_sites' ] );
 
-		expect( screen.queryByRole( 'link', { name: /Amplify/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: getFeatureName() } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'hides Amplify when the agency is not allowed to use it', async () => {
+	test( 'shows Amplify whatever the agency’s Amplify access flag says', async () => {
 		await renderSidebar( [ 'a4a_read_amplify' ], false );
 
-		expect( screen.queryByRole( 'link', { name: /Amplify/ } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: getFeatureName() } ) ).toBeVisible();
 	} );
 } );

@@ -82,6 +82,43 @@ const requests = {};
 let _isCookieAuthMissing = false;
 
 /**
+ * Whether a request path could leave the route its caller built: a `\` or a `.`/`..`
+ * segment (also percent-encoded) before the query, or a `#` or control character anywhere.
+ * Keep in sync with the copy in packages/wpcom-xhr-request/src/index.js.
+ * @param {string} [path] - request path, optionally with a query string
+ * @returns {boolean} whether the path must not be sent
+ */
+function isUnsafeRequestPath( path ) {
+	if ( typeof path !== 'string' ) {
+		return false;
+	}
+	// eslint-disable-next-line no-control-regex
+	if ( /[#\x00-\x1f\x7f]/.test( path ) ) {
+		return true;
+	}
+	let pathname = path.split( '?', 1 )[ 0 ];
+	if ( pathname.includes( '\\' ) ) {
+		return true;
+	}
+	// Three rounds undo up to triple encoding; deeper layers stay encoded and never resolve.
+	for ( let i = 0; i < 3 && /%(25|2e|2f|5c)/i.test( pathname ); i++ ) {
+		pathname = pathname
+			.replace( /%25/gi, '%' )
+			.replace( /%2e/gi, '.' )
+			.replace( /%2f/gi, '/' )
+			.replace( /%5c/gi, '\\' );
+	}
+	// URL parsers strip surrounding spaces, so `/x/.. ` still resolves as `..`.
+	return (
+		pathname
+			.split( /[\\/]/ )
+			// eslint-disable-next-line no-control-regex
+			.map( ( segment ) => segment.replace( /^[\x00-\x20]+|[\x00-\x20]+$/g, '' ) )
+			.some( ( segment ) => segment === '.' || segment === '..' )
+	);
+}
+
+/**
  * Performs a "proxied REST API request". This happens by calling
  * `iframe.postMessage()` on the proxy iframe instance, which from there
  * takes care of WordPress.com user authentication (via the currently
@@ -147,6 +184,18 @@ const makeRequest = ( originalParams, fn ) => {
 		xhr.addEventListener( 'load', xhrOnLoad );
 		xhr.addEventListener( 'abort', xhrOnError );
 		xhr.addEventListener( 'error', xhrOnError );
+	}
+
+	if ( isUnsafeRequestPath( params.path ) ) {
+		debug( 'refusing to send request with unsafe path %o', params.path );
+		delete requests[ id ];
+		const error = WPError( { path: params.path, method: params.method }, 400, {
+			error: 'invalid_path',
+			message: 'The request path contains a disallowed segment or character.',
+			data: { status: 400 },
+		} );
+		setTimeout( () => reject( xhr, error, {} ) );
+		return xhr;
 	}
 
 	if ( 'function' === typeof params.onStreamRecord ) {
@@ -305,11 +354,10 @@ function patchFileObjects( formData ) {
 
 function install() {
 	debug( 'install()' );
-	if ( iframe ) {
-		uninstall();
-	}
+	const orphaned = iframe ? uninstall() : [];
 
-	buffered = [];
+	// Requests buffered for a replaced iframe that never got ready are sent by this one.
+	buffered ??= [];
 
 	// listen to messages sent to `window`
 	window.addEventListener( 'message', onmessage );
@@ -326,6 +374,15 @@ function install() {
 
 	// inject the <iframe> into the <body>
 	document.body.appendChild( iframe );
+
+	// Failed only now, so a callback that retries is buffered for the new iframe.
+	orphaned.forEach( ( xhr ) =>
+		reject(
+			xhr,
+			WPError( { status_code: 500, error_description: 'proxy iframe was reloaded' } ),
+			{}
+		)
+	);
 }
 
 /**
@@ -337,6 +394,7 @@ const reloadProxy = () => {
 
 /**
  * Removes the <iframe> proxy instance from the <body> of the page.
+ * @returns {window.XMLHttpRequest[]} requests sent to the removed iframe, which will never answer them
  */
 function uninstall() {
 	debug( 'uninstall()' );
@@ -344,6 +402,20 @@ function uninstall() {
 	document.body.removeChild( iframe );
 	loaded = false;
 	iframe = null;
+
+	// Buffered requests haven't reached the iframe yet, so they stay for the next one.
+	const bufferedIds = new Set( ( buffered ?? [] ).map( ( params ) => params.callback ) );
+	const orphaned = [];
+	for ( const id of Object.keys( requests ) ) {
+		if ( bufferedIds.has( id ) ) {
+			continue;
+		}
+
+		orphaned.push( requests[ id ] );
+		delete requests[ id ];
+	}
+
+	return orphaned;
 }
 
 /**
@@ -532,6 +604,7 @@ const wpcomAllowedOrigins = [
 	'https://cloud.jetpack.com',
 	'https://jetpack.com',
 	'https://agencies.automattic.com',
+	'https://agencies-beta.automattic.com',
 	'https://my.wordpress.com',
 	'https://my.woo.ai',
 	'http://wpcalypso.wordpress.com', // for running docker on dev instances

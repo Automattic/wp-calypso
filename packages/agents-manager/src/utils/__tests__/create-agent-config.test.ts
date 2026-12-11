@@ -1,30 +1,29 @@
-/**
- * @jest-environment jsdom
- */
-/* eslint-disable import/order -- jest.mock calls must precede imports */
-jest.mock( '../../auth/calypso-auth-provider', () => ( {
-	createCalypsoAuthProvider: jest.fn( () => ( { type: 'auth-provider' } ) ),
-} ) );
-
-jest.mock( '../can-connect-to-zendesk', () => ( {
-	canConnectToZendesk: jest.fn( () => Promise.resolve( false ) ),
-} ) );
-
-jest.mock( '../turn-id', () => ( {
-	getTurnId: jest.fn( () => '' ),
-} ) );
-
-import { DOLLY_AGENT_ID } from '../../constants';
-import { createAgentConfig } from '../create-agent-config';
-import { canConnectToZendesk } from '../can-connect-to-zendesk';
-import { clearSiteEditorActions, setSiteEditorAction } from '../site-editor-context';
+import { type Mock, vi } from 'vitest';
 import { createCalypsoAuthProvider } from '../../auth/calypso-auth-provider';
+import { DOLLY_AGENT_ID } from '../../constants';
+import { getInteractiveUiSession, showInteractiveUiSession } from '../../interactive-ui/session';
 import { getSessionId } from '../agent-session';
+import { canConnectToZendesk } from '../can-connect-to-zendesk';
+import { createAgentConfig } from '../create-agent-config';
+import { clearSiteEditorActions, setSiteEditorAction } from '../site-editor-context';
 import { getTurnId } from '../turn-id';
+import type { InteractiveUiRuntime } from '@automattic/ai-ui-renderer';
 
-const mockCanConnectToZendesk = canConnectToZendesk as jest.Mock;
-const mockCreateCalypsoAuthProvider = createCalypsoAuthProvider as jest.Mock;
-const mockGetTurnId = getTurnId as jest.Mock;
+vi.mock( '../../auth/calypso-auth-provider', () => ( {
+	createCalypsoAuthProvider: vi.fn( () => ( { type: 'auth-provider' } ) ),
+} ) );
+
+vi.mock( '../can-connect-to-zendesk', () => ( {
+	canConnectToZendesk: vi.fn( () => Promise.resolve( false ) ),
+} ) );
+
+vi.mock( '../turn-id', () => ( {
+	getTurnId: vi.fn( () => '' ),
+} ) );
+
+const mockCanConnectToZendesk = canConnectToZendesk as Mock;
+const mockCreateCalypsoAuthProvider = createCalypsoAuthProvider as Mock;
+const mockGetTurnId = getTurnId as Mock;
 
 function setAgentsManagerData( data: Record< string, unknown > ) {
 	( window as unknown as { agentsManagerData?: Record< string, unknown > } ).agentsManagerData =
@@ -245,6 +244,27 @@ describe( 'createAgentConfig', () => {
 		expect( config.contextProvider?.getClientContext() ).not.toHaveProperty(
 			'a2uiRendererCapabilities'
 		);
+	} );
+
+	it( 'sends the shown conversation’s interactive UI data in each message’s metadata', async () => {
+		const config = await createAgentConfig( {
+			sessionId: 'session-1',
+			sessionSiteKey: 'no-site',
+			agentId: DOLLY_AGENT_ID,
+		} );
+
+		const dataModel = { version: 'v1.0', surfaces: { form: { name: 'Ada' } } };
+		const session = getInteractiveUiSession( undefined, 'scope', 'session-1' );
+		session.runtime = { getDataModel: () => dataModel } as unknown as InteractiveUiRuntime;
+
+		const hide = showInteractiveUiSession( session );
+
+		expect( config.contextProvider?.getMessageMetadata?.() ).toEqual( {
+			a2uiRendererCapabilities: expect.any( Object ),
+			a2uiRendererDataModel: dataModel,
+		} );
+
+		hide();
 	} );
 
 	it( 'merges site editor actions into default client context', async () => {

@@ -14,16 +14,6 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/automated-copy-site' ),
 	},
 
-	CELEBRATION: {
-		slug: 'celebration-step',
-		asyncComponent: () => import( './steps-repository/celebration-step' ),
-	},
-
-	CHECK_SITES: {
-		slug: 'check-sites',
-		asyncComponent: () => import( './steps-repository/sites-checker' ),
-	},
-
 	DESIGN_SETUP: {
 		slug: 'design-setup',
 		asyncComponent: () => import( './steps-repository/design-setup' ),
@@ -54,9 +44,14 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/education-student-validation' ),
 	},
 
-	EMAIL_VERIFICATION: {
-		slug: 'email-verification',
-		asyncComponent: () => import( './steps-repository/email-verification' ),
+	EDUCATION_SITE_PICKER: {
+		slug: 'education-site-picker',
+		asyncComponent: () => import( './steps-repository/education-site-picker' ),
+	},
+
+	STUDENT_PLAN_ELIGIBILITY: {
+		slug: 'student-plan-eligibility',
+		asyncComponent: () => import( './steps-repository/student-plan-eligibility' ),
 	},
 
 	ERROR: { slug: 'error', asyncComponent: () => import( './steps-repository/error-step' ) },
@@ -74,11 +69,6 @@ export const STEPS = {
 	SUBSCRIBERS: {
 		slug: 'subscribers',
 		asyncComponent: () => import( './steps-repository/subscribers' ),
-	},
-
-	FREE_POST_SETUP: {
-		slug: 'freePostSetup',
-		asyncComponent: () => import( './steps-repository/free-post-setup' ),
 	},
 
 	IMPORT: { slug: 'import', asyncComponent: () => import( './steps-repository/import' ) },
@@ -233,11 +223,6 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/wait-for-plugin-install' ),
 	},
 
-	SITE_MIGRATION_INSTRUCTIONS: {
-		slug: 'site-migration-instructions',
-		asyncComponent: () => import( './steps-repository/site-migration-instructions' ),
-	},
-
 	SITE_MIGRATION_CREDENTIALS: {
 		slug: 'site-migration-credentials',
 		asyncComponent: () => import( './steps-repository/site-migration-credentials' ),
@@ -263,20 +248,15 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-check' ),
 	},
 
+	SITE_MIGRATION_PREPARE: {
+		slug: 'site-migration-prepare',
+		asyncComponent: () => import( './steps-repository/site-migration-prepare' ),
+	},
+
 	SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT: {
 		slug: 'other-platform-detected',
 		asyncComponent: () =>
 			import( './steps-repository/site-migration-other-platform-detected-import' ),
-	},
-
-	SITE_MIGRATION_HOW_TO_MIGRATE: {
-		slug: 'site-migration-how-to-migrate',
-		asyncComponent: () => import( './steps-repository/site-migration-how-to-migrate' ),
-	},
-
-	SITE_MIGRATION_UPGRADE_PLAN: {
-		slug: 'site-migration-upgrade-plan',
-		asyncComponent: () => import( './steps-repository/site-migration-upgrade-plan' ),
 	},
 
 	SITE_MIGRATION_ALREADY_WPCOM: {
@@ -288,50 +268,11 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-support-instructions' ),
 	},
 
-	SITE_MIGRATION_SSH_VERIFICATION: {
-		slug: 'site-migration-ssh-verification',
-		asyncComponent: () => import( './steps-repository/site-migration-ssh-verification' ),
-	},
-
-	SITE_MIGRATION_SSH_SHARE_ACCESS: {
-		slug: 'site-migration-ssh-share-access',
-		asyncComponent: () => import( './steps-repository/site-migration-ssh-share-access' ),
-	},
-
-	SITE_MIGRATION_SSH_IN_PROGRESS: {
-		slug: 'site-migration-ssh-in-progress',
-		asyncComponent: () => import( './steps-repository/site-migration-ssh-in-progress' ),
-	},
-
-	STATIC_SITE_IMPORT_READING: {
-		slug: 'static-site-import-reading',
+	STATIC_SITE_IMPORT_PROGRESS: {
+		slug: 'static-site-import-progress',
 		asyncComponent: () =>
 			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-reading'
-			),
-	},
-
-	STATIC_SITE_IMPORT_RESULTS: {
-		slug: 'static-site-import-results',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-results'
-			),
-	},
-
-	STATIC_SITE_IMPORT_ADDRESS: {
-		slug: 'static-site-import-address',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-address'
-			),
-	},
-
-	STATIC_SITE_IMPORT_EXPERT: {
-		slug: 'static-site-import-expert',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-expert'
+				/* webpackChunkName: 'async-step-static-site-import-progress' */ './steps-repository/static-site-import-progress'
 			),
 	},
 
@@ -413,6 +354,11 @@ export const STEPS = {
 	PLAYGROUND: {
 		slug: 'playground',
 		asyncComponent: () => import( './steps-repository/playground' ),
+	},
+
+	ZOOM_BLUEPRINT: {
+		slug: 'zoom',
+		asyncComponent: () => import( './steps-repository/zoom-blueprint' ),
 	},
 } as const;
 

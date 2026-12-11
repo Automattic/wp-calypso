@@ -19,6 +19,7 @@ const REQUIRED_SCHEMES = [
 	'blue',
 	'coffee',
 	'ectoplasm',
+	'fresh',
 	'light',
 	'midnight',
 	'modern',
@@ -26,11 +27,8 @@ const REQUIRED_SCHEMES = [
 	'sunrise',
 ];
 
-// wp-admin's default scheme. Core publishes it as an unconditional `:root` value rather than a `body.admin-color-fresh` block, so it is absent from the mixin `parseAdminSchemes` reads. Odyssey inherits it from wp-admin like any other; leaving it out here would make the two environments disagree on the most common scheme of all.
-const FRESH_ADMIN_THEME_COLOR = '#3858e9';
-
 function parseAdminSchemes( source ) {
-	// `\n\}` must stay anchored to column 0: the inner `body.admin-color-*` blocks close with an indented brace, so loosening this to allow leading whitespace makes the non-greedy match stop at the first scheme and silently capture only one of eight.
+	// `\n\}` must stay anchored to column 0: the inner `body.admin-color-*` blocks close with an indented brace, so loosening this to allow leading whitespace makes the non-greedy match stop at the first scheme and silently capture only one of nine.
 	const block = source.match( /@mixin\s+wordpress-admin-schemes\(\)\s*\{([\s\S]*?)\n\}/ );
 
 	if ( ! block ) {
@@ -40,6 +38,7 @@ function parseAdminSchemes( source ) {
 		);
 	}
 
+	/** @type {Record<string, string>} */
 	const schemes = {};
 	const entry =
 		/body\.admin-color-([a-z-]+)\s*\{\s*@include\s+admin-scheme\(\s*(#[0-9a-f]{3,8})\s*\)/gi;
@@ -65,10 +64,6 @@ function parseAdminSchemes( source ) {
 	}
 
 	return schemes;
-}
-
-function getAdminSchemes( source ) {
-	return { fresh: FRESH_ADMIN_THEME_COLOR, ...parseAdminSchemes( source ) };
 }
 
 /**
@@ -118,14 +113,12 @@ function generateAdminThemeColors() {
 		mkdirSync( dirname( target ), { recursive: true } );
 	}
 
-	writeFileSync( target, buildAdminThemeColors( getAdminSchemes( source ) ) );
+	writeFileSync( target, buildAdminThemeColors( parseAdminSchemes( source ) ) );
 }
 
 module.exports = {
 	parseAdminSchemes,
-	getAdminSchemes,
 	buildAdminThemeColors,
-	FRESH_ADMIN_THEME_COLOR,
 	REQUIRED_SCHEMES,
 };
 

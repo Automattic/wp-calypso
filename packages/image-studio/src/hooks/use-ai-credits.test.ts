@@ -2,8 +2,10 @@
  * Tests for useAiCredits and its reader of the `ai_credits` snapshot that
  * WordPress.com sends for sites on AI credits.
  */
+import { parseLiveCreditsStatus } from '@automattic/agents-manager';
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { ImageStudioMode } from '../types';
 import { getSessionId } from '../utils/session';
 import {
@@ -14,29 +16,47 @@ import {
 import { getSiteCreditsLevel, useAiCredits } from './use-ai-credits';
 import type { AuthProvider, TaskUpdate } from '@automattic/agenttic-client';
 
-jest.mock( '@wordpress/i18n', () => ( {
+const mockUseLocale = vi.hoisted( () => vi.fn( () => 'en' ) );
+vi.mock( '@automattic/i18n-utils', () => ( { useLocale: mockUseLocale } ) );
+vi.mock( '@wordpress/i18n', async () => ( {
 	__: ( str: string ) => str,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
-	sprintf: jest.requireActual( '@wordpress/i18n' ).sprintf,
+	sprintf: ( await vi.importActual< typeof import( '@wordpress/i18n' ) >( '@wordpress/i18n' ) )
+		.sprintf,
 } ) );
 
 // The package root loads the whole chat; its credits helpers are all this hook uses.
-jest.mock( '@automattic/agents-manager', () => ( {
-	...jest.requireActual( '@automattic/agents-manager/src/utils/credits' ),
-	...jest.requireActual( '@automattic/agents-manager/src/utils/live-credits' ),
-	...jest.requireActual( '@automattic/agents-manager/src/utils/credits-access' ),
+vi.mock( '@automattic/agents-manager', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/agents-manager/src/utils/credits' ) >(
+		'@automattic/agents-manager/src/utils/credits'
+	) ),
+	...( await vi.importActual<
+		typeof import( '@automattic/agents-manager/src/utils/live-credits' )
+	>( '@automattic/agents-manager/src/utils/live-credits' ) ),
+	...( await vi.importActual<
+		typeof import( '@automattic/agents-manager/src/utils/credits-access' )
+	>( '@automattic/agents-manager/src/utils/credits-access' ) ),
+	...( await vi.importActual<
+		typeof import( '@automattic/agents-manager/src/utils/credits-added' )
+	>( '@automattic/agents-manager/src/utils/credits-added' ) ),
 } ) );
 
-jest.mock( '../utils/tracking', () => ( {
-	getImageStudioBlogId: jest.requireActual( '../utils/tracking' ).getImageStudioBlogId,
-	getImageStudioSiteType: jest.requireActual( '../utils/tracking' ).getImageStudioSiteType,
-	getImageStudioIsDevMode: jest.requireActual( '../utils/tracking' ).getImageStudioIsDevMode,
-	trackImageStudioCreditsMeterOpened: jest.fn(),
-	trackImageStudioUpgradeNoticeShown: jest.fn(),
-	trackImageStudioUpgradeNoticeClick: jest.fn(),
+vi.mock( '../utils/tracking', async () => ( {
+	getImageStudioBlogId: (
+		await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
+	).getImageStudioBlogId,
+	getImageStudioSiteType: (
+		await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
+	).getImageStudioSiteType,
+	getImageStudioIsMetered: (
+		await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
+	).getImageStudioIsMetered,
+	trackImageStudioCreditsMeterOpened: vi.fn(),
+	trackImageStudioUpgradeNoticeShown: vi.fn(),
+	trackImageStudioUpgradeNoticeClick: vi.fn(),
 } ) );
 
-jest.mock( '../utils/session', () => ( { getSessionId: jest.fn() } ) );
+vi.mock( '../utils/session', () => ( { getSessionId: vi.fn() } ) );
 
 const BLOG_ID = 123;
 /** The session Image Studio's events send as `ai_session_id`. */
@@ -63,12 +83,21 @@ const planSnapshot = ( remaining: number, overrides: Record< string, unknown > =
 	...overrides,
 } );
 
+/** A Business site's balance, with packs on top of its plan credits. */
+const withPacks = ( planRemaining: number, packsRemaining: number ) =>
+	planSnapshot( planRemaining, {
+		plan_tier: 'business',
+		credits_available: planRemaining + packsRemaining,
+		exhausted: planRemaining + packsRemaining === 0,
+		top_up_credits_purchased: 100_000,
+		top_up_credits_used: 100_000 - packsRemaining,
+		top_up_credits_remaining: packsRemaining,
+	} );
+
 /** The flags WordPress.com sends with the balance for the person who bought the plan. */
 const PLAN_BUYER = { can_buy_credits: true, can_upgrade: true };
 const SECOND_ADMIN = { can_buy_credits: true, can_upgrade: false };
 const EDITOR = { can_buy_credits: false, can_upgrade: false };
-const PLAN_OWNER_HINT =
-	'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.';
 
 const UPGRADE_URL =
 	'https://wordpress.com/plans/123?source=wp_ai_credits&ai_session_id=image-studio-session';
@@ -83,6 +112,7 @@ const upgradeButton = {
 };
 const upgradeAction = { ...upgradeButton, onClick: expect.any( Function ) };
 const addCreditsButton = { ...upgradeButton, label: 'Add credits', href: ADD_CREDITS_URL };
+const addCreditsAction = { ...addCreditsButton, onClick: expect.any( Function ) };
 
 /** The credit details sent with the notice events, so they join the Agent's credits events. */
 const noticeCredits = ( state: 'low' | 'zero', creditsLeft: number ) => ( {
@@ -105,22 +135,28 @@ const meterDetails = ( state: 'ok' | 'low' | 'zero', creditsLeft: number ) => ( 
 const meterAt = ( percent: number, isOpen = false ) => ( {
 	status: expect.objectContaining( { plan: 'paid', percent } ),
 	action: upgradeAction,
+	secondaryAction: addCreditsAction,
 	isOpen,
 	onToggle: expect.any( Function ),
 } );
 
 describe( 'getSiteCreditsLevel', () => {
 	it.each( [
-		{ name: 'low below 10,000', remaining: 9_999, level: 'low' },
-		{ name: 'nothing from 10,000', remaining: 10_000, level: null },
+		{ name: 'low below a quarter of the allowance', remaining: 2_499, level: 'low' },
+		{ name: 'nothing from a quarter of the allowance', remaining: 2_500, level: null },
 	] )( '$name', ( { remaining, level } ) => {
-		expect( getSiteCreditsLevel( remaining ) ).toBe( level );
+		const status = parseLiveCreditsStatus(
+			planSnapshot( remaining, { credits_limit: 10_000, credits_used: 10_000 - remaining } ),
+			BLOG_ID,
+			'en'
+		);
+		expect( status?.plan === 'paid' && getSiteCreditsLevel( status ) ).toBe( level );
 	} );
 } );
 
 describe( 'useAiCredits', () => {
 	const authProvider: AuthProvider = async () => ( { Authorization: 'Bearer token' } );
-	let fetchMock: jest.Mock;
+	let fetchMock: Mock;
 
 	const respondWith = ( body: unknown, ok = true ) =>
 		fetchMock.mockResolvedValue( { ok, json: async () => body } );
@@ -135,6 +171,19 @@ describe( 'useAiCredits', () => {
 		);
 		return ( body: unknown, ok = true ) => resolve( { ok, json: async () => body } );
 	};
+
+	/** Holds the next credits request open until it is aborted, which rejects it as fetch does. */
+	const fetchUntilAborted = () =>
+		fetchMock.mockImplementationOnce(
+			( _url: string, { signal }: RequestInit ) =>
+				new Promise( ( _resolve, reject ) => {
+					signal?.addEventListener( 'abort', () =>
+						reject( new DOMException( 'The operation was aborted.', 'AbortError' ) )
+					);
+				} )
+		);
+
+	const signalOf = ( request: number ): AbortSignal => fetchMock.mock.calls[ request ][ 1 ].signal;
 
 	const renderCredits = (
 		mode = ImageStudioMode.Generate,
@@ -161,15 +210,16 @@ describe( 'useAiCredits', () => {
 		} ) as TaskUpdate;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		jest.mocked( getSessionId ).mockReturnValue( SESSION_ID );
-		fetchMock = jest.fn();
+		vi.clearAllMocks();
+		vi.mocked( getSessionId ).mockReturnValue( SESSION_ID );
+		mockUseLocale.mockReturnValue( 'en' );
+		fetchMock = vi.fn();
 		window.fetch = fetchMock;
 		window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple' };
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
+		vi.useRealTimers();
 		delete window.imageStudioData;
 	} );
 
@@ -204,6 +254,7 @@ describe( 'useAiCredits', () => {
 					dismissible: false,
 					onDismiss: expect.any( Function ),
 					action: upgradeAction,
+					secondaryAction: addCreditsAction,
 				},
 				isLimitReached: true,
 				isLoading: false,
@@ -220,7 +271,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.notice?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'open',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 
 		let canSubmit = true;
@@ -248,7 +308,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.meter?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'popover',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 	} );
 
@@ -262,6 +331,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			meter: 'site_credits',
 			state: 'ok',
 			planTier: 'premium',
@@ -298,6 +368,22 @@ describe( 'useAiCredits', () => {
 			trigger: 'open',
 			...noticeCredits( 'low', 6_000 ),
 		} );
+	} );
+
+	it( 'shows the reset date in the new language when the language changes, without asking again', async () => {
+		respondWith( {
+			ai_credits: planSnapshot( 30_000, { resets_at: '2027-01-05T00:00:00Z' } ),
+			...PLAN_BUYER,
+		} );
+		const { result, rerender } = renderCredits();
+		await waitFor( () => expect( result.current.meter ).toBeDefined() );
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets Jan 5 (UTC)' );
+
+		mockUseLocale.mockReturnValue( 'ja' );
+		rerender( { mode: ImageStudioMode.Generate, authProvider } );
+
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets 1月5日 (UTC)' );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'uses the singular for the last credit', async () => {
@@ -371,7 +457,7 @@ describe( 'useAiCredits', () => {
 		const withoutSession = ( url: string ) => url.replace( `&ai_session_id=${ SESSION_ID }`, '' );
 
 		afterEach( () => {
-			jest.mocked( trackImageStudioUpgradeNoticeClick ).mockReset();
+			vi.mocked( trackImageStudioUpgradeNoticeClick ).mockReset();
 		} );
 
 		it.each( LINKS )(
@@ -390,8 +476,8 @@ describe( 'useAiCredits', () => {
 			LINKS.flatMap( ( [ label, planTier, url ] ) =>
 				[ '', 'none' ].map( ( sessionId ) => [ label, sessionId, planTier, url ] as const )
 			)
-		)( 'leaves %s without a session for %p', async ( _label, sessionId, plan_tier, url ) => {
-			jest.mocked( getSessionId ).mockReturnValue( sessionId );
+		)( 'leaves %s without a session for %o', async ( _label, sessionId, plan_tier, url ) => {
+			vi.mocked( getSessionId ).mockReturnValue( sessionId );
 			respondWith( { ai_credits: planSnapshot( 0, { plan_tier } ), ...PLAN_BUYER } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
@@ -400,12 +486,10 @@ describe( 'useAiCredits', () => {
 		} );
 
 		it( 'sends the click event the session its link carries', async () => {
-			jest
-				.mocked( trackImageStudioUpgradeNoticeClick )
-				.mockImplementation(
-					jest.requireActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
-						.trackImageStudioUpgradeNoticeClick
-				);
+			vi.mocked( trackImageStudioUpgradeNoticeClick ).mockImplementation(
+				( await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' ) )
+					.trackImageStudioUpgradeNoticeClick
+			);
 			respondWith( { ai_credits: planSnapshot( 0, { plan_tier: 'business' } ), ...PLAN_BUYER } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
@@ -413,7 +497,7 @@ describe( 'useAiCredits', () => {
 			result.current.notice?.action?.onClick?.();
 			result.current.meter?.action?.onClick?.();
 
-			const clicks = jest
+			const clicks = vi
 				.mocked( recordTracksEvent )
 				.mock.calls.filter(
 					( [ name ] ) => name === 'jetpack_big_sky_image_studio_upgrade_notice_click'
@@ -431,7 +515,7 @@ describe( 'useAiCredits', () => {
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
 			expect( hrefs( result.current ) ).toEqual( both( UPGRADE_URL ) );
 
-			jest.mocked( getSessionId ).mockReturnValue( 'next-session' );
+			vi.mocked( getSessionId ).mockReturnValue( 'next-session' );
 			rerender( { mode: ImageStudioMode.Generate, authProvider } );
 
 			expect( hrefs( result.current ) ).toEqual(
@@ -482,6 +566,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 
@@ -489,22 +574,12 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 	} );
 
 	describe( 'the top-ups balance', () => {
-		/** A Business site's balance, with packs on top of its plan credits. */
-		const withPacks = ( planRemaining: number, packsRemaining: number ) =>
-			planSnapshot( planRemaining, {
-				plan_tier: 'business',
-				credits_available: planRemaining + packsRemaining,
-				exhausted: planRemaining + packsRemaining === 0,
-				top_up_credits_purchased: 100_000,
-				top_up_credits_used: 100_000 - packsRemaining,
-				top_up_credits_remaining: packsRemaining,
-			} );
-
 		it.each( [
 			[ 'the packs left', withPacks( 1_000, 3_000 ), 3_000 ],
 			[ '0 for used-up packs', withPacks( 1_000, 0 ), 0 ],
@@ -558,16 +633,131 @@ describe( 'useAiCredits', () => {
 		} );
 	} );
 
+	describe( 'the top-up confirmation', () => {
+		/** A Business site with 0 plan credits and `bought` top-up credits, `left` of them unspent. */
+		const withBought = ( bought: number, left: number ) => ( {
+			...withPacks( 0, left ),
+			credits_available: left,
+			top_up_credits_purchased: bought,
+			top_up_credits_used: bought - left,
+		} );
+
+		it( 'stays quiet on the first balance, which only sets the baseline', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
+		it( 'says how many credits a top-up added for 5 seconds, as the Agent’s chat does', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+			vi.useFakeTimers();
+
+			act( () => {
+				result.current.onTaskUpdate( finalUpdate( withBought( 200_000, 125_000 ) ) );
+			} );
+			expect( result.current.notice ).toEqual( {
+				message: '100,000 credits added',
+				status: 'success',
+				action: undefined,
+			} );
+			expect( result.current.announcement ).toBe( '100,000 credits added' );
+			expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
+
+			act( () => {
+				vi.advanceTimersByTime( 5000 );
+			} );
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
+		it( 'ignores a rise in top-ups that don’t add up, as the balance parser drops them', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+
+			act( () => {
+				result.current.onTaskUpdate(
+					finalUpdate( { ...withBought( 200_000, 125_000 ), top_up_credits_remaining: 1 } )
+				);
+			} );
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
+		it( 'gives way to the low notice when the balance is still low', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 1_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			act( () => {
+				result.current.onTaskUpdate( finalUpdate( withBought( 105_000, 6_000 ) ) );
+			} );
+			expect( result.current.notice?.message ).toBe( '6k credits left.' );
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+	} );
+
+	describe( 'once plan credits are spent', () => {
+		it( 'shows no notice while top-ups keep the balance healthy, as the Agent’s chat does', async () => {
+			respondWith( { ai_credits: withPacks( 0, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.meter?.status ).toMatchObject( { remaining: 25_000 } );
+			expect( result.current.isLimitReached ).toBe( false );
+			expect( result.current.beforeSubmit() ).toBe( true );
+			expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
+		} );
+
+		it( 'shows the low notice once the balance falls under 25% of the allowance, which records as usual', async () => {
+			respondWith( { ai_credits: withPacks( 0, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+			expect( result.current.notice ).toBeUndefined();
+
+			act( () => {
+				result.current.onTaskUpdate( finalUpdate( withPacks( 0, 6_000 ) ) );
+			} );
+			expect( result.current.notice?.message ).toBe( '6k credits left.' );
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledTimes( 1 );
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith(
+				expect.objectContaining( { state: 'low', topUpCreditsLeft: 6_000 } )
+			);
+
+			act( () => {
+				result.current.notice?.onDismiss?.();
+			} );
+			expect( result.current.notice ).toBeUndefined();
+		} );
+	} );
+
 	describe( 'for people who can’t upgrade the plan', () => {
+		it( 'offers an admin Add credits alone when another account bought the plan', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ), ...SECOND_ADMIN } );
+			const { result } = renderCredits( ImageStudioMode.Edit );
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			expect( result.current.notice?.message ).toBe( 'You’ve used all your site credits.' );
+			expect( result.current.notice?.action ).toEqual( addCreditsAction );
+			expect( result.current.notice?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.action ).toEqual( addCreditsAction );
+			expect( result.current.meter?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.purchaseHint ).toBeUndefined();
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith( {
+				mode: ImageStudioMode.Edit,
+				trigger: 'open',
+				...noticeCredits( 'zero', 0 ),
+				ctaType: 'top_up',
+			} );
+		} );
+
 		it.each( [
-			{
-				who: 'an admin who didn’t buy the plan',
-				flags: SECOND_ADMIN,
-				zero: 'You’ve used all your site credits. Ask the plan owner to upgrade.',
-				low: '6k credits left. Ask the plan owner to upgrade.',
-				purchaseHint: PLAN_OWNER_HINT,
-				ctaType: 'contact_plan_owner',
-			},
 			{
 				who: 'someone who can’t buy',
 				flags: EDITOR,
@@ -615,14 +805,8 @@ describe( 'useAiCredits', () => {
 			}
 		);
 
-		it.each( [
-			{ name: 'sends no flags', flags: {} },
-			{
-				name: 'can’t tell who bought the plan',
-				flags: { can_buy_credits: true, can_upgrade: null },
-			},
-		] )( 'offers neither Upgrade nor guidance when the server $name', async ( { flags } ) => {
-			respondWith( { ai_credits: planSnapshot( 0 ), ...flags } );
+		it( 'offers neither Upgrade nor guidance when the server sends no flags', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ) } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
 
@@ -716,7 +900,7 @@ describe( 'useAiCredits', () => {
 		} );
 
 		it( 'records the notice with Upgrade when a slow opening check answers after 5 seconds', async () => {
-			jest.useFakeTimers();
+			vi.useFakeTimers();
 			let resolveFetch: ( value: unknown ) => void = () => {};
 			fetchMock.mockReturnValue(
 				new Promise( ( resolve ) => {
@@ -730,7 +914,7 @@ describe( 'useAiCredits', () => {
 				result.current.onTaskUpdate( finalUpdate( planSnapshot( 6_000 ) ) );
 			} );
 			act( () => {
-				jest.advanceTimersByTime( 5000 );
+				vi.advanceTimersByTime( 5000 );
 			} );
 			expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
 
@@ -909,7 +1093,7 @@ describe( 'useAiCredits', () => {
 	} );
 
 	it( 'shows nothing and logs when the request fails', async () => {
-		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		fetchMock.mockRejectedValue( new Error( 'offline' ) );
 
 		const { result } = renderCredits();
@@ -920,9 +1104,9 @@ describe( 'useAiCredits', () => {
 		consoleError.mockRestore();
 	} );
 
-	describe( 'while the page says it isn’t in dev mode', () => {
+	describe( 'while the page says the site isn’t metered', () => {
 		beforeEach( () => {
-			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isDevMode: false };
+			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isMetered: false };
 		} );
 
 		it( 'doesn’t ask or hold suggestions back, even before the credentials arrive', async () => {
@@ -973,7 +1157,7 @@ describe( 'useAiCredits', () => {
 		it( 'keeps the choice it made on opening until it opens again', async () => {
 			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
 			const first = renderCredits();
-			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isDevMode: true };
+			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isMetered: true };
 			first.rerender( { mode: ImageStudioMode.Generate, authProvider } );
 			await act( async () => {} );
 			expect( fetchMock ).not.toHaveBeenCalled();
@@ -987,18 +1171,15 @@ describe( 'useAiCredits', () => {
 	} );
 
 	it.each( [
-		[ 'doesn’t ask outside dev mode', { isDevMode: false }, 0 ],
+		[ 'doesn’t ask when the page says the site isn’t metered', { isMetered: false }, 0 ],
 		[
-			'doesn’t ask outside dev mode, even for an Automattician',
-			{ isDevMode: false, isA11n: true },
+			'doesn’t ask when the site isn’t metered, even for an Automattician',
+			{ isMetered: false, isA11n: true },
 			0,
 		],
+		[ 'asks when the page says the site is metered', { isMetered: true }, 1 ],
+		[ 'asks outside dev mode', { isDevMode: false }, 1 ],
 		[ 'asks in dev mode', { isDevMode: true }, 1 ],
-		[
-			'asks in dev mode for someone who isn’t an Automattician',
-			{ isDevMode: true, isA11n: false },
-			1,
-		],
 		[ 'asks when the page leaves the flag out', {}, 1 ],
 	] )( '%s', async ( _name, flags, requests ) => {
 		window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', ...flags };
@@ -1028,8 +1209,99 @@ describe( 'useAiCredits', () => {
 		expect( stateOf( result ) ).toEqual( NOTHING );
 	} );
 
+	it( 'tries again after a 5xx, and shows the meter when the retry works', async () => {
+		vi.useFakeTimers();
+		fetchMock
+			.mockResolvedValueOnce( { ok: false, status: 503, json: async () => ( {} ) } )
+			.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } ),
+			} );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+		expect( result.current.meter ).toBeUndefined();
+
+		await act( async () => {
+			vi.advanceTimersByTime( 2000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+		expect( result.current.meter ).toEqual( meterAt( 75 ) );
+	} );
+
+	it( 'drops a pending retry when another check starts', async () => {
+		vi.useFakeTimers();
+		fetchMock
+			.mockResolvedValueOnce( { ok: false, status: 503, json: async () => ( {} ) } )
+			.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } ),
+			} );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		await act( async () => {
+			window.dispatchEvent( new Event( 'focus' ) );
+		} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+		expect( result.current.meter ).toEqual( meterAt( 75 ) );
+
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'drops a pending retry when the modal closes', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockResolvedValue( { ok: false, status: 503, json: async () => ( {} ) } );
+
+		const { unmount } = renderCredits();
+		await act( async () => {} );
+		unmount();
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'tries again after a network error, a limited number of times', async () => {
+		vi.useFakeTimers();
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		fetchMock.mockRejectedValue( new Error( 'offline' ) );
+
+		renderCredits();
+		await act( async () => {} );
+		for ( const delay of [ 2000, 5000, 15000, 60000 ] ) {
+			await act( async () => {
+				vi.advanceTimersByTime( delay );
+			} );
+		}
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 4 );
+		consoleError.mockRestore();
+	} );
+
+	it( 'stays silent and doesn’t try again after a 404', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockResolvedValue( { ok: false, status: 404, json: async () => ( {} ) } );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+		expect( stateOf( result ) ).toEqual( NOTHING );
+	} );
+
 	it( 'stops holding suggestions after 5 seconds, and still applies a late answer', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		let resolveFetch: ( value: unknown ) => void = () => {};
 		fetchMock.mockReturnValue(
 			new Promise( ( resolve ) => {
@@ -1043,7 +1315,7 @@ describe( 'useAiCredits', () => {
 		expect( result.current.isLoading ).toBe( true );
 
 		act( () => {
-			jest.advanceTimersByTime( 5000 );
+			vi.advanceTimersByTime( 5000 );
 		} );
 		expect( stateOf( result ) ).toEqual( NOTHING );
 
@@ -1266,5 +1538,233 @@ describe( 'useAiCredits', () => {
 		} );
 
 		expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
+	} );
+
+	it( 'aborts a running check when the modal closes, without logging it as a failure', async () => {
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		fetchUntilAborted();
+		const { unmount } = renderCredits();
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+
+		unmount();
+		await act( async () => {} );
+
+		expect( signalOf( 0 ).aborted ).toBe( true );
+		expect( consoleError ).not.toHaveBeenCalled();
+		consoleError.mockRestore();
+	} );
+
+	it( 'aborts a running check when the credentials change', async () => {
+		fetchMock.mockReturnValue( new Promise( () => {} ) );
+		const { rerender } = renderCredits();
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+
+		rerender( {
+			mode: ImageStudioMode.Generate,
+			authProvider: async () => ( { Authorization: 'Bearer next' } ),
+		} );
+
+		expect( signalOf( 0 ).aborted ).toBe( true );
+	} );
+
+	it( 'ignores a late answer to the old credentials’ check', async () => {
+		const answer = deferFetch();
+		const { result, rerender } = renderCredits();
+		await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+
+		respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+		rerender( {
+			mode: ImageStudioMode.Generate,
+			authProvider: async () => ( { Authorization: 'Bearer next' } ),
+		} );
+		await waitFor( () => expect( result.current.meter ).toEqual( meterAt( 75 ) ) );
+
+		await act( async () => {
+			answer( { ai_credits: planSnapshot( 0 ), ...PLAN_BUYER } );
+		} );
+
+		expect( result.current.meter ).toEqual( meterAt( 75 ) );
+		expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'on returning to the page', () => {
+		const RETURN_EVENTS = [ 'focus', 'online', 'visibilitychange' ];
+
+		/** Fires each event where the browser does, and lets a check it starts get its credentials. */
+		const returnToPage = ( events: string[] ) =>
+			act( async () => {
+				events.forEach( ( event ) =>
+					( event === 'visibilitychange' ? document : window ).dispatchEvent( new Event( event ) )
+				);
+			} );
+
+		afterEach( () => {
+			Reflect.deleteProperty( document, 'visibilityState' );
+		} );
+
+		it( 'shows credits bought in checkout’s tab once the page has focus again', async () => {
+			respondWith( {
+				ai_credits: {
+					...withPacks( 0, 0 ),
+					top_up_credits_purchased: 0,
+					top_up_credits_used: 0,
+				},
+				...PLAN_BUYER,
+			} );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.isLimitReached ).toBe( true ) );
+
+			respondWith( { ai_credits: withPacks( 0, 100_000 ), ...PLAN_BUYER } );
+			await returnToPage( [ 'focus' ] );
+
+			await waitFor( () => expect( result.current.isLimitReached ).toBe( false ) );
+			expect( result.current.notice?.message ).toBe( '100,000 credits added' );
+			expect( result.current.meter?.status ).toMatchObject( { remaining: 100_000 } );
+			expect( result.current.beforeSubmit() ).toBe( true );
+		} );
+
+		it.each( [ 'visibilitychange', 'online' ] )(
+			'checks the balance again on %s',
+			async ( event ) => {
+				respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+				const { result } = renderCredits();
+				await waitFor( () => expect( result.current.meter ).toEqual( meterAt( 75 ) ) );
+
+				respondWith( { ai_credits: planSnapshot( 20_000 ), ...PLAN_BUYER } );
+				await returnToPage( [ event ] );
+
+				await waitFor( () => expect( result.current.meter ).toEqual( meterAt( 50 ) ) );
+				expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+			}
+		);
+
+		it( 'doesn’t check while the page is hidden', async () => {
+			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+
+			Object.defineProperty( document, 'visibilityState', { configurable: true, value: 'hidden' } );
+			await returnToPage( RETURN_EVENTS );
+
+			expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'starts one check for events that arrive while it runs', async () => {
+			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+
+			const answer = deferFetch();
+			await returnToPage( [ 'focus', 'visibilitychange' ] );
+			await returnToPage( [ 'online' ] );
+			expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+
+			await act( async () => {
+				answer( { ai_credits: planSnapshot( 20_000 ), ...PLAN_BUYER } );
+			} );
+			expect( result.current.meter ).toEqual( meterAt( 50 ) );
+		} );
+
+		it( 'doesn’t start a check while the opening check runs', async () => {
+			const answer = deferFetch();
+			const { result } = renderCredits();
+			await waitFor( () => expect( fetchMock ).toHaveBeenCalled() );
+
+			await returnToPage( RETURN_EVENTS );
+			expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+
+			await act( async () => {
+				answer( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+			} );
+			expect( result.current.meter ).toEqual( meterAt( 75 ) );
+		} );
+
+		it.each( [
+			{ name: 'the page names no site', data: undefined, auth: authProvider },
+			{
+				name: 'the site is self-hosted',
+				data: { blogId: BLOG_ID, siteType: 'jetpack' },
+				auth: authProvider,
+			},
+			{
+				name: 'the page says the site isn’t metered',
+				data: { blogId: BLOG_ID, siteType: 'simple', isMetered: false },
+				auth: authProvider,
+			},
+			{
+				name: 'the credentials haven’t arrived',
+				data: { blogId: BLOG_ID, siteType: 'simple' },
+				auth: undefined,
+			},
+		] as const )( 'doesn’t check when $name', async ( { data, auth } ) => {
+			window.imageStudioData = data;
+			renderHook( () => useAiCredits( { mode: ImageStudioMode.Generate, authProvider: auth } ) );
+
+			await returnToPage( RETURN_EVENTS );
+
+			expect( fetchMock ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the balance and the Upgrade link when the check fails', async () => {
+			respondWith( { ai_credits: planSnapshot( 6_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			const answer = deferFetch();
+			await returnToPage( [ 'focus' ] );
+			await act( async () => {
+				answer( {}, false );
+			} );
+
+			expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+			expect( result.current.notice ).toMatchObject( {
+				message: '6k credits left.',
+				action: upgradeAction,
+			} );
+			expect( result.current.meter ).toEqual( meterAt( 15 ) );
+		} );
+
+		it( 'records no notice event when the balance stays at the same level', async () => {
+			respondWith( { ai_credits: planSnapshot( 6_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			respondWith( { ai_credits: planSnapshot( 5_000 ), ...PLAN_BUYER } );
+			await returnToPage( [ 'focus' ] );
+
+			await waitFor( () => expect( result.current.notice?.message ).toBe( '5k credits left.' ) );
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'records the notice as a refresh when the balance changes level', async () => {
+			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter ).toBeDefined() );
+
+			respondWith( { ai_credits: planSnapshot( 6_000 ), ...PLAN_BUYER } );
+			await returnToPage( [ 'focus' ] );
+
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledTimes( 1 );
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith( {
+				mode: ImageStudioMode.Generate,
+				trigger: 'refresh',
+				...noticeCredits( 'low', 6_000 ),
+			} );
+		} );
+
+		it( 'keeps the popover open', async () => {
+			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter ).toBeDefined() );
+			act( () => {
+				result.current.meter?.onToggle( true );
+			} );
+
+			respondWith( { ai_credits: planSnapshot( 20_000 ), ...PLAN_BUYER } );
+			await returnToPage( [ 'focus' ] );
+
+			await waitFor( () => expect( result.current.meter ).toEqual( meterAt( 50, true ) ) );
+		} );
 	} );
 } );

@@ -1,15 +1,16 @@
+import { jetpackTestConnectionQuery } from '@automattic/api-queries';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ExternalLink, __experimentalHStack as HStack } from '@wordpress/components';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link as UILink } from '@wordpress/ui';
 import { useInView } from 'react-intersection-observer';
-import { titleFieldTextOverflowStyles } from '../../../sites/site-fields';
-import { useIsSiteUnreachable } from '../../../sites/site-fields/site-unreachable-status';
-import SitePreview from '../../../sites/site-preview';
-import { getSiteVisibility, getVisibilityLabels } from '../../../utils/site-visibility';
+import { titleFieldTextOverflowStyles } from '../../../components/site-name';
+import SitePreview from '../../../sites/components/site-preview';
+import { getSiteVisibility, getVisibilityLabels } from '../../../sites/visibility/utils';
 import AgencySiteIcon from '../site-icon';
-import { getDisplayUrl, getSiteName, getSiteUrl } from './site-data';
+import { getDisplayUrl, getSiteName, getSiteUrl, isUrlOnlySite } from './site-data';
 import type { AgencySite, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
@@ -45,6 +46,18 @@ export function getSiteNameField(
 	};
 }
 
+// Uses the Jetpack connection test: the site fetch also fails when the site's
+// JSON API is off or the user isn't a member of the site.
+function useIsAgencySiteUnreachable( site: AgencySite, isInView: boolean ): boolean {
+	const { data } = useQuery( {
+		...jetpackTestConnectionQuery( site.blog_id, !! site.is_connection_healthy ),
+		staleTime: 1000 * 60,
+		enabled: ! site.is_simple && ! isUrlOnlySite( site ) && isInView,
+	} );
+
+	return data?.connected === false;
+}
+
 function Name( {
 	site,
 	onSiteClick,
@@ -53,10 +66,7 @@ function Name( {
 	onSiteClick?: ( site: AgencySite ) => void;
 } ) {
 	const { ref, inView } = useInView( { triggerOnce: true, fallbackInView: true } );
-	const isUnreachable = useIsSiteUnreachable(
-		{ ID: site.blog_id, jetpack: ! site.is_simple, is_deleted: false },
-		inView
-	);
+	const isUnreachable = useIsAgencySiteUnreachable( site, inView );
 
 	return (
 		<HStack ref={ ref } justify="flex-start" alignment="center" spacing={ 1 } expanded={ false }>
@@ -90,13 +100,14 @@ export function getSiteUrlField(): Field< AgencySite > {
 		enableGlobalSearch: true,
 		getValue: ( { item } ) => getDisplayUrl( item ),
 		render: ( { item } ) => (
-			<ExternalLink
+			<UILink
+				openInNewTab
 				className="dataviews-url-field"
 				style={ titleFieldTextOverflowStyles }
 				href={ getSiteUrl( item ) }
 			>
 				{ getDisplayUrl( item ) }
-			</ExternalLink>
+			</UILink>
 		),
 	};
 }

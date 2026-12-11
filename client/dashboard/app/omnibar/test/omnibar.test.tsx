@@ -1,15 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { omnibarSiteIdQuery } from '@automattic/api-queries';
+import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../test-utils';
-import { dashboardLink } from '../../../utils/link';
+import { dashboardLink, wpcomLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
 import OmnibarContainer from '../omnibar';
@@ -18,7 +18,9 @@ import type { AppConfig } from '../../context';
 const site = {
 	ID: 1,
 	name: 'Test Site',
+	launch_status: 'unlaunched',
 	site_migration: {},
+	capabilities: { manage_options: true },
 	options: {
 		admin_url: 'https://test-site.wordpress.com/wp-admin/',
 		wpcom_admin_interface: 'wp-admin',
@@ -126,23 +128,26 @@ const dashboardAdminBarNodes = [
 	},
 	{
 		id: 'help-center',
-		title:
-			'<span title="Help Center"><svg id="help-center-icon" class="ab-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 16v-2h2v2h-2zm2-3v-1.141A3.991 3.991 0 0016 10a4 4 0 00-8 0h2c0-1.103.897-2 2-2s2 .897 2 2-.897 2-2 2a1 1 0 00-1 1v2h2z" /></svg><svg id="help-center-icon-with-notification" class="ab-icon" width="24" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.477 2 2 6.477 2 12C2 17.523 6.477 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2ZM13 18H11V16H13V18ZM13 13.859V15H11V13C11 12.448 11.448 12 12 12C13.103 12 14 11.103 14 10C14 8.897 13.103 8 12 8C10.897 8 10 8.897 10 10H8C8 7.791 9.791 6 12 6C14.209 6 16 7.791 16 10C16 11.862 14.722 13.413 13 13.859Z" fill="currentColor"/><circle cx="20" cy="3.5" r="4.3" fill="#e65054" stroke="#1d2327" stroke-width="2"/></svg></span>',
+		title: '',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/help?help-center=home',
 		group: false,
 		meta: {
 			menu_title: '',
 			icon: 'help',
+			title: 'Help Center',
 		},
 	},
 	{
 		id: 'notes',
 		title:
-			'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+			'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/reader/notifications',
 		group: false,
+		meta: {
+			title: 'Manage your notifications',
+		},
 	},
 	{
 		id: 'wp-logo-external',
@@ -257,14 +262,14 @@ const siteAdminBarNodes = [
 	},
 	{
 		id: 'help-center',
-		title:
-			'<span title="Help Center"><svg id="help-center-icon" class="ab-icon" width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 16v-2h2v2h-2zm2-3v-1.141A3.991 3.991 0 0016 10a4 4 0 00-8 0h2c0-1.103.897-2 2-2s2 .897 2 2-.897 2-2 2a1 1 0 00-1 1v2h2z" /></svg><svg id="help-center-icon-with-notification" class="ab-icon" width="24" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.477 2 2 6.477 2 12C2 17.523 6.477 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2ZM13 18H11V16H13V18ZM13 13.859V15H11V13C11 12.448 11.448 12 12 12C13.103 12 14 11.103 14 10C14 8.897 13.103 8 12 8C10.897 8 10 8.897 10 10H8C8 7.791 9.791 6 12 6C14.209 6 16 7.791 16 10C16 11.862 14.722 13.413 13 13.859Z" fill="currentColor"/><circle cx="20" cy="3.5" r="4.3" fill="#e65054" stroke="#1d2327" stroke-width="2"/></svg></span>',
+		title: '',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/help?help-center=home',
 		group: false,
 		meta: {
 			menu_title: '',
 			icon: 'help',
+			title: 'Help Center',
 		},
 	},
 	{
@@ -323,6 +328,35 @@ const siteAdminBarNodes = [
 		title: 'Stats',
 		parent: 'site-name',
 		href: 'https://test-site.wordpress.com/wp-admin/admin.php?page=stats',
+		group: false,
+	},
+	{
+		id: 'stats',
+		title:
+			"<div><img src='/wp-includes/charts/admin-bar-hours-scale.php?blog=1' alt='Stats' title='Views over 48 hours. Click for more Stats.'></div>",
+		parent: false,
+		href: 'https://test-site.wordpress.com/wp-admin/admin.php?page=stats#!/stats/day/1',
+		group: false,
+		meta: {
+			menu_title: 'Stats',
+		},
+	},
+	{
+		id: 'free-domain-upsell',
+		title:
+			'<span class="ab-icon" aria-hidden="true"><svg></svg></span><span class="ab-label">Free domain</span>',
+		parent: false,
+		href: 'https://wordpress.com/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain',
+		group: false,
+		meta: {
+			menu_title: 'Free domain',
+		},
+	},
+	{
+		id: 'launch-site',
+		title: '<span class="ab-icon"><svg></svg></span><span class="ab-label">Launch site</span>',
+		parent: false,
+		href: 'https://wordpress.com/setup/launch-site?siteSlug=test-site.wordpress.com&ref=wp-admin',
 		group: false,
 	},
 	{
@@ -390,10 +424,13 @@ const siteAdminBarNodes = [
 	{
 		id: 'notes',
 		title:
-			'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+			'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 		parent: 'top-secondary',
 		href: 'https://wordpress.com/reader/notifications',
 		group: false,
+		meta: {
+			title: 'Manage your notifications',
+		},
 	},
 	{
 		id: 'wp-logo-external',
@@ -428,6 +465,7 @@ function mockAdminBar( path: string, nodes: unknown[] ) {
 function renderOmnibar( { siteId = null }: { siteId?: number | null } = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	queryClient.setQueryData( omnibarSiteIdQuery().queryKey, siteId );
+	queryClient.setQueryData( omnibarAgentsManagerEnabledQuery().queryKey, true );
 
 	return render(
 		<OmnibarContainer cartManagerClient={ shoppingCartManagerClient } preferDashboardAdminBar />,
@@ -445,6 +483,19 @@ function expectInOrder( elements: HTMLElement[] ) {
 }
 
 describe( '<Omnibar>', () => {
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me' )
+			.query( true )
+			.reply( 200, { ID: 1, username: 'testuser' } );
+		nock( 'https://example.com' )
+			.persist()
+			.get( '/agents-manager/open-state' )
+			.query( true )
+			.reply( 200, {} );
+	} );
+
 	afterEach( () => nock.cleanAll() );
 
 	test( 'renders the dashboard admin bar on global pages', async () => {
@@ -460,6 +511,7 @@ describe( '<Omnibar>', () => {
 			await within( toolbar ).findByRole( 'button', { name: 'WordPress.com' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Reader' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Help Center' } ),
+			within( toolbar ).getByRole( 'button', { name: 'Agent' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Manage your notifications' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ),
 		] );
@@ -496,6 +548,14 @@ describe( '<Omnibar>', () => {
 					},
 				],
 			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ site.ID }/stats/visits` )
+			.query( true )
+			.reply( 200, { data: [ [ '2026-10-01 00:00:00', 7 ] ] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/all-domains' )
+			.query( true )
+			.reply( 200, { domains: [] } );
 
 		renderOmnibar( { siteId: site.ID } );
 
@@ -505,16 +565,26 @@ describe( '<Omnibar>', () => {
 		expectInOrder( [
 			await within( toolbar ).findByRole( 'button', { name: 'WordPress.com' } ),
 			siteNode,
-			await within( toolbar ).findByRole( 'button', { name: '1 update available' } ),
+			await within( toolbar ).findByRole( 'button', {
+				name: 'Views over 48 hours. Click for more Stats.',
+			} ),
+			within( toolbar ).getByRole( 'button', { name: 'Free domain' } ),
+			within( toolbar ).getByRole( 'button', { name: 'Launch site' } ),
+			within( toolbar ).getByRole( 'button', { name: '1 update available' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Open command palette' } ),
 			within( toolbar ).getByRole( 'button', { name: '0 Comments in moderation' } ),
 			within( toolbar ).getByRole( 'button', { name: 'New' } ),
 			await within( toolbar ).findByRole( 'button', { name: 'My shopping cart' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Reader' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Help Center' } ),
+			within( toolbar ).getByRole( 'button', { name: 'Agent' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Manage your notifications' } ),
 			within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ),
 		] );
+		expect( within( toolbar ).getByRole( 'button', { name: 'Free domain' } ) ).toHaveAttribute(
+			'href',
+			wpcomLink( '/setup/domain-and-plan?siteSlug=test-site.wordpress.com&ref=omnibar-free-domain' )
+		);
 		expect( within( toolbar ).getByRole( 'button', { name: 'New' } ) ).toHaveAttribute(
 			'href',
 			'https://test-site.wordpress.com/wp-admin/post-new.php?post_type=post'
@@ -531,6 +601,9 @@ describe( '<Omnibar>', () => {
 		] );
 
 		await user.keyboard( '{Escape}' );
+		await waitFor( () =>
+			expect( screen.queryByRole( 'menuitem', { name: 'Visit Site' } ) ).not.toBeInTheDocument()
+		);
 		await user.hover( within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ) );
 
 		expect( await screen.findByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveAttribute(

@@ -1,6 +1,7 @@
 import { useTranslate } from 'i18n-calypso';
 import Notice from 'calypso/dashboard/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { storeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { login } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/url';
 import { useDispatch } from 'calypso/state';
@@ -36,14 +37,18 @@ export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptP
 								onClick={ ( event ) => {
 									event.preventDefault();
 									recordTracksEvent( 'calypso_signup_social_existing_user_login_link_click' );
-									window.location.href = addQueryArgs(
-										{
-											service: recentSocialAuthAttemptParams?.service,
-											access_token: recentSocialAuthAttemptParams?.access_token,
-											id_token: recentSocialAuthAttemptParams?.id_token,
-										},
-										loginLink
-									);
+									const email = errorResponse.data?.email;
+									if ( email && recentSocialAuthAttemptParams?.service ) {
+										storeSocialConnectHandoff( {
+											email,
+											service: recentSocialAuthAttemptParams.service,
+											access_token: recentSocialAuthAttemptParams.access_token,
+											id_token: recentSocialAuthAttemptParams.id_token,
+										} );
+									}
+									window.location.href = email
+										? addQueryArgs( { email_address: email }, loginLink )
+										: loginLink;
 								} }
 							/>
 						),

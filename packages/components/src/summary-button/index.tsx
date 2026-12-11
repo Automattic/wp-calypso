@@ -27,7 +27,7 @@ function BadgeList( { badges }: { badges: SummaryButtonProps[ 'badges' ] } ) {
 			className="summary-button-badge-list"
 		>
 			{ badges?.map( ( badge ) => (
-				<Badge key={ badge.text } intent={ badge.intent ?? 'draft' }>
+				<Badge key={ badge.text } intent={ badge.intent ?? 'none' }>
 					{ badge.text }
 				</Badge>
 			) ) }
@@ -43,6 +43,7 @@ function UnforwardedSummaryButton(
 		description,
 		strapline,
 		badges,
+		suffix,
 		showArrow = true,
 		onClick,
 		disabled,
@@ -84,6 +85,7 @@ function UnforwardedSummaryButton(
 						{ hasLowDensity && <BadgeList badges={ badges } /> }
 					</VStack>
 					{ ! hasLowDensity && <BadgeList badges={ badges } /> }
+					{ ! hasLowDensity && suffix }
 				</HStack>
 				{ showArrow && (
 					<Icon

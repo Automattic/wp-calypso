@@ -1,12 +1,15 @@
 import { MaterialIcon } from '@automattic/components';
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
+import { formatCurrency } from '@automattic/number-formatters';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { styled } from '@automattic/wpcom-checkout';
 import { sprintf } from '@wordpress/i18n';
-import { Icon, lock } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import useCartKey from '../../use-cart-key';
-import { useMobileCheckoutStickySummaryExperiment } from '../hooks/use-mobile-checkout-sticky-summary-experiment';
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { usePayFlash } from './checkout-redesign/flash';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
+import { useIsTaxPending } from './checkout-redesign/use-form-tax-location';
+import type { ReactNode } from 'react';
 
 const CreditCardPayButtonWrapper = styled.span`
 	display: inline-flex;
@@ -23,22 +26,6 @@ const StyledMaterialIcon = styled( MaterialIcon )`
 	}
 `;
 
-const StickyPayButtonWrapper = styled.span`
-	display: inline-flex;
-	align-items: center;
-`;
-
-const StyledLockIcon = styled( Icon )`
-	fill: ${ ( { theme } ) => theme.colors.surface };
-	margin-inline-end: 0.5em;
-
-	/* The composite-checkout button nudges every svg down 2px to baseline-align
-	   its MaterialIcon; neutralise that so the lock centres with the label. */
-	&& {
-		transform: none;
-	}
-`;
-
 /**
  * The interior of the main submit button in checkout for most payment methods.
  * Payment methods which have a special button (eg: PayPal, Google Pay, Apple
@@ -49,18 +36,19 @@ const StyledLockIcon = styled( Icon )`
  */
 export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} ) {
 	const { __, _x } = useI18n();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isPurchaseFree = responseCart.total_cost_integer === 0;
 	const { formStatus } = useFormStatus();
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
+	const { hasTotalOnPay } = useCheckoutRedesignIdeas();
+	const payFlash = usePayFlash( responseCart.total_cost_integer );
 
 	if ( formStatus === FormStatus.SUBMITTING ) {
-		return <>{ __( 'Processing…' ) }</>;
+		return <span>{ __( 'Processing…' ) }</span>;
 	}
 
 	if ( formStatus !== FormStatus.READY ) {
-		return <>{ __( 'Please wait…' ) }</>;
+		return <span>{ __( 'Please wait…' ) }</span>;
 	}
 
 	const payNowLabel = last4
@@ -72,17 +60,12 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 			)
 		: __( 'Pay now' );
 
-	if ( isMobileCheckoutStickySummary ) {
-		return (
-			<StickyPayButtonWrapper>
-				<StyledLockIcon icon={ lock } size={ 20 } />
-				{ isPurchaseFree ? __( 'Complete Checkout' ) : payNowLabel }
-			</StickyPayButtonWrapper>
-		);
-	}
-
 	if ( isPurchaseFree ) {
 		return <CreditCardPayButtonWrapper>{ __( 'Complete Checkout' ) }</CreditCardPayButtonWrapper>;
+	}
+
+	if ( hasTotalOnPay ) {
+		return <PayTotalLabel payFlash={ payFlash } />;
 	}
 
 	return (
@@ -90,5 +73,36 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 			<StyledMaterialIcon icon="credit_card" />
 			{ payNowLabel }
 		</CreditCardPayButtonWrapper>
+	);
+}
+
+/**
+ * Pay with what it charges, once the total includes tax for the address in
+ * the form. Until then, Pay alone: the total may still change.
+ */
+function PayTotalLabel( { payFlash }: { payFlash: ReactNode } ) {
+	const { __ } = useI18n();
+	const cartKey = useCheckoutCartKey();
+	const { responseCart } = useShoppingCart( cartKey );
+	const { isOnePage } = useCheckoutRedesignIdeas();
+	const isTaxPending = useIsTaxPending();
+
+	// On one page Pay is pressed before the details are checked; elsewhere
+	// it's only reached after, so the total is already the one to pay.
+	if ( isOnePage && isTaxPending ) {
+		return <span>{ __( 'Pay now' ) }</span>;
+	}
+
+	return (
+		<span>
+			{ payFlash }
+			{ sprintf(
+				/* translators: %s is the amount to pay, e.g. "$48.00" */
+				__( 'Pay %s now' ),
+				formatCurrency( responseCart.total_cost_integer, responseCart.currency, {
+					isSmallestUnit: true,
+				} )
+			) }
+		</span>
 	);
 }

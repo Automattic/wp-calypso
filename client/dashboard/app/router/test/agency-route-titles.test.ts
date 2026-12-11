@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import {
@@ -9,6 +9,8 @@ import {
 	referralsQuery,
 	siteBySlugQuery,
 } from '@automattic/api-queries';
+import nock from 'nock';
+import { vi } from 'vitest';
 import { agencySiteRoute, earnReferralRoute } from '../agency';
 import type { Agency, Referral, Site } from '@automattic/api-core';
 
@@ -43,6 +45,10 @@ describe( 'agency route titles', () => {
 			{ id: 41, client: { id: 1, email: 'other@example.com' } },
 			{ id: 42, client: { id: 2, email: 'client@example.com' } },
 		] as unknown as Referral[] );
+		const payoutRequest = nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/agency/5/referrals/commission-payout' )
+			.query( true )
+			.reply( 200, { client_data: [] } );
 
 		const loader = earnReferralRoute.options.loader as unknown as ( context: {
 			params: { referralId: string };
@@ -50,6 +56,7 @@ describe( 'agency route titles', () => {
 		const loaderData = await loader( { params: { referralId: '42' } } );
 
 		expect( titleOf( earnReferralRoute, { loaderData } ) ).toBe( 'client@example.com' );
+		await vi.waitFor( () => expect( payoutRequest.isDone() ).toBe( true ) );
 	} );
 
 	test( 'falls back to a generic referral title when the referral is missing', () => {

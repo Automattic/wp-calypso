@@ -2,6 +2,7 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import {
 	UrlFriendlyTermType,
+	isDomainMoveInternal,
 	isDomainTransfer,
 	PLAN_WOO_HOSTED_FREE_TRIAL_MONTHLY,
 	PlanSlug,
@@ -14,7 +15,6 @@ import {
 	isNewHostedSiteCreationFlow,
 	isOnboardingFlow,
 	isTailoredSignupFlow,
-	LAUNCH_SITE_FLOW,
 	ONBOARDING_FLOW,
 	SITE_MIGRATION_FLOW,
 	Step,
@@ -34,6 +34,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import FormattedHeader from 'calypso/components/formatted-header';
 import MarketingMessage from 'calypso/components/marketing-message';
 import Notice from 'calypso/components/notice';
+import PromoBanner from 'calypso/components/promo-banner';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { NavigationControls } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
@@ -41,6 +42,7 @@ import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step
 import { buildUpgradeFunction } from 'calypso/lib/signup/step-actions';
 import PlansFeaturesMain from 'calypso/my-sites/plans-features-main';
 import IntentToggle from 'calypso/my-sites/plans-features-main/components/intent-toggle';
+import usePlansGridRedesignExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plans-grid-redesign-experiment';
 import { getStepUrl } from 'calypso/signup/utils';
 import { getDomainFromUrl } from 'calypso/site-profiler/utils/get-valid-url';
 import { useDispatch as reduxUseDispatch, useSelector } from 'calypso/state';
@@ -204,6 +206,22 @@ export interface UnifiedPlansStepProps {
 	useStepContainerV2?: boolean;
 
 	/**
+	 * Offers a Skip button that leaves the step without picking a plan.
+	 */
+	onSkip?: () => void;
+
+	/**
+	 * The Skip button's text, in place of "Skip".
+	 */
+	skipLabel?: string;
+
+	/**
+	 * Offers Skip as a promo banner with this text, instead of the Skip button. Dismissing it brings
+	 * the button back.
+	 */
+	skipPromo?: string;
+
+	/**
 	 * Whether this step is being used in a signup flow context.
 	 * Defaults to true to preserve existing behavior.
 	 */
@@ -272,9 +290,14 @@ function UnifiedPlansStep( {
 	onIntentChange,
 	isInSignup = true,
 	isStepperUpgradeFlow = false,
+	onSkip,
+	skipLabel,
+	skipPromo,
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
+	const [ isSkipPromoDismissed, setIsSkipPromoDismissed ] = useState( false );
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
+	const showSkipPromo = !! onSkip && !! skipPromo && ! isSkipPromoDismissed;
 	const handlePlansReady = useCallback( () => setIsContentReady( true ), [] );
 	const [ isDesktop, setIsDesktop ] = useState< boolean | undefined >( isDesktopViewport() );
 	const dispatch = reduxUseDispatch();
@@ -296,6 +319,15 @@ function UnifiedPlansStep( {
 		setShowHelpCenter( ! isHelpCenterShown );
 	};
 	const stepCounter = useOnboardingStepCounter( flowName, 'plans' );
+	// PlansFeaturesMain owns intent resolution (site metadata and upsells can override the
+	// prop), so the heading copy follows the intent it settles on. Until then the prop is the
+	// best guess; the V2 layout stays hidden behind Step.Loading during that window anyway.
+	const [ resolvedIntent, setResolvedIntent ] = useState< PlansIntent >();
+	const displayIntent = resolvedIntent ?? intent;
+	const { showDifferentiatorHeader } = usePlansGridRedesignExperiment( {
+		isInSignup,
+		intent: resolvedIntent,
+	} );
 	const showProgress = useShowOnboardingProgress( isOnboardingFlow( flowName ) );
 	const initializedSitesBackUrl = useSelector( ( state ) => {
 		if ( getCurrentUserSiteCount( state ) ) {
@@ -338,6 +370,14 @@ function UnifiedPlansStep( {
 	);
 
 	const siteUrl = onboardingStoreSiteUrl ?? signupDependencies.siteUrl;
+
+	const isDomainMove = domainCartItem ? isDomainMoveInternal( domainCartItem ) : false;
+	const domainCartItemExtra = domainCartItem?.extra;
+	const isConnectedDomainMove =
+		isDomainMove &&
+		!! domainCartItemExtra &&
+		'is_connected_domain_move' in domainCartItemExtra &&
+		!! domainCartItemExtra.is_connected_domain_move;
 
 	const isPaidTheme = Boolean( selectedThemeType && selectedThemeType !== FREE_THEME );
 
@@ -458,23 +498,23 @@ function UnifiedPlansStep( {
 			return translate( 'Host with the best' );
 		}
 
-		if ( intent === 'plans-wordpress-hosting' ) {
+		if ( displayIntent === 'plans-wordpress-hosting' ) {
 			return translate( 'Managed hosting without limits' );
 		}
 
-		if ( intent === 'plans-website-builder' ) {
+		if ( displayIntent === 'plans-website-builder' ) {
 			return translate( 'Create a beautiful WordPress website' );
 		}
 
-		if ( intent === 'plans-woo-hosted' ) {
+		if ( displayIntent === 'plans-woo-hosted' ) {
 			return translate( 'Select a plan to launch your store' );
 		}
 
-		if ( intent === 'plans-woo-hosting-solutions' ) {
+		if ( displayIntent === 'plans-woo-hosting-solutions' ) {
 			return translate( 'Pick a plan for your store' );
 		}
 
-		if ( intent === 'plans-upgrade-or-downgrade' ) {
+		if ( displayIntent === 'plans-upgrade-or-downgrade' ) {
 			return translate( 'Find your best fit' );
 		}
 
@@ -487,10 +527,12 @@ function UnifiedPlansStep( {
 		paidDomainName = getDomainFromUrl( selectedSite.URL );
 	}
 
+	const isPlaygroundOnboarding = flowName === ONBOARDING_FLOW && intent === 'plans-playground';
 	const deemphasizeFreePlan =
-		( [ ONBOARDING_FLOW, DOMAIN_FLOW ].includes( flowName ) &&
+		! isPlaygroundOnboarding &&
+		( ( [ ONBOARDING_FLOW, DOMAIN_FLOW ].includes( flowName ) &&
 			( paidDomainName != null || isPaidTheme ) ) ||
-		deemphasizeFreePlanFromProps;
+			deemphasizeFreePlanFromProps );
 
 	const shouldUseModalBackedFreePlanCTA =
 		useStepContainerV2 && deemphasizeFreePlan && ( paidDomainName != null || isPaidTheme );
@@ -526,13 +568,13 @@ function UnifiedPlansStep( {
 			);
 		}
 
-		if ( intent === 'plans-wordpress-hosting' ) {
+		if ( displayIntent === 'plans-wordpress-hosting' ) {
 			return translate(
 				'All the security, flexibility, and control you need — without the overhead.'
 			);
 		}
 
-		if ( intent === 'plans-website-builder' ) {
+		if ( displayIntent === 'plans-website-builder' ) {
 			if ( deemphasizeFreePlan ) {
 				if ( shouldUseModalBackedFreePlanCTA ) {
 					return translate(
@@ -550,7 +592,7 @@ function UnifiedPlansStep( {
 			);
 		}
 
-		if ( intent === 'plans-woo-hosted' ) {
+		if ( displayIntent === 'plans-woo-hosted' ) {
 			if ( ! currentPlan && ! selectedSite?.plan ) {
 				return null;
 			}
@@ -575,7 +617,7 @@ function UnifiedPlansStep( {
 			return translate( 'Choose the plan that fits your business.' );
 		}
 
-		if ( intent === 'plans-woo-hosting-solutions' ) {
+		if ( displayIntent === 'plans-woo-hosting-solutions' ) {
 			return translate(
 				'All plans come with WooCommerce. Pick the level of support and features you want.'
 			);
@@ -601,13 +643,18 @@ function UnifiedPlansStep( {
 			return null;
 		}
 
-		if ( intent === 'plans-upgrade-or-downgrade' ) {
+		if ( displayIntent === 'plans-upgrade-or-downgrade' ) {
 			return translate(
 				'Compare plans and pick the one that works for where your site is headed.'
 			);
 		}
 
-		if ( isOnboardingFlow( flowName ) || intent === 'plans-upgrade' ) {
+		// The differentiator header under the heading replaces this generic subhead.
+		if ( ! resolvedIntent || showDifferentiatorHeader ) {
+			return null;
+		}
+
+		if ( isOnboardingFlow( flowName ) || displayIntent === 'plans-upgrade' ) {
 			return translate( 'Whatever site you’re building, there’s a plan to make it happen sooner.' );
 		}
 	};
@@ -654,7 +701,7 @@ function UnifiedPlansStep( {
 	const intervalTypeValue = intervalType || getIntervalType( path );
 
 	let freeWPComSubdomain: string | undefined;
-	if ( typeof siteUrl === 'string' && siteUrl.includes( '.wordpress.com' ) ) {
+	if ( typeof siteUrl === 'string' && siteUrl.endsWith( '.wordpress.com' ) ) {
 		freeWPComSubdomain = siteUrl;
 	}
 
@@ -662,7 +709,7 @@ function UnifiedPlansStep( {
 		<div
 			className={ clsx( {
 				'step-container-v2__visual-split':
-					intent === 'plans-wordpress-hosting' || intent === 'plans-website-builder',
+					displayIntent === 'plans-wordpress-hosting' || displayIntent === 'plans-website-builder',
 			} ) }
 		>
 			{ 'invalid' === step?.status && (
@@ -679,6 +726,8 @@ function UnifiedPlansStep( {
 				signupFlowUserName={ username ?? undefined }
 				siteId={ selectedSite?.ID }
 				isDomainTransfer={ domainCartItem ? isDomainTransfer( domainCartItem ) : false }
+				isDomainMove={ isDomainMove }
+				isConnectedDomainMove={ isConnectedDomainMove }
 				isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
 				isInSignup={ isInSignup }
 				isLaunchPage={ isLaunchPage }
@@ -690,9 +739,6 @@ function UnifiedPlansStep( {
 				customerType={ customerType }
 				deemphasizeFreePlan={ deemphasizeFreePlan }
 				renderFreePlanCtaInStepContainerV2={ shouldUseModalBackedFreePlanCTA }
-				// Legacy /start/launch-site shares its flow name with the Stepper flow, so the name
-				// alone can't tell which container the plans render in.
-				isInStepContainerV2={ flowName === LAUNCH_SITE_FLOW ? !! useStepContainerV2 : undefined }
 				plansWithScroll={ isDesktop }
 				intent={ intent }
 				flowName={ flowName }
@@ -715,6 +761,7 @@ function UnifiedPlansStep( {
 				selectedThemeType={ selectedThemeType }
 				selectedFeature={ selectedFeature }
 				onReady={ useStepContainerV2 ? handlePlansReady : undefined }
+				onIntentResolved={ setResolvedIntent }
 				renderSiblingWhenLoaded={ () => {
 					if ( ! isNewHostedSiteCreationFlow( flowName ) ) {
 						return null;
@@ -731,7 +778,7 @@ function UnifiedPlansStep( {
 
 		return (
 			<>
-				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ headerText } /> }
+				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ getHeaderText() } /> }
 				{ /*
 				 * The layout mounts hidden (CSS: visibility:hidden + position:absolute) so
 				 * PlansFeaturesMain's data-fetching hooks run immediately. Step.Loading
@@ -745,6 +792,17 @@ function UnifiedPlansStep( {
 				{ ! isContentReady && <Step.Loading /> }
 				<div aria-hidden={ ! isContentReady ? true : undefined }>
 					<MarketingMessage path="signup/plans" />
+					{ showSkipPromo && isContentReady && (
+						<PromoBanner
+							onClick={ () => {
+								recordTracksEvent( 'calypso_signup_plans_skip_promo_click', { flow: flowName } );
+								onSkip?.();
+							} }
+							onDismiss={ () => setIsSkipPromoDismissed( true ) }
+						>
+							{ skipPromo }
+						</PromoBanner>
+					) }
 					<Step.WideLayout
 						headingColumnWidth={ 6 }
 						className={ clsx( 'step-container-v2--plans', {
@@ -758,7 +816,7 @@ function UnifiedPlansStep( {
 									) : undefined
 								}
 								rightElement={
-									stepCounter || isOnboardingFlow( flowName ) ? (
+									stepCounter || isOnboardingFlow( flowName ) || onSkip ? (
 										<>
 											{ stepCounter && (
 												<Step.StepCounter
@@ -770,6 +828,9 @@ function UnifiedPlansStep( {
 												<Step.LinkButton onClick={ toggleHelpCenter }>
 													{ translate( 'Need help?' ) }
 												</Step.LinkButton>
+											) }
+											{ onSkip && ! showSkipPromo && (
+												<Step.SkipButton onClick={ onSkip }>{ skipLabel }</Step.SkipButton>
 											) }
 										</>
 									) : undefined
@@ -836,6 +897,8 @@ function UnifiedPlansStep( {
 						recordTracksEvent={ recordTracksEvent }
 						hideBack={ wrapperProps.hideBack }
 						goBack={ wrapperProps.goBack }
+						onSkip={ onSkip }
+						skipLabelText={ skipLabel }
 					/>
 				) : (
 					<AsyncLoad

@@ -74,7 +74,6 @@ project {
 		password("mc_teamcity_webhook", "credentialsJSON:7a711930-afd4-4058-b33f-39af8a0b7f91", display = ParameterDisplay.HIDDEN)
 		password("TRANSLATE_GH_APP_SECRET", "credentialsJSON:083cc9f7-4e9a-461f-b213-bc306baaeb28", display = ParameterDisplay.HIDDEN)
 		password("TRANSLATE_GH_APP_ID", "credentialsJSON:c03b1958-5ec3-4f4c-ab1c-ca1bf0e629f5", display = ParameterDisplay.HIDDEN)
-		password("SENTRY_AUTH_TOKEN", "credentialsJSON:e266a488-d639-4baa-b681-0e11be59ebc1", display = ParameterDisplay.HIDDEN)
 
 		// Fetch all heads. This is used for builds that merge trunk before running tests
 		param("teamcity.git.fetchAllHeads", "true")
@@ -84,11 +83,7 @@ project {
 		// Define the currently used encryption key here. This allows easy swapping between previously used keys.
 		password("E2E_SECRETS_ENCRYPTION_KEY_CURRENT", "%E2E_SECRETS_ENCRYPTION_KEY_OCT_21_26%", display = ParameterDisplay.HIDDEN)
 
-		// Calypso dashboard AWS secrets for S3 bucket.
-		password("CALYPSO_E2E_DASHBOARD_AWS_S3_ACCESS_KEY_ID", "credentialsJSON:1f324549-3795-43e5-a8c2-fb81d6e7c15d", display = ParameterDisplay.HIDDEN)
-		password("CALYPSO_E2E_DASHBOARD_AWS_S3_SECRET_ACCESS_KEY", "credentialsJSON:782b4bde-b73d-4326-9970-5a79251bdf07", display = ParameterDisplay.HIDDEN)
 		password("MATTICBOT_GITHUB_BEARER_TOKEN", "credentialsJSON:34cb38a5-9124-41c4-8497-74ed6289d751", display = ParameterDisplay.HIDDEN, label = "Matticbot GitHub Bearer Token")
-		text("CALYPSO_E2E_DASHBOARD_AWS_S3_ROOT", "s3://a8c-calypso-e2e-reports", label = "Calypso E2E Dashboard S3 bucket root")
 
 		// AWS secrets for the test reports S3 bucket.
 		password("A8C_TEST_REPORTS_S3_ACCESS_KEY", "credentialsJSON:1dc49412-c3f0-44ab-b45b-7a882d19d268", display = ParameterDisplay.HIDDEN)
@@ -372,7 +367,7 @@ object BuildToolchainPreviewImages : BuildType({
 				set -euo pipefail
 
 				docker run --rm --entrypoint /bin/bash registry.a8c.com/calypso/ci-wpcom:%build.number% -lc \
-					'php -v && composer --version && docker-compose version && sentry-cli --version'
+					'php -v && composer --version && docker-compose version'
 			""".trimIndent()
 		}
 		script {
@@ -705,8 +700,10 @@ object CheckCodeStyle : BuildType({
 			name = "Run linters"
 			executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
 			scriptContent = """
-				# Lint files
-				yarn run eslint --format checkstyle --output-file "./checkstyle_results/eslint/results.xml" .
+				# Lint files. ESLint exits 1 on lint errors, which the inspection
+				# metric judges, and 2+ when it could not lint: fail on those, or
+				# the build passes with 0 errors and becomes the metric's anchor.
+				yarn run eslint --format checkstyle --output-file "./checkstyle_results/eslint/results.xml" . || [ ${'$'}? -eq 1 ]
 			"""
 		}
 	}
@@ -733,7 +730,6 @@ object CheckCodeStyle : BuildType({
 
 	failureConditions {
 		executionTimeoutMin = 20
-		nonZeroExitCode = false
 		failOnMetricChange {
 			metric = BuildFailureOnMetric.MetricType.INSPECTION_ERROR_COUNT
 			units = BuildFailureOnMetric.MetricUnit.DEFAULT_UNIT
