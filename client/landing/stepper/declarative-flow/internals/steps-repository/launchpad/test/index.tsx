@@ -119,6 +119,7 @@ describe( 'Launchpad', () => {
 			} );
 		vi.clearAllMocks();
 		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
@@ -141,6 +142,7 @@ describe( 'Launchpad', () => {
 					`/setup/newsletter/launchpad?siteSlug=${ siteSlug }`
 				);
 				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 			} );
 
 			it( 'does not redirect when site id is used', () => {
@@ -156,6 +158,7 @@ describe( 'Launchpad', () => {
 					`/setup/newsletter/launchpad?siteId=${ defaultSiteDetails.ID }`
 				);
 				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 			} );
 		} );
 
