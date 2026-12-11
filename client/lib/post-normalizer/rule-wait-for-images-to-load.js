@@ -1,5 +1,10 @@
 import debugFactory from 'debug';
-import { NUMBER_OF_IMAGES_TO_CHECK, applyLoadedImages, resolveKnownImageDimensions } from './utils';
+import {
+	NUMBER_OF_IMAGES_TO_CHECK,
+	applyKnownImages,
+	applyLoadedImages,
+	resolveKnownImageDimensions,
+} from './utils';
 
 const debug = debugFactory( 'calypso:post-normalizer:wait-for-images-to-load' );
 
@@ -20,21 +25,18 @@ function promiseForImage( image ) {
 }
 
 export default function waitForImagesToLoad( post ) {
-	const { imagesToCheck, knownImages, hasUnknownImages } = resolveKnownImageDimensions( post );
+	const resolution = resolveKnownImageDimensions( post );
+	const { imagesToCheck, knownImages, hasUnknownImages } = resolution;
 
 	if ( imagesToCheck.length === 0 ) {
 		return Promise.resolve( post );
 	}
 
-	const uniqueUrlsToCheck = [ ...new Set( imagesToCheck.slice( 0, NUMBER_OF_IMAGES_TO_CHECK ) ) ];
-
 	if ( ! hasUnknownImages ) {
-		const checkedUrls = new Set( uniqueUrlsToCheck );
-		const imagesInOrder = imagesToCheck
-			.filter( ( src ) => checkedUrls.has( src ) )
-			.map( ( src ) => knownImages[ src ] );
-		return Promise.resolve( applyLoadedImages( post, imagesInOrder ) );
+		return Promise.resolve( applyKnownImages( post, resolution ) );
 	}
+
+	const uniqueUrlsToCheck = [ ...new Set( imagesToCheck.slice( 0, NUMBER_OF_IMAGES_TO_CHECK ) ) ];
 
 	return new Promise( ( resolve ) => {
 		const imagesLoaded = {};

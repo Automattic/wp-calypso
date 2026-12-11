@@ -102,3 +102,17 @@ export function resolveKnownImageDimensions( post ) {
 		hasUnknownImages,
 	};
 }
+
+export function applyKnownImages( post, resolution = resolveKnownImageDimensions( post ) ) {
+	const { imagesToCheck, knownImages } = resolution;
+	if ( imagesToCheck.length === 0 ) {
+		return post;
+	}
+
+	const checkedUrls = new Set( imagesToCheck.slice( 0, NUMBER_OF_IMAGES_TO_CHECK ) );
+	const imagesInOrder = imagesToCheck
+		.filter( ( src ) => checkedUrls.has( src ) )
+		.map( ( src ) => knownImages[ src ] );
+
+	return applyLoadedImages( post, imagesInOrder );
+}

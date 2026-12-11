@@ -205,6 +205,36 @@ describe( 'normalization-rules', () => {
 			expect( post.images ).toHaveLength( 5 );
 			expect( post.display_type & DISPLAY_TYPES.GALLERY ).toEqual( DISPLAY_TYPES.GALLERY );
 		} );
+
+		test( 'preserves canonical media and canonical image when fast finalization runs', () => {
+			const withHostMismatch = runFastRules( {
+				featured_image: 'https://i1.wp.com/example.com/hero.jpg',
+				post_thumbnail: {
+					URL: 'https://example.com/hero.jpg',
+					width: 800,
+					height: 600,
+				},
+				content: '<p>Text only body</p>',
+			} );
+
+			expect( withHostMismatch.canonical_media ).toMatchObject( {
+				src: 'https://i1.wp.com/example.com/hero.jpg?quality=80&strip=info&w=600',
+				width: 800,
+				height: 600,
+				mediaType: 'image',
+			} );
+
+			const withNarrowImage = runFastRules( {
+				content:
+					'<img src="https://example.files.wordpress.com/2026/01/narrow.jpg" width="120" height="100" />',
+			} );
+
+			expect( withNarrowImage.canonical_image ).toMatchObject( {
+				width: 120,
+				height: 100,
+			} );
+			expect( withNarrowImage.content_images ).toEqual( [] );
+		} );
 	} );
 
 	describe( 'the rendered content', () => {

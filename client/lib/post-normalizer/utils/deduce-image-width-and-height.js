@@ -1,6 +1,6 @@
 import { getUrlParts } from '@automattic/calypso-url';
+import { PHOTON_HOSTNAME_PATTERN } from './max-width-photonish-url';
 
-const PHOTON_OR_WPCOM_HOST = /(^[is]\d\.wp\.com|(^|\.)wordpress\.com)$/;
 const POSITIVE_INT = /^[1-9]\d*$/;
 
 function parsePositiveInt( value ) {
@@ -31,13 +31,14 @@ function parsePositiveDimensions( width, height ) {
 	return null;
 }
 
+// Extracts declared dimensions from Photon/WP.com URL query params before maxWidthPhotonishURL strips them.
 function deduceFromUrl( url ) {
 	if ( typeof url !== 'string' || ! url ) {
 		return null;
 	}
 
 	const { hostname, searchParams } = getUrlParts( url );
-	if ( ! hostname || ! PHOTON_OR_WPCOM_HOST.test( hostname ) ) {
+	if ( ! hostname || ! PHOTON_HOSTNAME_PATTERN.test( hostname ) ) {
 		return null;
 	}
 

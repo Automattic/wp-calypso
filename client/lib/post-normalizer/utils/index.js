@@ -10,6 +10,7 @@ export { makeImageURLSafe } from 'calypso/lib/post-normalizer/utils/make-image-u
 export { maxWidthPhotonishURL } from 'calypso/lib/post-normalizer/utils/max-width-photonish-url';
 export {
 	NUMBER_OF_IMAGES_TO_CHECK,
+	applyKnownImages,
 	applyLoadedImages,
 	resolveKnownImageDimensions,
 } from 'calypso/lib/post-normalizer/utils/resolve-known-image-dimensions';
