@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { getRedirectAfterAccept, isSameEmail } from '../utils';
 
 vi.mock( 'calypso/lib/logmein', () => ( {
-	logmeinUrl: ( url: string, backUrl?: string ) => backUrl ?? url,
+	logmeinUrl: ( url: string, backUrl?: string ) => backUrl ?? `${ url }?logmein=direct`,
 } ) );
 
 function createInvite( overrides = {} ) {
@@ -91,7 +91,9 @@ describe( 'getRedirectAfterAccept', () => {
 			( role ) => {
 				const invite = createInvite( { role } );
 
-				expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com/wp-admin/' );
+				expect( getRedirectAfterAccept( invite ) ).toBe(
+					'https://example.com/wp-admin/?logmein=direct'
+				);
 			}
 		);
 
@@ -100,7 +102,7 @@ describe( 'getRedirectAfterAccept', () => {
 				site: { ...createInvite().site, admin_url: '' },
 			} );
 
-			expect( getRedirectAfterAccept( invite ) ).toBe( '/posts/123' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( '/posts/123?logmein=direct' );
 		} );
 
 		it( 'redirects to /reader for viewer without garden', () => {

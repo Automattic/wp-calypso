@@ -115,7 +115,12 @@ test.describe(
 			} );
 
 			await test.step( 'Then they land in the site’s wp-admin after signup', async function () {
-				await pageIncognito.getPage().waitForURL( /\/wp-admin\// );
+				const siteHost = new URL( accountPreRelease.getSiteURL() ).hostname;
+				await pageIncognito
+					.getPage()
+					.waitForURL(
+						( url ) => url.hostname === siteHost && url.pathname.startsWith( '/wp-admin/' )
+					);
 			} );
 
 			await test.step( 'When I navigate back to Users > All Users', async function () {

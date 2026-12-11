@@ -171,7 +171,10 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 			// Signup redirects to the site's wp-admin. Closing the context mid-navigation
 			// can leave Chromium's context disposal unanswered, timing out teardown:
 			// https://github.com/Altinn/altinn-studio/pull/21665
-			await page.waitForURL( /\/wp-admin\// );
+			const siteHost = new URL( `https://${ credentials.testSites?.primary?.url }` ).hostname;
+			await page.waitForURL(
+				( url ) => url.hostname === siteHost && url.pathname.startsWith( '/wp-admin/' )
+			);
 		} );
 	} );
 
