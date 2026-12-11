@@ -568,26 +568,6 @@
 	border-top-color: var( --wpnc-divider__color, #{$gray-100} );
 }
 
-// Shadows don't show on the dark surface, so lift the menu with a lighter surface and
-// an edge, like the Dashboard's own menus (`client/dashboard/app/_dark-theme.scss`).
-// It renders in a portal, outside the Dashboard's menu selectors.
-.wpnc__actions-menu .components-popover__content {
-	@include ui-mixins.when-dark-theme {
-		background: color-mix(
-			in srgb,
-			var(--wpds-color-background-surface-neutral-strong) 94%,
-			var(--wpds-color-foreground-content-neutral)
-		);
-		box-shadow:
-			0 0 0 1px var(--wpds-color-stroke-surface-neutral-strong),
-			0 4px 16px rgba(0, 0, 0, 0.4);
-
-		.components-menu-group + .components-menu-group::before {
-			border-top-color: var(--wpds-color-stroke-surface-neutral-strong);
-		}
-	}
-}
-
 /**
  * Reply
  */

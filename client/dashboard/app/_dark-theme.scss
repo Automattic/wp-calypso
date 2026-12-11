@@ -165,17 +165,4 @@
 	.components-checkbox-control__input[type='checkbox']:not( :checked, :indeterminate ) {
 		border-color: var( --wpds-color-stroke-interactive-neutral-strong );
 	}
-
-	// Menus: shadows don't show on dark surfaces (#75266), so lift them with a lighter surface and a visible edge.
-	.components-dropdown-menu__popover .components-popover__content,
-	[data-base-ui-portal] [role='menu'] {
-		background: color-mix(
-			in srgb,
-			var( --wpds-color-background-surface-neutral-strong ) 94%,
-			var( --wpds-color-foreground-content-neutral )
-		);
-		box-shadow:
-			0 0 0 1px var( --wpds-color-stroke-surface-neutral-strong ),
-			0 4px 16px rgba( 0, 0, 0, 0.4 );
-	}
 }
