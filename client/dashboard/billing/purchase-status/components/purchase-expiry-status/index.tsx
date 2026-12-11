@@ -6,7 +6,7 @@ import { formatCurrency } from '@automattic/number-formatters';
 import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowUpRight, caution } from '@wordpress/icons';
+import { arrowUpRight, error } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -336,7 +336,7 @@ export function PurchaseNextRenewal( {
 			{ date && (
 				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
-					{ intent && <Icon icon={ caution } size={ 16 } /> }
+					{ intent && <Icon icon={ error } size={ 16 } /> }
 				</Text>
 			) }
 			<div>
