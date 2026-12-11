@@ -16,7 +16,7 @@ import type { ImporterCompType } from '../types';
 import type { SiteDetails } from '@automattic/data-stores';
 import type { Importer as ImporterType, ImportJob } from 'calypso/blocks/importer/types';
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( { useSiteQuery: vi.fn() } ) );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( { useSiteData: vi.fn() } ) );
@@ -124,13 +124,9 @@ describe( 'withImporterWrapper', () => {
 			[ appStates.IMPORTING, 'calypso_importer_import_start' ],
 			[ appStates.IMPORT_SUCCESS, 'calypso_importer_import_success' ],
 		] )( 'records %s once despite repeated status polls', ( importerState, eventName ) => {
-			jest
-				.mocked( getImporterStatusForSiteId )
-				.mockReturnValue( [ createJob( { importerState } ) ] );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob( { importerState } ) ] );
 			const { rerender } = renderWrapper();
-			jest
-				.mocked( getImporterStatusForSiteId )
-				.mockReturnValue( [ createJob( { importerState } ) ] );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob( { importerState } ) ] );
 			rerender( wrapperElement() );
 			rerender( wrapperElement() );
 
@@ -152,13 +148,13 @@ describe( 'withImporterWrapper', () => {
 				appStates.IMPORTING,
 				appStates.IMPORT_SUCCESS,
 			] ) {
-				jest
-					.mocked( getImporterStatusForSiteId )
-					.mockReturnValue( [ createJob( { importerState } ) ] );
+				vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [
+					createJob( { importerState } ),
+				] );
 				rerender( wrapperElement() );
 			}
 
-			expect( jest.mocked( recordTracksEvent ).mock.calls.map( ( [ name ] ) => name ) ).toEqual( [
+			expect( vi.mocked( recordTracksEvent ).mock.calls.map( ( [ name ] ) => name ) ).toEqual( [
 				'calypso_importer_upload_start',
 				'calypso_importer_upload_fail',
 				'calypso_importer_upload_start',
@@ -172,7 +168,7 @@ describe( 'withImporterWrapper', () => {
 		it.each( [ appStates.UPLOAD_FAILURE, appStates.IMPORT_FAILURE ] )(
 			'includes structured failure details for %s without the error description',
 			( importerState ) => {
-				jest.mocked( getImporterStatusForSiteId ).mockReturnValue( [
+				vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [
 					createJob( {
 						importerState,
 						importerFileType: 'playground',
@@ -200,7 +196,7 @@ describe( 'withImporterWrapper', () => {
 		it( 'records a failure again when its error code changes, but not on identical polls', () => {
 			const { rerender } = renderWrapper();
 			for ( const code of [ undefined, 'invalid_file', 'invalid_file', 'file_too_large' ] ) {
-				jest.mocked( getImporterStatusForSiteId ).mockReturnValue( [
+				vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [
 					createJob( {
 						importerState: appStates.UPLOAD_FAILURE,
 						errorData: { type: 'uploadError', code, description: '' },
@@ -220,11 +216,11 @@ describe( 'withImporterWrapper', () => {
 		} );
 
 		it( 'tracks a new job even if it starts in the same state as the previous job', () => {
-			jest.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
 			const { rerender } = renderWrapper();
-			jest
-				.mocked( getImporterStatusForSiteId )
-				.mockReturnValue( [ createJob( { importerId: 'wordpress-2' } ) ] );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [
+				createJob( { importerId: 'wordpress-2' } ),
+			] );
 			rerender( wrapperElement() );
 
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );
@@ -233,12 +229,10 @@ describe( 'withImporterWrapper', () => {
 		it.each< ImporterType >( [ 'wordpress', 'medium', 'squarespace', 'substack', 'wix' ] )(
 			'tracks only the selected %s importer',
 			( importer ) => {
-				jest
-					.mocked( getImporterStatusForSiteId )
-					.mockReturnValue( [
-						createJob( { type: 'another-importer' } ),
-						createJob( { type: `importer-type-${ importer }`, importerId: `${ importer }-1` } ),
-					] );
+				vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [
+					createJob( { type: 'another-importer' } ),
+					createJob( { type: `importer-type-${ importer }`, importerId: `${ importer }-1` } ),
+				] );
 				renderWrapper( importer );
 
 				expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
@@ -249,18 +243,18 @@ describe( 'withImporterWrapper', () => {
 		);
 
 		it( 'waits for importer hydration before tracking an existing job', () => {
-			jest.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
-			jest.mocked( isImporterStatusHydrated ).mockReturnValue( false );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
+			vi.mocked( isImporterStatusHydrated ).mockReturnValue( false );
 			const { rerender } = renderWrapper();
 			expect( recordTracksEvent ).not.toHaveBeenCalled();
 
-			jest.mocked( isImporterStatusHydrated ).mockReturnValue( true );
+			vi.mocked( isImporterStatusHydrated ).mockReturnValue( true );
 			rerender( wrapperElement() );
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		it( 'does not track a job when the site is loading or the user lacks permission', () => {
-			jest.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
+			vi.mocked( getImporterStatusForSiteId ).mockReturnValue( [ createJob() ] );
 			mockSite( { site: { ID: 123 }, isLoading: true } );
 			const { rerender } = renderWrapper();
 			mockSite( { site: { ID: 123, site_owner: 2 } } );
