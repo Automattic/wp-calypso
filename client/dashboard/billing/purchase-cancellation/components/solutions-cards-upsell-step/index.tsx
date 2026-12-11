@@ -1,5 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
+import { englishLocales, localizeUrl } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import {
@@ -124,7 +124,7 @@ function getCardHref(
 		return BOOK_EXPERT_SESSION_URL;
 	}
 	if ( cardId === 'connect-ai-assistant' ) {
-		return dashboardLink( '/me/preferences/mcp' );
+		return dashboardLink( `/sites/${ siteSlug }/settings/ai-tools` );
 	}
 	if ( cardId === 'make-site-faster' ) {
 		return SITE_SPEED_URL;
@@ -202,7 +202,7 @@ function getCardTitle( cardId: string ): string {
 		case 'book-expert-session':
 			return __( 'Book a 1:1 session' );
 		case 'connect-ai-assistant':
-			return __( 'Connect your AI assistant' );
+			return __( 'Connect your AI tool to this site' );
 		case 'make-site-faster':
 			return __( 'Make your site faster' );
 		case 'use-migration-tools':
@@ -244,7 +244,9 @@ function getCardDescription( cardId: string, planName: string ): string {
 		case 'book-expert-session':
 			return __( 'Get hands-on help from a WordPress.com expert.' );
 		case 'connect-ai-assistant':
-			return __( 'Use ChatGPT, Claude, or another AI to manage your site.' );
+			return __(
+				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+			);
 		case 'make-site-faster':
 			return __( 'Run our free speed test and get personalized recommendations.' );
 		case 'use-migration-tools':
@@ -297,7 +299,6 @@ export default function SolutionsCardsUpsellStep( {
 	const { setNewMessagingChat, setOpenOdieWithContext } = useHelpCenter();
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
 	const localeSlug = useLocaleSlug();
-	const hasEnTranslation = useHasEnTranslation();
 
 	const showSwitchToMonthly = isAnnualOrLongerPlan( purchase );
 
@@ -308,12 +309,6 @@ export default function SolutionsCardsUpsellStep( {
 	const showSwitchToYearly = ! isAnnualOrLongerPlan( purchase ) && !! yearlyPlanSlug;
 
 	const isEnglish = englishLocales.includes( localeSlug );
-
-	// Shows the card once its title and description are translated. Keep these in sync with getCardTitle and getCardDescription.
-	const isConnectAiAssistantTranslated = [
-		'Connect your AI assistant',
-		'Use ChatGPT, Claude, or another AI to manage your site.',
-	].every( ( text ) => hasEnTranslation( text ) );
 
 	const filteredSolutions = solutions?.filter( ( card ) => {
 		if ( card.id === 'switch-to-monthly' && ! showSwitchToMonthly ) {
@@ -326,9 +321,6 @@ export default function SolutionsCardsUpsellStep( {
 			return false;
 		}
 		if ( card.id === 'book-expert-session' && ! isEnglish ) {
-			return false;
-		}
-		if ( card.id === 'connect-ai-assistant' && ! isConnectAiAssistantTranslated ) {
 			return false;
 		}
 		return true;
@@ -424,7 +416,10 @@ export default function SolutionsCardsUpsellStep( {
 				window.open( BOOK_EXPERT_SESSION_URL, '_blank' );
 				break;
 			case 'connect-ai-assistant':
-				window.open( dashboardLink( '/me/preferences/mcp' ), '_blank' );
+				window.open(
+					dashboardLink( `/sites/${ purchase.site_slug }/settings/ai-tools` ),
+					'_blank'
+				);
 				break;
 			case 'make-site-faster':
 				window.open( SITE_SPEED_URL, '_blank' );
