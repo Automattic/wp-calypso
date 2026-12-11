@@ -17,11 +17,6 @@ import { useAppContext } from '../../../../../app/context';
 import { useConsumeSearchParams } from '../../../../../app/hooks/use-consume-search-params';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	billingHistoryRoute,
-	monetizeSubscriptionsRoute,
-	purchasesRoute,
-} from '../../../../../app/router/me';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import { PurchaseRemovedNotice } from '../../../../../billing/purchase-list/components/purchase-removed-notice';
 import {
@@ -40,6 +35,9 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { billingHistoryRoute } from '../history/route';
+import { monetizeSubscriptionsRoute } from '../monetize-subscriptions/route';
+import { purchasesRoute } from './route';
 
 export default function PurchasesList() {
 	const { supports } = useAppContext();

@@ -14,11 +14,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../../app/locale';
-import {
-	cancelPurchaseRoute,
-	purchaseSettingsRoute,
-	siteActionsRoute,
-} from '../../../../../../../../app/router/me';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import {
 	getEligiblePurchases,
@@ -34,6 +29,9 @@ import {
 	getRenewUrlForPurchases,
 	getTitleForListDisplay,
 } from '../../../../../../../../utils/purchase';
+import { cancelPurchaseRoute } from '../../cancel/route';
+import { purchaseSettingsRoute } from '../../route';
+import { siteActionsRoute } from './route';
 import type { Purchase } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
 

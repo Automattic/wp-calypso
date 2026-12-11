@@ -19,10 +19,6 @@ import { DataForm } from '@wordpress/dataviews';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { calendar, currencyDollar, rotateRight, siteLogo } from '@wordpress/icons';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import {
-	monetizeSubscriptionRoute,
-	monetizeSubscriptionsRoute,
-} from '../../../../../../app/router/me';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import ActionList from '../../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -33,6 +29,8 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { formatDate } from '../../../../../../utils/datetime';
 import { wpcomLink } from '../../../../../../utils/link';
+import { monetizeSubscriptionsRoute } from '../route';
+import { monetizeSubscriptionRoute } from './route';
 
 import './style.scss';
 

@@ -65,6 +65,7 @@ const CARD_ICONS: Record< string, IconType > = {
 	'use-domain-guide': globe,
 	'explore-domain-options': search,
 	'book-expert-session': commentAuthorAvatar,
+	'connect-ai-assistant': commentAuthorAvatar,
 	'free-month-offer': calendar,
 };
 
@@ -123,6 +124,9 @@ function getCardHref(
 	if ( cardId === 'book-expert-session' ) {
 		return BOOK_EXPERT_SESSION_URL;
 	}
+	if ( cardId === 'connect-ai-assistant' ) {
+		return dashboardLink( `/sites/${ siteSlug }/settings/ai-tools` );
+	}
 	if ( cardId === 'make-site-faster' ) {
 		return SITE_SPEED_URL;
 	}
@@ -160,6 +164,7 @@ function getCardOnClick(
 		'use-domain-guide',
 		'explore-domain-options',
 		'book-expert-session',
+		'connect-ai-assistant',
 	];
 	if ( navCardIds.includes( cardId ) ) {
 		return ( e: React.MouseEvent ) => {
@@ -197,6 +202,8 @@ function getCardTitle( cardId: string ): string {
 			return __( 'Find easy step-by-step guides' );
 		case 'book-expert-session':
 			return __( 'Book a 1:1 session' );
+		case 'connect-ai-assistant':
+			return __( 'Connect your AI tool to this site' );
 		case 'make-site-faster':
 			return __( 'Make your site faster' );
 		case 'use-migration-tools':
@@ -268,6 +275,10 @@ function getCardDescription( cardId: string, planName: string ): string {
 			return __( 'Browse our guides and get back on track quickly.' );
 		case 'book-expert-session':
 			return __( 'Get hands-on help from a WordPress.com expert.' );
+		case 'connect-ai-assistant':
+			return __(
+				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+			);
 		case 'make-site-faster':
 			return __( 'Run our free speed test and get personalized recommendations.' );
 		case 'use-migration-tools':
@@ -439,6 +450,12 @@ export default function SolutionsCardsUpsellStep( {
 			case 'book-expert-session':
 				window.open( BOOK_EXPERT_SESSION_URL, '_blank' );
 				break;
+			case 'connect-ai-assistant':
+				window.open(
+					dashboardLink( `/sites/${ purchase.site_slug }/settings/ai-tools` ),
+					'_blank'
+				);
+				break;
 			case 'make-site-faster':
 				window.open( SITE_SPEED_URL, '_blank' );
 				break;
@@ -500,6 +517,7 @@ export default function SolutionsCardsUpsellStep( {
 						card.id === 'use-domain-guide' ||
 						card.id === 'explore-domain-options' ||
 						card.id === 'book-expert-session' ||
+						card.id === 'connect-ai-assistant' ||
 						card.id === 'free-month-offer'
 					);
 					const href = getCardHref(
@@ -534,7 +552,13 @@ export default function SolutionsCardsUpsellStep( {
 				<Button
 					variant="tertiary"
 					isDestructive={ intent === 'remove' }
-					onClick={ onDeclineUpsell }
+					onClick={ () => {
+						recordEvent?.( 'calypso_cancellation_solution_cards_decline', {
+							solution_ids: filteredSolutions.map( ( card ) => card.id ).join( ',' ),
+							cancellation_reason: cancellationReason,
+						} );
+						onDeclineUpsell?.();
+					} }
 					disabled={ cancellationInProgress }
 				>
 					{ intent === 'remove' ? __( 'No thanks, continue removal' ) : __( 'No, thanks' ) }

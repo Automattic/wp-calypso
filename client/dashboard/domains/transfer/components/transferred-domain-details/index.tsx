@@ -6,7 +6,7 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { domainTransferSetupRoute } from '../../../../app/router/domains';
+import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 

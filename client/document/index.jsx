@@ -33,7 +33,7 @@ import { isGravPoweredOAuth2Client, isWooOAuth2Client } from 'calypso/lib/oauth2
 import { getCachedRuntimeStyles } from 'calypso/server/render/runtime-styles';
 import { jsonLdStringifyForHtml, jsonStringifyForHtml } from 'calypso/server/sanitize';
 import { initialClientsData, gravatarClientData } from 'calypso/state/oauth2-clients/reducer';
-import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled, getCalypsoApp } from './utils/bilmur';
+import { isBilmurSpaEnabled, getCalypsoApp } from './utils/bilmur';
 import { chunkCssLinks } from './utils/chunk';
 
 class Document extends Component {
@@ -127,7 +127,6 @@ class Document extends Component {
 				? `var localeFromRoute = ${ jsonStringifyForHtml( params.lang ?? '' ) };\n`
 				: '' );
 
-		const hasBilmurSpa = isBilmurSpaEnabled( entrypointName );
 		const calypsoApp = getCalypsoApp( entrypointName );
 
 		const isDashboardSection =
@@ -207,15 +206,15 @@ class Document extends Component {
 					{ head.metas.map( ( props, index ) => (
 						<meta { ...props } key={ index } />
 					) ) }
-					{ /* `bilmur` and `bilmur-spa` look their configuration up by this `id`. */ }
-					{ ( hasBilmurSpa || isBilmurEnabled() ) && (
+					{ /* `bilmur-spa` looks its configuration up by this `id`. */ }
+					{ isBilmurSpaEnabled() && (
 						<meta
 							id="bilmur"
 							property="bilmur:data"
 							content=""
 							data-provider="wordpress.com"
 							data-service="calypso"
-							data-customproperties={ `{"route_name": "${ sectionName }", "calypso_app": "${ calypsoApp }"}` }
+							data-customproperties={ `{"calypso_app": "${ calypsoApp }"}` }
 							data-site-tz="Etc/UTC"
 						/>
 					) }
@@ -331,14 +330,6 @@ class Document extends Component {
 								} }
 							/>
 						) ) }
-
-					{
-						// If `bilmur-spa` is enabled, it handles hard navigation data
-						// reporting itself, and we shouldn't load `bilmur`.
-					 }
-					{ ! hasBilmurSpa && isBilmurEnabled() && (
-						<script nonce={ inlineScriptNonce } defer src={ getBilmurUrl() } />
-					) }
 
 					{ entrypoint?.language?.manifest && (
 						<script nonce={ inlineScriptNonce } src={ entrypoint.language.manifest } />

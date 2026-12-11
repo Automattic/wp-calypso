@@ -195,6 +195,7 @@ function SurveyContent( {
 				<EducationContentStep
 					cancellationReason={ questionOneText }
 					onDecline={ isLastStep ? onSubmit : clickNext }
+					recordEvent={ recordEvent }
 					siteSlug={ siteSlug }
 					type={ upsell }
 				/>
@@ -216,6 +217,7 @@ function SurveyContent( {
 				onDeclineUpsell={ isLastStep ? onSubmit : clickNext }
 				plans={ plans }
 				purchase={ purchase }
+				recordEvent={ recordEvent }
 				refundAmount={ refundAmount }
 				upsell={ upsell ?? '' }
 			/>

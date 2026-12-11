@@ -1,7 +1,7 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
-import { domainTransferToOtherSiteRoute } from '../../../../app/router/domains';
+import { domainTransferToOtherSiteRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/other-site/route';
 import { ActionList } from '../../../../components/action-list';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { getTopLevelOfTld } from '../../../../utils/domain';

@@ -4,7 +4,7 @@
 
 import { queryClient } from '@automattic/api-queries';
 import nock from 'nock';
-import { cancelPurchaseRoute } from '../me';
+import { cancelPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import type { Purchase } from '@automattic/api-core';
 
 const API_ROOT = 'https://public-api.wordpress.com';

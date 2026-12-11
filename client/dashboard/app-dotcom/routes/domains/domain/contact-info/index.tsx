@@ -13,7 +13,6 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import {
 	isCaDomain,
@@ -31,6 +30,7 @@ import {
 } from '../../../../../components/domain-contact-details-form/uk-contact-fields';
 import { SectionHeader } from '../../../../../components/section-header';
 import { findRegistrantWhois } from '../../../../../utils/domain';
+import { domainRoute } from '../route';
 import { DomainContactDetailsLayout } from './layout';
 import type { DomainContactDetails, DomainContactDetailsExtra } from '@automattic/api-core';
 
