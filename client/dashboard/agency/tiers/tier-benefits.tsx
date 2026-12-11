@@ -1,7 +1,6 @@
 import {
 	Button,
 	Icon,
-	Tooltip,
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -11,6 +10,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../components/card';
+import { Infotip } from '../../components/infotip';
 import RouterLinkButton from '../../components/router-link-button';
 import { SectionHeader } from '../../components/section-header';
 import { getReportAllowance } from '../amplify/constants';
@@ -158,18 +158,22 @@ function BenefitRow( {
 			}
 			if ( action.id === 'generate-prospect-report' && isAtReportCap ) {
 				return (
-					<Tooltip key={ action.id } text={ __( 'You’ve used all your reports for this month.' ) }>
-						<Button
-							__next40pxDefaultSize
-							{ ...buttonProps }
-							// Tertiary buttons keep the accent color when disabled.
-							style={ { ...buttonProps.style, color: 'var(--color-text-subtle)' } }
-							disabled
-							accessibleWhenDisabled
-						>
-							{ action.label }
-						</Button>
-					</Tooltip>
+					<Infotip
+						key={ action.id }
+						title={ action.label }
+						description={ __( 'You’ve used all your reports for this month.' ) }
+						render={
+							<Button
+								__next40pxDefaultSize
+								{ ...buttonProps }
+								// Tertiary buttons keep the accent color when disabled.
+								style={ { ...buttonProps.style, color: 'var(--color-text-subtle)' } }
+								aria-disabled
+							/>
+						}
+					>
+						{ action.label }
+					</Infotip>
 				);
 			}
 			// Only in-app paths go through the router; absolute URLs and hash

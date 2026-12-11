@@ -4,14 +4,14 @@ import {
 	__experimentalVStack as VStack,
 	Button,
 	Popover,
-	Tooltip,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Popover as UIPopover } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
+import { InfotipPopup } from '../../../../components/infotip';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
@@ -110,18 +110,28 @@ export default function PurchaseSiteDetails( {
 	}
 
 	const { status, type } = getPurchaseStatus( purchase );
-	const badge = <Badge intent={ type }>{ status }</Badge>;
-
-	let tooltip;
+	let explanation;
 	if ( purchase.status === 'pending' ) {
-		tooltip = licenseKey.startsWith( 'wpcom-hosting' )
+		explanation = licenseKey.startsWith( 'wpcom-hosting' )
 			? __( 'When your client pays, you can initiate this site.' )
 			: __( 'When your client pays, you can assign this product to a site.' );
 	}
 
 	return (
 		<HStack spacing={ 1 } justify="flex-start" alignment="center" expanded={ false }>
-			{ tooltip ? <Tooltip text={ tooltip }>{ badge }</Tooltip> : badge }
+			<Badge
+				intent={ type }
+				infotip={
+					explanation
+						? {
+								popover: UIPopover,
+								popup: <InfotipPopup title={ status } description={ explanation } />,
+							}
+						: undefined
+				}
+			>
+				{ status }
+			</Badge>
 			{ isCancelledButActive( purchase ) && (
 				<CancellationInfo expiry={ purchase.subscription?.expiry } />
 			) }

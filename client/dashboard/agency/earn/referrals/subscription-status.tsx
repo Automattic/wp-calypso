@@ -1,6 +1,6 @@
-import { Tooltip } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Popover } from '@wordpress/ui';
+import { InfotipPopup } from '../../../components/infotip';
 import { getReferralStatus } from './lib/get-referral-status';
 import type { Referral } from '@automattic/api-core';
 
@@ -39,13 +39,11 @@ export default function SubscriptionStatus( { item }: { item: Referral } ) {
 	const status = overallStatus || 'mixed';
 	const { status: statusText, type } = getReferralStatus( status );
 
-	const badge = <Badge intent={ type }>{ statusText }</Badge>;
-
 	if ( status !== 'mixed' ) {
-		return badge;
+		return <Badge intent={ type }>{ statusText }</Badge>;
 	}
 
-	const tooltipText = [
+	const breakdown = [
 		activeCount > 0 &&
 			sprintf( /* translators: %d is a count of referrals */ __( 'Active: %d' ), activeCount ),
 		pendingCount > 0 &&
@@ -58,5 +56,15 @@ export default function SubscriptionStatus( { item }: { item: Referral } ) {
 		.filter( Boolean )
 		.join( ', ' );
 
-	return <Tooltip text={ tooltipText }>{ badge }</Tooltip>;
+	return (
+		<Badge
+			intent={ type }
+			infotip={ {
+				popover: Popover,
+				popup: <InfotipPopup title={ statusText } description={ breakdown } />,
+			} }
+		>
+			{ statusText }
+		</Badge>
+	);
 }
