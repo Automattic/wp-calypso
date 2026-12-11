@@ -140,7 +140,7 @@ export function CropOverlay( {
 					onChange={ ( value ) => controller.setZoom( value ?? controller.minZoom ) }
 				/>
 				<div className="image-studio-crop__actions">
-					<Button variant="tertiary" size="compact" onClick={ onCancel }>
+					<Button variant="tertiary" size="compact" disabled={ disabled } onClick={ onCancel }>
 						{ __( 'Cancel', __i18n_text_domain__ ) }
 					</Button>
 					<Button

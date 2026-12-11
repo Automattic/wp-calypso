@@ -551,6 +551,14 @@ const ImageStudioContent = withInstanceId(
 			cropButtonRef.current?.focus();
 		}, [] );
 
+		// Drop the crop preview first so the unsaved-changes prompt shows the image it would save.
+		const handleCloseRequest = useCallback( () => {
+			if ( isCropMode ) {
+				setActiveToolbarOption( null );
+			}
+			handleRequestClose();
+		}, [ isCropMode, handleRequestClose ] );
+
 		// The cropper would hide the processing state of a chat request, and can't edit unsupported formats.
 		useEffect( () => {
 			if ( isCropMode && ( ( isAiProcessing && ! isTransforming ) || ! isTransformSupported ) ) {
@@ -569,10 +577,17 @@ const ImageStudioContent = withInstanceId(
 		const handleCropApply = useCallback(
 			async ( modifiers: ImageEditModifier[] ) => {
 				if ( await applyImageTransform( modifiers ) ) {
-					leaveCropMode();
+					const { activeElement } = document;
+					// Focus may have moved elsewhere (e.g. a dialog) while the transform ran.
+					const isFocusInCrop =
+						activeElement === document.body || !! activeElement?.closest( '.image-studio-crop' );
+					setActiveToolbarOption( null );
+					if ( isFocusInCrop ) {
+						cropButtonRef.current?.focus();
+					}
 				}
 			},
-			[ applyImageTransform, leaveCropMode ]
+			[ applyImageTransform ]
 		);
 
 		const cropOverlay = isCropMode ? (
@@ -623,7 +638,7 @@ const ImageStudioContent = withInstanceId(
 					overlayClassName="image-studio-overlay"
 					className={ modalClasses }
 					__experimentalHideHeader
-					onRequestClose={ handleRequestClose }
+					onRequestClose={ handleCloseRequest }
 					aria-label={ __( 'Image Studio', __i18n_text_domain__ ) }
 				>
 					<div className="image-studio-modal__content">
@@ -640,7 +655,7 @@ const ImageStudioContent = withInstanceId(
 							isTransformSupported={ isTransformSupported }
 							cropButtonRef={ cropButtonRef }
 							// Any close from Header flows into the same confirmation logic
-							onClose={ handleRequestClose }
+							onClose={ handleCloseRequest }
 							hasPendingAnnotations={ hasAnnotations }
 							hasUndoneAnnotations={ hasUndoneAnnotations }
 							onClassicMediaEditorNavigation={ onClassicMediaEditorNavigation }

@@ -78,11 +78,41 @@ describe( 'createLazyCropOverlay', () => {
 		const onCancel = vi.fn();
 		const closeHandler = vi.fn();
 		const LazyOverlay = createLazyCropOverlay( load, 0 );
+		const modal = document.createElement( 'div' );
+		modal.className = 'components-modal__screen-overlay';
+		const container = modal.appendChild( document.createElement( 'div' ) );
+		document.body.appendChild( modal );
 
 		document.addEventListener( 'keydown', closeHandler, true );
 		render(
 			<LazyOverlay
 				imageUrl="https://example.com/image.jpg"
+				onApply={ vi.fn() }
+				onCancel={ onCancel }
+				onLoadError={ vi.fn() }
+			/>,
+			{ container }
+		);
+
+		fireEvent.keyDown( container, { key: 'Escape' } );
+		document.removeEventListener( 'keydown', closeHandler, true );
+		modal.remove();
+
+		expect( onCancel ).toHaveBeenCalledTimes( 1 );
+		expect( closeHandler ).not.toHaveBeenCalled();
+	} );
+
+	it( 'swallows Escape without cancelling while disabled', () => {
+		const load = vi.fn( () => new Promise< { default: typeof FakeOverlay } >( () => {} ) );
+		const onCancel = vi.fn();
+		const closeHandler = vi.fn();
+		const LazyOverlay = createLazyCropOverlay( load, 0 );
+
+		document.addEventListener( 'keydown', closeHandler, true );
+		render(
+			<LazyOverlay
+				imageUrl="https://example.com/image.jpg"
+				disabled
 				onApply={ vi.fn() }
 				onCancel={ onCancel }
 				onLoadError={ vi.fn() }
@@ -92,7 +122,7 @@ describe( 'createLazyCropOverlay', () => {
 		fireEvent.keyDown( document.body, { key: 'Escape' } );
 		document.removeEventListener( 'keydown', closeHandler, true );
 
-		expect( onCancel ).toHaveBeenCalledTimes( 1 );
+		expect( onCancel ).not.toHaveBeenCalled();
 		expect( closeHandler ).not.toHaveBeenCalled();
 	} );
 
@@ -126,7 +156,10 @@ describe( 'createLazyCropOverlay', () => {
 		expect( dialogHandler ).toHaveBeenCalled();
 	} );
 
-	it( 'leaves Escape to a WordPress popover', async () => {
+	it.each( [
+		[ 'WordPress', ( el: HTMLElement ) => ( el.className = 'components-popover' ) ],
+		[ 'Radix', ( el: HTMLElement ) => el.setAttribute( 'data-radix-popper-content-wrapper', '' ) ],
+	] )( 'leaves Escape to a %s popover', async ( _name, markAsPopover ) => {
 		const load = vi.fn().mockResolvedValue( { default: FakeOverlay } );
 		const onCancel = vi.fn();
 		const LazyOverlay = createLazyCropOverlay( load, 0 );
@@ -142,34 +175,7 @@ describe( 'createLazyCropOverlay', () => {
 		await screen.findByText( 'Loaded overlay' );
 
 		const popover = document.createElement( 'div' );
-		popover.className = 'components-popover';
-		const popoverButton = document.createElement( 'button' );
-		popover.appendChild( popoverButton );
-		document.body.appendChild( popover );
-
-		fireEvent.keyDown( popoverButton, { key: 'Escape' } );
-		popover.remove();
-
-		expect( onCancel ).not.toHaveBeenCalled();
-	} );
-
-	it( 'leaves Escape to a Radix popover', async () => {
-		const load = vi.fn().mockResolvedValue( { default: FakeOverlay } );
-		const onCancel = vi.fn();
-		const LazyOverlay = createLazyCropOverlay( load, 0 );
-
-		render(
-			<LazyOverlay
-				imageUrl="https://example.com/image.jpg"
-				onApply={ vi.fn() }
-				onCancel={ onCancel }
-				onLoadError={ vi.fn() }
-			/>
-		);
-		await screen.findByText( 'Loaded overlay' );
-
-		const popover = document.createElement( 'div' );
-		popover.setAttribute( 'data-radix-popper-content-wrapper', '' );
+		markAsPopover( popover );
 		const popoverButton = document.createElement( 'button' );
 		popover.appendChild( popoverButton );
 		document.body.appendChild( popover );
