@@ -4,7 +4,7 @@
 
 import { siteHourlyViewsQuery } from '@automattic/api-queries';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -126,7 +126,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 			name: 'Stats for the last 7 days',
 		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
-		// The line replaces the Stats text once the days load.
+		// The chart replaces the Stats text once the days load.
 		await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
 
 		await user.hover( trigger );
@@ -145,6 +145,61 @@ describe( '<Omnibar> stats sparkline node', () => {
 			'href',
 			'/wp-admin/admin.php?page=stats&range=7'
 		);
+	} );
+
+	test.each( [
+		[ 'line', 'line', 'path', 'rect' ],
+		[ 'bar', 'bar', 'rect', 'path' ],
+		[ 'no saved', null, 'rect', 'path' ],
+	] )(
+		'draws the days as Stats does with a %s chart type',
+		async ( _, saved, shape, otherShape ) => {
+			localStorage.clear();
+			if ( saved ) {
+				localStorage.setItem( `jetpack_stats_chart_type_${ siteId }`, saved );
+			}
+			mockDailyVisits( 200, {
+				fields: [ 'period', 'views', 'visitors' ],
+				data: [
+					[ '2026-12-08', 100, 5 ],
+					[ '2026-12-09', 34, 5 ],
+				],
+			} );
+
+			const { container } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
+
+			const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+			const trigger = await within( toolbar ).findByRole( 'button', {
+				name: 'Stats for the last 7 days',
+			} );
+			await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
+			const chart = container.querySelector( 'svg.omnibar__stats-trend' );
+			expect( chart?.querySelector( `${ shape }:not([d=""])` ) ).toBeInTheDocument();
+			expect( chart?.querySelector( otherShape ) ).not.toBeInTheDocument();
+		}
+	);
+
+	test( 'follows a chart type switch on the Stats page without a reload', async () => {
+		localStorage.clear();
+		mockDailyVisits( 200, {
+			fields: [ 'period', 'views', 'visitors' ],
+			data: [
+				[ '2026-12-08', 100, 5 ],
+				[ '2026-12-09', 34, 5 ],
+			],
+		} );
+		const { container } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
+		await waitFor( () =>
+			expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).toBeInTheDocument()
+		);
+
+		act( () => {
+			localStorage.setItem( `jetpack_stats_chart_type_${ siteId }`, 'line' );
+			window.dispatchEvent( new CustomEvent( 'jetpack-stats-chart-type-change' ) );
+		} );
+
+		expect( container.querySelector( 'svg.omnibar__stats-trend rect' ) ).not.toBeInTheDocument();
+		localStorage.clear();
 	} );
 
 	test( 'keeps the Stats entry and its link when the days fail to load', async () => {

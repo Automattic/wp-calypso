@@ -3,11 +3,14 @@ import { formatNumber, formatNumberCompact } from '@automattic/number-formatters
 import { useQuery } from '@tanstack/react-query';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 
 const WIDTH = 88;
 const HEIGHT = 20;
 const STROKE_WIDTH = 1.5;
+const BAR_GAP = 3;
+// The panel's bars keep the same 4% floor, so a quiet day still shows.
+const MIN_BAR_HEIGHT = HEIGHT * 0.04;
 
 /**
  * A monotone cubic curve through evenly spaced points, ported from Jetpack's admin bar chart so both draw the same line.
@@ -40,16 +43,53 @@ function monotonePath( ys: number[], h: number ) {
 }
 
 /**
- * The views line of the last few days, or a Stats label until there are enough days to draw it.
+ * The chart type last picked on the site's Stats traffic chart, as
+ * `client/my-sites/stats/stats-chart-tabs/chart-type.ts` saves it. Defaults to bars, as Stats does.
+ */
+function readSavedChartType( siteId: number ): 'bar' | 'line' {
+	try {
+		return localStorage.getItem( `jetpack_stats_chart_type_${ siteId }` ) === 'line'
+			? 'line'
+			: 'bar';
+	} catch {
+		return 'bar';
+	}
+}
+
+// `saveChartType` fires it when the Stats page beside the omnibar switches chart type.
+const CHART_TYPE_CHANGE_EVENT = 'jetpack-stats-chart-type-change';
+
+function subscribeToChartType( onChange: () => void ) {
+	window.addEventListener( CHART_TYPE_CHANGE_EVENT, onChange );
+	window.addEventListener( 'storage', onChange );
+	return () => {
+		window.removeEventListener( CHART_TYPE_CHANGE_EVENT, onChange );
+		window.removeEventListener( 'storage', onChange );
+	};
+}
+
+/**
+ * The views of the last few days as bars or a line, following the Stats chart type, or a Stats
+ * label until there are enough days to draw them.
  */
 export function DailySparkline( { siteId, days }: { siteId: number; days: number } ) {
 	const { data } = useQuery( siteDailyVisitsQuery( siteId, days ) );
 	const gradientId = `omnibar-stats-fill-${ useId() }`;
 	const views = data && data.views.length > 1 ? data.views : null;
+	const isLine =
+		useSyncExternalStore( subscribeToChartType, () => readSavedChartType( siteId ) ) === 'line';
 
 	let linePath = '';
 	let areaPath = '';
-	if ( views ) {
+	let bars: { x: number; y: number; width: number; height: number }[] = [];
+	if ( views && ! isLine ) {
+		const busiestDay = Math.max( ...views, 1 );
+		const width = ( WIDTH - BAR_GAP * ( views.length - 1 ) ) / views.length;
+		bars = views.map( ( value, index ) => {
+			const height = Math.max( ( value / busiestDay ) * HEIGHT, MIN_BAR_HEIGHT );
+			return { x: index * ( width + BAR_GAP ), y: HEIGHT - height, width, height };
+		} );
+	} else if ( views ) {
 		const min = Math.min( ...views );
 		const range = Math.max( ...views ) - min || 1;
 		const ys = views.map(
@@ -73,20 +113,36 @@ export function DailySparkline( { siteId, days }: { siteId: number; days: number
 				aria-hidden="true"
 				focusable="false"
 			>
-				<defs>
-					<linearGradient id={ gradientId } x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" stopColor="currentColor" stopOpacity={ 0.5 } />
-						<stop offset="1" stopColor="currentColor" stopOpacity={ 0 } />
-					</linearGradient>
-				</defs>
-				<path d={ areaPath } fill={ `url(#${ gradientId })` } />
-				<path
-					d={ linePath }
-					fill="none"
-					stroke="currentColor"
-					strokeWidth={ STROKE_WIDTH }
-					strokeLinecap="round"
-				/>
+				{ isLine ? (
+					<>
+						<defs>
+							<linearGradient id={ gradientId } x1="0" y1="0" x2="0" y2="1">
+								<stop offset="0" stopColor="currentColor" stopOpacity={ 0.5 } />
+								<stop offset="1" stopColor="currentColor" stopOpacity={ 0 } />
+							</linearGradient>
+						</defs>
+						<path d={ areaPath } fill={ `url(#${ gradientId })` } />
+						<path
+							d={ linePath }
+							fill="none"
+							stroke="currentColor"
+							strokeWidth={ STROKE_WIDTH }
+							strokeLinecap="round"
+						/>
+					</>
+				) : (
+					bars.map( ( bar, index ) => (
+						<rect
+							key={ index }
+							className="omnibar__stats-trend-bar"
+							x={ bar.x }
+							y={ bar.y }
+							width={ bar.width }
+							height={ bar.height }
+							rx={ 1 }
+						/>
+					) )
+				) }
 			</svg>
 		</>
 	);
