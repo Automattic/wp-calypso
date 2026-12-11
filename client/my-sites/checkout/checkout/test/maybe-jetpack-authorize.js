@@ -79,6 +79,20 @@ describe( 'redirectToJetpack', () => {
 		}
 	);
 
+	test.each( [ '/xmlrpc.php', 'ftp://example.org/wordpress/xmlrpc.php' ] )(
+		'falls back to the public site URL when the XML-RPC URL %s is not an absolute http(s) URL',
+		( xmlrpc ) => {
+			const context = { path: '/checkout/example.org/jetpack_videopress?unlinked=1' };
+			const site = { URL: 'https://example.org/blog/', meta: { links: { xmlrpc } } };
+
+			const redirectUrl = new URL( getJetpackAuthorizeURL( context, site ) );
+
+			expect( redirectUrl.origin + redirectUrl.pathname ).toBe(
+				'https://example.org/blog/wp-admin/'
+			);
+		}
+	);
+
 	test.each( [ undefined, {}, { admin_url: null }, { admin_url: '' } ] )(
 		'falls back to the public site URL when the admin URL is unavailable: %j',
 		( options ) => {
