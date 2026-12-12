@@ -1,0 +1,100 @@
+.reader-next {
+	position: fixed;
+	inset-block: var( --masterbar-height ) 0;
+	inset-inline: 0;
+	background: var( --color-surface );
+
+	&.is-message {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+}
+
+.reader-next__frame {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	// A page without a background would otherwise show Reader's, which is dark in dark mode.
+	background: var( --studio-white );
+
+	&[aria-hidden='true'] {
+		visibility: hidden;
+	}
+}
+
+// Next is the page's main action, so it sits apart from the Omnibar's other items:
+// in the middle when they leave room for it, or else next to the home icon.
+.omnibar .omnibar__menu.reader-next__next-button {
+	position: fixed;
+	inset-block-start: 6px;
+	inset-inline: 46px auto;
+	height: 34px;
+	padding-inline: 12px 4px;
+	border-radius: 4px;
+	background-color: var( --color-accent );
+	color: var( --color-text-inverted );
+	font-weight: 600;
+
+	@media ( min-width: 782px ) {
+		inset-block-start: 3px;
+		height: 26px;
+		padding-inline: 20px 10px;
+	}
+
+	@media ( min-width: 1320px ) {
+		inset-inline: 0;
+		width: fit-content;
+		margin-inline: auto;
+	}
+
+	&:hover,
+	&:focus-visible,
+	&:active {
+		background-color: var( --color-accent-60 );
+		color: var( --color-text-inverted );
+	}
+
+	&:focus-visible {
+		box-shadow: inset 0 0 0 2px var( --color-text-inverted );
+	}
+
+	&[aria-disabled='true'] {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	svg,
+	&:hover svg {
+		color: inherit;
+	}
+
+	.omnibar__node-content {
+		flex-direction: row-reverse !important; // Stack sets the direction inline.
+		gap: 0;
+	}
+
+	.omnibar__label {
+		display: revert;
+
+		@media ( max-width: 389px ) {
+			display: none;
+		}
+	}
+}
+
+// On small screens the Omnibar's items fill its width. This page has no sidebar for
+// the menu button to open, so Next takes that button's place.
+@media ( max-width: 781px ) {
+	body:has( .reader-next ) .omnibar__responsive-menu {
+		display: none;
+	}
+}
+
+@media ( max-width: 480px ) {
+	body:has( .reader-next ) .omnibar__menu:has( .omnibar__help-icon ) {
+		display: none;
+	}
+}

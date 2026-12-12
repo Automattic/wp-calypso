@@ -15,6 +15,7 @@ import { activateNextLayoutFocus, setNextLayoutFocus } from 'calypso/state/ui/la
 import { getCurrentLayoutFocus } from 'calypso/state/ui/layout-focus/selectors';
 import { getSectionName, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import CommandPalette from './command-palette';
+import { useOmnibarExtraNodes } from './omnibar-extra-nodes';
 import type { AnalyticsClient } from 'calypso/dashboard/app/analytics';
 import type { AppConfig } from 'calypso/dashboard/app/context';
 
@@ -72,6 +73,7 @@ export default function Omnibar( {
 	useOmnibarBridge( { sectionGroup } );
 
 	const sectionName = useSelector( getSectionName );
+	const extraNodes = useOmnibarExtraNodes();
 	const config: AppConfig = {
 		...APP_CONTEXT_DEFAULT_CONFIG,
 		name: 'WordPress.com',
@@ -94,6 +96,7 @@ export default function Omnibar( {
 							cartManagerClient={ cartManagerClient }
 							sectionGroup={ sectionGroup }
 							sectionName={ sectionName ?? undefined }
+							extraNodes={ extraNodes }
 						/>
 					</div>
 					<CommandPalette />
