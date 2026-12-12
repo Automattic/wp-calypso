@@ -142,14 +142,24 @@ async function initialize( reduxStore: Store ) {
 		return stepsWithRequiredLogin( getLaunchSiteSteps( null, null ) );
 	}
 
-	const siteSlug = getCurrentQueryParams().get( 'siteSlug' );
+	const query = getCurrentQueryParams();
+	const siteSlug = query.get( 'siteSlug' );
+	const siteIdParam = query.get( 'siteId' );
 	const site = siteSlug
 		? await resolveSelect( SITE_STORE )
 				.getSite( siteSlug )
 				.catch( () => undefined )
 		: undefined;
 
-	if ( ! site ) {
+	// The site-launch step shows the site `siteId` names, when there is one, but the flow launches
+	// the one `siteSlug` names, so both must be the same site. Navigating keeps a repeated param's
+	// last value, while this reads the first, so a repeated one is refused too.
+	const isSiteAmbiguous =
+		query.getAll( 'siteSlug' ).length > 1 ||
+		query.getAll( 'siteId' ).length > 1 ||
+		( !! siteIdParam && siteIdParam !== String( site?.ID ) );
+
+	if ( ! site || isSiteAmbiguous ) {
 		window.location.replace( '/sites' );
 		return false;
 	}
@@ -532,6 +542,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 					return launch();
 				}
 
+				case STEPS.SITE_LAUNCH.slug:
+					return launch();
+
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies?.processingResult === ProcessingResult.FAILURE ) {
 						// A preview nobody has bought launches only with a paid plan, so offer those.
@@ -552,9 +565,14 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return navigate( STEPS.ERROR.slug );
 					}
 
-					// Nothing was queued: the flow started here (no domain or plan step) or was refreshed.
+					// Nothing was queued: the page was opened at this step or refreshed on it. Start over,
+					// so the site launches only once the user has asked for it.
 					if ( providedDependencies?.processingResult === ProcessingResult.NO_ACTION ) {
-						return launch();
+						return navigate(
+							( stepSlugs[ 0 ] ?? STEPS.DOMAIN_SEARCH.slug ) as typeof currentStepSlug,
+							undefined,
+							true
+						);
 					}
 
 					const isLaunchRefused =

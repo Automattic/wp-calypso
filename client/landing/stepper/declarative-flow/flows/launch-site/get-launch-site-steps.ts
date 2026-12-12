@@ -28,10 +28,13 @@ export function getLaunchSiteSteps(
 	const hasCustomDomain = ( domains ?? [] ).some( ( domain ) => ! domain.wpcom_domain );
 	const isPaidPlan = !! site?.plan && ! site.plan.is_free;
 	const isFreeTrial = FREE_TRIAL_PLAN_SLUGS.includes( site?.plan?.product_slug ?? '' );
+	const needsPlan = ! isPaidPlan || isFreeTrial;
 
 	return [
 		...( hasCustomDomain ? [] : [ STEPS.DOMAIN_SEARCH, STEPS.USE_MY_DOMAIN ] ),
-		...( isPaidPlan && ! isFreeTrial ? [] : [ STEPS.UNIFIED_PLANS ] ),
+		...( needsPlan ? [ STEPS.UNIFIED_PLANS ] : [] ),
+		// Launching makes the site public, so the user confirms it even when there's nothing to pick.
+		...( hasCustomDomain && ! needsPlan ? [ STEPS.SITE_LAUNCH ] : [] ),
 		STEPS.PROCESSING,
 		STEPS.ERROR,
 	];
