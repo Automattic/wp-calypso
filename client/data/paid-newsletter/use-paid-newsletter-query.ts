@@ -31,6 +31,15 @@ export interface ContentStepContent {
 export type CompSkipReason =
 	'no_tier' | 'multiple_tiers' | 'chosen_tier_gone' | 'tier_lookup_failed';
 
+export type PaidFailedEmailCode =
+	'no_subscription' | 'no_customer' | 'customer_mismatch' | 'failed_to_cancel' | 'import_failed';
+
+export interface PaidFailedEmail {
+	email: string;
+	code?: PaidFailedEmailCode;
+	error?: string;
+}
+
 export interface SubscribersStepContent {
 	available_tiers?: Product[];
 	connect_url?: string;
@@ -54,6 +63,7 @@ export interface SubscribersStepContent {
 		paid_subscribed_count: string | null;
 		paid_already_subscribed_count: string | null;
 		paid_failed_subscribed_count: string | null;
+		paid_failed_emails?: PaidFailedEmail[];
 		comp_subscribed_count: string | null;
 		comp_already_subscribed_count: string | null;
 		comp_failed_subscribed_count: string | null;
