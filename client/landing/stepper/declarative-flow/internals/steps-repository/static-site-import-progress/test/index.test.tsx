@@ -7,7 +7,10 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
+import {
+	WowFunnelPreviewLimitError,
+	startWowFunnelSite,
+} from 'calypso/landing/stepper/utils/wow-funnel-site';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -23,7 +26,10 @@ vi.mock( '@automattic/api-queries', async () => ( {
 	useStaticSiteImport: vi.fn(),
 } ) );
 
-vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/landing/stepper/utils/wow-funnel-site' ) >(
+		'calypso/landing/stepper/utils/wow-funnel-site'
+	) ),
 	startWowFunnelSite: vi.fn(),
 } ) );
 
@@ -274,6 +280,41 @@ describe( 'StaticSiteImportProgressStep', () => {
 			const submit = render( null, { from: 'source.example.com' } );
 
 			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } ) );
+		} );
+
+		it( 'says why when the customer has too many preview sites', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
+			vi.mocked( startWowFunnelSite ).mockRejectedValue( new WowFunnelPreviewLimitError() );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t set up your preview site' } )
+			).toBeVisible();
+			expect(
+				screen.getByText(
+					'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to your sites' } ) ).toHaveAttribute(
+				'href',
+				expect.stringMatching( /\/sites$/ )
+			);
+			// The site stays in view, holding still, as on the other errors that stop a copy starting.
+			expect( document.querySelector( '.static-site-import-snapshot__host' ) ).toHaveTextContent(
+				'source.example.com'
+			);
+			expect( document.querySelector( '.static-site-import-snapshot' ) ).not.toHaveClass(
+				'is-copying'
+			);
+			expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeNull();
+			expect( submit ).not.toHaveBeenCalled();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Choose a plan' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } );
 		} );
 
 		it( 'submits a WordPress source to migrate', async () => {

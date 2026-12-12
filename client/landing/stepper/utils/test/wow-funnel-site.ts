@@ -11,6 +11,7 @@ import {
 	fetchPendingWowFunnelSite,
 	forgetWowFunnelRun,
 	startWowFunnelSite,
+	WowFunnelPreviewLimitError,
 	wowFunnelSiteHasCartItems,
 } from '../wow-funnel-site';
 
@@ -269,6 +270,30 @@ describe( 'startWowFunnelSite when the server holds a pending site', () => {
 		await expect(
 			startWowFunnelSite( { funnelSlug: 'blueprint', funnelArgs: { blueprint_slug: 'coachava' } } )
 		).rejects.toThrow( 'another setup' );
+		expect( window.sessionStorage.getItem( 'wow-funnel-created-site' ) ).toBeNull();
+	} );
+} );
+
+describe( 'startWowFunnelSite when the customer has too many preview sites', () => {
+	const mockCreateSite = createSite as Mock;
+
+	beforeEach( () => {
+		forgetWowFunnelRun( 'preview', { import_session_id: 'abc123' } );
+		window.sessionStorage.clear();
+		mockGet.mockReset();
+		mockCreateSite.mockReset();
+		mockCreateSite.mockRejectedValue(
+			Object.assign( new Error( 'You already have 10 preview sites.' ), {
+				error: 'preview_site_limit_reached',
+				statusCode: 409,
+			} )
+		);
+	} );
+
+	it( 'says the limit stopped the preview, so a flow can tell the customer', async () => {
+		await expect(
+			startWowFunnelSite( { funnelSlug: 'preview', funnelArgs: { import_session_id: 'abc123' } } )
+		).rejects.toBeInstanceOf( WowFunnelPreviewLimitError );
 		expect( window.sessionStorage.getItem( 'wow-funnel-created-site' ) ).toBeNull();
 	} );
 } );

@@ -14,9 +14,13 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
+import {
+	WowFunnelPreviewLimitError,
+	startWowFunnelSite,
+} from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
 import type { Step as StepType } from '../../types';
 
@@ -57,6 +61,39 @@ const isRefusedError = ( error: unknown ) =>
 const isWordPressSourceError = ( error: unknown ) =>
 	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress';
 
+/** A move that couldn't start, laid out like the copy: the reason on the left, the site on the right. */
+function StaticSiteImportErrorScreen( {
+	title,
+	subText,
+	from,
+	children,
+}: {
+	title: string;
+	subText: string;
+	from?: string;
+	children: ReactNode;
+} ) {
+	return (
+		<>
+			<DocumentHead title={ title } />
+			<Step.WideLayout
+				className="static-site-import-progress-step is-error"
+				topBar={ <Step.TopBar /> }
+			>
+				<div className="static-site-import-progress-step__split">
+					<VStack spacing={ 8 } className="static-site-import-progress-step__main">
+						<Step.Heading align="left" text={ title } subText={ subText } />
+						<div className="static-site-import-progress-step__actions">{ children }</div>
+					</VStack>
+					<aside className="static-site-import-progress-step__panel">
+						<StaticSiteImportPreviewWindow sourceUrl={ from } isStopped />
+					</aside>
+				</div>
+			</Step.WideLayout>
+		</>
+	);
+}
+
 const StaticSiteImportProgressStep: StepType< {
 	accepts: {
 		/** The source being moved, as the customer gave it. */
@@ -69,6 +106,8 @@ const StaticSiteImportProgressStep: StepType< {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
+	// The customer already has as many preview sites as their account allows, so none was built.
+	const [ hasReachedPreviewLimit, setHasReachedPreviewLimit ] = useState( false );
 	const { mutate: createSession, error: sessionError } = useMutation(
 		createStaticSiteImportSessionMutation()
 	);
@@ -126,7 +165,11 @@ const StaticSiteImportProgressStep: StepType< {
 					setStarted( result );
 					// The flow keeps the move, so going back to this step shows it again.
 					navigation.submit?.( result );
-				} catch {
+				} catch ( error ) {
+					if ( error instanceof WowFunnelPreviewLimitError ) {
+						setHasReachedPreviewLimit( true );
+						return;
+					}
 					submit( { action: 'preview_failed' } );
 				}
 			},
@@ -199,6 +242,30 @@ const StaticSiteImportProgressStep: StepType< {
 		);
 	}
 
+	if ( hasReachedPreviewLimit ) {
+		// Proposed wording and actions, for Ilona to confirm: Figma's E7 frame (2044:43518) has this
+		// heading and layout, but its text and actions are placeholders.
+		return (
+			<StaticSiteImportErrorScreen
+				title={ __( 'We couldn’t set up your preview site' ) }
+				subText={ __(
+					'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
+				) }
+				from={ from }
+			>
+				<Step.PrimaryButton
+					className="static-site-import-progress-step__primary"
+					href={ dashboardLink( '/sites' ) }
+				>
+					{ __( 'Go to your sites' ) }
+				</Step.PrimaryButton>
+				<Step.LinkButton onClick={ () => submit( { action: 'preview_failed' } ) }>
+					{ __( 'Choose a plan' ) }
+				</Step.LinkButton>
+			</StaticSiteImportErrorScreen>
+		);
+	}
+
 	const sourceHost = getStaticSiteImportHost( from );
 
 	return (
@@ -230,7 +297,7 @@ const StaticSiteImportProgressStep: StepType< {
 							isPreview
 						/>
 						<Step.PrimaryButton
-							className="static-site-import-progress-step__continue"
+							className="static-site-import-progress-step__primary"
 							disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
 							onClick={ () =>
 								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
