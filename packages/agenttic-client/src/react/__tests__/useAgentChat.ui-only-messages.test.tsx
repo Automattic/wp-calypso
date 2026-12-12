@@ -29,7 +29,7 @@ const clientMessage = (
 	messageId,
 	role,
 	kind: 'message',
-	parts: [ { type: 'text', text } ],
+	parts: [ { kind: 'text', text } ],
 	metadata: { timestamp },
 } );
 
@@ -134,7 +134,7 @@ describe( 'useAgentChat normal send reconcile', () => {
 
 	it( 'keeps the final message’s interactive UI surface under the streamed text', async () => {
 		const surface = {
-			type: 'data' as const,
+			kind: 'data' as const,
 			data: [ { version: 'v1.0', deleteSurface: { surfaceId: 'form' } } ],
 			metadata: { mimeType: 'application/a2ui+json' as const },
 		};
@@ -149,7 +149,7 @@ describe( 'useAgentChat normal send reconcile', () => {
 						state: 'completed',
 						message: {
 							...clientMessage( 'agent-1', 'agent', 'Here’s a form.', Date.now() ),
-							parts: [ { type: 'text', text: 'Here’s a form.' }, surface ],
+							parts: [ { kind: 'text', text: 'Here’s a form.' }, surface ],
 						},
 					},
 					text: 'Here’s a form.',

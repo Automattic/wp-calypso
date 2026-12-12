@@ -4,7 +4,7 @@ import type { FilePart } from '@automattic/agenttic-client';
 vi.mock( '../../tracks', () => ( { recordBigSkyTracksEvent: vi.fn() } ) );
 
 const screenshot: FilePart = {
-	type: 'file',
+	kind: 'file',
 	file: { name: 'canvas.webp', mimeType: 'image/webp', bytes: 'AAAA' },
 };
 

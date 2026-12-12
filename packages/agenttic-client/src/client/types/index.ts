@@ -1,5 +1,5 @@
 // Protocol Type Definitions
-// Originally based on https://google.github.io/A2A/specification/ but no longer tied to that protocol.
+// The wire format follows the A2A protocol, version 0.3: https://a2a-protocol.org/v0.3.0/specification/
 
 export type JsonRpcId = string | number;
 
@@ -24,7 +24,13 @@ export interface JsonRpcError {
 }
 
 export type TaskState =
-	'submitted' | 'working' | 'running' | 'input-required' | 'completed' | 'canceled' | 'failed';
+	| 'submitted'
+	| 'working'
+	| 'input-required'
+	| 'auth-required'
+	| 'completed'
+	| 'canceled'
+	| 'failed';
 
 /**
  * Content type for text parts
@@ -34,13 +40,13 @@ export type TaskState =
 export type ContentType = 'text' | 'context';
 
 export interface TextPart {
-	type: 'text';
+	kind: 'text';
 	text: string;
 	metadata?: Record< string, unknown >;
 }
 
 export interface FilePart {
-	type: 'file';
+	kind: 'file';
 	file: {
 		name: string;
 		mimeType?: string; // Required for base64 bytes, optional when uri is provided
@@ -51,7 +57,7 @@ export interface FilePart {
 }
 
 export interface DataPart {
-	type: 'data';
+	kind: 'data';
 	data: Record< string, unknown >;
 	metadata?: Record< string, unknown >;
 }
@@ -106,7 +112,7 @@ export interface ContextDataPart extends DataPart {
  * its MIME type. `postId` names the post a surface acts on.
  */
 export interface A2uiDataPart {
-	type: 'data';
+	kind: 'data';
 	data: unknown[];
 	metadata: {
 		mimeType: 'application/a2ui+json';
@@ -122,21 +128,17 @@ export interface ConversationHistoryPart extends DataPart {
 	};
 }
 
-export type ProgressDataPart =
-	| ( DataPart & {
-			data: {
-				summary: string;
-				phase?: string;
-			};
-	  } )
-	| {
-			type: 'progress';
-			data: {
-				summary: string;
-				phase?: string;
-			};
-			metadata?: Record< string, unknown >;
-	  };
+/**
+ * A progress update. Endpoint-specific parts arrive as data parts whose `data.type` keeps the
+ * endpoint's original part type, here `progress`.
+ */
+export interface ProgressDataPart extends DataPart {
+	data: {
+		type?: 'progress';
+		summary: string;
+		phase?: string;
+	};
+}
 
 /**
  * WordPress Ability interface
@@ -240,6 +242,10 @@ export interface Message {
 	metadata?: Record< string, unknown >;
 	messageId: string;
 	kind: 'message';
+	/** The conversation the message belongs to. Set on every outgoing request. */
+	contextId?: string;
+	/** The task the message continues, e.g. a client tool result after `input-required`. */
+	taskId?: string;
 }
 
 export interface TaskStatus {
@@ -247,52 +253,63 @@ export interface TaskStatus {
 	message?: Message;
 	timestamp?: string;
 	error?: JsonRpcError;
-	final?: boolean;
 }
 
 export interface Artifact {
-	name: string;
+	artifactId: string;
+	name?: string;
 	description?: string;
-	index: number;
 	parts: Part[];
 	metadata?: Record< string, unknown >;
 }
 
 export interface Task {
+	kind?: 'task';
 	/** Server-owned credit snapshot; opaque to the transport. */
 	ai_credits?: unknown;
 	id: string;
-	sessionId?: string;
+	contextId?: string;
 	status: TaskStatus;
 	artifacts?: Artifact[];
+	metadata?: Record< string, unknown >;
 }
 
-// Request/Response for message/send method
+// Request/Response for message/send and message/stream
 export interface MessageSendParams {
-	id?: string; // Optional - will be generated if not provided
-	sessionId?: string;
 	message: Message;
 	metadata?: Record< string, unknown >;
 }
 
-export interface SendMessageRequest extends JsonRpcRequest< MessageSendParams > {
-	tokenStreaming?: boolean; // Enable token-by-token streaming
-}
+export type SendMessageRequest = JsonRpcRequest< MessageSendParams >;
 export type SendMessageResponse = JsonRpcResponse< Task >;
 
 // Events for streaming responses
 export interface TaskStatusUpdateEvent {
-	id?: string;
-	taskId?: string;
-	sessionId?: string;
+	kind: 'status-update';
+	taskId: string;
+	contextId: string;
 	status: TaskStatus;
-	final?: boolean;
+	final: boolean;
+	ai_credits?: unknown;
+	metadata?: Record< string, unknown >;
 }
 
 export interface TaskArtifactUpdateEvent {
-	id: string;
+	kind: 'artifact-update';
+	taskId: string;
+	contextId: string;
 	artifact: Artifact;
+	/** Whether the artifact's parts add onto the artifact sent so far with the same `artifactId`. */
+	append?: boolean;
+	/** Whether this is the artifact's last chunk. */
+	lastChunk?: boolean;
+	metadata?: Record< string, unknown >;
 }
+
+/**
+ * The results a `message/stream` response sends, one per SSE event.
+ */
+export type StreamResult = Task | TaskStatusUpdateEvent | TaskArtifactUpdateEvent;
 
 export enum ErrorCodes {
 	PARSE_ERROR = -32700,
@@ -317,7 +334,7 @@ export interface ClientConfig {
 	toolProvider?: ToolProvider;
 	contextProvider?: ContextProvider;
 	conversationStorageKey?: string;
-	enableStreaming?: boolean; // Enable token-by-token streaming (requires server support)
+	enableStreaming?: boolean; // Render streamed text token by token as `artifact-update` events arrive
 	odieBotId?: string; // Odie bot ID for server-based conversation storage (e.g., 'wpcom-agent-wp_orchestrator'). When set, enables server storage via WordPress.com public API.
 	credentials?: RequestCredentials; // Set 'include' to send cookies with cross-origin requests.
 }
@@ -335,44 +352,36 @@ export interface SendMessageParams {
 	metadata?: Record< string, unknown >;
 	withHistory?: boolean; // Default: true - whether to include conversation history
 	abortSignal?: AbortSignal; // Optional: abort signal for canceling inflight requests
-	enableStreaming?: boolean; // Override client's default streaming setting for this request
+	enableStreaming?: boolean; // Override client's default token streaming setting for this request
 	imageUrls?: ( string | ImageData )[]; // Optional: array of image URLs or image objects with metadata
 }
 
 /**
- * Delta message types emitted by the server in `message/delta` events.
+ * A chunk of streamed text, taken from an `artifact-update` event that appends text.
  */
 export interface ContentStreamDelta {
-	type?: 'delta';
 	deltaType: 'content';
 	content: string;
 }
 
-export interface ToolNameStreamDelta {
+/**
+ * A streamed piece of a tool call's name or arguments. Each tool call streams as its own artifact,
+ * named by its tool call ID, whose data parts carry these deltas.
+ */
+export interface ToolCallStreamDelta {
 	type?: 'delta';
-	deltaType: 'tool_name';
+	deltaType: 'tool_name' | 'tool_argument';
 	content: string;
 	toolCallId: string;
 	toolCallName?: string;
 	toolCallIndex?: number;
 }
 
-export interface ToolArgumentStreamDelta {
-	type?: 'delta';
-	deltaType: 'tool_argument';
-	content: string;
-	toolCallId: string;
-	toolCallName?: string;
-	toolCallIndex?: number;
-}
-
-export type ToolCallStreamDelta = ToolNameStreamDelta | ToolArgumentStreamDelta;
-
-export type StreamDelta = ContentStreamDelta | ToolNameStreamDelta | ToolArgumentStreamDelta;
+export type StreamDelta = ContentStreamDelta | ToolCallStreamDelta;
 
 export interface TaskUpdate {
 	id: string;
-	sessionId?: string; // Session ID from server
+	contextId?: string; // The conversation (A2A context) the server answered in
 	status: TaskStatus;
 	final?: boolean;
 	artifact?: Artifact;
@@ -382,10 +391,10 @@ export interface TaskUpdate {
 	agentMessage?: Message; // Optional separate agent message for when returnToAgent is false
 	progressMessage?: string; // Optional progress message extracted from progress parts
 	progressPhase?: string; // Optional phase from progress parts (e.g. 'uploading', 'thinking')
-	// Wire source: 'delta' (message/delta) or 'status' (TaskStatusUpdateEvent).
+	// Wire source: 'delta' (`artifact-update` text) or 'status' (`task` or `status-update`).
 	// Non-final text-bearing 'status' updates mark utterance boundaries.
 	kind?: 'delta' | 'status';
-	delta?: StreamDelta; // The wire delta, on 'delta' updates.
+	delta?: StreamDelta; // The streamed text chunk, on 'delta' updates.
 }
 
 export interface Client {
@@ -427,7 +436,7 @@ export interface ToolProvider {
 	 * callable. Use this for backend-driven handoffs the agent has no reason
 	 * to choose for itself (a confirmation step, for example). Tools listed
 	 * here are executed through `executeTool`, exactly like advertised tools;
-	 * they are ignored for `running`-state echoes, which only ever dispatch
+	 * they are ignored for `working`-state echoes, which only ever dispatch
 	 * advertised tools.
 	 *
 	 * This keeps the tool out of the agent's tool list — it is not an

@@ -29,7 +29,7 @@ const clientMessage = (
 	messageId,
 	role,
 	kind: 'message',
-	parts: [ { type: 'text', text } ],
+	parts: [ { kind: 'text', text } ],
 	metadata: { timestamp },
 } );
 

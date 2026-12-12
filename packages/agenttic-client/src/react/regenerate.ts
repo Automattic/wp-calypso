@@ -8,14 +8,14 @@ export interface RegenerateRequest {
 }
 
 const clonePart = ( part: Part ): Part => {
-	if ( part.type === 'text' ) {
+	if ( part.kind === 'text' ) {
 		return {
 			...part,
 			metadata: part.metadata ? { ...part.metadata } : undefined,
 		};
 	}
 
-	if ( part.type === 'file' ) {
+	if ( part.kind === 'file' ) {
 		return {
 			...part,
 			file: { ...part.file },
@@ -33,7 +33,7 @@ const clonePart = ( part: Part ): Part => {
 const getVisiblePromptText = ( message: ClientMessage ): string => {
 	return message.parts
 		.filter(
-			( part ): part is TextPart => part.type === 'text' && part.metadata?.contentType !== 'context'
+			( part ): part is TextPart => part.kind === 'text' && part.metadata?.contentType !== 'context'
 		)
 		.map( ( part ) => part.text )
 		.join( '\n' )

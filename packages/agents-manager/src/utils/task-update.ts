@@ -62,7 +62,7 @@ export function getBlockEditAgentMessageText(
 
 	for ( const message of [ update.status.message, update.agentMessage ] ) {
 		for ( const part of message?.parts ?? [] ) {
-			if ( part.type !== 'data' || ! isRecord( part.data ) || ! ( 'result' in part.data ) ) {
+			if ( part.kind !== 'data' || ! isRecord( part.data ) || ! ( 'result' in part.data ) ) {
 				continue;
 			}
 

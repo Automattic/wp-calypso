@@ -50,12 +50,12 @@ const PARAGRAPH = '<!-- wp:paragraph --><p>Hi</p><!-- /wp:paragraph -->';
 
 const streamed = ( markup: string, toolCallId = 'call-1', sessionId?: string ) =>
 	handlePageDesignTaskUpdate( {
-		sessionId,
+		contextId: sessionId,
 		status: {
 			message: {
 				parts: [
 					{
-						type: 'data',
+						kind: 'data',
 						data: { toolId: STREAM_PAGE_DESIGN_TOOL_ID, toolCallId, arguments: { markup } },
 					},
 				],
@@ -314,8 +314,8 @@ it( 'paints nothing for a stream the transport forgot before the flush', async (
 
 	await streamed( `${ PAGE }${ PARAGRAPH }`, 'call-1', 'session-1' );
 	await handlePageDesignTaskUpdate( {
-		sessionId: 'session-2',
-		status: { message: { parts: [ { type: 'text', text: 'hi' } ] } },
+		contextId: 'session-2',
+		status: { message: { parts: [ { kind: 'text', text: 'hi' } ] } },
 	} as unknown as TaskUpdate );
 	flush();
 

@@ -17,7 +17,7 @@ vi.mock( '../agentManager', () => {
 		getAgentSessionId: vi.fn().mockReturnValue( 'test-session' ),
 		getConversationHistory: vi
 			.fn()
-			.mockReturnValue( [ { role: 'user', parts: [ { type: 'text', text: 'Write a guide' } ] } ] ),
+			.mockReturnValue( [ { role: 'user', parts: [ { kind: 'text', text: 'Write a guide' } ] } ] ),
 		updateSessionId: vi.fn(),
 		abortCurrentRequest: vi.fn(),
 		removeAgent: vi.fn(),
@@ -60,7 +60,7 @@ const REPLY: Message = {
 	role: 'agent',
 	kind: 'message',
 	messageId: 'reply',
-	parts: [ { type: 'text', text: 'Hi' } ],
+	parts: [ { kind: 'text', text: 'Hi' } ],
 };
 
 const PARTIAL_REPLY = 'Step one';

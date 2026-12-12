@@ -264,7 +264,7 @@ export function forgetStream( toolCallId: string ): void {
 }
 
 const isPageDesignPart = ( part: Part ): part is ToolCallDataPart => {
-	const data = part.type === 'data' ? ( part.data as Record< string, unknown > ) : null;
+	const data = part.kind === 'data' ? ( part.data as Record< string, unknown > ) : null;
 
 	return data?.toolId === STREAM_PAGE_DESIGN_TOOL_ID && typeof data.toolCallId === 'string';
 };
@@ -280,12 +280,12 @@ const getParts = ( update: TaskUpdate ): Part[] => {
 export async function handlePageDesignTaskUpdate( wireUpdate: unknown ): Promise< void > {
 	const update = wireUpdate as TaskUpdate;
 
-	if ( update.sessionId && lastSessionId && update.sessionId !== lastSessionId ) {
+	if ( update.contextId && lastSessionId && update.contextId !== lastSessionId ) {
 		forgetStreams();
 	}
 
-	if ( update.sessionId ) {
-		lastSessionId = update.sessionId;
+	if ( update.contextId ) {
+		lastSessionId = update.contextId;
 	}
 
 	for ( const part of getParts( update ) ) {

@@ -22,7 +22,7 @@ const createRegenerateExampleMessages = (): ClientMessage[] => {
 			kind: 'message',
 			parts: [
 				{
-					type: 'text',
+					kind: 'text',
 					text: 'Generate five blog post title options about flowers.',
 				},
 			],
@@ -34,7 +34,7 @@ const createRegenerateExampleMessages = (): ClientMessage[] => {
 			kind: 'message',
 			parts: [
 				{
-					type: 'text',
+					kind: 'text',
 					text: [
 						'Here are some options:',
 						'',

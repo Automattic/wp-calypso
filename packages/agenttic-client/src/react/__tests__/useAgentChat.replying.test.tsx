@@ -58,8 +58,18 @@ const replyText = update( {
 	text: 'Done.',
 } );
 const toolCall = update( {
-	kind: 'delta',
-	delta: { deltaType: 'tool_argument', content: '{}', toolCallId: 'call-1' },
+	kind: 'status',
+	status: {
+		state: 'working',
+		message: {
+			kind: 'message',
+			messageId: 'msg-tool',
+			role: 'agent',
+			parts: [
+				{ kind: 'data', data: { toolCallId: 'call-1', toolId: 'server-tool', arguments: {} } },
+			],
+		},
+	},
 	text: 'Done.',
 } );
 const finalUpdate = update( { status: { state: 'completed' }, final: true, kind: 'status' } );

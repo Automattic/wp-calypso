@@ -6,7 +6,7 @@ describe( 'getRetryingToolCallId', () => {
 			getRetryingToolCallId( {
 				parts: [
 					{
-						type: 'data',
+						kind: 'data',
 						data: { summary: 'Adjusting my approach…', retryingToolCallId: 'tool-call-1' },
 					},
 				],
@@ -17,7 +17,7 @@ describe( 'getRetryingToolCallId', () => {
 	it( 'ignores progress parts without a retry', () => {
 		expect(
 			getRetryingToolCallId( {
-				parts: [ { type: 'data', data: { summary: 'Editing the page…' } } ],
+				parts: [ { kind: 'data', data: { summary: 'Editing the page…' } } ],
 			} )
 		).toBeUndefined();
 	} );

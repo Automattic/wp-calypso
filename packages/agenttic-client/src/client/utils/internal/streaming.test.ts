@@ -19,6 +19,100 @@ function streamFromEvents( events: unknown[] ): ReadableStream< Uint8Array > {
 	} );
 }
 
+function statusUpdate(
+	state: string,
+	parts: unknown[] = [],
+	extra: Record< string, unknown > = {}
+): Record< string, unknown > {
+	return {
+		jsonrpc: '2.0',
+		id: 'req-1',
+		result: {
+			kind: 'status-update',
+			taskId: 'task-1',
+			contextId: 'ctx-1',
+			status: {
+				state,
+				message: { kind: 'message', messageId: `msg-${ state }`, role: 'agent', parts },
+				timestamp: '2026-01-01T00:00:00Z',
+			},
+			final: [ 'completed', 'failed', 'canceled', 'input-required' ].includes( state ),
+			...extra,
+		},
+	};
+}
+
+function artifactUpdate(
+	text: string,
+	{ artifactId = 'artifact-1', append = true, lastChunk = false } = {}
+): Record< string, unknown > {
+	return {
+		jsonrpc: '2.0',
+		id: 'req-1',
+		result: {
+			kind: 'artifact-update',
+			taskId: 'task-1',
+			contextId: 'ctx-1',
+			artifact: { artifactId, parts: [ { kind: 'text', text } ] },
+			append,
+			lastChunk,
+		},
+	};
+}
+
+function toolDeltaUpdate(
+	toolCallId: string,
+	deltaType: 'tool_name' | 'tool_argument',
+	content: string,
+	append = true
+): Record< string, unknown > {
+	return {
+		jsonrpc: '2.0',
+		id: 'req-1',
+		result: {
+			kind: 'artifact-update',
+			taskId: 'task-1',
+			contextId: 'ctx-1',
+			artifact: {
+				artifactId: toolCallId,
+				parts: [
+					{
+						kind: 'data',
+						data: {
+							type: 'delta',
+							deltaType,
+							content,
+							toolCallId,
+							...( deltaType === 'tool_name' && { toolCallName: content } ),
+						},
+					},
+				],
+			},
+			append,
+		},
+	};
+}
+
+const toolCallPart = {
+	kind: 'data',
+	data: {
+		toolCallId: 'call-site-title',
+		toolId: 'wpcom__site_title',
+		arguments: { title: 'Example Site' },
+	},
+};
+
+async function collect(
+	stream: ReadableStream< Uint8Array >,
+	options?: Parameters< typeof parseSSEStream >[ 1 ]
+): Promise< TaskUpdate[] > {
+	const updates: TaskUpdate[] = [];
+	for await ( const update of parseSSEStream( stream, options ) ) {
+		updates.push( update );
+	}
+	return updates;
+}
+
 function streamFromRaw( payload: string ): ReadableStream< Uint8Array > {
 	return new ReadableStream( {
 		start( controller ) {
@@ -29,794 +123,257 @@ function streamFromRaw( payload: string ): ReadableStream< Uint8Array > {
 }
 
 describe( 'parseSSEStream', () => {
-	it( 'surfaces live tool-call data parts from tool_argument deltas', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"query":"SEL',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: 'ECT 1"}',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
+	it( 'builds streamed text from artifact appends and ends with the full reply', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				statusUpdate( 'working' ),
+				artifactUpdate( 'Hel', { append: false } ),
+				artifactUpdate( 'lo ' ),
+				artifactUpdate( 'world', { lastChunk: true } ),
+				statusUpdate( 'completed', [ { kind: 'text', text: 'Hello world' } ] ),
+			] ),
+			{ supportDeltas: true }
+		);
+
+		expect( updates.map( ( update ) => update.kind ) ).toEqual( [
+			'status',
+			'delta',
+			'delta',
+			'delta',
+			'status',
 		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates ).toHaveLength( 2 );
-		expect( updates[ 0 ] ).toMatchObject( {
+		expect( updates.slice( 1, 4 ).map( ( update ) => update.text ) ).toEqual( [
+			'Hel',
+			'Hello ',
+			'Hello world',
+		] );
+		expect( updates[ 2 ] ).toMatchObject( {
 			id: 'task-1',
+			contextId: 'ctx-1',
+			final: false,
+			delta: { deltaType: 'content', content: 'lo ' },
 			status: {
 				state: 'working',
-				message: {
-					parts: [
-						{
-							type: 'data',
-							data: {
-								toolCallId: 'call-1',
-								toolId: 'executeQuery',
-								arguments: { _raw: '{"query":"SEL' },
-							},
-						},
-					],
-				},
+				message: { role: 'agent', parts: [ { kind: 'text', text: 'Hello ' } ] },
 			},
-			final: false,
-			text: '',
 		} );
-		expect( updates[ 1 ].status.message?.parts ).toEqual( [
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: { query: 'SELECT 1' },
-				},
-			},
-		] );
+		expect( updates[ 4 ] ).toMatchObject( {
+			id: 'task-1',
+			contextId: 'ctx-1',
+			final: true,
+			text: 'Hello world',
+			status: { state: 'completed' },
+		} );
 	} );
 
-	it( 'uses toolCallId as the accumulator key when toolCallIndex is absent', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"table":"orders"}',
-						toolCallId: 'call-without-index',
-						toolCallName: 'getTableDetails',
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates[ 0 ].status.message?.parts ).toEqual( [
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-without-index',
-					toolId: 'getTableDetails',
-					arguments: { table: 'orders' },
-				},
-			},
-		] );
-	} );
-
-	it( 'tracks multiple concurrent tool calls by index', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"query":"SEL',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"table":"or',
-						toolCallId: 'call-2',
-						toolCallName: 'getTableDetails',
-						toolCallIndex: 1,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: 'ECT 1"}',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: 'ders"}',
-						toolCallId: 'call-2',
-						toolCallName: 'getTableDetails',
-						toolCallIndex: 1,
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates ).toHaveLength( 4 );
-		expect( updates[ 3 ].status.message?.parts ).toEqual( [
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: { query: 'SELECT 1' },
-				},
-			},
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-2',
-					toolId: 'getTableDetails',
-					arguments: { table: 'orders' },
-				},
-			},
-		] );
-	} );
-
-	it( 'discards pre-snapshot accumulator state when a status snapshot arrives', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: 'thinking...',
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"a":1}',
-						toolCallId: 'call-stale',
-						toolCallName: 'staleCall',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				result: {
-					id: 'task-1',
-					status: {
-						state: 'working',
-						message: { role: 'agent', parts: [] },
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: 'fresh start',
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		const sawStaleToolCall = updates.some( ( u ) =>
-			u.status.message?.parts?.some(
-				( p: any ) => p.type === 'data' && p.data?.toolCallId === 'call-stale'
-			)
-		);
-		expect( sawStaleToolCall ).toBe( true );
-
-		const lastUpdate = updates[ updates.length - 1 ];
-		expect( lastUpdate.text ).toBe( 'fresh start' );
-		expect( lastUpdate.status.message?.parts ).toEqual( [ { type: 'text', text: 'fresh start' } ] );
-	} );
-
-	it( 'accumulates tool names from tool_name deltas', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_name',
-						content: 'execute',
-						toolCallId: 'call-1',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_name',
-						content: 'Query',
-						toolCallId: 'call-1',
-						toolCallIndex: 0,
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates[ 1 ].status.message?.parts ).toEqual( [
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: {},
-				},
-			},
-		] );
-	} );
-
-	it( 'interleaves text and tool-call deltas in a single stream', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: 'Looking up ',
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"query":"SELECT 1"}',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: 'the answer.',
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates ).toHaveLength( 3 );
-		expect( updates.map( ( update ) => update.delta?.deltaType ) ).toEqual( [
-			'content',
-			'tool_argument',
-			'content',
-		] );
-
-		// After update 0 (text only).
-		expect( updates[ 0 ].text ).toBe( 'Looking up ' );
-		expect( updates[ 0 ].status.message?.parts ).toEqual( [
-			{ type: 'text', text: 'Looking up ' },
-		] );
-
-		// After update 1 (tool delta arrived; text must be preserved).
-		expect( updates[ 1 ].text ).toBe( 'Looking up ' );
-		expect( updates[ 1 ].status.message?.parts ).toEqual( [
-			{ type: 'text', text: 'Looking up ' },
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: { query: 'SELECT 1' },
-				},
-			},
-		] );
-
-		// After update 2 (more text appended, tool data still present).
-		expect( updates[ 2 ].text ).toBe( 'Looking up the answer.' );
-		expect( updates[ 2 ].status.message?.parts ).toEqual( [
-			{ type: 'text', text: 'Looking up the answer.' },
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: { query: 'SELECT 1' },
-				},
-			},
-		] );
-	} );
-
-	it( 'ignores tool-call deltas when supportDeltas is false', async () => {
-		const updates = [];
-		// Mix a tool-call delta with a non-delta status envelope so we can
-		// distinguish "deltas gated off" from "parser inert" — the status
-		// envelope should yield, the tool delta should not.
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_argument',
-						content: '{"query":"SELECT 1"}',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				result: {
-					id: 'task-1',
-					status: {
-						state: 'working',
-						message: { role: 'agent', parts: [] },
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
-
-		// Only the status envelope yielded; the tool delta was dropped.
-		expect( updates ).toHaveLength( 1 );
-		expect( updates[ 0 ].status.message?.parts ).toEqual( [] );
-		expect( updates[ 0 ].text ).toBe( '' );
-	} );
-
-	it( 'prefers toolCallName over streamed tool_name content when both are present', async () => {
-		// Pins current precedence: when a delta carries both toolCallName
-		// (metadata) and tool_name content, toolCallName wins and the
-		// content fragment is discarded. Real servers send one or the
-		// other, not both, so this is documenting (not endorsing) the
-		// behavior so a future refactor doesn't silently flip it.
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'tool_name',
-						content: 'shouldBeIgnored',
-						toolCallId: 'call-1',
-						toolCallName: 'executeQuery',
-						toolCallIndex: 0,
-					},
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates[ 0 ].status.message?.parts ).toEqual( [
-			{
-				type: 'data',
-				data: {
-					toolCallId: 'call-1',
-					toolId: 'executeQuery',
-					arguments: {},
-				},
-			},
-		] );
-	} );
-
-	it( 'tags delta-derived updates with kind: "delta" and status-envelope updates with kind: "status"', async () => {
+	it( 'starts new text when a whole message or a new artifact closes the current one', async () => {
 		// The reducer in useAgentChat uses `kind` to detect utterance
 		// boundaries: every non-final text-bearing status event represents
 		// a completed model utterance and should rotate to a fresh streaming
-		// bubble. Without distinct kinds the reducer cannot tell deltas
-		// apart from status envelopes.
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-1',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: 'Hello',
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				result: {
-					id: 'task-1',
-					sessionId: 'session-1',
-					status: {
-						state: 'working',
-						message: {
-							role: 'agent',
-							parts: [ { type: 'text', text: 'Hello world' } ],
-							kind: 'message',
-							messageId: 'msg-preamble',
-						},
-					},
-				},
-			},
-			{
-				jsonrpc: '2.0',
-				id: 'rpc-1',
-				result: {
-					id: 'task-1',
-					sessionId: 'session-1',
-					status: {
-						state: 'completed',
-						message: {
-							role: 'agent',
-							parts: [ { type: 'text', text: 'Final answer' } ],
-							kind: 'message',
-							messageId: 'msg-final',
-						},
-					},
-				},
-			},
+		// bubble.
+		const updates = await collect(
+			streamFromEvents( [
+				artifactUpdate( 'Let me check.', { append: false } ),
+				statusUpdate( 'working', [ { kind: 'text', text: 'Let me check.' } ], { final: false } ),
+				artifactUpdate( 'Found', { artifactId: 'artifact-2' } ),
+				artifactUpdate( ' it.', { artifactId: 'artifact-2' } ),
+				artifactUpdate( 'Fresh', { artifactId: 'artifact-3' } ),
+			] ),
+			{ supportDeltas: true }
+		);
+
+		expect( updates.map( ( update ) => [ update.kind, update.text, update.final ] ) ).toEqual( [
+			[ 'delta', 'Let me check.', false ],
+			[ 'status', 'Let me check.', false ],
+			[ 'delta', 'Found', false ],
+			[ 'delta', 'Found it.', false ],
+			[ 'delta', 'Fresh', false ],
 		] );
-
-		for await ( const update of parseSSEStream( stream, {
-			supportDeltas: true,
-		} ) ) {
-			updates.push( update );
-		}
-
-		expect( updates ).toHaveLength( 3 );
-		expect( updates[ 0 ].kind ).toBe( 'delta' );
-		expect( updates[ 0 ].final ).toBe( false );
-		expect( updates[ 1 ].kind ).toBe( 'status' );
-		expect( updates[ 1 ].final ).toBe( false );
-		expect( updates[ 2 ].kind ).toBe( 'status' );
-		expect( updates[ 2 ].final ).toBe( true );
 	} );
 
-	it( 'uses taskId from WPCOM TaskStatusUpdateEvent results', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				id: 'req-1',
-				result: {
-					type: 'TaskStatusUpdateEvent',
-					taskId: 'task-wpcom',
-					sessionId: 'session-wpcom',
-					status: {
-						state: 'input-required',
-						final: true,
-						message: {
-							kind: 'message',
-							messageId: 'resp-site-title',
-							role: 'agent',
-							parts: [
-								{
-									type: 'data',
-									data: {
-										toolCallId: 'call-site-title',
-										toolId: 'wpcom__site_title',
-										arguments: {
-											title: 'Example Site',
-										},
-									},
-								},
-							],
-						},
-					},
-				},
-			},
-		] );
+	it( 'shows each streamed tool call taking shape beside the reply text, until a whole message', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				artifactUpdate( 'Designing', { append: false } ),
+				toolDeltaUpdate( 'call-1', 'tool_name', 'big-sky/stream-page-design', false ),
+				toolDeltaUpdate( 'call-1', 'tool_argument', '{"markup":"<p>Hi' ),
+				toolDeltaUpdate( 'call-2', 'tool_name', 'search', false ),
+				artifactUpdate( '…' ),
+				toolDeltaUpdate( 'call-1', 'tool_argument', '</p>"}' ),
+				statusUpdate( 'working', [ toolCallPart ], { final: false } ),
+				toolDeltaUpdate( 'call-3', 'tool_name', 'search', false ),
+			] ),
+			{ supportDeltas: true }
+		);
 
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
+		const shape = ( update: TaskUpdate ) => [
+			update.kind,
+			update.text,
+			update.status.message?.parts.flatMap( ( part ) =>
+				part.kind === 'data'
+					? [ [ part.data.toolCallId, part.data.toolId, part.data.arguments ] ]
+					: []
+			),
+		];
+		expect( updates.map( shape ) ).toEqual( [
+			[ 'delta', 'Designing', [] ],
+			[ 'delta', 'Designing', [ [ 'call-1', 'big-sky/stream-page-design', {} ] ] ],
+			[
+				'delta',
+				'Designing',
+				[ [ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ] ],
+			],
+			[
+				'delta',
+				'Designing',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[
+				'delta',
+				'Designing…',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { _raw: '{"markup":"<p>Hi' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[
+				'delta',
+				'Designing…',
+				[
+					[ 'call-1', 'big-sky/stream-page-design', { markup: '<p>Hi</p>' } ],
+					[ 'call-2', 'search', {} ],
+				],
+			],
+			[ 'status', '', [ [ 'call-site-title', 'wpcom__site_title', { title: 'Example Site' } ] ] ],
+			[ 'delta', '', [ [ 'call-3', 'search', {} ] ] ],
+		] );
+		expect( updates[ 2 ].delta ).toMatchObject( {
+			deltaType: 'tool_argument',
+			content: '{"markup":"<p>Hi',
+			toolCallId: 'call-1',
+		} );
+	} );
+
+	it( 'ignores artifact updates when supportDeltas is false', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				artifactUpdate( 'Hello', { append: false } ),
+				toolDeltaUpdate( 'call-1', 'tool_name', 'search', false ),
+				statusUpdate( 'completed', [ { kind: 'text', text: 'Hello' } ] ),
+			] )
+		);
+
+		expect( updates ).toHaveLength( 1 );
+		expect( updates[ 0 ] ).toMatchObject( { kind: 'status', final: true, text: 'Hello' } );
+	} );
+
+	it( 'reads the task and context of an input-required client tool call', async () => {
+		const updates = await collect(
+			streamFromEvents( [ statusUpdate( 'input-required', [ toolCallPart ] ) ] )
+		);
 
 		expect( updates ).toHaveLength( 1 );
 		expect( updates[ 0 ] ).toMatchObject( {
-			id: 'task-wpcom',
-			sessionId: 'session-wpcom',
+			id: 'task-1',
+			contextId: 'ctx-1',
 			final: true,
 			kind: 'status',
 			status: {
 				state: 'input-required',
-				message: {
-					parts: [
-						{
-							type: 'data',
-							data: {
-								toolId: 'wpcom__site_title',
-								arguments: {
-									title: 'Example Site',
-								},
-							},
-						},
-					],
-				},
+				message: { parts: [ toolCallPart ] },
 			},
 		} );
+	} );
+
+	it( 'reads progress from progress data parts', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				statusUpdate(
+					'working',
+					[
+						{
+							kind: 'data',
+							data: { type: 'progress', summary: 'Checking your site…', phase: 'thinking' },
+						},
+					],
+					{ final: false }
+				),
+			] )
+		);
+
+		expect( updates[ 0 ] ).toMatchObject( {
+			final: false,
+			text: '',
+			progressMessage: 'Checking your site…',
+			progressPhase: 'thinking',
+		} );
+	} );
+
+	it( 'reads a task result', async () => {
+		const updates = await collect(
+			streamFromEvents( [
+				{
+					jsonrpc: '2.0',
+					id: 'req-1',
+					result: {
+						kind: 'task',
+						id: 'task-9',
+						contextId: 'ctx-9',
+						status: {
+							state: 'completed',
+							message: {
+								kind: 'message',
+								messageId: 'msg-9',
+								role: 'agent',
+								parts: [ { kind: 'text', text: 'Done' } ],
+							},
+						},
+					},
+				},
+			] )
+		);
+
+		expect( updates ).toEqual( [
+			expect.objectContaining( {
+				id: 'task-9',
+				contextId: 'ctx-9',
+				final: true,
+				text: 'Done',
+				kind: 'status',
+			} ),
+		] );
 	} );
 
 	it( 'flushes a final SSE data line when the stream closes without a blank delimiter', async () => {
-		const updates = [];
-		const event = {
-			jsonrpc: '2.0',
-			id: 'req-undelimited',
-			result: {
-				type: 'TaskStatusUpdateEvent',
-				taskId: 'task-undelimited',
-				sessionId: 'session-undelimited',
-				status: {
-					state: 'input-required',
-					final: true,
-					message: {
-						kind: 'message',
-						messageId: 'resp-undelimited',
-						role: 'agent',
-						parts: [
-							{
-								type: 'data',
-								data: {
-									toolCallId: 'call-undelimited',
-									toolId: 'wpcom__site_title',
-									arguments: {
-										title: 'Example Site',
-									},
-								},
-							},
-						],
-					},
-				},
-			},
-		};
-		const stream = streamFromRaw( `data: ${ JSON.stringify( event ) }` );
-
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
+		const event = statusUpdate( 'input-required', [ toolCallPart ] );
+		const updates = await collect( streamFromRaw( `data: ${ JSON.stringify( event ) }` ) );
 
 		expect( updates ).toHaveLength( 1 );
 		expect( updates[ 0 ] ).toMatchObject( {
-			id: 'task-undelimited',
-			sessionId: 'session-undelimited',
+			id: 'task-1',
+			contextId: 'ctx-1',
 			final: true,
-			status: {
-				state: 'input-required',
-				message: {
-					parts: [
-						{
-							type: 'data',
-							data: {
-								toolCallId: 'call-undelimited',
-								toolId: 'wpcom__site_title',
-							},
-						},
-					],
-				},
-			},
+			status: { state: 'input-required', message: { parts: [ toolCallPart ] } },
 		} );
 	} );
 
-	it( 'parses WPCOM SSE data lines with leading whitespace', async () => {
-		const updates = [];
-		const event = {
-			jsonrpc: '2.0',
-			id: 'req-leading-space',
-			result: {
-				type: 'TaskStatusUpdateEvent',
-				taskId: 'task-leading-space',
-				sessionId: 'session-leading-space',
-				status: {
-					state: 'input-required',
-					final: true,
-					message: {
-						kind: 'message',
-						messageId: 'resp-leading-space',
-						role: 'agent',
-						parts: [
-							{
-								type: 'data',
-								data: {
-									toolCallId: 'call-leading-space',
-									toolId: 'wpcom__site_title',
-									arguments: {
-										title: 'Example Site',
-									},
-								},
-							},
-						],
-					},
-				},
-			},
-		};
-		const stream = streamFromRaw( `  data: ${ JSON.stringify( event ) }\n\n` );
-
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
+	it( 'parses SSE data lines with leading whitespace', async () => {
+		const event = statusUpdate( 'input-required', [ toolCallPart ] );
+		const updates = await collect( streamFromRaw( `  data: ${ JSON.stringify( event ) }\n\n` ) );
 
 		expect( updates ).toHaveLength( 1 );
 		expect( updates[ 0 ] ).toMatchObject( {
-			id: 'task-leading-space',
-			sessionId: 'session-leading-space',
+			id: 'task-1',
 			final: true,
-			status: {
-				state: 'input-required',
-				message: {
-					parts: [
-						{
-							type: 'data',
-							data: {
-								toolCallId: 'call-leading-space',
-								toolId: 'wpcom__site_title',
-							},
-						},
-					],
-				},
-			},
+			status: { state: 'input-required' },
 		} );
 	} );
 
 	it( 'emits a complete undelimited SSE data line before the stream closes', async () => {
-		const event = {
-			jsonrpc: '2.0',
-			id: 'req-open-undelimited',
-			result: {
-				type: 'TaskStatusUpdateEvent',
-				taskId: 'task-open-undelimited',
-				status: {
-					state: 'input-required',
-					final: true,
-					message: {
-						kind: 'message',
-						messageId: 'resp-open-undelimited',
-						role: 'agent',
-						parts: [
-							{
-								type: 'data',
-								data: {
-									toolCallId: 'call-open-undelimited',
-									toolId: 'wpcom__site_title',
-									arguments: {
-										title: 'Example Site',
-									},
-								},
-							},
-						],
-					},
-				},
-			},
-		};
+		const event = statusUpdate( 'input-required', [ toolCallPart ] );
 		const stream = new ReadableStream< Uint8Array >( {
 			start( controller ) {
 				controller.enqueue( encoder.encode( `data: ${ JSON.stringify( event ) }` ) );
@@ -833,47 +390,25 @@ describe( 'parseSSEStream', () => {
 		expect( result ).toMatchObject( {
 			done: false,
 			value: {
-				id: 'task-open-undelimited',
+				id: 'task-1',
 				final: true,
-				status: {
-					state: 'input-required',
-				},
+				status: { state: 'input-required' },
 			},
 		} );
 
 		await iterator.return?.();
 	} );
 
-	it( 'honors top-level final on non-terminal status updates', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				result: {
-					taskId: 'task-final',
-					final: true,
-					status: {
-						state: 'input-required',
-						message: {
-							kind: 'message',
-							messageId: 'resp-final',
-							role: 'agent',
-							parts: [],
-						},
-					},
-				},
-			},
-		] );
+	it( 'honors final on non-terminal status updates', async () => {
+		const updates = await collect(
+			streamFromEvents( [ statusUpdate( 'auth-required', [], { final: true } ) ] )
+		);
 
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
-
-		expect( updates[ 0 ].id ).toBe( 'task-final' );
 		expect( updates[ 0 ].final ).toBe( true );
+		expect( updates[ 0 ].status.state ).toBe( 'auth-required' );
 	} );
 
-	it( 'preserves AI credits from a terminal task result', async () => {
+	it( 'preserves AI credits from a terminal status update', async () => {
 		const aiCredits = {
 			policy_id: 'wpcom-site-monthly-v1',
 			blog_id: 123,
@@ -885,73 +420,40 @@ describe( 'parseSSEStream', () => {
 			exhausted: false,
 			resets_at: '2026-10-01T00:00:00+00:00',
 		};
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				result: {
-					type: 'TaskStatusUpdateEvent',
-					taskId: 'task-with-extensions',
-					status: {
-						state: 'completed',
-						final: true,
-						message: {
-							kind: 'message',
-							messageId: 'response-with-extensions',
-							role: 'agent',
-							parts: [ { type: 'text', text: 'Done' } ],
-						},
-					},
+		const updates = await collect(
+			streamFromEvents( [
+				statusUpdate( 'completed', [ { kind: 'text', text: 'Done' } ], {
 					ai_credits: aiCredits,
-				},
-			},
-		] );
-
-		for await ( const update of parseSSEStream( stream ) ) {
-			updates.push( update );
-		}
+				} ),
+			] )
+		);
 
 		expect( updates ).toHaveLength( 1 );
 		expect( updates[ 0 ].aiCredits ).toEqual( aiCredits );
 	} );
 
-	it( 'yields terminal AI credits before propagating a protocol error', async () => {
-		const updates = [];
-		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				error: { code: -32000, message: 'Agent request failed' },
-				result: {
-					type: 'TaskStatusUpdateEvent',
-					taskId: 'task-failed',
-					status: {
-						state: 'failed',
-						final: true,
-						message: {
-							kind: 'message',
-							messageId: 'response-failed',
-							role: 'agent',
-							parts: [ { type: 'text', text: 'Agent request failed' } ],
-						},
-					},
-					ai_credits: {
-						policy_id: 'wpcom-site-monthly-v1',
-						blog_id: 123,
-						preview: true,
-						credits_limit: 15_000,
-						credits_used: 15_000,
-						credits_remaining: 0,
-						blocked: false,
-						exhausted: true,
-						resets_at: '2026-10-01T00:00:00+00:00',
-					},
+	it( 'yields the final failed status of an error frame before throwing its error', async () => {
+		const event = {
+			...statusUpdate( 'failed', [ { kind: 'text', text: 'Agent request failed' } ], {
+				ai_credits: {
+					policy_id: 'wpcom-site-monthly-v1',
+					blog_id: 123,
+					preview: true,
+					credits_limit: 15_000,
+					credits_used: 15_000,
+					credits_remaining: 0,
+					blocked: false,
+					exhausted: true,
+					resets_at: '2026-10-01T00:00:00+00:00',
 				},
-			},
-		] );
+			} ),
+			error: { code: -32000, message: 'Agent request failed' },
+		};
+		const updates: TaskUpdate[] = [];
 		let thrown: unknown;
 
 		try {
-			for await ( const update of parseSSEStream( stream ) ) {
+			for await ( const update of parseSSEStream( streamFromEvents( [ event ] ) ) ) {
 				updates.push( update );
 			}
 		} catch ( error ) {
@@ -967,20 +469,12 @@ describe( 'parseSSEStream', () => {
 		expect( thrown ).toEqual( new Error( 'Streaming error: Agent request failed' ) );
 	} );
 
-	it( 'does not swallow an error when a combined payload is handled as a delta', async () => {
+	it( 'throws an error frame that carries no status', async () => {
 		const stream = streamFromEvents( [
-			{
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-with-error',
-					delta: { type: 'delta', deltaType: 'content', content: 'partial' },
-				},
-				error: { code: -32000, message: 'Terminal failure' },
-				result: { status: { state: 'failed', final: true } },
-			},
+			artifactUpdate( 'partial', { append: false } ),
+			{ jsonrpc: '2.0', id: 'req-1', error: { code: -32000, message: 'Terminal failure' } },
 		] );
-		const updates = [];
+		const updates: TaskUpdate[] = [];
 		let thrown: unknown;
 		try {
 			for await ( const update of parseSSEStream( stream, { supportDeltas: true } ) ) {
@@ -1000,71 +494,47 @@ describe( 'parseSSEStream', () => {
 			vi.restoreAllMocks();
 		} );
 
-		function contentDelta( index: number ): unknown {
-			return {
-				jsonrpc: '2.0',
-				method: 'message/delta',
-				params: {
-					id: 'task-paced',
-					delta: {
-						type: 'delta',
-						deltaType: 'content',
-						content: `token-${ index } `,
-					},
-				},
-			};
-		}
-
 		function singleChunkStreamOf( count: number ): ReadableStream< Uint8Array > {
 			// One network chunk carrying the whole backlog, which is what the
 			// client sees when the server finished while events were buffered.
 			const payload = Array.from( { length: count }, ( _, index ) =>
-				sseEvent( contentDelta( index ) )
+				sseEvent( artifactUpdate( `token-${ index } `, { append: index > 0 } ) )
 			).join( '' );
 			return streamFromRaw( payload );
 		}
 
-		it( 'drains an already-buffered burst of deltas without pacing each one', async () => {
+		it( 'drains an already-buffered burst of chunks without pacing each one', async () => {
 			const rafSpy = vi.fn( ( callback: FrameRequestCallback ) => {
 				return setTimeout( () => callback( performance.now() ), 0 ) as unknown as number;
 			} );
 			vi.stubGlobal( 'requestAnimationFrame', rafSpy );
 
-			const updates = [];
-			for await ( const update of parseSSEStream( singleChunkStreamOf( 60 ), {
-				supportDeltas: true,
-			} ) ) {
-				updates.push( update );
-			}
+			const updates = await collect( singleChunkStreamOf( 60 ), { supportDeltas: true } );
 
 			expect( updates ).toHaveLength( 60 );
+			expect( updates[ 59 ].text ).toContain( 'token-0 ' );
 			expect( updates[ 59 ].text ).toContain( 'token-59' );
-			// A buffered backlog must not wait one frame per delta; only the
+			// A buffered backlog must not wait one frame per chunk; only the
 			// occasional yield when the processing budget is exhausted.
 			expect( rafSpy.mock.calls.length ).toBeLessThanOrEqual( 5 );
 		} );
 
-		it( 'delivers all buffered deltas even when requestAnimationFrame never fires', async () => {
+		it( 'delivers all buffered chunks even when requestAnimationFrame never fires', async () => {
 			// Hidden tabs and occluded windows throttle or pause rAF
 			// entirely; delivery must not stall behind it.
 			vi.stubGlobal( 'requestAnimationFrame', vi.fn() );
-			// Make every delta appear to exhaust the processing budget so
+			// Make every chunk appear to exhaust the processing budget so
 			// the pacing path is exercised on each event.
 			let fakeNow = 0;
 			vi.spyOn( Date, 'now' ).mockImplementation( () => ( fakeNow += 20 ) );
 
-			const updates = [];
-			for await ( const update of parseSSEStream( singleChunkStreamOf( 5 ), {
-				supportDeltas: true,
-			} ) ) {
-				updates.push( update );
-			}
+			const updates = await collect( singleChunkStreamOf( 5 ), { supportDeltas: true } );
 
 			expect( updates ).toHaveLength( 5 );
 			expect( updates[ 4 ].text ).toContain( 'token-4' );
 		}, 3000 );
 
-		it( 'still yields to a frame between deltas once the processing budget is exceeded', async () => {
+		it( 'still yields to a frame between chunks once the processing budget is exceeded', async () => {
 			const rafSpy = vi.fn( ( callback: FrameRequestCallback ) => {
 				return setTimeout( () => callback( performance.now() ), 0 ) as unknown as number;
 			} );
@@ -1072,12 +542,7 @@ describe( 'parseSSEStream', () => {
 			let fakeNow = 0;
 			vi.spyOn( Date, 'now' ).mockImplementation( () => ( fakeNow += 20 ) );
 
-			const updates = [];
-			for await ( const update of parseSSEStream( singleChunkStreamOf( 5 ), {
-				supportDeltas: true,
-			} ) ) {
-				updates.push( update );
-			}
+			const updates = await collect( singleChunkStreamOf( 5 ), { supportDeltas: true } );
 
 			expect( updates ).toHaveLength( 5 );
 			expect( rafSpy.mock.calls.length ).toBeGreaterThanOrEqual( 1 );

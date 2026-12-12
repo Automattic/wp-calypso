@@ -58,7 +58,7 @@ export function getTaskRefusalCode( update: TaskUpdate ): string | undefined {
 	}
 
 	for ( const part of update.status.message?.parts ?? [] ) {
-		const code = part.type === 'data' ? ( part.data as { code?: unknown } )?.code : undefined;
+		const code = part.kind === 'data' ? ( part.data as { code?: unknown } )?.code : undefined;
 		if ( typeof code === 'string' && code !== '' ) {
 			return code;
 		}

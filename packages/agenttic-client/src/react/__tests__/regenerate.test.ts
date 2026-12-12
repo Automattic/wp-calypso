@@ -17,7 +17,7 @@ const clientMessage = (
 	kind: 'message',
 	parts: [
 		{
-			type: 'text',
+			kind: 'text',
 			text,
 			...( metadata ? { metadata } : {} ),
 		},
@@ -49,13 +49,13 @@ describe( 'regenerate message helpers', () => {
 			metadata: { timestamp: 2 },
 			parts: [
 				{
-					type: 'text',
+					kind: 'text',
 					text: 'Hidden context',
 					metadata: { contentType: 'context' },
 				},
-				{ type: 'text', text: 'Visible prompt' },
+				{ kind: 'text', text: 'Visible prompt' },
 				{
-					type: 'file',
+					kind: 'file',
 					file: {
 						name: 'flower.png',
 						mimeType: 'image/png',
@@ -83,10 +83,10 @@ describe( 'regenerate message helpers', () => {
 		expect( request.userMessage.messageId ).not.toBe( 'user-2' );
 		expect( request.userMessage.parts ).toEqual( secondUser.parts );
 
-		if ( request.userMessage.parts[ 2 ].type === 'file' ) {
+		if ( request.userMessage.parts[ 2 ].kind === 'file' ) {
 			request.userMessage.parts[ 2 ].file.uri = 'changed';
 		}
-		expect( secondUser.parts[ 2 ].type === 'file' && secondUser.parts[ 2 ].file.uri ).toBe(
+		expect( secondUser.parts[ 2 ].kind === 'file' && secondUser.parts[ 2 ].file.uri ).toBe(
 			'https://example.com/flower.png'
 		);
 	} );

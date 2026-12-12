@@ -262,7 +262,7 @@ export function useStreamedCheckpointMessages() {
 				id: message.messageId,
 				role: message.role,
 				content: message.parts
-					.filter( ( part ) => part.type === 'text' )
+					.filter( ( part ) => part.kind === 'text' )
 					.map( ( part ) => ( { type: 'text', text: part.text } ) ),
 			};
 			const checkpointId = getCheckpointIdForMessage( checkpointMessage );

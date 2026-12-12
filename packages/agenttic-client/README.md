@@ -2,7 +2,7 @@
 
 A TypeScript client library for connecting to the Automattic agent framework with React hooks and component integration.
 
-Original based on the A2A (Agent2Agent), but it has morphed to meet our internal needs so there is no longer a direct relationship to that protocol.
+Speaks the [A2A](https://a2a-protocol.org) 0.3 wire format (`message/send` and `message/stream`): every request carries the session id as `message.contextId`, and streamed text arrives as `artifact-update` appends.
 
 ## Installation
 
@@ -571,7 +571,7 @@ type ToolProvider = {
 ### Advertised vs dispatchable tools
 
 `getAvailableTools()` is the advertisement list: every tool it returns is
-offered to the agent as callable, and a `running`-state echo of a
+offered to the agent as callable, and a `working`-state echo of a
 model-chosen call is dispatched only against this list.
 
 `getDispatchableTools()` covers the other direction. Tools it returns are

@@ -1959,7 +1959,7 @@ export const rasterizeCanvas: CanvasRasterizer = async ( {
 	);
 
 	return encoded.map( ( bytes, index ) => ( {
-		type: 'file' as const,
+		kind: 'file' as const,
 		file: {
 			name: wholePage ? 'canvas-page.png' : `canvas-${ index + 1 }.webp`,
 			mimeType: wholePage ? FULL_PAGE_MIME : IMAGE_MIME,

@@ -2,7 +2,7 @@ import { hasNewAgentReply } from '../tool-call-resume';
 import type { Message } from '@automattic/agenttic-client';
 
 const message = ( messageId: string, role: Message[ 'role' ], text: string ) =>
-	( { messageId, role, kind: 'message', parts: [ { type: 'text', text } ] } ) as Message;
+	( { messageId, role, kind: 'message', parts: [ { kind: 'text', text } ] } ) as Message;
 
 const question = message( 'm-question', 'user', 'Top 5?' );
 
@@ -18,7 +18,7 @@ describe( 'hasNewAgentReply', () => {
 			messageId: 'm-reply',
 			role: 'agent',
 			kind: 'message',
-			parts: [ { type: 'data', data: [], metadata: { mimeType: 'application/a2ui+json' } } ],
+			parts: [ { kind: 'data', data: [], metadata: { mimeType: 'application/a2ui+json' } } ],
 		} as Message;
 
 		expect( hasNewAgentReply( new Set( [ 'm-question' ] ), [ question, surface ] ) ).toBe( true );
