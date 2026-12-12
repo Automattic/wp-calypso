@@ -3,15 +3,15 @@ import './style.scss';
 import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, Icon } from '@wordpress/components';
+import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowUpRight } from '@wordpress/icons';
+import { arrowUpRight, error } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { useHelpCenter } from '../../../../app/help-center';
-import { useLocale } from '../../../../app/locale';
+import { useIntlLocale, useLocale } from '../../../../app/locale';
 import { Text } from '../../../../components/text';
 import { formatDate, getCalendarDaysUntil, getRelativeDayString } from '../../../../utils/datetime';
 import {
@@ -22,6 +22,7 @@ import {
 	isExpiring,
 	isExpiredOrRemoved,
 	isFreeTrialEndingOnExpiryDate,
+	isGiftedPlanPurchase,
 	isIncludedWithPlan,
 	isOneTimePurchase,
 	isAkismetFreeProduct,
@@ -175,9 +176,16 @@ function UrgentExpiryStatus( {
 export function PurchaseExpiryStatus( {
 	purchase,
 	isSiteMissing,
+	omitDate = false,
 }: {
 	purchase: Purchase;
 	isSiteMissing?: boolean;
+
+	/**
+	 * Leave the date out of the wording, for a caller that shows
+	 * `getNextRenewalDate()` alongside it.
+	 */
+	omitDate?: boolean;
 } ) {
 	const locale = useLocale();
 	const hasEnTranslation = useHasEnTranslation();
@@ -256,12 +264,164 @@ export function PurchaseExpiryStatus( {
 		return getInAppPurchaseText( <Link href={ purchase.iap_purchase_management_link } /> );
 	}
 
-	const status = describePurchaseExpiry( purchase, locale, hasEnTranslation );
+	const status = describePurchaseExpiry( purchase, locale, hasEnTranslation, { omitDate } );
 	return isUrgentExpiry( status ) ? (
 		<UrgentExpiryStatus purchase={ purchase } { ...status } />
 	) : (
 		status
 	);
+}
+
+/**
+ * The date the purchase next renews, or expires (or did) if it won't renew: the
+ * date `PurchaseExpiryStatus` is about. Undefined for a purchase with no date of
+ * its own to show, like one included with a plan or managed elsewhere, or a plan
+ * bought as a gift, whose list cell shows the gift's status instead.
+ *
+ * Follows the same order of cases as `describePurchaseExpiry`.
+ */
+export function getNextRenewalDate( purchase: Purchase ): string | undefined {
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return undefined;
+	}
+	if ( purchase.partner_name && ! isA4ABillingDragonPurchase( purchase ) ) {
+		return undefined;
+	}
+	if ( purchase.is_iap_purchase && purchase.iap_purchase_management_link ) {
+		return undefined;
+	}
+	if ( isIncludedWithPlan( purchase ) ) {
+		return undefined;
+	}
+	if ( isCentennialPurchase( purchase ) || isFreeTrialEndingOnExpiryDate( purchase ) ) {
+		return purchase.expiry_date || undefined;
+	}
+	if (
+		purchase.renew_date &&
+		( isRenewingBeforeExpiration( purchase ) || isRetryingFailedRenewal( purchase ) )
+	) {
+		return purchase.renew_date;
+	}
+	if ( isOneTimePurchase( purchase ) || isAkismetFreeProduct( purchase ) ) {
+		return undefined;
+	}
+	return purchase.expiry_date || undefined;
+}
+
+/**
+ * A purchase's next renewal or expiry date on a line of its own, with what
+ * happens on that date underneath: easier to scan down a list than a sentence.
+ */
+export function PurchaseNextRenewal( {
+	purchase,
+	isSiteMissing,
+}: {
+	purchase: Purchase;
+	isSiteMissing?: boolean;
+} ) {
+	const locale = useLocale();
+	const intlLocale = useIntlLocale();
+	const hasEnTranslation = useHasEnTranslation();
+	const date = getNextRenewalDate( purchase );
+
+	// The date takes the color of an expiring or expired status, so that what
+	// needs attention stands out from the column. The icon marks it too, for
+	// anyone who can't tell the colors apart. It goes after the date so that
+	// the dates stay aligned down the column.
+	const status = describePurchaseExpiry( purchase, locale, hasEnTranslation, { omitDate: true } );
+	const intent = isUrgentExpiry( status ) ? status.copy.intent : undefined;
+
+	return (
+		<VStack spacing={ 0 } className="purchase-next-renewal">
+			{ date && (
+				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
+					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
+					{ intent && <Icon icon={ error } size={ 16 } /> }
+				</Text>
+			) }
+			<div>
+				<PurchaseExpiryStatus purchase={ purchase } isSiteMissing={ isSiteMissing } omitDate />
+			</div>
+			{ isUrgentExpiry( status ) && status.note && <div>{ status.note }</div> }
+		</VStack>
+	);
+}
+
+/**
+ * Why an expiring purchase won't renew, in the words its settings page uses,
+ * or null where this locale has no translation for them yet. An expiring
+ * purchase with auto-renew on is one with no payment method to charge.
+ */
+function getWontRenewReason(
+	purchase: Purchase,
+	hasEnTranslation: ( single: string ) => boolean
+): string | null {
+	if ( ! purchase.is_auto_renew_enabled ) {
+		return hasEnTranslation( 'Auto-renew is disabled' ) ? __( 'Auto-renew is disabled' ) : null;
+	}
+	return hasEnTranslation( 'Needs payment method' ) ? __( 'Needs payment method' ) : null;
+}
+
+interface DescribeOptions {
+	omitDate?: boolean;
+}
+
+/**
+ * The renewal sentence for a billing period, without the date, or null where
+ * this locale has no translation for it yet.
+ */
+function getDatelessRenewalText(
+	billPeriodDays: number,
+	amount: string,
+	hasEnTranslation: ( single: string ) => boolean
+): string | null {
+	const args = { amount };
+	switch ( billPeriodDays ) {
+		case SubscriptionBillPeriod.PLAN_MONTHLY_PERIOD:
+			return hasEnTranslation( 'Renews monthly at %(amount)s <excludeTaxStringAbbreviation />' )
+				? sprintf(
+						// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+						__( 'Renews monthly at %(amount)s <excludeTaxStringAbbreviation />' ),
+						args
+					)
+				: null;
+		case SubscriptionBillPeriod.PLAN_ANNUAL_PERIOD:
+			return hasEnTranslation( 'Renews yearly at %(amount)s <excludeTaxStringAbbreviation />' )
+				? sprintf(
+						// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+						__( 'Renews yearly at %(amount)s <excludeTaxStringAbbreviation />' ),
+						args
+					)
+				: null;
+		case SubscriptionBillPeriod.PLAN_BIENNIAL_PERIOD:
+			return hasEnTranslation(
+				'Renews every two years at %(amount)s <excludeTaxStringAbbreviation />'
+			)
+				? sprintf(
+						// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+						__( 'Renews every two years at %(amount)s <excludeTaxStringAbbreviation />' ),
+						args
+					)
+				: null;
+		case SubscriptionBillPeriod.PLAN_TRIENNIAL_PERIOD:
+			return hasEnTranslation(
+				'Renews every three years at %(amount)s <excludeTaxStringAbbreviation />'
+			)
+				? sprintf(
+						// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+						__( 'Renews every three years at %(amount)s <excludeTaxStringAbbreviation />' ),
+						args
+					)
+				: null;
+		default:
+			return hasEnTranslation( 'Renews at %(amount)s <excludeTaxStringAbbreviation />' )
+				? sprintf(
+						// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+						__( 'Renews at %(amount)s <excludeTaxStringAbbreviation />' ),
+						args
+					)
+				: null;
+	}
 }
 
 /**
@@ -287,6 +447,9 @@ interface UrgentExpiry {
 	copy: ExpiryStatusCopy;
 	hasExpired: boolean;
 	untranslatedFallbackText?: React.ReactNode;
+
+	/** Why it won't renew, for a caller that shows it on a line of its own. */
+	note?: string;
 }
 
 function isUrgentExpiry( status: React.ReactNode | UrgentExpiry ): status is UrgentExpiry {
@@ -309,13 +472,17 @@ function getInAppPurchaseText( managePurchase: React.JSX.Element ) {
 function getFailedRenewalCopy(
 	purchase: Purchase,
 	locale: string,
-	hasEnTranslation: ( single: string ) => boolean
+	hasEnTranslation: ( single: string ) => boolean,
+	omitDate: boolean
 ): ExpiryStatusCopy | null {
 	if ( ! isRetryingFailedRenewal( purchase ) ) {
 		return null;
 	}
 
-	if ( purchase.renew_date ) {
+	if (
+		purchase.renew_date &&
+		! ( omitDate && hasEnTranslation( 'Payment failed, we’ll retry' ) )
+	) {
 		return hasEnTranslation( 'Payment failed, retrying on %(date)s' )
 			? {
 					intent: 'error',
@@ -338,8 +505,14 @@ function getFailedRenewalCopy(
 function describePurchaseExpiry(
 	purchase: Purchase,
 	locale: string,
-	hasEnTranslation: ( single: string ) => boolean
+	hasEnTranslation: ( single: string ) => boolean,
+	{ omitDate = false }: DescribeOptions = {}
 ): React.ReactNode | UrgentExpiry {
+	// Whether to use wording that leaves out the date, because the caller shows
+	// it separately. Until a locale translates that wording, the older sentence
+	// repeats the date instead.
+	const shouldOmitDate = ( single: string ) => omitDate && hasEnTranslation( single );
+
 	// @todo: There isn't currently a way to get the taxName based on the
 	// country. The country is not included in the purchase information
 	// envelope. We should add this information so we can utilize useTaxName
@@ -373,6 +546,9 @@ function describePurchaseExpiry(
 		if ( isIncludedWithPlan( purchase ) ) {
 			return __( 'Included with plan' );
 		}
+		if ( shouldOmitDate( 'Paid in advance' ) ) {
+			return __( 'Paid in advance' );
+		}
 		return createInterpolateElement(
 			// translators: date is a formatted expiry date
 			__( 'Paid until <date />' ),
@@ -384,6 +560,31 @@ function describePurchaseExpiry(
 
 	const isFreeTrial = isFreeTrialEndingOnExpiryDate( purchase );
 	if ( isFreeTrial && isRenewingBeforeExpiration( purchase ) ) {
+		if (
+			shouldOmitDate(
+				'Free trial, then renews automatically at %(amount)s <excludeTaxStringAbbreviation />'
+			)
+		) {
+			return createInterpolateElement(
+				sprintf(
+					// translators: %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
+					__(
+						'Free trial, then renews automatically at %(amount)s <excludeTaxStringAbbreviation />'
+					),
+					{
+						amount: formatCurrency( purchase.price_integer, purchase.currency_code, {
+							isSmallestUnit: true,
+							stripZeros: true,
+						} ),
+					}
+				),
+				{
+					excludeTaxStringAbbreviation: (
+						<abbr title={ excludeTaxStringTitle }>{ excludeTaxStringAbbreviation }</abbr>
+					),
+				}
+			);
+		}
 		return createInterpolateElement(
 			sprintf(
 				// translators: %(date)s: a formatted date, %(amount)s: a currency amount, excludeTaxStringAbbreviation: something like "excludes VAT"
@@ -407,6 +608,9 @@ function describePurchaseExpiry(
 	}
 
 	if ( isFreeTrial && ! isExpiredOrRemoved( purchase ) ) {
+		if ( shouldOmitDate( 'Free trial ends' ) ) {
+			return <span>{ __( 'Free trial ends' ) }</span>;
+		}
 		return (
 			<span>
 				{
@@ -425,6 +629,9 @@ function describePurchaseExpiry(
 	}
 
 	if ( isRenewingOnDate && creditCardExpiresBeforeSubscription( purchase ) ) {
+		if ( shouldOmitDate( 'Credit card expires before this renewal' ) ) {
+			return <span>{ __( 'Credit card expires before this renewal' ) }</span>;
+		}
 		return (
 			<span>
 				{ sprintf(
@@ -440,7 +647,7 @@ function describePurchaseExpiry(
 		);
 	}
 
-	const failedRenewalCopy = getFailedRenewalCopy( purchase, locale, hasEnTranslation );
+	const failedRenewalCopy = getFailedRenewalCopy( purchase, locale, hasEnTranslation, omitDate );
 	if ( failedRenewalCopy ) {
 		return {
 			kind: 'urgent',
@@ -457,6 +664,20 @@ function describePurchaseExpiry(
 		const renewalDate = formatDate( new Date( purchase.renew_date ?? '' ), locale, {
 			dateStyle: 'long',
 		} );
+		if ( targetPlanName && shouldOmitDate( 'Changing to %(plan)s at renewal' ) ) {
+			return (
+				<span>
+					{ sprintf(
+						// translators: %(plan)s is the name of the lower-tier plan the subscription will downgrade to at renewal
+						__( 'Changing to %(plan)s at renewal' ),
+						{ plan: targetPlanName }
+					) }
+				</span>
+			);
+		}
+		if ( ! targetPlanName && shouldOmitDate( 'Changing plan' ) ) {
+			return <span>{ __( 'Changing plan' ) }</span>;
+		}
 		if ( targetPlanName ) {
 			return (
 				<span>
@@ -492,6 +713,12 @@ function describePurchaseExpiry(
 				<abbr title={ excludeTaxStringTitle }>{ excludeTaxStringAbbreviation }</abbr>
 			),
 		};
+		const datelessRenewalText =
+			omitDate &&
+			getDatelessRenewalText( purchase.bill_period_days, translateArgs.amount, hasEnTranslation );
+		if ( datelessRenewalText ) {
+			return createInterpolateElement( datelessRenewalText, translateComponents );
+		}
 		switch ( purchase.bill_period_days ) {
 			case SubscriptionBillPeriod.PLAN_MONTHLY_PERIOD:
 				return createInterpolateElement(
@@ -547,6 +774,11 @@ function describePurchaseExpiry(
 
 	if ( isExpiring( purchase ) && ! isAkismetFreeProduct( purchase ) ) {
 		const copy = getExpiringSoonCopy( new Date( purchase.expiry_date ) );
+		const reason = omitDate ? getWontRenewReason( purchase, hasEnTranslation ) : null;
+
+		if ( ! copy && reason ) {
+			return reason;
+		}
 
 		if ( ! copy ) {
 			return createInterpolateElement(
@@ -573,9 +805,18 @@ function describePurchaseExpiry(
 			}
 		);
 
-		return { kind: 'urgent', copy, hasExpired: false, untranslatedFallbackText };
+		return {
+			kind: 'urgent',
+			copy,
+			hasExpired: false,
+			untranslatedFallbackText,
+			...( reason && ! purchase.is_auto_renew_enabled && { note: reason } ),
+		};
 	}
 	if ( isExpiredOrRemoved( purchase ) && 'concierge-session' === purchase.product_slug ) {
+		if ( shouldOmitDate( 'Session used' ) ) {
+			return __( 'Session used' );
+		}
 		// translators: %s is a formatted expiry date
 		return sprintf( __( 'Session used on %s' ), [
 			formatDate( new Date( purchase.expiry_date ), locale, { dateStyle: 'long' } ),

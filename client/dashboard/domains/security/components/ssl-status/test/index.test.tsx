@@ -40,12 +40,42 @@ describe( 'DomainOverviewSslStatus', () => {
 		[ 'active', 'SSL active' ],
 		[ 'pending', 'SSL pending' ],
 		[ 'newly_registered', 'SSL pending' ],
-		[ 'inactive', 'SSL disabled' ],
 		[ 'failed', 'SSL failed' ],
-	] )( 'shows a badge without a link for %s certificates', async ( ssl_status, badge ) => {
+	] )( 'links the badge for %s certificates to the security page', async ( ssl_status, badge ) => {
 		renderStatus( { ssl_status } );
 
-		expect( await screen.findByText( badge ) ).toBeVisible();
+		expect( await screen.findByRole( 'link', { name: badge } ) ).toHaveAttribute(
+			'href',
+			'/domains/example.com/security'
+		);
+	} );
+
+	test.each( [ 'inactive', 'disabled' ] )(
+		'shows a disabled badge without a link for %s certificates',
+		async ( ssl_status ) => {
+			renderStatus( { ssl_status } );
+
+			expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+			expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		}
+	);
+
+	test.each( [
+		[ 'a site redirect', { subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' } } ],
+		[ 'a pending registration', { pending_registration: true } ],
+		[ 'a TLD in maintenance', { tld_maintenance_end_time: 1 } ],
+	] )( 'shows an active badge without a link for %s', async ( _, props ) => {
+		renderStatus( { ssl_status: 'active', ...props } );
+
+		expect( await screen.findByText( 'SSL active' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows a disabled badge without a link for an expired domain', async () => {
+		renderStatus( { ssl_status: 'active', expired: true } );
+
+		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+		expect( screen.queryByText( 'SSL active' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
@@ -96,6 +126,14 @@ describe( 'DomainOverviewSslStatus', () => {
 			'a site redirect',
 			{
 				ssl_status: 'inactive',
+				subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' },
+			},
+		],
+		[
+			'an expired site redirect',
+			{
+				ssl_status: 'active',
+				expired: true,
 				subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' },
 			},
 		],
