@@ -2011,7 +2011,7 @@ __metadata:
     postcss: "npm:^8.5.34"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    social-logos: "npm:^3.4.3"
+    social-logos: "npm:^3.4.4"
     storybook: "npm:^11.0.2"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -14002,7 +14002,7 @@ __metadata:
     redux-dynamic-middlewares: "npm:^2.2.0"
     redux-mock-store: "npm:^1.5.5"
     redux-thunk: "npm:^3.1.0"
-    social-logos: "npm:^3.4.3"
+    social-logos: "npm:^3.4.4"
     source-map-support: "npm:^0.5.21"
     store: "npm:^2.0.12"
     storybook: "npm:^11.0.2"
@@ -25557,15 +25557,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"social-logos@npm:^3.4.3":
-  version: 3.4.3
-  resolution: "social-logos@npm:3.4.3"
+"social-logos@npm:^3.4.4":
+  version: 3.4.4
+  resolution: "social-logos@npm:3.4.4"
   dependencies:
     prop-types: "npm:^15.8.1"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
-  checksum: 10c0/96d51165e3c80f088fd13c689acf43d78eaef7c9bf31c3b18d8e78e674721da195be25299674d5cb3950c887563e89b8ea0e818c62317fdacf7c07a2fbf76ef7
+  checksum: 10c0/68f22f2d8ce8da4cfa91d9e1bdfd5b591e4b5389e9e086ca57fb8dc703ff7c27965115661415dc8d73780b6ed9e8d26d40a6139fe301f748c9193317ed4c1c6e
   languageName: node
   linkType: hard
 
