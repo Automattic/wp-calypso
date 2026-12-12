@@ -182,7 +182,6 @@ module.exports = {
 				if (
 					! [
 						'lodash',
-						'lodash-es',
 						'react',
 						'react-dom',
 						// `react/jsx-runtime` is deliberately absent: it resolves to
