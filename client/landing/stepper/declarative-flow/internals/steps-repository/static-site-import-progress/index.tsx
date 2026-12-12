@@ -1,6 +1,7 @@
 import { getStaticSiteImportErrorCode, getStaticSiteImportHost } from '@automattic/api-core';
 import {
 	createStaticSiteImportSessionMutation,
+	isPermanentStaticSiteImportError,
 	useStaticSiteImport,
 } from '@automattic/api-queries';
 import {
@@ -14,7 +15,7 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
@@ -39,6 +40,8 @@ export type StaticSiteImportProgressStepSubmits =
 	| { action: 'continue' }
 	| { action: 'stopped' }
 	| { action: 'migrate' }
+	/** The customer would rather move another address. */
+	| { action: 'change_source' }
 	| { action: 'unavailable' }
 	| { action: 'preview_failed' };
 
@@ -57,6 +60,45 @@ const isRefusedError = ( error: unknown ) =>
 const isWordPressSourceError = ( error: unknown ) =>
 	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress';
 
+// The import service failed or is switched off, rather than refusing this source, so another
+// address wouldn't help.
+const isServiceError = ( error: unknown ) =>
+	! isPermanentStaticSiteImportError( error ) ||
+	getStaticSiteImportErrorCode( error ) === 'static_site_import_disabled';
+
+/** A move that couldn't start, laid out like the copy: the reason on the left, the site on the right. */
+function StaticSiteImportErrorScreen( {
+	title,
+	subText,
+	from,
+	children,
+}: {
+	title: string;
+	subText: string;
+	from?: string;
+	children: ReactNode;
+} ) {
+	return (
+		<>
+			<DocumentHead title={ title } />
+			<Step.WideLayout
+				className="static-site-import-progress-step is-error"
+				topBar={ <Step.TopBar /> }
+			>
+				<div className="static-site-import-progress-step__split">
+					<VStack spacing={ 8 } className="static-site-import-progress-step__main">
+						<Step.Heading align="left" text={ title } subText={ subText } />
+						<div className="static-site-import-progress-step__actions">{ children }</div>
+					</VStack>
+					<aside className="static-site-import-progress-step__panel">
+						<StaticSiteImportPreviewWindow sourceUrl={ from } isStopped />
+					</aside>
+				</div>
+			</Step.WideLayout>
+		</>
+	);
+}
+
 const StaticSiteImportProgressStep: StepType< {
 	accepts: {
 		/** The source being moved, as the customer gave it. */
@@ -69,9 +111,11 @@ const StaticSiteImportProgressStep: StepType< {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
-	const { mutate: createSession, error: sessionError } = useMutation(
-		createStaticSiteImportSessionMutation()
-	);
+	const {
+		mutate: createSession,
+		error: sessionError,
+		reset: resetSession,
+	} = useMutation( createStaticSiteImportSessionMutation() );
 	const siteId = started?.previewSiteId ?? 0;
 	const importSessionId = started?.importSessionId;
 	// The preview was built for this move, which already names it as the destination.
@@ -130,19 +174,24 @@ const StaticSiteImportProgressStep: StepType< {
 					submit( { action: 'preview_failed' } );
 				}
 			},
-			onError: ( error ) =>
-				! isRefusedError( error ) &&
-				submit( { action: isWordPressSourceError( error ) ? 'migrate' : 'unavailable' } ),
+			onError: ( error ) => isWordPressSourceError( error ) && submit( { action: 'migrate' } ),
 		} );
 	} );
 
 	const hasStarted = useRef( false );
+	const [ attempt, setAttempt ] = useState( 0 );
 	useEffect( () => {
 		if ( ! startedImport && ! hasStarted.current ) {
 			hasStarted.current = true;
 			start();
 		}
-	}, [ startedImport ] );
+	}, [ startedImport, attempt ] );
+
+	const tryAgain = () => {
+		resetSession();
+		hasStarted.current = false;
+		setAttempt( ( count ) => count + 1 );
+	};
 
 	useEffect( () => {
 		if ( ! started ) {
@@ -179,23 +228,52 @@ const StaticSiteImportProgressStep: StepType< {
 
 	if ( isRefusedError( sessionError ) ) {
 		return (
-			<>
-				<DocumentHead title={ __( 'We can’t import this site' ) } />
-				<Step.CenteredColumnLayout
-					columnWidth={ 8 }
-					topBar={ <Step.TopBar /> }
-					heading={
-						<Step.Heading
-							text={ __( 'We can’t import this site' ) }
-							subText={ __( 'Its content isn’t allowed on WordPress.com.' ) }
-						/>
-					}
+			<StaticSiteImportErrorScreen
+				title={ __( 'We can’t import this site' ) }
+				subText={ __( 'Its content isn’t allowed on WordPress.com.' ) }
+				from={ from }
+			>
+				<Step.PrimaryButton
+					className="static-site-import-progress-step__primary"
+					onClick={ () => setShowHelpCenter( true ) }
 				>
-					<Step.PrimaryButton onClick={ () => setShowHelpCenter( true ) }>
+					{ __( 'Get help' ) }
+				</Step.PrimaryButton>
+			</StaticSiteImportErrorScreen>
+		);
+	}
+
+	// No preview exists yet for the dashboard to explain this, so the step offers what can be done.
+	if ( sessionError && ! isWordPressSourceError( sessionError ) ) {
+		const isServiceProblem = isServiceError( sessionError );
+		return (
+			<StaticSiteImportErrorScreen
+				title={ __( 'We couldn’t copy your site' ) }
+				subText={
+					isServiceProblem
+						? __( 'Something went wrong on our side. Nothing has changed on your site.' )
+						: __(
+								'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
+							)
+				}
+				from={ from }
+			>
+				<Step.PrimaryButton
+					className="static-site-import-progress-step__primary"
+					onClick={ tryAgain }
+				>
+					{ __( 'Try again' ) }
+				</Step.PrimaryButton>
+				{ isServiceProblem ? (
+					<Step.LinkButton onClick={ () => setShowHelpCenter( true ) }>
 						{ __( 'Get help' ) }
-					</Step.PrimaryButton>
-				</Step.CenteredColumnLayout>
-			</>
+					</Step.LinkButton>
+				) : (
+					<Step.LinkButton onClick={ () => submit( { action: 'change_source' } ) }>
+						{ __( 'Change address' ) }
+					</Step.LinkButton>
+				) }
+			</StaticSiteImportErrorScreen>
 		);
 	}
 
@@ -230,7 +308,7 @@ const StaticSiteImportProgressStep: StepType< {
 							isPreview
 						/>
 						<Step.PrimaryButton
-							className="static-site-import-progress-step__continue"
+							className="static-site-import-progress-step__primary"
 							disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
 							onClick={ () =>
 								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )

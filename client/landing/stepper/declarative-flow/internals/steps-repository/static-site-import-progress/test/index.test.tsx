@@ -2,8 +2,10 @@
  * @vitest-environment jsdom
  */
 import { useStaticSiteImport } from '@automattic/api-queries';
+import { HelpCenter } from '@automattic/data-stores';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { select } from '@wordpress/data';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -298,6 +300,118 @@ describe( 'StaticSiteImportProgressStep', () => {
 				await screen.findByRole( 'heading', { name: 'We can’t import this site' } )
 			).toBeVisible();
 			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the site in view, holding still, when the copy can’t start', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 400, { code: 'rest_invalid_param' } );
+			render( null, { from: 'source.example.com' } );
+
+			await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } );
+
+			expect( document.querySelector( '.static-site-import-snapshot__host' ) ).toHaveTextContent(
+				'source.example.com'
+			);
+			expect( document.querySelector( '.static-site-import-snapshot' ) ).not.toHaveClass(
+				'is-copying'
+			);
+			expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeNull();
+		} );
+
+		it.each( [
+			[ 500, 'internal_server_error', 'Something went wrong on our side', 'Get help' ],
+			[ 404, 'static_site_import_disabled', 'Something went wrong on our side', 'Get help' ],
+			[ 400, 'rest_invalid_param', 'It may be offline', 'Change address' ],
+		] )(
+			'says a %d %s error stopped the copy, and tries again',
+			async ( status, code, reason, otherAction ) => {
+				mockApi()
+					.post( '/wpcom/v2/static-site-import-session' )
+					.query( true )
+					.reply( status, { code, message: code } );
+				mockApi()
+					.post( '/wpcom/v2/static-site-import-session' )
+					.query( true )
+					.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
+				vi.mocked( startWowFunnelSite ).mockResolvedValue( {
+					blogId: 456,
+					siteSlug: 'preview.wpcomstaging.com',
+					funnelSlug: 'preview',
+					funnelKey: 'key',
+				} );
+				const submit = render( { status: 'moving' }, { from: 'source.example.com' } );
+
+				expect(
+					await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+				).toBeVisible();
+				expect( screen.getByText( new RegExp( reason ) ) ).toBeVisible();
+				expect( screen.getByRole( 'button', { name: otherAction } ) ).toBeVisible();
+				expect( submit ).not.toHaveBeenCalled();
+
+				await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+				await waitFor( () => expect( submit ).toHaveBeenCalledWith( STARTED ) );
+				expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+			}
+		);
+
+		it( 'says the copy failed on our side when the request gets no answer', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.replyWithError( 'socket hang up' );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+			).toBeVisible();
+			expect( screen.getByText( /Something went wrong on our side/ ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Get help' } ) ).toBeVisible();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'opens the Help Center after the copy failed on our side', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 500, { code: 'internal_server_error' } );
+			render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Get help' } ) );
+
+			expect( select( HelpCenter.register() ).isHelpCenterShown() ).toBe( true );
+		} );
+
+		it( 'says the copy failed again when trying again fails too', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.times( 2 )
+				.reply( 500, { code: 'internal_server_error' } );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+
+			await waitFor( () => expect( nock.isDone() ).toBe( true ) );
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+			).toBeVisible();
+			expect( startWowFunnelSite ).not.toHaveBeenCalled();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'submits to change the address after the source couldn’t be copied', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 400, { code: 'rest_invalid_param' } );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Change address' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'change_source' } );
 		} );
 
 		it( 'submits as unavailable without a source', () => {
