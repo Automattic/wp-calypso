@@ -4,6 +4,14 @@ const TIMEOUT_MS = 4000;
 /** How long to keep listening for a refusal after that. */
 const LATE_TIMEOUT_MS = 30000;
 
+/** Whether listeners inside a document run. Safari blocks them in a sandbox without `allow-scripts`. */
+function canRunListeners( target: Document ): boolean {
+	let hasRun = false;
+	target.addEventListener( 'reader-next-test', () => ( hasRun = true ), { once: true } );
+	target.dispatchEvent( new Event( 'reader-next-test' ) );
+	return hasRun;
+}
+
 /**
  * Whether the page at `url` agrees to load in a frame. Sites refuse with the
  * `X-Frame-Options` or `frame-ancestors` headers, and an iframe fires `load` either
@@ -11,6 +19,10 @@ const LATE_TIMEOUT_MS = 30000;
  *
  * An `<object>` can't be sandboxed, so it goes inside an iframe that is. Without
  * `allow-scripts`, the page can't run code or navigate the tab.
+ *
+ * Safari doesn't run listeners inside such an iframe, not even ours. There, the object is
+ * part of the iframe's initial HTML, so the iframe's own `load` event waits for it, and
+ * a refused page is one without a resource timing entry. Other browsers add one anyway.
  *
  * A page that redirects to our own domain counts as refusing, since the sandbox can't
  * keep it away from this page.
@@ -32,9 +44,9 @@ export function canLoadInFrame(
 
 		let timeout = 0;
 		let isLate = false;
-		let object: HTMLObjectElement | undefined;
 		// Only a page on our own domain, or the empty one before the answer, lets us read it.
-		const isOnOtherDomain = () => object?.contentDocument === null;
+		const isOnOtherDomain = () =>
+			frame.contentDocument?.querySelector( 'object' )?.contentDocument === null;
 		const finish = ( canLoad: boolean ) => {
 			clearTimeout( timeout );
 			frame.remove();
@@ -49,6 +61,24 @@ export function canLoadInFrame(
 			timeout = window.setTimeout( () => finish( true ), LATE_TIMEOUT_MS );
 		}, TIMEOUT_MS );
 
+		const createObject = () => {
+			const element = document.createElement( 'object' );
+			element.type = 'text/html';
+			element.data = url;
+			return element;
+		};
+		const checkWithoutListeners = () => {
+			frame.addEventListener(
+				'load',
+				() => {
+					const timings = frame.contentWindow?.performance.getEntriesByType( 'resource' );
+					finish( Boolean( timings?.length ) && isOnOtherDomain() );
+				},
+				{ once: true }
+			);
+			frame.srcdoc = `<!DOCTYPE html><body>${ createObject().outerHTML }</body>`;
+		};
+
 		frame.addEventListener(
 			'load',
 			() => {
@@ -57,11 +87,13 @@ export function canLoadInFrame(
 					finish( false );
 					return;
 				}
-				object = frameDocument.createElement( 'object' );
+				if ( ! canRunListeners( frameDocument ) ) {
+					checkWithoutListeners();
+					return;
+				}
+				const object = frameDocument.adoptNode( createObject() );
 				object.addEventListener( 'load', () => finish( isOnOtherDomain() ) );
 				object.addEventListener( 'error', () => finish( false ) );
-				object.type = 'text/html';
-				object.data = url;
 				frameDocument.body.append( object );
 			},
 			{ once: true }
