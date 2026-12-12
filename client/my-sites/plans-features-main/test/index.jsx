@@ -3,6 +3,7 @@
  */
 
 import {
+	FEATURE_200GB_STORAGE,
 	PLAN_FREE,
 	PLAN_BUSINESS_MONTHLY,
 	PLAN_BUSINESS,
@@ -40,7 +41,9 @@ vi.mock( '@automattic/calypso-config', async () => {
 	const bf = { flag: false };
 	const config = Object.assign( ( key ) => actual( key ), actual );
 	config.isEnabled = ( flag ) =>
-		'black-friday-2026' === flag ? bf.flag : actual.isEnabled( flag );
+		'black-friday-2026' === flag
+			? bf.flag
+			: 'plans/updated-storage-labels' === flag || actual.isEnabled( flag );
 	return { __esModule: true, default: config, isEnabled: config.isEnabled, bf };
 } );
 const { bf: mockBf } = await import( '@automattic/calypso-config' );
@@ -57,7 +60,12 @@ vi.mock( '@automattic/plans-grid-next', async () => ( {
 	ComparisonGrid: ( { gridPlans, coupon } ) => (
 		<div data-testid="compared-plans">
 			{ coupon }
-			{ JSON.stringify( gridPlans.map( ( { planSlug } ) => planSlug ) ) }
+			{ JSON.stringify(
+				gridPlans.map( ( { planSlug, features } ) => [
+					planSlug,
+					features.storageFeature?.getSlug(),
+				] )
+			) }
 		</div>
 	),
 	PlanTypeSelector: () => <div>PlanTypeSelector</div>,
@@ -339,7 +347,11 @@ describe( 'PlansFeaturesMain', () => {
 		expect( comparedPlans ).toHaveTextContent( 'COUPON' );
 
 		await userEvent.click( screen.getAllByRole( 'button', { name: 'Hide comparison' } )[ 0 ] );
-		rerender( <PlansFeaturesMain { ...gridProps } intervalType="monthly" /> );
+		rerender( <PlansFeaturesMain { ...gridProps } showLegacyStorageFeature /> );
+		expect( comparedPlans ).toHaveTextContent( FEATURE_200GB_STORAGE );
+		rerender(
+			<PlansFeaturesMain { ...gridProps } showLegacyStorageFeature intervalType="monthly" />
+		);
 		expect( comparedPlans ).toHaveTextContent( PLAN_PERSONAL_MONTHLY );
 	} );
 

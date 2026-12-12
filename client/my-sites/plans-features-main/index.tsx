@@ -276,7 +276,8 @@ const CollapsibleComparisonGrid = memo(
 			return (
 				plan.planSlug === nextPlan.planSlug &&
 				plan.current === nextPlan.current &&
-				plan.availableForPurchase === nextPlan.availableForPurchase
+				plan.availableForPurchase === nextPlan.availableForPurchase &&
+				plan.features.storageFeature?.getSlug() === nextPlan.features.storageFeature?.getSlug()
 			);
 		} )
 );
