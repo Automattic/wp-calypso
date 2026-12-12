@@ -14,7 +14,7 @@ import { useSelect } from '@wordpress/data';
 import { Icon, info } from '@wordpress/icons';
 import { getQueryArg } from '@wordpress/url';
 import { TranslateResult, useTranslate } from 'i18n-calypso';
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo, useEffect, useState } from 'react';
 import {
 	A4A_MARKETPLACE_CHECKOUT_LINK,
 	A4A_MARKETPLACE_LINK,
@@ -106,6 +106,9 @@ function PaymentMethodForm() {
 
 	const dispatch = useDispatch();
 
+	// Products in the URL are only issued after a card is added in this form, never on load.
+	const [ shouldIssueProducts, setShouldIssueProducts ] = useState( false );
+
 	const { issueAndAssignLicenses, isReady: isIssueAndAssignLicensesReady } =
 		useIssueAndAssignLicenses(
 			siteId ? sites.find( ( site ) => site?.ID === parseInt( siteId ) ) : null,
@@ -181,6 +184,9 @@ function PaymentMethodForm() {
 		// product - will make sure there will be a license issuing for that product
 		//
 		if ( returnQueryArg || products ) {
+			if ( products ) {
+				setShouldIssueProducts( true );
+			}
 			refetchStoredCards();
 			// If the user is in the client view, we need to redirect to the client view
 			if ( isClientView() && returnQueryArg.startsWith( A4A_CLIENT_CHECKOUT ) ) {
@@ -204,13 +210,11 @@ function PaymentMethodForm() {
 	}, [ returnQueryArg, products, refetchStoredCards ] );
 
 	useEffect( () => {
-		if ( paymentMethodRequired ) {
+		if ( ! shouldIssueProducts || paymentMethodRequired || ! products ) {
 			return;
 		}
 
-		if ( ! products ) {
-			return;
-		}
+		setShouldIssueProducts( false );
 
 		dispatch(
 			recordTracksEvent( 'calypso_a4a_issue_multiple_licenses_submit', {
@@ -223,7 +227,7 @@ function PaymentMethodForm() {
 		// Do not update the dependency array with products since
 		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired ] );
+	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, shouldIssueProducts ] );
 
 	useEffect( () => {
 		if ( stripeLoadingError ) {
