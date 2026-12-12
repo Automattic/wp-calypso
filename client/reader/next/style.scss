@@ -8,10 +8,31 @@ $bar-space: $bar-height + 2 * $bar-offset;
 	inset-block: var( --masterbar-height ) 0;
 	inset-inline: 0;
 	background: var( --color-surface );
+	overflow-y: auto;
+	// Only scrolls a little, at the end of an original page.
+	scrollbar-width: none;
 
 	// The docked AI chat covers this side of the page.
 	.agents-manager-sidebar-container--sidebar-open & {
 		inset-inline-end: var( --am-sidebar-width, 350px );
+	}
+}
+
+// Holds the post and the bar, which stays in place while this scrolls.
+.reader-next__canvas {
+	--room: 0px;
+	position: relative;
+	box-sizing: border-box;
+	height: calc( 100% + var( --room ) );
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+
+	// There's no way to add room at the end of another site's page. Scrolling on from
+	// its end scrolls this instead, which lifts the page above the bar.
+	&.is-original {
+		--room: #{$bar-space};
 	}
 }
 
@@ -26,7 +47,9 @@ $bar-space: $bar-height + 2 * $bar-offset;
 .reader-next__frame,
 .reader-next__reader-view {
 	position: absolute;
-	inset: 0;
+	inset-block-start: 0;
+	inset-inline: 0;
+	height: calc( 100% - var( --room ) );
 
 	&[aria-hidden='true'] {
 		visibility: hidden;
@@ -35,8 +58,6 @@ $bar-space: $bar-height + 2 * $bar-offset;
 
 .reader-next__frame {
 	width: 100%;
-	// Ends above the bar: there's no way to add room at the end of another site's page.
-	height: calc( 100% - #{$bar-space} );
 	border: 0;
 	// Pages expect a light canvas, and in dark mode the browser would leave it transparent.
 	color-scheme: light;
@@ -63,20 +84,21 @@ $bar-space: $bar-height + 2 * $bar-offset;
 }
 
 .reader-next__bar {
-	position: absolute;
+	position: sticky;
 	z-index: 1;
 	inset-block-end: $bar-offset;
-	inset-inline: 0;
-	width: fit-content;
-	margin-inline: auto;
+	margin-block-end: $bar-offset;
 	box-sizing: border-box;
 	height: $bar-height;
 	padding: 6px;
 	display: flex;
 	gap: 2px;
 	border-radius: 8px;
-	background: var( --color-masterbar-background );
-	box-shadow: 0 8px 28px rgba( var( --studio-black-rgb ), 0.28 );
+	background: color-mix( in srgb, var( --color-masterbar-background ) 82%, transparent );
+	backdrop-filter: blur( 12px );
+	box-shadow:
+		0 2px 8px rgba( var( --studio-black-rgb ), 0.24 ),
+		0 12px 36px rgba( var( --studio-black-rgb ), 0.4 );
 
 	.components-button:not( .is-primary ) {
 		color: var( --color-masterbar-text );

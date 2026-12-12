@@ -12,9 +12,16 @@ const LATE_TIMEOUT_MS = 30000;
  * An `<object>` can't be sandboxed, so it goes inside an iframe that is. Without
  * `allow-scripts`, the page can't run code or navigate the tab.
  *
- * A slow page counts as loading. `onLateRefusal` is called if it refuses after all.
+ * A page that redirects to our own domain counts as refusing, since the sandbox can't
+ * keep it away from this page.
+ *
+ * A slow page counts as loading, or as `unknown` if it hasn't even answered, since it
+ * may still redirect. `onLateRefusal` is called if it refuses after all.
  */
-export function canLoadInFrame( url: string, onLateRefusal: () => void ): Promise< boolean > {
+export function canLoadInFrame(
+	url: string,
+	onLateRefusal: () => void
+): Promise< boolean | 'unknown' > {
 	return new Promise( ( resolve ) => {
 		const frame = document.createElement( 'iframe' );
 		frame.setAttribute( 'sandbox', 'allow-same-origin' );
@@ -25,6 +32,9 @@ export function canLoadInFrame( url: string, onLateRefusal: () => void ): Promis
 
 		let timeout = 0;
 		let isLate = false;
+		let object: HTMLObjectElement | undefined;
+		// Only a page on our own domain, or the empty one before the answer, lets us read it.
+		const isOnOtherDomain = () => object?.contentDocument === null;
 		const finish = ( canLoad: boolean ) => {
 			clearTimeout( timeout );
 			frame.remove();
@@ -35,7 +45,7 @@ export function canLoadInFrame( url: string, onLateRefusal: () => void ): Promis
 		};
 		timeout = window.setTimeout( () => {
 			isLate = true;
-			resolve( true );
+			resolve( isOnOtherDomain() || 'unknown' );
 			timeout = window.setTimeout( () => finish( true ), LATE_TIMEOUT_MS );
 		}, TIMEOUT_MS );
 
@@ -44,11 +54,11 @@ export function canLoadInFrame( url: string, onLateRefusal: () => void ): Promis
 			() => {
 				const frameDocument = frame.contentDocument;
 				if ( ! frameDocument ) {
-					finish( true );
+					finish( false );
 					return;
 				}
-				const object = frameDocument.createElement( 'object' );
-				object.addEventListener( 'load', () => finish( true ) );
+				object = frameDocument.createElement( 'object' );
+				object.addEventListener( 'load', () => finish( isOnOtherDomain() ) );
 				object.addEventListener( 'error', () => finish( false ) );
 				object.type = 'text/html';
 				object.data = url;

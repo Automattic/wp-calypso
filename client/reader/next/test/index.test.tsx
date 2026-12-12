@@ -389,6 +389,19 @@ describe( 'ReaderNext', () => {
 		expect( screen.queryByTitle( 'Post 1' ) ).not.toBeInTheDocument();
 	} );
 
+	test.each( [
+		[ 'on another domain', true, true ],
+		[ 'that may redirect to our domain', 'unknown' as const, false ],
+	] )( 'a page %s gets its own cookies: %s', async ( _type, canLoad, hasOrigin ) => {
+		vi.mocked( canLoadInFrame ).mockResolvedValue( canLoad );
+		mockStream( [ [ makePost( 1, { URL: 'https://blog.test/1' } ) ] ] );
+		renderPage();
+
+		const sandbox = ( await screen.findByTitle( 'Post 1' ) ).getAttribute( 'sandbox' );
+		expect( sandbox?.includes( 'allow-same-origin' ) ).toBe( hasOrigin );
+		expect( sandbox ).not.toContain( 'allow-top-navigation' );
+	} );
+
 	test( 'shows a cross-post’s original, and marks the cross-post as seen', async () => {
 		mockStream( [
 			[

@@ -1,8 +1,9 @@
 import page from '@automattic/calypso-router';
 import { useQueries, type QueryFunctionContext } from '@tanstack/react-query';
 import { Spinner } from '@wordpress/components';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import EmptyContent from 'calypso/components/empty-content';
 import { useSite } from 'calypso/reader/data/site';
 import { markPostSeen } from 'calypso/reader/mark-post-seen';
@@ -13,7 +14,7 @@ import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions'
 import { ActionBar } from './action-bar';
 import { canLoadInFrame } from './can-load-in-frame';
 import { getHost, isLinkFeedPost } from './link-feeds';
-import { getOriginalUrl } from './original-url';
+import { getOriginalUrl, getSandbox } from './original-url';
 import { ReaderView } from './reader-view';
 import { useMarkSeenOnView } from './seen';
 import { useNextPosts } from './use-next-posts';
@@ -57,7 +58,8 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 			queryKey: [ 'read', 'can-load-in-frame', url ],
 			queryFn: ( { client, queryKey }: QueryFunctionContext ) =>
 				canLoadInFrame( url ?? '', () => client.setQueryData( queryKey, false ) ),
-			enabled: url !== null && pickedView === undefined,
+			// Picking the original doesn't skip this: it also tells what the page may do.
+			enabled: url !== null && pickedView !== true,
 			staleTime: Infinity,
 			meta: { persist: false },
 		} ) ),
@@ -66,6 +68,7 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 		const { data: canLoad, isLoading: isChecking } = frameChecks[ index ];
 		return {
 			...entry,
+			canLoad,
 			isReaderView: entry.url === null || ( entry.pickedView ?? canLoad === false ),
 			// Wait for the check, so a refused page's error never shows.
 			isChecking,
@@ -73,6 +76,11 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 	} );
 	const currentFrame = current ? frames[ 0 ] : undefined;
 	const isReaderView = currentFrame?.isReaderView ?? false;
+
+	const scrollerRef = useRef< HTMLDivElement >( null );
+	useEffect( () => {
+		scrollerRef.current?.scrollTo?.( 0, 0 );
+	}, [ current?.key, isReaderView ] );
 
 	// Not before the post is in the address, or the first unread post would change meanwhile.
 	const markSeen = useMarkSeenOnView( postKey ? current?.feedPost : undefined );
@@ -144,50 +152,62 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 	};
 
 	return (
-		<div className="reader-next">
-			{ /* First, so that the keyboard reaches it without going through the whole post. */ }
-			<ActionBar
-				current={ current }
-				upcomingEntry={ upcomingEntry }
-				isReaderView={ isReaderView }
-				onSwitchView={ currentFrame?.canSwitchView ? handleSwitchView : undefined }
-				onOpenPost={ handleOpenPost }
-				onMarkSeen={ markSeen }
-			/>
-			{ ( ! currentFrame || currentFrame.isChecking ) && (
-				<div className="reader-next__message">{ currentFrame ? <Spinner /> : renderMessage() }</div>
-			) }
-			{ frames.map( ( frame ) => {
-				// The preloaded post stays rendered but invisible, since a `display: none`
-				// iframe has no size for its page to lay out in.
-				const isVisible = frame === currentFrame && ! frame.isChecking;
-				return frame.isReaderView ? (
-					<ReaderView
-						key={ frame.key }
-						post={ frame.post }
-						isVisible={ isVisible }
-						onOpenPost={ handleOpenPost }
-					/>
-				) : (
-					<iframe
-						key={ frame.key }
-						className="reader-next__frame"
-						title={ getPostTitleFallback(
-							{
-								title: frame.post.title ?? '',
-								excerpt: String( frame.post.excerpt ?? '' ),
-								content: String( frame.post.content ?? '' ),
-							},
-							translate( 'Untitled' )
-						) }
-						aria-hidden={ ! isVisible }
-						tabIndex={ isVisible ? undefined : -1 }
-						src={ frame.url ?? undefined }
-						// No `allow-top-navigation`, so a page can't break out of the frame and take over the tab.
-						sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-					/>
-				);
-			} ) }
+		<div className="reader-next" ref={ scrollerRef }>
+			<div
+				className={ clsx( 'reader-next__canvas', {
+					'is-original': currentFrame && ! isReaderView,
+				} ) }
+			>
+				{ /* First, so that the keyboard reaches it without going through the whole post. */ }
+				<ActionBar
+					current={ current }
+					upcomingEntry={ upcomingEntry }
+					isReaderView={ isReaderView }
+					onSwitchView={ currentFrame?.canSwitchView ? handleSwitchView : undefined }
+					onOpenPost={ handleOpenPost }
+					onMarkSeen={ markSeen }
+				/>
+				{ ( ! currentFrame || currentFrame.isChecking ) && (
+					<div className="reader-next__message">
+						{ currentFrame ? <Spinner /> : renderMessage() }
+					</div>
+				) }
+				{ frames.map( ( frame ) => {
+					// The preloaded post stays rendered but invisible, since a `display: none`
+					// iframe has no size for its page to lay out in.
+					const isVisible = frame === currentFrame && ! frame.isChecking;
+					if ( ! frame.isReaderView && frame.isChecking ) {
+						return null;
+					}
+					return frame.isReaderView ? (
+						<ReaderView
+							key={ frame.key }
+							post={ frame.post }
+							isVisible={ isVisible }
+							onOpenPost={ handleOpenPost }
+						/>
+					) : (
+						<iframe
+							key={ frame.key }
+							className="reader-next__frame"
+							title={ getPostTitleFallback(
+								{
+									title: frame.post.title ?? '',
+									excerpt: String( frame.post.excerpt ?? '' ),
+									content: String( frame.post.content ?? '' ),
+								},
+								translate( 'Untitled' )
+							) }
+							aria-hidden={ ! isVisible }
+							tabIndex={ isVisible ? undefined : -1 }
+							src={ frame.url ?? undefined }
+							sandbox={ getSandbox( frame.canLoad === true ) }
+							// Starts the page without any cookies or storage, where supported.
+							{ ...{ credentialless: '' } }
+						/>
+					);
+				} ) }
+			</div>
 		</div>
 	);
 }
