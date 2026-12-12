@@ -123,6 +123,10 @@
 		--dataviews-view-table-row-stroke: var( --wpds-color-stroke-surface-neutral );
 	}
 
+	.dataviews-view-table .dataviews-view-table__actions-column::after {
+		background-color: var( --wpds-color-stroke-surface-neutral );
+	}
+
 	.action-list .action-item,
 	.summary-button.has-density-medium,
 	.summary-button.has-density-medium-low {
