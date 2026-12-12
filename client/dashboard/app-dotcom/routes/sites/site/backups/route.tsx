@@ -14,7 +14,7 @@ import { hasHostingFeature } from '../../../../../utils/site-features';
 import { siteRoute } from '../route';
 
 export const siteBackupsRoute = createRoute( {
-	staticData: { requiresSiteTypeSupport: 'backups' },
+	staticData: { requiresSiteTypeSupport: 'backups', availableToInaccessibleJetpackSites: true },
 	head: () => ( {
 		meta: [
 			{
@@ -34,7 +34,9 @@ export const siteBackupsRoute = createRoute( {
 		}
 
 		await Promise.all( [
-			queryClient.ensureQueryData( siteSettingsQuery( site.ID ) ),
+			// The settings request fails for sites we know can't reach Jetpack; time zone falls back to UTC.
+			! site.__inaccessible_jetpack_error &&
+				queryClient.ensureQueryData( siteSettingsQuery( site.ID ) ),
 			hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) &&
 				queryClient.ensureQueryData( siteBackupsQuery( site.ID ) ),
 		] );

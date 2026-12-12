@@ -1,5 +1,3 @@
-import { siteSettingsQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -9,6 +7,7 @@ import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-con
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { useFormattedTime } from '../../../../components/formatted-time';
+import { useSiteTimezoneWithJetpackFallback } from '../../../hooks/use-site-timezone';
 import SiteBackupRestoreError from './error';
 import SiteBackupRestoreForm from './form';
 import SiteBackupGranularRestoreForm from './granular-form';
@@ -28,9 +27,7 @@ export function BackupRestoreFlow( {
 	rewindId: string;
 	restoreLinkTo?: string;
 } ) {
-	const { data: siteSettings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
-	const gmtOffset = siteSettings.gmt_offset;
-	const timezoneString = siteSettings.timezone_string;
+	const { gmtOffset, timezoneString } = useSiteTimezoneWithJetpackFallback( site );
 
 	const [ currentStep, setCurrentStep ] = useState< RestoreStep >( 'form' );
 	const [ restoreId, setRestoreId ] = useState< number | null >( null );
