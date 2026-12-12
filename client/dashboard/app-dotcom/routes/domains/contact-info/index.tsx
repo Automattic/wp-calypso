@@ -16,6 +16,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { getContactFormAgreements } from '../../../../components/domain-contact-details-form/agreements';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -232,6 +233,7 @@ export default function DomainsContactInfo() {
 			<ContactForm
 				key={ key }
 				domainNames={ selectedDomains }
+				agreements={ getContactFormAgreements( domainDetails ) }
 				initialData={ initialData }
 				beforeForm={
 					<Notice
