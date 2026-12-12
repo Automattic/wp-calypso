@@ -674,6 +674,17 @@ describe( 'index', () => {
 			);
 		} );
 
+		test( 'keeps the query string on relative image sources', () => {
+			const post = {
+				URL: 'http://example.wordpress.com/2015/01/my-post/',
+				content: '<img src="/img.php?id=5">',
+			};
+			const normalized = withContentDOM( [ makeImagesSafe() ] )( post );
+			expect( normalized.content ).toBe(
+				'<img src="http://example.wordpress.com/img.php-SAFE?id=5">'
+			);
+		} );
+
 		test( 'handles relative images with dot segments', () => {
 			const post = {
 				URL: 'http://example.wordpress.com/2015/01/my-post/',
