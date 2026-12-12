@@ -22,15 +22,15 @@
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/addon-docs": "^11.0.2",
-		"@storybook/addon-themes": "^11.0.2",
+		"@storybook/addon-docs": "^11.0.3",
+		"@storybook/addon-themes": "^11.0.3",
 		"@storybook/addon-webpack5-compiler-babel": "^4.0.1",
-		"@storybook/react-webpack5": "^11.0.2",
+		"@storybook/react-webpack5": "^11.0.3",
 		"@types/react": "^19.3.3",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"storybook": "^11.0.2",
+		"storybook": "^11.0.3",
 		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"dependencies": {
