@@ -103,11 +103,7 @@ const FooterStack = ( {
 			<ul className="lp-footer-stack__content">
 				{ column.links.map( ( link ) => (
 					<li key={ link.slug } className={ `lp-block x-nav-footer--${ link.slug }` }>
-						<a
-							className="lp-footer-stack__content__item lp-link-invisible"
-							href={ link.url }
-							{ ...( link.isCcpaNotice && { 'data-is-ccpa-dnsd': '1' } ) }
-						>
+						<a className="lp-footer-stack__content__item lp-link-invisible" href={ link.url }>
 							{ link.chevron ? (
 								<span className="lp-link-chevron-external">{ link.label }</span>
 							) : (

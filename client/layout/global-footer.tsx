@@ -75,7 +75,7 @@ const isDarkFooterPage = ( state: AppState ) => {
 	return DARK_FOOTER_ROUTES.some( ( prefix ) => route.startsWith( prefix ) );
 };
 
-export function GlobalFooter( props: FooterProps ) {
+export function GlobalFooter( props: Omit< FooterProps, 'colorway' > ) {
 	const isDarkEnding = useSelector( isDarkFooterPage );
 	// `footer/light` forces the white footer, even on dark-ending pages.
 	const colorway =

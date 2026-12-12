@@ -9,8 +9,6 @@ export interface FooterLink {
 	url: string;
 	/** Renders the label inside the external-link chevron span, like the twin. */
 	chevron?: boolean;
-	/** The twin tags the CCPA privacy-notice link with data-is-ccpa-dnsd. */
-	isCcpaNotice?: boolean;
 }
 
 export interface FooterColumn {

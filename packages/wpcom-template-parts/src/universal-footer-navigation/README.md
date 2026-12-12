@@ -64,7 +64,5 @@ styles against the wpcom render of the 2026 footer.
 - The do-not-sell control goes in the legal row's
   `<li class="x-nav-footer--ccpa-dnsd">`, rendered only when the
   `additionalCompanyLinks` prop (see `FooterProps` in `../types.ts`) is set.
-- `data-is-ccpa-dnsd="1"` on the California privacy-notice link is likewise a
-  hook the twin's script keys off.
 - The language list (order, subset, English last) mirrors the twin's picker;
   the test asserts the labels against `@automattic/languages` to catch drift.
