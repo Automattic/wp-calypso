@@ -1,5 +1,5 @@
 /**
- * Applies deterministic image edits (rotate, flip) with WordPress core's
+ * Applies deterministic image edits (rotate, flip, crop) with WordPress core's
  * `POST /wp/v2/media/<id>/edit` route and shows the new attachment as a draft, with no model call.
  */
 import apiFetch from '@wordpress/api-fetch';
@@ -9,11 +9,10 @@ import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as imageStudioStore } from '../store';
 import { ImageStudioMode } from '../types';
-import { getImageEditModifiers } from '../utils/image-edit-modifiers';
 import { trackImageStudioError } from '../utils/tracking';
 import type { ImageStudioActions } from '../store';
 import type { CurriedImageStudioSelectors } from '../types/wordpress';
-import type { ImageTransform } from '../utils/image-edit-modifiers';
+import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 
 interface EditedAttachmentResponse {
 	id: number;
@@ -52,9 +51,9 @@ export function useTransform() {
 	};
 
 	const applyImageTransform = useCallback(
-		async ( transform: ImageTransform ) => {
-			if ( isTransformingRef.current ) {
-				return;
+		async ( modifiers: ImageEditModifier[] ): Promise< boolean > => {
+			if ( isTransformingRef.current || modifiers.length === 0 ) {
+				return false;
 			}
 
 			// Read at call time so a click right after another edit uses the latest image.
@@ -69,7 +68,7 @@ export function useTransform() {
 					__( 'Could not edit the image. Please try again.', __i18n_text_domain__ ),
 					'error'
 				);
-				return;
+				return false;
 			}
 
 			// An empty title would blank the new attachment's title, so it is only sent when set.
@@ -98,7 +97,7 @@ export function useTransform() {
 					method: 'POST',
 					data: {
 						src: imageUrl,
-						modifiers: getImageEditModifiers( transform ),
+						modifiers,
 						...metadata,
 					},
 				} );
@@ -125,13 +124,14 @@ export function useTransform() {
 							attachmentId: media.id,
 						} );
 					}
-					return;
+					return false;
 				}
 
 				await setDraftIds( [ ...new Set( [ ...getSelectors().getDraftIds(), media.id ] ) ] );
 				await addTransformedAttachmentId( media.id );
 				await updateImageStudioCanvas( media.source_url, media.id, false );
 				await setImageStudioOriginalImageUrl( media.source_url );
+				return true;
 			} catch ( error ) {
 				window.console?.error?.( error );
 				trackImageStudioError( {
@@ -142,7 +142,9 @@ export function useTransform() {
 				if ( ! isSessionOver() ) {
 					const errorCode = ( error as { code?: string } )?.code;
 					// Core accepts the flip modifier from WordPress 6.9.
-					const isFlipUnsupported = transform.type === 'flip' && errorCode === 'rest_invalid_param';
+					const isFlipUnsupported =
+						modifiers.some( ( modifier ) => modifier.type === 'flip' ) &&
+						errorCode === 'rest_invalid_param';
 					// Core returns the second code for any file its image editor can't load, not only unsupported formats.
 					const isFormatUnsupported =
 						errorCode === 'rest_cannot_edit_file_type' ||
@@ -157,10 +159,11 @@ export function useTransform() {
 							__i18n_text_domain__
 						);
 					} else if ( isFormatUnsupported ) {
-						message = __( "This image format can't be rotated or flipped.", __i18n_text_domain__ );
+						message = __( "This image format can't be edited.", __i18n_text_domain__ );
 					}
 					addNotice( message, 'error' );
 				}
+				return false;
 			} finally {
 				isTransformingRef.current = false;
 				// After a close or file switch, the store may belong to a newer session with its own processing state.

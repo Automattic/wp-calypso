@@ -27,8 +27,7 @@ vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/components', async () => {
-	const { useState } = await import( 'react' );
+vi.mock( '@wordpress/components', () => {
 	const MockButton = ( {
 		children,
 		text,
@@ -67,54 +66,6 @@ vi.mock( '@wordpress/components', async () => {
 
 	return {
 		Button: MockButton,
-		DropdownMenu: ( {
-			label,
-			controls = [],
-			toggleProps = {},
-			menuProps = {},
-		}: {
-			label?: string;
-			controls?: Array< { title: string; isDisabled?: boolean; onClick?: () => void } >;
-			toggleProps?: Record< string, unknown > & { disabled?: boolean };
-			menuProps?: Record< string, unknown > & { 'aria-label'?: string };
-		} ) => {
-			const [ isOpen, setIsOpen ] = useState( false );
-			const { disabled, ...restToggleProps } = toggleProps;
-			return (
-				<div>
-					<MockButton
-						{ ...restToggleProps }
-						label={ label }
-						disabled={ disabled }
-						aria-haspopup="true"
-						aria-expanded={ isOpen }
-						onClick={ () => {
-							if ( disabled ) {
-								return;
-							}
-							setIsOpen( ( open ) => ! open );
-						} }
-					/>
-					{ isOpen && (
-						<div role="menu" aria-label={ menuProps[ 'aria-label' ] || label }>
-							{ controls.map( ( control ) => (
-								<button
-									key={ control.title }
-									role="menuitem"
-									disabled={ control.isDisabled }
-									onClick={ () => {
-										setIsOpen( false );
-										control.onClick?.();
-									} }
-								>
-									{ control.title }
-								</button>
-							) ) }
-						</div>
-					) }
-				</div>
-			);
-		},
 		Icon: ( { icon }: any ) => <span>{ icon }</span>,
 	};
 } );
@@ -447,48 +398,26 @@ describe( 'Header', () => {
 
 			expect( screen.getByLabelText( 'Select an area of the image to edit' ) ).toBeDisabled();
 			expect( screen.getByLabelText( 'View or edit information about the image' ) ).toBeDisabled();
-			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+			expect( screen.getByLabelText( 'Crop & rotate' ) ).toHaveAttribute( 'aria-disabled', 'true' );
 		} );
 
-		it.each( [
-			[ 'Rotate left', 'rotate_left', { type: 'rotate', direction: 'left' } ],
-			[ 'Rotate right', 'rotate_right', { type: 'rotate', direction: 'right' } ],
-			[ 'Flip horizontally', 'flip_horizontal', { type: 'flip', axis: 'horizontal' } ],
-			[ 'Flip vertically', 'flip_vertical', { type: 'flip', axis: 'vertical' } ],
-		] )( 'applies %s and tracks the click', async ( label, toolName, transform ) => {
-			const onTransform = vi.fn();
-			const user = userEvent.setup();
-
-			render(
-				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } onTransform={ onTransform } />
-			);
-
-			await user.click( screen.getByRole( 'button', { name: 'Rotate & flip' } ) );
-			await user.click( screen.getByRole( 'menuitem', { name: label } ) );
-
-			expect( onTransform ).toHaveBeenCalledWith( transform );
-			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( toolName );
-		} );
-
-		it( 'disables rotate and flip with an explanation when the format cannot be edited', () => {
+		it( 'disables crop & rotate with an explanation when the format cannot be edited', () => {
 			render(
 				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } isTransformSupported={ false } />
 			);
 
-			const button = screen.getByRole( 'button', { name: 'Rotate & flip' } );
+			const button = screen.getByRole( 'button', { name: 'Crop & rotate' } );
 			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
-			expect( button ).toHaveAccessibleDescription(
-				"This image format can't be rotated or flipped."
-			);
+			expect( button ).toHaveAccessibleDescription( "This image format can't be edited." );
 		} );
 
-		it( 'disables rotate and flip while saving', () => {
+		it( 'disables crop & rotate while saving', () => {
 			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } isSaving /> );
 
-			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+			expect( screen.getByLabelText( 'Crop & rotate' ) ).toHaveAttribute( 'aria-disabled', 'true' );
 		} );
 
-		it( 'disables rotate and flip in annotation mode', () => {
+		it( 'disables crop & rotate in annotation mode so the selection is kept', async () => {
 			mockUseSelect.mockImplementation( ( selector: any ) => {
 				const result = selector( () => ( {
 					getImageStudioAiProcessing: () => false,
@@ -500,16 +429,67 @@ describe( 'Header', () => {
 				} ) );
 				return result;
 			} );
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
 
 			render(
 				<Header
 					{ ...defaultProps }
 					mode={ ImageStudioMode.Edit }
 					activeToolbarOption={ ToolbarOption.Annotate }
+					setActiveToolbarOption={ setActiveToolbarOption }
 				/>
 			);
 
-			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+			const cropButton = screen.getByLabelText( 'Crop & rotate' );
+			expect( cropButton ).toHaveAttribute( 'aria-disabled', 'true' );
+
+			await user.click( cropButton );
+
+			expect( setActiveToolbarOption ).not.toHaveBeenCalled();
+			expect( mockSetAnnotationMode ).not.toHaveBeenCalled();
+		} );
+
+		it( 'enters crop mode and leaves annotation mode when Crop & rotate is clicked', async () => {
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Annotate }
+					setActiveToolbarOption={ setActiveToolbarOption }
+				/>
+			);
+
+			await user.click( screen.getByLabelText( 'Crop & rotate' ) );
+
+			expect( setActiveToolbarOption ).toHaveBeenCalledWith( ToolbarOption.Crop );
+			expect( mockSetAnnotationMode ).toHaveBeenCalledWith( false );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( 'crop', 'open' );
+		} );
+
+		it( 'leaves crop mode when Crop & rotate is clicked again', async () => {
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Crop }
+					setActiveToolbarOption={ setActiveToolbarOption }
+				/>
+			);
+
+			const cropButton = screen.getByLabelText( 'Crop & rotate' );
+			expect( cropButton ).toHaveAttribute( 'aria-pressed', 'true' );
+
+			await user.click( cropButton );
+
+			expect( setActiveToolbarOption ).toHaveBeenCalledWith( null );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( 'crop', 'close' );
 		} );
 
 		it( 'shows pressed state for active toolbar option', () => {

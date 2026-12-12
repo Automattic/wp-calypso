@@ -69,6 +69,7 @@
 		"@wordpress/hooks": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",
+		"@wordpress/image-editor": "0.2.0",
 		"@wordpress/keycodes": "catalog:",
 		"@wordpress/media-utils": "catalog:",
 		"@wordpress/primitives": "catalog:",
