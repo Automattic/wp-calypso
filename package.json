@@ -246,7 +246,6 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@types/chroma-js": "^2.4.5",
-		"@types/convert-source-map": "^2.0.3",
 		"@types/gtag.js": "^0.0.20",
 		"@typescript-eslint/eslint-plugin": "^8.74.0",
 		"@typescript-eslint/parser": "^8.74.0",
