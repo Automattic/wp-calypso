@@ -1,6 +1,4 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { removeLocaleFromPathLocaleInFront } from '@automattic/i18n-utils';
-import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import { getSiteFragment } from 'calypso/lib/route';
 import { GlobalFooter } from './global-footer';
 
@@ -35,14 +33,5 @@ export function PublicMarketplaceFooter( {
 		return null;
 	}
 
-	return (
-		<GlobalFooter
-			currentRoute={ currentRoute }
-			isLoggedIn={ isLoggedIn }
-			colorway={ getFooterColorway(
-				isEnabled( 'footer-redesign/2026' ),
-				isEnabled( 'footer/dark' )
-			) }
-		/>
-	);
+	return <GlobalFooter currentRoute={ currentRoute } isLoggedIn={ isLoggedIn } />;
 }
