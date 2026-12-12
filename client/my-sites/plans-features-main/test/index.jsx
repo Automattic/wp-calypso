@@ -20,6 +20,7 @@ import {
 } from '@automattic/calypso-products';
 import { Plans } from '@automattic/data-stores';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
 	BLACK_FRIDAY_2026_COUPON,
@@ -51,6 +52,11 @@ vi.mock( '@automattic/plans-grid-next', async () => ( {
 			<div data-testid="visible-plans">
 				{ JSON.stringify( gridPlans.map( ( { planSlug } ) => planSlug ) ) }
 			</div>
+		</div>
+	),
+	ComparisonGrid: ( { gridPlans } ) => (
+		<div data-testid="compared-plans">
+			{ JSON.stringify( gridPlans.map( ( { planSlug } ) => planSlug ) ) }
 		</div>
 	),
 	PlanTypeSelector: () => <div>PlanTypeSelector</div>,
@@ -319,6 +325,19 @@ describe( 'PlansFeaturesMain', () => {
 				] )
 			);
 		} );
+	} );
+
+	test( 'Should update the collapsed comparison grid only when it opens', async () => {
+		const { rerender } = renderWithProvider(
+			<PlansFeaturesMain { ...props } hidePlansFeatureComparison={ false } />
+		);
+		rerender(
+			<PlansFeaturesMain { ...props } hidePlansFeatureComparison={ false } intervalType="monthly" />
+		);
+		expect( screen.getByTestId( 'compared-plans' ) ).not.toHaveTextContent( PLAN_PERSONAL_MONTHLY );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Compare plans' } ) );
+		expect( screen.getByTestId( 'compared-plans' ) ).toHaveTextContent( PLAN_PERSONAL_MONTHLY );
 	} );
 
 	describe( 'PlansFeaturesMain. Downgrade flow (plans-upgrade-or-downgrade intent)', () => {

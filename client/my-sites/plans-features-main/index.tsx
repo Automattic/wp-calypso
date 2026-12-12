@@ -65,7 +65,7 @@ import {
 import { getQueryArg, hasQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, useTranslate, type TranslateResult } from 'i18n-calypso';
-import { ReactNode } from 'react';
+import { memo, ReactNode, type ComponentProps } from 'react';
 import { useSelector, useDispatch as useReduxDispatch } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import QueryActivePromotions from 'calypso/components/data/query-active-promotions';
@@ -255,6 +255,18 @@ export interface PlansFeaturesMainProps {
 
 	selectedThemeType?: string;
 }
+
+// While collapsed, the grid stays mounted so that it opens fast, but skips updates: re-rendering
+// it would delay the response to every click on the page.
+const CollapsibleComparisonGrid = memo(
+	function CollapsibleComparisonGrid( {
+		isCollapsed,
+		...props
+	}: ComponentProps< typeof ComparisonGrid > & { isCollapsed: boolean } ) {
+		return <ComparisonGrid { ...props } />;
+	},
+	( _previousProps, { isCollapsed } ) => isCollapsed
+);
 
 const PlansFeaturesMain = ( {
 	paidDomainName,
@@ -1841,7 +1853,8 @@ const PlansFeaturesMain = ( {
 													/>
 												) }
 											{ gridPlansForComparisonGrid && gridPlansForPlanTypeSelector && (
-												<ComparisonGrid
+												<CollapsibleComparisonGrid
+													isCollapsed={ ! showPlansComparisonGrid }
 													allFeaturesList={ getFeaturesList() }
 													className={ clsx( 'plans-features-main__comparison-grid', {
 														'is-plans-grid-redesign-experiment': usePlansGridRedesign,
