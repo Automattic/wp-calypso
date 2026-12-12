@@ -154,6 +154,15 @@ export default function ReaderNext() {
 				href: postPageUrl,
 				target: '_blank',
 				rel: 'noopener noreferrer',
+				onClick: () => {
+					dispatch(
+						recordReaderTracksEvent(
+							'calypso_reader_next_open_post_clicked',
+							{ view: isCurrentReaderView ? 'reader' : 'original' },
+							{ post: current.post }
+						)
+					);
+				},
 			} );
 		}
 		if ( canSwitchView ) {
@@ -161,11 +170,19 @@ export default function ReaderNext() {
 				id: 'reader-next-view',
 				title: isCurrentReaderView ? translate( 'Original' ) : translate( 'Reader view' ),
 				icon: <Icon icon={ pageIcon } />,
-				onClick: () =>
+				onClick: () => {
 					setReaderViewBySite( ( views ) => ( {
 						...views,
 						[ current.siteKey ]: ! isCurrentReaderView,
-					} ) ),
+					} ) );
+					dispatch(
+						recordReaderTracksEvent(
+							'calypso_reader_next_view_switched',
+							{ view: isCurrentReaderView ? 'original' : 'reader' },
+							{ post: current.post }
+						)
+					);
+				},
 			} );
 		}
 		if ( siteId && postId ) {

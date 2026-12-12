@@ -14,6 +14,11 @@ import { canLoadInFrame } from '../can-load-in-frame';
 // jsdom doesn't load frames, so the real check would always time out.
 vi.mock( '../can-load-in-frame', () => ( { canLoadInFrame: vi.fn() } ) );
 
+const { recordReaderTracksEvent } = vi.hoisted( () => ( {
+	recordReaderTracksEvent: vi.fn( () => ( { type: '@@TEST/NOOP' } ) ),
+} ) );
+vi.mock( 'calypso/state/reader/analytics/actions', () => ( { recordReaderTracksEvent } ) );
+
 const API = 'https://public-api.wordpress.com';
 
 const makePost = ( id: number, overrides = {} ) => ( {
@@ -71,6 +76,7 @@ describe( 'ReaderNext', () => {
 
 	afterEach( () => {
 		nock.cleanAll();
+		recordReaderTracksEvent.mockClear();
 		isLiked = false;
 	} );
 
@@ -135,6 +141,38 @@ describe( 'ReaderNext', () => {
 
 		expect( await screen.findByRole( 'button', { name: 'Liked' } ) ).toBeVisible();
 		await vi.waitFor( () => expect( likeRequest.isDone() ).toBe( true ) );
+	} );
+
+	test( 'records an event for each action', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
+		[ 'new', 'mine/delete' ].forEach( ( action ) => {
+			nock( API )
+				.post( new RegExp( `/rest/v1\\.\\d/sites/10/posts/1/likes/${ action }` ) )
+				.query( true )
+				.reply( 200, () => {
+					isLiked = action === 'new';
+					return { success: true, i_like: isLiked, like_count: isLiked ? 1 : 0 };
+				} );
+		} );
+		renderPage();
+		const clickAndExpect = async ( name: string, event: string, props: object, postId = 1 ) => {
+			await user.click( await screen.findByRole( 'button', { name } ) );
+			expect( recordReaderTracksEvent ).toHaveBeenLastCalledWith( event, props, {
+				post: expect.objectContaining( { ID: postId } ),
+			} );
+		};
+
+		const openEvent = 'calypso_reader_next_open_post_clicked';
+		const viewEvent = 'calypso_reader_next_view_switched';
+		await clickAndExpect( 'Open post', openEvent, { view: 'original' } );
+		await clickAndExpect( 'Reader view', viewEvent, { view: 'reader' } );
+		await clickAndExpect( 'Open post', openEvent, { view: 'reader' } );
+		await clickAndExpect( 'Original', viewEvent, { view: 'original' } );
+		await clickAndExpect( 'Like', 'calypso_reader_article_liked', { context: 'next' } );
+		await clickAndExpect( 'Liked', 'calypso_reader_article_unliked', { context: 'next' } );
+		await clickAndExpect( 'Next', 'calypso_reader_next_clicked', { position: 1 }, 2 );
+		expect( recordReaderTracksEvent ).toHaveBeenCalledTimes( 7 );
 	} );
 
 	test( 'offers no Like for a post from an external feed', async () => {
