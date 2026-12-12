@@ -57,6 +57,7 @@ export default function NoteShortcuts() {
 					render={ <Button size="small" icon={ keyboard } label={ __( 'Keyboard shortcuts' ) } /> }
 				/>
 				<Popover.Popup
+					className="wpnc__keyboard-shortcuts-popover"
 					portal={ <Popover.Portal container={ containerRef } /> }
 					positioner={ <Popover.Positioner align="end" /> }
 				>

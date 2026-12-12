@@ -3,12 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import type { Root } from 'react-dom/client';
 
-type HostMessage = { action: string; showing?: boolean };
+type HostMessage = {
+	action: string;
+	showing?: boolean;
+};
 type TracksWindow = Window & { _tkq: unknown[][] };
 
 const host = vi.hoisted( () => ( {
 	send: ( () => {} ) as ( message: HostMessage ) => void,
 	received: [] as string[],
+	messages: [] as HostMessage[],
 	roots: [] as Root[],
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
 	// More unread notes than Mark all as read marks without asking first.
@@ -32,10 +36,14 @@ vi.mock( '../../standalone/client', () => ( {
 } ) );
 vi.mock( '../../standalone/messaging', () => ( {
 	receiveMessage: ( receiver: ( message: HostMessage ) => void ) => {
-		host.send = receiver;
-		return () => {};
+		host.send = ( message ) =>
+			window.dispatchEvent( new MessageEvent( 'message', { data: message } ) );
+		return ( event: MessageEvent ) => receiver( event.data );
 	},
-	sendMessage: ( message: HostMessage ) => host.received.push( message.action ),
+	sendMessage: ( message: HostMessage ) => {
+		host.received.push( message.action );
+		host.messages.push( message );
+	},
 } ) );
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
@@ -91,6 +99,7 @@ const openPanel = async (
 ) => {
 	vi.resetModules();
 	host.received = [];
+	host.messages = [];
 	host.me = me;
 	host.unreadCount = 21;
 	tracksQueue().length = 0;
@@ -142,6 +151,64 @@ describe( 'Notifications iframe app', () => {
 		act( () => host.roots.splice( 0 ).forEach( ( root ) => root.unmount() ) );
 		vi.restoreAllMocks();
 	} );
+
+	it(
+		'dismisses when clicking outside the panes',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings' );
+			expect( host.messages ).toContainEqual( {
+				action: 'iFrameReady',
+			} );
+			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
+			await openNote( user );
+			expect( host.received ).not.toContain( 'panelWidth' );
+			await user.click( document.body );
+			expect( host.received ).toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'opens confirmation without requesting expansion and keeps the overlay open on cancel',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings,mark-all-as-read' );
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			await waitFor( () =>
+				expect( host.messages ).toContainEqual( {
+					action: 'panelInsets',
+					top: 0,
+					right: 0,
+					bottom: 0,
+					left: 0,
+				} )
+			);
+			expect( host.received ).not.toContain( 'panelWidth' );
+			await user.click(
+				within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
+			);
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( host.received ).not.toContain( 'togglePanel' );
+			await user.keyboard( '{Escape}' );
+			expect( host.received ).toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'unmounts when hidden and reopens with no selected note',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( '' );
+			await openNote( user );
+			act( () => host.send( { action: 'togglePanel', showing: false } ) );
+			expect( document.querySelector( '.wpnc-app' ) ).not.toBeInTheDocument();
+			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			expect( document.querySelector( '.wpnc-app__detail-pane' ) ).not.toHaveClass( 'is-open' );
+		},
+		TEST_TIMEOUT
+	);
 
 	it(
 		'opens the full page on the current tab, in a new browser tab and with the panel left open, when the host turns the full view on',

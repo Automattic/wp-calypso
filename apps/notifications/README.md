@@ -63,3 +63,18 @@ const obj = {
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
+
+### Iframe clipping
+
+While the panel is open, the standalone app sends the visible bounds of its
+panes and floating controls through the existing JSON message transport:
+
+```js
+{ type: 'notesIframeMessage', action: 'panelInsets', top: 0, right: 0, bottom: 0, left: 816 }
+```
+
+All four insets are physical CSS-pixel distances from the iframe edges. A
+supporting parent clips its wrapper so clicks outside reach the underlying page.
+The child sends four zeros while a confirmation is displayed and measures the
+panes again when it closes. Reporting starts on the existing opening
+`togglePanel` message. Older parents ignore the insets.

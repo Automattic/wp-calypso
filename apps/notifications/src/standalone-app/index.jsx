@@ -13,6 +13,7 @@ import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
+import useIframeClipping from './use-iframe-clipping';
 
 import './style.scss';
 
@@ -77,12 +78,6 @@ const ACTION_HANDLERS = {
 			window.open( href, '_blank', 'noopener' );
 		},
 	],
-	// Note: the host widescreen resize is driven from the detail pane's
-	// `.is-open` class via a MutationObserver in NotesWrapper, not from the
-	// panel's SELECT_NOTE → SET_LAYOUT chain. The app dispatches SELECT_NOTE on
-	// open but never on close (it closes via React state), so SET_LAYOUT only
-	// ever fires 'widescreen' and never 'narrow' — observing the class lets us
-	// resize the iframe both ways and stays in sync with the side-by-side CSS.
 	VIEW_SETTINGS: [ () => window.open( 'https://wordpress.com/me/notifications' ) ],
 	CLOSE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'closeShortcutsPopover' } ) ],
 	TOGGLE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'toggleShortcutsPopover' } ) ],
@@ -104,6 +99,7 @@ const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
+	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
 	if ( locale && 'en' !== locale ) {
@@ -206,12 +202,18 @@ const NotesWrapper = ( { wpcom } ) => {
 		const handleVisibilityChange = () => setIsVisible( document.visibilityState === 'visible' );
 
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
-		window.addEventListener( 'message', receiveMessage( handleMessages ) );
+		const onMessage = receiveMessage( handleMessages );
+		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
 		sendMessage( { action: 'iFrameReady' } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
+
+		return () => {
+			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
+			window.removeEventListener( 'message', onMessage );
+		};
 	}, [] );
 
 	if ( ! isShowing ) {
