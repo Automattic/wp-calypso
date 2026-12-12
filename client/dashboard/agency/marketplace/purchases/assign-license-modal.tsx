@@ -23,6 +23,7 @@ import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
 import { DataViews } from '../../../components/dataviews';
 import { DataViewsCard } from '../../../components/dataviews-card';
+import { DataViewsErrorState } from '../../../components/dataviews-error-state';
 import InlineSupportLink from '../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../components/notice';
 import RouterLink from '../../../components/router-link';
@@ -132,7 +133,7 @@ export default function AssignLicenseModal( {
 	const isMultisiteAssignable = ! /^jetpack-(backup|scan)/.test( licenseKey );
 	const isWooExtension = licenseKey.startsWith( 'woocommerce' );
 
-	const { data, isLoading } = useQuery( {
+	const { data, isLoading, isError, isFetching, refetch } = useQuery( {
 		...paginatedAgencySitesQuery(
 			{
 				search: view.search,
@@ -371,6 +372,16 @@ export default function AssignLicenseModal( {
 							isItemClickable={ () => true }
 							onClickItem={ selectSite }
 							isLoading={ isLoading }
+							empty={
+								isError ? (
+									<DataViewsErrorState
+										isBorderless
+										title={ __( 'We couldn’t load your sites' ) }
+										onRetry={ refetch }
+										isRetrying={ isFetching }
+									/>
+								) : undefined
+							}
 							paginationInfo={ {
 								totalItems,
 								totalPages: Math.ceil( totalItems / ( view.perPage ?? SITES_PER_PAGE ) ),
