@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import { newsletterAdminUrl } from '@automattic/newsletter-urls';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
@@ -122,7 +123,7 @@ const siteSetupFlow: Flow = {
 			const path = `/setup/${ fullStepPath }`.replace( /([^:])(\/\/+)/g, '$1/' );
 			const sessionId = urlQueryParams.get( 'sessionId' );
 
-			return window.location.assign(
+			return browserLocation.assign(
 				addQueryArgs( { siteSlug, from, sessionId, origin: `site-setup/${ currentStep }` }, path )
 			);
 		};
@@ -215,7 +216,7 @@ const siteSetupFlow: Flow = {
 					Promise.all( pendingActions )
 						// Refetch the site to get the latest data, including the new intent.
 						.then( () => dispatch( requestSite( siteSlug ) ) )
-						.then( () => window.location.assign( redirectionUrl ) );
+						.then( () => browserLocation.assign( redirectionUrl ) );
 				} );
 			} );
 
@@ -273,7 +274,7 @@ const siteSetupFlow: Flow = {
 					const entryPoint = get( 'flow' )?.entryPoint;
 
 					if ( shouldRedirectToSiteMigration( currentStep, platform, origin, entryPoint ) ) {
-						return window.location.assign(
+						return browserLocation.assign(
 							addQueryArgs(
 								{
 									siteSlug,
@@ -347,7 +348,7 @@ const siteSetupFlow: Flow = {
 						// A store lands in wp-admin. Leaving without exitFlow keeps the Sell intent the
 						// Commerce site was created with. Replaced, so Back can't import the store again.
 						cleanUpAfterFlow();
-						return window.location.replace( adminUrl || `/home/${ siteId || siteSlug }` );
+						return browserLocation.replace( adminUrl || `/home/${ siteId || siteSlug }` );
 					}
 					return exitFlow( `/home/${ siteId || siteSlug }` );
 				}
@@ -386,7 +387,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					return goToFlow( `site-migration?siteSlug=${ siteSlug }` );
@@ -401,14 +402,14 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					// Importers launched from the wp-admin Newsletter UI (e.g. the Substack
 					// importer in the Subscribers screen) should return there, not to the
 					// importer list.
 					if ( entryPoint === 'wp-admin-newsletter-ui' && adminUrl ) {
-						return window.location.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
+						return browserLocation.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
 					}
 
 					return navigate( addQueryArgs( { origin, siteSlug }, 'importList' ) );
@@ -419,7 +420,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					if ( urlQueryParams.get( 'option' ) === 'content' ) {

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { addProductsToCart } from '@automattic/onboarding';
 import { renderHook } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
@@ -150,35 +151,17 @@ const submitUseMyDomainThenGoBack = async ( providedDependencies: Record< string
 };
 
 describe( 'domain-and-plan flow use-my-domain navigation', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/domain-and-plan/use-my-domain',
-				origin: 'https://wordpress.com',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		mockQueryArgs = '';
 		mockGetDomainCartItems.mockReturnValue( [] );
 		mockGetPlanCartItem.mockReturnValue( null );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'connects the domain directly and lands on the connection setup page when mapping is included in the plan', async () => {
@@ -189,7 +172,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		expect( wpcom.req.post ).toHaveBeenCalledWith( '/sites/123/add-domain-mapping', {
 			domain: 'example.com',
 		} );
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/domains/mapping/example.wordpress.com/setup/example.com?firstVisit=true'
 		);
 		expect( navigate ).not.toHaveBeenCalled();
@@ -201,7 +184,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		await submitUseMyDomain( { ownershipVerificationCompleted: true, domain: 'example.com' } );
 
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/domains/mapping/example.wordpress.com/setup/example.com?firstVisit=true'
 		);
 	} );
@@ -214,7 +197,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( MAPPING_CART_ITEM );
 		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ MAPPING_CART_ITEM ] );
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'adds a domain transfer to the cart before redirecting to checkout', async () => {
@@ -230,7 +213,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 			[ TRANSFER_CART_ITEM ],
 			{ cartKey: 123 }
 		);
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/home/example.wordpress.com'
 			) }`
@@ -243,7 +226,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		const { navigate } = await submitUseMyDomain( { skipToPlan: true } );
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'sends a paying customer to checkout, not the plans step, when the mapping request fails', async () => {
@@ -260,7 +243,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 			[ MAPPING_CART_ITEM ],
 			{ cartKey: 123 }
 		);
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			expect.stringContaining( '/checkout/example.wordpress.com' )
 		);
 	} );
@@ -271,7 +254,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		const { goBackFromPlans } = await submitUseMyDomainThenGoBack( { skipToPlan: true } );
 
 		expect( goBackFromPlans ).toHaveBeenCalledWith( 'domains' );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not throw when the plan is missing its features list', async () => {
@@ -293,7 +276,7 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 
 		await submitUseMyDomain( { domainCartItem: MAPPING_CART_ITEM } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/domains/mapping/example.wordpress.com/setup/example.com?firstVisit=true'
 		);
 	} );
@@ -307,8 +290,8 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 			domain: 'javascript:alert(1)',
 		} );
 
-		expect( window.location.replace ).not.toHaveBeenCalledWith( 'javascript:alert(1)' );
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).not.toHaveBeenCalledWith( 'javascript:alert(1)' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			expect.stringMatching( /^\/domains\/mapping\// )
 		);
 	} );
@@ -320,43 +303,25 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 
 		await submitUseMyDomain( { domainCartItem: MAPPING_CART_ITEM } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://my.wordpress.com/domains/example.com/domain-connection-setup'
 		);
 	} );
 } );
 
 describe( 'domain-and-plan flow post-checkout destination', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/domain-and-plan/plans',
-				origin: 'https://wordpress.com',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		mockQueryArgs = '';
 		( useSite as Mock ).mockReturnValue( FREE_SITE );
 		mockGetDomainCartItems.mockReturnValue( [] );
 		mockGetPlanCartItem.mockReturnValue( PLAN_CART_ITEM );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'finishes on the connection setup page after the plan that unlocks the connection is paid for', async () => {
@@ -370,7 +335,7 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 			[ PLAN_CART_ITEM, MAPPING_CART_ITEM ],
 			{ cartKey: 123 }
 		);
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/domains/mapping/example.wordpress.com/setup/example.com?firstVisit=true'
 			) }`
@@ -385,7 +350,7 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 
 		await submitStep( 'plans', { goToCheckout: true } );
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/home/example.wordpress.com'
 			) }`
@@ -395,7 +360,7 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 	it( 'keeps the default destination when no domain is being connected', async () => {
 		await submitStep( 'plans', { goToCheckout: true } );
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/home/example.wordpress.com'
 			) }`
@@ -407,7 +372,7 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 
 		await submitStep( 'plans' );
 
-		expect( window.location.assign ).toHaveBeenCalledWith( '/setup/newsletter/launchpad' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/setup/newsletter/launchpad' );
 	} );
 
 	it( 'returns to the site home when back_to points outside WordPress.com', async () => {
@@ -415,6 +380,6 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 
 		await submitStep( 'plans' );
 
-		expect( window.location.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
 	} );
 } );

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
 	isPreviewBuildStarted,
@@ -195,9 +196,9 @@ export function useSiteGeneration( {
 					? 0
 					: Math.min( 2600, Math.max( 0, completionDelayRef.current ) );
 				if ( delay ) {
-					redirectTimer = setTimeout( () => window.location.assign( destination ), delay );
+					redirectTimer = setTimeout( () => browserLocation.assign( destination ), delay );
 				} else {
-					window.location.assign( destination );
+					browserLocation.assign( destination );
 				}
 			},
 			onFailed: ( status, ui ) => {
@@ -271,7 +272,7 @@ export function useSiteGeneration( {
 				}
 				clearStoredStepTimer( siteIdentifier );
 				redirecting = true;
-				window.location.replace(
+				browserLocation.replace(
 					getSiteGenerationUrl( {
 						siteId: response.blog_id,
 						siteSlug: response.site_slug,

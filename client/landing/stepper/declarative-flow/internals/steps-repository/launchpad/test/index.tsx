@@ -3,6 +3,7 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { Site } from '@automattic/data-stores';
 import { useLaunchpad } from '@automattic/launchpad';
 import { useDispatch } from '@wordpress/data';
@@ -50,9 +51,6 @@ vi.mock( '@automattic/launchpad', async () => {
 	return { ...actual, useLaunchpad: vi.fn( actual.useLaunchpad ) };
 } );
 
-// JSDOM doesn't support browser navigation, so we temporarily mock the
-// window.location object
-const replaceMock = vi.fn();
 declare global {
 	interface Window {
 		initialReduxState: object;
@@ -100,7 +98,6 @@ function renderLaunchpad(
 }
 
 describe( 'Launchpad', () => {
-	let savedLocation;
 	const props = {
 		/* eslint-disable @typescript-eslint/no-empty-function */
 		navigation: {
@@ -110,13 +107,6 @@ describe( 'Launchpad', () => {
 		},
 		/* eslint-enable @typescript-eslint/no-empty-function */
 	};
-
-	beforeAll( () => {
-		savedLocation = window.location;
-		Object.defineProperty( window, 'location', {
-			value: { replace: replaceMock },
-		} );
-	} );
 
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
@@ -128,16 +118,13 @@ describe( 'Launchpad', () => {
 				site_intent: '',
 			} );
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		nock.cleanAll();
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: savedLocation,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	describe( 'when loading the Launchpad view', () => {
@@ -154,7 +141,8 @@ describe( 'Launchpad', () => {
 					initialReduxState,
 					`/setup/newsletter/launchpad?siteSlug=${ siteSlug }`
 				);
-				expect( replaceMock ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 			} );
 
 			it( 'does not redirect when site id is used', () => {
@@ -169,7 +157,8 @@ describe( 'Launchpad', () => {
 					initialReduxState,
 					`/setup/newsletter/launchpad?siteId=${ defaultSiteDetails.ID }`
 				);
-				expect( replaceMock ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 			} );
 		} );
 
@@ -191,8 +180,8 @@ describe( 'Launchpad', () => {
 					initialReduxState,
 					`/setup/newsletter/launchpad?siteSlug=${ siteSlug }`
 				);
-				expect( replaceMock ).toHaveBeenCalledTimes( 1 );
-				expect( replaceMock ).toHaveBeenCalledWith(
+				expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					expect.stringMatching( `/home/${ siteSlug }` )
 				);
 			} );
@@ -211,7 +200,7 @@ describe( 'Launchpad', () => {
 					{},
 					`/setup/newsletter/launchpad?siteSlug=${ siteSlug }`
 				);
-				expect( replaceMock ).toHaveBeenCalledWith(
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					expect.stringMatching( `/home/${ siteSlug }` )
 				);
 			} );
@@ -231,7 +220,7 @@ describe( 'Launchpad', () => {
 					initialReduxState,
 					'/setup/newsletter/launchpad'
 				);
-				expect( replaceMock ).toHaveBeenCalledWith( '/home' );
+				expect( browserLocation.replace ).toHaveBeenCalledWith( '/home' );
 			} );
 		} );
 	} );

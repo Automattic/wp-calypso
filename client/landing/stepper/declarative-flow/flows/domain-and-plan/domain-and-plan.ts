@@ -1,4 +1,5 @@
 import { DotcomFeatures } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
 import { updateLaunchpadSettings, useLaunchpad } from '@automattic/launchpad';
 import { addProductsToCart, DOMAIN_AND_PLAN_FLOW } from '@automattic/onboarding';
@@ -90,7 +91,7 @@ const domainUpsell: Flow = {
 				await addProductsToCart( siteSlug, flowName, cartItems, { cartKey: site?.ID } );
 			}
 
-			return window.location.assign(
+			return browserLocation.assign(
 				`/checkout/${ siteSlug }?redirect_to=${ encodeURIComponent(
 					getPostCheckoutUrl( domainCartItems )
 				) }`
@@ -99,11 +100,11 @@ const domainUpsell: Flow = {
 
 		function goBack() {
 			if ( currentStep === STEPS.DOMAIN_SEARCH.slug ) {
-				return window.location.assign( returnUrl );
+				return browserLocation.assign( returnUrl );
 			}
 			if ( currentStep === STEPS.PLANS.slug ) {
 				if ( ! submittedDomains.current ) {
-					return window.location.assign( returnUrl );
+					return browserLocation.assign( returnUrl );
 				}
 
 				return navigate( STEPS.DOMAIN_SEARCH.slug );
@@ -169,7 +170,7 @@ const domainUpsell: Flow = {
 
 						// replace() rather than assign(): Back must not land on a submit step
 						// for a mapping that already exists.
-						return window.location.replace(
+						return browserLocation.replace(
 							getDomainConnectionSetupUrl( providedDependencies.domain as string )
 						);
 					}
@@ -201,7 +202,7 @@ const domainUpsell: Flow = {
 
 							// replace() rather than assign(): Back must not land on a submit step
 							// for a mapping that already exists.
-							return window.location.replace( getDomainConnectionSetupUrl( domain ) );
+							return browserLocation.replace( getDomainConnectionSetupUrl( domain ) );
 						} catch {
 							// The plan already covers the connection, so let checkout retry it. Falling
 							// through to the plans step would ask a paying customer to buy a plan twice.
@@ -224,7 +225,7 @@ const domainUpsell: Flow = {
 						return addToCartAndRedirectToCheckout();
 					}
 
-					return window.location.assign( returnUrl );
+					return browserLocation.assign( returnUrl );
 			}
 		}
 
@@ -234,7 +235,7 @@ const domainUpsell: Flow = {
 		const siteSlug = useSiteSlug();
 
 		if ( ! siteSlug ) {
-			window.location.assign( '/sites' );
+			browserLocation.assign( '/sites' );
 			return { state: AssertConditionState.FAILURE, message: 'siteSlug is required' };
 		}
 

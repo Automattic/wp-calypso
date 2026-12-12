@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { getLanguageSlugs, localizeUrl } from '@automattic/i18n-utils';
 import { clearStepPersistedState, STUDENT_FLOW } from '@automattic/onboarding';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -89,7 +90,7 @@ const student: FlowV2< typeof initialize > = {
 		const backDestinations: Partial< Record< string, () => void > > = {
 			[ STEPS.EDUCATION_SITE_PICKER.slug ]: () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug ),
 			[ STEPS.NEW_OR_EXISTING_SITE.slug ]: () =>
-				window.location.assign( localizeUrl( 'https://wordpress.com/education/', locale ) ),
+				browserLocation.assign( localizeUrl( 'https://wordpress.com/education/', locale ) ),
 		};
 		const goBack = currentStepSlug ? backDestinations[ currentStepSlug ] : undefined;
 

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { WRITE_NEW_SITE_FLOW } from '@automattic/onboarding';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useQuery } from '../../../hooks/use-query';
@@ -48,7 +49,7 @@ const writeNewSite: FlowV2< typeof initialize > = {
 					if ( source ) {
 						params.set( 'source', source );
 					}
-					window.location.assign(
+					browserLocation.assign(
 						`https://${ siteSlug }/wp-admin/admin.php?${ params.toString() }`
 					);
 					return;

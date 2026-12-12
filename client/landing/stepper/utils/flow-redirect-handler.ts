@@ -1,4 +1,5 @@
 import { PLAN_ECOMMERCE } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
 	AI_SITE_BUILDER_FLOW,
@@ -203,9 +204,9 @@ const redirectPathIfNecessary = ( pathname: string, search: string ) => {
 
 	// Perform the actual redirection
 	if ( route.replace ) {
-		window.location.replace( finalUrl );
+		browserLocation.replace( finalUrl );
 	} else {
-		window.location.href = finalUrl;
+		browserLocation.assign( finalUrl );
 	}
 
 	return true;

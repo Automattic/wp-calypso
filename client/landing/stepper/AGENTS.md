@@ -443,7 +443,7 @@ switch ( slug ) {
 async function initialize() {
 	const hasAccess = await checkAccess();
 	if ( ! hasAccess ) {
-		window.location.replace( '/home' );
+		browserLocation.replace( '/home' );
 		return false; // halts Stepper immediately
 	}
 	return stepsWithRequiredLogin( [ STEPS.DOMAIN_SEARCH ] );
@@ -526,8 +526,9 @@ The flow is accessible at `/setup/my-flow` after deployment.
    `/setup/my-flow` will 404.
 
 9. **Using `window.location.href` vs `navigate()`** — Use `navigate()` for steps within
-   the same flow. Use `window.location.replace()` when redirecting outside Stepper
-   (checkout, /home, external URLs).
+   the same flow. Use `browserLocation.replace()` from `@automattic/calypso-url` when
+   redirecting outside Stepper (checkout, /home, external URLs): tests can spy on it,
+   while jsdom doesn't let them mock `window.location`.
 
 10. **Style bleed** — Put flow-specific CSS in the flow's `style.scss`, not in
     `global.scss` or step files. Steps style themselves; flows style the frame.

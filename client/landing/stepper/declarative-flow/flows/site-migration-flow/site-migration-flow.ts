@@ -1,4 +1,4 @@
-import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
+import { browserLocation, getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
@@ -228,7 +228,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 
 		useEffect( () => {
 			if ( isAdmin === false ) {
-				window.location.assign( '/start' );
+				browserLocation.assign( '/start' );
 			}
 		}, [ isAdmin ] );
 
@@ -425,11 +425,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 		};
 		const exitFlow = ( to: string, replace = false ) => {
 			if ( replace ) {
-				return window.location.replace(
+				return browserLocation.replace(
 					addQueryArgs( { sessionId, ref: SITE_MIGRATION_FLOW }, to )
 				);
 			}
-			return window.location.assign( addQueryArgs( { sessionId, ref: SITE_MIGRATION_FLOW }, to ) );
+			return browserLocation.assign( addQueryArgs( { sessionId, ref: SITE_MIGRATION_FLOW }, to ) );
 		};
 
 		// A detected non-WordPress source goes to its importer when we have one, or else picks from
@@ -605,7 +605,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 							return exitFlow( addQueryArgs( { new: hostname }, '/setup/domain-transfer/intro' ) );
 						}
 						if ( action === 'get-access' ) {
-							return window.location.assign(
+							return browserLocation.assign(
 								localizeUrl( 'https://wordpress.com/support/account-recovery/' )
 							);
 						}
@@ -776,11 +776,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 							} )
 						);
 					}
-					return window.location.replace( migrationPageUrl( result.siteSlug ) );
+					return browserLocation.replace( migrationPageUrl( result.siteSlug ) );
 				}
 				// However the import ended, its site's Overview says so and offers what comes next.
 				case STEPS.STATIC_MIGRATION_PROGRESS.slug: {
-					return window.location.replace(
+					return browserLocation.replace(
 						dashboardUrl( `/sites/${ siteSlug }`, {
 							importSessionId: urlQueryParams.get( 'importSessionId' ),
 							from: flowContext.from,

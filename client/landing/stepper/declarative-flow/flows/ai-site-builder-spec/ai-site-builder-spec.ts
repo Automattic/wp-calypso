@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { AI_SITE_BUILDER_SPEC_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -12,7 +13,7 @@ function initialize() {
 	// Check if site-spec feature flag is enabled
 	if ( ! config.isEnabled( 'site-spec' ) ) {
 		// Redirect to default flow (same as Calypso's 404 behavior)
-		window.location.href = `/setup/${ ONBOARDING_FLOW }${ window.location.search }`;
+		browserLocation.assign( `/setup/${ ONBOARDING_FLOW }${ window.location.search }` );
 		return [];
 	}
 
@@ -28,7 +29,7 @@ function initialize() {
 
 	if ( specId && ! shouldEarlyProvisionSite && ! shouldProvisionAtomicSite && ! shouldBuildWow ) {
 		// Redirect to main ai-site-builder flow preserving query parameters
-		window.location.replace( `/setup/ai-site-builder?${ queryParams.toString() }` );
+		browserLocation.replace( `/setup/ai-site-builder?${ queryParams.toString() }` );
 		return [];
 	}
 
@@ -70,7 +71,7 @@ const aiSiteBuilderSpec: FlowV2< typeof initialize > = {
 						if ( ProcessingResult.SUCCESS === result.processingResult && result.redirectTo ) {
 							// The hand-off leaves Calypso for the built site, so it is a location
 							// change rather than a step navigation.
-							window.location.assign( result.redirectTo );
+							browserLocation.assign( result.redirectTo );
 							return;
 						}
 

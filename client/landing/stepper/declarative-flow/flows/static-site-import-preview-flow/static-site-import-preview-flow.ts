@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import {
 	SITE_MIGRATION_FLOW,
@@ -131,7 +132,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		const query = useQuery();
 
 		const exitFlow = ( to: string ) =>
-			window.location.replace( addQueryArgs( { ref: STATIC_SITE_IMPORT_PREVIEW_FLOW }, to ) );
+			browserLocation.replace( addQueryArgs( { ref: STATIC_SITE_IMPORT_PREVIEW_FLOW }, to ) );
 
 		const siteMigrationUrl = ( slug: string, args: Record< string, string | undefined > ) =>
 			addQueryArgs( args, withLocale( `/setup/${ SITE_MIGRATION_FLOW }/${ slug }`, locale ) );
@@ -214,7 +215,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 					if ( providedDependencies?.action === 'skip_plan' ) {
 						const previewUrl = query.get( 'previewUrl' );
 						if ( previewUrl && /^https:\/\//i.test( previewUrl ) ) {
-							return window.location.replace( previewUrl );
+							return browserLocation.replace( previewUrl );
 						}
 						return goToPreviewOverview();
 					}

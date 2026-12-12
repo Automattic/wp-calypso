@@ -3,8 +3,9 @@
  */
 // @ts-nocheck - the flow test helpers are untyped
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { MemoryRouter } from 'react-router';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { runFlowNavigation } from 'calypso/landing/stepper/declarative-flow/test/helpers';
@@ -16,8 +17,6 @@ import staticSiteImportPreviewFlow from '../static-site-import-preview-flow';
 vi.mock( 'calypso/landing/stepper/hooks/use-flow-locale' );
 vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store' );
 vi.mock( 'calypso/landing/stepper/utils/checkout' );
-
-const originalLocation = window.location;
 
 const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =>
 	runFlowNavigation( staticSiteImportPreviewFlow, options, 'forward' );
@@ -48,7 +47,7 @@ const parseUrl = ( url: string ) => {
 };
 
 const lastExit = () => {
-	const url = String( ( window.location.replace as Mock ).mock.calls.at( -1 )?.[ 0 ] ?? '' );
+	const url = String( vi.mocked( browserLocation.replace ).mock.calls.at( -1 )?.[ 0 ] ?? '' );
 	const [ path, query = '' ] = url.split( '?' );
 	return { path, query: Object.fromEntries( new URLSearchParams( query ) ) };
 };
@@ -56,21 +55,11 @@ const lastExit = () => {
 const slugs = ( steps ) => steps.map( ( step ) => step.slug );
 
 describe( 'Static site import preview flow', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn(), replace: vi.fn() },
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation } );
-	} );
-
 	beforeEach( () => {
 		config.enable( 'migration/non-wordpress-source' );
-		window.location.search = '';
-		window.location.pathname = '/setup/static-site-import-preview';
+		window.history.replaceState( null, '', '/setup/static-site-import-preview' );
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		vi.mocked( useFlowLocale ).mockReturnValue( 'en' );
 		flowState = {};
 		vi.mocked( useFlowState ).mockReturnValue( {
@@ -78,6 +67,11 @@ describe( 'Static site import preview flow', () => {
 			set: vi.fn( ( key, value ) => ( flowState[ key ] = value ) ),
 			sessionId: 'flow-session',
 		} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	const identify = () => ( flowState[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] = IDENTIFIED );
@@ -96,7 +90,11 @@ describe( 'Static site import preview flow', () => {
 		} );
 
 		it( 'starts at the progress step for a source on the URL', () => {
-			window.location.search = '?from=source.example.com';
+			window.history.replaceState(
+				null,
+				'',
+				'/setup/static-site-import-preview?from=source.example.com'
+			);
 
 			expect( slugs( staticSiteImportPreviewFlow.initialize() )[ 0 ] ).toBe(
 				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug
@@ -248,7 +246,7 @@ describe( 'Static site import preview flow', () => {
 
 			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_PROGRESS } );
 			expect( flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] ).toEqual( STARTED );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'continues a WordPress source as a migration', () => {
@@ -275,7 +273,7 @@ describe( 'Static site import preview flow', () => {
 			const destination = submitProgress( { action: 'unavailable' } );
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		describe( 'once the move started', () => {
@@ -287,14 +285,14 @@ describe( 'Static site import preview flow', () => {
 				const destination = submitProgress( { action: 'finished' } );
 
 				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
-				expect( window.location.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
 			} );
 
 			it( 'offers plans while the move runs', () => {
 				const destination = submitProgress( { action: 'continue' } );
 
 				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
-				expect( window.location.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
 			} );
 
 			it( 'checks out the plan for the preview, then opens its Overview', () => {
@@ -341,7 +339,7 @@ describe( 'Static site import preview flow', () => {
 					query: { previewUrl: 'https://preview.wpcomstaging.com/?share=abc' },
 				} );
 
-				expect( window.location.replace ).toHaveBeenLastCalledWith(
+				expect( browserLocation.replace ).toHaveBeenLastCalledWith(
 					'https://preview.wpcomstaging.com/?share=abc'
 				);
 				expect( goToCheckout ).not.toHaveBeenCalled();

@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { dispatch, select } from '@wordpress/data';
 import React from 'react';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ONBOARD_STORE, USER_STORE } from '../../../../stores';
 import { STEPS } from '../../../internals/steps';
@@ -23,32 +24,15 @@ const setSiteCount = ( siteCount: number ) =>
 	} as Parameters< UserActions[ 'receiveCurrentUser' ] >[ 0 ] );
 
 describe( 'Education Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/education',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		setSiteCount( 0 );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'initializes the education steps with required login and no plan in the cart yet', () => {
@@ -132,7 +116,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -227,7 +211,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -251,7 +235,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -270,7 +254,7 @@ describe( 'Education Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
@@ -97,9 +98,7 @@ const mockHandoffUrl = getWowFunnelHandoffUrl as Mock;
 const EDITOR_URL = 'https://example.wordpress.com/wp-admin/site-editor.php';
 
 describe( 'WowFunnelHandoff', () => {
-	const originalLocation = window.location;
 	const navigation = { submit: vi.fn() };
-	const replace = vi.fn();
 
 	const renderStep = () =>
 		render(
@@ -109,14 +108,11 @@ describe( 'WowFunnelHandoff', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockHandoffUrl.mockResolvedValue( EDITOR_URL );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...originalLocation, replace },
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'hands the customer to their site once it is ready', async () => {
@@ -124,7 +120,7 @@ describe( 'WowFunnelHandoff', () => {
 
 		renderStep();
 
-		await waitFor( () => expect( replace ).toHaveBeenCalledWith( EDITOR_URL ) );
+		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalledWith( EDITOR_URL ) );
 		expect( navigation.submit ).not.toHaveBeenCalled();
 	} );
 
@@ -141,13 +137,13 @@ describe( 'WowFunnelHandoff', () => {
 		// Someone who has just paid is not sent to "contact support" for a slow build.
 		expect( navigation.submit ).not.toHaveBeenCalled();
 		expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 
 		// The second wait succeeds, and the customer is on their way.
 		mockWait.mockResolvedValueOnce( undefined );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
-		await waitFor( () => expect( replace ).toHaveBeenCalledWith( EDITOR_URL ) );
+		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalledWith( EDITOR_URL ) );
 		expect( mockWait ).toHaveBeenCalledTimes( 2 );
 	} );
 
