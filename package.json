@@ -305,7 +305,7 @@
 		"vitest-canvas-mock": "^1.2.0",
 		"webpack": "^5.113.0",
 		"webpack-bundle-analyzer": "^5.4.3",
-		"webpack-cli": "^7.3.1",
+		"webpack-cli": "^7.3.3",
 		"yargs": "^17.7.3"
 	},
 	"resolutions": {
