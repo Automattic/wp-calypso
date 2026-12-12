@@ -8,24 +8,26 @@ These routes are served by the module:
 
 ### Main routes
 
-| Route                                | Description                                             |
-| ------------------------------------ | ------------------------------------------------------- |
-| `/reader`                            | Main stream (followed sites)                            |
-| `/reader/recent/:feed_id`            | Recent stream for a specific feed                       |
-| `/reader/feeds/:feed_id`             | Feed stream                                             |
-| `/reader/feeds/:feed_id/posts`       | Redirects to `/reader/feeds/:feed_id`                   |
-| `/reader/blogs/:blog_id`             | Site/blog stream                                        |
-| `/reader/blogs/:blog_id/posts`       | Redirects to `/reader/blogs/:blog_id`                   |
-| `/reader/feeds/:feed/posts/:post`    | Full post (via feed)                                    |
-| `/reader/blogs/:blog_id/posts/:post` | Full post (via blog)                                    |
-| `/reader/a8c`                        | Automattic employee posts                               |
-| `/reader/p2`                         | P2 posts                                                |
-| `/reader/search`                     | Redirects to `/discover/search`                         |
-| `/reader/notifications`              | Reader notifications                                    |
-| `/reader/four-for-four`              | 4 for 4: subscribe to four new writers (feature flag)   |
-| `/reader/next`                       | Read followed posts one at a time (Automatticians only) |
-| `/reader/feeds/lookup/*`             | Feed URL lookup (redirects to `/reader/feeds/:feed_id`) |
-| `/activities/likes`                  | Liked posts                                             |
+| Route                                     | Description                                             |
+| ----------------------------------------- | ------------------------------------------------------- |
+| `/reader`                                 | Main stream (followed sites)                            |
+| `/reader/recent/:feed_id`                 | Recent stream for a specific feed                       |
+| `/reader/feeds/:feed_id`                  | Feed stream                                             |
+| `/reader/feeds/:feed_id/posts`            | Redirects to `/reader/feeds/:feed_id`                   |
+| `/reader/blogs/:blog_id`                  | Site/blog stream                                        |
+| `/reader/blogs/:blog_id/posts`            | Redirects to `/reader/blogs/:blog_id`                   |
+| `/reader/feeds/:feed/posts/:post`         | Full post (via feed)                                    |
+| `/reader/blogs/:blog_id/posts/:post`      | Full post (via blog)                                    |
+| `/reader/a8c`                             | Automattic employee posts                               |
+| `/reader/p2`                              | P2 posts                                                |
+| `/reader/search`                          | Redirects to `/discover/search`                         |
+| `/reader/notifications`                   | Reader notifications                                    |
+| `/reader/four-for-four`                   | 4 for 4: subscribe to four new writers (feature flag)   |
+| `/reader/next`                            | Read followed posts one at a time (Automatticians only) |
+| `/reader/next/feeds/:feed_id/posts/:post` | The same, opened on a post (via feed)                   |
+| `/reader/next/blogs/:blog_id/posts/:post` | The same, opened on a post (via blog)                   |
+| `/reader/feeds/lookup/*`                  | Feed URL lookup (redirects to `/reader/feeds/:feed_id`) |
+| `/activities/likes`                       | Liked posts                                             |
 
 ### Subscriptions
 

@@ -72,13 +72,12 @@ export default async function (): Promise< void > {
 	page( '/reader/on-this-day', redirectLoggedOut, sidebar, onThisDay, makeLayout, clientRender );
 
 	// Read followed posts one at a time, full screen. Automatticians only
-	page(
+	[
 		'/reader/next',
-		redirectLoggedOut,
-		requireAutomattician,
-		readerNext,
-		makeLayout,
-		clientRender
+		'/reader/next/feeds/:feed(\\d+)/posts/:post(\\d+)',
+		'/reader/next/blogs/:blog(\\d+)/posts/:post(\\d+)',
+	].forEach( ( path ) =>
+		page( path, redirectLoggedOut, requireAutomattician, readerNext, makeLayout, clientRender )
 	);
 
 	if ( config.isEnabled( 'reader/four-for-four' ) ) {

@@ -2,11 +2,13 @@
  * @vitest-environment jsdom
  */
 import { Omnibar } from '@automattic/omnibar';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { useSyncExternalStore } from 'react';
 import { vi } from 'vitest';
 import { useOmnibarExtraNodes } from 'calypso/layout/masterbar/omnibar-extra-nodes';
+import preferences from 'calypso/state/preferences/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderNext from '../';
 import { canLoadInFrame } from '../can-load-in-frame';
@@ -19,6 +21,34 @@ const { recordReaderTracksEvent } = vi.hoisted( () => ( {
 } ) );
 vi.mock( 'calypso/state/reader/analytics/actions', () => ( { recordReaderTracksEvent } ) );
 
+// The addresses visited, as the browser keeps them.
+const browser = vi.hoisted( () => {
+	let visited: string[] = [];
+	let position = 0;
+	const listeners = new Set< () => void >();
+	const go = ( paths: string[], index: number ) => {
+		visited = paths;
+		position = index;
+		listeners.forEach( ( listener ) => listener() );
+	};
+	return {
+		go,
+		getPath: () => visited[ position ],
+		getVisited: () => visited,
+		show: ( path: string ) => go( [ ...visited.slice( 0, position + 1 ), path ], position + 1 ),
+		replace: ( path: string ) =>
+			go( [ ...visited.slice( 0, position ), path, ...visited.slice( position + 1 ) ], position ),
+		back: () => go( visited, position - 1 ),
+		subscribe: ( listener: () => void ) => {
+			listeners.add( listener );
+			return () => listeners.delete( listener );
+		},
+	};
+} );
+vi.mock( '@automattic/calypso-router', () => ( {
+	default: Object.assign( browser.show, { replace: browser.replace } ),
+} ) );
+
 const API = 'https://public-api.wordpress.com';
 
 const makePost = ( id: number, overrides = {} ) => ( {
@@ -26,7 +56,7 @@ const makePost = ( id: number, overrides = {} ) => ( {
 	site_ID: 10,
 	feed_ID: 20,
 	feed_item_ID: 1000 + id,
-	global_ID: id,
+	global_ID: `global-${ id }`,
 	title: `Post ${ id }`,
 	site_name: 'A Site',
 	content: `<p>Content ${ id }</p>`,
@@ -39,7 +69,23 @@ function TestOmnibar() {
 	return <Omnibar nodes={ { userNodes: useOmnibarExtraNodes() } } />;
 }
 
+function TestRoute() {
+	const path = useSyncExternalStore( browser.subscribe, browser.getPath );
+	const match = path.match( /\/(feeds|blogs)\/(\d+)\/posts\/(\d+)$/ );
+	if ( ! match ) {
+		return <ReaderNext />;
+	}
+	const postId = Number( match[ 3 ] );
+	const ownerId = Number( match[ 2 ] );
+	return (
+		<ReaderNext
+			postKey={ match[ 1 ] === 'feeds' ? { feedId: ownerId, postId } : { blogId: ownerId, postId } }
+		/>
+	);
+}
+
 let isLiked = false;
+let markedSeen: unknown[] = [];
 
 const mockStream = ( pages: ReturnType< typeof makePost >[][] ) => {
 	pages.forEach( ( posts, index ) => {
@@ -58,16 +104,54 @@ const mockStream = ( pages: ReturnType< typeof makePost >[][] ) => {
 		.get( /\/rest\/v1\.\d\/sites\/10\/posts\/\d+\/likes/ )
 		.query( true )
 		.reply( 200, () => ( { found: isLiked ? 1 : 0, i_like: isLiked, likes: [] } ) );
+	nock( API )
+		.persist()
+		.get( '/rest/v1.2/read/following/mine' )
+		.query( true )
+		.reply( 200, {
+			subscriptions: [
+				{
+					ID: 1,
+					blog_ID: 10,
+					feed_ID: 20,
+					URL: 'https://example.com',
+					feed_URL: 'https://example.com/feed',
+				},
+			],
+			total_subscriptions: 1,
+			page: 1,
+			number: 1,
+		} );
+	nock( API )
+		.persist()
+		.post( '/wpcom/v2/seen-posts/seen/new' )
+		.reply( 200, async ( request: Request ) => {
+			markedSeen.push( ...( await request.json() ).feed_item_ids );
+			return { status: true };
+		} );
 };
 
-const renderPage = () =>
-	renderWithProvider(
+const renderPage = ( path = '/reader/next' ) => {
+	browser.go( [ '/reader', path ], 1 );
+	return renderWithProvider(
 		<>
 			<TestOmnibar />
-			<ReaderNext />
+			<TestRoute />
 		</>,
-		{ initialState: { currentUser: { id: 1, user: { ID: 1 } } } }
+		{
+			reducers: { preferences },
+			initialState: {
+				currentUser: { id: 1, user: { ID: 1 } },
+				preferences: {
+					localValues: {},
+					remoteValues: {},
+					fetching: false,
+					lastFetchedTimestamp: 0,
+				},
+			},
+		}
 	);
+};
 
 describe( 'ReaderNext', () => {
 	beforeEach( () => {
@@ -78,6 +162,7 @@ describe( 'ReaderNext', () => {
 		nock.cleanAll();
 		recordReaderTracksEvent.mockClear();
 		isLiked = false;
+		markedSeen = [];
 	} );
 
 	test( 'shows the first post, with the second preloaded but hidden', async () => {
@@ -123,6 +208,73 @@ describe( 'ReaderNext', () => {
 			'aria-disabled',
 			'true'
 		);
+	} );
+
+	test( 'puts each post in the address, so that Back opens the one before', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ), makePost( 3 ) ] ] );
+		renderPage();
+
+		await screen.findByTitle( 'Post 1' );
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		expect( browser.getVisited() ).toEqual( [
+			'/reader',
+			'/reader/next/feeds/20/posts/1001',
+			'/reader/next/feeds/20/posts/1002',
+		] );
+
+		act( () => browser.back() );
+		await vi.waitFor( () =>
+			expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute( 'aria-hidden', 'false' )
+		);
+	} );
+
+	test( 'opens a linked post that is not in the feed, then goes on to the feed', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
+		nock( API )
+			.get( /\/read\/feed\/99\/posts\/7$/ )
+			.query( true )
+			.reply( 200, makePost( 7, { feed_ID: 99, feed_item_ID: 7, site_ID: 98 } ) );
+		renderPage( '/reader/next/feeds/99/posts/7' );
+
+		expect( await screen.findByTitle( 'Post 7' ) ).toBeInTheDocument();
+		await screen.findByTitle( 'Post 1' );
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		expect( browser.getPath() ).toBe( '/reader/next/feeds/20/posts/1001' );
+		// Only posts from followed sites can be marked.
+		await vi.waitFor( () => expect( markedSeen ).toEqual( [ 1001 ] ) );
+	} );
+
+	test( 'marks only the posts viewed as seen', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ), makePost( 3 ) ] ] );
+		renderPage();
+
+		await screen.findByTitle( 'Post 2' );
+		await vi.waitFor( () => expect( markedSeen ).toEqual( [ 1001 ] ) );
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		await vi.waitFor( () => expect( markedSeen ).toEqual( [ 1001, 1002 ] ) );
+	} );
+
+	test( 'skips seen posts, looking further down the feed for unread ones', async () => {
+		const seen = { is_seen: true };
+		mockStream( [
+			[ makePost( 1, seen ), makePost( 2, seen ) ],
+			[ makePost( 3 ), makePost( 4, seen ), makePost( 5 ) ],
+		] );
+		renderPage();
+
+		expect( await screen.findByTitle( 'Post 3' ) ).toBeInTheDocument();
+		expect( screen.getByTitle( 'Post 5' ) ).toHaveAttribute( 'aria-hidden', 'true' );
+		expect( browser.getPath() ).toBe( '/reader/next/feeds/20/posts/1003' );
+	} );
+
+	test( 'says so when every post is seen', async () => {
+		mockStream( [ [ makePost( 1, { is_seen: true } ) ] ] );
+		renderPage();
+
+		expect( await screen.findByText( 'You’re all caught up.' ) ).toBeVisible();
 	} );
 
 	test( 'likes the current post', async () => {
