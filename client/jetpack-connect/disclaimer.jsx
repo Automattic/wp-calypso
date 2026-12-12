@@ -4,6 +4,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { isUnifiedFlow } from './entry-points';
 
 export function useDisclaimerText( props ) {
 	const {
@@ -88,20 +89,8 @@ export function useDisclaimerText( props ) {
 		);
 	}
 
-	// The unified connector flow shifts the disclaimer's subject from
-	// the *site* to the *account* — the connector page asks the user to
-	// connect a WordPress.com account to a site that's already
-	// registered, so "your account" is the truer subject and matches
-	// the new H1 / subtitle voice on the same screen.
-	//
-	// This is a *new* English string, not yet translated. Until
-	// GlotPress lands the translation we keep it scoped to the
-	// connector flow only — every other surface keeps the long-shipped
-	// "By connecting your site, …" wording so the existing translations
-	// stay intact. Once the new string is translated everywhere we
-	// expose it we can roll the unified version out to the rest of the
-	// flows without a string-freeze concern.
-	if ( from === 'jetpack-connector' ) {
+	// The unified screen connects an account to a site that's already registered.
+	if ( isUnifiedFlow( from ) ) {
 		return translate(
 			'By connecting your account, you agree to {{detailsLink}}share details{{/detailsLink}} between %(companyName)s and %(siteName)s.',
 			{

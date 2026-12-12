@@ -7,7 +7,7 @@ import {
 	getFeatureSelection,
 	getSecondaryFeatureCardData,
 } from './connection-content';
-import type { FeatureCardKey } from './connection-content';
+import type { FeatureCardData, FeatureCardKey } from './connection-content';
 import type { FeatureCard } from 'calypso/components/connect-screen/features-section';
 import type { ReactNode } from 'react';
 
@@ -61,32 +61,11 @@ export interface ConnectorFeatureCards {
 	heroFirstCard: boolean;
 }
 
-/**
- * Build the FeaturesSection props for the connector authorize page from
- * the `plugins` query parameter — picks up to three cards, plus the
- * migration hero (per the family-priority rules in `getFeatureSelection`),
- * and resolves each one's logo, title, and bullet copy.
- *
- * When migration or A4A leads, every supporting card collapses to just its
- * first bullet. Users connecting via A4A are agencies or
- * freelancers, not end-users of the site — surfacing the full
- * end-user-focused bullet list (e.g. "Run your store on the go with the
- * Woo mobile app") would drown out the agency context. The first bullet
- * of every non-A4A card is intentionally written to be audience-neutral
- * and to read sensibly in isolation, so it doubles as the condensed
- * summary in the A4A scenario and as the lead bullet when A4A is absent
- * (see the bullet[0] invariant on `getFeatureCardData`).
- *
- * The result also exposes `heroFirstCard` so the consumer can opt the
- * `<FeaturesSection />` layout into the full-width hero treatment for the
- * migration or A4A card — even in the 2-card scenarios where the default
- * 2-up grid would otherwise put it side-by-side with a supporting card.
- */
-export function getConnectorFeatureCards(
-	pluginSlugs: readonly string[] = []
+function buildFeatureCards(
+	pluginSlugs: readonly string[],
+	getCardData: ( key: FeatureCardKey ) => FeatureCardData
 ): ConnectorFeatureCards {
 	const { cardKeys } = getFeatureSelection( pluginSlugs );
-	const heroKey = cardKeys.find( ( key ) => key === 'migration' || key === 'a4a' );
 
 	// `logoAlt` is intentionally omitted: every Jetpack-family card and A4A
 	// pass a React-element logo whose `alt` is rendered by the SVG's own
@@ -96,17 +75,31 @@ export function getConnectorFeatureCards(
 	// chain in the component, which is exactly the value an explicit
 	// override would have supplied.
 	const cards: FeatureCard[] = cardKeys.map( ( key ) => {
-		const data = getFeatureCardData( key );
-		const bullets = heroKey && key !== heroKey ? data.bullets.slice( 0, 1 ) : data.bullets;
+		const { title, description } = getCardData( key );
 		return {
 			id: key,
 			logo: getLogoForCardKey( key ),
-			title: data.title,
-			bullets,
+			title,
+			bullets: [ description ],
 		};
 	} );
 
-	return { cards, heroFirstCard: Boolean( heroKey ) };
+	return {
+		cards,
+		heroFirstCard: cardKeys.some( ( key ) => key === 'migration' || key === 'a4a' ),
+	};
+}
+
+/**
+ * Build the FeaturesSection props for the connector authorize page from
+ * the `plugins` query parameter — picks up to three cards, plus the
+ * migration hero (per the family-priority rules in `getFeatureSelection`),
+ * and resolves each one's logo, title, and one-line description.
+ */
+export function getConnectorFeatureCards(
+	pluginSlugs: readonly string[] = []
+): ConnectorFeatureCards {
+	return buildFeatureCards( pluginSlugs, getFeatureCardData );
 }
 
 /**
@@ -114,28 +107,11 @@ export function getConnectorFeatureCards(
  *
  * Secondary admin connections enable a narrower set of features than the
  * owner connection. The card selection reuses the same plugin-aware
- * family/priority system as first connections, but the bullet copy
- * reflects the narrower scope (cloud management, activity log access).
- *
- * `heroFirstCard` mirrors the primary-owner behavior — when migration or
- * A4A leads, it claims its own row on top so the supporting cards don't
- * compete with it for layout space.
+ * family/priority system as first connections, but the copy reflects the
+ * narrower scope (cloud management, activity log access).
  */
 export function getSecondaryAdminFeatureCards(
 	pluginSlugs: readonly string[] = []
 ): ConnectorFeatureCards {
-	const { cardKeys } = getFeatureSelection( pluginSlugs );
-	const heroKey = cardKeys.find( ( key ) => key === 'migration' || key === 'a4a' );
-
-	const cards: FeatureCard[] = cardKeys.map( ( key ) => {
-		const data = getSecondaryFeatureCardData( key );
-		return {
-			id: key,
-			logo: getLogoForCardKey( key ),
-			title: data.title,
-			bullets: data.bullets,
-		};
-	} );
-
-	return { cards, heroFirstCard: Boolean( heroKey ) };
+	return buildFeatureCards( pluginSlugs, getSecondaryFeatureCardData );
 }

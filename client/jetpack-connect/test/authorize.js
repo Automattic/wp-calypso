@@ -219,15 +219,17 @@ describe( 'JetpackAuthorize', () => {
 		// accessible label instead.
 		expect( screen.getByRole( 'article', { name: 'WooCommerce' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
-		// Static FeaturesSection bullets land on the auth surface — sample
-		// one per card so the assertion stays sturdy without pinning every
-		// piece of copy.
+		// Each card describes its plugin in one line.
 		expect(
-			screen.getByText( 'Run your store on the go with the Woo mobile app.' )
-		).toBeInTheDocument();
+			screen.getByText(
+				'Orders, payments and analytics on WordPress.com and the Woo mobile app, plus WooPayments.'
+			)
+		).toBeVisible();
 		expect(
-			screen.getByText( 'Real-time backups, security scanning, and downtime monitoring.' )
-		).toBeInTheDocument();
+			screen.getByText(
+				'Real-time backups, security scanning, downtime monitoring, speed optimizations and visitor stats.'
+			)
+		).toBeVisible();
 		// No A4A in the plugin set, so the hero layout is NOT applied —
 		// Woo + Jetpack share the default 2-up grid.
 		expect(
@@ -368,11 +370,12 @@ describe( 'JetpackAuthorize', () => {
 			}
 		);
 
-		// Only the Connectors card gets the newer account wording; see disclaimer.jsx.
 		test.each( [
 			[ 'jetpack-connector', 'By connecting your account' ],
-			[ 'jetpack-onboarding', 'By connecting your site' ],
-			[ 'jetpack_premium_analytics_onboarding', 'By connecting your site' ],
+			[ 'jetpack-onboarding', 'By connecting your account' ],
+			[ 'sso', 'By connecting your account' ],
+			[ 'jetpack_premium_analytics_onboarding', 'By connecting your account' ],
+			[ 'banner-44-slide-1-dashboard', 'By connecting your site' ],
 		] )( 'from=%s shows the consent text "%s"', ( from, consent ) => {
 			renderWithRedux(
 				<JetpackAuthorize
@@ -387,6 +390,68 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			expect( screen.getByText( new RegExp( consent ) ) ).toBeVisible();
+		} );
+
+		describe( 'note that the user goes back to their site', () => {
+			const NOTE = /You’ll go back to your site afterwards and can disconnect anytime\./;
+
+			const renderAuthorize = ( { authQuery, ...props } = {} ) =>
+				renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						{ ...props }
+						authQuery={ {
+							...DEFAULT_PROPS.authQuery,
+							from: 'jetpack-connector',
+							plugins: [ 'jetpack' ],
+							connectorPlugins: [ 'jetpack' ],
+							...authQuery,
+						} }
+					/>
+				);
+
+			afterEach( () => {
+				window.history.replaceState( {}, '', '/' );
+			} );
+
+			test.each( [
+				'jetpack-connector',
+				'jetpack-onboarding',
+				'jetpack_premium_analytics_onboarding',
+			] )( 'shows before the consent text for from=%s', ( from ) => {
+				renderAuthorize( { authQuery: { from } } );
+
+				expect( screen.getByText( NOTE ) ).toBeVisible();
+			} );
+
+			test( 'is not shown on the legacy My Jetpack screen', () => {
+				renderAuthorize( { authQuery: { from: 'my-jetpack' } } );
+
+				expect( screen.queryByText( NOTE ) ).not.toBeInTheDocument();
+			} );
+
+			test.each( [
+				[ 'the mobile app flow', { isMobileAppFlow: true } ],
+				[
+					'a window that closes after approval',
+					{ authQuery: { closeWindowAfterAuthorize: true } },
+				],
+				[ 'the import flow', { fromSource: 'import' } ],
+			] )( 'is not shown for %s', ( _, props ) => {
+				renderAuthorize( props );
+
+				expect( screen.queryByText( NOTE ) ).not.toBeInTheDocument();
+			} );
+
+			test.each( [ 'a8c-for-agencies', 'jetpack-manage' ] )(
+				'is not shown when source=%s sends the user to Calypso',
+				( source ) => {
+					window.history.replaceState( {}, '', `/jetpack/connect/authorize?source=${ source }` );
+					renderAuthorize();
+
+					expect( screen.queryByText( NOTE ) ).not.toBeInTheDocument();
+				}
+			);
 		} );
 
 		test( 'from=my-jetpack keeps the static permissions screen', () => {
