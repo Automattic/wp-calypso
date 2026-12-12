@@ -124,11 +124,9 @@ export function desktopLoginFinalize( context, next ) {
 	}
 
 	const { hash } = context;
-	// Only finish a login in the Desktop app, and when a `state` comes back, only if it matches
-	// the one stored when the login started. Desktop app releases from before the app sent
-	// a `state` return none, so a missing one is still accepted.
-	const isExpectedState = consumeDesktopLoginState( hash?.state ) || ! hash?.state;
-	const isExpectedLogin = !! window.electron && isExpectedState;
+	// Only finish a login this app started: the page must run in the Desktop app, and the
+	// returned `state` must match the one stored when the login started.
+	const isExpectedLogin = !! window.electron && consumeDesktopLoginState( hash?.state );
 	const error = hash?.error ?? ( isExpectedLogin ? undefined : 'Unexpected login state' );
 	context.primary = (
 		<DesktopLoginFinalize error={ error } accessToken={ error ? undefined : hash?.access_token } />

@@ -272,16 +272,8 @@ describe( 'desktopLoginFinalize', () => {
 		expect( finalize( { access_token: 'token', state } ).accessToken ).toBeUndefined();
 	} );
 
-	it( 'passes the token on when no state is returned, for older Desktop app releases', () => {
-		storeDesktopLoginState( state );
-
-		expect( finalize( { access_token: 'token' } ) ).toEqual( {
-			error: undefined,
-			accessToken: 'token',
-		} );
-	} );
-
 	it.each( [
+		[ 'no state is returned', { access_token: 'token' }, state ],
 		[ 'the state does not match', { access_token: 'token', state: 'other' }, state ],
 		[ 'no state was stored', { access_token: 'token', state }, null ],
 	] )( 'refuses the token when %s', ( _, hash, storedState ) => {
