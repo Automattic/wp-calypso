@@ -16054,7 +16054,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"enhanced-resolve@npm:^5.25.0, enhanced-resolve@npm:^5.27.0":
+"enhanced-resolve@npm:^5.27.0, enhanced-resolve@npm:^5.27.2":
   version: 5.27.2
   resolution: "enhanced-resolve@npm:5.27.2"
   dependencies:
@@ -28263,7 +28263,7 @@ __metadata:
     debug: "npm:^4.4.3"
     dotenv: "npm:^14.3.2"
     dotenv-webpack: "npm:^9.0.0"
-    enhanced-resolve: "npm:^5.25.0"
+    enhanced-resolve: "npm:^5.27.2"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.1.9"
     eslint-formatter-checkstyle: "npm:^9.0.1"
