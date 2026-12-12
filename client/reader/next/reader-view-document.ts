@@ -7,6 +7,8 @@ const STYLES = `
 	h1 { font-size: 2em; line-height: 1.2; }
 	img, video, iframe { max-width: 100%; height: auto; }
 	pre { overflow-x: auto; }
+	.notice { font-family: system-ui, sans-serif; font-size: 16px; margin: 32px 0; }
+	.notice a { display: inline-block; margin-top: 8px; padding: 8px 20px; border-radius: 4px; background: LinkText; color: Canvas; font-weight: 600; text-decoration: none; }
 `;
 
 /**
@@ -22,18 +24,35 @@ export function getPostPageUrl( post: Post ): string | null {
 }
 
 /**
+ * Hides the admin bar on WordPress.com and Jetpack sites, which would otherwise show
+ * below ours. Not `preview=true`, which shows authors their unpublished changes.
+ * WordPress.com doesn't count views of pages loaded with `theme_preview`.
+ */
+const FRAME_QUERY = 'iframe=true&theme_preview=true';
+
+/**
  * The address to load in a frame, or `null` if the post can't load in one: private
  * posts need a login that frames on another domain don't get.
  */
 export function getOriginalUrl( post: Post ): string | null {
-	return post.site_is_private ? null : getPostPageUrl( post );
+	const pageUrl = getPostPageUrl( post );
+	if ( post.site_is_private || ! pageUrl || ! URL.canParse( pageUrl ) ) {
+		return null;
+	}
+	const url = new URL( pageUrl );
+	url.search += `${ url.search ? '&' : '?' }${ FRAME_QUERY }`;
+	return url.href;
 }
 
 /**
  * A standalone HTML document with the post's content. Render it only in a
  * sandboxed iframe without `allow-scripts`: the content comes from any feed.
+ * `notice` explains why the original page isn't shown, with a link to open it.
  */
-export function getReaderViewDocument( post: Post ): string {
+export function getReaderViewDocument(
+	post: Post,
+	notice?: { text: string; linkText: string }
+): string {
 	const doc = document.implementation.createHTMLDocument( '' );
 
 	const base = doc.createElement( 'base' );
@@ -52,7 +71,18 @@ export function getReaderViewDocument( post: Post ): string {
 	byline.textContent = [ post.author?.name, post.site_name ].filter( Boolean ).join( ' · ' );
 	const content = doc.createElement( 'article' );
 	content.innerHTML = String( post.content ?? '' );
-	doc.body.append( title, byline, content );
+	doc.body.append( title, byline );
+	if ( notice && href ) {
+		const noticeElement = doc.createElement( 'div' );
+		noticeElement.className = 'notice';
+		const link = doc.createElement( 'a' );
+		link.href = href;
+		link.rel = 'noopener noreferrer';
+		link.textContent = notice.linkText;
+		noticeElement.append( notice.text, doc.createElement( 'br' ), link );
+		doc.body.append( noticeElement );
+	}
+	doc.body.append( content );
 
 	return `<!DOCTYPE html>${ doc.documentElement.outerHTML }`;
 }

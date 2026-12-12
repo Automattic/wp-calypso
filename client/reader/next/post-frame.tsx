@@ -1,4 +1,5 @@
 import { useTranslate } from 'i18n-calypso';
+import { getHost, isLinkFeedPost } from './link-feeds';
 import { getOriginalUrl, getReaderViewDocument } from './reader-view-document';
 import type { Post } from 'calypso/reader/data/post/cache';
 
@@ -24,12 +25,25 @@ export function PostFrame( { post, isReaderView, isVisible }: PostFrameProps ) {
 
 	const originalUrl = getOriginalUrl( post );
 	if ( isReaderView || ! originalUrl ) {
+		const host = getHost( originalUrl );
+		const notice =
+			host && isLinkFeedPost( post )
+				? {
+						text: String(
+							translate( '%(site)s doesn’t allow its pages to be shown here.', {
+								args: { site: host },
+								comment: '%(site)s is a web address, for example: github.com',
+							} )
+						),
+						linkText: translate( 'Open post' ),
+					}
+				: undefined;
 		return (
 			<iframe
 				{ ...props }
 				title={ title }
 				key="reader-view"
-				srcDoc={ getReaderViewDocument( post ) }
+				srcDoc={ getReaderViewDocument( post, notice ) }
 				sandbox="allow-popups allow-popups-to-escape-sandbox"
 			/>
 		);

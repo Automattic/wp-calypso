@@ -79,9 +79,15 @@ describe( 'ReaderNext', () => {
 		renderPage();
 
 		const current = await screen.findByTitle( 'Post 1' );
-		expect( current ).toHaveAttribute( 'src', 'https://example.com/1' );
+		expect( current ).toHaveAttribute(
+			'src',
+			'https://example.com/1?iframe=true&theme_preview=true'
+		);
 		await vi.waitFor( () => expect( current ).toHaveAttribute( 'aria-hidden', 'false' ) );
-		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'src', 'https://example.com/2' );
+		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
+			'src',
+			'https://example.com/2?iframe=true&theme_preview=true'
+		);
 		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'aria-hidden', 'true' );
 		expect( screen.queryByTitle( 'Post 3' ) ).not.toBeInTheDocument();
 	} );
@@ -157,17 +163,75 @@ describe( 'ReaderNext', () => {
 
 	test( 'opens only the posts whose site refuses frames in Reader view', async () => {
 		const user = userEvent.setup();
-		vi.mocked( canLoadInFrame ).mockImplementation( async ( url ) => ! url.endsWith( '/2' ) );
+		vi.mocked( canLoadInFrame ).mockImplementation( async ( url ) => ! url.includes( '/2?' ) );
 		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
 		renderPage();
 
 		await vi.waitFor( () => expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'srcdoc' ) );
-		expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute( 'src', 'https://example.com/1' );
+		expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute(
+			'src',
+			'https://example.com/1?iframe=true&theme_preview=true'
+		);
 
 		// The bar can still force the original page.
 		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Original' } ) );
-		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'src', 'https://example.com/2' );
+		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
+			'src',
+			'https://example.com/2?iframe=true&theme_preview=true'
+		);
+	} );
+
+	test( 'keeps the query and hash of the post when hiding its admin bar', async () => {
+		mockStream( [ [ makePost( 1, { URL: 'https://example.com/?p=1#more' } ) ] ] );
+		renderPage();
+
+		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
+			'src',
+			'https://example.com/?p=1&iframe=true&theme_preview=true#more'
+		);
+		expect( screen.getByRole( 'button', { name: 'Open post' } ) ).toHaveAttribute(
+			'href',
+			'https://example.com/?p=1#more'
+		);
+	} );
+
+	test( 'remembers Reader view for the site a post is on, not for its whole feed', async () => {
+		const user = userEvent.setup();
+		mockStream( [
+			[ makePost( 1 ), makePost( 2, { URL: 'https://other.example/2' } ), makePost( 3 ) ],
+		] );
+		renderPage();
+
+		await user.click( await screen.findByRole( 'button', { name: 'Reader view' } ) );
+		expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute( 'srcdoc' );
+		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
+			'src',
+			'https://other.example/2?iframe=true&theme_preview=true'
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		expect( screen.getByTitle( 'Post 3' ) ).toHaveAttribute( 'srcdoc' );
+	} );
+
+	test( 'shows the linked page for link feeds, or a link to it when refused', async () => {
+		const user = userEvent.setup();
+		vi.mocked( canLoadInFrame ).mockImplementation( async ( url ) => ! url.includes( '/2?' ) );
+		const hackerNews = { feed_URL: 'http://news.ycombinator.com/rss', is_external: true };
+		mockStream( [ [ makePost( 1, hackerNews ), makePost( 2, hackerNews ) ] ] );
+		renderPage();
+
+		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
+			'src',
+			'https://example.com/1?iframe=true&theme_preview=true'
+		);
+		expect( screen.queryByRole( 'button', { name: 'Reader view' } ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		await vi.waitFor( () => expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'srcdoc' ) );
+		const html = screen.getByTitle( 'Post 2' ).getAttribute( 'srcdoc' );
+		expect( html ).toContain( 'example.com doesn’t allow its pages to be shown here.' );
+		expect( html ).toContain( 'href="https://example.com/2"' );
 	} );
 
 	test.each( [
@@ -189,7 +253,7 @@ describe( 'ReaderNext', () => {
 
 		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/1'
+			'https://example.com/1?iframe=true&theme_preview=true'
 		);
 	} );
 

@@ -26,6 +26,7 @@ import FollowingEmptyContent from 'calypso/reader/stream/empty';
 import { useDispatch } from 'calypso/state';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { canLoadInFrame } from './can-load-in-frame';
+import { getHost, isLinkFeedPost } from './link-feeds';
 import { PostFrame } from './post-frame';
 import { getOriginalUrl, getPostPageUrl } from './reader-view-document';
 import type { OmnibarNode } from '@automattic/omnibar';
@@ -48,7 +49,7 @@ export default function ReaderNext() {
 		perPage: PER_PAGE,
 	} );
 	const [ currentKey, setCurrentKey ] = useState< string | null >( null );
-	// The view picked in the bar, kept per site. Overrides the automatic one.
+	// The view picked in the bar, kept per site the posts are on, since one feed can link to many. Overrides the automatic one.
 	const [ readerViewBySite, setReaderViewBySite ] = useState< Record< string, boolean > >( {} );
 
 	// Recent may have cached later pages. Leave those out until this page reaches them,
@@ -60,9 +61,7 @@ export default function ReaderNext() {
 	const entries = loadedItems.flatMap( ( item, index ) => {
 		const key = keyToString( item );
 		const post = cachedPosts[ index ];
-		return key && post
-			? [ { key, post, siteKey: `${ item.feedId ?? '' }-${ item.blogId ?? '' }` } ]
-			: [];
+		return key && post ? [ { key, post, siteKey: getHost( post.URL ) ?? key } ] : [];
 	} );
 
 	// Tracked by key, so posts published meanwhile don't change the one on screen.
@@ -88,7 +87,9 @@ export default function ReaderNext() {
 		}
 	}, [ isRunningLow, hasMorePages, isRequesting, error, page ] );
 
-	const canLoadOriginal = current ? getOriginalUrl( current.post ) !== null : false;
+	const canSwitchView = current
+		? getOriginalUrl( current.post ) !== null && ! isLinkFeedPost( current.post )
+		: false;
 	const frames = [ current, upcoming ].filter( ( entry ) => entry !== undefined );
 	const frameChecks = useQueries( {
 		queries: frames.map( ( { post } ) => {
@@ -102,8 +103,15 @@ export default function ReaderNext() {
 			};
 		} ),
 	} );
-	const isReaderView = ( index: number ) =>
-		readerViewBySite[ frames[ index ]?.siteKey ] ?? frameChecks[ index ]?.data === false;
+	const isReaderView = ( index: number ) => {
+		const entry = frames[ index ];
+		const isRefused = frameChecks[ index ]?.data === false;
+		// The picked view is for the site's own posts, not for links to it.
+		if ( ! entry || isLinkFeedPost( entry.post ) ) {
+			return isRefused;
+		}
+		return readerViewBySite[ entry.siteKey ] ?? isRefused;
+	};
 	const isCurrentReaderView = isReaderView( 0 );
 
 	const postPageUrl = current ? getPostPageUrl( current.post ) : null;
@@ -148,7 +156,7 @@ export default function ReaderNext() {
 				rel: 'noopener noreferrer',
 			} );
 		}
-		if ( canLoadOriginal ) {
+		if ( canSwitchView ) {
 			nodes.push( {
 				id: 'reader-next-view',
 				title: isCurrentReaderView ? translate( 'Original' ) : translate( 'Reader view' ),
