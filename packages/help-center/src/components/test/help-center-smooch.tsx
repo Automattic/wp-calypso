@@ -14,6 +14,8 @@ const mockSmooch = vi.hoisted( () => ( {
 
 vi.mock( 'smooch', () => ( { default: mockSmooch } ) );
 
+const mockRemoveUnreadReplies = vi.hoisted( () => vi.fn() );
+
 vi.mock( '@automattic/calypso-analytics', async () => ( {
 	...( await vi.importActual< typeof import( '@automattic/calypso-analytics' ) >(
 		'@automattic/calypso-analytics'
@@ -40,6 +42,8 @@ vi.mock( '@automattic/zendesk-client', () => ( {
 	getSmoochIntegrationId: ( key?: string | null ) =>
 		key ? `integration-id-${ key }` : 'integration-id',
 	useCanConnectToZendeskMessaging: () => ( { data: true } ),
+	addUnreadReplyToDocumentTitle: vi.fn(),
+	removeUnreadRepliesFromDocumentTitle: mockRemoveUnreadReplies,
 } ) );
 
 vi.mock( '@automattic/data-stores', () => ( {
@@ -53,6 +57,8 @@ vi.mock( '@automattic/data-stores', () => ( {
 let mockIsEligibleForChat = true;
 // Changed by the integration tests.
 let mockZendeskIntegrationKey: string | null = null;
+// Changed by the tab title tests.
+let mockIsChatLoaded = false;
 
 // Mock the real on-disk modules that are transitively loaded via src/hooks.
 // Without these, the entire dependency graph tries to load, pulling in
@@ -98,7 +104,7 @@ vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn( ( selector: ( s: unknown ) => unknown ) =>
 		selector( () => ( {
 			isHelpCenterShown: () => false,
-			getIsChatLoaded: () => false,
+			getIsChatLoaded: () => mockIsChatLoaded,
 			getAreSoundNotificationsEnabled: () => false,
 			getHasPremiumSupport: () => false,
 			getZendeskConnectionStatus: () => null,
@@ -296,4 +302,41 @@ describe( 'HelpCenterSmooch – messaging integration', () => {
 			expect.objectContaining( { integrationId: 'integration-id-woo' } )
 		);
 	} );
+} );
+
+describe( 'HelpCenterSmooch – unread replies in the tab title', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockSmooch.render.mockImplementation( () => {} );
+		mockSmooch.init.mockResolvedValue( undefined );
+		mockIsChatLoaded = true;
+	} );
+
+	afterEach( () => {
+		mockIsChatLoaded = false;
+	} );
+
+	/**
+	 * A chat read in another tab left "(1) New message" in this one, while an agent reading the chat
+	 * must not clear it.
+	 */
+	it.each( [
+		[ 'customer', 'user', [ [ 'conversation-1' ] ] ],
+		[ 'agent', 'business', [] ],
+	] )(
+		'takes a chat out of the tab title only when the %s reads it',
+		async ( _, role, expectedCalls ) => {
+			await act( async () => {
+				render( <HelpCenterSmooch enableAuth /> );
+				await new Promise( ( r ) => setTimeout( r, 0 ) );
+			} );
+			const [ , onRead ] = mockSmooch.on.mock.calls.find(
+				( [ event ] ) => event === 'conversation:read'
+			);
+
+			onRead( { role, userId: 'user-1', lastRead: 1 }, { conversation: { id: 'conversation-1' } } );
+
+			expect( mockRemoveUnreadReplies.mock.calls ).toEqual( expectedCalls );
+		}
+	);
 } );

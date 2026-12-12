@@ -17,6 +17,7 @@ import { useCurrentSupportInteraction } from '../../data/use-current-support-int
 import {
 	useAutoScroll,
 	useCreateZendeskConversation,
+	useMarkChatAsRead,
 	useRequestHumanSupport,
 	useZendeskMessageListener,
 	useUpdateDocumentTitle,
@@ -101,6 +102,7 @@ export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesPr
 	const interactionStatusByUuid = useOpenInteractionStatusMap();
 
 	useZendeskMessageListener();
+	useMarkChatAsRead();
 	const isScrolling = useAutoScroll( messagesContainerRef, shouldEnableAutoScroll );
 	useHelpCenterChatScroll( supportInteraction?.uuid, scrollParentRef, ! shouldEnableAutoScroll );
 
