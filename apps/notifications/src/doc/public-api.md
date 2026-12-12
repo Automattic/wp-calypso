@@ -93,4 +93,8 @@ Indicates a request to close the notifications panel.
 
 Indicates that the app is toggling from narrow to widescreen layouts. Passes along the boolean `widescreen` to indicate which layout is active.
 
+### `fullViewport` - `{ fullViewport: boolean }`
+
+Indicates that a modal opened or closed in the iframe. While `fullViewport` is `true`, the host should stretch the iframe over the viewport, keeping its top inline-end corner where it is so the panel doesn't move, so the modal's backdrop dims the page and its dialog centres on it. When it's `false`, the host puts the iframe back to its size before.
+
 [visibility]: https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilityState
