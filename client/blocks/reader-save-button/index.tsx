@@ -21,7 +21,7 @@ function getErrorCode( error: unknown ) {
 	return typeof code === 'string' ? code : legacyCode;
 }
 
-function SaveIcon( { iconSize = 24, saved }: { iconSize: number; saved: boolean } ) {
+export function SaveIcon( { iconSize = 24, saved }: { iconSize?: number; saved: boolean } ) {
 	return (
 		<svg
 			className="reader-save-button__icon"
@@ -43,7 +43,14 @@ function SaveIcon( { iconSize = 24, saved }: { iconSize: number; saved: boolean 
 	);
 }
 
-export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveButtonProps ) {
+/**
+ * Whether the post is saved, and a function that saves or removes it.
+ * `trackProps` are added to the Tracks events.
+ */
+export function useToggleSaved(
+	post: Post | undefined,
+	trackProps: Record< string, unknown > = {}
+) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const saved = useIsPostSaved( post );
@@ -53,8 +60,8 @@ export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveBut
 	const showError = ( message: TranslateResult ) =>
 		dispatch( errorNotice( message, { duration: 5000 } ) );
 
-	const handleClick = () => {
-		if ( isDisabled ) {
+	const toggleSaved = () => {
+		if ( ! post || isDisabled ) {
 			return;
 		}
 
@@ -69,7 +76,11 @@ export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveBut
 			} );
 			recordAction( 'unsaved_post' );
 			recordGaEvent( 'Clicked Unsave Post' );
-			recordTrackForPost( 'calypso_reader_article_unsaved', post as unknown as TrackPostData );
+			recordTrackForPost(
+				'calypso_reader_article_unsaved',
+				post as unknown as TrackPostData,
+				trackProps
+			);
 		} else {
 			savePost( post, {
 				onError: ( error ) =>
@@ -81,21 +92,34 @@ export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveBut
 			} );
 			recordAction( 'saved_post' );
 			recordGaEvent( 'Clicked Save Post' );
-			recordTrackForPost( 'calypso_reader_article_saved', post as unknown as TrackPostData );
+			recordTrackForPost(
+				'calypso_reader_article_saved',
+				post as unknown as TrackPostData,
+				trackProps
+			);
 		}
 	};
 
-	const tooltip = saved ? translate( 'Saved' ) : translate( 'Save to read later' );
+	return {
+		saved: !! saved,
+		isDisabled,
+		toggleSaved,
+		label: saved ? translate( 'Saved' ) : translate( 'Save to read later' ),
+	};
+}
+
+export default function ReaderSaveButton( { post, iconSize = 24 }: ReaderSaveButtonProps ) {
+	const { saved, isDisabled, toggleSaved, label } = useToggleSaved( post );
 
 	return (
 		<button
 			className={ clsx( 'reader-save-button', 'tooltip', { 'is-saved': saved } ) }
-			onClick={ handleClick }
-			aria-label={ tooltip }
+			onClick={ toggleSaved }
+			aria-label={ label }
 			aria-disabled={ isDisabled }
-			data-tooltip={ tooltip }
+			data-tooltip={ label }
 		>
-			<SaveIcon iconSize={ iconSize } saved={ !! saved } />
+			<SaveIcon iconSize={ iconSize } saved={ saved } />
 		</button>
 	);
 }

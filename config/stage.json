@@ -142,6 +142,7 @@
 		"reader/full-errors": false,
 		"reader/four-for-four": true,
 		"reader/msd-enabled": true,
+		"reader/next": true,
 		"reader/saved-posts": true,
 		"redirect-fallback-browsers": true,
 		"rum-tracking/logstash": true,

@@ -1,7 +1,7 @@
 import './style.scss';
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { Gridicon, EmbedContainer } from '@automattic/components';
+import { Gridicon } from '@automattic/components';
 import { isDefaultLocale } from '@automattic/i18n-utils';
 import { pickBy } from '@automattic/js-utils';
 import clsx from 'clsx';
@@ -11,16 +11,12 @@ import { createRef, Component, useMemo } from 'react';
 import { connect } from 'react-redux';
 import Comments from 'calypso/blocks/comments';
 import { COMMENTS_FILTER_ALL } from 'calypso/blocks/comments/comments-filters';
-import ReaderFullPostFeaturedImage from 'calypso/blocks/reader-full-post/featured-image';
 import { scrollToComments } from 'calypso/blocks/reader-full-post/scroll-to-comments';
-import WPiFrameResize from 'calypso/blocks/reader-full-post/wp-iframe-resize';
 import ReaderPostActions from 'calypso/blocks/reader-post-actions';
 import TagsList from 'calypso/blocks/reader-post-card/tags-list';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
-import AutoDirection from 'calypso/components/auto-direction';
 import DocumentHead from 'calypso/components/data/document-head';
 import { withPostLikes } from 'calypso/components/data/post-likes';
-import PostExcerpt from 'calypso/components/post-excerpt';
 import {
 	RelatedPostsFromSameSite,
 	RelatedPostsFromOtherSites,
@@ -39,10 +35,8 @@ import {
 	useSiteSubscriptionForFeed,
 } from 'calypso/reader/data/site-subscriptions';
 import { getSiteName } from 'calypso/reader/get-helpers';
-import readerContentWidth from 'calypso/reader/lib/content-width';
 import { markPostSeen } from 'calypso/reader/mark-post-seen';
 import { isCommentsOpen, isLoginRequiredToComment } from 'calypso/reader/post/capabilities';
-import PostExcerptLink from 'calypso/reader/post-excerpt-link';
 import { keyForPost, keysAreEqual } from 'calypso/reader/post-key';
 import { ReaderPerformanceTrackerStop } from 'calypso/reader/reader-performance-tracker';
 import { getStreamUrlFromPost } from 'calypso/reader/route';
@@ -60,9 +54,8 @@ import getCurrentStream from 'calypso/state/selectors/get-reader-current-stream'
 import isNotificationsOpen from 'calypso/state/selectors/is-notifications-open';
 import { disableAppBanner, enableAppBanner } from 'calypso/state/ui/actions';
 import ReaderFullPostActionBar from './action-bar';
-import ContentProcessor from './content-processor';
+import ReaderFullPostContent from './content';
 import ReaderFullPostHeader from './header';
-import ReaderFullPostContentPlaceholder from './placeholders/content';
 import ReaderFullPostNavigation from './post-navigation';
 import ScrollTracker from './scroll-tracker';
 import ReaderFullPostUnavailable from './unavailable';
@@ -85,7 +78,6 @@ export class FullPostView extends Component {
 	hasAutoMarkedAsSeen = false;
 	readerMainWrapper = createRef();
 	commentsWrapper = createRef();
-	postContentWrapper = createRef();
 	mountedPath;
 
 	state = {
@@ -128,10 +120,6 @@ export class FullPostView extends Component {
 		if ( this.hasCommentAnchor && ! this.hasScrolledToCommentAnchor ) {
 			this.scrollToComments();
 		}
-
-		// Adds WPiFrameResize listener for setting the corect height in embedded iFrames.
-		this.stopResize =
-			this.postContentWrapper.current && WPiFrameResize( this.postContentWrapper.current );
 
 		document.querySelector( 'body' ).classList.add( 'is-reader-full-post' );
 
@@ -209,8 +197,6 @@ export class FullPostView extends Component {
 	}
 
 	componentWillUnmount() {
-		// Remove WPiFrameResize listener.
-		this.stopResize?.();
 		this.props.enableAppBanner(); // reset the app banner
 		document.querySelector( 'body' ).classList.remove( 'is-reader-full-post' );
 		this.trackReadingTime();
@@ -752,7 +738,6 @@ export class FullPostView extends Component {
 		const isLoading = ! post || post._state === 'pending' || post._state === 'minimal';
 		const startingCommentId = this.getCommentIdFromUrl();
 		const commentCount = post?.discussion?.comment_count;
-		const contentWidth = readerContentWidth();
 		const feedUrl = post?.feed_URL;
 
 		/*eslint-disable react/no-danger */
@@ -816,24 +801,7 @@ export class FullPostView extends Component {
 								/>
 							) }
 
-							<ReaderFullPostFeaturedImage post={ post } maxWidth={ contentWidth } />
-							{ isLoading && <ReaderFullPostContentPlaceholder /> }
-							{ post.use_excerpt ? (
-								<PostExcerpt content={ post.better_excerpt ? post.better_excerpt : post.excerpt } />
-							) : (
-								<EmbedContainer>
-									<AutoDirection>
-										<div
-											ref={ this.postContentWrapper }
-											className="reader-full-post__story-content-container"
-										>
-											<ContentProcessor content={ post.content } />
-										</div>
-									</AutoDirection>
-								</EmbedContainer>
-							) }
-
-							{ post.use_excerpt && <PostExcerptLink siteName={ siteName } postUrl={ post.URL } /> }
+							<ReaderFullPostContent post={ post } siteName={ siteName } />
 
 							<ReaderPostActions
 								post={ post }
