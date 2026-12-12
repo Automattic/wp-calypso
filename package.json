@@ -320,7 +320,6 @@
 		"webpack": "^5.113.0",
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
-		"node-abi": "3.35.0",
 		"immutable@npm:~3.7.4": "4.3.9",
 		"minimatch@npm:^9.0.3": "11.0.10",
 		"minimatch@npm:10.2.3": "11.0.10",
