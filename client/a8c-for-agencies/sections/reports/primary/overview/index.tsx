@@ -95,7 +95,7 @@ export default function ReportsOverview() {
 	return (
 		<Layout className="reports-overview" title={ title } onScroll={ onScroll } wide>
 			<LayoutTop>
-				<NewDashboardNote product="reports" />
+				<NewDashboardNote />
 				<LayoutHeader>
 					<Breadcrumb
 						items={ [
