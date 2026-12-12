@@ -88,6 +88,7 @@ export const DEFAULT_CONTEXT_VALUE: DomainSearchContextType = {
 		numberOfDomainsResultsPerPage: 10,
 		showBundleSuggestions: false,
 		showNamePulseSearch: false,
+		showNamePulseTypedExamples: false,
 		priceRules: {
 			hidePrice: false,
 			oneTimePrice: false,

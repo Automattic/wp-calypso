@@ -27,13 +27,18 @@ import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
 import { getTagStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import {
+	openReaderSidebarLists,
+	openReaderSidebarTags,
 	toggleReaderSidebarLists,
 	toggleReaderSidebarFollowing,
 	toggleReaderSidebarTags,
 } from 'calypso/state/reader-ui/sidebar/actions';
 import {
+	hasListsOpenPreference,
+	hasTagsOpenPreference,
 	isListsOpen,
 	isFollowingOpen,
 	isTagsOpen,
@@ -41,6 +46,7 @@ import {
 import getCurrentIntlCollator from 'calypso/state/selectors/get-current-intl-collator';
 import { setNextLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import ReaderSidebarHelper from './helper';
+import { ReaderSidebarCollapseToggle } from './reader-sidebar-collapse-toggle';
 import ReaderSidebarConnections from './reader-sidebar-connections';
 import ReaderSidebarLists from './reader-sidebar-lists';
 import ReaderSidebarNudges from './reader-sidebar-nudges';
@@ -110,6 +116,12 @@ export class ReaderSidebar extends Component {
 		this.openExpandableMenuForCurrentTagOrList();
 	}
 
+	componentDidUpdate( prevProps ) {
+		if ( ! prevProps.hasReceivedRemotePreferences && this.props.hasReceivedRemotePreferences ) {
+			this.openExpandableMenuForCurrentTagOrList();
+		}
+	}
+
 	handleClick = ( event ) => {
 		if ( ! event.isDefaultPrevented() && event.target.closest( 'a,span' ) ) {
 			this.props.setNextLayoutFocus( 'content' );
@@ -127,14 +139,17 @@ export class ReaderSidebar extends Component {
 	}
 
 	openExpandableMenuForCurrentTagOrList = () => {
+		if ( ! this.props.hasReceivedRemotePreferences ) {
+			return;
+		}
+
 		const pathParts = this.props.path.split( '/' );
 
 		if ( this.props.path.startsWith( '/tag/' ) ) {
 			const tagSlug = pathParts[ 2 ];
 			if ( tagSlug ) {
-				// Open the sidebar
-				if ( ! this.props.isTagsOpen ) {
-					this.props.toggleTagsVisibility();
+				if ( ! this.props.isTagsOpen && ! this.props.hasTagsPreference ) {
+					this.props.openTagsVisibility();
 					this.setState( { currentTag: tagSlug } );
 				}
 			}
@@ -144,9 +159,8 @@ export class ReaderSidebar extends Component {
 			const listOwner = pathParts[ 3 ];
 			const listSlug = pathParts[ 4 ];
 			if ( listOwner && listSlug ) {
-				// Open the sidebar
-				if ( ! this.props.isListsOpen ) {
-					this.props.toggleListsVisibility();
+				if ( ! this.props.isListsOpen && ! this.props.hasListsPreference ) {
+					this.props.openListsVisibility();
 					this.setState( { currentListOwner: listOwner, currentListSlug: listSlug } );
 				}
 			}
@@ -203,6 +217,7 @@ export class ReaderSidebar extends Component {
 								this.handleSidebarMenuClick( TrackingKeys.search )( event, '/discover/search' )
 							}
 						/>
+						<ReaderSidebarCollapseToggle />
 					</div>
 				</div>
 				<SidebarMenu>
@@ -387,12 +402,17 @@ export default withSubscribedLists(
 			connect(
 				( state ) => {
 					return {
+						hasListsPreference: hasListsOpenPreference( state ),
+						hasReceivedRemotePreferences: hasReceivedRemotePreferences( state ),
+						hasTagsPreference: hasTagsOpenPreference( state ),
 						isListsOpen: isListsOpen( state ),
 						isFollowingOpen: isFollowingOpen( state ),
 						isTagsOpen: isTagsOpen( state ),
 					};
 				},
 				{
+					openListsVisibility: openReaderSidebarLists,
+					openTagsVisibility: openReaderSidebarTags,
 					recordReaderTracksEvent,
 					recordTracksEvent,
 					setNextLayoutFocus,

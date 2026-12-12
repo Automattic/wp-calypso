@@ -4,6 +4,8 @@ import {
 	getProductDisplayCost,
 	isProductsListFetching,
 	getProductsByBillingSlug,
+	isMarketplaceProduct,
+	isSaasProduct,
 } from '../selectors';
 
 vi.mock( 'calypso/state/products-list/selectors/get-product-sale-coupon-discount', () => ( {
@@ -53,6 +55,18 @@ describe( 'selectors', () => {
 			const state = { productsList: { isFetching: true } };
 			expect( isProductsListFetching( state ) ).toBe( true );
 		} );
+	} );
+
+	test.each( [
+		[ 'isMarketplaceProduct', isMarketplaceProduct ],
+		[ 'isSaasProduct', isSaasProduct ],
+	] )( '%s() recognizes a product once the products list loads', ( _name, selector ) => {
+		const items = {
+			saas_monthly: { product_type: 'saas_plugin', billing_product_slug: 'saas' },
+		};
+
+		expect( selector( { productsList: { items: {} } }, 'saas' ) ).toBe( false );
+		expect( selector( { productsList: { items } }, 'saas' ) ).toBe( true );
 	} );
 
 	describe( '#getProductsByBillingSlug()', () => {

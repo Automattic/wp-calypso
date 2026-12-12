@@ -30,6 +30,32 @@
 		}
 	}
 
+	.name-pulse-search-input__field {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+	}
+
+	// The real placeholder stays as the static hint for assistive technology and
+	// for when the examples stop; hide it while they're typed over it.
+	.name-pulse-search-input__field.is-animating input.components-input-control__input::placeholder {
+		color: transparent;
+	}
+
+	.name-pulse-search-input__typed-example {
+		position: absolute;
+		inset-block: 0;
+		inset-inline: 1rem 3rem;
+		display: flex;
+		align-items: center;
+		overflow: hidden;
+		white-space: nowrap;
+		pointer-events: none;
+		font-size: 1.25rem;
+		line-height: 1;
+		color: var( --wpds-color-foreground-interactive-neutral-weak, #6e6e6e );
+	}
+
 	// The secondary Button adds an accent border outside the inset box-shadow
 	// outline and keeps its own radius; match the input's outline instead.
 	.domain-search-controls__filters > .components-button {
@@ -41,6 +67,10 @@
 		.domain-search-controls__input
 			.components-input-control__container
 			input.components-input-control__input {
+			font-size: 1rem;
+		}
+
+		.name-pulse-search-input__typed-example {
 			font-size: 1rem;
 		}
 	}

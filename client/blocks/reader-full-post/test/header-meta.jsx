@@ -9,7 +9,8 @@ import UserAvatar from 'calypso/blocks/user-avatar';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderFullPostHeaderMeta from '../header-meta';
 
-vi.mock( '@automattic/components', () => ( {
+vi.mock( '@automattic/components', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	TimeSince: () => null,
 } ) );
 

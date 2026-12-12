@@ -31,6 +31,7 @@ import safeImageProperties from 'calypso/lib/post-normalizer/rule-safe-image-pro
 import stripHtml from 'calypso/lib/post-normalizer/rule-strip-html';
 import waitForImagesToLoad from 'calypso/lib/post-normalizer/rule-wait-for-images-to-load';
 import withContentDom from 'calypso/lib/post-normalizer/rule-with-content-dom';
+import { applyKnownImages, resolveKnownImageDimensions } from 'calypso/lib/post-normalizer/utils';
 import DISPLAY_TYPES from '../display-types';
 import {
 	READER_CONTENT_WIDTH,
@@ -156,6 +157,23 @@ export const contentSanitizers = [
 	makeContentLinksSafe,
 ];
 
+const slowSyncRules = flow( [
+	keepValidImages( MIN_IMAGE_WIDTH, MIN_IMAGE_HEIGHT ),
+	pickCanonicalImage,
+	pickCanonicalMedia,
+	classifyPost,
+] );
+
+function finalizeKnownImageDimensions( post ) {
+	const resolution = resolveKnownImageDimensions( post );
+	if ( resolution.hasUnknownImages ) {
+		return post;
+	}
+
+	applyKnownImages( post, resolution );
+	return slowSyncRules( post );
+}
+
 const fastPostNormalizationRules = flow( [
 	decodeEntities,
 	stripHtml,
@@ -171,6 +189,7 @@ const fastPostNormalizationRules = flow( [
 	pickCanonicalMedia,
 	identifyRedditPost,
 	classifyPost,
+	finalizeKnownImageDimensions,
 ] );
 
 export function runFastRules( post ) {
@@ -182,12 +201,12 @@ export function runFastRules( post ) {
 	return post;
 }
 
-const slowSyncRules = flow( [
-	keepValidImages( MIN_IMAGE_WIDTH, MIN_IMAGE_HEIGHT ),
-	pickCanonicalImage,
-	pickCanonicalMedia,
-	classifyPost,
-] );
+export function needsSlowNormalization( post ) {
+	if ( ! post ) {
+		return false;
+	}
+	return resolveKnownImageDimensions( post ).hasUnknownImages;
+}
 
 export function runSlowRules( post ) {
 	post = Object.assign( {}, post );
