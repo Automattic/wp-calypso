@@ -1030,19 +1030,64 @@ export function shouldRedirectToJetpackAuthorize( context, site ) {
 }
 
 /**
+ * Parse an absolute http(s) URL, optionally resolved against a base URL.
+ * @param {string} url -- The URL to parse.
+ * @param {string} [base] -- The base URL to resolve it against.
+ * @returns {URL|null} parsedUrl -- The parsed URL, or null if it isn't an absolute http(s) URL.
+ */
+function parseHttpUrl( url, base ) {
+	try {
+		const parsedUrl = new URL( url, base );
+		return [ 'http:', 'https:' ].includes( parsedUrl.protocol ) ? parsedUrl : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Get the admin URL that Jetpack passes in the checkout link. It's only used when it's on the
+ * origin of the site's public URL or XML-RPC URL, so a crafted link can't redirect elsewhere.
+ * @param {Object} context -- The context object.
+ * @param {Object} site -- The site information.
+ * @returns {string|null} adminUrl -- The admin URL, or null if the link has none on the site's origin.
+ */
+function getAdminUrlFromCheckoutLink( context, site ) {
+	const adminUrl = context.query?.admin_url;
+	const parsedAdminUrl = typeof adminUrl === 'string' ? parseHttpUrl( adminUrl ) : null;
+
+	if ( ! parsedAdminUrl ) {
+		return null;
+	}
+
+	const siteOrigins = [ site?.URL, site?.meta?.links?.xmlrpc ].map(
+		( siteUrl ) => parseHttpUrl( siteUrl )?.origin
+	);
+
+	return siteOrigins.includes( parsedAdminUrl.origin ) ? parsedAdminUrl.href : null;
+}
+
+/**
  * Get redirect URL to the Jetpack site for authorization.
  * @param {Object} context -- The context object.
  * @param {Object} site -- The site information.
  * @returns {string} redirectURL -- The redirect URL.
  */
 export function getJetpackAuthorizeURL( context, site ) {
+	// Public site responses omit options. Jetpack can pass the admin URL in the checkout link;
+	// otherwise the XML-RPC URL gives the WordPress directory.
+	const adminUrl =
+		site?.options?.admin_url ||
+		getAdminUrlFromCheckoutLink( context, site ) ||
+		parseHttpUrl( 'wp-admin/', site?.meta?.links?.xmlrpc )?.href ||
+		trailingslashit( site?.URL ) + 'wp-admin/';
+
 	return addQueryArgs(
 		{
 			page: 'jetpack',
 			action: 'authorize_redirect',
 			dest_url: removeQueryArgs( window.origin + context.path, 'unlinked' ),
 		},
-		trailingslashit( site?.URL ) + 'wp-admin/'
+		trailingslashit( adminUrl )
 	);
 }
 
