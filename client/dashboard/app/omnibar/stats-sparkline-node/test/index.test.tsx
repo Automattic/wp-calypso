@@ -126,7 +126,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 			name: 'Stats for the last 7 days',
 		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
-		// The line replaces the Stats text once the days load.
+		// The bars replace the Stats text once the days load.
 		await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
 
 		await user.hover( trigger );
