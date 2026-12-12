@@ -268,7 +268,7 @@ it( 'describes the catalogs the chat renders as A2UI renderer capabilities, list
 	};
 
 	expect( getInteractiveUiCapabilities( [ wooCatalog ] ) ).toEqual( {
-		'v1.0': {
+		'1.0': {
 			supportedCatalogIds: [
 				BASIC_CATALOG_ID,
 				CHARTS_CATALOG_ID,

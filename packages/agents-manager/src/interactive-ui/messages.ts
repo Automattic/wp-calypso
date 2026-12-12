@@ -4,7 +4,8 @@ import type { A2uiDataPart, UIMessage } from '@automattic/agenttic-client';
 import type { InteractiveUiMessage, InteractiveUiRuntime } from '@automattic/ai-ui-renderer';
 
 /** The A2UI protocol version the interactive UI speaks. */
-export const INTERACTIVE_UI_VERSION = 'v1.0';
+export const INTERACTIVE_UI_VERSION = '1.0';
+const LEGACY_INTERACTIVE_UI_VERSION = 'v1.0';
 
 /** The tool ID a surface's shared response events record. */
 export const INTERACTIVE_UI_TOOL_ID = 'wpcom__render_interactive_ui';
@@ -45,8 +46,15 @@ export function readInteractiveUiPart(
 
 	const { postId } = part.metadata;
 
+	const operations = (
+		part.data as Array< InteractiveUiMessage & { version: string } >
+	).map( ( message ) =>
+		// The installed A2UI runtime still validates the draft v1.0 version tag.
+		message.version === '1.0' ? { ...message, version: 'v1.0' } : message
+	) as InteractiveUiMessage[];
+
 	return {
-		operations: part.data as InteractiveUiMessage[],
+		operations,
 		...( ( typeof postId === 'number' || typeof postId === 'string' ) && { postId } ),
 	};
 }
@@ -80,7 +88,8 @@ export function readInteractiveUiActionMessage(
 			typeof parsed === 'object' &&
 			parsed !== null &&
 			'version' in parsed &&
-			parsed.version === INTERACTIVE_UI_VERSION &&
+			( parsed.version === INTERACTIVE_UI_VERSION ||
+				parsed.version === LEGACY_INTERACTIVE_UI_VERSION ) &&
 			'action' in parsed
 				? parsed.action
 				: undefined;
