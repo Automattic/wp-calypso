@@ -57,9 +57,10 @@ const RestorePlanSoftwareAction = ( { site }: { site: Site } ) => {
 					<Button
 						variant="secondary"
 						size="compact"
+						disabled={ mutation.isSuccess }
 						onClick={ () => setIsRestoreModalOpen( true ) }
 					>
-						{ __( 'Restore' ) }
+						{ mutation.isSuccess ? __( 'Requested' ) : __( 'Restore' ) }
 					</Button>
 				}
 			/>
@@ -203,7 +204,7 @@ export default function DangerZone( { site }: { site: Site } ) {
 
 	const actions = [
 		site.is_wpcom_atomic && ! site.is_wpcom_staging_site && (
-			<RestorePlanSoftwareAction key="restore-plan-software" site={ site } />
+			<RestorePlanSoftwareAction key={ `restore-plan-software-${ site.ID }` } site={ site } />
 		),
 		canTransferSite( site, user ) && <SiteTransferAction key="transfer-site" site={ site } />,
 		canLeaveSite( site ) && <SiteLeaveAction key="leave-site" site={ site } />,
