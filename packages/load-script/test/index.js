@@ -105,5 +105,45 @@ describe( 'loadScript', () => {
 				}, 0 );
 			} );
 		} );
+
+		test( 'should call the callback once, after the script from the URL has loaded', async () => {
+			vi.stubGlobal( 'jQuery', false );
+
+			const callback = vi.fn();
+			loadjQueryDependentScript( url, callback, args );
+
+			executeCallbacks( JQUERY_URL );
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			expect( createScriptElement ).toHaveBeenLastCalledWith( url, args );
+			expect( callback ).not.toHaveBeenCalled();
+
+			executeCallbacks( url );
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			expect( callback ).toHaveBeenCalledTimes( 1 );
+			expect( callback ).toHaveBeenCalledWith( null );
+
+			vi.unstubAllGlobals();
+		} );
+
+		test( 'should pass the error to the callback once if the script from the URL fails to load', async () => {
+			vi.stubGlobal( 'jQuery', false );
+
+			const callback = vi.fn();
+			const error = new Error( 'Failed to load script' );
+			loadjQueryDependentScript( url, callback, args );
+
+			executeCallbacks( JQUERY_URL );
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			executeCallbacks( url, error );
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			expect( callback ).toHaveBeenCalledTimes( 1 );
+			expect( callback ).toHaveBeenCalledWith( error );
+
+			vi.unstubAllGlobals();
+		} );
 	} );
 } );
