@@ -15,10 +15,8 @@ import { activateNextLayoutFocus, setNextLayoutFocus } from 'calypso/state/ui/la
 import { getCurrentLayoutFocus } from 'calypso/state/ui/layout-focus/selectors';
 import { getSectionName, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import CommandPalette from './command-palette';
-import { useOmnibarExtraNodes } from './omnibar-extra-nodes';
 import type { AnalyticsClient } from 'calypso/dashboard/app/analytics';
 import type { AppConfig } from 'calypso/dashboard/app/context';
-import type { ComponentProps } from 'react';
 
 import 'calypso/dashboard/app/omnibar/style.scss';
 import '@automattic/omnibar/style.scss';
@@ -64,11 +62,6 @@ function useOmnibarBridge( { sectionGroup }: { sectionGroup?: string } ) {
 	} );
 }
 
-// Reads the nodes here, so that a change to them doesn't re-render the providers.
-function OmnibarWithExtraNodes( props: ComponentProps< typeof OmnibarContainer > ) {
-	return <OmnibarContainer { ...props } extraNodes={ useOmnibarExtraNodes() } />;
-}
-
 export default function Omnibar( {
 	sectionGroup,
 	loadHelpCenterIcon,
@@ -96,7 +89,7 @@ export default function Omnibar( {
 			<QueryClientProvider client={ queryClient }>
 				<AnalyticsProvider client={ analyticsClient }>
 					<div id="wpcom-omnibar">
-						<OmnibarWithExtraNodes
+						<OmnibarContainer
 							user={ window.currentUser }
 							cartManagerClient={ cartManagerClient }
 							sectionGroup={ sectionGroup }

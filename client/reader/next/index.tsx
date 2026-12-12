@@ -4,19 +4,18 @@ import { Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import EmptyContent from 'calypso/components/empty-content';
-import { useSetOmnibarExtraNodes } from 'calypso/layout/masterbar/omnibar-extra-nodes';
 import { useSite } from 'calypso/reader/data/site';
 import { markPostSeen } from 'calypso/reader/mark-post-seen';
 import FollowingEmptyContent from 'calypso/reader/stream/empty';
 import { getPostTitleFallback } from 'calypso/reader/utils';
 import { useDispatch } from 'calypso/state';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import { ActionBar } from './action-bar';
 import { canLoadInFrame } from './can-load-in-frame';
 import { getHost, isLinkFeedPost } from './link-feeds';
 import { getOriginalUrl } from './original-url';
 import { ReaderView } from './reader-view';
 import { useMarkSeenOnView } from './seen';
-import { useBarNodes } from './use-bar-nodes';
 import { useNextPosts } from './use-next-posts';
 import type { ReadPostKey } from '@automattic/api-core';
 
@@ -110,16 +109,6 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 			)
 		);
 	};
-	useSetOmnibarExtraNodes(
-		useBarNodes( {
-			current,
-			upcomingEntry,
-			isReaderView,
-			onSwitchView: currentFrame?.canSwitchView ? handleSwitchView : undefined,
-			onOpenPost: handleOpenPost,
-			onMarkSeen: markSeen,
-		} )
-	);
 
 	const renderMessage = () => {
 		if ( isUnavailable ) {
@@ -156,6 +145,15 @@ export default function ReaderNext( { postKey }: ReaderNextProps ) {
 
 	return (
 		<div className="reader-next">
+			{ /* First, so that the keyboard reaches it without going through the whole post. */ }
+			<ActionBar
+				current={ current }
+				upcomingEntry={ upcomingEntry }
+				isReaderView={ isReaderView }
+				onSwitchView={ currentFrame?.canSwitchView ? handleSwitchView : undefined }
+				onOpenPost={ handleOpenPost }
+				onMarkSeen={ markSeen }
+			/>
 			{ ( ! currentFrame || currentFrame.isChecking ) && (
 				<div className="reader-next__message">{ currentFrame ? <Spinner /> : renderMessage() }</div>
 			) }

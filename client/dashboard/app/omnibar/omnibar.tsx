@@ -44,15 +44,12 @@ export default function OmnibarContainer( {
 	sectionGroup,
 	sectionName,
 	preferDashboardAdminBar = false,
-	extraNodes,
 }: {
 	user?: User;
 	cartManagerClient: ShoppingCartManagerClient;
 	sectionGroup?: string;
 	sectionName?: string;
 	preferDashboardAdminBar?: boolean;
-	/** Nodes the current page adds before the user nodes. */
-	extraNodes?: OmnibarNode[];
 } ) {
 	return (
 		<ShoppingCartProvider managerClient={ cartManagerClient }>
@@ -61,7 +58,6 @@ export default function OmnibarContainer( {
 				sectionGroup={ sectionGroup }
 				sectionName={ sectionName }
 				preferDashboardAdminBar={ preferDashboardAdminBar }
-				extraNodes={ extraNodes }
 			/>
 		</ShoppingCartProvider>
 	);
@@ -72,13 +68,11 @@ function ConnectedOmnibar( {
 	sectionGroup,
 	sectionName,
 	preferDashboardAdminBar,
-	extraNodes = [],
 }: {
 	user?: User;
 	sectionGroup?: string;
 	sectionName?: string;
 	preferDashboardAdminBar: boolean;
-	extraNodes?: OmnibarNode[];
 } ) {
 	const { supports } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
@@ -211,7 +205,7 @@ function ConnectedOmnibar( {
 		{
 			...baseOmnibarNodes,
 			site: siteNode,
-			userNodes: [ ...extraNodes, ...userNodes ],
+			userNodes,
 		},
 		recordNodeClick
 	);

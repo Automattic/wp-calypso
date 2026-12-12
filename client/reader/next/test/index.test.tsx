@@ -1,13 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { Omnibar } from '@automattic/omnibar';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useSyncExternalStore } from 'react';
 import { vi } from 'vitest';
-import { useOmnibarExtraNodes } from 'calypso/layout/masterbar/omnibar-extra-nodes';
 import preferences from 'calypso/state/preferences/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderNext from '../';
@@ -64,10 +62,6 @@ const makePost = ( id: number, overrides = {} ) => ( {
 	is_external: false,
 	...overrides,
 } );
-
-function TestOmnibar() {
-	return <Omnibar nodes={ { userNodes: useOmnibarExtraNodes() } } />;
-}
 
 function TestRoute() {
 	const path = useSyncExternalStore( browser.subscribe, browser.getPath );
@@ -152,24 +146,18 @@ const getReaderView = ( title: string ) =>
 
 const renderPage = ( path = '/reader/next' ) => {
 	browser.go( [ '/reader', path ], 1 );
-	return renderWithProvider(
-		<>
-			<TestOmnibar />
-			<TestRoute />
-		</>,
-		{
-			reducers: { preferences },
-			initialState: {
-				currentUser: { id: 1, user: { ID: 1 } },
-				preferences: {
-					localValues: {},
-					remoteValues: {},
-					fetching: false,
-					lastFetchedTimestamp: 0,
-				},
+	return renderWithProvider( <TestRoute />, {
+		reducers: { preferences },
+		initialState: {
+			currentUser: { id: 1, user: { ID: 1 } },
+			preferences: {
+				localValues: {},
+				remoteValues: {},
+				fetching: false,
+				lastFetchedTimestamp: 0,
 			},
-		}
-	);
+		},
+	} );
 };
 
 describe( 'ReaderNext', () => {
@@ -330,7 +318,8 @@ describe( 'ReaderNext', () => {
 		} );
 		renderPage();
 		const clickAndExpect = async ( name: string, event: string, props: object, postId = 1 ) => {
-			await user.click( await screen.findByRole( 'button', { name } ) );
+			const role = name === 'Open post' ? 'link' : 'button';
+			await user.click( await screen.findByRole( role, { name } ) );
 			expect( recordReaderTracksEvent ).toHaveBeenLastCalledWith( event, props, {
 				post: expect.objectContaining( { ID: postId } ),
 			} );
@@ -473,8 +462,8 @@ describe( 'ReaderNext', () => {
 			} );
 		renderPage();
 
-		const button = await screen.findByRole( 'button', { name: 'Save' } );
-		await vi.waitFor( () => expect( button ).toHaveAttribute( 'aria-disabled', 'false' ) );
+		const button = await screen.findByRole( 'button', { name: 'Save to read later' } );
+		await vi.waitFor( () => expect( button ).not.toHaveAttribute( 'aria-disabled', 'true' ) );
 		await user.click( button );
 
 		expect( await screen.findByRole( 'button', { name: 'Saved' } ) ).toBeVisible();
@@ -510,7 +499,7 @@ describe( 'ReaderNext', () => {
 			'src',
 			'https://blog.example/?p=1&iframe=true&theme_preview=true#more'
 		);
-		expect( screen.getByRole( 'button', { name: 'Open post' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Open post' } ) ).toHaveAttribute(
 			'href',
 			'https://blog.example/?p=1#more'
 		);
@@ -549,7 +538,8 @@ describe( 'ReaderNext', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
 		expect( await screen.findByText( 'blog.example can’t be shown here.' ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Open post' } ) ).toHaveAttribute(
+		const notice = within( getReaderView( 'Post 2' ) as HTMLElement );
+		expect( notice.getByRole( 'link', { name: 'Open post' } ) ).toHaveAttribute(
 			'href',
 			'https://blog.example/2'
 		);
@@ -562,8 +552,7 @@ describe( 'ReaderNext', () => {
 		mockStream( [ [ makePost( 1, overrides ), makePost( 2 ) ] ] );
 		renderPage();
 
-		// Omnibar links have a button role.
-		const link = await screen.findByRole( 'button', { name: 'Open post' } );
+		const link = await screen.findByRole( 'link', { name: 'Open post' } );
 		expect( link ).toHaveAttribute( 'href', 'https://blog.example/1' );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
@@ -576,7 +565,7 @@ describe( 'ReaderNext', () => {
 			'src',
 			'https://blog.example/1?iframe=true&theme_preview=true'
 		);
-		expect( screen.getByRole( 'button', { name: 'Open post' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Open post' } ) ).toHaveAttribute(
 			'href',
 			'http://blog.example/1'
 		);

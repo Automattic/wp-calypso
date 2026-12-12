@@ -22,4 +22,4 @@ The current page is held in `omnibarCurrentUrlQuery()` the same way: a link back
 ## Who owns which slot
 
 - **`siteNodes`** are backend-driven: they render in whatever set and order the site admin bar sends.
-- **`userNodes`** are mainly controlled by the client: `omnibar.tsx` rebuilds them in a fixed order, adding client-only nodes (language switcher, cart) to the backend's (Reader, Help Center, notifications). Nodes a page passes as `extraNodes` come first.
+- **`userNodes`** are mainly controlled by the client: `omnibar.tsx` rebuilds them in a fixed order, adding client-only nodes (language switcher, cart) to the backend's (Reader, Help Center, notifications).

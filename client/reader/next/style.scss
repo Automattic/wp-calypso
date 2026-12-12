@@ -1,3 +1,8 @@
+$bar-height: 52px;
+$bar-offset: 12px;
+// How much of the page's bottom the bar takes.
+$bar-space: $bar-height + 2 * $bar-offset;
+
 .reader-next {
 	position: fixed;
 	inset-block: var( --masterbar-height ) 0;
@@ -30,7 +35,8 @@
 
 .reader-next__frame {
 	width: 100%;
-	height: 100%;
+	// Ends above the bar: there's no way to add room at the end of another site's page.
+	height: calc( 100% - #{$bar-space} );
 	border: 0;
 	// Pages expect a light canvas, and in dark mode the browser would leave it transparent.
 	color-scheme: light;
@@ -39,86 +45,66 @@
 
 .reader-next__reader-view {
 	overflow-y: auto;
+	// Parts of a post have a `z-index`, which would put them over the bar.
+	isolation: isolate;
+	// Keeps links reached with the keyboard from stopping under the bar.
+	scroll-padding-block-end: $bar-space;
+
+	// Room to scroll the end of the post above the bar.
+	&::after {
+		content: '';
+		display: block;
+		height: $bar-space;
+	}
 }
 
 .reader-next__notice {
 	margin-block-end: 24px;
 }
 
-// Next is the page's main action, so it sits apart from the Omnibar's other items:
-// in the middle when they leave room for it, or else next to the home icon.
-.omnibar .omnibar__menu.reader-next__next-button {
-	position: fixed;
-	inset-block-start: 6px;
-	inset-inline: 46px auto;
-	height: 34px;
-	padding-inline: 12px 4px;
-	border-radius: 4px;
-	background-color: var( --color-accent );
-	color: var( --color-text-inverted );
-	font-weight: 600;
+.reader-next__bar {
+	position: absolute;
+	z-index: 1;
+	inset-block-end: $bar-offset;
+	inset-inline: 0;
+	width: fit-content;
+	margin-inline: auto;
+	box-sizing: border-box;
+	height: $bar-height;
+	padding: 6px;
+	display: flex;
+	gap: 2px;
+	border-radius: 8px;
+	background: var( --color-masterbar-background );
+	box-shadow: 0 8px 28px rgba( var( --studio-black-rgb ), 0.28 );
 
-	// The home icon is wider at these widths.
-	@media ( min-width: 481px ) and ( max-width: 781px ) {
-		inset-inline-start: 52px;
-	}
+	.components-button:not( .is-primary ) {
+		color: var( --color-masterbar-text );
 
-	@media ( min-width: 782px ) {
-		inset-block-start: 3px;
-		height: 26px;
-		padding-inline: 20px 10px;
-	}
-
-	@media ( min-width: 1100px ) {
-		inset-inline: 0;
-		width: fit-content;
-		margin-inline: auto;
-	}
-
-	&:hover,
-	&:focus-visible,
-	&:active {
-		background-color: var( --color-accent-60 );
-		color: var( --color-text-inverted );
-	}
-
-	&:focus-visible {
-		box-shadow: inset 0 0 0 2px var( --color-text-inverted );
-	}
-
-	&[aria-disabled='true'] {
-		opacity: 0.5;
-		cursor: default;
-	}
-
-	svg,
-	&:hover svg {
-		color: inherit;
-	}
-
-	@media ( max-width: 389px ) {
-		.reader-next__next-label {
-			display: none;
+		&:hover:not( [aria-disabled='true'] ) {
+			background: var( --color-masterbar-item-hover-background );
 		}
+	}
+
+	.components-button:focus-visible {
+		box-shadow: inset 0 0 0 2px var( --color-masterbar-text );
 	}
 }
 
-// On small screens the Omnibar's items fill its width. This page has no sidebar for
-// the menu button to open, so Next takes that button's place.
+.reader-next__bar .reader-next__next-button {
+	margin-inline-start: 4px;
+	padding-inline: 16px 8px;
+	font-weight: 600;
+
+	&[aria-disabled='true'] {
+		color: var( --color-masterbar-text );
+		opacity: 0.5;
+	}
+}
+
+// This page has no sidebar for the Omnibar's menu button to open.
 @media ( max-width: 781px ) {
 	body:has( .reader-next ) .omnibar__responsive-menu {
 		display: none;
-	}
-}
-
-@media ( max-width: 600px ) {
-	.omnibar .omnibar__menu.reader-next__action {
-		min-width: 0;
-		width: 44px;
-
-		// The page's own actions take the room of the Omnibar's other items.
-		~ .omnibar__menu:not( .reader-next__action ) {
-			display: none;
-		}
 	}
 }

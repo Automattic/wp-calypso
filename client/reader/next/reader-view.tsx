@@ -20,7 +20,7 @@ interface ReaderViewProps {
 
 /**
  * The post as the Reader's full post shows it, without the full post's own controls:
- * this page has those in the Omnibar.
+ * this page has those in its floating bar.
  */
 export function ReaderView( { post, isVisible, onOpenPost }: ReaderViewProps ) {
 	const translate = useTranslate();
