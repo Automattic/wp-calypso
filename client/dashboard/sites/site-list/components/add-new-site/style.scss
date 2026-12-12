@@ -9,7 +9,11 @@
 	color: inherit !important; // avoid changing the color on hover
 
 	&:hover {
-		background: var( --wpds-color-background-interactive-neutral-weak-active );
+		background: color-mix(
+			in srgb,
+			var( --wpds-color-foreground-content-neutral ) 8%,
+			var( --wpds-color-background-surface-neutral-strong )
+		);
 		border-radius: $radius-medium;
 	}
 }
