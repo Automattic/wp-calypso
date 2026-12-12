@@ -141,6 +141,7 @@ const StoryDomainSearch = ( {
 		slots,
 		config: {
 			showNamePulseSearch: true,
+			showNamePulseTypedExamples: true,
 			showBundleSuggestions: true,
 			allowsUsingOwnDomain: true,
 			includeOwnedDomainInSuggestions: true,
