@@ -15,7 +15,7 @@ import { useState, useEffect } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { useRowScroll } from '../components/showcase/row-arrows';
-import { ALL_TIERS, TARGET_INFLUENCED_REVENUE } from './constants';
+import { getAllTiers, TARGET_INFLUENCED_REVENUE } from './constants';
 import getCurrentAgencyTier from './get-current-agency-tier';
 import type { AgencyTierType, AgencyTierStatus, RecordTracksEvent } from './types';
 
@@ -33,6 +33,7 @@ export default function TierCards( {
 	recordTracksEvent?: RecordTracksEvent;
 } ) {
 	const currentTier = getCurrentAgencyTier( currentAgencyTierId );
+	const currentTierLevel = currentTier?.level;
 
 	const { rowRef, canScroll } = useRowScroll< HTMLDivElement >();
 
@@ -71,7 +72,7 @@ export default function TierCards( {
 	// Level 0 is already at the natural scroll start — only scroll for higher tiers.
 	useEffect( () => {
 		const container = rowRef.current;
-		if ( ! container || ! currentTier || currentTier.level === 0 ) {
+		if ( ! container || ! currentTierLevel ) {
 			return;
 		}
 		const currentCard = container.querySelector< HTMLElement >( '[data-is-current-tier="true"]' );
@@ -94,12 +95,12 @@ export default function TierCards( {
 
 			container.scrollLeft += scrollOffset;
 		}
-	}, [ currentTier, rowRef ] );
+	}, [ currentTierLevel, rowRef ] );
 
-	const cards = ALL_TIERS.map( ( tier ) => {
+	const cards = getAllTiers().map( ( tier ) => {
 		const hasLowerTier = currentTier && currentTier.level > tier.level;
 		const hasHigherTier = currentTier && currentTier.level < tier.level;
-		const isCurrentTier = currentTier === tier;
+		const isCurrentTier = currentTier?.id === tier.id;
 		const isSecondary = hasLowerTier || hasHigherTier;
 
 		return (

@@ -15,7 +15,7 @@ import Grid from '../../components/grid';
 import Notice from '../../components/notice';
 import { Text } from '../../components/text';
 import { useContactSupport } from '../support/use-contact-support';
-import { ALL_TIERS } from '../tiers/constants';
+import { getAllTiers } from '../tiers/constants';
 import { useScheduleCall } from '../tiers/use-schedule-call';
 import { canContactForMoreScans, getTierAllowances } from './constants';
 import { hasAllowance } from './usage';
@@ -334,7 +334,7 @@ export function AmplifyUsageMeter( {
 	if ( ! usage || usage.limit === null || ! hasAllowance( status ) ) {
 		return null;
 	}
-	const tierName = ALL_TIERS.find( ( tier ) => tier.id === tierId )?.name;
+	const tierName = getAllTiers().find( ( tier ) => tier.id === tierId )?.name;
 	const used = Math.min( usage.used, usage.limit );
 	// The bar fills as reports are used and turns red when the allowance is gone.
 	const percent = Math.min( 100, Math.round( ( usage.used / Math.max( 1, usage.limit ) ) * 100 ) );
@@ -570,7 +570,7 @@ export function AmplifyLimitReached( {
 	if ( ! message ) {
 		return null;
 	}
-	const tierName = ALL_TIERS.find( ( tier ) => tier.id === tierId )?.name;
+	const tierName = getAllTiers().find( ( tier ) => tier.id === tierId )?.name;
 	return (
 		<VStack className="dashboard-amplify-limit-reached" spacing={ 4 } alignment="center">
 			<VStack spacing={ 1 } alignment="center">
