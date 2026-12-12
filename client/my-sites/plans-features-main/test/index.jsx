@@ -54,8 +54,9 @@ vi.mock( '@automattic/plans-grid-next', async () => ( {
 			</div>
 		</div>
 	),
-	ComparisonGrid: ( { gridPlans } ) => (
+	ComparisonGrid: ( { gridPlans, coupon } ) => (
 		<div data-testid="compared-plans">
+			{ coupon }
 			{ JSON.stringify( gridPlans.map( ( { planSlug } ) => planSlug ) ) }
 		</div>
 	),
@@ -327,17 +328,19 @@ describe( 'PlansFeaturesMain', () => {
 		} );
 	} );
 
-	test( 'Should update the collapsed comparison grid only when it opens', async () => {
-		const { rerender } = renderWithProvider(
-			<PlansFeaturesMain { ...props } hidePlansFeatureComparison={ false } />
-		);
-		rerender(
-			<PlansFeaturesMain { ...props } hidePlansFeatureComparison={ false } intervalType="monthly" />
-		);
-		expect( screen.getByTestId( 'compared-plans' ) ).not.toHaveTextContent( PLAN_PERSONAL_MONTHLY );
+	test( 'Should update the collapsed comparison grid only when its plans change or it opens', async () => {
+		const gridProps = { ...props, hidePlansFeatureComparison: false };
+		const { rerender } = renderWithProvider( <PlansFeaturesMain { ...gridProps } /> );
+		const comparedPlans = screen.getByTestId( 'compared-plans' );
 
+		rerender( <PlansFeaturesMain { ...gridProps } coupon="COUPON" /> );
+		expect( comparedPlans ).not.toHaveTextContent( 'COUPON' );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Compare plans' } ) );
-		expect( screen.getByTestId( 'compared-plans' ) ).toHaveTextContent( PLAN_PERSONAL_MONTHLY );
+		expect( comparedPlans ).toHaveTextContent( 'COUPON' );
+
+		await userEvent.click( screen.getAllByRole( 'button', { name: 'Hide comparison' } )[ 0 ] );
+		rerender( <PlansFeaturesMain { ...gridProps } intervalType="monthly" /> );
+		expect( comparedPlans ).toHaveTextContent( PLAN_PERSONAL_MONTHLY );
 	} );
 
 	describe( 'PlansFeaturesMain. Downgrade flow (plans-upgrade-or-downgrade intent)', () => {

@@ -256,16 +256,29 @@ export interface PlansFeaturesMainProps {
 	selectedThemeType?: string;
 }
 
-// While collapsed, the grid stays mounted so that it opens fast, but skips updates: re-rendering
-// it would delay the response to every click on the page.
+type CollapsibleComparisonGridProps = ComponentProps< typeof ComparisonGrid > & {
+	isCollapsed: boolean;
+};
+
+// While collapsed, the grid stays mounted so that it opens fast, but skips most updates: re-rendering
+// it would delay the response to every click on the page. It can't skip a change of site or plans,
+// because its storage dropdowns set the default storage that the plan prices and the cart include.
 const CollapsibleComparisonGrid = memo(
-	function CollapsibleComparisonGrid( {
-		isCollapsed,
-		...props
-	}: ComponentProps< typeof ComparisonGrid > & { isCollapsed: boolean } ) {
+	function CollapsibleComparisonGrid( { isCollapsed, ...props }: CollapsibleComparisonGridProps ) {
 		return <ComparisonGrid { ...props } />;
 	},
-	( _previousProps, { isCollapsed } ) => isCollapsed
+	( previous, next ) =>
+		next.isCollapsed &&
+		previous.siteId === next.siteId &&
+		previous.gridPlans.length === next.gridPlans.length &&
+		previous.gridPlans.every( ( plan, index ) => {
+			const nextPlan = next.gridPlans[ index ];
+			return (
+				plan.planSlug === nextPlan.planSlug &&
+				plan.current === nextPlan.current &&
+				plan.availableForPurchase === nextPlan.availableForPurchase
+			);
+		} )
 );
 
 const PlansFeaturesMain = ( {
