@@ -1,5 +1,8 @@
-/** How long to wait for an answer before assuming the page loads. */
+/** How long to wait for an answer before showing the page anyway. */
 const TIMEOUT_MS = 4000;
+
+/** How long to keep listening for a refusal after that. */
+const LATE_TIMEOUT_MS = 30000;
 
 /**
  * Whether the page at `url` agrees to load in a frame. Sites refuse with the
@@ -8,8 +11,10 @@ const TIMEOUT_MS = 4000;
  *
  * An `<object>` can't be sandboxed, so it goes inside an iframe that is. Without
  * `allow-scripts`, the page can't run code or navigate the tab.
+ *
+ * A slow page counts as loading. `onLateRefusal` is called if it refuses after all.
  */
-export function canLoadInFrame( url: string ): Promise< boolean > {
+export function canLoadInFrame( url: string, onLateRefusal: () => void ): Promise< boolean > {
 	return new Promise( ( resolve ) => {
 		const frame = document.createElement( 'iframe' );
 		frame.setAttribute( 'sandbox', 'allow-same-origin' );
@@ -19,12 +24,20 @@ export function canLoadInFrame( url: string ): Promise< boolean > {
 		frame.style.cssText = 'position:absolute;width:1px;height:1px;border:0;visibility:hidden';
 
 		let timeout = 0;
+		let isLate = false;
 		const finish = ( canLoad: boolean ) => {
 			clearTimeout( timeout );
 			frame.remove();
 			resolve( canLoad );
+			if ( isLate && ! canLoad ) {
+				onLateRefusal();
+			}
 		};
-		timeout = window.setTimeout( () => finish( true ), TIMEOUT_MS );
+		timeout = window.setTimeout( () => {
+			isLate = true;
+			resolve( true );
+			timeout = window.setTimeout( () => finish( true ), LATE_TIMEOUT_MS );
+		}, TIMEOUT_MS );
 
 		frame.addEventListener(
 			'load',

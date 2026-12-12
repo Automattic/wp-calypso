@@ -60,7 +60,7 @@ const makePost = ( id: number, overrides = {} ) => ( {
 	title: `Post ${ id }`,
 	site_name: 'A Site',
 	content: `<p>Content ${ id }</p>`,
-	URL: `https://example.com/${ id }`,
+	URL: `https://blog.example/${ id }`,
 	is_external: false,
 	...overrides,
 } );
@@ -85,7 +85,9 @@ function TestRoute() {
 }
 
 let isLiked = false;
+let savedKeys: object[] = [];
 let markedSeen: unknown[] = [];
+let markedUnseen: unknown[] = [];
 
 const mockStream = ( pages: ReturnType< typeof makePost >[][] ) => {
 	pages.forEach( ( posts, index ) => {
@@ -114,22 +116,39 @@ const mockStream = ( pages: ReturnType< typeof makePost >[][] ) => {
 					ID: 1,
 					blog_ID: 10,
 					feed_ID: 20,
-					URL: 'https://example.com',
-					feed_URL: 'https://example.com/feed',
+					URL: 'https://blog.example',
+					feed_URL: 'https://blog.example/feed',
 				},
 			],
 			total_subscriptions: 1,
 			page: 1,
 			number: 1,
 		} );
+	[ 'seen/new', 'seen/delete' ].forEach( ( action ) => {
+		nock( API )
+			.persist()
+			.post( `/wpcom/v2/seen-posts/${ action }` )
+			.reply( 200, async ( request: Request ) => {
+				const marked = action === 'seen/new' ? markedSeen : markedUnseen;
+				marked.push( ...( await request.json() ).feed_item_ids );
+				return { status: true };
+			} );
+	} );
 	nock( API )
 		.persist()
-		.post( '/wpcom/v2/seen-posts/seen/new' )
-		.reply( 200, async ( request: Request ) => {
-			markedSeen.push( ...( await request.json() ).feed_item_ids );
-			return { status: true };
-		} );
+		.get( /\/rest\/v1\.1\/read\/sites\/\d+$/ )
+		.query( true )
+		.reply( 200, { ID: 10, name: 'A Site', URL: 'https://blog.example' } );
+	nock( API )
+		.persist()
+		.get( '/wpcom/v2/read/saved/keys' )
+		.query( true )
+		.reply( 200, () => ( { keys: savedKeys, total: savedKeys.length } ) );
 };
+
+// Reader view is part of the page, not a frame. The preloaded post is hidden.
+const getReaderView = ( title: string ) =>
+	screen.getByRole( 'heading', { name: title, hidden: true } ).closest( '[aria-hidden]' );
 
 const renderPage = ( path = '/reader/next' ) => {
 	browser.go( [ '/reader', path ], 1 );
@@ -162,7 +181,9 @@ describe( 'ReaderNext', () => {
 		nock.cleanAll();
 		recordReaderTracksEvent.mockClear();
 		isLiked = false;
+		savedKeys = [];
 		markedSeen = [];
+		markedUnseen = [];
 	} );
 
 	test( 'shows the first post, with the second preloaded but hidden', async () => {
@@ -172,12 +193,12 @@ describe( 'ReaderNext', () => {
 		const current = await screen.findByTitle( 'Post 1' );
 		expect( current ).toHaveAttribute(
 			'src',
-			'https://example.com/1?iframe=true&theme_preview=true'
+			'https://blog.example/1?iframe=true&theme_preview=true'
 		);
 		await vi.waitFor( () => expect( current ).toHaveAttribute( 'aria-hidden', 'false' ) );
 		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/2?iframe=true&theme_preview=true'
+			'https://blog.example/2?iframe=true&theme_preview=true'
 		);
 		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'aria-hidden', 'true' );
 		expect( screen.queryByTitle( 'Post 3' ) ).not.toBeInTheDocument();
@@ -323,8 +344,11 @@ describe( 'ReaderNext', () => {
 		await clickAndExpect( 'Original', viewEvent, { view: 'original' } );
 		await clickAndExpect( 'Like', 'calypso_reader_article_liked', { context: 'next' } );
 		await clickAndExpect( 'Liked', 'calypso_reader_article_unliked', { context: 'next' } );
+		const context = { context: 'next' };
+		await clickAndExpect( 'Mark as unread', 'calypso_reader_mark_as_unseen_clicked', context );
+		await clickAndExpect( 'Mark as read', 'calypso_reader_mark_as_seen_clicked', context );
 		await clickAndExpect( 'Next', 'calypso_reader_next_clicked', { position: 1 }, 2 );
-		expect( recordReaderTracksEvent ).toHaveBeenCalledTimes( 7 );
+		expect( recordReaderTracksEvent ).toHaveBeenCalledTimes( 9 );
 	} );
 
 	test( 'offers no Like for a post from an external feed', async () => {
@@ -335,20 +359,126 @@ describe( 'ReaderNext', () => {
 		expect( screen.queryByRole( 'button', { name: 'Like' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'switches to the post content in a frame that cannot run scripts', async () => {
+	test( 'switches to the post as the full post shows it, without its action bar', async () => {
 		const user = userEvent.setup();
 		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
 		renderPage();
 
 		await user.click( await screen.findByRole( 'button', { name: 'Reader view' } ) );
 
-		const frame = screen.getByTitle( 'Post 1' );
-		expect( frame ).not.toHaveAttribute( 'src' );
-		expect( frame.getAttribute( 'srcdoc' ) ).toContain( 'Content 1' );
-		expect( frame.getAttribute( 'sandbox' ) ).not.toContain( 'allow-scripts' );
+		expect( screen.queryByTitle( 'Post 1' ) ).not.toBeInTheDocument();
+		expect( getReaderView( 'Post 1' ) ).toHaveAttribute( 'aria-hidden', 'false' );
+		expect( screen.getByText( 'Content 1' ) ).toBeVisible();
+		expect( document.querySelector( '.reader-full-post__action-bar' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Original' } ) ).toBeVisible();
 		// The site's next post follows the choice.
-		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'srcdoc' );
+		expect( getReaderView( 'Post 2' ) ).toHaveAttribute( 'aria-hidden', 'true' );
+	} );
+
+	test( 'shows the excerpt of a post without content', async () => {
+		mockStream( [
+			[
+				makePost( 1, {
+					site_is_private: true,
+					content: '',
+					excerpt: '<p>Only a summary</p>',
+					better_excerpt: '<p>Only a summary</p>',
+					use_excerpt: true,
+				} ),
+			],
+		] );
+		renderPage();
+
+		expect( await screen.findByText( 'Only a summary' ) ).toBeVisible();
+	} );
+
+	test( 'never frames a page on the domain this page is on', async () => {
+		mockStream( [ [ makePost( 1, { URL: `${ window.location.origin }/me` } ) ] ] );
+		renderPage();
+
+		expect( await screen.findByText( 'Content 1' ) ).toBeVisible();
+		expect( screen.queryByTitle( 'Post 1' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows a cross-post’s original, and marks the cross-post as seen', async () => {
+		mockStream( [
+			[
+				makePost( 1, {
+					tags: { 'p2-xpost': {} },
+					metadata: [
+						{ key: 'xpost_origin', value: '55:66' },
+						{ key: '_xpost_original_permalink', value: 'https://origin.example/66' },
+					],
+				} ),
+			],
+		] );
+		nock( API )
+			.get( /\/read\/sites\/55\/posts\/66$/ )
+			.query( true )
+			.reply( 200, makePost( 66, { site_ID: 55, feed_ID: 56, URL: 'https://origin.example/66' } ) );
+		renderPage();
+
+		expect( await screen.findByTitle( 'Post 66' ) ).toBeInTheDocument();
+		expect( browser.getPath() ).toBe( '/reader/next/blogs/55/posts/66' );
+		await vi.waitFor( () => expect( markedSeen ).toEqual( [ 1001 ] ) );
+	} );
+
+	test( 'shows a post that is on two pages once', async () => {
+		const user = userEvent.setup();
+		mockStream( [
+			[ makePost( 1 ), makePost( 2 ) ],
+			[ makePost( 2 ), makePost( 3 ) ],
+		] );
+		renderPage();
+
+		await screen.findByTitle( 'Post 2' );
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		await screen.findByTitle( 'Post 3' );
+		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
+		expect( browser.getPath() ).toBe( '/reader/next/feeds/20/posts/1003' );
+	} );
+
+	test( 'marks the current post as unread, and leaves it so', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
+		renderPage();
+
+		await user.click( await screen.findByRole( 'button', { name: 'Mark as unread' } ) );
+
+		expect( await screen.findByRole( 'button', { name: 'Mark as read' } ) ).toBeVisible();
+		expect( markedUnseen ).toEqual( [ 1001 ] );
+		expect( markedSeen ).toEqual( [ 1001 ] );
+	} );
+
+	test( 'leaves a post opened as read unread after marking it so', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1, { is_seen: true } ), makePost( 2 ) ] ] );
+		renderPage( '/reader/next/feeds/20/posts/1001' );
+
+		await user.click( await screen.findByRole( 'button', { name: 'Mark as unread' } ) );
+
+		expect( await screen.findByRole( 'button', { name: 'Mark as read' } ) ).toBeVisible();
+		expect( markedSeen ).toEqual( [] );
+	} );
+
+	test( 'saves the current post to read later', async () => {
+		const user = userEvent.setup();
+		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
+		nock( API )
+			.post( '/wpcom/v2/read/saved/new' )
+			.reply( 200, async ( request: Request ) => {
+				const { blog_id, post_id } = await request.json();
+				savedKeys = [ { blog_id, post_id, date_saved: '2026-10-01T00:00:00+00:00' } ];
+				return { saved: true, key: { blog_id, post_id }, total: 1 };
+			} );
+		renderPage();
+
+		const button = await screen.findByRole( 'button', { name: 'Save' } );
+		await vi.waitFor( () => expect( button ).toHaveAttribute( 'aria-disabled', 'false' ) );
+		await user.click( button );
+
+		expect( await screen.findByRole( 'button', { name: 'Saved' } ) ).toBeVisible();
+		expect( savedKeys ).toEqual( [ expect.objectContaining( { blog_id: 10, post_id: 1 } ) ] );
 	} );
 
 	test( 'opens only the posts whose site refuses frames in Reader view', async () => {
@@ -357,10 +487,10 @@ describe( 'ReaderNext', () => {
 		mockStream( [ [ makePost( 1 ), makePost( 2 ) ] ] );
 		renderPage();
 
-		await vi.waitFor( () => expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'srcdoc' ) );
+		await vi.waitFor( () => expect( getReaderView( 'Post 2' ) ).toBeInTheDocument() );
 		expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/1?iframe=true&theme_preview=true'
+			'https://blog.example/1?iframe=true&theme_preview=true'
 		);
 
 		// The bar can still force the original page.
@@ -368,21 +498,21 @@ describe( 'ReaderNext', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Original' } ) );
 		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/2?iframe=true&theme_preview=true'
+			'https://blog.example/2?iframe=true&theme_preview=true'
 		);
 	} );
 
 	test( 'keeps the query and hash of the post when hiding its admin bar', async () => {
-		mockStream( [ [ makePost( 1, { URL: 'https://example.com/?p=1#more' } ) ] ] );
+		mockStream( [ [ makePost( 1, { URL: 'https://blog.example/?p=1#more' } ) ] ] );
 		renderPage();
 
 		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/?p=1&iframe=true&theme_preview=true#more'
+			'https://blog.example/?p=1&iframe=true&theme_preview=true#more'
 		);
 		expect( screen.getByRole( 'button', { name: 'Open post' } ) ).toHaveAttribute(
 			'href',
-			'https://example.com/?p=1#more'
+			'https://blog.example/?p=1#more'
 		);
 	} );
 
@@ -394,14 +524,14 @@ describe( 'ReaderNext', () => {
 		renderPage();
 
 		await user.click( await screen.findByRole( 'button', { name: 'Reader view' } ) );
-		expect( screen.getByTitle( 'Post 1' ) ).toHaveAttribute( 'srcdoc' );
+		expect( getReaderView( 'Post 1' ) ).toBeInTheDocument();
 		expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute(
 			'src',
 			'https://other.example/2?iframe=true&theme_preview=true'
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
-		expect( screen.getByTitle( 'Post 3' ) ).toHaveAttribute( 'srcdoc' );
+		expect( getReaderView( 'Post 3' ) ).toBeInTheDocument();
 	} );
 
 	test( 'shows the linked page for link feeds, or a link to it when refused', async () => {
@@ -413,15 +543,16 @@ describe( 'ReaderNext', () => {
 
 		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/1?iframe=true&theme_preview=true'
+			'https://blog.example/1?iframe=true&theme_preview=true'
 		);
 		expect( screen.queryByRole( 'button', { name: 'Reader view' } ) ).not.toBeInTheDocument();
 
 		await user.click( screen.getByRole( 'button', { name: 'Next' } ) );
-		await vi.waitFor( () => expect( screen.getByTitle( 'Post 2' ) ).toHaveAttribute( 'srcdoc' ) );
-		const html = screen.getByTitle( 'Post 2' ).getAttribute( 'srcdoc' );
-		expect( html ).toContain( 'example.com doesn’t allow its pages to be shown here.' );
-		expect( html ).toContain( 'href="https://example.com/2"' );
+		expect( await screen.findByText( 'blog.example can’t be shown here.' ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Open post' } ) ).toHaveAttribute(
+			'href',
+			'https://blog.example/2'
+		);
 	} );
 
 	test.each( [
@@ -433,17 +564,21 @@ describe( 'ReaderNext', () => {
 
 		// Omnibar links have a button role.
 		const link = await screen.findByRole( 'button', { name: 'Open post' } );
-		expect( link ).toHaveAttribute( 'href', 'https://example.com/1' );
+		expect( link ).toHaveAttribute( 'href', 'https://blog.example/1' );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
 
-	test( 'loads http links over https', async () => {
-		mockStream( [ [ makePost( 1, { URL: 'http://example.com/1' } ) ] ] );
+	test( 'loads http links over https, but opens them as they are', async () => {
+		mockStream( [ [ makePost( 1, { URL: 'http://blog.example/1' } ) ] ] );
 		renderPage();
 
 		expect( await screen.findByTitle( 'Post 1' ) ).toHaveAttribute(
 			'src',
-			'https://example.com/1?iframe=true&theme_preview=true'
+			'https://blog.example/1?iframe=true&theme_preview=true'
+		);
+		expect( screen.getByRole( 'button', { name: 'Open post' } ) ).toHaveAttribute(
+			'href',
+			'http://blog.example/1'
 		);
 	} );
 
@@ -454,9 +589,7 @@ describe( 'ReaderNext', () => {
 		mockStream( [ [ makePost( 1, overrides ) ] ] );
 		renderPage();
 
-		expect( ( await screen.findByTitle( 'Post 1' ) ).getAttribute( 'srcdoc' ) ).toContain(
-			'Content 1'
-		);
+		expect( await screen.findByText( 'Content 1' ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Original' } ) ).not.toBeInTheDocument();
 	} );
 } );

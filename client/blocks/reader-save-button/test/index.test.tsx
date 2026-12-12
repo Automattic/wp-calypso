@@ -141,7 +141,7 @@ describe( 'ReaderSaveButton', () => {
 		expect( screen.getByRole( 'button', { name: 'Saved' } ) ).toBeVisible();
 		await waitFor( () => expect( refetch.isDone() ).toBe( true ) );
 		expect( save.isDone() ).toBe( true );
-		expect( recordTrackForPost ).toHaveBeenCalledWith( 'calypso_reader_article_saved', POST );
+		expect( recordTrackForPost ).toHaveBeenCalledWith( 'calypso_reader_article_saved', POST, {} );
 	} );
 
 	it( 'unsaves a saved post and records the unsave', async () => {
@@ -156,7 +156,7 @@ describe( 'ReaderSaveButton', () => {
 		expect( screen.getByRole( 'button', { name: 'Save to read later' } ) ).toBeVisible();
 		await waitFor( () => expect( refetch.isDone() ).toBe( true ) );
 		expect( unsave.isDone() ).toBe( true );
-		expect( recordTrackForPost ).toHaveBeenCalledWith( 'calypso_reader_article_unsaved', POST );
+		expect( recordTrackForPost ).toHaveBeenCalledWith( 'calypso_reader_article_unsaved', POST, {} );
 	} );
 
 	it( 'ignores clicks while a save is in flight', async () => {

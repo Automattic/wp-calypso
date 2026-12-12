@@ -18,6 +18,7 @@ import CommandPalette from './command-palette';
 import { useOmnibarExtraNodes } from './omnibar-extra-nodes';
 import type { AnalyticsClient } from 'calypso/dashboard/app/analytics';
 import type { AppConfig } from 'calypso/dashboard/app/context';
+import type { ComponentProps } from 'react';
 
 import 'calypso/dashboard/app/omnibar/style.scss';
 import '@automattic/omnibar/style.scss';
@@ -63,6 +64,11 @@ function useOmnibarBridge( { sectionGroup }: { sectionGroup?: string } ) {
 	} );
 }
 
+// Reads the nodes here, so that a change to them doesn't re-render the providers.
+function OmnibarWithExtraNodes( props: ComponentProps< typeof OmnibarContainer > ) {
+	return <OmnibarContainer { ...props } extraNodes={ useOmnibarExtraNodes() } />;
+}
+
 export default function Omnibar( {
 	sectionGroup,
 	loadHelpCenterIcon,
@@ -73,7 +79,6 @@ export default function Omnibar( {
 	useOmnibarBridge( { sectionGroup } );
 
 	const sectionName = useSelector( getSectionName );
-	const extraNodes = useOmnibarExtraNodes();
 	const config: AppConfig = {
 		...APP_CONTEXT_DEFAULT_CONFIG,
 		name: 'WordPress.com',
@@ -91,12 +96,11 @@ export default function Omnibar( {
 			<QueryClientProvider client={ queryClient }>
 				<AnalyticsProvider client={ analyticsClient }>
 					<div id="wpcom-omnibar">
-						<OmnibarContainer
+						<OmnibarWithExtraNodes
 							user={ window.currentUser }
 							cartManagerClient={ cartManagerClient }
 							sectionGroup={ sectionGroup }
 							sectionName={ sectionName ?? undefined }
-							extraNodes={ extraNodes }
 						/>
 					</div>
 					<CommandPalette />

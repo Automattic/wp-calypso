@@ -198,7 +198,6 @@ function ConnectedOmnibar( {
 
 	const userNodes = baseOmnibarNodes.user
 		? [
-				...extraNodes,
 				languageSwitcherNode,
 				shoppingCartNode,
 				findUserNode( 'reader' ),
@@ -212,7 +211,7 @@ function ConnectedOmnibar( {
 		{
 			...baseOmnibarNodes,
 			site: siteNode,
-			userNodes,
+			userNodes: [ ...extraNodes, ...userNodes ],
 		},
 		recordNodeClick
 	);

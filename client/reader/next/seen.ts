@@ -1,23 +1,25 @@
 import { useEffect, useRef } from 'react';
-import {
-	isPostAnAFKPost,
-	useCanMarkSeen,
-	useMarkAsSeenBlogMutation,
-	useMarkAsSeenMutation,
-} from 'calypso/reader/data/seen-posts';
+import { isPostAnAFKPost, useCanMarkSeen, useMarkPostSeen } from 'calypso/reader/data/seen-posts';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
+import { useSelector } from 'calypso/state';
+import { getPreference } from 'calypso/state/preferences/selectors';
 import type { Post } from 'calypso/reader/data/post/cache';
 
 /**
- * Whether to skip the post. AFK posts can't be marked as seen, and the Reader always
- * shows them as seen, so they would otherwise open on every visit.
+ * Returns a check for the posts to skip. AFK posts can't be marked as seen, and the
+ * Reader always shows them as seen, so they would otherwise open on every visit.
+ * Nothing is skipped for a user who turned seen posts off.
  */
-export function isSeen( post: Post ): boolean {
-	return Boolean( post.is_seen ) || isPostAnAFKPost( post );
+export function useIsSeen(): ( post: Post ) => boolean {
+	// Not `useSeenPostsPreferenceEnabled()`, which is false until the preferences load:
+	// a post the user has already read would open meanwhile.
+	const isEnabled = useSelector( ( state ) => getPreference( state, 'reader-seen-posts' ) ?? true );
+	return ( post ) => isEnabled && ( Boolean( post.is_seen ) || isPostAnAFKPost( post ) );
 }
 
 /**
- * Marks the post as seen, once, if the user can mark it.
+ * Marks the post as seen once, when it opens, and returns a function to mark it
+ * either way after that, or `null` if the user can't mark it.
  */
 export function useMarkSeenOnView( post: Post | undefined ) {
 	// Only subscribed posts can be marked, and the sidebar that loads them isn't on this page.
@@ -27,28 +29,19 @@ export function useMarkSeenOnView( post: Post | undefined ) {
 		blogId: post?.is_external ? undefined : post?.site_ID,
 		post,
 	} );
-	const { mutate: markFeedPost } = useMarkAsSeenMutation();
-	const { mutate: markBlogPost } = useMarkAsSeenBlogMutation();
-	const markedId = useRef< unknown >( null );
+	const markPostSeen = useMarkPostSeen();
 
+	const openedId = useRef< unknown >( null );
 	useEffect( () => {
-		if ( ! post || ! canMarkSeen || post.is_seen || markedId.current === post.global_ID ) {
+		if ( ! post || ! canMarkSeen || openedId.current === post.global_ID ) {
 			return;
 		}
-		markedId.current = post.global_ID;
-		const globalIds = post.global_ID ? [ String( post.global_ID ) ] : [];
-		if ( post.feed_ID && post.feed_item_ID ) {
-			markFeedPost( {
-				feedId: Number( post.feed_ID ),
-				feedItemIds: [ Number( post.feed_item_ID ) ],
-				globalIds,
-			} );
-		} else if ( post.site_ID && ! post.is_external ) {
-			markBlogPost( {
-				blogId: Number( post.site_ID ),
-				postIds: [ Number( post.ID ) ],
-				globalIds,
-			} );
+		// Also for a post that's already seen, or marking it as unseen would undo itself.
+		openedId.current = post.global_ID;
+		if ( ! post.is_seen ) {
+			markPostSeen( post, true );
 		}
-	}, [ post, canMarkSeen, markFeedPost, markBlogPost ] );
+	} );
+
+	return post && canMarkSeen ? ( isSeen: boolean ) => markPostSeen( post, isSeen ) : null;
 }
