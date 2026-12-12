@@ -74,7 +74,7 @@
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"sass-embedded": "^1.89.0",
 		"storybook": "^11.0.2",
-		"stylelint": "^17.16.0",
+		"stylelint": "^18.2.0",
 		"stylelint-plugin-logical-css": "^2.1.1",
 		"tsup": "^9.0.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
