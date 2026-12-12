@@ -1,22 +1,12 @@
 import debugFactory from 'debug';
-import { deduceImageWidthAndHeight, thumbIsLikelyImage } from './utils';
+import {
+	NUMBER_OF_IMAGES_TO_CHECK,
+	applyKnownImages,
+	applyLoadedImages,
+	resolveKnownImageDimensions,
+} from './utils';
 
 const debug = debugFactory( 'calypso:post-normalizer:wait-for-images-to-load' );
-
-function convertImageToObject( image ) {
-	const returnObj = {
-		src: image.src,
-		// use natural height and width
-		width: image.naturalWidth,
-		height: image.naturalHeight,
-	};
-
-	if ( image instanceof Image && image.complete ) {
-		returnObj.fetched = true;
-	}
-
-	return returnObj;
-}
 
 function imageForURL( imageUrl ) {
 	const img = new Image();
@@ -35,82 +25,23 @@ function promiseForImage( image ) {
 }
 
 export default function waitForImagesToLoad( post ) {
+	const resolution = resolveKnownImageDimensions( post );
+	const { imagesToCheck, knownImages, hasUnknownImages } = resolution;
+
+	if ( imagesToCheck.length === 0 ) {
+		return Promise.resolve( post );
+	}
+
+	if ( ! hasUnknownImages ) {
+		return Promise.resolve( applyKnownImages( post, resolution ) );
+	}
+
+	const uniqueUrlsToCheck = [ ...new Set( imagesToCheck.slice( 0, NUMBER_OF_IMAGES_TO_CHECK ) ) ];
+
 	return new Promise( ( resolve ) => {
-		function acceptLoadedImages( images ) {
-			if ( post.featured_image ) {
-				if ( ! images.some( ( img ) => img.src === post.featured_image ) ) {
-					// featured image didn't load, nix it
-					post.featured_image = null;
-				}
-			}
-
-			post.images = images.map( convertImageToObject );
-
-			post.content_images = ( post.content_images ?? [] )
-				.map( ( image ) => post.images.find( ( img ) => img.src === image.src ) )
-				.filter( Boolean );
-
-			// this adds adds height/width to images
-			post.content_media = ( post.content_media ?? [] ).map( ( media ) => {
-				if ( media.mediaType === 'image' ) {
-					const img = post.images.find( ( image ) => image.src === media.src );
-					return { ...media, ...img };
-				}
-				return media;
-			} );
-
-			resolve( post );
-		}
-
-		const knownImages = {};
-		const imagesToCheck = [];
-
-		function checkAndRememberDimensions( image, url ) {
-			// Check provided image (if any) for dimension info first.
-			let knownDimensions = image && deduceImageWidthAndHeight( image );
-
-			// If we still don't know the dimension info, check attachments.
-			if ( ! knownDimensions && post.attachments ) {
-				const attachment = Object.values( post.attachments ).find(
-					( att ) => att.URL === post.featured_image
-				);
-				if ( attachment ) {
-					knownDimensions = deduceImageWidthAndHeight( attachment );
-				}
-			}
-
-			// Remember dimensions if we have them.
-			if ( knownDimensions ) {
-				knownImages[ url ] = {
-					src: url,
-					naturalWidth: knownDimensions.width,
-					naturalHeight: knownDimensions.height,
-				};
-			}
-			imagesToCheck.push( url );
-		}
-
-		if ( thumbIsLikelyImage( post.post_thumbnail ) ) {
-			checkAndRememberDimensions( post.post_thumbnail, post.post_thumbnail.URL );
-		} else if ( post.featured_image ) {
-			checkAndRememberDimensions( null, post.featured_image );
-		}
-
-		( post.content_images ?? [] ).forEach( ( image ) =>
-			checkAndRememberDimensions( image, image.src )
-		);
-
-		if ( imagesToCheck.length === 0 ) {
-			resolve( post );
-			return;
-		}
-
 		const imagesLoaded = {};
 
-		// convert to image objects to start the load process
-		// only check the first x images
-		const NUMBER_OF_IMAGES_TO_CHECK = 10;
-		let promises = imagesToCheck.slice( 0, NUMBER_OF_IMAGES_TO_CHECK ).map( ( imageUrl ) => {
+		let promises = uniqueUrlsToCheck.map( ( imageUrl ) => {
 			if ( imageUrl in knownImages ) {
 				return Promise.resolve( knownImages[ imageUrl ] );
 			}
@@ -136,7 +67,7 @@ export default function waitForImagesToLoad( post ) {
 						const imagesInOrder = imagesToCheck
 							.map( ( src ) => imagesLoaded[ src ] )
 							.filter( Boolean );
-						acceptLoadedImages( imagesInOrder );
+						resolve( applyLoadedImages( post, imagesInOrder ) );
 					}
 				} )
 				.catch( ( err ) => {
