@@ -260,7 +260,7 @@
 		"chalk": "^4.1.2",
 		"chroma-js": "^2.6.0",
 		"dotenv": "^14.3.2",
-		"dotenv-webpack": "^9.0.0",
+		"dotenv-webpack": "^10.0.0",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
 		"eslint-formatter-checkstyle": "^9.0.1",
