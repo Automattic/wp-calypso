@@ -30,7 +30,7 @@
 		"access": "public"
 	},
 	"dependencies": {
-		"@babel/runtime": "^8.1.4",
+		"@babel/runtime": "^8.1.5",
 		"debug": "^4.4.3"
 	},
 	"scripts": {
