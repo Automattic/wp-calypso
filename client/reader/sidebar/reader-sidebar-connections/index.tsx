@@ -6,15 +6,24 @@ import {
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import ExpandableSidebarMenu from 'calypso/layout/sidebar/expandable';
 import { DEFAULT_ATMOSPHERE_TAB } from 'calypso/reader/atmosphere/helper';
 import { DEFAULT_FEDIVERSE_TAB } from 'calypso/reader/fediverse/helper';
 import { DEFAULT_MASTODON_TAB } from 'calypso/reader/mastodon/helper';
 import { MenuItem, MenuItemLink } from 'calypso/reader/sidebar/menu';
 import { SocialAddAccountMenuItem } from 'calypso/reader/sidebar/social';
-import { useDispatch } from 'calypso/state';
+import { useDispatch, useSelector } from 'calypso/state';
+import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import {
+	openReaderSidebarConnections,
+	toggleReaderSidebarConnections,
+} from 'calypso/state/reader-ui/sidebar/actions';
+import {
+	hasConnectionsOpenPreference,
+	isConnectionsOpen,
+} from 'calypso/state/reader-ui/sidebar/selectors';
 import { ConnectionMenuItem } from './connection-menu-item';
 import type { ConnectionProtocol, UnifiedConnection } from './types';
 import type {
@@ -133,15 +142,28 @@ function ReaderSidebarConnections( { path }: Props ) {
 		path.startsWith( PROTOCOL_PATHS.mastodon ) ||
 		path.startsWith( PROTOCOL_PATHS.fediverse );
 
-	const [ isOpen, setIsOpen ] = useState( () => isOnConnections );
+	const isOpen = useSelector( isConnectionsOpen );
+	const hasConnectionsPreference = useSelector( hasConnectionsOpenPreference );
+	const remotePreferencesLoaded = useSelector( hasReceivedRemotePreferences );
+	const didAutoOpenRef = useRef( false );
 
-	// All three queries gated on the menu being expanded *or* on a
-	// connections route — i.e. whenever we'd actually render the rows.
-	// Otherwise the user expanding the menu manually from an unrelated
-	// Reader page (e.g. `/discover/search`) would see no connections at all
-	// because the queries never fire. The queries don't refetch every
-	// render thanks to React Query caching.
-	const shouldFetch = isOnConnections || isOpen;
+	useEffect( () => {
+		if (
+			! didAutoOpenRef.current &&
+			isOnConnections &&
+			remotePreferencesLoaded &&
+			! isOpen &&
+			! hasConnectionsPreference
+		) {
+			didAutoOpenRef.current = true;
+			dispatch( openReaderSidebarConnections() );
+		}
+	}, [ dispatch, hasConnectionsPreference, isOnConnections, isOpen, remotePreferencesLoaded ] );
+
+	// Gate all three queries on the menu being expanded so collapsed users do not
+	// pay for connection requests whose rows are hidden. React Query caches results
+	// across toggles.
+	const shouldFetch = isOpen;
 	const atmosphereQuery = useConnectionsQuery( { enabled: shouldFetch } );
 	const mastodonQuery = useMastodonConnectionsQuery( { enabled: shouldFetch } );
 	const fediverseQuery = useFediverseConnectionsQuery( { enabled: shouldFetch } );
@@ -221,7 +243,7 @@ function ReaderSidebarConnections( { path }: Props ) {
 				expanded={ isOpen }
 				title={ translate( 'Social feeds' ) }
 				onClick={ handleMainClick }
-				expandableIconClick={ () => setIsOpen( ! isOpen ) }
+				expandableIconClick={ () => dispatch( toggleReaderSidebarConnections() ) }
 				disableFlyout
 				className={ clsx( 'sidebar-streams__connections', {
 					'sidebar__menu--selected': path === BASE_PATH || ( ! isOpen && isOnConnections ),

@@ -21,6 +21,9 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/reader/components/app-title', () => ( { default: () => <div>Reader</div> } ) );
+vi.mock( '../reader-sidebar-collapse-toggle', () => ( {
+	ReaderSidebarCollapseToggle: () => <button type="button">Collapse sidebar</button>,
+} ) );
 vi.mock( 'calypso/reader/sidebar/reader-sidebar-recent', () => ( {
 	default: () => <div>Following</div>,
 } ) );
@@ -61,6 +64,11 @@ describe( 'ReaderSidebar', () => {
 		isFollowingOpen: false,
 		isListsOpen: false,
 		isTagsOpen: false,
+		hasListsPreference: false,
+		hasReceivedRemotePreferences: true,
+		hasTagsPreference: false,
+		openListsVisibility: vi.fn(),
+		openTagsVisibility: vi.fn(),
 		toggleFollowingVisibility: vi.fn(),
 		toggleListsVisibility: vi.fn(),
 		toggleTagsVisibility: vi.fn(),
@@ -229,6 +237,67 @@ describe( 'ReaderSidebar', () => {
 				'is-selected'
 			);
 		} );
+	} );
+
+	describe( 'openExpandableMenuForCurrentTagOrList', () => {
+		const routeCases = [
+			{
+				section: 'Tags',
+				path: '/tag/wordpress',
+				prefProp: 'hasTagsPreference',
+				openProp: 'openTagsVisibility',
+				toggleProp: 'toggleTagsVisibility',
+			},
+			{
+				section: 'Lists',
+				path: '/reader/list/alice/favorites',
+				prefProp: 'hasListsPreference',
+				openProp: 'openListsVisibility',
+				toggleProp: 'toggleListsVisibility',
+			},
+		] as const;
+
+		it.each( routeCases )(
+			'keeps $section closed on its route when a saved preference already exists or preferences have not loaded',
+			( { path, prefProp, openProp, toggleProp } ) => {
+				const savedClosedSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					[ prefProp ]: true,
+				} );
+				savedClosedSidebar.setState = vi.fn();
+				savedClosedSidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+
+				const unloadingSidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+					hasReceivedRemotePreferences: false,
+				} );
+				unloadingSidebar.setState = vi.fn();
+				unloadingSidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).not.toHaveBeenCalled();
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each( routeCases )(
+			'delegates $section route auto-open to the non-persisting open action when no preference is saved',
+			( { path, openProp, toggleProp } ) => {
+				const sidebar = new ReaderSidebar( {
+					...defaultProps,
+					path,
+				} );
+				sidebar.setState = vi.fn();
+				sidebar.openExpandableMenuForCurrentTagOrList();
+
+				expect( defaultProps[ openProp ] ).toHaveBeenCalledTimes( 1 );
+				expect( defaultProps[ toggleProp ] ).not.toHaveBeenCalled();
+			}
+		);
 	} );
 
 	describe( 'handleSidebarMenuClick', () => {

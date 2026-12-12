@@ -3,12 +3,14 @@
  */
 import { readFeedQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
+import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderFullPostHeaderMeta from '../header-meta';
 
-vi.mock( '@automattic/components', () => ( {
+vi.mock( '@automattic/components', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	TimeSince: () => null,
 } ) );
 
@@ -78,5 +80,27 @@ describe( 'ReaderFullPostHeaderMeta avatar fallback', () => {
 
 		const avatarProps = UserAvatar.mock.calls[ 0 ][ 0 ];
 		expect( avatarProps.user.avatar_URL ).toBe( 'https://example.com/feed-image.png' );
+	} );
+} );
+
+describe( 'ReaderFullPostHeaderMeta author and site names', () => {
+	const post = { site_URL: 'https://janedoe.blog', date: '2026-12-01T00:00:00Z' };
+
+	it( 'links the author to their profile and labels the site link with its domain when names match', () => {
+		renderHeaderMeta( {
+			post,
+			author: { name: 'Jane Doe', wpcom_login: 'janedoe' },
+			siteName: 'Jane Doe',
+			siteId: 2,
+		} );
+
+		expect( screen.getByRole( 'link', { name: 'Jane Doe' } ) ).toHaveAttribute(
+			'href',
+			'/reader/users/janedoe'
+		);
+		expect( screen.getByRole( 'link', { name: 'janedoe.blog' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/123'
+		);
 	} );
 } );

@@ -21,9 +21,19 @@ import './style.scss';
 /** Fixed number of cards, per the READ-542 answers (no selector: keeps the A/B data comparable). */
 const DISPLAY_LIMIT = 3;
 
-type Props = Pick< UseNewBlogsResult, 'recs' | 'dismissBlog' | 'hide' >;
+type Props = Pick<
+	UseNewBlogsResult,
+	'recs' | 'dismissBlog' | 'hide' | 'markSeen' | 'markOpened' | 'markFollowToggled'
+>;
 
-export default function DiscoverNewBlogs( { recs, dismissBlog, hide }: Props ) {
+export default function DiscoverNewBlogs( {
+	recs,
+	dismissBlog,
+	hide,
+	markSeen,
+	markOpened,
+	markFollowToggled,
+}: Props ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const [ requestedPage, setPage ] = useState( 0 );
@@ -44,7 +54,8 @@ export default function DiscoverNewBlogs( { recs, dismissBlog, hide }: Props ) {
 	// One module impression per mount, fired on the FIRST card impression (not on
 	// mount — the block sits below the fold), so this count and the per-card
 	// TrainTracks renders measure the same thing.
-	const handleImpression = () => {
+	const handleImpression = ( rec: NewBlogRec ) => {
+		markSeen( rec );
 		if ( impressionTrackedRef.current ) {
 			return;
 		}
@@ -74,6 +85,7 @@ export default function DiscoverNewBlogs( { recs, dismissBlog, hide }: Props ) {
 	const handleOpen = ( rec: NewBlogRec ) => {
 		recordCardEvent( 'calypso_reader_discover_new_blogs_post_click', rec );
 		recordNewBlogInteract( rec, NEW_BLOGS_ACTIONS.POST_CLICKED );
+		markOpened( rec );
 	};
 
 	const handleFollowToggle = ( rec: NewBlogRec, isFollowing: boolean ) => {
@@ -84,6 +96,7 @@ export default function DiscoverNewBlogs( { recs, dismissBlog, hide }: Props ) {
 			rec,
 			isFollowing ? NEW_BLOGS_ACTIONS.SITE_SUBSCRIBED : NEW_BLOGS_ACTIONS.SITE_UNSUBSCRIBED
 		);
+		markFollowToggled( rec.blogId );
 	};
 
 	const handleMore = () => {
@@ -124,7 +137,7 @@ export default function DiscoverNewBlogs( { recs, dismissBlog, hide }: Props ) {
 						onDismiss={ () => handleDismiss( rec ) }
 						onOpen={ () => handleOpen( rec ) }
 						onFollowToggle={ ( isFollowing ) => handleFollowToggle( rec, isFollowing ) }
-						onImpression={ handleImpression }
+						onImpression={ () => handleImpression( rec ) }
 					/>
 				) ) }
 			</ul>
