@@ -975,13 +975,17 @@ const FeatureGroup = ( {
 					( {
 						get2023PricingGridSignupJetpackFeatures,
 						get2023PlanComparisonJetpackFeatureOverride,
+						get2023PlanComparisonJetpackFeatureOverrideForExperiment,
 					} ) => {
 						const jetpackFeatures = get2023PricingGridSignupJetpackFeatures?.();
 						const additionalJetpackFeatures = get2023PlanComparisonJetpackFeatureOverride?.();
+						const experimentJetpackFeatures =
+							get2023PlanComparisonJetpackFeatureOverrideForExperiment?.();
 
 						return [
 							...( jetpackFeatures ? jetpackFeatures : [] ),
 							...( additionalJetpackFeatures ? additionalJetpackFeatures : [] ),
+							...( experimentJetpackFeatures ? experimentJetpackFeatures : [] ),
 						];
 					}
 				)
