@@ -21684,12 +21684,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-abi@npm:3.35.0":
-  version: 3.35.0
-  resolution: "node-abi@npm:3.35.0"
+"node-abi@npm:^4.2.0":
+  version: 4.43.0
+  resolution: "node-abi@npm:4.43.0"
   dependencies:
-    semver: "npm:^7.3.5"
-  checksum: 10c0/3ddbaee17e8ff9ae55f96c2a81d2970a3a17e8c43522c02a60d78166ff200091e9e8465ca4bf357a6bd65ffcc56aff4f72984ce169e55558240ce6183ee7b335
+    semver: "npm:^7.6.3"
+  checksum: 10c0/605330ad8d02e3deacd9a287070fe8922d5f860f1b81652d2baf66951a5bdf28bf9c3cbe18f61849ddbb4ca0cc709d3be1b9ec65d8279261a12767775b7f5832
   languageName: node
   linkType: hard
 
