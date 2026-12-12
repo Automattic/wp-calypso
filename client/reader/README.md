@@ -23,7 +23,7 @@ These routes are served by the module:
 | `/reader/search`                          | Redirects to `/discover/search`                         |
 | `/reader/notifications`                   | Reader notifications                                    |
 | `/reader/four-for-four`                   | 4 for 4: subscribe to four new writers (feature flag)   |
-| `/reader/next`                            | Read followed posts one at a time (Automatticians only) |
+| `/reader/next`                            | Read followed posts one at a time (feature flag)        |
 | `/reader/next/feeds/:feed_id/posts/:post` | The same, opened on a post (via feed)                   |
 | `/reader/next/blogs/:blog_id/posts/:post` | The same, opened on a post (via blog)                   |
 | `/reader/feeds/lookup/*`                  | Feed URL lookup (redirects to `/reader/feeds/:feed_id`) |

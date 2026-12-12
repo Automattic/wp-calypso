@@ -87,7 +87,6 @@ vi.mock( '../four-for-four/controller', () => ( {
 } ) );
 vi.mock( '../next/controller', () => ( {
 	readerNext: vi.fn(),
-	requireAutomattician: vi.fn(),
 } ) );
 
 vi.mock( '../on-this-day/controller', () => ( {
