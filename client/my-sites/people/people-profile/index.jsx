@@ -12,6 +12,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import getWpcomFollowerRole from 'calypso/lib/get-wpcom-follower-role';
 import { recordTrack } from 'calypso/reader/stats';
 import isPrivateSite from 'calypso/state/selectors/is-private-site';
+import { usePlanOwnerId } from '../use-plan-owner-id';
 
 import './style.scss';
 
@@ -21,6 +22,7 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 
 	const { data: externalContributors } = useExternalContributorsQuery( siteId );
 	const { data: p2Guests } = useP2GuestsQuery( siteId );
+	const planOwnerId = usePlanOwnerId( siteId );
 
 	const isPrivate = useSelector( ( state ) => isPrivateSite( state, siteId ) );
 
@@ -192,6 +194,7 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 		let superAdminBadge;
 		let roleBadge;
 		let p2GuestBadge;
+		let planOwnerBadge;
 
 		if ( user && user.is_super_admin ) {
 			superAdminBadge = (
@@ -214,7 +217,7 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 			externalContributors.includes( user?.linked_user_ID ?? user?.ID )
 		) {
 			contractorBadge = (
-				<>
+				<div className="people-profile__badge-with-info">
 					<div className="people-profile__role-badge role-contractor">
 						{ translate( 'Contractor', {
 							context: 'Noun: A user role',
@@ -225,12 +228,12 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 							{ translate( 'This user is a freelancer, consultant, or agency.' ) }
 						</InfoPopover>
 					</div>
-				</>
+				</div>
 			);
 		}
 		if ( p2Guests?.guests && p2Guests.guests.includes( user?.linked_user_ID ?? user?.ID ) ) {
 			p2GuestBadge = (
-				<>
+				<div className="people-profile__badge-with-info">
 					<div className="people-profile__role-badge role-p2-guest">{ translate( 'Guest' ) }</div>
 					<div className="people-profile__role-badge-info">
 						<InfoPopover position="top right">
@@ -239,11 +242,27 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 							) }
 						</InfoPopover>
 					</div>
-				</>
+				</div>
 			);
 		}
 
-		if ( ! roleBadge && ! superAdminBadge && ! contractorBadge && ! p2GuestBadge ) {
+		if ( planOwnerId && user && ( user.linked_user_ID ?? user.ID ) === planOwnerId ) {
+			planOwnerBadge = (
+				<div className="people-profile__role-badge role-plan-owner">
+					{ translate( 'Plan Owner', {
+						context: 'Noun: The person who purchased the site plan, displayed in a badge',
+					} ) }
+				</div>
+			);
+		}
+
+		if (
+			! roleBadge &&
+			! superAdminBadge &&
+			! planOwnerBadge &&
+			! contractorBadge &&
+			! p2GuestBadge
+		) {
 			return;
 		}
 
@@ -251,6 +270,7 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 			<div className="people-profile__badges">
 				{ superAdminBadge }
 				{ roleBadge }
+				{ planOwnerBadge }
 				{ contractorBadge }
 				{ p2GuestBadge }
 			</div>

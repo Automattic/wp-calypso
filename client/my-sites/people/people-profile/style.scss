@@ -18,7 +18,7 @@
 		}
 
 		.people-profile__role-badge {
-			border: none;
+			box-shadow: none;
 		}
 
 		.people-profile__username {
@@ -77,7 +77,9 @@
 }
 
 .people-profile__badges {
-	@include clear-fix;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
 	margin-top: 8px;
 }
 
@@ -88,37 +90,34 @@
 }
 
 .people-profile__role-badge {
-	float: left;
 	background: var(--color-surface);
-	border: 1px solid var(--color-neutral-light);
+	box-shadow: inset 0 0 0 1px var(--color-neutral-light);
 	border-radius: 2px;
 	color: var(--color-text-subtle);
 	font-size: $font-body-extra-small;
-	margin-left: 8px;
 	padding: 2px 6px;
 	white-space: pre;
 
-	&:first-child {
-		margin-left: 0;
-	}
-
 	&.role-super-admin {
 		background: var(--color-error);
-		border: none;
+		box-shadow: none;
 		color: var(--color-text-inverted);
 	}
 
 	&.role-administrator,
 	&.role-admin-owner {
 		background: var(--color-neutral-70);
-		border: none;
+		box-shadow: none;
 		color: var(--color-text-inverted);
 	}
 }
 
+.people-profile__badge-with-info {
+	display: flex;
+	gap: 4px;
+}
+
 .people-profile__role-badge-info {
-	float: left;
-	margin-left: 4px;
 	margin-top: 2px;
 
 	button {
