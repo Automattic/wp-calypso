@@ -53,7 +53,7 @@
 		]
 	},
 	"engines": {
-		"node": "^24.23.0",
+		"node": "^26.15.0",
 		"yarn": "^4.0.0"
 	},
 	"scripts": {
@@ -177,7 +177,7 @@
 		"@tanstack/react-virtual": "^3.14.32",
 		"@types/cookie": "^0.6.0",
 		"@types/debug": "^4.1.13",
-		"@types/node": "^24.19.4",
+		"@types/node": "^26.6.11",
 		"@types/qs": "^6.15.1",
 		"@types/react": "19.3.3",
 		"@types/react-modal": "^3.16.3",

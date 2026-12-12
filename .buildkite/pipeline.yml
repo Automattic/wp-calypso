@@ -45,7 +45,7 @@ steps:
       queue: default
     plugins:
       - $DOCKER_PLUGIN:
-          image: cimg/node:24.23.0-browsers
+          image: cimg/node:26.14.0-browsers
           propagate-uid-gid: true
           userns: host
           environment:
