@@ -9,12 +9,22 @@ export interface Container {
 	isLoading?: boolean;
 	hidden?: boolean;
 	currentRoute?: string;
+	/**
+	 * Fill the whole window, for a page that shows nothing else.
+	 */
+	fullScreen?: boolean;
+	/**
+	 * Whether to offer the minimize and close controls. A window has its own; a frame relies on
+	 * these, and then opens and closes like the panel. Defaults to whether it is a panel.
+	 */
+	hasPanelControls?: boolean;
 }
 export interface Header {
 	isMinimized?: boolean;
 	onMinimize?: () => void;
 	onMaximize?: () => void;
 	onDismiss: () => void;
+	hasPanelControls?: boolean;
 }
 
 export interface SitePicker {

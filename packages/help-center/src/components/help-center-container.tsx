@@ -11,7 +11,7 @@ import {
 	useFocusReturn,
 	useMergeRefs,
 } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import clsx from 'clsx';
 import { useRef, useEffect, useCallback, FC, useState, type RefObject } from 'react';
 import Draggable, { DraggableProps } from 'react-draggable';
@@ -19,6 +19,7 @@ import Draggable, { DraggableProps } from 'react-draggable';
  * Internal Dependencies
  */
 import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { DRAG_HANDLE_SELECTOR } from '../embed/protocol';
 import { useActionHooks } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { HELP_CENTER_STORE } from '../stores';
@@ -55,21 +56,42 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 	);
 };
 
-const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, currentRoute } ) => {
-	const { show, isMinimized } = useSelect( ( select ) => {
+const HelpCenterContainer: React.FC< Container > = ( {
+	handleClose,
+	hidden,
+	currentRoute,
+	fullScreen = false,
+	hasPanelControls = ! fullScreen,
+} ) => {
+	const { isShown, isMinimizedInStore } = useSelect( ( select ) => {
 		const store = select( HELP_CENTER_STORE ) as HelpCenterSelect;
 		return {
-			show: store.isHelpCenterShown(),
-			isMinimized: store.getIsMinimized(),
+			isShown: store.isHelpCenterShown(),
+			isMinimizedInStore: store.getIsMinimized(),
 		};
 	}, [] );
+	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
+	// A window is all its page shows, so it is always open, and it can't be brought back from
+	// minimized, so it never is. A frame opens and closes like the panel.
+	const show = isShown || ( fullScreen && ! hasPanelControls );
+	const isMinimized = isMinimizedInStore && hasPanelControls;
+
+	useEffect( () => {
+		// The saved state of another page can arrive minimized; children read it from the store.
+		if ( ! hasPanelControls && isMinimizedInStore ) {
+			setIsMinimized( false );
+		}
+	}, [ hasPanelControls, isMinimizedInStore, setIsMinimized ] );
 	const { sectionName } = useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const nodeRef = useRef< HTMLDivElement >( null );
-	const isMobile = useMobileBreakpoint();
+	// The full-screen layout is the mobile sheet at any width.
+	const isMobile = useMobileBreakpoint() || fullScreen;
 	const [ node, setNode ] = useState< HTMLElement | null >( null );
 	const classNames = clsx( 'help-center__container', isMobile ? 'is-mobile' : 'is-desktop', {
 		'is-minimized': isMinimized,
+		'is-full-screen': fullScreen,
+		'is-window': fullScreen && ! hasPanelControls,
 	} );
 
 	useActionHooks();
@@ -103,7 +125,8 @@ const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, curr
 
 	const shouldCloseOnEscapeRef = useRef( false );
 
-	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized;
+	// Without its own controls the Help Center is a window, which Escape must not close.
+	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized && hasPanelControls;
 
 	useEffect( () => {
 		const handleKeydown = ( e: KeyboardEvent ) => {
@@ -130,7 +153,7 @@ const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, curr
 				draggable={ ! isMobile && ! isMinimized }
 				// react-draggable's nodeRef type predates React 19's nullable ref objects.
 				nodeRef={ nodeRef as RefObject< HTMLElement > }
-				handle=".help-center-header__text"
+				handle={ DRAG_HANDLE_SELECTOR }
 				bounds="body"
 			>
 				<Card
@@ -141,7 +164,7 @@ const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, curr
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } />
+					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ hasPanelControls } />
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } />
 					{ ! isMinimized && <HelpCenterFooter /> }
