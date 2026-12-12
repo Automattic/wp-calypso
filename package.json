@@ -199,7 +199,7 @@
 		"@wordpress/primitives": "catalog:",
 		"@wordpress/rich-text": "catalog:",
 		"@wordpress/url": "catalog:",
-		"@wp-playground/mcp": "3.1.67",
+		"@wp-playground/mcp": "3.1.68",
 		"@zip.js/zip.js": "2.8.17",
 		"animate.css": "^4.1.1",
 		"calypso": "workspace:^",
