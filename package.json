@@ -321,17 +321,12 @@
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"node-abi": "3.35.0",
-		"form-data": "^4.0.6",
-		"dompurify@npm:^3.3.3": "3.5.1",
-		"dompurify@npm:3.4.11": "3.5.1",
-		"fast-uri@npm:^3.0.1": "3.1.9",
 		"immutable@npm:~3.7.4": "4.3.9",
 		"minimatch@npm:^9.0.3": "11.0.10",
 		"minimatch@npm:10.2.3": "11.0.10",
 		"minimatch@npm:^10.2.5": "11.0.10",
 		"node-gyp": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-npm-12.4.0-f7babd45bd.patch",
 		"tar": "^8.0.5",
-		"undici@npm:^6.25.0": "6.29.1",
 		"uuid@npm:^8.3.2": "11.1.1",
 		"ws@npm:8.21.0": "8.23.1",
 		"@wordpress/a11y": "5.3.0",
@@ -393,9 +388,7 @@
 		"@wordpress/ui": "patch:@wordpress/ui@npm%3A0.28.0#~/.yarn/patches/@wordpress-ui-npm-0.28.0-325cc4f6dd.patch",
 		"@wordpress/warning": "4.3.0",
 		"@wordpress/wordcount": "5.3.0",
-		"@wordpress/worker-threads": "2.3.0",
-		"nwsapi": "2.2.28",
-		"marked@npm:^18.0.3": "18.1.1"
+		"@wordpress/worker-threads": "2.3.0"
 	},
 	"packageManager": "yarn@4.18.1",
 	"dependenciesMeta": {
