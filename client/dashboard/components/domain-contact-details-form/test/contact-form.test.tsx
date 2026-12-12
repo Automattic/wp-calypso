@@ -153,6 +153,50 @@ describe( '<ContactForm>', () => {
 		expect( icannLink ).not.toHaveTextContent( '\u2197' );
 	} );
 
+	test( 'links to the legal agreements of the domain when given', async () => {
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.ca' ] }
+				legalAgreements={ [
+					{ url: 'https://example.com/general-terms', label: 'General Terms & Conditions' },
+					{ url: 'https://example.com/registrant', label: 'Registrant Agreement: .ca' },
+				] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByText( 'The following legal agreements also apply:' ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: /General Terms & Conditions/ } ) ).toHaveAttribute(
+			'href',
+			'https://example.com/general-terms'
+		);
+		expect( screen.getByRole( 'link', { name: /Registrant Agreement: \.ca/ } ) ).toHaveAttribute(
+			'href',
+			'https://example.com/registrant'
+		);
+	} );
+
+	test( 'shows no legal agreements section when the domain has none', async () => {
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.com' ] }
+				legalAgreements={ [] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByRole( 'button', { name: 'Save' } ) ).toBeVisible();
+		expect(
+			screen.queryByText( 'The following legal agreements also apply:' )
+		).not.toBeInTheDocument();
+	} );
+
 	test( 'shows the section title above the form when given', async () => {
 		render(
 			<ContactForm

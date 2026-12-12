@@ -212,6 +212,11 @@ export type EsDomainContactExtraDetails = {
 	redEsAgreementVersion?: string;
 };
 
+export interface WhoisLegalAgreement {
+	url: string;
+	label: string;
+}
+
 export interface WhoisDataEntry {
 	fname: string;
 	lname: string;
@@ -229,6 +234,7 @@ export interface WhoisDataEntry {
 	state: string;
 	type: WhoisType;
 	extra?: WhoisContactExtra;
+	legal_agreements?: WhoisLegalAgreement[];
 }
 
 export interface WhoisEmailRecord {

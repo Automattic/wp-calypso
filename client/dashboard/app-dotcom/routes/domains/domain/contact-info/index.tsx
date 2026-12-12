@@ -162,6 +162,7 @@ export default function DomainContactInfo() {
 		<DomainContactDetailsLayout>
 			<ContactForm
 				domainNames={ [ domainName ] }
+				legalAgreements={ registrantWhoisData?.legal_agreements }
 				isSubmitting={ isSubmitting }
 				onSubmit={ handleSubmit }
 				title={ __( 'Contact details' ) }
