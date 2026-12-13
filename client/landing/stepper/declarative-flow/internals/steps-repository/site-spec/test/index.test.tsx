@@ -59,6 +59,17 @@ vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( 
 	},
 } ) );
 
+vi.mock( 'calypso/landing/stepper/hooks/use-preview-build-enabled', () => ( {
+	usePreviewBuildEnabled: ( requested: boolean ) => {
+		const isFlagEnabled = mockFlags.has( 'site-spec/preview-build' );
+		const isLoading = requested && ! isFlagEnabled && mockIsAutomatticianLoading;
+		return {
+			isEnabled: isFlagEnabled || ( requested && ! isLoading && mockIsAutomattician ),
+			isLoading,
+		};
+	},
+} ) );
+
 vi.mock( '@automattic/onboarding', () => ( {
 	Step: { Loading: () => null },
 } ) );
@@ -762,6 +773,42 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
 			expect( navigation.submit ).not.toHaveBeenCalled();
 			expect( wpcomPostMock ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts a preview build for an Automattician when the flag is off', async () => {
+			mockFlags = new Set( STREAMING_ONLY );
+			mockIsAutomattician = true;
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+			wpcomPostMock.mockResolvedValue( {
+				blog_id: 4242,
+				site_slug: 'stub4242.wordpress.com',
+				state: 'building',
+			} );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-preview' } );
+			} );
+
+			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
+			expect( wpcomPostMock ).toHaveBeenCalledWith(
+				{ path: '/big-sky/preview-build', apiNamespace: 'wpcom/v2' },
+				{ spec_id: 'spec-preview', stream_events: true }
+			);
+		} );
+
+		it( 'waits for the Automattician check before it fails a run with no site', () => {
+			mockFlags = new Set( STREAMING_ONLY );
+			mockIsAutomatticianLoading = true;
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+
+			renderSiteSpec();
+
+			expect( mockUseSiteSpec ).not.toHaveBeenCalled();
+			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
+			expect( navigation.submit ).not.toHaveBeenCalled();
 		} );
 
 		it( 'keeps the site build when preview builds are on and a site is given', async () => {
