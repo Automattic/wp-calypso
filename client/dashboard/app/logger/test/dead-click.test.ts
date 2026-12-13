@@ -387,6 +387,20 @@ describe( 'initDeadClickMonitor, for links covered by another element', () => {
 		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
 	} );
 
+	test( 'ignores a press whose target is not under the pointer, with the link on top', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+		const link = document.querySelector( 'a' )!;
+		document.elementsFromPoint = vi.fn( () => [ link, document.body ] );
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
 	test( 'ignores a press with no link under it', () => {
 		const { router } = createRouter();
 		cleanup = initDeadClickMonitor( router );

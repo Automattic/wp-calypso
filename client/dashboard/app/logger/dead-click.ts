@@ -133,7 +133,8 @@ function findCoveredLink(
 		const anchor = getAnchor( element );
 		return !! anchor && ! anchor.contains( target );
 	} );
-	if ( linkIndex === -1 ) {
+	// At the top, the link isn't covered: the target isn't under the pointer.
+	if ( linkIndex <= 0 ) {
 		return null;
 	}
 
