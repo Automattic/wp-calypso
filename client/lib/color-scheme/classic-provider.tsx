@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import AsyncLoad from 'calypso/components/async-load';
 import { useSelector } from 'calypso/state';
 import { getPreference, hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import {
@@ -7,9 +8,14 @@ import {
 	PREFERENCE_KEY,
 	isColorScheme,
 } from './shared';
-import { ColorSchemeThemeProvider } from './theme-provider';
 import type { ColorSchemeContextType } from './shared';
 import type { ReactNode } from 'react';
+
+// Kept out of the first load: it bundles the WPDS color generator, and it renders only once preferences arrive.
+const loadThemeProvider = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-lib-color-scheme-theme-provider" */ './theme-provider'
+	).then( ( module ) => ( { default: module.ColorSchemeThemeProvider } ) );
 
 export function ClassicColorSchemeProvider( {
 	children,
@@ -36,7 +42,14 @@ export function ClassicColorSchemeProvider( {
 			setColorScheme={ setColorScheme }
 			waitForReady={ false }
 		>
-			{ enabled && isReady && <ColorSchemeThemeProvider enabled /> }
+			{ enabled && isReady && (
+				<AsyncLoad
+					require={ loadThemeProvider }
+					placeholder={ null }
+					loadFailureFallback={ null }
+					enabled
+				/>
+			) }
 			{ children }
 		</ColorSchemeContextProvider>
 	);
