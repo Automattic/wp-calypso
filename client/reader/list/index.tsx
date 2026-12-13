@@ -55,7 +55,7 @@ export default function ReaderList( props: ReaderListProps ) {
 	};
 
 	return (
-		<ReaderMain>
+		<ReaderMain className="reader-stream">
 			<DocumentHead
 				title={ translate( '%s ‹ Reader', {
 					args: title,

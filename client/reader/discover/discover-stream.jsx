@@ -51,7 +51,6 @@ const DiscoverStream = ( props ) => {
 				selectedTab === RECOMMENDED_TAB ? translate( 'Sites' ) : translate( 'Related' )
 			}
 			selectedStreamName={ selectedTab }
-			useCompactCards
 		>
 			<DiscoverHeaderAndNavigation { ...headerAndNavigationProps } />
 		</Stream>

@@ -76,3 +76,46 @@
 .following__write-button.components-button {
 	height: 36px;
 }
+
+.following-stream .reader-discover-new-blogs {
+	margin: 0;
+	padding-block: 18px;
+	border-block-end: 1px solid var( --color-border-subtle );
+
+	.reader-discover-new-blogs__header {
+		margin-block-end: 8px;
+	}
+
+	.reader-discover-new-blogs__card {
+		margin: 0;
+		padding: 8px 0;
+		border: none;
+	}
+
+	.reader-discover-new-blogs__card-head {
+		margin: 0;
+	}
+
+	.reader-discover-new-blogs__site .site-icon {
+		border-radius: 50%;
+	}
+
+	.reader-discover-new-blogs__title {
+		font-size: 0.875rem;
+		font-weight: 400;
+		line-height: 1.4;
+		margin: 0;
+		margin-inline-start: 36px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.reader-discover-new-blogs__excerpt {
+		display: none;
+	}
+
+	.reader-discover-new-blogs__more.components-button {
+		margin-block-start: 10px;
+	}
+}
