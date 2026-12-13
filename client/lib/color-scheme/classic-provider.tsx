@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import AsyncLoad from 'calypso/components/async-load';
+import { useCallback, useEffect, useState } from 'react';
+import { bumpStat } from 'calypso/lib/analytics/mc';
 import { useSelector } from 'calypso/state';
 import { getPreference, hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import {
@@ -9,13 +9,36 @@ import {
 	isColorScheme,
 } from './shared';
 import type { ColorSchemeContextType } from './shared';
+import type { ColorSchemeThemeProvider } from './theme-provider';
 import type { ReactNode } from 'react';
 
-// Kept out of the first load: it bundles the WPDS color generator, and it renders only once preferences arrive.
-const loadThemeProvider = () =>
-	import(
-		/* webpackChunkName: "async-load-calypso-lib-color-scheme-theme-provider" */ './theme-provider'
-	).then( ( module ) => ( { default: module.ColorSchemeThemeProvider } ) );
+let loadedThemeProvider: typeof ColorSchemeThemeProvider | null = null;
+
+/**
+ * Loads the WPDS theme provider, which bundles the color generator, only when a non-light scheme needs it.
+ * It's kept once loaded, so later mounts render it in the same commit as `data-theme`.
+ */
+function useThemeProvider( needed: boolean ) {
+	const [ , setLoaded ] = useState( !! loadedThemeProvider );
+
+	useEffect( () => {
+		if ( ! needed || loadedThemeProvider ) {
+			return;
+		}
+
+		import(
+			/* webpackChunkName: "async-load-calypso-lib-color-scheme-theme-provider" */ './theme-provider'
+		).then(
+			( module ) => {
+				loadedThemeProvider = module.ColorSchemeThemeProvider;
+				setLoaded( true );
+			},
+			() => bumpStat( 'calypso_chunk_error', 'color-scheme-theme-provider' )
+		);
+	}, [ needed ] );
+
+	return loadedThemeProvider;
+}
 
 export function ClassicColorSchemeProvider( {
 	children,
@@ -28,28 +51,26 @@ export function ClassicColorSchemeProvider( {
 	const savedColorScheme = useSelector( ( state ) => getPreference( state, PREFERENCE_KEY ) );
 	const colorScheme = isColorScheme( savedColorScheme ) ? savedColorScheme : DEFAULT_SCHEME;
 
+	// Without seeds, the light theme is the stylesheet defaults, so it needs no provider.
+	const needsThemeProvider = enabled && isReady && colorScheme !== 'light';
+	const ThemeProvider = useThemeProvider( needsThemeProvider );
+
 	const setColorScheme = useCallback< ColorSchemeContextType[ 'setColorScheme' ] >(
 		() => undefined,
 		[]
 	);
 
+	// `data-theme` turns on dark styles that read the provider's tokens, so it waits for the provider.
 	return (
 		<ColorSchemeContextProvider
 			colorScheme={ colorScheme }
 			enabled={ enabled }
-			isReady={ isReady }
+			isReady={ isReady && ( ! needsThemeProvider || !! ThemeProvider ) }
 			restoreOnUnmount
 			setColorScheme={ setColorScheme }
 			waitForReady={ false }
 		>
-			{ enabled && isReady && (
-				<AsyncLoad
-					require={ loadThemeProvider }
-					placeholder={ null }
-					loadFailureFallback={ null }
-					enabled
-				/>
-			) }
+			{ needsThemeProvider && ThemeProvider && <ThemeProvider enabled /> }
 			{ children }
 		</ColorSchemeContextProvider>
 	);

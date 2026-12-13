@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
@@ -87,40 +87,43 @@ describe( 'ClassicColorSchemeProvider', () => {
 		expect( document.documentElement.dataset.theme ).toBe( 'light' );
 	} );
 
-	test( 'applies saved dark scheme to html[data-theme]', () => {
+	test( 'applies saved dark scheme to html[data-theme] together with the theme provider', async () => {
 		renderWithStore(
 			buildState( { scheme: 'dark' } ),
 			<ClassicColorSchemeProvider>
 				<span>child</span>
 			</ClassicColorSchemeProvider>
 		);
-		expect( document.documentElement.dataset.theme ).toBe( 'dark' );
+		await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'dark' ) );
+		// Dark styles read the provider's tokens: a dark data-theme without them renders light surfaces.
+		expect( document.documentElement.dataset.wpdsRootProvider ).toBe( 'true' );
 	} );
 
-	test( 'applies saved system scheme', () => {
+	test( 'applies saved system scheme', async () => {
 		renderWithStore(
 			buildState( { scheme: 'system' } ),
 			<ClassicColorSchemeProvider>
 				<span>child</span>
 			</ClassicColorSchemeProvider>
 		);
-		expect( document.documentElement.dataset.theme ).toBe( 'system' );
+		await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'system' ) );
 	} );
 
-	test( 'removes data-theme when unmounted if there was no previous value', () => {
+	test( 'removes data-theme when unmounted if there was no previous value', async () => {
 		const { unmount } = renderWithStore(
 			buildState( { scheme: 'dark' } ),
 			<ClassicColorSchemeProvider>
 				<span>child</span>
 			</ClassicColorSchemeProvider>
 		);
+		await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'dark' ) );
 
 		unmount();
 
 		expect( document.documentElement.dataset.theme ).toBeUndefined();
 	} );
 
-	test( 'restores the previous data-theme value when unmounted', () => {
+	test( 'restores the previous data-theme value when unmounted', async () => {
 		document.documentElement.dataset.theme = 'light';
 		const { unmount } = renderWithStore(
 			buildState( { scheme: 'dark' } ),
@@ -128,13 +131,14 @@ describe( 'ClassicColorSchemeProvider', () => {
 				<span>child</span>
 			</ClassicColorSchemeProvider>
 		);
+		await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'dark' ) );
 
 		unmount();
 
 		expect( document.documentElement.dataset.theme ).toBe( 'light' );
 	} );
 
-	test( 'restores the data-theme value from when the provider first applies a scheme', () => {
+	test( 'restores the data-theme value from when the provider first applies a scheme', async () => {
 		const children = (
 			<ClassicColorSchemeProvider>
 				<span>child</span>
@@ -147,7 +151,7 @@ describe( 'ClassicColorSchemeProvider', () => {
 		rerender(
 			<Provider store={ mockStore( buildState( { scheme: 'dark' } ) ) }>{ children }</Provider>
 		);
-		expect( document.documentElement.dataset.theme ).toBe( 'dark' );
+		await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'dark' ) );
 
 		unmount();
 
@@ -180,7 +184,7 @@ describe( 'withColorScheme', () => {
 			expect( document.body.classList.contains( bodyClass ) ).toBe( false );
 		} );
 
-		test( 'wraps children with provider and cleans up the body class on unmount', () => {
+		test( 'wraps children with provider and cleans up the body class on unmount', async () => {
 			const { unmount } = renderWithStore(
 				buildState( { scheme: 'dark' } ),
 				withColorScheme( <span>child</span>, {
@@ -190,7 +194,7 @@ describe( 'withColorScheme', () => {
 				} )
 			);
 			expect( screen.getByText( 'child' ) ).toBeVisible();
-			expect( document.documentElement.dataset.theme ).toBe( 'dark' );
+			await waitFor( () => expect( document.documentElement.dataset.theme ).toBe( 'dark' ) );
 			expect( document.body.classList.contains( bodyClass ) ).toBe( true );
 
 			unmount();
