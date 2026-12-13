@@ -271,12 +271,18 @@ describe( 'Static site import preview flow', () => {
 			} );
 		} );
 
-		it( 'shows the error step when the import is unavailable', () => {
-			const destination = submitProgress( { action: 'unavailable' } );
+		it.each( [ 'change_source', 'unavailable' ] )(
+			'asks for another address on %s, in place of the one on the URL',
+			( action ) => {
+				const destination = submitProgress( { action } );
 
-			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
-			expect( window.location.replace ).not.toHaveBeenCalled();
-		} );
+				expect( destination ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_IDENTIFY,
+					query: { from: '' },
+				} );
+				expect( window.location.replace ).not.toHaveBeenCalled();
+			}
+		);
 
 		describe( 'once the move started', () => {
 			beforeEach( () => {

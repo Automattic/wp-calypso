@@ -246,8 +246,10 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 							return set( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug, providedDependencies );
 						case 'migrate':
 							return goToWordPressMigration( from );
+						// The empty `from` keeps the address step from checking the old source again on arrival.
+						case 'change_source':
 						case 'unavailable':
-							return navigate( STEPS.ERROR.slug );
+							return navigate( `${ STEPS.SITE_MIGRATION_IDENTIFY.slug }?from=` );
 						// The server won't build a preview, so the customer can still move the site by
 						// buying a plan for it first.
 						case 'preview_failed':
