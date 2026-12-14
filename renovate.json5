@@ -31,7 +31,7 @@
 			matchDepNames: [ '@types/node' ],
 		},
 		{
-			// Node majors are adopted together with the other monorepos: see pgle0O-1Yx-p2.
+			// See pgle0O-1Yx-p2.
 			matchDepNames: [ 'node', 'cimg/node', '@types/node' ],
 			matchUpdateTypes: [ 'major' ],
 			enabled: false,
