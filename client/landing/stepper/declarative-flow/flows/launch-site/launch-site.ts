@@ -8,9 +8,9 @@ import {
 } from '@automattic/onboarding';
 import { useQuery as useApiQuery } from '@tanstack/react-query';
 import { resolveSelect, select, useDispatch, useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
@@ -44,8 +44,9 @@ import {
 	setSignupCompleteFlowName,
 	setSignupCompleteSlug,
 } from 'calypso/signup/storageUtils';
-import { useSelector } from 'calypso/state';
+import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { successNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors/get-products-list';
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
@@ -220,6 +221,46 @@ function useLaunchParams(): LaunchParams {
 }
 
 /**
+ * Whether the user arrived straight from keeping an anonymous preview in the claim-preview flow.
+ */
+function useIsJustClaimed() {
+	return useQuery().get( 'claimed' ) === '1';
+}
+
+/**
+ * Tells a user who has just kept a preview that it is theirs, once per visit.
+ */
+function useClaimedNotice() {
+	const isJustClaimed = useIsJustClaimed();
+	const siteSlug = useQuery().get( 'siteSlug' ) ?? '';
+	const siteName = useSelect(
+		( select ) =>
+			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug )?.name : undefined,
+		[ siteSlug ]
+	);
+	const reduxDispatch = useReduxDispatch();
+	const hasShownRef = useRef( false );
+
+	useEffect( () => {
+		if ( ! isJustClaimed || ! siteSlug || hasShownRef.current ) {
+			return;
+		}
+		hasShownRef.current = true;
+
+		reduxDispatch(
+			successNotice(
+				sprintf(
+					/* translators: %s: the site's name, or its address when it has none. */
+					__( '%s is now in your account. It stays private until you launch.' ),
+					siteName || siteSlug
+				),
+				{ id: 'launch-site-claimed', duration: 8000 }
+			)
+		);
+	}, [ isJustClaimed, siteName, siteSlug, reduxDispatch ] );
+}
+
+/**
  * The site being launched, when it's an unpaid preview: WordPress.com lists those apart, each with
  * the address that gets past Coming Soon.
  */
@@ -254,6 +295,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		const { siteSlug, siteUrl } = useLaunchParams();
 
 		useQueryProductsList();
+		useClaimedNotice();
 
 		// Only at the flow root: a mid-flow refresh must keep the user's selections.
 		useEffect( () => {
@@ -285,6 +327,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 	useStepsProps() {
 		const launchParams = useLaunchParams();
 		const previewSite = usePreviewSite();
+		const isJustClaimed = useIsJustClaimed();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
@@ -299,6 +342,8 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...( hideFreePlan && { hideFreePlan } ),
 				// A preview can be looked around without a plan, so it can leave the plans for now.
 				...( previewSite && { skippable: true } ),
+				// Someone who has just kept a preview hasn't decided to launch it yet.
+				...( previewSite && isJustClaimed && { skipLabel: __( 'I’ll launch later' ) } ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
 						goBack: () => browserLocation.assign( getLaunchReturnUrl( launchParams ) ),

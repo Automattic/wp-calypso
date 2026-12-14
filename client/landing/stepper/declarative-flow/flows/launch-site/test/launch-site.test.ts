@@ -135,7 +135,10 @@ vi.mock( '@wordpress/data', () => {
 	return lazilyOverride( '@wordpress/data', overrides );
 } );
 
+const mockReduxDispatch = vi.fn();
+
 vi.mock( 'calypso/state', () => ( {
+	useDispatch: () => mockReduxDispatch,
 	useSelector: ( selector: ( state: unknown ) => unknown ) =>
 		selector( { productsList: { items: mockProductsList }, currentUser: { id: mockUserId } } ),
 } ) );
@@ -470,6 +473,26 @@ describe( 'launch-site flow', () => {
 			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
 				skippable: true,
 			} );
+		} );
+
+		it( 'calls the skip "I\'ll launch later" for a preview that was just kept', () => {
+			mockSite = freeSite;
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
+			mockQuery.claimed = '1';
+
+			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+				skippable: true,
+				skipLabel: 'I’ll launch later',
+			} );
+		} );
+
+		it( 'keeps the usual skip label for a preview the user already had', () => {
+			mockSite = freeSite;
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
+
+			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).not.toHaveProperty(
+				'skipLabel'
+			);
 		} );
 
 		it.each( [
@@ -1015,6 +1038,30 @@ describe( 'launch-site flow', () => {
 			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.UNIFIED_PLANS.slug, vi.fn() ) );
 
 			expect( mockOnboard.siteUrl ).toBe( 'example.wordpress.com' );
+		} );
+
+		it( 'tells a user who has just kept a preview that it is now theirs', () => {
+			mockQuery = { siteSlug: 'example.wordpress.com', claimed: '1' };
+			mockSite = { ...freeSite, name: 'Flour & Salt' };
+
+			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.DOMAIN_SEARCH.slug, vi.fn() ) );
+
+			expect( mockReduxDispatch ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					notice: expect.objectContaining( {
+						text: 'Flour & Salt is now in your account. It stays private until you launch.',
+					} ),
+				} )
+			);
+		} );
+
+		it( 'says nothing about keeping a site on an ordinary launch', () => {
+			mockQuery = { siteSlug: 'example.wordpress.com' };
+			mockSite = freeSite;
+
+			renderHook( () => launchSiteFlow.useSideEffect?.( STEPS.DOMAIN_SEARCH.slug, vi.fn() ) );
+
+			expect( mockReduxDispatch ).not.toHaveBeenCalled();
 		} );
 
 		it( 'leaves the site address unset at the flow root, which resets the store', () => {
