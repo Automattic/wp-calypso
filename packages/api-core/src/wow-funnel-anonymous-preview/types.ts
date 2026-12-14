@@ -16,3 +16,10 @@ export interface AnonymousPreviewSite {
 	 */
 	claim_url: string;
 }
+
+export interface AnonymousPreviewGuestLink {
+	/** Opens the preview once, signed in as a read-only guest. */
+	guest_url: string;
+	/** When the link stops working if unused, in ISO 8601. */
+	expires_at: string;
+}

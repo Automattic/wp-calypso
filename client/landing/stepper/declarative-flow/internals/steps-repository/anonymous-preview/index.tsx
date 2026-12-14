@@ -1,6 +1,8 @@
+import { anonymousPreviewGuestLinkQuery } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { useLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
+import { useQuery } from '@tanstack/react-query';
 import {
 	Card,
 	CardBody,
@@ -17,6 +19,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import {
 	PREVIEW_LIFETIME_DAYS,
 	getAnonymousPreview,
+	toHttpsUrl,
 } from 'calypso/landing/stepper/utils/anonymous-preview';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { Step as StepType } from '../../types';
@@ -51,12 +54,15 @@ function SectionLabel( { children }: { children: string } ) {
 }
 
 /**
- * The share link, framed: it shows the unlaunched site without signing in. A preview that's still
- * setting up has no share link yet, and this page has nothing to ask for one, so it says so.
+ * The preview, framed through a single-use guest link, which shows the unlaunched site instead of
+ * "Coming soon". While the preview sets up, the server answers "not ready" and the link is asked
+ * for again until it is. Without a guest link, the share link is the fallback.
  */
 function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 	const { __ } = useI18n();
 	const { previewUrl } = preview;
+	const guestLink = useQuery( anonymousPreviewGuestLinkQuery( preview.blogId ) );
+	const frameUrl = guestLink.isError ? previewUrl : toHttpsUrl( guestLink.data?.guest_url );
 
 	return (
 		<figure className="anonymous-preview__window">
@@ -71,16 +77,16 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 				</span>
 				{ previewUrl && <ExternalLink href={ previewUrl }>{ __( 'Open' ) }</ExternalLink> }
 			</HStack>
-			{ previewUrl ? (
+			{ frameUrl ? (
 				<iframe
 					className="anonymous-preview__window-frame"
 					title={ __( 'Your site preview' ) }
-					src={ addQueryArgs( previewUrl, {
+					src={ addQueryArgs( frameUrl, {
 						iframe: true,
 						hide_banners: true,
 						preview: true,
-						// Only the page the share link names skips "Coming soon" for certain: other pages
-						// rely on a share cookie that browsers can drop in a frame, so keep clicks out.
+						// Keep clicks out: other pages of an unlaunched site may still show "Coming soon"
+						// in a frame, where browsers can drop the cookie that lets the visitor in.
 						do_preview_no_interactions: true,
 					} ) }
 				/>
@@ -91,7 +97,11 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 					className="anonymous-preview__window-placeholder"
 				>
 					<Text variant="muted">
-						{ __( 'Your site is being set up. You can keep it now, and see it once it’s ready.' ) }
+						{ guestLink.isPending && preview.status === 'ready'
+							? __( 'Opening your preview…' )
+							: __(
+									'Your site is being set up. You can keep it now, and see it once it’s ready.'
+								) }
 					</Text>
 				</VStack>
 			) }

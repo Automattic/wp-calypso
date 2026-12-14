@@ -54,6 +54,15 @@ function parseHttpsUrl( value: string | null | undefined ): URL | null {
 }
 
 /**
+ * The URL as given when it is an https link, or null, so a reply can't put a script URL in a link
+ * or frame.
+ * @param value A URL from the server.
+ */
+export function toHttpsUrl( value: string | null | undefined ): string | null {
+	return parseHttpsUrl( value )?.href ?? null;
+}
+
+/**
  * The claim link as this Calypso should open it, or null when it isn't a link to open.
  *
  * The server builds it on wordpress.com. A link to wordpress.com opens on the host serving this
@@ -87,7 +96,7 @@ export function toAnonymousPreview( site: AnonymousPreviewSite ): AnonymousPrevi
 		blogId: site.blog_id,
 		siteUrl: site.site_url,
 		status: site.status === 'ready' ? 'ready' : 'setting_up',
-		previewUrl: parseHttpsUrl( site.preview_url )?.href ?? null,
+		previewUrl: toHttpsUrl( site.preview_url ),
 		expiresAt: site.expires_at || null,
 		claimUrl,
 	};
