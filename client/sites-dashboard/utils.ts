@@ -21,17 +21,6 @@ export const getManagePluginsUrl = ( slug: string ) => {
 	return `/plugins/manage/${ slug }`;
 };
 
-export const getSiteDisplayUrl = ( site: SiteExcerptData ) => {
-	if ( site.options?.is_redirect ) {
-		return site.slug;
-	}
-	return site.URL.replace( 'https://', '' ).replace( 'http://', '' );
-};
-
-export const getSiteDisplayName = ( site: SiteExcerptData ) => {
-	return site.name || getSiteDisplayUrl( site );
-};
-
 export const displaySiteUrl = ( siteUrl: string ) => {
 	return siteUrl.replace( 'https://', '' ).replace( 'http://', '' );
 };
