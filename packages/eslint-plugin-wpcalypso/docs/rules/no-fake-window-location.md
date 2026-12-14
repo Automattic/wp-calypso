@@ -9,7 +9,9 @@ To check a navigation, spy on `browserLocation` from `@automattic/calypso-url`,
 which the code under test calls instead of `window.location`. To set the page's
 URL, call `window.history.replaceState()`. It can't change the origin: for
 another origin, call `jsdom.reconfigure( { url } )`, or set the URL for the
-whole file with a `@vitest-environment-options { "url": "…" }` comment. Writing
+whole file with a `@vitest-environment-options { "url": "…" }` comment. In a
+TypeScript test, add `/// <reference types="vitest/jsdom" />` at the top of
+the file so `jsdom` is typed. Writing
 `window.location.hash` is allowed, since jsdom handles hash changes.
 
 A test that runs in Node rather than jsdom has no `window` of its own: give its
