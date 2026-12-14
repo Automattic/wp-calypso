@@ -1,0 +1,367 @@
+/**
+ * @vitest-environment jsdom
+ */
+import {
+	CheckoutFormSubmit,
+	CheckoutProvider,
+	CheckoutStepGroup,
+	makeErrorResponse,
+	makeSuccessResponse,
+	useAvailablePaymentMethodIds,
+	usePaymentMethodId,
+} from '@automattic/composite-checkout';
+import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+import { createApplePayExpressMethod } from '../payment-methods/apple-pay-express';
+import type { StripeConfiguration } from '@automattic/calypso-stripe';
+import type { PaymentMethod, PaymentProcessorResponse } from '@automattic/composite-checkout';
+import type { ResponseCart } from '@automattic/shopping-cart';
+import type { ExpressCheckoutElementProps } from '@stripe/react-stripe-js';
+import type {
+	Stripe,
+	StripeElementsOptionsMode,
+	StripeExpressCheckoutElementClickEvent,
+	StripeExpressCheckoutElementConfirmEvent,
+	StripeExpressCheckoutElementReadyEvent,
+} from '@stripe/stripe-js';
+import type { ReactNode } from 'react';
+
+const mocks = vi.hoisted( () => ( {
+	cart: undefined as unknown,
+	element: undefined as unknown,
+	elementsOptions: undefined as unknown,
+	submit: vi.fn(),
+	createPaymentMethod: vi.fn(),
+} ) );
+
+vi.mock( '@automattic/shopping-cart', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/shopping-cart' ) >(
+		'@automattic/shopping-cart'
+	) ),
+	useShoppingCart: () => ( { responseCart: mocks.cart } ),
+} ) );
+
+vi.mock( '@stripe/react-stripe-js', () => {
+	const stripe = { createPaymentMethod: mocks.createPaymentMethod };
+	const elements = { submit: mocks.submit };
+	return {
+		Elements: ( { children, options }: { children: ReactNode; options: unknown } ) => {
+			mocks.elementsOptions = options;
+			return children;
+		},
+		ExpressCheckoutElement: ( props: unknown ) => {
+			mocks.element = props;
+			return <div data-testid="express-checkout-element" />;
+		},
+		useStripe: () => stripe,
+		useElements: () => elements,
+	};
+} );
+
+const stripeConfiguration: StripeConfiguration = {
+	processor_id: 'stripe_ie',
+	public_key: 'pk_test_wallet',
+	js_url: 'https://js.stripe.com/v3/',
+};
+
+const cart: ResponseCart = {
+	...getEmptyResponseCart(),
+	currency: 'USD',
+	products: [
+		{
+			...getEmptyResponseCartProduct(),
+			product_name: 'Test Plan',
+			item_subtotal_integer: 10000,
+		},
+	],
+	sub_total_integer: 10000,
+	sub_total_with_taxes_integer: 11000,
+	total_tax_integer: 1000,
+	total_cost_integer: 11000,
+	tax: { location: {}, display_taxes: true },
+};
+
+const cardMethod: PaymentMethod = {
+	id: 'card',
+	paymentProcessorId: 'card',
+	label: <span>Card</span>,
+	submitButton: <button>Pay with card</button>,
+	inactiveContent: <span>Card</span>,
+	getAriaLabel: () => 'Card',
+};
+
+const getElement = () => mocks.element as ExpressCheckoutElementProps;
+
+function Selection() {
+	const [ selected, select ] = usePaymentMethodId();
+	return (
+		<>
+			<div data-testid="selected">{ selected }</div>
+			<div data-testid="available">{ useAvailablePaymentMethodIds().join( ',' ) }</div>
+			<button onClick={ () => select( 'apple-pay' ) }>Choose Apple Pay</button>
+		</>
+	);
+}
+
+function renderCheckout( {
+	processor = vi.fn( async () => makeSuccessResponse( {} ) ),
+}: {
+	processor?: ( data: unknown ) => Promise< PaymentProcessorResponse >;
+} = {} ) {
+	const methods = [
+		cardMethod,
+		createApplePayExpressMethod( {
+			stripe: {} as Stripe,
+			stripeConfiguration,
+			cartKey: 'no-site',
+		} ),
+	];
+	const processors = { 'apple-pay': processor, card: processor };
+	const ui = ( isBlocked: boolean ) => (
+		<CheckoutProvider
+			paymentMethods={ methods }
+			paymentProcessors={ processors }
+			selectFirstAvailablePaymentMethod
+		>
+			<Selection />
+			<CheckoutStepGroup>
+				<CheckoutFormSubmit disableSubmitButton={ isBlocked } />
+			</CheckoutStepGroup>
+		</CheckoutProvider>
+	);
+	const view = render( ui( false ) );
+	return { processor, setBlocked: ( isBlocked: boolean ) => view.rerender( ui( isBlocked ) ) };
+}
+
+function reportReady( applePay: boolean ) {
+	act( () =>
+		getElement().onReady?.( {
+			elementType: 'expressCheckout',
+			availablePaymentMethods: { applePay },
+		} as StripeExpressCheckoutElementReadyEvent )
+	);
+}
+
+async function renderWithApplePaySelected( options?: Parameters< typeof renderCheckout >[ 0 ] ) {
+	const checkout = renderCheckout( options );
+	reportReady( true );
+	act( () => screen.getByText( 'Choose Apple Pay' ).click() );
+	await waitFor( () => expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible() );
+	return checkout;
+}
+
+function click() {
+	const event = { resolve: vi.fn(), reject: vi.fn() };
+	act( () => getElement().onClick?.( event as unknown as StripeExpressCheckoutElementClickEvent ) );
+	return event;
+}
+
+function confirm() {
+	const event = { paymentFailed: vi.fn(), billingDetails: { name: 'Ada Lovelace' } };
+	// The handler is async, though the prop's type doesn't say so.
+	const done = getElement().onConfirm(
+		event as unknown as StripeExpressCheckoutElementConfirmEvent
+	) as unknown as Promise< void >;
+	return { event, done };
+}
+
+async function confirmAndWait() {
+	let event;
+	await act( async () => {
+		const confirmation = confirm();
+		event = confirmation.event;
+		await confirmation.done;
+	} );
+	return event as unknown as ReturnType< typeof confirm >[ 'event' ];
+}
+
+const activeButton = () => document.querySelector( '.checkout-submit-button--active button' );
+
+describe( 'createApplePayExpressMethod', () => {
+	beforeEach( () => {
+		mocks.cart = cart;
+		mocks.submit.mockReset().mockResolvedValue( {} );
+		mocks.createPaymentMethod.mockReset().mockResolvedValue( {
+			paymentMethod: { id: 'pm_123', billing_details: { name: 'Card Name' } },
+		} );
+	} );
+
+	test( 'asks Stripe for Apple Pay only, and for a reusable payment method', () => {
+		renderCheckout();
+		expect( getElement().options?.paymentMethods ).toEqual( {
+			applePay: 'always',
+			googlePay: 'never',
+			link: 'never',
+			amazonPay: 'never',
+			paypal: 'never',
+			klarna: 'never',
+		} );
+		expect( mocks.elementsOptions as StripeElementsOptionsMode ).toEqual( {
+			mode: 'payment',
+			amount: 11000,
+			currency: 'usd',
+			setupFutureUsage: 'off_session',
+			paymentMethodCreation: 'manual',
+			paymentMethodTypes: [ 'card' ],
+		} );
+	} );
+
+	test( 'is offered once Stripe reports it, without taking over the selection', () => {
+		renderCheckout();
+		expect( screen.getByTestId( 'available' ) ).toHaveTextContent( /^card$/ );
+		reportReady( true );
+		expect( screen.getByTestId( 'available' ) ).toHaveTextContent( 'card,apple-pay' );
+		expect( screen.getByTestId( 'selected' ) ).toHaveTextContent( 'card' );
+	} );
+
+	test( 'is not offered when the browser is unsupported or the element fails to load', () => {
+		renderCheckout();
+		reportReady( false );
+		expect( screen.getByTestId( 'available' ) ).toHaveTextContent( /^card$/ );
+		reportReady( true );
+		act( () => getElement().onLoadError?.( {} as never ) );
+		expect( screen.getByTestId( 'available' ) ).toHaveTextContent( /^card$/ );
+	} );
+
+	test( 'renders nothing when there is nothing to pay', () => {
+		mocks.cart = { ...cart, total_cost_integer: 0 };
+		renderCheckout();
+		expect( screen.queryByTestId( 'express-checkout-element' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'itemizes tax and credits when they add up to the total', async () => {
+		mocks.cart = {
+			...cart,
+			credits_integer: 500,
+			sub_total_with_taxes_integer: 11000,
+			total_cost_integer: 10500,
+		};
+		await renderWithApplePaySelected();
+		const { lineItems } = click().resolve.mock.calls[ 0 ][ 0 ];
+		expect( lineItems.map( ( { amount }: { amount: number } ) => amount ) ).toEqual( [
+			10000, 1000, -500,
+		] );
+	} );
+
+	test( 'leaves out line items that do not add up to the total', async () => {
+		mocks.cart = { ...cart, total_cost_integer: 9000 };
+		await renderWithApplePaySelected();
+		expect( click().resolve ).toHaveBeenCalledWith( { lineItems: undefined } );
+	} );
+
+	test( 'creates a payment method and sends it to the payment processor', async () => {
+		const { processor } = await renderWithApplePaySelected();
+		click();
+		const event = await confirmAndWait();
+		expect( mocks.submit ).toHaveBeenCalledBefore( mocks.createPaymentMethod );
+		expect( processor ).toHaveBeenCalledTimes( 1 );
+		expect( processor ).toHaveBeenCalledWith( {
+			stripe: expect.objectContaining( { createPaymentMethod: mocks.createPaymentMethod } ),
+			paymentMethodToken: 'pm_123',
+			name: 'Ada Lovelace',
+			stripeConfiguration,
+		} );
+		expect( event.paymentFailed ).not.toHaveBeenCalled();
+	} );
+
+	test.each( [
+		[ 'the form is invalid', () => mocks.submit.mockResolvedValue( { error: { message: 'No' } } ) ],
+		[
+			'Stripe refuses the payment method',
+			() => mocks.createPaymentMethod.mockResolvedValue( { error: { message: 'No' } } ),
+		],
+		[ 'Stripe throws', () => mocks.createPaymentMethod.mockRejectedValue( new Error( 'No' ) ) ],
+	] )( 'tells the sheet that payment failed when %s', async ( _, arrange ) => {
+		arrange();
+		const { processor } = await renderWithApplePaySelected();
+		click();
+		const event = await confirmAndWait();
+		expect( event.paymentFailed ).toHaveBeenCalledTimes( 1 );
+		expect( processor ).not.toHaveBeenCalled();
+	} );
+
+	test( 'reports a declined payment to the sheet and allows another try', async () => {
+		const processor = vi
+			.fn()
+			.mockResolvedValueOnce( makeErrorResponse( 'Card declined' ) )
+			.mockResolvedValueOnce( makeSuccessResponse( {} ) );
+		await renderWithApplePaySelected( { processor } );
+		click();
+		const declined = await confirmAndWait();
+		expect( declined.paymentFailed ).toHaveBeenCalledWith( {
+			reason: 'fail',
+			message: 'Card declined',
+		} );
+
+		await waitFor( () => expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible() );
+		click();
+		const retried = await confirmAndWait();
+		expect( retried.paymentFailed ).not.toHaveBeenCalled();
+		expect( processor ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'can be used again after the sheet is cancelled', async () => {
+		const { processor } = await renderWithApplePaySelected();
+		click();
+		act( () => getElement().onCancel?.( { elementType: 'expressCheckout' } ) );
+		expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible();
+		click();
+		await confirmAndWait();
+		expect( processor ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'pays once when confirmed twice', async () => {
+		const { processor } = await renderWithApplePaySelected();
+		click();
+		await act( async () => {
+			await Promise.all( [ confirm().done, confirm().done ] );
+		} );
+		expect( mocks.createPaymentMethod ).toHaveBeenCalledTimes( 1 );
+		expect( processor ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'shows a disabled button and rejects clicks while checkout is blocked', async () => {
+		const { setBlocked, processor } = await renderWithApplePaySelected();
+		setBlocked( true );
+		expect( screen.getByTestId( 'express-checkout-element' ) ).not.toBeVisible();
+		expect( activeButton() ).toBeDisabled();
+		const event = click();
+		expect( event.reject ).toHaveBeenCalled();
+		expect( event.resolve ).not.toHaveBeenCalled();
+		expect( ( await confirmAndWait() ).paymentFailed ).toHaveBeenCalled();
+		expect( processor ).not.toHaveBeenCalled();
+
+		setBlocked( false );
+		expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		[ 'checkout is blocked', ( setBlocked: ( isBlocked: boolean ) => void ) => setBlocked( true ) ],
+		[
+			'the total changes',
+			( setBlocked: ( isBlocked: boolean ) => void ) => {
+				mocks.cart = { ...cart, total_cost_integer: 22000 };
+				setBlocked( false );
+			},
+		],
+	] )( 'does not charge when %s while the sheet is open', async ( _, change ) => {
+		let finishCreating: ( value: unknown ) => void = () => {};
+		mocks.createPaymentMethod.mockReturnValue(
+			new Promise( ( resolve ) => ( finishCreating = resolve ) )
+		);
+		const { processor, setBlocked } = await renderWithApplePaySelected();
+		click();
+		let confirmation: ReturnType< typeof confirm > | undefined;
+		await act( async () => {
+			confirmation = confirm();
+		} );
+		change( setBlocked );
+		await act( async () => {
+			finishCreating( { paymentMethod: { id: 'pm_123', billing_details: {} } } );
+			await confirmation?.done;
+		} );
+		expect( confirmation?.event.paymentFailed ).toHaveBeenCalledTimes( 1 );
+		expect( processor ).not.toHaveBeenCalled();
+	} );
+} );

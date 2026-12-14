@@ -37,6 +37,7 @@
 		"calypso/domains-dataviews": true,
 		"calypso/write-on-flow": true,
 		"catch-js-errors": true,
+		"checkout/apple-pay-all-browsers": false,
 		"checkout/redesign-2026": false,
 		"checkout/redesign-2026-qa": false,
 		"checkout/stripe-upi": true,
