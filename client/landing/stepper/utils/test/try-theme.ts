@@ -11,6 +11,7 @@ import {
 	getTryThemeFunnelArgs,
 	getTryThemeRequest,
 	getTryThemeStylesheet,
+	waitForTryThemeInstall,
 } from '../try-theme';
 import { createWowFunnelSite } from '../wow-funnel-site';
 
@@ -96,6 +97,7 @@ describe( 'try-theme', () => {
 			expect( getRememberedTryThemeSite( { theme: 'assembler' } ) ).toEqual( {
 				siteId: 7,
 				siteSlug: 'try.wpcomstaging.com',
+				stylesheet: 'pub/assembler',
 			} );
 			expect(
 				getRememberedTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } )
@@ -113,6 +115,48 @@ describe( 'try-theme', () => {
 				error: 'preview_site_limit_reached',
 			} );
 			expect( getRememberedTryThemeSite( { theme: 'assembler' } ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'waitForTryThemeInstall', () => {
+		const site = { siteId: 7, siteSlug: 'try', stylesheet: 'pub/assembler' };
+		const pending = ( themes: unknown[] ) => ( {
+			pending: false,
+			preview_sites: [
+				{ blog_id: 3, site_slug: 'other', themes: [ { theme: 'pub/x', status: 'failed' } ] },
+				{ blog_id: 7, site_slug: 'try', themes },
+			],
+		} );
+		const fast = { intervalMs: 0, maxAttempts: 3 };
+
+		it( 'waits until the theme is installed and active', async () => {
+			mockGet
+				.mockResolvedValueOnce( pending( [ { theme: 'pub/assembler', status: 'installing' } ] ) )
+				.mockResolvedValueOnce( pending( [ { theme: 'pub/assembler', status: 'installed' } ] ) )
+				.mockResolvedValueOnce(
+					pending( [ { theme: 'pub/assembler', status: 'installed', active: true } ] )
+				);
+
+			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'active' );
+			expect( mockGet ).toHaveBeenCalledWith( {
+				path: '/wow-funnel/pending',
+				apiNamespace: 'wpcom/v2',
+			} );
+		} );
+
+		it( "reports a failed install, of this site's theme only", async () => {
+			mockGet.mockResolvedValue( pending( [ { theme: 'pub/assembler', status: 'failed' } ] ) );
+
+			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'failed' );
+		} );
+
+		it( 'times out, counting read errors as not yet', async () => {
+			mockGet
+				.mockRejectedValueOnce( new Error( 'offline' ) )
+				.mockResolvedValue( pending( [ { theme: 'pub/assembler', status: 'installing' } ] ) );
+
+			expect( await waitForTryThemeInstall( site, fast ) ).toBe( 'timeout' );
+			expect( mockGet ).toHaveBeenCalledTimes( 3 );
 		} );
 	} );
 

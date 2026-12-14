@@ -18,6 +18,7 @@ import {
 	getTryThemeFailure,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
+	waitForTryThemeInstall,
 	type TryThemeFailure,
 } from 'calypso/landing/stepper/utils/try-theme';
 import {
@@ -90,11 +91,24 @@ const TryThemeBuild: StepType< {
 			const siteIdentifier = String( site.siteId );
 			try {
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
+				// The theme goes on after the site is ready.
+				const install = await waitForTryThemeInstall( site );
+				if ( install === 'failed' ) {
+					recordTracksEvent( 'calypso_try_theme_site_theme_failed', {
+						...eventProps,
+						blog_id: site.siteId,
+					} );
+					forgetTryThemeSite();
+					setOutcome( { kind: 'failed', failure: 'unavailable' } );
+					return;
+				}
 				// Resolved only now: the address changes when the site becomes Atomic.
 				const adminUrl = await getSiteAdminUrl( siteIdentifier );
+				// On a timeout the visitor goes in anyway: the theme switches once its install runs.
 				recordTracksEvent( 'calypso_try_theme_site_ready', {
 					...eventProps,
 					blog_id: site.siteId,
+					theme_install: install,
 				} );
 				forgetTryThemeSite();
 				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );

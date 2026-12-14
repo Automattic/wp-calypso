@@ -10,6 +10,7 @@ import { getSiteAdminUrl } from 'calypso/landing/stepper/utils/blueprint-archive
 import {
 	createTryThemeSite,
 	getRememberedTryThemeSite,
+	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
 import TryThemeBuild from '../index';
@@ -89,6 +90,7 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		createTryThemeSite: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
+		waitForTryThemeInstall: vi.fn(),
 	};
 } );
 
@@ -114,6 +116,7 @@ describe( 'TryThemeBuild', () => {
 			siteSlug: 'try.wordpress.com',
 		} );
 		( waitForWowFunnelReady as Mock ).mockResolvedValue( undefined );
+		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'active' );
 		( getSiteAdminUrl as Mock ).mockResolvedValue( 'https://try.wpcomstaging.com/wp-admin/' );
 	} );
 
@@ -134,10 +137,35 @@ describe( 'TryThemeBuild', () => {
 			funnelSlug: 'preview',
 			siteIdentifier: '7',
 		} );
+		expect( waitForTryThemeInstall ).toHaveBeenCalledWith( {
+			siteId: 7,
+			siteSlug: 'try.wordpress.com',
+		} );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_try_theme_site_ready',
-			expect.objectContaining( { theme: 'assembler', blog_id: 7 } )
+			expect.objectContaining( { theme: 'assembler', blog_id: 7, theme_install: 'active' } )
 		);
+	} );
+
+	it( 'opens the Site Editor anyway when the theme is slow to go on', async () => {
+		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'timeout' );
+
+		renderStep();
+
+		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_try_theme_site_ready',
+			expect.objectContaining( { theme_install: 'timeout' } )
+		);
+	} );
+
+	it( 'offers signup with the theme when it fails to go on', async () => {
+		( waitForTryThemeInstall as Mock ).mockResolvedValue( 'failed' );
+
+		renderStep();
+
+		expect( await screen.findByText( 'Start a site with this theme' ) ).toBeVisible();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	it( 'waits on the site this tab already made instead of making another', async () => {

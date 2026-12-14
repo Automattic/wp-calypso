@@ -1,5 +1,7 @@
 import wpcom from 'calypso/lib/wp';
+import { pollUntil } from './poll-until';
 import { createWowFunnelSite } from './wow-funnel-site';
+import type { WowFunnelPending } from '@automattic/api-core';
 
 /**
  * "Try this theme": a new preview site with a WordPress.com theme active, made from the theme
@@ -24,7 +26,12 @@ export type TryThemeRequest = {
 export type TryThemeSite = {
 	siteId: number;
 	siteSlug: string;
+	/** The stylesheet the site was asked to switch to, as /sites/new was given it. */
+	stylesheet?: string;
 };
+
+/** How the theme's install on the site ended. */
+export type TryThemeInstall = 'active' | 'failed' | 'timeout';
 
 /** Why a site could not be made, in the terms the step explains it to the visitor. */
 export type TryThemeFailure =
@@ -111,7 +118,11 @@ export function getRememberedTryThemeSite( request: TryThemeRequest ): TryThemeS
 			Number( stored.siteId ) > 0 &&
 			typeof stored.siteSlug === 'string'
 		) {
-			return { siteId: Number( stored.siteId ), siteSlug: stored.siteSlug };
+			return {
+				siteId: Number( stored.siteId ),
+				siteSlug: stored.siteSlug,
+				...( typeof stored.stylesheet === 'string' ? { stylesheet: stored.stylesheet } : {} ),
+			};
 		}
 	} catch {
 		// Unreadable or unavailable storage: make a new site.
@@ -150,15 +161,60 @@ export function forgetTryThemeSite(): void {
  * @returns The new site.
  */
 export async function createTryThemeSite( request: TryThemeRequest ): Promise< TryThemeSite > {
-	const site = await createWowFunnelSite( {
+	const stylesheet = await getTryThemeStylesheet( request.theme );
+	const created = await createWowFunnelSite( {
 		funnelSlug: PREVIEW_FUNNEL,
-		funnelArgs: getTryThemeFunnelArgs( await getTryThemeStylesheet( request.theme ) ),
+		funnelArgs: getTryThemeFunnelArgs( stylesheet ),
 		fromWfm: true,
 		// The theme is the point: no AI launchpad over it.
 		aiLaunchpadEnabled: false,
 	} );
+	const site = { ...created, stylesheet };
 	rememberTryThemeSite( request, site );
 	return site;
+}
+
+/**
+ * Waits for the theme to be installed and active on the site, which WordPress.com does after the
+ * site itself is ready (about 5 seconds, plus job queue time), reading the preview's theme statuses
+ * from GET wow-funnel/pending.
+ *
+ * Errors reading the statuses count as "not yet". Out of time, the caller should send the visitor
+ * in anyway: the theme still switches once its install runs.
+ * @param site    The preview site.
+ * @param options How often and how many times to look.
+ * @param options.intervalMs  Milliseconds between looks.
+ * @param options.maxAttempts Looks before giving up.
+ * @returns How the install ended.
+ */
+export async function waitForTryThemeInstall(
+	site: TryThemeSite,
+	{ intervalMs = 2000, maxAttempts = 45 }: { intervalMs?: number; maxAttempts?: number } = {}
+): Promise< TryThemeInstall > {
+	try {
+		return await pollUntil< TryThemeInstall >(
+			async () => {
+				const pending = ( await wpcom.req.get( {
+					path: '/wow-funnel/pending',
+					apiNamespace: 'wpcom/v2',
+				} ) ) as WowFunnelPending;
+				const themes = pending.preview_sites?.find(
+					( preview ) => Number( preview.blog_id ) === site.siteId
+				)?.themes;
+				const entry = themes?.find( ( { theme } ) => theme === site.stylesheet ) ?? themes?.[ 0 ];
+				if ( entry?.status === 'failed' ) {
+					return 'failed';
+				}
+				if ( entry?.status === 'installed' && entry.active ) {
+					return 'active';
+				}
+				return undefined;
+			},
+			{ intervalMs, maxAttempts }
+		);
+	} catch {
+		return 'timeout';
+	}
 }
 
 /**
