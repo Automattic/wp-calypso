@@ -161,6 +161,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 	test( 'explains who will receive authored content on an Atomic site', async () => {
 		mockPurchases( [] );
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
 		render( <ContentInfo site={ { ...site, is_wpcom_atomic: true } } onClose={ vi.fn() } /> );
 
 		expect( await screen.findByText( /reassigned to the site owner/ ) ).toBeVisible();
@@ -292,10 +293,13 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 			function LeaveDialog() {
 				const [ isOpen, setIsOpen ] = useState( true );
+				// The form stops listening to its mutation in an effect cleanup, which can run after
+				// the dialog leaves the DOM. `act()` runs it before the test releases the response.
+				const close = () => act( () => setIsOpen( false ) );
 				return (
 					<>
 						<Snackbars />
-						{ isOpen && <SiteLeaveModal site={ site } onClose={ () => setIsOpen( false ) } /> }
+						{ isOpen && <SiteLeaveModal site={ site } onClose={ close } /> }
 					</>
 				);
 			}

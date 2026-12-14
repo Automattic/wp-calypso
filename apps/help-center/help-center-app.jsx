@@ -29,6 +29,12 @@ announceEmbeddedFrame();
 const mode = getEmbedMode();
 const params = new URLSearchParams( window.location.search );
 const siteId = Number( params.get( 'siteId' ) ) || undefined;
+// What a window opens on. A frame is told by the page that shows it.
+const windowIntent = {
+	link: params.get( 'link' ),
+	postId: params.get( 'postId' ),
+	chat: params.has( 'chat' ),
+};
 const queryClient = new QueryClient();
 const LOGIN_KEY = 'help-center-app-login';
 
@@ -93,7 +99,7 @@ function leaveWindow( error ) {
 }
 
 function App( { user, site, locale } ) {
-	const embedded = useEmbeddedHelpCenter( { mode, site, link: params.get( 'link' ) } );
+	const embedded = useEmbeddedHelpCenter( { mode, site, intent: windowIntent } );
 
 	if ( ! embedded.isReady ) {
 		return null;
@@ -105,6 +111,7 @@ function App( { user, site, locale } ) {
 				locale={ locale }
 				sectionName={ embedded.context?.sectionName || 'wp-admin' }
 				currentRoute={ embedded.context?.currentRoute }
+				selectedBlock={ embedded.context?.selectedBlock }
 				currentUser={ user }
 				site={ site }
 				hasPurchases={ false }
