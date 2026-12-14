@@ -4,6 +4,8 @@
 
 import '@testing-library/jest-dom';
 import { HostingFeatures } from '@automattic/api-core';
+import { siteSettingsQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -152,15 +154,6 @@ function renderBackupsListPage(
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
 
 	nock( API_BASE )
-		.get( `/rest/v1.4/sites/${ mockSiteId }/settings` )
-		.reply( 200, {
-			settings: {
-				gmt_offset: 0,
-				timezone_string: timezoneString,
-			},
-		} );
-
-	nock( API_BASE )
 		.get( `/wpcom/v2/sites/${ mockSiteId }/activity/rewindable` )
 		.query( ( query ) => {
 			requests.push( { kind: 'entries', ...query } );
@@ -201,7 +194,16 @@ function renderBackupsListPage(
 		.query( true )
 		.reply( 200, { ok: true, totalPages: 1, backups: [] } );
 
-	return render( page );
+	// The route loader loads the site settings before the page renders.
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+	} );
+	queryClient.setQueryData( siteSettingsQuery( mockSiteId ).queryKey, {
+		gmt_offset: 0,
+		timezone_string: timezoneString,
+	} );
+
+	return render( page, { queryClient } );
 }
 
 test.each( summaryTestCases )(
@@ -209,12 +211,9 @@ test.each( summaryTestCases )(
 	async ( rewindId, summary ) => {
 		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
 
-		await waitFor(
-			() => {
-				expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
+		} );
 	}
 );
 
@@ -246,20 +245,17 @@ test.each( [
 		);
 		const requests: Record< string, unknown >[] = [];
 		renderBackupsListPage( { timezoneString, requests }, <RoutedBackupsPage /> );
-		await waitFor(
-			() => {
-				for ( const kind of [ 'entries', 'counts' ] ) {
-					expect( requests ).toContainEqual(
-						expect.objectContaining( {
-							kind,
-							after: new Date( after ).toISOString(),
-							before: new Date( before ).toISOString(),
-						} )
-					);
-				}
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			for ( const kind of [ 'entries', 'counts' ] ) {
+				expect( requests ).toContainEqual(
+					expect.objectContaining( {
+						kind,
+						after: new Date( after ).toISOString(),
+						before: new Date( before ).toISOString(),
+					} )
+				);
+			}
+		} );
 		expect( screen.getByRole( 'button', { name: /^Date range:/ } ) ).toHaveAccessibleName(
 			expect.stringContaining( 'Jan 1, 2025' )
 		);
@@ -268,15 +264,13 @@ test.each( [
 
 test( 'replaces Backups page 2 and dates together without a follow-up history push', async () => {
 	window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
-	const backupEntries = Array.from( { length: 21 }, ( _, index ) => ( {
+	const backupEntries = Array.from( { length: 11 }, ( _, index ) => ( {
 		...mockBackupEntries[ 0 ],
 		activity_id: String( index ),
 		rewind_id: `backup-${ index }`,
 	} ) );
 	const { router } = renderBackupsListPage( { backupEntries }, <RoutedBackupsPage /> );
-	await userEvent.click(
-		await screen.findByRole( 'button', { name: 'Next page' }, { timeout: 3000 } )
-	);
+	await userEvent.click( await screen.findByRole( 'button', { name: 'Next page' } ) );
 	await waitFor( () =>
 		expect( new URLSearchParams( router.state.location.searchStr ).get( 'page' ) ).toBe( '2' )
 	);
