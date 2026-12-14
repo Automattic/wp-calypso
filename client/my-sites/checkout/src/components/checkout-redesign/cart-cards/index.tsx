@@ -222,6 +222,7 @@ export function CartCards( {
 					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
+					planMonths={ plans[ 0 ]?.months_per_bill_period }
 					planDomain={
 						plans.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra.domain_to_bundle
 					}

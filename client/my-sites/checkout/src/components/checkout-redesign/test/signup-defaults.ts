@@ -1,7 +1,8 @@
 import {
+	getDomainYears,
 	getSignupProductAlias,
+	withRegistrationYears,
 	withSignupMarker,
-	withTwoYearRegistration,
 } from '../signup-defaults';
 
 describe( 'getSignupProductAlias', () => {
@@ -38,10 +39,23 @@ describe( 'getSignupProductAlias', () => {
 	} );
 } );
 
-describe( 'withTwoYearRegistration', () => {
-	it( 'adds the domain for two years and keeps the rest', () => {
+describe( 'getDomainYears', () => {
+	it.each( [
+		[ 36, 3 ],
+		[ '36', 3 ],
+		[ 24, 2 ],
+		[ 12, 2 ],
+		[ 1, 2 ],
+		[ undefined, 2 ],
+	] )( 'for a plan of %s months is %s', ( months, years ) => {
+		expect( getDomainYears( months ) ).toBe( years );
+	} );
+} );
+
+describe( 'withRegistrationYears', () => {
+	it( 'adds the domain for that many years and keeps the rest', () => {
 		const product = { product_slug: 'domain_reg', meta: 'example.com', extra: { privacy: true } };
-		expect( withTwoYearRegistration( product ) ).toEqual( { ...product, volume: 2 } );
+		expect( withRegistrationYears( product, 3 ) ).toEqual( { ...product, volume: 3 } );
 	} );
 } );
 

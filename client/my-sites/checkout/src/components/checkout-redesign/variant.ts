@@ -216,7 +216,7 @@ export interface CheckoutRedesignIdeas {
 	hasPlanTermMenu: boolean;
 	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
 	hasOnePaymentList: boolean;
-	/** A yearly plan opens at three years, and a domain is added for two. */
+	/** A yearly plan opens at three years, and a domain is added for as long as the plan, two years at least. */
 	hasLongerTermDefaults: boolean;
 	/** Under the plan's term, what it includes with what each is worth on its own, and their total as "You save". */
 	hasPlanExtras: boolean;

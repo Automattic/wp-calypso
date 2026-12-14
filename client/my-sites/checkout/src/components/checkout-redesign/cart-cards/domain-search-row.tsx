@@ -8,7 +8,7 @@ import { useQueryHandler } from 'calypso/components/domains/wpcom-domain-search/
 import { getSuggestionsVendor } from 'calypso/lib/domains/suggestions';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
-import { withSignupMarker, withTwoYearRegistration } from '../signup-defaults';
+import { getDomainYears, withRegistrationYears, withSignupMarker } from '../signup-defaults';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
@@ -30,12 +30,15 @@ export function DomainSearchRow( {
 	siteId,
 	isFirst = false,
 	hasFreeFirstYear = false,
+	planMonths,
 }: {
 	/** None in a siteless cart: the search then adds to the logged-out (or no-site) cart. */
 	siteId?: number;
 	isFirst?: boolean;
 	/** The plan gives a domain its first year free, and the line under "Add a domain" says so. */
 	hasFreeFirstYear?: boolean;
+	/** The plan's term in the cart, which an added domain starts at (`hasLongerTermDefaults`). */
+	planMonths?: number | string | null;
 } ) {
 	const translate = useTranslate();
 	const label = String( isFirst ? translate( 'Add a domain' ) : translate( 'Add another domain' ) );
@@ -43,6 +46,7 @@ export function DomainSearchRow( {
 		isFirst ? translate( 'Search domains' ) : translate( 'Search for another domain' )
 	);
 	const { hasDomainSearchSheet, hasLongerTermDefaults, isSignup } = useCheckoutRedesignIdeas();
+	const domainYears = getDomainYears( planMonths );
 	const isPhone = useViewportMatch( 'large', '<' );
 	const { query, setQuery, clearQuery } = useQueryHandler( { persistQuery: false } );
 
@@ -63,11 +67,13 @@ export function DomainSearchRow( {
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
 			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) => {
-				const domain = hasLongerTermDefaults ? withTwoYearRegistration( product ) : product;
+				const domain = hasLongerTermDefaults
+					? withRegistrationYears( product, domainYears )
+					: product;
 				return isSignup ? withSignupMarker( domain ) : domain;
 			},
 		} ),
-		[ setQuery, clearQuery, hasLongerTermDefaults, isSignup ]
+		[ setQuery, clearQuery, hasLongerTermDefaults, domainYears, isSignup ]
 	);
 
 	const field = (

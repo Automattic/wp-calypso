@@ -30,20 +30,24 @@ const domain = {
 	extra: { privacy: true, flow_name: 'checkout' },
 };
 
-function addDomainIn( variant: CheckoutRedesignVariant ) {
+function addDomainIn( variant: CheckoutRedesignVariant, planMonths: number ) {
 	render(
 		<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( variant ) }>
-			<DomainSearchRow />
+			<DomainSearchRow planMonths={ planMonths } />
 		</CheckoutRedesignIdeasContext.Provider>
 	);
 	return events.beforeAddDomainToCart( domain );
 }
 
 describe( 'a domain added from the checkout search', () => {
-	it( 'is for two years and part of the signed-out purchase in single-page signup', () => {
-		expect( addDomainIn( 'single_page_signup' ) ).toEqual( {
+	it.each( [
+		[ 24, 2 ],
+		[ 36, 3 ],
+	] )( 'with a %s-month plan is for %s years in single-page signup', ( planMonths, years ) => {
+		expect( addDomainIn( 'single_page_signup', planMonths ) ).toEqual( {
 			...domain,
-			volume: 2,
+			volume: years,
+			// Part of the signed-out purchase.
 			extra: {
 				...domain.extra,
 				sitelessCheckoutType: 'unified',
@@ -55,7 +59,7 @@ describe( 'a domain added from the checkout search', () => {
 	it.each( [ 'faster_to_pay', 'price_clarity' ] as const )(
 		'is left as it is in %s',
 		( variant ) => {
-			expect( addDomainIn( variant ) ).toEqual( domain );
+			expect( addDomainIn( variant, 36 ) ).toEqual( domain );
 		}
 	);
 } );

@@ -43,13 +43,22 @@ export function getSignupProductAlias< T extends string | null | undefined >( pr
 }
 
 /**
- * A domain picked in the search, for two years. The cart lowers it to the most
- * years its ending allows.
+ * How many years a domain picked in the search starts at: as many as the plan
+ * in the cart, when that's two or three. Beside a shorter plan it's two.
  */
-export function withTwoYearRegistration(
-	product: MinimalRequestCartProduct
+export function getDomainYears( planMonths: number | string | null | undefined ) {
+	return Number( planMonths ) === 36 ? 3 : 2;
+}
+
+/**
+ * A domain picked in the search, for this many years. The cart lowers it to the
+ * most years its ending allows.
+ */
+export function withRegistrationYears(
+	product: MinimalRequestCartProduct,
+	years: number
 ): MinimalRequestCartProduct {
-	return { ...product, volume: 2 };
+	return { ...product, volume: years };
 }
 
 /**

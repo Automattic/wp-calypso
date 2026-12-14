@@ -4,8 +4,8 @@ import { formatPrice } from './prices';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 /**
- * The note on the plan's own domain. Where a domain starts at two years
- * (`hasLongerTermDefaults`), "free" alone would hide that the years after the
+ * The note on the plan's own domain. Where a domain starts at two or three
+ * years (`hasLongerTermDefaults`), "free" alone would hide that the years after the
  * first are paid today, so it says what they cost.
  */
 export function useFreeYearNote() {

@@ -34,6 +34,7 @@ export function DomainsCard( {
 	siteId,
 	hasSearch,
 	hasFreeFirstYear,
+	planMonths,
 }: {
 	planName?: string;
 	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
@@ -44,6 +45,8 @@ export function DomainsCard( {
 	hasSearch: boolean;
 	/** Whether the search says that the plan makes a domain's first year free. */
 	hasFreeFirstYear?: boolean;
+	/** The plan's term, which a domain added from the search can start at. */
+	planMonths?: number | string | null;
 	products: ResponseCartProduct[];
 	onChangeSelection?: OnChangeItemVariant;
 	getRemove: ( product: ResponseCartProduct ) => ReactNode;
@@ -86,6 +89,7 @@ export function DomainsCard( {
 					siteId={ siteId }
 					isFirst={ rows.length === 0 }
 					hasFreeFirstYear={ hasFreeFirstYear }
+					planMonths={ planMonths }
 				/>
 			) }
 		</CartCard>
