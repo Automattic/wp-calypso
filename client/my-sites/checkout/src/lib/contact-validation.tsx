@@ -67,7 +67,9 @@ const getEmailTakenLoginRedirectMessage = (
 
 	const loginUrl = login( { redirectTo, emailAddress } );
 
-	recordTracksEvent( 'calypso_checkout_wpcom_email_exists' );
+	recordTracksEvent( 'calypso_checkout_wpcom_email_exists', {
+		email: emailAddress,
+	} );
 
 	return translate(
 		'That email address is already in use. If you have an existing account, {{a}}please log in{{/a}}.',
@@ -77,7 +79,9 @@ const getEmailTakenLoginRedirectMessage = (
 					<a
 						onClick={ () => {
 							saveWpcomGiftDetailsForLogin( wpcomGiftDetailsStore.get() );
-							recordTracksEvent( 'calypso_checkout_composite_login_click' );
+							recordTracksEvent( 'calypso_checkout_composite_login_click', {
+								email: emailAddress,
+							} );
 						} }
 						href={ loginUrl }
 					/>

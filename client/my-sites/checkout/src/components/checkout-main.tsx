@@ -312,12 +312,10 @@ export default function CheckoutMain( {
 
 	// For siteless checkouts, possibly get the blog ID from the cart response
 	// in cases where the server has assigned it automatically. If so, we
-	// override the blog ID set in the checkout URL (if any). A site this checkout
-	// has already created comes first: the logged-out cart never learns its ID,
-	// and without it a retry after a failed payment would create a second site.
-	const updatedSiteId =
-		createdSiteId ??
-		( sitelessCheckoutType ? parseInt( String( responseCart.blog_id ), 10 ) : siteId );
+	// override the blog ID set in the checkout URL (if any).
+	const updatedSiteId = sitelessCheckoutType
+		? parseInt( String( responseCart.blog_id ), 10 )
+		: siteId;
 
 	const isInitialCartLoading = useAddProductsFromUrl( {
 		cartKey,
