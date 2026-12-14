@@ -12,6 +12,7 @@ import { recordTracksEventWithClientId } from 'calypso/state/analytics/actions';
 import { registerHandlers } from 'calypso/state/data-layer/handler-registry';
 import { http } from 'calypso/state/data-layer/wpcom-http/actions';
 import { dispatchRequest } from 'calypso/state/data-layer/wpcom-http/utils';
+import { rememberRequestedLink } from 'calypso/state/login/magic-login/requested-links';
 import {
 	infoNotice,
 	errorNotice,
@@ -110,39 +111,45 @@ export const onSuccess = (
 		flow,
 	},
 	response
-) => [
-	...( loginFormFlow || requestLoginEmailFormFlow
-		? [
-				{ type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS, response },
-				{ type: MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE, email },
-			]
-		: [] ),
-	...( requestLoginEmailFormFlow
-		? [
-				recordTracksEventWithClientId( 'calypso_login_email_link_success', {
-					token_type: tokenType,
-					flow: flow,
-				} ),
-			]
-		: [] ),
-	...( loginFormFlow
-		? [
-				recordTracksEventWithClientId( 'calypso_login_block_login_form_send_magic_link_success', {
-					token_type: tokenType,
-					flow: flow,
-				} ),
-			]
-		: [] ),
-	// Default Global Notice Handling
-	...( showGlobalNotices
-		? [
-				removeNotice( infoNoticeId ),
-				successNotice( translate( 'Email Sent. Check your mail app!' ), {
-					duration: 4000,
-				} ),
-			]
-		: [] ),
-];
+) => {
+	if ( tokenType !== 'code' ) {
+		rememberRequestedLink( email );
+	}
+
+	return [
+		...( loginFormFlow || requestLoginEmailFormFlow
+			? [
+					{ type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS, response },
+					{ type: MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE, email },
+				]
+			: [] ),
+		...( requestLoginEmailFormFlow
+			? [
+					recordTracksEventWithClientId( 'calypso_login_email_link_success', {
+						token_type: tokenType,
+						flow: flow,
+					} ),
+				]
+			: [] ),
+		...( loginFormFlow
+			? [
+					recordTracksEventWithClientId( 'calypso_login_block_login_form_send_magic_link_success', {
+						token_type: tokenType,
+						flow: flow,
+					} ),
+				]
+			: [] ),
+		// Default Global Notice Handling
+		...( showGlobalNotices
+			? [
+					removeNotice( infoNoticeId ),
+					successNotice( translate( 'Email Sent. Check your mail app!' ), {
+						duration: 4000,
+					} ),
+				]
+			: [] ),
+	];
+};
 
 export const onError = (
 	{
