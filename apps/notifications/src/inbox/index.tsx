@@ -202,7 +202,6 @@ function InboxPanes( {
 							actions={
 								onViewSettings ? <NoteSettingsButton onViewSettings={ onViewSettings } /> : null
 							}
-							showMarkAllAsRead
 							filterName={ filterName }
 							setFilterName={ setFilterName }
 							selectedNoteId={ selectedNoteId }
@@ -248,11 +247,14 @@ export default function NotificationsInbox( {
 			<AppProvider
 				client={ getClient() }
 				locale={ locale }
-				isViewSettingsEnabled
-				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-				hasExpandedActions
-				// The list moves with its own arrow keys, which open each note they reach.
-				hasNavigationShortcuts={ false }
+				features={ {
+					viewSettings: true,
+					markAsUnread: isMarkAsUnreadEnabled,
+					markAllAsRead: true,
+					expandedActions: true,
+					// The inbox uses arrow keys to open each note as the selection moves.
+					navigationShortcuts: false,
+				} }
 				shortcutScope={ rootRef }
 			>
 				<InboxPanes rootRef={ rootRef } { ...paneProps } />

@@ -13,7 +13,7 @@ import getIsPanelOpen from '../panel/state/selectors/get-is-panel-open';
 import getKeyboardShortcutsEnabled from '../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { interceptLinks } from '../panel/utils/link-interceptor';
 import { getClient, initClient, showNotes } from './client';
-import { AppProvider, NoteOpenContext, type FullView } from './context';
+import { AppProvider, NoteOpenContext, type FullView, type NotificationFeatures } from './context';
 import ErrorBoundary from './error-boundary';
 import Note from './note';
 import { useNoteNavigation } from './note/hooks';
@@ -57,11 +57,9 @@ const defaultHandlers = {
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
-	isMarkAllAsReadEnabled,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
-	isMarkAllAsReadEnabled: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
@@ -144,7 +142,6 @@ const NotificationContent = ( {
 			<div className="wpnc-app__list-pane">
 				<NotePanel
 					isDismissible={ isDismissible }
-					showMarkAllAsRead={ isMarkAllAsReadEnabled }
 					filterName={ filterName }
 					setFilterName={ changeFilter }
 					selectedNoteId={ selectedNoteId }
@@ -153,13 +150,6 @@ const NotificationContent = ( {
 			</div>
 		</HStack>
 	);
-};
-
-export type NotificationFeatures = {
-	viewSettings?: boolean;
-	markAsUnread?: boolean;
-	markAllAsRead?: boolean;
-	fullView?: boolean;
 };
 
 const NotificationApp = ( {
@@ -272,14 +262,12 @@ const NotificationApp = ( {
 				<AppProvider
 					client={ getClient() }
 					locale={ locale }
-					isViewSettingsEnabled={ features.viewSettings }
-					isMarkAsUnreadEnabled={ features.markAsUnread }
-					onOpenFullView={ features.fullView ? onOpenFullView : undefined }
+					features={ features }
+					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
-						isMarkAllAsReadEnabled={ features.markAllAsRead ?? false }
 					/>
 				</AppProvider>
 			</Provider>

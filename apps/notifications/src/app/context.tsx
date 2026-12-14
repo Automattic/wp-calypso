@@ -7,20 +7,31 @@ export type FullView = {
 	noteId?: string;
 };
 
+export type NotificationFeatures = {
+	viewSettings?: boolean;
+	markAsUnread?: boolean;
+	markAllAsRead?: boolean;
+	fullView?: boolean;
+	/** Shows more comment actions as buttons when the host has room. */
+	expandedActions?: boolean;
+	/** Enables the panel's tab and note navigation shortcuts. */
+	navigationShortcuts?: boolean;
+};
+
+const DEFAULT_FEATURES = {
+	viewSettings: false,
+	markAsUnread: false,
+	markAllAsRead: false,
+	fullView: false,
+	expandedActions: false,
+	navigationShortcuts: true,
+};
+
 export type AppContextData = {
 	client: Client | null;
 	locale: string;
-	isViewSettingsEnabled: boolean;
-	isMarkAsUnreadEnabled: boolean;
-	/** Shows more of a comment's actions as buttons, for a host with room for them. */
-	hasExpandedActions: boolean;
-	/** Moves through the tabs and notes with the panel's keyboard shortcuts, like `u` and `j`. */
-	hasNavigationShortcuts: boolean;
-	/**
-	 * The element the host shows the notes in, when the page around it has other content. The open
-	 * note's shortcuts then act only while no panel is mounted, on key presses from inside it or with
-	 * nothing focused, and never on typing in a form field.
-	 */
+	features: Required< NotificationFeatures >;
+	/** Limits note shortcuts to the host's element while no panel is mounted. */
 	shortcutScope?: RefObject< HTMLElement | null >;
 	onOpenFullView?: ( view: FullView ) => void;
 };
@@ -28,29 +39,20 @@ export type AppContextData = {
 const AppContext = createContext< AppContextData >( {
 	client: null,
 	locale: 'en',
-	isViewSettingsEnabled: false,
-	isMarkAsUnreadEnabled: false,
-	hasExpandedActions: false,
-	hasNavigationShortcuts: true,
+	features: DEFAULT_FEATURES,
 } );
 
 export const AppProvider = ( {
 	client,
 	locale,
-	isViewSettingsEnabled = false,
-	isMarkAsUnreadEnabled = false,
-	hasExpandedActions = false,
-	hasNavigationShortcuts = true,
+	features = DEFAULT_FEATURES,
 	shortcutScope,
 	onOpenFullView,
 	children,
 }: {
 	client: Client | null;
 	locale: string;
-	isViewSettingsEnabled?: boolean;
-	isMarkAsUnreadEnabled?: boolean;
-	hasExpandedActions?: boolean;
-	hasNavigationShortcuts?: boolean;
+	features?: NotificationFeatures;
 	shortcutScope?: RefObject< HTMLElement | null >;
 	onOpenFullView?: ( view: FullView ) => void;
 	children: React.ReactNode;
@@ -59,23 +61,11 @@ export const AppProvider = ( {
 		() => ( {
 			client,
 			locale,
-			isViewSettingsEnabled,
-			isMarkAsUnreadEnabled,
-			hasExpandedActions,
-			hasNavigationShortcuts,
+			features: { ...DEFAULT_FEATURES, ...features },
 			shortcutScope,
 			onOpenFullView,
 		} ),
-		[
-			client,
-			locale,
-			isViewSettingsEnabled,
-			isMarkAsUnreadEnabled,
-			hasExpandedActions,
-			hasNavigationShortcuts,
-			shortcutScope,
-			onOpenFullView,
-		]
+		[ client, locale, features, shortcutScope, onOpenFullView ]
 	);
 
 	return <AppContext.Provider value={ value }>{ children }</AppContext.Provider>;
@@ -93,9 +83,9 @@ export const NoteOpenContext = createContext( true );
  * Returns a function that opens the host's full view on the given tab and note, or nothing when the host has no full view.
  */
 export const useOpenFullView = ( { filterName, noteId }: FullView ) => {
-	const { onOpenFullView } = useAppContext();
+	const { features, onOpenFullView } = useAppContext();
 
-	if ( ! onOpenFullView ) {
+	if ( ! features.fullView || ! onOpenFullView ) {
 		return undefined;
 	}
 

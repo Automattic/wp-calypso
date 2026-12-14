@@ -95,8 +95,8 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom } ) => {
-	const features = useFeatures( wpcom );
+const NotesWrapper = ( { wpcom, teamsPromise } ) => {
+	const features = useFeatures( teamsPromise );
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
@@ -252,17 +252,20 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom ) => {
+const render = ( wpcom, teamsPromise ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } /> );
+	root.render( <NotesWrapper wpcom={ wpcom } teamsPromise={ teamsPromise } /> );
 };
 
 const init = ( wpcom ) => {
+	const teamsPromise = wpcom.req
+		.get( { path: '/read/teams', apiVersion: '1.2' } )
+		.catch( () => ( {} ) );
 	initTracks( wpcom );
-	render( wpcom );
+	render( wpcom, teamsPromise );
 };
 
 createClient().then( init );

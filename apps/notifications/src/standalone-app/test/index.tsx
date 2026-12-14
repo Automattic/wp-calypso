@@ -13,6 +13,7 @@ const host = vi.hoisted( () => ( {
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
 	teams: Promise.resolve( { teams: [] as { slug: string }[] } ),
 	get: vi.fn(),
+	startup: [] as string[],
 	// More unread notes than Mark all as read marks without asking first.
 	unreadCount: 21,
 } ) );
@@ -22,6 +23,7 @@ vi.mock( 'react-dom/client', async ( importOriginal ) => {
 	return {
 		...client,
 		createRoot: ( ...args: Parameters< typeof client.createRoot > ) => {
+			host.startup.push( 'render' );
 			const root = client.createRoot( ...args );
 			host.roots.push( root );
 			return root;
@@ -138,9 +140,11 @@ describe( 'Notifications iframe app', () => {
 	beforeEach( () => {
 		vi.spyOn( window, 'open' ).mockImplementation( () => null );
 		host.teams = Promise.resolve( { teams: [ { slug: 'a8c' } ] } );
-		host.get
-			.mockReset()
-			.mockImplementation( ( path ) => ( path === '/me' ? host.me : host.teams ) );
+		host.startup = [];
+		host.get.mockReset().mockImplementation( ( path ) => {
+			host.startup.push( path === '/me' ? 'tracks' : 'teams' );
+			return path === '/me' ? host.me : host.teams;
+		} );
 	} );
 
 	afterEach( () => {
@@ -155,6 +159,7 @@ describe( 'Notifications iframe app', () => {
 			host.teams = Promise.resolve( { teams: isAutomattician ? [ { slug: 'a8c' } ] : [] } );
 			await openPanel( undefined );
 			expect( host.get ).toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
+			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
 			expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe(
 				isAutomattician
 			);
@@ -190,6 +195,7 @@ describe( 'Notifications iframe app', () => {
 			host.teams = Promise.resolve( { teams: [ { slug: 'a8c' } ] } );
 			await openPanel( '' );
 			expect( host.get ).toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
+			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
 			expect( await screen.findByRole( 'button', { name: 'Open full view' } ) ).toBeVisible();
 		},
 		TEST_TIMEOUT

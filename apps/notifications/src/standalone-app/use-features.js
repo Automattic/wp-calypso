@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 
-export default function useFeatures( wpcom ) {
+export default function useFeatures( teamsPromise ) {
 	const [ features, setFeatures ] = useState( {} );
 
 	useEffect( () => {
 		let cancelled = false;
-		wpcom.req
-			.get( { path: '/read/teams', apiVersion: '1.2' } )
-			.then( ( { teams } ) => {
+		teamsPromise
+			.then( ( { teams } = {} ) => {
 				if ( ! cancelled && teams?.some( ( team ) => team.slug === 'a8c' ) ) {
 					setFeatures( { fullView: true, markAsUnread: true, markAllAsRead: true } );
 				}
@@ -17,7 +16,7 @@ export default function useFeatures( wpcom ) {
 		return () => {
 			cancelled = true;
 		};
-	}, [ wpcom ] );
+	}, [ teamsPromise ] );
 
 	return features;
 }

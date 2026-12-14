@@ -66,12 +66,14 @@ const obj = {
 
 ## Standalone app features
 
-`NotificationApp` receives a `features` object with `viewSettings`, `markAsUnread`,
-`markAllAsRead`, and `fullView` booleans. All default to false. The host supplies
+`NotificationApp` and `AppProvider` share a `features` object with `viewSettings`,
+`markAsUnread`, `markAllAsRead`, `fullView`, `expandedActions`, and
+`navigationShortcuts` booleans. Only navigation shortcuts default to true. The host supplies
 `onOpenFullView` separately to choose where the full view opens.
 
 The standalone app configures its features from `/read/teams`, independently of
 host query parameters. Members of the `a8c` team get full view, marking unread,
-and marking all read. The panel starts without waiting for this check. Other
+and marking all read. The request starts when the API client is ready, before React renders. The panel
+starts without waiting for it, and the feature hook consumes the same promise. Other
 users, and failed lookups, keep those features disabled. View settings remains
 disabled in the standalone app. Dashboard and Reader keep their own feature flags.
