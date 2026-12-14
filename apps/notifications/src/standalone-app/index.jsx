@@ -94,21 +94,16 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom, membershipPromise } ) => {
+const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
+	const [ features, setFeatures ] = useState( {} );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
-	const [ features, setFeatures ] = useState( {} );
-
 	useEffect( () => {
-		membershipPromise.then( ( isAutomattician ) => {
-			if ( isAutomattician ) {
-				setFeatures( { fullView: true, markAsUnread: true, markAllAsRead: true } );
-			}
-		} );
-	}, [ membershipPromise ] );
+		featuresPromise.then( setFeatures );
+	}, [ featuresPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -256,26 +251,38 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom, membershipPromise ) => {
+const render = ( wpcom, featuresPromise ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } membershipPromise={ membershipPromise } /> );
+	root.render( <NotesWrapper wpcom={ wpcom } featuresPromise={ featuresPromise } /> );
+};
+
+const fetchFeatures = async ( wpcom ) => {
+	try {
+		const { teams } = await wpcom.req.get( { path: '/read/teams', apiVersion: '1.2' } );
+		const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
+
+		return {
+			fullView: isAutomattician,
+			markAsUnread: isAutomattician,
+			markAllAsRead: isAutomattician,
+		};
+	} catch {
+		return {};
+	}
 };
 
 const init = ( wpcom ) => {
-	const membershipPromise = wpcom.req
-		.get( { path: '/read/teams', apiVersion: '1.2' } )
-		.then( ( { teams } ) => teams?.some( ( team ) => team.slug === 'a8c' ) ?? false )
-		.catch( () => false );
+	const featuresPromise = fetchFeatures( wpcom );
 	initTracks( wpcom );
 
 	if ( locale && 'en' !== locale ) {
 		fetchLocale( locale );
 	}
 
-	render( wpcom, membershipPromise );
+	render( wpcom, featuresPromise );
 };
 
 createClient().then( init );
