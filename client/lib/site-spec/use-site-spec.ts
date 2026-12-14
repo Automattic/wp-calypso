@@ -77,7 +77,8 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 
 		loadSiteSpecScriptAndCSS()
 			.then( () => {
-				if ( cancelled ) {
+				const config = siteSpecConfig || getDefaultSiteSpecConfig();
+				if ( cancelled && config.exampleRun ) {
 					return;
 				}
 
@@ -85,7 +86,6 @@ export function useSiteSpec( options: UseSiteSpecOptions = {} ) {
 					throw new Error( 'SiteSpec init function is not available after loading.' );
 				}
 
-				const config = siteSpecConfig || getDefaultSiteSpecConfig();
 				if ( config.exampleRun && window.SiteSpec.supportsExampleRun !== true ) {
 					return;
 				}

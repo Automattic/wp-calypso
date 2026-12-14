@@ -107,6 +107,21 @@ function clearPendingStart(): void {
 	}
 }
 
+function clearPendingStartForSite( siteId: number | null ): void {
+	try {
+		const raw = window.sessionStorage.getItem( PENDING_START_STORAGE_KEY );
+		if ( ! raw ) {
+			return;
+		}
+		const parsed = JSON.parse( raw ) as Partial< PendingExampleStart >;
+		if ( parsed.siteId === siteId ) {
+			window.sessionStorage.removeItem( PENDING_START_STORAGE_KEY );
+		}
+	} catch {
+		clearPendingStart();
+	}
+}
+
 function replaceUrlWithExampleRun( runId: string, fallbackQueryParams: URLSearchParams ): void {
 	const baseSearch = window.location.search
 		? window.location.search
@@ -410,7 +425,7 @@ function ExampleRunActive( {
 			}
 
 			if ( error.code === 'destination_unavailable' ) {
-				clearPendingStart();
+				clearPendingStartForSite( entry.kind === 'start' ? entry.siteId : null );
 				setPendingConfirmation( null );
 				setDestinationUnavailable( true );
 				setActionError( null );
@@ -424,11 +439,15 @@ function ExampleRunActive( {
 				return;
 			}
 
+			if ( error.status !== null && ! error.retryable ) {
+				clearPendingStart();
+			}
+
 			setActionError(
 				translate( 'Something went wrong starting this example. Please try again.' )
 			);
 		},
-		[ translate ]
+		[ entry, translate ]
 	);
 
 	const executeStart = useCallback(
@@ -557,10 +576,20 @@ function ExampleRunActive( {
 		setActionError( null );
 
 		try {
+			const pending = readPendingStart(
+				currentUserId,
+				entry.exampleKey,
+				pendingConfirmation.site.id
+			);
+			const operationId =
+				pending && pending.intent === pendingConfirmation.intent
+					? pending.operationId
+					: createOperationId();
+
 			await executeStart( {
 				exampleKey: entry.exampleKey,
 				siteId: pendingConfirmation.site.id,
-				operationId: createOperationId(),
+				operationId,
 				intent: pendingConfirmation.intent,
 			} );
 		} catch ( error ) {
@@ -573,7 +602,7 @@ function ExampleRunActive( {
 				setIsSubmitting( false );
 			}
 		}
-	}, [ entry, executeStart, handleStartError, pendingConfirmation, widgetStatus ] );
+	}, [ currentUserId, entry, executeStart, handleStartError, pendingConfirmation, widgetStatus ] );
 
 	const handleStartPreviewInstead = useCallback( async () => {
 		if ( entry.kind !== 'start' || inFlightRef.current || widgetStatus !== 'ready' ) {
@@ -585,6 +614,17 @@ function ExampleRunActive( {
 		setActionError( null );
 
 		try {
+			const pending = readPendingStart( currentUserId, entry.exampleKey, null );
+			if ( pending ) {
+				await executeStart( {
+					exampleKey: pending.exampleKey,
+					siteId: null,
+					operationId: pending.operationId,
+					intent: pending.intent,
+				} );
+				return;
+			}
+
 			const intentResponse = await requestExampleRunIntent( {
 				operationId: createOperationId(),
 				exampleKey: entry.exampleKey,
@@ -610,7 +650,7 @@ function ExampleRunActive( {
 				setIsSubmitting( false );
 			}
 		}
-	}, [ entry, executeStart, handleStartError, widgetStatus ] );
+	}, [ currentUserId, entry, executeStart, handleStartError, widgetStatus ] );
 
 	const pageTitle = translate( 'Build Your Site with AI' );
 

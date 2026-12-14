@@ -792,7 +792,7 @@ describe( 'SiteSpec example-run mode', () => {
 		mockGet.mockResolvedValueOnce( EXAMPLES_RESPONSE );
 		mockPost.mockResolvedValueOnce( makeSnapshot( { run_id: 'run_recovered' } ) );
 
-		renderStep();
+		const recoveredView = renderStep();
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 
@@ -800,6 +800,101 @@ describe( 'SiteSpec example-run mode', () => {
 		expect( mockPost.mock.calls[ 6 ][ 0 ].path ).toBe( '/big-sky/example-runs' );
 		expect( mockPost.mock.calls[ 6 ][ 1 ] ).toEqual( firstStartBody );
 		expect( window.sessionStorage.getItem( 'wpcom_site_spec_example_pending_start' ) ).toBeNull();
+		recoveredView.unmount();
+
+		// Supplied-site confirm: lost response with no reload reuses the exact same POST / body on retry.
+		mockPost.mockClear();
+		initMock.mockClear();
+		setUrl( '?example=talks-test&site_id=555' );
+		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
+		mockPost
+			.mockResolvedValueOnce( {
+				intent: 'intent_supplied_retry',
+				example: EXAMPLES_RESPONSE.examples[ 0 ],
+				site: { id: 555, address: 'https://my-supplied-site.example.com' },
+				expires_at: '2026-12-14T19:00:00Z',
+			} )
+			.mockRejectedValueOnce( new Error( 'network drop' ) )
+			.mockResolvedValueOnce(
+				makeSnapshot( {
+					run_id: 'run_supplied_recovered',
+					route: 'supplied',
+					ownership: 'supplied',
+					site_id: 555,
+					site: { id: 555, address: 'https://my-supplied-site.example.com' },
+				} )
+			);
+
+		const suppliedView = renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
+		await screen.findByRole( 'alert' );
+		expect( mockPost ).toHaveBeenCalledTimes( 2 );
+		const firstSuppliedStartBody = mockPost.mock.calls[ 1 ][ 1 ];
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Confirm and use this site' } ) );
+		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
+		expect( mockPost ).toHaveBeenCalledTimes( 3 );
+		expect( mockPost.mock.calls[ 2 ][ 0 ].path ).toBe( '/big-sky/example-runs' );
+		expect( mockPost.mock.calls[ 2 ][ 1 ] ).toEqual( firstSuppliedStartBody );
+		expect( window.sessionStorage.getItem( 'wpcom_site_spec_example_pending_start' ) ).toBeNull();
+		suppliedView.unmount();
+
+		// Preview-instead after destination_unavailable: lost response reuses same POST / body both without reload and after reload.
+		mockPost.mockClear();
+		initMock.mockClear();
+		setUrl( '?example=talks-test&site_id=555' );
+		mockPost
+			.mockRejectedValueOnce(
+				Object.assign( new Error( 'Unavailable' ), {
+					status: 409,
+					code: 'destination_unavailable',
+				} )
+			)
+			.mockResolvedValueOnce( {
+				intent: 'intent_preview_instead_retry',
+				example: EXAMPLES_RESPONSE.examples[ 0 ],
+				site: null,
+				expires_at: '2026-12-14T19:00:00Z',
+			} )
+			.mockRejectedValueOnce( new Error( 'network drop' ) )
+			.mockImplementationOnce( () => new Promise( () => {} ) );
+
+		const previewInsteadView = renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Start a preview instead' } ) );
+		await screen.findByRole( 'alert' );
+		expect( mockPost ).toHaveBeenCalledTimes( 3 );
+		const firstPreviewInsteadBody = mockPost.mock.calls[ 2 ][ 1 ];
+		expect( 'site_id' in firstPreviewInsteadBody ).toBe( false );
+
+		// Retry without reload repeats the exact same POST / with no new POST /intents.
+		fireEvent.click( screen.getByRole( 'button', { name: 'Start a preview instead' } ) );
+		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 4 ) );
+		expect( mockPost.mock.calls[ 3 ][ 0 ].path ).toBe( '/big-sky/example-runs' );
+		expect( mockPost.mock.calls[ 3 ][ 1 ] ).toEqual( firstPreviewInsteadBody );
+		previewInsteadView.unmount();
+
+		// Reload on the same supplied-site URL (?example=talks-test&site_id=555): destination_unavailable
+		// keeps the preview-instead pending start, and clicking "Start a preview instead" repeats the same POST /.
+		mockPost
+			.mockRejectedValueOnce(
+				Object.assign( new Error( 'Unavailable' ), {
+					status: 409,
+					code: 'destination_unavailable',
+				} )
+			)
+			.mockResolvedValueOnce( makeSnapshot( { run_id: 'run_preview_reloaded' } ) );
+
+		const previewReloadedView = renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Start a preview instead' } ) );
+		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
+		expect( mockPost ).toHaveBeenCalledTimes( 6 );
+		expect( mockPost.mock.calls[ 5 ][ 0 ].path ).toBe( '/big-sky/example-runs' );
+		expect( mockPost.mock.calls[ 5 ][ 1 ] ).toEqual( firstPreviewInsteadBody );
+		expect( window.sessionStorage.getItem( 'wpcom_site_spec_example_pending_start' ) ).toBeNull();
+		previewReloadedView.unmount();
 	} );
 
 	it( 'keeps one widget for the whole run', async () => {
@@ -903,6 +998,7 @@ describe( 'SiteSpec example-run mode', () => {
 		];
 
 		const assign = vi.fn();
+		const replaceStateSpy = vi.spyOn( window.history, 'replaceState' );
 		setUrl( '?example=talks-test' );
 		Object.defineProperty( window, 'location', {
 			configurable: true,
@@ -1017,6 +1113,7 @@ describe( 'SiteSpec example-run mode', () => {
 			setupError: mockSetSiteSetupError.mock.calls,
 			console: consoleSpies.map( ( spy ) => spy.mock.calls ),
 			url: window.location.href,
+			replacedUrls: replaceStateSpy.mock.calls.map( ( call ) => call[ 2 ] ),
 			localStorage: Object.entries( window.localStorage ),
 			sessionStorage: Object.entries( window.sessionStorage ),
 		} );
@@ -1025,6 +1122,7 @@ describe( 'SiteSpec example-run mode', () => {
 			expect( dump ).not.toContain( marker );
 		}
 
+		replaceStateSpy.mockRestore();
 		for ( const spy of consoleSpies ) {
 			spy.mockRestore();
 		}
