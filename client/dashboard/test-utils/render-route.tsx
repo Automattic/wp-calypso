@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import nock from 'nock';
-import { beforeEach, vi } from 'vitest';
+import { beforeEach, onTestFinished, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import { AnalyticsProvider } from '../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../app/auth';
@@ -21,7 +21,7 @@ import type {
 } from '@automattic/api-core';
 import type { RenderOptions } from '@testing-library/react';
 
-const config: AppConfig = {
+const defaultConfig: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
@@ -106,13 +106,16 @@ function mockParentRoutes() {
 
 interface RenderRouteOptions {
 	user?: User;
+	/** Overrides what the app supports, which decides the routes it has. */
+	supports?: Partial< AppConfig[ 'supports' ] >;
 	onCaughtError?: RenderOptions[ 'onCaughtError' ];
 }
 
 export function renderRoute(
 	url: string,
-	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
+	{ user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
 ) {
+	const config = { ...defaultConfig, supports: { ...defaultConfig.supports, ...supports } };
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
 	mockParentRoutes();
 
@@ -138,6 +141,29 @@ export function renderRoute(
 	);
 
 	return { ...result, router };
+}
+
+/**
+ * Replaces `window.location`, which jsdom can't navigate, for a test of a route that sends the
+ * user outside the dashboard. Returns the mock of `location.replace()`, which the router calls.
+ */
+export function mockLocationReplace() {
+	const originalLocation = window.location;
+	const replace = vi.fn();
+	const { href, origin, protocol, host, hostname, pathname, search, hash } = originalLocation;
+	Object.defineProperty( window, 'location', {
+		configurable: true,
+		writable: true,
+		value: { href, origin, protocol, host, hostname, pathname, search, hash, replace },
+	} );
+	onTestFinished( () => {
+		Object.defineProperty( window, 'location', {
+			configurable: true,
+			writable: true,
+			value: originalLocation,
+		} );
+	} );
+	return replace;
 }
 
 export const testSite = {
