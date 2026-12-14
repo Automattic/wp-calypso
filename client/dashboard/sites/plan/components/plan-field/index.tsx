@@ -79,9 +79,7 @@ export function Plan( {
 			     first paint, and swapping elements across that boundary crashes under Google
 			     Translate (react/react#11538). Hidden rather than unmounted for the same reason
 			     once the expiry pill names the plan itself. */ }
-			<span
-				hidden={ ! awaitingCheckout && ! isPreview && !! expiryStatus?.namesPlan }
-			>
+			<span hidden={ ! awaitingCheckout && ! isPreview && !! expiryStatus?.namesPlan }>
 				{ planLabel( value, awaitingCheckout, isPreview ) }
 			</span>
 			<PlanSubStatus
