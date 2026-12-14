@@ -1,6 +1,5 @@
 import config, { isEnabled } from '@automattic/calypso-config';
 import { Step } from '@automattic/onboarding';
-import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
@@ -185,10 +184,6 @@ const LayoutLoggedOut = ( {
 		[ 'themes', 'theme' ].includes( sectionName ) &&
 		isEnabled( 'themes/showcase-modern' ) &&
 		! isLoggedIn;
-	const footerColorway = getFooterColorway(
-		isEnabled( 'footer-redesign/2026' ),
-		isEnabled( 'footer/dark' )
-	);
 
 	const classes = {
 		[ 'is-group-' + sectionGroup ]: sectionGroup,
@@ -349,11 +344,7 @@ const LayoutLoggedOut = ( {
 				) }
 
 				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
-					<GlobalFooter
-						currentRoute={ currentRoute }
-						isLoggedIn={ isLoggedIn }
-						colorway={ footerColorway }
-					/>
+					<GlobalFooter currentRoute={ currentRoute } isLoggedIn={ isLoggedIn } />
 				) }
 
 				{ ! isLoggedIn &&

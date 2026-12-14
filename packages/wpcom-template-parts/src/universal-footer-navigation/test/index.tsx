@@ -4,10 +4,10 @@ import { languageEntries, PureUniversalNavbarFooter } from '../index';
 import '@testing-library/jest-dom/vitest';
 
 describe( 'PureUniversalNavbarFooter', () => {
-	test( 'renders the five link columns', () => {
+	test( 'renders the six link columns', () => {
 		render( <PureUniversalNavbarFooter isLoggedIn={ false } locale="en" /> );
 
-		for ( const column of [ 'Products', 'Features', 'Resources', 'Help', 'Company' ] ) {
+		for ( const column of [ 'Products', 'AI', 'Features', 'Resources', 'Support', 'Company' ] ) {
 			expect( screen.getByText( column ) ).toBeVisible();
 		}
 	} );
@@ -51,18 +51,6 @@ describe( 'PureUniversalNavbarFooter', () => {
 			const canonical = languages.find( ( language ) => language.langSlug === code );
 			expect( canonical?.name ).toBe( label );
 		}
-	} );
-
-	test( 'renders the Automattic strip', () => {
-		render( <PureUniversalNavbarFooter isLoggedIn={ false } locale="en" /> );
-
-		const workWithUs = screen.getByRole( 'link', { name: 'Remote Jobs' } );
-		expect( workWithUs ).toBeVisible();
-		expect( workWithUs ).toHaveTextContent( 'Work With Us' );
-		expect( screen.getByRole( 'link', { name: 'Automattic' } ) ).toHaveAttribute(
-			'href',
-			'https://automattic.com'
-		);
 	} );
 
 	test.each( [

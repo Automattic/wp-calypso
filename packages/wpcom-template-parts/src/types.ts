@@ -21,11 +21,11 @@ export interface HeaderProps {
 export interface FooterProps {
 	isLoggedIn?: boolean;
 	currentRoute?: string;
-	/** Enables the 2026 footer preview in the requested colorway. */
+	/** Defaults to white. */
 	colorway?: 'dark' | 'white';
 	/** Whether geolocation identifies a visitor in California. */
 	showCaliforniaNotice?: boolean;
-	/** Opt-out link: legacy Company column or the redesigned legal row. */
+	/** Opt-out link, shown in the legal row. */
 	additionalCompanyLinks?: React.ReactNode;
 }
 export interface PureFooterProps extends FooterProps {

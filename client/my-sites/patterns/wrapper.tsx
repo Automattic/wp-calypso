@@ -1,6 +1,4 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { useLocale } from '@automattic/i18n-utils';
-import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import Main from 'calypso/components/main';
 import { GlobalFooter } from 'calypso/layout/global-footer';
 import { Nav2026UniversalHeader } from 'calypso/layout/nav-2026-universal-header';
@@ -13,10 +11,6 @@ import './style.scss';
 export const PatternsWrapper = ( { children }: React.PropsWithChildren ) => {
 	const isLoggedIn = useSelector( isUserLoggedIn );
 	const locale = useLocale();
-	const footerColorway = getFooterColorway(
-		isEnabled( 'footer-redesign/2026' ),
-		isEnabled( 'footer/dark' )
-	);
 
 	return (
 		<>
@@ -26,7 +20,7 @@ export const PatternsWrapper = ( { children }: React.PropsWithChildren ) => {
 
 			<Main fullWidthLayout>{ children }</Main>
 
-			{ isLoggedIn && <GlobalFooter isLoggedIn colorway={ footerColorway } /> }
+			{ isLoggedIn && <GlobalFooter isLoggedIn /> }
 		</>
 	);
 };
