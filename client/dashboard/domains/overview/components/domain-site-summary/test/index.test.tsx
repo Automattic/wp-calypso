@@ -6,6 +6,7 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import DomainSiteSettingsSummary from '..';
+import { setTransientQueryParamsAtPathname } from '../../../../../app/transient-query-params';
 import { render } from '../../../../../test-utils';
 
 function renderSummary( customProps: Partial< Domain > = {}, customSite: Partial< Site > = {} ) {
@@ -32,6 +33,11 @@ function renderSummary( customProps: Partial< Domain > = {}, customSite: Partial
 }
 
 describe( 'DomainSiteSettingsSummary', () => {
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+		setTransientQueryParamsAtPathname( '/domains/example.com', {} );
+	} );
+
 	test( 'shows the site favicon and name, linking to the site overview', async () => {
 		renderSummary();
 
@@ -41,6 +47,22 @@ describe( 'DomainSiteSettingsSummary', () => {
 			'href',
 			'/sites/example.wordpress.com'
 		);
+	} );
+
+	test( 'does not link the site when the user came from it', async () => {
+		window.history.replaceState( null, '', '/domains/example.com?back_to=site-domains' );
+		renderSummary();
+
+		expect( await screen.findByRole( 'img', { name: 'My site' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not link the site when the sidebar remembers the user came from it', async () => {
+		setTransientQueryParamsAtPathname( '/domains/example.com', { back_to: 'site-overview' } );
+		renderSummary();
+
+		expect( await screen.findByRole( 'img', { name: 'My site' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'does not link a site the user cannot manage in the dashboard', async () => {
