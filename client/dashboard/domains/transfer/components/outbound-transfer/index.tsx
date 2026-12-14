@@ -5,15 +5,10 @@ import {
 	domainWhoisQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	ToggleControl,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, ToggleControl, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -151,7 +146,7 @@ export default function OutboundTransfer( { domain }: { domain: Domain } ) {
 		);
 
 		return (
-			<HStack alignment="left">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<ToggleControl
 					__nextHasNoMarginBottom
 					checked={ domain.is_locked ?? false }
@@ -159,7 +154,7 @@ export default function OutboundTransfer( { domain }: { domain: Domain } ) {
 					disabled={ disabled }
 					label={ domain.is_locked ? __( 'Transfer lock on' ) : __( 'Transfer lock off' ) }
 				/>
-			</HStack>
+			</Stack>
 		);
 	};
 
@@ -211,7 +206,7 @@ export default function OutboundTransfer( { domain }: { domain: Domain } ) {
 		return (
 			<Card>
 				<CardBody>
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<SectionHeader title={ __( 'Transfer to another registrar' ) } level={ 3 } />
 						{ domain.is_gravatar_restricted_domain && (
 							<Text>
@@ -220,12 +215,12 @@ export default function OutboundTransfer( { domain }: { domain: Domain } ) {
 								) }
 							</Text>
 						) }
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							{ renderTransferMessage() }
 							{ renderTransferLock() }
 							{ renderTransferMethod() }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);

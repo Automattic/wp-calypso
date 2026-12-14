@@ -1,13 +1,8 @@
-import {
-	__experimentalVStack as VStack,
-	Button,
-	PanelBody,
-	PanelRow,
-	RadioControl,
-} from '@wordpress/components';
+import { Button, PanelBody, PanelRow, RadioControl } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -272,7 +267,7 @@ export default function DomainForwardingForm( {
 			<form onSubmit={ handleSubmit }>
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<DataForm< FormData >
 								data={ formData }
 								fields={ fields }
@@ -288,7 +283,7 @@ export default function DomainForwardingForm( {
 									initialOpen={ hasNonDefaultAdvancedValues }
 								>
 									<PanelRow>
-										<VStack spacing={ 6 }>
+										<Stack direction="column" gap="xl">
 											<RadioControl
 												label={ isPermanentField.label }
 												selected={ formData.isPermanent ? 'true' : 'false' }
@@ -311,7 +306,7 @@ export default function DomainForwardingForm( {
 													} ) );
 												} }
 											/>
-										</VStack>
+										</Stack>
 									</PanelRow>
 								</PanelBody>
 							</Card>
@@ -326,7 +321,7 @@ export default function DomainForwardingForm( {
 									{ submitButtonText }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</form>

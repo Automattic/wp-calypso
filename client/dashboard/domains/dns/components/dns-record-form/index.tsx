@@ -1,6 +1,7 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
@@ -106,7 +107,7 @@ export default function DNSRecordForm( {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<RecordTypePicker
 							value={ typeFormData.type }
 							disabled={ isBusy }
@@ -153,7 +154,7 @@ export default function DNSRecordForm( {
 								{ __( 'Cancel' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

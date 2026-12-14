@@ -2,13 +2,13 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
 	Button,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 	RadioControl,
 } from '@wordpress/components';
 import { Field, DataForm, NormalizedField, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody, CardDivider, CardFooter } from '../../../../components/card';
@@ -168,7 +168,7 @@ export default function NameServersForm( {
 			type: 'boolean',
 			Edit: ( { field, onChange, data } ) => {
 				return (
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<RadioControl
 							label={ field.label }
 							hideLabelFromVision
@@ -217,7 +217,7 @@ export default function NameServersForm( {
 						{ showUpsellNudge && (
 							<UpsellNudge domainName={ domainName } domainSiteSlug={ domainSiteSlug } />
 						) }
-					</VStack>
+					</Stack>
 				);
 			},
 		} ),
@@ -267,13 +267,13 @@ export default function NameServersForm( {
 				<CardDivider />
 				<CardBody>
 					{ formData.useWpcomNameServers ? (
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							{ getFormNameServers( formData ).map( ( nameServer, index ) => (
 								<Text key={ index }>{ nameServer }</Text>
 							) ) }
-						</VStack>
+						</Stack>
 					) : (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<DataForm< FormData >
 								data={ formData }
 								fields={ fields }
@@ -315,7 +315,7 @@ export default function NameServersForm( {
 									) }
 								</Notice>
 							) }
-						</VStack>
+						</Stack>
 					) }
 				</CardBody>
 				<CardFooter justify="flex-start">

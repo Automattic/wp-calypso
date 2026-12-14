@@ -1,9 +1,10 @@
 import { Domain } from '@automattic/api-core';
 import { domainInboundTransferStatusQuery, purchaseQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { error } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../../app/context';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import Notice from '../../../../components/notice';
@@ -35,8 +36,8 @@ export const InboundTransferFailed = ( { domain }: { domain: Domain } ) => {
 			domain={ domain }
 			purchase={ purchase }
 		>
-			<VStack spacing={ 8 }>
-				<VStack spacing={ 4 }>
+			<Stack direction="column" gap="2xl">
+				<Stack direction="column" gap="lg">
 					<Text size="large" weight={ 500 }>
 						{ __( 'Transfer failed' ) }
 					</Text>
@@ -78,7 +79,7 @@ export const InboundTransferFailed = ( { domain }: { domain: Domain } ) => {
 							}
 						) }
 					</Text>
-				</VStack>
+				</Stack>
 				<div>
 					<RouterLinkButton
 						variant="primary"
@@ -89,7 +90,7 @@ export const InboundTransferFailed = ( { domain }: { domain: Domain } ) => {
 						{ __( 'Restart transfer' ) }
 					</RouterLinkButton>
 				</div>
-			</VStack>
+			</Stack>
 		</InboundTransferStep>
 	);
 };

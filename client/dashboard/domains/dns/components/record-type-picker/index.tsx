@@ -1,11 +1,7 @@
 import { DNS_RECORD_TYPES } from '@automattic/api-core';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	RadioControl,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, RadioControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { DNS_RECORD_CONFIGS } from '../../dataviews/dns-record-configs';
 import type { DnsRecordType } from '@automattic/api-core';
@@ -47,7 +43,7 @@ export default function RecordTypePicker( { value, disabled, onChange }: RecordT
 	const hint = getVerificationHint( value );
 
 	return (
-		<VStack spacing={ 3 } alignment="flex-start">
+		<Stack direction="column" gap="md" align="flex-start">
 			<RadioControl
 				className="dns-record-type-picker"
 				label={ __( 'What kind of record?' ) }
@@ -75,6 +71,6 @@ export default function RecordTypePicker( { value, disabled, onChange }: RecordT
 					{ hint }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
