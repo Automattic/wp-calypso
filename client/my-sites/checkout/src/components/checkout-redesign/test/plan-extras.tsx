@@ -71,17 +71,13 @@ describe( 'PlanExtras', () => {
 	} );
 
 	it.each( [
-		[ 1, '$19.90' ],
-		[ 24, '$477.60' ],
-		[ 36, '$716.40' ],
-	] )( 'totals %i months at the yearly price', ( months, total ) => {
+		[ 1, '$9.95/mo', '$19.90' ],
+		[ 24, '$238.80', '$477.60' ],
+		[ 36, '$358.20', '$716.40' ],
+	] )( 'prices and totals %i months at the yearly price', ( months, price, total ) => {
 		renderExtras( getProducts(), { months_per_bill_period: months } );
+		expect( screen.getAllByText( price ) ).toHaveLength( 2 );
 		expect( screen.getByText( `You save ${ total }` ) ).toBeInTheDocument();
-	} );
-
-	it( 'shows each price by the month for a monthly plan', () => {
-		renderExtras( getProducts(), { months_per_bill_period: 1 } );
-		expect( screen.getAllByText( '$9.95/mo' ) ).toHaveLength( 2 );
 	} );
 
 	it( 'lists premium support as included, worth nothing in the total', () => {

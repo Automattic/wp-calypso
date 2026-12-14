@@ -65,9 +65,8 @@ export function getYearlyPrice(
 }
 
 /**
- * The plan's extras with what each costs on Jetpack.com, by the year as it's
- * billed there (by the month for a monthly plan), and what they come to over the
- * plan's term. Null until every
+ * The plan's extras with what each costs on Jetpack.com over the plan's term, at
+ * the yearly price, and what they come to. Null until every
  * price is there. Premium support isn't sold on its own, so it has no price.
  */
 export function usePlanExtras( product?: ResponseCartProduct ) {
@@ -80,9 +79,8 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 	if ( ! product || ! products || ! months || ! extras.length ) {
 		return null;
 	}
-	const isMonthly = months < 12;
 	const rows: { id: PlanExtraId; price: number | null }[] = [];
-	let yearlyTotal = 0;
+	let total = 0;
 	for ( const id of extras ) {
 		if ( id === 'support' ) {
 			rows.push( { id, price: null } );
@@ -92,10 +90,11 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 		if ( yearlyPrice === null ) {
 			return null;
 		}
-		rows.push( { id, price: isMonthly ? Math.round( yearlyPrice / 12 ) : yearlyPrice } );
-		yearlyTotal += yearlyPrice;
+		const price = Math.round( ( yearlyPrice * months ) / 12 );
+		rows.push( { id, price } );
+		total += price;
 	}
-	return { rows, isMonthly, total: Math.round( ( yearlyTotal * months ) / 12 ) };
+	return { rows, months, total };
 }
 
 /**
@@ -123,7 +122,9 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 			<h3 className="checkout-redesign-plan-extras__title">
 				{ translate( 'Included with your plan' ) }
 				<InfoTip label={ String( translate( 'About these prices' ) ) }>
-					{ translate( 'What Jetpack.com charges for each of these on its own, billed yearly.' ) }
+					{ translate(
+						'What Jetpack.com charges for each of these on its own, billed yearly, over the length of your plan.'
+					) }
 				</InfoTip>
 			</h3>
 			<ul className="checkout-redesign-plan-extras__list">
@@ -136,15 +137,10 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 							) : (
 								<>
 									<s>
-										{ extras.isMonthly
-											? translate( '%(price)s/mo', {
-													args: { price: formatPrice( price, product.currency ) },
-													comment: 'A price per month, e.g. "$9.95/mo"',
-												} )
-											: translate( '%(price)s/yr', {
-													args: { price: formatPrice( price, product.currency ) },
-													comment: 'A price per year, e.g. "$119.40/yr"',
-												} ) }
+										<ExtraPrice
+											price={ formatPrice( price, product.currency ) }
+											months={ extras.months }
+										/>
 									</s>
 									<span>{ formatPrice( 0, product.currency ) }</span>
 								</>
@@ -155,6 +151,32 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 			</ul>
 		</div>
 	);
+}
+
+/** "$9.95/mo" or "$119.40/yr"; over more years, what they come to: "$238.80". */
+function ExtraPrice( { price, months }: { price: string; months: number } ) {
+	const translate = useTranslate();
+	if ( months < 12 ) {
+		return (
+			<>
+				{ translate( '%(price)s/mo', {
+					args: { price },
+					comment: 'A price per month, e.g. "$9.95/mo"',
+				} ) }
+			</>
+		);
+	}
+	if ( months === 12 ) {
+		return (
+			<>
+				{ translate( '%(price)s/yr', {
+					args: { price },
+					comment: 'A price per year, e.g. "$119.40/yr"',
+				} ) }
+			</>
+		);
+	}
+	return <>{ price }</>;
 }
 
 /**
