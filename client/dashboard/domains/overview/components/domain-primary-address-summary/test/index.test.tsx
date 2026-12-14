@@ -1,0 +1,87 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { DomainSubtype, type Domain, type Site, type User } from '@automattic/api-core';
+import { siteByIdQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
+import { screen, within } from '@testing-library/react';
+import DomainPrimaryAddressSummary from '..';
+import { defaultUser, render } from '../../../../../test-utils';
+
+const userRequiringPlan = {
+	...defaultUser,
+	meta: {
+		data: { flags: { active_flags: [ 'calypso_allow_nonprimary_domains_without_plan' ] } },
+	},
+} as unknown as User;
+
+function renderSummary( {
+	domain: customDomain = {},
+	planFeatures = [],
+	isFreePlan = true,
+	user = userRequiringPlan,
+}: {
+	domain?: Partial< Domain >;
+	planFeatures?: string[];
+	isFreePlan?: boolean;
+	user?: User;
+} = {} ) {
+	const domain = {
+		domain: 'example.com',
+		blog_id: 123,
+		site_slug: 'example.wordpress.com',
+		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+		primary_domain: false,
+		is_domain_only_site: false,
+		...customDomain,
+	} as Domain;
+
+	const queryClient = new QueryClient( { defaultOptions: { queries: { staleTime: Infinity } } } );
+	queryClient.setQueryData( siteByIdQuery( domain.blog_id ).queryKey, {
+		ID: 123,
+		slug: 'example.wordpress.com',
+		URL: 'https://example.wordpress.com',
+		plan: { is_free: isFreePlan, features: { active: planFeatures } },
+		site_migration: {},
+	} as unknown as Site );
+
+	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient, user } );
+}
+
+describe( 'DomainPrimaryAddressSummary', () => {
+	test( 'sends a site whose plan lacks a custom primary address to the upgrade', async () => {
+		renderSummary();
+
+		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
+		expect( row ).toHaveTextContent( 'Upgrade to make primary' );
+		expect( row.getAttribute( 'href' ) ).toContain( '/setup/plan-upgrade' );
+	} );
+
+	test( 'sends a site whose plan allows it to the site domains page', async () => {
+		renderSummary( { planFeatures: [ 'set-primary-custom-domain' ], isFreePlan: false } );
+
+		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
+		expect( row ).not.toHaveTextContent( 'Upgrade to make primary' );
+		expect( row ).toHaveAttribute( 'href', '/sites/example.wordpress.com/domains' );
+	} );
+
+	test( 'marks the primary domain as primary', async () => {
+		renderSummary( {
+			domain: { primary_domain: true },
+			planFeatures: [ 'set-primary-custom-domain' ],
+			isFreePlan: false,
+		} );
+
+		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		expect( within( row ).getByText( 'Primary' ) ).toBeVisible();
+		expect( row ).not.toHaveTextContent( 'Redirects to' );
+	} );
+
+	test( 'is not shown for a domain-only site', () => {
+		renderSummary( { domain: { is_domain_only_site: true } } );
+
+		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+	} );
+} );
