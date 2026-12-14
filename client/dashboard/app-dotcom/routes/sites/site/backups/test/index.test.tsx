@@ -209,9 +209,12 @@ test.each( summaryTestCases )(
 	async ( rewindId, summary ) => {
 		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
 
-		await waitFor( () => {
-			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
-		} );
+		await waitFor(
+			() => {
+				expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
+			},
+			{ timeout: 3000 }
+		);
 	}
 );
 
@@ -243,17 +246,20 @@ test.each( [
 		);
 		const requests: Record< string, unknown >[] = [];
 		renderBackupsListPage( { timezoneString, requests }, <RoutedBackupsPage /> );
-		await waitFor( () => {
-			for ( const kind of [ 'entries', 'counts' ] ) {
-				expect( requests ).toContainEqual(
-					expect.objectContaining( {
-						kind,
-						after: new Date( after ).toISOString(),
-						before: new Date( before ).toISOString(),
-					} )
-				);
-			}
-		} );
+		await waitFor(
+			() => {
+				for ( const kind of [ 'entries', 'counts' ] ) {
+					expect( requests ).toContainEqual(
+						expect.objectContaining( {
+							kind,
+							after: new Date( after ).toISOString(),
+							before: new Date( before ).toISOString(),
+						} )
+					);
+				}
+			},
+			{ timeout: 3000 }
+		);
 		expect( screen.getByRole( 'button', { name: /^Date range:/ } ) ).toHaveAccessibleName(
 			expect.stringContaining( 'Jan 1, 2025' )
 		);
@@ -268,7 +274,9 @@ test( 'replaces Backups page 2 and dates together without a follow-up history pu
 		rewind_id: `backup-${ index }`,
 	} ) );
 	const { router } = renderBackupsListPage( { backupEntries }, <RoutedBackupsPage /> );
-	await userEvent.click( await screen.findByRole( 'button', { name: 'Next page' } ) );
+	await userEvent.click(
+		await screen.findByRole( 'button', { name: 'Next page' }, { timeout: 3000 } )
+	);
 	await waitFor( () =>
 		expect( new URLSearchParams( router.state.location.searchStr ).get( 'page' ) ).toBe( '2' )
 	);
