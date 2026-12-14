@@ -1,6 +1,7 @@
 import { siteStartersQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
+import { VisuallyHidden } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { preventWidows } from 'calypso/lib/formatting';
 import { CategoryNav } from 'calypso/site-starters/components/category-nav';
@@ -23,7 +24,7 @@ export function SiteStartersDirectory() {
 	const currentCategory = categories.find( ( { slug } ) => slug === category );
 
 	const description = __(
-		'Ready-made sites you can start from and keep building with your own AI agent.'
+		'Real sites, designed and tested by people. Add your details, then your AI agent builds yours on WordPress.com.'
 	);
 
 	const title = currentCategory
@@ -38,7 +39,7 @@ export function SiteStartersDirectory() {
 		? sprintf(
 				/* translators: %s is a category name, e.g. "Local business". */
 				__(
-					'Browse %s starters: ready-made sites you can start from and keep building with your own AI agent.'
+					'Browse %s starters: real sites, designed and tested by people, ready for your AI agent to build on WordPress.com.'
 				),
 				currentCategory.name
 			)
@@ -53,33 +54,34 @@ export function SiteStartersDirectory() {
 			/>
 
 			<header className="site-starters-directory__header">
-				<div className="site-starters-directory__header-inner">
-					<h1>{ __( 'Starters' ) }</h1>
-					<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
-				</div>
+				<h1>
+					<span>{ __( 'Starters made by people' ) }</span>
+					<span>{ __( 'Ready for your agent' ) }</span>
+				</h1>
+				<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
 			</header>
 
 			<div className="site-starters-directory__body">
-				<CategoryNav categories={ categories } currentCategory={ category } />
+				<aside className="site-starters-directory__sidebar">
+					{ data && (
+						<p className="site-starters-directory__count" aria-live="polite">
+							{ sprintf(
+								/* translators: %s is the number of starters. */
+								_n( '%s starter', '%s starters', starters.length ),
+								formatNumber( starters.length )
+							) }
+						</p>
+					) }
+					<CategoryNav categories={ categories } currentCategory={ category } />
+				</aside>
 
 				<section
 					className="site-starters-directory__results"
 					aria-labelledby="site-starters-directory-results-heading"
 				>
-					<div className="site-starters-directory__results-header">
-						<h2 id="site-starters-directory-results-heading">
-							{ currentCategory?.name ?? __( 'All starters' ) }
-						</h2>
-						{ data && (
-							<span className="site-starters-directory__count">
-								{ sprintf(
-									/* translators: %s is the number of starters. */
-									_n( '%s starter', '%s starters', starters.length ),
-									formatNumber( starters.length )
-								) }
-							</span>
-						) }
-					</div>
+					<VisuallyHidden as="h2" id="site-starters-directory-results-heading">
+						{ currentCategory?.name ?? __( 'All starters' ) }
+					</VisuallyHidden>
 
 					{ starters.length > 0 && (
 						<ul className="site-starters-directory__grid">

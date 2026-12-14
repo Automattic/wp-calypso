@@ -83,20 +83,21 @@ function getMeta() {
 }
 
 describe( 'SiteStartersDirectory', () => {
-	beforeAll( () => {
-		// The category navigation scrolls to the active pill; jsdom has no layout.
-		Element.prototype.scrollBy = vi.fn();
-	} );
-
 	beforeEach( () => {
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
 
-	it( 'shows the heading and a card for each starter', () => {
+	it( 'shows the heading, the count and a card for each starter', () => {
 		renderDirectory();
 
-		expect( screen.getByRole( 'heading', { level: 1, name: 'Starters' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { level: 2, name: 'All starters' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', {
+				level: 1,
+				name: 'Starters made by people Ready for your agent',
+			} )
+		).toBeVisible();
+		expect( screen.getByRole( 'heading', { level: 2, name: 'All starters' } ) ).toBeInTheDocument();
+		expect( screen.getByText( '2 starters' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) ).toHaveAttribute(
 			'href',
 			'/starters/neighbourhood-bakery'
@@ -120,41 +121,52 @@ describe( 'SiteStartersDirectory', () => {
 		expect( image.getAttribute( 'srcset' ) ).toContain( 'bakery.png?w=1200 1200w' );
 	} );
 
-	it( 'links to the top-level categories only', () => {
+	it( 'lists the categories and every subcategory with their counts', () => {
 		renderDirectory();
 
 		const nav = screen.getByRole( 'navigation', { name: 'Starter categories' } );
 
-		expect( within( nav ).getByRole( 'link', { name: 'All starters' } ) ).toHaveAttribute(
-			'href',
-			'/starters'
-		);
-		expect( within( nav ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
-			'href',
-			'/starters/category/local-business'
-		);
-		expect(
-			within( nav ).queryByRole( 'link', { name: 'Food and drink' } )
-		).not.toBeInTheDocument();
-	} );
-
-	it( 'shows the subcategories of the selected category', () => {
-		renderDirectory( { category: 'food-drink' } );
-
-		expect( screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } ) ).toBeVisible();
-
-		const subcategories = screen.getByRole( 'group', { name: 'Local business subcategories' } );
-
-		expect( within( subcategories ).getByRole( 'link', { name: 'Food and drink' } ) ).toHaveClass(
-			'is-active'
-		);
-		expect(
-			within( subcategories ).getByRole( 'link', { name: 'All in Local business' } )
-		).toHaveAttribute( 'href', '/starters/category/local-business' );
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( within( nav ).getByRole( 'link', { name: 'All' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
+		expect( within( nav ).getByRole( 'link', { name: 'All' } ) ).toHaveAttribute(
+			'href',
+			'/starters'
+		);
+		expect( within( nav ).getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+			'href',
+			'/starters/category/local-business'
+		);
+		expect( within( nav ).getByRole( 'heading', { name: 'Subcategory' } ) ).toBeVisible();
+		expect( within( nav ).getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveAttribute(
+			'href',
+			'/starters/category/food-drink'
+		);
+	} );
+
+	it( 'shows only the subcategories of the selected category', () => {
+		renderDirectory( {
+			category: 'food-drink',
+			data: {
+				...response,
+				categories: [
+					...response.categories,
+					{ slug: 'photography', name: 'Photography', parent: 'portfolio', count: 0 },
+				],
+			},
+		} );
+
+		expect(
+			screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } )
+		).toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveClass( 'is-active' );
+		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
+		expect( screen.queryByRole( 'link', { name: /Photography/ } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'highlights a category whose parent is missing', () => {
@@ -169,13 +181,11 @@ describe( 'SiteStartersDirectory', () => {
 			},
 		} );
 
-		expect( screen.getByRole( 'link', { name: 'Orphan' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Orphan 1' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect( screen.getByRole( 'link', { name: 'All starters' } ) ).not.toHaveAttribute(
-			'aria-current'
-		);
+		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
 	it( 'highlights the ancestors of a nested category', () => {
@@ -190,15 +200,14 @@ describe( 'SiteStartersDirectory', () => {
 			},
 		} );
 
-		const subcategories = screen.getByRole( 'group', { name: 'Local business subcategories' } );
-
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect(
-			within( subcategories ).getByRole( 'link', { name: 'Food and drink' } )
-		).toHaveAttribute( 'aria-current', 'page' );
+		expect( screen.getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
 	} );
 
 	it( 'adds the locale to the links', () => {
@@ -208,7 +217,7 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/es/starters/neighbourhood-bakery'
 		);
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
 			'href',
 			'/es/starters/category/local-business'
 		);
@@ -217,7 +226,7 @@ describe( 'SiteStartersDirectory', () => {
 	it( 'shows no message while the list is unavailable', () => {
 		renderDirectory( { data: null } );
 
-		expect( screen.getByRole( 'heading', { level: 1, name: 'Starters' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { level: 1 } ) ).toBeVisible();
 		expect( screen.queryByText( /There are no starters/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'navigation' ) ).not.toBeInTheDocument();
 	} );
@@ -264,7 +273,7 @@ describe( 'SiteStartersDirectory', () => {
 		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
 		document.addEventListener( 'click', preventNavigation );
 
-		await userEvent.click( screen.getByRole( 'link', { name: 'Portfolio' } ) );
+		await userEvent.click( screen.getByRole( 'link', { name: 'Portfolio 0' } ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_category_click', {
 			slug: undefined,

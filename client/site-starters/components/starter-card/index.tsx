@@ -13,7 +13,7 @@ export const CARD_IMAGE_WIDTHS = [ 400, 800, 1200 ];
 
 // Matches the grid columns in the directory's style.scss.
 const CARD_IMAGE_SIZES =
-	'(min-width: 1440px) 390px, (min-width: 960px) 30vw, (min-width: 600px) 45vw, 100vw';
+	'(min-width: 1440px) 310px, (min-width: 960px) 26vw, (min-width: 782px) 36vw, (min-width: 600px) 45vw, 100vw';
 
 type StarterCardProps = {
 	starter: SiteStarterSummary;
