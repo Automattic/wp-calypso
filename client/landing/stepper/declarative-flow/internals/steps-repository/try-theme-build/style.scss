@@ -1,0 +1,16 @@
+.try-theme-preview__badge {
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	color: var( --wp-components-color-gray-700, #757575 );
+}
+
+.try-theme-preview__frame {
+	display: block;
+	width: 100%;
+	height: calc( 100vh - 160px );
+	min-height: 480px;
+	border: 1px solid var( --wp-components-color-gray-300, #ddd );
+	border-radius: 8px;
+	background: #fff;
+}

@@ -8,7 +8,9 @@ import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { getSiteAdminUrl } from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import {
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
+	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
 	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
@@ -17,11 +19,20 @@ import TryThemeBuild from '../index';
 import type { ReactNode } from 'react';
 
 let mockQueryParams = new URLSearchParams();
+let mockLoggedIn = true;
+
+vi.mock( 'react-redux', () => ( { useSelector: () => mockLoggedIn } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
 	Step: {
 		Loading: ( { title }: { title: string } ) => <div>{ title }</div>,
-		TopBar: () => null,
+		TopBar: ( { rightElement }: { rightElement?: ReactNode } ) => <div>{ rightElement }</div>,
+		WideLayout: ( { topBar, children }: { topBar: ReactNode; children: ReactNode } ) => (
+			<div>
+				{ topBar }
+				{ children }
+			</div>
+		),
 		Heading: ( { text, subText }: { text: string; subText?: string } ) => (
 			<div>
 				<h1>{ text }</h1>
@@ -87,7 +98,9 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		await importOriginal< typeof import( 'calypso/landing/stepper/utils/try-theme' ) >();
 	return {
 		...actual,
+		createAnonymousTryThemeSite: vi.fn(),
 		createTryThemeSite: vi.fn(),
+		getRememberedAnonymousTryThemePreview: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
 		waitForTryThemeInstall: vi.fn(),
@@ -109,6 +122,8 @@ const renderStep = ( submit = vi.fn() ) => {
 describe( 'TryThemeBuild', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		mockLoggedIn = true;
+		( getRememberedAnonymousTryThemePreview as Mock ).mockReturnValue( null );
 		mockQueryParams = new URLSearchParams( 'theme=assembler&style_variation=dark' );
 		( getRememberedTryThemeSite as Mock ).mockReturnValue( null );
 		( createTryThemeSite as Mock ).mockResolvedValue( {
@@ -227,5 +242,77 @@ describe( 'TryThemeBuild', () => {
 
 		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
 		expect( createTryThemeSite ).toHaveBeenCalledTimes( 1 );
+	} );
+	describe( 'not signed in', () => {
+		const preview = {
+			blogId: 9,
+			siteUrl: 'https://try9.wpcomstaging.com',
+			status: 'ready',
+			previewUrl: 'https://try9.wpcomstaging.com/?share=abc',
+			expiresAt: null,
+			claimUrl: '/setup/claim-preview?site=9',
+		};
+
+		beforeEach( () => {
+			mockLoggedIn = false;
+		} );
+
+		it( 'makes an anonymous preview and frames it with a way to keep it', async () => {
+			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( {
+				...preview,
+				createdAt: Date.now() - 60000,
+			} );
+			renderStep();
+
+			expect( await screen.findByTitle( 'Your site preview' ) ).toHaveAttribute(
+				'src',
+				expect.stringContaining( 'https://try9.wpcomstaging.com/?share=abc' )
+			);
+			expect( screen.getByRole( 'link', { name: 'Keep this site' } ) ).toHaveAttribute(
+				'href',
+				'/setup/claim-preview?site=9'
+			);
+			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
+				theme: 'assembler',
+				styleVariation: 'dark',
+			} );
+			expect( createTryThemeSite ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+		} );
+
+		it( 'waits for the theme before framing a preview it just made', async () => {
+			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( {
+				...preview,
+				createdAt: Date.now(),
+			} );
+			renderStep();
+
+			await waitFor( () => expect( createAnonymousTryThemeSite ).toHaveBeenCalled() );
+			expect( screen.getByText( 'Setting up your site with this theme…' ) ).toBeVisible();
+			expect( screen.queryByTitle( 'Your site preview' ) ).toBeNull();
+		} );
+
+		it( 'shows the preview this tab already made instead of making another', async () => {
+			( getRememberedAnonymousTryThemePreview as Mock ).mockReturnValue( {
+				...preview,
+				createdAt: Date.now() - 60000,
+			} );
+			renderStep();
+
+			expect( await screen.findByTitle( 'Your site preview' ) ).toBeVisible();
+			expect( createAnonymousTryThemeSite ).not.toHaveBeenCalled();
+		} );
+
+		it( 'offers signup with the theme where anonymous previews are not available', async () => {
+			( createAnonymousTryThemeSite as Mock ).mockRejectedValue( { error: 'rest_no_route' } );
+			renderStep();
+
+			expect(
+				await screen.findByRole( 'link', { name: 'Start a site with this theme' } )
+			).toHaveAttribute(
+				'href',
+				'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+			);
+		} );
 	} );
 } );

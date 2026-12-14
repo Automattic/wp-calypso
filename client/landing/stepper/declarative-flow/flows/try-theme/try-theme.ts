@@ -1,7 +1,6 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { TRY_THEME_FLOW } from '@automattic/onboarding';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
-import { stepWithRequiredLogin } from 'calypso/landing/stepper/utils/step-with-required-login';
 import type {
 	FlowV2,
 	SubmitHandler,
@@ -11,19 +10,18 @@ const STEPS_LIST = [ STEPS.TRY_THEME_BUILD ];
 
 /**
  * "Try this theme" from the theme showcase: `/setup/try-theme?theme=<slug>[&style_variation=<slug>]`
- * makes a new preview site with the theme active and opens its Site Editor.
+ * makes a new preview site with the theme active.
  *
- * A logged-out visitor signs up or logs in first, without leaving the flow; the theme stays on the
- * URL through it.
+ * Signed in, the visitor goes to its Site Editor. Signed out, they see the preview before any
+ * account step, and keep it through /setup/claim-preview, which signs them up and claims it.
  */
 function initialize() {
-	return STEPS_LIST.map( ( step ) => stepWithRequiredLogin( step ) ) as typeof STEPS_LIST;
+	return STEPS_LIST;
 }
 
 const tryTheme: FlowV2< typeof initialize > = {
 	name: TRY_THEME_FLOW,
 	isSignupFlow: true,
-	__experimentalUseBuiltinAuth: true,
 	initialize,
 
 	useStepNavigation() {

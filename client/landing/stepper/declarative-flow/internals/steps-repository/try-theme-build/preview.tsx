@@ -1,0 +1,104 @@
+import { recordTracksEvent } from '@automattic/calypso-analytics';
+import { Step } from '@automattic/onboarding';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { useI18n } from '@wordpress/react-i18n';
+import { addQueryArgs } from '@wordpress/url';
+import { useEffect, useState } from 'react';
+import DocumentHead from 'calypso/components/data/document-head';
+import type { AnonymousTryThemePreview } from 'calypso/landing/stepper/utils/try-theme';
+
+import './style.scss';
+
+/**
+ * How long after the preview is made to frame it. WordPress.com puts the theme on a ready preview
+ * a few seconds after making it, and a visitor who isn't signed in can't ask when that's done.
+ */
+export const THEME_SETTLE_MS = 10000;
+
+/**
+ * The preview made for a visitor who isn't signed in, framed, with a way to keep it: the claim
+ * flow, where they sign up or log in.
+ */
+export function TryThemePreview( {
+	preview,
+	theme,
+}: {
+	preview: AnonymousTryThemePreview;
+	theme: string;
+} ) {
+	const { __ } = useI18n();
+	const [ settled, setSettled ] = useState(
+		() => Date.now() - preview.createdAt >= THEME_SETTLE_MS
+	);
+
+	useEffect( () => {
+		recordTracksEvent( 'calypso_try_theme_preview_view', {
+			theme,
+			blog_id: preview.blogId,
+			status: preview.status,
+		} );
+		if ( settled ) {
+			return;
+		}
+		const timer = setTimeout(
+			() => setSettled( true ),
+			Math.max( 0, THEME_SETTLE_MS - ( Date.now() - preview.createdAt ) )
+		);
+		return () => clearTimeout( timer );
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Once per preview.
+	}, [ preview.blogId ] );
+
+	if ( preview.previewUrl && ! settled ) {
+		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
+	}
+
+	const keep = (
+		<Button
+			variant="primary"
+			href={ preview.claimUrl }
+			onClick={ () =>
+				recordTracksEvent( 'calypso_try_theme_keep_click', { theme, blog_id: preview.blogId } )
+			}
+		>
+			{ __( 'Keep this site' ) }
+		</Button>
+	);
+
+	return (
+		<>
+			<DocumentHead title={ __( 'Your site' ) } />
+			<Step.WideLayout
+				className="try-theme-preview"
+				topBar={
+					<Step.TopBar
+						rightElement={
+							<HStack spacing={ 4 } expanded={ false }>
+								<span className="try-theme-preview__badge">{ __( 'Preview · not saved' ) }</span>
+								{ keep }
+							</HStack>
+						}
+					/>
+				}
+			>
+				{ preview.previewUrl ? (
+					<iframe
+						className="try-theme-preview__frame"
+						title={ __( 'Your site preview' ) }
+						src={ addQueryArgs( preview.previewUrl, {
+							iframe: true,
+							hide_banners: true,
+							preview: true,
+							// Only the page the share link names skips "Coming soon" for certain.
+							do_preview_no_interactions: true,
+						} ) }
+					/>
+				) : (
+					<Step.Heading
+						text={ __( 'Your site is being set up' ) }
+						subText={ __( 'Keep it now, and see it with this theme once it’s ready.' ) }
+					/>
+				) }
+			</Step.WideLayout>
+		</>
+	);
+}

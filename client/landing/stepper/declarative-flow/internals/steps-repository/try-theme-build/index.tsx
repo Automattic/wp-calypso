@@ -4,6 +4,7 @@ import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import {
@@ -12,19 +13,24 @@ import {
 } from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import {
 	PREVIEW_FUNNEL,
+	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	forgetTryThemeSite,
+	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
 	getTryThemeFailure,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
 	waitForTryThemeInstall,
+	type AnonymousTryThemePreview,
 	type TryThemeFailure,
 } from 'calypso/landing/stepper/utils/try-theme';
 import {
 	isWowFunnelWaitTimeout,
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { TryThemePreview } from './preview';
 import type { Step as StepType } from '../../types';
 
 /**
@@ -33,11 +39,15 @@ import type { Step as StepType } from '../../types';
 const MAX_RETRIES = 2;
 
 type Outcome =
-	{ kind: 'building' } | { kind: 'slow' } | { kind: 'failed'; failure: TryThemeFailure };
+	| { kind: 'building' }
+	| { kind: 'slow' }
+	| { kind: 'failed'; failure: TryThemeFailure }
+	| { kind: 'preview'; preview: AnonymousTryThemePreview };
 
 /**
- * Makes a new preview site with the theme on the URL active, waits on it, and sends the visitor
- * to its Site Editor: "Try this theme" on the theme showcase.
+ * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
+ * showcase. A signed-in visitor waits on it and goes to its Site Editor. A visitor who isn't signed
+ * in sees it framed, with "Keep this site", which signs them up and claims it.
  *
  * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
  * waits on the site this tab already made rather than making another.
@@ -46,6 +56,7 @@ const TryThemeBuild: StepType< {
 	submits: { action: 'no-theme' };
 } > = function TryThemeBuild( { navigation } ) {
 	const { __ } = useI18n();
+	const isLoggedIn = useSelector( isUserLoggedIn );
 	const query = useQuery();
 	const request = getTryThemeRequest( query );
 	const theme = request?.theme;
@@ -68,7 +79,35 @@ const TryThemeBuild: StepType< {
 			return;
 		}
 		const tryRequest = { theme, styleVariation };
-		const eventProps = { theme, style_variation: styleVariation ?? null, attempt };
+		const eventProps = {
+			theme,
+			style_variation: styleVariation ?? null,
+			attempt,
+			logged_in: isLoggedIn,
+		};
+
+		if ( ! isLoggedIn ) {
+			( async () => {
+				let preview = getRememberedAnonymousTryThemePreview( tryRequest );
+				if ( ! preview ) {
+					recordTracksEvent( 'calypso_try_theme_site_create', eventProps );
+					try {
+						preview = await createAnonymousTryThemeSite( tryRequest );
+					} catch ( error ) {
+						const failure = getTryThemeFailure( error );
+						recordTracksEvent( 'calypso_try_theme_site_create_failed', {
+							...eventProps,
+							failure,
+							code: ( error as { error?: string } )?.error ?? null,
+						} );
+						setOutcome( { kind: 'failed', failure } );
+						return;
+					}
+				}
+				setOutcome( { kind: 'preview', preview } );
+			} )();
+			return;
+		}
 
 		( async () => {
 			let site = getRememberedTryThemeSite( tryRequest );
@@ -124,7 +163,7 @@ const TryThemeBuild: StepType< {
 				);
 			}
 		} )();
-	}, [ attempt, navigation, styleVariation, theme ] );
+	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
@@ -133,6 +172,10 @@ const TryThemeBuild: StepType< {
 
 	if ( outcome.kind === 'building' || ! request ) {
 		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
+	}
+
+	if ( outcome.kind === 'preview' ) {
+		return <TryThemePreview preview={ outcome.preview } theme={ request.theme } />;
 	}
 
 	const backToTheme = (
