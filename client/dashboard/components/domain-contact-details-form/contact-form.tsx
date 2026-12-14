@@ -95,7 +95,7 @@ export default function ContactForm( {
 		onSubmit( normalizedFormData );
 	};
 
-	const asyncValidator = useMemo( () => {
+	const { asyncValidator, cancelValidation } = useMemo( () => {
 		type ValidationCallbacks = {
 			resolve: ( value: DomainContactValidationResponse ) => void;
 			reject: ( reason: unknown ) => void;
@@ -117,16 +117,21 @@ export default function ContactForm( {
 				} );
 		};
 
-		const debounced = debounce( performValidation as ( ...args: unknown[] ) => unknown, 800 ) as (
+		const debounced = debounce( performValidation as ( ...args: unknown[] ) => unknown, 800 ) as ( (
 			item: DomainContactDetails
-		) => void;
+		) => void ) & { cancel: () => void };
 
-		return ( item: DomainContactDetails ) =>
-			new Promise< DomainContactValidationResponse >( ( resolve, reject ) => {
-				pendingCallbacks.push( { resolve, reject } );
-				debounced( item );
-			} );
+		return {
+			asyncValidator: ( item: DomainContactDetails ) =>
+				new Promise< DomainContactValidationResponse >( ( resolve, reject ) => {
+					pendingCallbacks.push( { resolve, reject } );
+					debounced( item );
+				} ),
+			cancelValidation: () => debounced.cancel(),
+		};
 	}, [ validate ] );
+
+	useEffect( () => cancelValidation, [ cancelValidation ] );
 
 	const needsUkFields = useMemo( () => hasUkDomain( domainNames ), [ domainNames ] );
 	const ukRegistrantType = getUkExtra( normalizedFormData ).registrantType;

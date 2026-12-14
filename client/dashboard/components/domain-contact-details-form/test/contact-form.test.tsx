@@ -4,7 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
 import ContactForm from '../contact-form';
 import type { DomainContactDetails } from '@automattic/api-core';
@@ -151,6 +151,31 @@ describe( '<ContactForm>', () => {
 		const icannLink = screen.getByRole( 'link', { name: /^ICANN/ } );
 		expect( icannLink ).toHaveAttribute( 'target', '_blank' );
 		expect( icannLink ).not.toHaveTextContent( '\u2197' );
+	} );
+
+	test( 'does not validate the contact details after it unmounts', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		onTestFinished( () => {
+			vi.useRealTimers();
+		} );
+		const validate = vi.fn( () =>
+			Promise.resolve( { success: true } )
+		) as unknown as ContactFormProps[ 'validate' ];
+		const { unmount } = render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+		expect( await screen.findByRole( 'textbox', { name: 'Email' } ) ).toBeVisible();
+
+		unmount();
+		await vi.advanceTimersByTimeAsync( 1000 );
+
+		expect( validate ).not.toHaveBeenCalled();
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
