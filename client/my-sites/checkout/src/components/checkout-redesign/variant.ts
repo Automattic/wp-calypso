@@ -218,6 +218,8 @@ export interface CheckoutRedesignIdeas {
 	hasOnePaymentList: boolean;
 	/** A yearly plan opens at three years, and a domain is added for two. */
 	hasLongerTermDefaults: boolean;
+	/** Under the plan's term, what it includes that we also sell on its own, with those prices and their total. */
+	hasPlanExtras: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
 }
@@ -245,6 +247,7 @@ const EXPERIMENT_IDEAS = {
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
+		hasPlanExtras: false,
 		isSignup: false,
 	},
 	faster_to_pay: {
@@ -269,6 +272,7 @@ const EXPERIMENT_IDEAS = {
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
+		hasPlanExtras: false,
 		isSignup: false,
 	},
 	price_clarity: {
@@ -293,6 +297,7 @@ const EXPERIMENT_IDEAS = {
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
+		hasPlanExtras: false,
 		isSignup: false,
 	},
 };
@@ -312,6 +317,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPlanTermMenu: true,
 		hasOnePaymentList: true,
 		hasLongerTermDefaults: true,
+		hasPlanExtras: true,
 		isSignup: true,
 	},
 };

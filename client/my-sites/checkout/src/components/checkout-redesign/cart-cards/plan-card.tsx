@@ -9,6 +9,7 @@ import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { Reveal } from '../reveal';
 import { Tick } from '../tick';
 import { CartCard, ProductTile } from './item';
+import { PlanExtras } from './plan-extras';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
 import { TermSelect } from './term-select';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
@@ -20,7 +21,8 @@ import type { ReactNode } from 'react';
  * as a radio with its price by the month and saving, and today's two-year
  * offer under them. With `hasPlanTermMenu`, the terms are a menu like a domain's,
  * with the chosen one's saving beside it. With `isInSummary`, it's a row of the
- * summary's own card: no box or tile.
+ * summary's own card: no box or tile. With `hasPlanExtras`, what it includes is
+ * listed last.
  */
 export function PlanCard( {
 	product,
@@ -38,7 +40,7 @@ export function PlanCard( {
 	isInSummary?: boolean;
 } ) {
 	const translate = useTranslate();
-	const { hasPlanTermMenu } = useCheckoutRedesignIdeas();
+	const { hasPlanTermMenu, hasPlanExtras } = useCheckoutRedesignIdeas();
 	const variants = useGetProductVariants( product );
 	const current = variants.find( ( variant ) => variant.productId === product.product_id );
 	const monthly = variants.find( ( variant ) => variant.termIntervalInMonths === 1 );
@@ -275,6 +277,8 @@ export function PlanCard( {
 					</Button>
 				</div>
 			</Reveal>
+
+			{ hasPlanExtras && <PlanExtras product={ product } /> }
 		</CartCard>
 	);
 }

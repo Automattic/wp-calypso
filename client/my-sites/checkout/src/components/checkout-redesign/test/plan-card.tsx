@@ -38,6 +38,8 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
 	useGetProductVariants: () => [ yearly, twoYears ],
 } ) );
 
+vi.mock( '../cart-cards/plan-extras', () => ( { PlanExtras: () => null } ) );
+
 function renderCard( isDisabled: boolean, onChangeSelection = vi.fn() ) {
 	const props = { product: planWithoutDomain, hasDomainInCart: false, onChangeSelection };
 	const view = render( <PlanCard { ...props } isDisabled={ isDisabled } /> );

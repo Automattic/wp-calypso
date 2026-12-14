@@ -118,6 +118,56 @@
 		}
 	}
 
+	// What the plan includes, under its term: a row for each, then what they'd
+	// come to on their own, in the green of the other savings.
+	.checkout-redesign-plan-extras {
+		border-block-start: 1px solid rgba( $black, 0.08 );
+		font-size: $font-size-small;
+		line-height: 20px;
+		padding-block-start: 12px;
+	}
+
+	.checkout-redesign-plan-extras__title {
+		color: $gray-900;
+		font-size: $font-size-small;
+		font-weight: 500;
+		line-height: 20px;
+		margin: 0 0 4px;
+	}
+
+	.checkout-redesign-plan-extras__list {
+		list-style: none;
+		margin: 0;
+
+		li {
+			color: var( --studio-gray-60 );
+			display: flex;
+			gap: 12px;
+			justify-content: space-between;
+			margin: 0 0 4px;
+		}
+	}
+
+	.checkout-redesign-plan-extras__price {
+		color: $gray-900;
+		display: flex;
+		gap: 8px;
+		white-space: nowrap;
+
+		s {
+			color: var( --studio-gray-50 );
+		}
+	}
+
+	.checkout-redesign-plan-extras__total {
+		color: var( --studio-green-60 );
+		display: flex;
+		font-weight: 500;
+		gap: 12px;
+		justify-content: space-between;
+		margin-block-start: 8px;
+	}
+
 	// Pay at the end of the summary (SummaryPay). In its tray at the window's
 	// foot it has the pane's colour behind it and a rule over it; in its own
 	// place, 24px under the totals, neither. Its size is the same in both, so
