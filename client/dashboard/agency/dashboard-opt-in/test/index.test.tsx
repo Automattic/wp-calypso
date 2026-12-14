@@ -1,8 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { isEnabled } from '@automattic/calypso-config';
 import { activeAgencyQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
