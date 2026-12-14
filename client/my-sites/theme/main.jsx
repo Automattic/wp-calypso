@@ -67,6 +67,7 @@ import {
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { useTryThisThemeExperiment } from 'calypso/my-sites/themes/hooks/use-try-this-theme-experiment';
 import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
@@ -242,6 +243,10 @@ class ThemeSheet extends Component {
 		retired: PropTypes.bool,
 		// Connected props
 		isLoggedIn: PropTypes.bool,
+		// Whether a logged-out visitor gets "Try this theme" in place of Preview and Get started.
+		isTryThisThemeEnabled: PropTypes.bool,
+		// Whether that is still being decided.
+		isTryThisThemeLoading: PropTypes.bool,
 		isThemesColorSchemeEnabled: PropTypes.bool,
 		siteCount: PropTypes.number,
 		isActive: PropTypes.bool,
@@ -993,6 +998,7 @@ class ThemeSheet extends Component {
 			siteId,
 			themeTier,
 			retired,
+			isTryThisThemeLoading,
 		} = this.props;
 
 		// For retired themes, don't allow any action except if the theme is active, when customising it is allowed.
@@ -1029,9 +1035,9 @@ class ThemeSheet extends Component {
 				} }
 				primary
 				busy={ this.isRequestingActivatingTheme() }
-				disabled={ this.isLoading() }
+				disabled={ this.isLoading() || isTryThisThemeLoading }
 			>
-				{ this.isLoaded() ? label : placeholder }
+				{ this.isLoaded() && ! isTryThisThemeLoading ? label : placeholder }
 			</Button>
 		);
 	};
@@ -1096,7 +1102,8 @@ class ThemeSheet extends Component {
 		const isExternalLink = ! isWpcomTheme || isExternallyManagedTheme;
 		const hasEditorWebPreview = canUserEditThemeOptions && isLivePreviewSupported;
 
-		if ( ! this.shouldRenderPreviewButton() ) {
+		// "Try this theme" stands in for the demo preview, for the visitors who get it.
+		if ( ! this.shouldRenderPreviewButton() || this.props.isTryThisThemeEnabled ) {
 			return null;
 		}
 
@@ -1453,13 +1460,14 @@ const ThemeSheetWithOptions = ( props ) => {
 	const needsJetpackPlanUpgrade = isStandaloneJetpack && isPremium && ! isThemePurchased;
 	const activeThemeId = useSelector( ( state ) => getActiveTheme( state, siteId ) );
 	const siteIntent = useSiteOption( 'site_intent' );
+	const tryThisTheme = useTryThisThemeExperiment();
 
 	if ( ! showTryAndCustomize ) {
 		secondaryOption = null;
 	}
 
 	if ( ! isLoggedIn || ! siteId ) {
-		defaultOption = 'signup';
+		defaultOption = tryThisTheme.isTreatment ? 'tryTheme' : 'signup';
 		secondaryOption = null;
 	} else if ( isActive ) {
 		defaultOption = 'customize';
@@ -1505,6 +1513,8 @@ const ThemeSheetWithOptions = ( props ) => {
 			source="showcase-sheet"
 			activeThemeId={ activeThemeId }
 			siteIntent={ siteIntent }
+			isTryThisThemeEnabled={ tryThisTheme.isTreatment }
+			isTryThisThemeLoading={ tryThisTheme.isLoading }
 		/>,
 		{
 			bodyClass: 'is-themes-dark-mode',

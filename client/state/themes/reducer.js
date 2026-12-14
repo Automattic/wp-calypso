@@ -28,6 +28,8 @@ import {
 	THEMES_REQUEST_SUCCESS,
 	THEMES_REQUEST_FAILURE,
 	THEME_PREVIEW_OPTIONS,
+	THEME_TRY_CLOSE,
+	THEME_TRY_OPEN,
 	THEME_PREVIEW_STATE,
 	THEME_SHOW_ATOMIC_TRANSFER_DIALOG,
 	THEME_ACCEPT_ATOMIC_TRANSFER_DIALOG,
@@ -413,6 +415,26 @@ export const themePreviewVisibility = ( state = null, action ) => {
 	return state;
 };
 
+/**
+ * The theme a logged-out visitor asked to try on a site of their own ("Try this theme"), with the
+ * style variation they picked and where they asked from, or null when they haven't asked.
+ * @param  {Object|null} state  Current state
+ * @param  {Object}      action Action payload
+ * @returns {Object|null}        Updated state
+ */
+export const themeTry = ( state = null, action ) => {
+	switch ( action.type ) {
+		case THEME_TRY_OPEN: {
+			const { themeId, styleVariation, source } = action;
+			return { themeId, styleVariation, source };
+		}
+		case THEME_TRY_CLOSE:
+			return null;
+	}
+
+	return state;
+};
+
 export const themeFilters = withSchemaValidation( themeFiltersSchema, ( state = {}, action ) => {
 	switch ( action.type ) {
 		case THEME_FILTERS_ADD: {
@@ -566,6 +588,7 @@ const combinedReducer = combineReducers( {
 	uploadTheme,
 	themePreviewOptions,
 	themePreviewVisibility,
+	themeTry,
 	themeFilters,
 	themesUpdate,
 	upsellCardDisplayed,

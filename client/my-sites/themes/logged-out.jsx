@@ -1,21 +1,27 @@
 import Main from 'calypso/components/main';
+import { useTryThisThemeExperiment } from './hooks/use-try-this-theme-experiment';
 import { connectOptions } from './theme-options';
 import ThemeShowcase from './theme-showcase';
 
 const ConnectedThemeShowcase = connectOptions( ThemeShowcase );
 
-export default ( props ) => (
-	<Main fullWidthLayout isLoggedOut className="themes">
-		<ConnectedThemeShowcase
-			{ ...props }
-			origin="wpcom"
-			defaultOption="signup"
-			getScreenshotOption={ function () {
-				return 'info';
-			} }
-			source="showcase"
-			showUploadButton={ false }
-			loggedOutComponent
-		/>
-	</Main>
-);
+export default function LoggedOutShowcase( props ) {
+	const { isTreatment } = useTryThisThemeExperiment();
+
+	return (
+		<Main fullWidthLayout isLoggedOut className="themes">
+			<ConnectedThemeShowcase
+				{ ...props }
+				origin="wpcom"
+				defaultOption={ isTreatment ? 'tryTheme' : 'signup' }
+				getScreenshotOption={ function () {
+					return 'info';
+				} }
+				source="showcase"
+				showUploadButton={ false }
+				loggedOutComponent
+				isTryThisThemeEnabled={ isTreatment }
+			/>
+		</Main>
+	);
+}

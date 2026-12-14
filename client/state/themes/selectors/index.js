@@ -62,6 +62,7 @@ export { prependThemeFilterKeys } from 'calypso/state/themes/selectors/prepend-t
 export { shouldShowActivationModal } from 'calypso/state/themes/selectors/should-show-activation-modal';
 export { shouldShowAtomicTransferDialog } from 'calypso/state/themes/selectors/should-show-atomic-transfer-dialog';
 export { shouldShowTryAndCustomize } from 'calypso/state/themes/selectors/should-show-try-and-customize';
+export { getTryTheme } from 'calypso/state/themes/selectors/get-try-theme';
 export { themePreviewVisibility } from 'calypso/state/themes/selectors/theme-preview-visibility';
 export { getThemeTiers } from 'calypso/state/themes/selectors/get-theme-tiers';
 export { getThemeTier } from 'calypso/state/themes/selectors/get-theme-tier';

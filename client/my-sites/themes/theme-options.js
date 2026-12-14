@@ -35,6 +35,7 @@ import {
 	tryAndCustomize as tryAndCustomizeAction,
 	confirmDelete,
 	showThemePreview as themePreview,
+	openTryTheme,
 	addExternalManagedThemeToCart,
 	livePreview as livePreviewAction,
 } from 'calypso/state/themes/actions';
@@ -388,6 +389,20 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 
+	// "Try this theme": makes a logged-out visitor a site of their own with the theme active. Offered in
+	// place of `signup` and `preview` to visitors in the try-this-theme experiment; the showcase and
+	// the sheet choose between them (useTryThisThemeExperiment()).
+	const tryTheme = {
+		label: translate( 'Try this theme', {
+			comment: 'label for creating a site with this theme active to try it out',
+		} ),
+		extendedLabel: translate( 'Try this theme', {
+			comment: 'label for creating a site with this theme active to try it out',
+		} ),
+		action: openTryTheme,
+		hideForTheme: ( state ) => isUserLoggedIn( state ),
+	};
+
 	const separator = {
 		separator: true,
 	};
@@ -415,6 +430,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		tryandcustomize,
 		deleteTheme,
 		signup,
+		tryTheme,
 		separator,
 		info,
 	};
