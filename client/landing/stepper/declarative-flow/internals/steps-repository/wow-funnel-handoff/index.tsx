@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -98,7 +99,7 @@ const WowFunnelHandoff: StepType = function WowFunnelHandoff( { navigation, flow
 				const handoffUrl = await getWowFunnelHandoffUrl( { dest, siteIdentifier } );
 
 				logWowFunnelEvent( 'handoff_redirect', { funnel: funnelSlug, dest } );
-				window.location.replace( handoffUrl );
+				browserLocation.replace( handoffUrl );
 			} catch ( error ) {
 				// Another wait is offered only so many times. A site still not ready after
 				// these is not merely slow, and the error step is where support is.

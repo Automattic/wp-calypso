@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -135,41 +136,29 @@ vi.mock( '../step-counter-config', () => ( {
 
 // Runs the `processing` case for a successful order that has already been through checkout,
 // i.e. the return leg from post-checkout-onboarding. Returns the navigate spy and the URL
-// handed to `window.location.replace`, if any.
+// handed to `browserLocation.replace`, if any.
 const submitPostCheckoutProcessing = async ( providedDependencies: Record< string, unknown > ) => {
-	const replace = vi.fn();
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
-	Object.defineProperty( window, 'location', {
-		configurable: true,
-		value: { href: 'http://localhost/', search: '', replace },
-	} );
+	const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	const navigate = vi.fn();
+	const { result } = renderHook( () =>
+		onboarding.useStepNavigation.call(
+			onboarding,
+			'processing' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+			navigate
+		)
+	);
 
-	try {
-		const navigate = vi.fn();
-		const { result } = renderHook( () =>
-			onboarding.useStepNavigation.call(
-				onboarding,
-				'processing' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
-				navigate
-			)
-		);
+	await result.current.submit?.( {
+		slug: 'processing',
+		providedDependencies: {
+			processingResult: ProcessingResult.SUCCESS,
+			siteSlug: 'example.wordpress.com',
+			siteId: 123,
+			...providedDependencies,
+		},
+	} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
-		await result.current.submit?.( {
-			slug: 'processing',
-			providedDependencies: {
-				processingResult: ProcessingResult.SUCCESS,
-				siteSlug: 'example.wordpress.com',
-				siteId: 123,
-				...providedDependencies,
-			},
-		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
-
-		return { navigate, replacedWith: replace.mock.calls[ 0 ]?.[ 0 ] as string | undefined };
-	} finally {
-		if ( originalLocation ) {
-			Object.defineProperty( window, 'location', originalLocation );
-		}
-	}
+	return { navigate, replacedWith: replace.mock.calls[ 0 ]?.[ 0 ] as string | undefined };
 };
 
 describe( 'onboarding post-checkout destination for a connected domain', () => {
@@ -177,6 +166,10 @@ describe( 'onboarding post-checkout destination for a connected domain', () => {
 		mockDomainCartItem = undefined;
 		vi.clearAllMocks();
 		mockFetchDomain.mockResolvedValue( { domain: 'example.com', blog_id: 123 } );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a connected domain to the domain connection setup instead of the setup chooser', async () => {

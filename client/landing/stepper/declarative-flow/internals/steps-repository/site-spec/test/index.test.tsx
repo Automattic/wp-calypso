@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { act, render, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import {
@@ -161,7 +162,6 @@ vi.mock( 'calypso/lib/wp', () => ( {
 } ) );
 
 describe( 'SiteSpec early provisioning step', () => {
-	const originalLocation = window.location;
 	const mockUseSiteSpec = useSiteSpec as Mock;
 	const wpcomPostMock = wpcom.req.post as Mock;
 	const logToLogstashMock = logToLogstash as Mock;
@@ -187,19 +187,12 @@ describe( 'SiteSpec early provisioning step', () => {
 		mockIsAutomatticianLoading = false;
 		mockDesignCandidatesDeadlines.length = 0;
 		mockQueryParams = new URLSearchParams( 'early_provision_site=1&source=vega' );
-		Object.defineProperty( window, 'location', {
-			value: { href: '' },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'redirects to WPCOM Atomic provisioning after the spec is confirmed', async () => {
@@ -215,7 +208,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-123' } );
 		} );
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder/' );
 		expect( redirect.searchParams.get( 'trigger_backend_build' ) ).toBe( '0' );
 		expect( redirect.searchParams.get( 'spec_id' ) ).toBe( 'spec-123' );
@@ -262,7 +258,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			}
 		);
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'siteId' ) ).toBe( '123' );
 		expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
@@ -326,7 +325,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { designPicker: true } )
 		);
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'siteId' ) ).toBe( '123' );
 		expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
@@ -568,7 +570,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-url', stream_events: true, design_candidate: 3 }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.searchParams.get( 'designCandidate' ) ).toBe( '3' );
 	} );
 
@@ -590,7 +595,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-dsl', graph: 'dsl', stream_events: true }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'graph' ) ).toBe( 'dsl' );
 	} );
@@ -625,7 +633,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-entry', stream_events: true }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'specId' ) ).toBe( 'spec-entry' );
 	} );
@@ -645,7 +656,7 @@ describe( 'SiteSpec early provisioning step', () => {
 		expect( navigation.submit ).toHaveBeenCalledWith( {
 			buildWowError: 'build_wow_request_failed',
 		} );
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'starts the Atomic transfer when the interview opens, before any spec is confirmed', async () => {
@@ -665,7 +676,7 @@ describe( 'SiteSpec early provisioning step', () => {
 			{ path: '/sites/example.wordpress.com/big-sky/build-wow', apiNamespace: 'wpcom/v2' },
 			{}
 		);
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	// A link naming any site the user manages, with or without a spec, must not start that
@@ -681,7 +692,7 @@ describe( 'SiteSpec early provisioning step', () => {
 
 		expect( wpcomPostMock ).not.toHaveBeenCalled();
 		expect( mockUseSiteSpec ).toHaveBeenCalled();
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( logToLogstashMock ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				properties: expect.objectContaining( {
@@ -749,16 +760,9 @@ describe( 'SiteSpec early provisioning step', () => {
 
 	describe( 'preview build', () => {
 		const getLoggedEvents = () => logToLogstashMock.mock.calls.map( ( [ event ] ) => event );
-		const replaceMock = vi.fn();
 
 		beforeEach( () => {
-			replaceMock.mockReset();
 			mockFlags = new Set( [ ...STREAMING_ONLY, PREVIEW_BUILD_FLAG ] );
-			Object.defineProperty( window, 'location', {
-				value: { href: '', replace: replaceMock },
-				writable: true,
-				configurable: true,
-			} );
 		} );
 
 		it( 'opens the interview without a target site when preview builds are on', () => {
@@ -833,11 +837,14 @@ describe( 'SiteSpec early provisioning step', () => {
 					stream_events: true,
 				}
 			);
-			const redirect = new URL( window.location.href, 'https://wordpress.com' );
+			const redirect = new URL(
+				vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+				'https://wordpress.com'
+			);
 			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 			expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
 			expect( redirect.searchParams.has( 'preview' ) ).toBe( false );
-			expect( replaceMock ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'starts a preview build when the spec is confirmed without a target site', async () => {
@@ -900,10 +907,13 @@ describe( 'SiteSpec early provisioning step', () => {
 				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-preview', designCandidateId: '2' } );
 			} );
 
-			expect( replaceMock ).toHaveBeenCalledTimes( 1 );
-			expect( window.location.href ).toBe( '' );
+			expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 
-			const redirect = new URL( replaceMock.mock.calls[ 0 ][ 0 ], 'https://wordpress.com' );
+			const redirect = new URL(
+				vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] as string,
+				'https://wordpress.com'
+			);
 			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 			expect( redirect.searchParams.get( 'build_wow' ) ).toBe( '1' );
 			expect( redirect.searchParams.get( 'siteId' ) ).toBe( '4242' );
@@ -988,8 +998,8 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( navigation.submit ).toHaveBeenCalledWith( {
 				buildWowError: 'build_wow_request_failed',
 			} );
-			expect( replaceMock ).not.toHaveBeenCalled();
-			expect( window.location.href ).toBe( '' );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
 			expect( getLoggedEvents() ).toContainEqual(
 				expect.objectContaining( {
@@ -1010,7 +1020,6 @@ describe( 'SiteSpec early provisioning step', () => {
 				{ blog_id: 0, site_slug: 'stub.wordpress.com', state: 'building', reason_code: '' },
 			] ) {
 				vi.clearAllMocks();
-				replaceMock.mockReset();
 				wpcomPostMock.mockResolvedValue( badResponse );
 
 				const view = renderSiteSpec();
@@ -1026,8 +1035,8 @@ describe( 'SiteSpec early provisioning step', () => {
 				expect( navigation.submit ).toHaveBeenCalledWith( {
 					buildWowError: 'build_wow_request_failed',
 				} );
-				expect( replaceMock ).not.toHaveBeenCalled();
-				expect( window.location.href ).toBe( '' );
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 				expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
 				view.unmount();
 			}
@@ -1056,8 +1065,8 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( navigation.submit ).toHaveBeenCalledWith( {
 				buildWowError: 'build_wow_request_failed',
 			} );
-			expect( replaceMock ).not.toHaveBeenCalled();
-			expect( window.location.href ).toBe( '' );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
 			expect( getLoggedEvents() ).toEqual(
 				expect.arrayContaining( [
@@ -1090,8 +1099,8 @@ describe( 'SiteSpec early provisioning step', () => {
 
 			expect( wpcomPostMock ).not.toHaveBeenCalled();
 			expect( mockUseSiteSpec ).toHaveBeenCalled();
-			expect( replaceMock ).not.toHaveBeenCalled();
-			expect( window.location.href ).toBe( '' );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( logToLogstashMock ).toHaveBeenCalledWith(
 				expect.objectContaining( {
 					properties: expect.objectContaining( {

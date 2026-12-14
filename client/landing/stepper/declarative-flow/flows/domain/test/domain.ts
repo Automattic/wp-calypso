@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -17,15 +18,17 @@ vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 const SETUP_URL = 'https://my.wordpress.com/domains/%s/domain-connection-setup';
 
 beforeEach( () => {
-	Object.defineProperty( window, 'location', {
-		configurable: true,
-		value: {
-			...window.location,
-			href: `https://wordpress.com/setup/domain/use-my-domain?domainConnectionSetupUrl=${ encodeURIComponent(
-				SETUP_URL
-			) }`,
-		},
-	} );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	window.history.replaceState(
+		null,
+		'',
+		`/setup/domain/use-my-domain?domainConnectionSetupUrl=${ encodeURIComponent( SETUP_URL ) }`
+	);
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
 } );
 
 test( 'sends an existing mapping to its connection setup without failing the submission', async () => {
@@ -39,7 +42,7 @@ test( 'sends an existing mapping to its connection setup without failing the sub
 			providedDependencies: { ownershipVerificationCompleted: true, domain: 'example.com' },
 		} )
 	).resolves.toBeUndefined();
-	expect( window.location.href ).toBe(
+	expect( browserLocation.assign ).toHaveBeenCalledWith(
 		'https://my.wordpress.com/domains/example.com/domain-connection-setup'
 	);
 } );
@@ -61,9 +64,13 @@ test( 'replaces processing with the error step when processing fails', async () 
 } );
 
 test( 'ignores a connection setup URL on another site', async () => {
-	window.location.href = `https://wordpress.com/setup/domain/use-my-domain?domainConnectionSetupUrl=${ encodeURIComponent(
-		'https://evil.example/%s'
-	) }`;
+	window.history.replaceState(
+		null,
+		'',
+		`/setup/domain/use-my-domain?domainConnectionSetupUrl=${ encodeURIComponent(
+			'https://evil.example/%s'
+		) }`
+	);
 	const { result } = renderHook( () =>
 		domain.useStepNavigation.call( domain, 'use-my-domain', vi.fn() )
 	);
@@ -72,6 +79,7 @@ test( 'ignores a connection setup URL on another site', async () => {
 		slug: 'use-my-domain',
 		providedDependencies: { ownershipVerificationCompleted: true, domain: 'example.com' },
 	} );
-	expect( window.location.href ).not.toContain( 'evil.example' );
-	expect( window.location.href ).toMatch( /\/sites\/example\.wordpress\.com\/domains$/ );
+	const [ destination ] = vi.mocked( browserLocation.assign ).mock.calls[ 0 ];
+	expect( destination ).not.toContain( 'evil.example' );
+	expect( destination ).toMatch( /\/sites\/example\.wordpress\.com\/domains$/ );
 } );

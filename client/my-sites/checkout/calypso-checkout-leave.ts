@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	isNewSiteMigrationFlow,
 	isTailoredSignupFlow,
@@ -91,20 +92,20 @@ export const leaveCheckout = ( {
 	if ( isTailoredSignupFlow( signupFlowName ) ) {
 		const urlFromCookie = addQueryArgs( retrieveSignupDestination(), { skippedCheckout: 1 } );
 		if ( urlFromCookie ) {
-			window.location.assign( urlFromCookie );
+			browserLocation.assign( urlFromCookie );
 		}
 	}
 
 	if ( redirectToParam && launchpadURLRegexMatch ) {
 		const launchpadUrl = addQueryArgs( redirectToParam?.toString(), { skippedCheckout: 1 } );
-		window.location.assign( launchpadUrl );
+		browserLocation.assign( launchpadUrl );
 		return;
 	}
 
 	// A site move's checkout gives way to the step it came from, so that step's Back doesn't return here.
 	const goTo = ( url: string ) =>
 		isNewSiteMigrationFlow( getQueryArg( window.location.href, 'flow' )?.toString() ?? null )
-			? window.location.replace( url )
+			? browserLocation.replace( url )
 			: ( window.location.href = url );
 
 	if ( forceCheckoutBackUrl ) {
