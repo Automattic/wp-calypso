@@ -205,7 +205,7 @@
 		"calypso": "workspace:^",
 		"d3-time-format": "^4.1.1",
 		"debug": "^4.4.3",
-		"enhanced-resolve": "^5.25.0",
+		"enhanced-resolve": "^5.27.2",
 		"http-proxy-middleware": "^4.2.2",
 		"i18n-calypso": "workspace:^",
 		"jsdom": "^20.0.3",
