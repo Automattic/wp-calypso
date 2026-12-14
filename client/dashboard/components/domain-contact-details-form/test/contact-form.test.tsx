@@ -127,7 +127,7 @@ describe( '<ContactForm>', () => {
 			/>
 		);
 
-		const provinceSelect = await screen.findByRole( 'combobox', { name: 'Select Province' } );
+		const provinceSelect = await screen.findByRole( 'combobox', { name: /^Select Province/ } );
 		expect( provinceSelect ).toHaveValue( '' );
 
 		await user.click( provinceSelect );
@@ -434,7 +434,7 @@ describe( '<ContactForm>', () => {
 			/>
 		);
 
-		await user.click( await screen.findByRole( 'combobox', { name: 'Select Province' } ) );
+		await user.click( await screen.findByRole( 'combobox', { name: /^Select Province/ } ) );
 		await user.click( await screen.findByRole( 'option', { name: 'British Columbia' } ) );
 		await user.tab();
 
@@ -456,7 +456,7 @@ describe( '<ContactForm>', () => {
 		);
 
 		const save = await screen.findByRole( 'button', { name: 'Save' } );
-		const province = await screen.findByRole( 'combobox', { name: 'Select Province' } );
+		const province = await screen.findByRole( 'combobox', { name: /^Select Province/ } );
 		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'x' );
 		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
 
@@ -471,9 +471,7 @@ describe( '<ContactForm>', () => {
 
 	test( 'shows a server error for a free-text State', async () => {
 		const user = userEvent.setup();
-		const validate = validateWith( ( item ) =>
-			item.state ? { state: [ 'Bad state' ] } : null
-		);
+		const validate = validateWith( ( item ) => ( item.state ? { state: [ 'Bad state' ] } : null ) );
 
 		render(
 			<ContactForm
@@ -518,7 +516,7 @@ describe( '<ContactForm>', () => {
 			/>
 		);
 
-		const stateControl = await screen.findByRole( 'combobox', { name: 'Select State' } );
+		const stateControl = await screen.findByRole( 'combobox', { name: /^Select State/ } );
 		expect( stateControl.tagName ).toBe( 'INPUT' );
 		expect( stateControl ).toHaveValue( '' );
 	} );
