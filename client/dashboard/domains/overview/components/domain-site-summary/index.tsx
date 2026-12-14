@@ -3,6 +3,7 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { siteRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SiteIcon from '../../../../components/site-icon';
 import SummaryItem from '../../../../components/summary-item';
@@ -35,19 +36,26 @@ export default function DomainSiteSettingsSummary( {
 		);
 	}
 
-	// Not a link: the site already leads to this page, so linking back would be circular.
+	const siteSummary = site ? (
+		<HStack as="span" spacing={ 2 } expanded={ false }>
+			<SiteIcon site={ site } size={ 16 } />
+			<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
+		</HStack>
+	) : undefined;
+
+	// A domain-only site has no site overview worth visiting.
+	if ( domain.is_domain_only_site ) {
+		return <SummaryItem title={ __( 'Site' ) } suffix={ siteSummary } density="medium" />;
+	}
+
 	return (
-		<SummaryItem
+		<RouterLinkSummaryButton
+			to={ siteRoute.fullPath }
+			params={ { siteSlug: domain.site_slug } }
 			title={ __( 'Site' ) }
-			suffix={
-				site ? (
-					<HStack as="span" spacing={ 2 } expanded={ false }>
-						<SiteIcon site={ site } size={ 16 } />
-						<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
-					</HStack>
-				) : undefined
-			}
+			suffix={ siteSummary }
 			density="medium"
+			onClick={ onClick }
 		/>
 	);
 }

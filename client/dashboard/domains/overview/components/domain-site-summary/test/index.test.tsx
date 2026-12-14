@@ -30,11 +30,21 @@ function renderSummary( customProps: Partial< Domain > = {} ) {
 }
 
 describe( 'DomainSiteSettingsSummary', () => {
-	test( 'shows the site favicon and name without linking to the site', async () => {
+	test( 'shows the site favicon and name, linking to the site overview', async () => {
 		renderSummary();
 
 		expect( await screen.findByRole( 'img', { name: 'My site' } ) ).toBeVisible();
 		expect( screen.getByText( 'My site' ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: /Site/ } ) ).toHaveAttribute(
+			'href',
+			'/sites/example.wordpress.com'
+		);
+	} );
+
+	test( 'does not link a domain-only site that cannot be attached elsewhere', async () => {
+		renderSummary( { is_domain_only_site: true, can_transfer_to_other_site: false } );
+
+		expect( await screen.findByRole( 'img', { name: 'My site' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
