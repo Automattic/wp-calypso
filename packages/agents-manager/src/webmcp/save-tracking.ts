@@ -32,8 +32,8 @@ type EditedField = {
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
 
-// The other fields, such as the content, styles and tags, hold many edits in one value, so a later
-// edit there doesn't mean the user replaced the tool's.
+// Any other field, such as the content or the tags, holds many edits, so changing it doesn't mean the
+// tool's edit is gone.
 const SINGLE_VALUE_FIELDS = [ 'title', 'excerpt', 'featured_media', 'site_logo' ];
 
 // By name: importing the store would bundle core-data (3 MB) into Calypso's chunk.
@@ -50,7 +50,7 @@ const isSameValue = ( a: unknown, b: unknown ) =>
 		a.length === b.length &&
 		a.every( ( item, index ) => item === b[ index ] ) );
 
-// As text, because the logo tool sets an attachment ID as a string and the Site Logo block a number.
+// As text: the logo tool sets the attachment ID as a string, and the Site Logo block as a number.
 const isToolValue = ( value: unknown, toolValues: unknown[] ) =>
 	toolValues.some( ( toolValue ) => String( toolValue ) === String( value ) );
 
