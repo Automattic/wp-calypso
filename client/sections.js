@@ -330,6 +330,13 @@ const sections = [
 		isomorphic: true,
 	},
 	{
+		name: 'site-starters',
+		paths: [ '/starters', '/([a-z]{2,3}|[a-z]{2}-[a-z]{2})/starters' ],
+		module: 'calypso/site-starters',
+		enableLoggedOut: true,
+		isomorphic: true,
+	},
+	{
 		name: 'site-redesign',
 		paths: [ '/site-redesign' ],
 		module: 'calypso/my-sites/site-redesign',
