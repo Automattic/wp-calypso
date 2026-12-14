@@ -89,6 +89,14 @@ Each of these greps a tag, or pins a viewport, so you do not have to:
 | `test:pw:i18n`             | the internationalization specs.                               |
 | `test:pw:p2`               | the P2 specs.                                                 |
 
+### Automattic for Agencies Dashboard
+
+`yarn start` doesn't serve the Automattic for Agencies Dashboard, and `yarn start-dashboard` doesn't serve the login page. To run its spec locally, start `yarn start-dashboard` and log in on WordPress.com:
+
+```bash
+CALYPSO_BASE_URL=https://wordpress.com yarn workspace wp-e2e-tests test:pw:a8c-for-agencies dashboard__smoke --reporter=list
+```
+
 ### Running from the Playwright VSCode extension
 
 Once you have installed the [Playwright VSCode extension](./setup.md), you can run and debug

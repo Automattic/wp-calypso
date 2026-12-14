@@ -17,6 +17,7 @@ export interface SupportedEnvVariables {
 	readonly COBLOCKS_EDGE: boolean;
 	readonly COOKIES_PATH: string;
 	readonly DASHBOARD_BASE_URL: string;
+	readonly DASHBOARD_A4A_BASE_URL: string;
 	readonly GUTENBERG_EDGE: boolean;
 	readonly GUTENBERG_NIGHTLY: boolean;
 	readonly JETPACK_TARGET: JetpackTarget;

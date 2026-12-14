@@ -128,6 +128,7 @@ export type CustomOptions = {
  * resolves at run time.
  */
 export const fixtureAccounts = {
+	accountAgency: 'automatticForAgenciesUser',
 	accountAtomic: 'atomicUser',
 	accountDefaultUser: 'defaultUser',
 	accountGutenbergSimple: 'gutenbergSimpleSiteUser',

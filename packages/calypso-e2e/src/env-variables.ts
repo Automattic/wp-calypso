@@ -43,6 +43,7 @@ class EnvVariables implements SupportedEnvVariables {
 		COBLOCKS_EDGE: false,
 		COOKIES_PATH: path.join( process.cwd(), 'cookies' ),
 		DASHBOARD_BASE_URL: `http://my.localhost:${ process.env.PORT || 3000 }`,
+		DASHBOARD_A4A_BASE_URL: `http://my.a4a.localhost:${ process.env.PORT || 3000 }`,
 		GUTENBERG_EDGE: false,
 		GUTENBERG_NIGHTLY: false,
 		MAILOSAUR_LIMIT_REACHED: false,
@@ -202,6 +203,14 @@ class EnvVariables implements SupportedEnvVariables {
 	 */
 	get DASHBOARD_BASE_URL(): string {
 		return this.getValidatedUrlEnvVar( 'DASHBOARD_BASE_URL' );
+	}
+
+	/**
+	 * Returns the base URL of the A8C for Agencies Dashboard.
+	 * @example 'http://my.a4a.localhost:3000'
+	 */
+	get DASHBOARD_A4A_BASE_URL(): string {
+		return this.getValidatedUrlEnvVar( 'DASHBOARD_A4A_BASE_URL' );
 	}
 
 	/**
