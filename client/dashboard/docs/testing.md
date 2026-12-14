@@ -98,7 +98,7 @@ test( 'redirects to /settings when the user isn’t an Automattician', async () 
 - Don't call `route.options.beforeLoad`, `loader` or `validateSearch` yourself. Assert on the screen, `router.state.location` or the requests made.
 - Import the lazy-loaded screens the test shows, such as `import '..'`, so that loading them doesn't count against the timeout of a `findBy` query.
 - To turn off something the app supports, pass `supports`, as [`me/preferences/appearance/test/route.test.ts`](../app-dotcom/routes/me/preferences/appearance/test/route.test.ts) does.
-- For a redirect that leaves the dashboard, assert on `mockLocationReplace()`, as [`me/apps/test/route.test.ts`](../app-dotcom/routes/me/apps/test/route.test.ts) does.
+- For a redirect that leaves the dashboard, spy on `router.navigate` and assert on its `href`, as [`me/apps/test/route.test.ts`](../app-dotcom/routes/me/apps/test/route.test.ts) does. For a navigation the dashboard makes itself, spy on `browserLocation` from `@automattic/calypso-url`. Don't replace `window.location`: jsdom 21 and later don't allow it.
 
 ### Queries and Assertions
 
