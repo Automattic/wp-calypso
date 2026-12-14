@@ -29,8 +29,8 @@ import DashboardFeedbackCard from './feedback-card';
 
 /**
  * Agency > Classic dashboard: which dashboard the whole agency uses. Only the owner can change it,
- * and switching back asks first, since it moves everyone on the team. Agencies placed on the new
- * dashboard can't switch, so they only get the feedback form.
+ * and switching back asks first, since it moves everyone on the team. Agencies support placed on
+ * the new dashboard can't switch, so they only get the feedback form.
  */
 export default function AgencyDashboardOptIn() {
 	const { recordTracksEvent } = useAnalytics();
@@ -133,7 +133,7 @@ export default function AgencyDashboardOptIn() {
 							<SectionHeader
 								title={ __( 'New dashboard' ) }
 								description={ __(
-									'The new dashboard brings your sites, purchases, and earnings together. Everyone on your team uses the dashboard you choose. It comes to every agency in December, so take some time now to get to know it.'
+									'The new dashboard brings your sites, purchases, and earnings together. Everyone on your team uses the dashboard you choose.'
 								) }
 								level={ 3 }
 							/>
