@@ -36,6 +36,9 @@ let unsubscribe: ( () => void ) | undefined;
 // tool's edit is gone.
 const SINGLE_VALUE_FIELDS = [ 'title', 'excerpt', 'featured_media', 'site_logo' ];
 
+// A site rename also writes its `title` here, which stays when the user replaces the title.
+const SITE_TITLE_COPY_FIELD = 'big_sky_site_metadata';
+
 // By name: importing the store would bundle core-data (3 MB) into Calypso's chunk.
 const CORE_STORE = 'core';
 
@@ -171,7 +174,8 @@ function trackEdits(
 			...recordsBefore.get( recordId )?.edits,
 		};
 		const changedFields = Object.keys( edits ).filter(
-			( field ) => ! isSameValue( edits[ field ], valuesBefore[ field ] )
+			( field ) =>
+				field !== SITE_TITLE_COPY_FIELD && ! isSameValue( edits[ field ], valuesBefore[ field ] )
 		);
 
 		for ( const field of changedFields ) {

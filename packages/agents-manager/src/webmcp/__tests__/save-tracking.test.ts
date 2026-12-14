@@ -264,6 +264,13 @@ describe( 'runWithSaveTracking', () => {
 			},
 		],
 		[
+			'a site whose WebMCP title was replaced, but not its copy',
+			async () => {
+				await runTool( () => edit( { title: 'New', big_sky_site_metadata: 'New' } ) );
+				edit( { title: 'From the user' } );
+			},
+		],
+		[
 			"a record whose WebMCP edit was undone back to the user's own",
 			async () => {
 				editBlocks();
