@@ -794,7 +794,7 @@ function ExampleRunActive( {
 		);
 	}
 
-	const heading = exampleSummary?.title || translate( 'Start from an example' );
+	const heading = exampleSummary?.title || translate( 'Use a site template' );
 	return (
 		<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
 			{ exampleSummary?.description && <p>{ exampleSummary.description }</p> }
