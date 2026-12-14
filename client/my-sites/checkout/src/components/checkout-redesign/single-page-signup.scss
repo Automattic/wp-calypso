@@ -1,0 +1,20 @@
+@import '@wordpress/base-styles/breakpoints';
+
+// Single-page signup's own styles, on top of Variant 1's. Every rule stays
+// inside `is-single-page-signup`, so the experiment's arms never get them.
+.checkout-wrapper.checkout-redesign.is-single-page-signup {
+	// The cart cards above the form, as wide as it, and level with the summary.
+	// The space is a step's own, so the cards sit where the first step would.
+	.checkout-redesign-form-cards {
+		padding-block-start: 32px;
+		width: 100%;
+	}
+
+	// Checkout drops the space between the form and the grey pane at this width;
+	// the cards' edges need some.
+	@media (min-width: #{ $break-large }) and (max-width: 1024px) {
+		.checkout-main-content {
+			padding-inline-end: 24px;
+		}
+	}
+}

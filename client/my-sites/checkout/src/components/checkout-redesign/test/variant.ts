@@ -48,6 +48,13 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=control' ) ).toBe( 'control' );
 	} );
 
+	it( 'previews single-page signup under its own name', () => {
+		mockIsEnabled.mockReturnValue( true );
+		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
+			'single_page_signup'
+		);
+	} );
+
 	it( 'previews nothing for a missing or unknown arm', () => {
 		mockIsEnabled.mockReturnValue( true );
 		expect( getRequestedCheckoutRedesignVariant( '' ) ).toBeNull();
@@ -69,6 +76,10 @@ describe( 'toCheckoutRedesignVariant', () => {
 		expect( toCheckoutRedesignVariant( 'treatment' ) ).toBe( 'control' );
 		expect( toCheckoutRedesignVariant( null ) ).toBe( 'control' );
 		expect( toCheckoutRedesignVariant( undefined ) ).toBe( 'control' );
+	} );
+
+	it( 'never assigns single-page signup, which isn’t in the experiment', () => {
+		expect( toCheckoutRedesignVariant( 'single_page_signup' ) ).toBe( 'control' );
 	} );
 } );
 
@@ -104,17 +115,23 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		).toBe( false );
 	} );
 
-	it( 'covers the logged-out plan checkout in a preview only', () => {
+	it( 'leaves the logged-out plan checkout on control for the experiment’s arms, previews included', () => {
 		const unified = { ...eligibleArgs, sitelessCheckoutType: 'unified' as const };
 		expect( isEligibleForCheckoutRedesign( unified ) ).toBe( false );
-		expect( isEligibleForCheckoutRedesign( { ...unified, isPreview: true } ) ).toBe( true );
-		expect(
-			isEligibleForCheckoutRedesign( {
-				...eligibleArgs,
-				sitelessCheckoutType: 'akismet',
-				isPreview: true,
-			} )
-		).toBe( false );
+		for ( const previewVariant of [ 'faster_to_pay', 'price_clarity' ] as const ) {
+			expect( isEligibleForCheckoutRedesign( { ...unified, previewVariant } ) ).toBe( false );
+		}
+	} );
+
+	it( 'covers the logged-out plan checkout, and nothing else, for single-page signup', () => {
+		const signup = { ...eligibleArgs, previewVariant: 'single_page_signup' as const };
+		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
+			true
+		);
+		expect( isEligibleForCheckoutRedesign( signup ) ).toBe( false );
+		for ( const sitelessCheckoutType of [ 'domainonly', 'akismet' ] as const ) {
+			expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType } ) ).toBe( false );
+		}
 	} );
 
 	it( 'leaves carts that today’s checkout shows as one line on control', () => {
@@ -174,6 +191,12 @@ describe( 'getCheckoutRedesignClassName', () => {
 			'checkout-redesign is-price-clarity'
 		);
 	} );
+
+	it( 'gives single-page signup Variant 1’s styles and a class of its own', () => {
+		expect( getCheckoutRedesignClassName( 'single_page_signup' ) ).toBe(
+			'checkout-redesign is-faster-to-pay is-single-page-signup'
+		);
+	} );
 } );
 
 describe( 'getCheckoutRedesignIdeas', () => {
@@ -198,6 +221,8 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: false,
 			hasSummaryRows: false,
+			hasCardsInForm: false,
+			isSignup: false,
 		} );
 	} );
 
@@ -218,6 +243,17 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: true,
 			hasSummaryRows: true,
+			hasCardsInForm: false,
+			isSignup: false,
+		} );
+	} );
+
+	it( 'sets single-page signup as Variant 1 with the cart above the form', () => {
+		expect( getCheckoutRedesignIdeas( 'single_page_signup' ) ).toEqual( {
+			...getCheckoutRedesignIdeas( 'faster_to_pay' ),
+			hasSummaryRows: true,
+			hasCardsInForm: true,
+			isSignup: true,
 		} );
 	} );
 } );

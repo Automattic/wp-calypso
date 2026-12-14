@@ -15,12 +15,8 @@ import type { CheckoutRedesignVariant } from '../checkout-redesign/variant';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 import type { ResponseCart } from '@automattic/shopping-cart';
 
-const host = vi.hoisted( () => ( {
-	sitelessCheckoutType: null as string | null,
-	user: null as { ID: number } | null,
-} ) );
+const host = vi.hoisted( () => ( { user: null as { ID: number } | null } ) );
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
-	useCheckoutSitelessType: () => host.sitelessCheckoutType,
 	useCheckoutUser: () => host.user,
 } ) );
 
@@ -149,27 +145,26 @@ describe( 'CheckoutPayButtonFooter', () => {
 		const accountLine = /you create a WordPress\.com account/;
 
 		afterEach( () => {
-			host.sitelessCheckoutType = null;
 			host.user = null;
 		} );
 
-		it( 'says so in the redesigned logged-out plan checkout', () => {
-			host.sitelessCheckoutType = 'unified';
-			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
+		it( 'says so in single-page signup', () => {
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'single_page_signup' );
 			expect( screen.getByText( accountLine ) ).toBeVisible();
 		} );
 
-		it( 'leaves it out for someone logged in, and for other checkouts', () => {
-			host.sitelessCheckoutType = 'unified';
+		it( 'leaves it out for someone logged in', () => {
 			host.user = { ID: 1 };
-			const { unmount } = renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
-			expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
-			unmount();
-
-			host.sitelessCheckoutType = null;
-			host.user = null;
-			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'single_page_signup' );
 			expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
 		} );
+
+		it.each( [ 'control', 'faster_to_pay', 'price_clarity' ] as const )(
+			'leaves it out of %s',
+			( variant ) => {
+				renderFooter( cartWith( PLAN_PREMIUM ), 'card', variant );
+				expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
+			}
+		);
 	} );
 } );

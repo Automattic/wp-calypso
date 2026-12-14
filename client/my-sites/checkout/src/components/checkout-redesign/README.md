@@ -29,15 +29,11 @@ Only WordPress.com checkout in the classic layout (`isEligibleForCheckoutRedesig
 - gifts
 - renewals
 - the onboarding (StepContainerV2) layout
-- the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout (`unified`), except in a preview
+- the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
 
 Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.
 
 `useCheckoutRedesignVariant` settles the arm once the cart has first loaded, and keeps it, so it can't change mid-checkout. Until the arm is settled (cart, site and any ExPlat request), checkout shows its loading screen.
-
-### The logged-out plan checkout (preview only)
-
-`/checkout/unified/<plan>?checkout_redesign=v1` shows the arm signed out, outside production: the plan comes from the URL, a domain is optional (the cart cards offer the search without a site), and Pay creates the account and the site and charges the card. The legal line under Pay says that buying creates an account. Live traffic there stays on control, so it isn't part of the experiment.
 
 ## What's custom, and where it lives
 
@@ -78,6 +74,17 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 
 - **One step at a time (`hasStepScreens`, `step-screens.tsx`).** Your order, Contact information (or Billing information) and Payment each take the screen, under a tracker whose done steps go back. The summary's button reads "Continue to …" until payment, then it's Pay. Checkout opens on the order when there's something to choose there (a new plan's term, a domain, email); otherwise on the details, or on payment when those are on file. That's decided once the cart has loaded, so removing an item never skips past the order. Phones show "Step 1 of 3" and the step's name in place of the tracker.
 - **Summary as rows (`hasSummaryRows`, `summary-rows.tsx`).** The summary lists each item with its price (rows fold away and grow in as the cart changes), then the totals, the step's button and the coupon in one card.
+
+## Single-page signup (preview only, not in the experiment)
+
+`single_page_signup` is a separate option built from the same components, for someone with no account who has already picked a plan. Open `/checkout/unified/<plan>?checkout_redesign=signup` signed out, outside production. ExPlat never assigns it, and it covers the logged-out plan checkout (`unified`) and nothing else; the two arms still leave that checkout on control.
+
+It's Variant 1 with these differences:
+
+- **The cart on the left (`hasCardsInForm`).** On wide screens the cart cards sit above the contact details, and the summary lists the items as short rows, then the totals and the coupon (`SummaryRows`, from Variant 2). Phones are as Variant 1, which already has the cards above the form.
+- **Signing up (`isSignup`).** The domain search shows before there's a site, adding to the logged-out cart. The legal line says that buying creates an account.
+
+Its wrapper has Variant 1's class and its own, `is-single-page-signup`, so it follows Variant 1's styles. **To change only this option, put behaviour behind an idea that's off for the arms, and styles in `single-page-signup.scss`.** `test/cart-cards-placement.tsx` and `test/variant.ts` hold the arms to what they were.
 
 ## Outside this folder
 

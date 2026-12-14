@@ -23,13 +23,18 @@ export function canPreviewGiftsAndRenewals( search: string ): boolean {
 /**
  * Previews an arm outside production, without asking ExPlat (so it never
  * counts in the experiment): `?checkout_redesign=v1` (Faster to pay),
- * `?checkout_redesign=v2` (Price clarity) or `?checkout_redesign=control`.
+ * `?checkout_redesign=v2` (Price clarity), `?checkout_redesign=control`, or
+ * `?checkout_redesign=signup` (Single-page signup, which isn't in the experiment).
  */
 export const CHECKOUT_REDESIGN_QUERY_ARG = 'checkout_redesign';
 
-export type CheckoutRedesignVariant = 'control' | 'faster_to_pay' | 'price_clarity';
+export type CheckoutRedesignVariant =
+	'control' | 'faster_to_pay' | 'price_clarity' | 'single_page_signup';
 
-/** The arms, named as the ExPlat experiment's variations. */
+/**
+ * The arms, named as the ExPlat experiment's variations. Single-page signup
+ * stays off this list: it's previewed on its own and never assigned.
+ */
 export const CHECKOUT_REDESIGN_VARIANTS: readonly CheckoutRedesignVariant[] = [
 	'control',
 	'faster_to_pay',
@@ -40,6 +45,7 @@ const VARIANTS_BY_QUERY_VALUE: Record< string, CheckoutRedesignVariant > = {
 	control: 'control',
 	v1: 'faster_to_pay',
 	v2: 'price_clarity',
+	signup: 'single_page_signup',
 };
 
 /**
@@ -89,6 +95,9 @@ export function toCheckoutRedesignVariant(
  * onboarding-pm flows, and carts whose
  * items today's checkout shows together (a domain bundle, merged identical
  * items) keep today's checkout.
+ *
+ * Single-page signup is the reverse on one point: it covers the logged-out plan
+ * checkout (`unified`), which the experiment leaves out, and nothing else.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
@@ -99,7 +108,7 @@ export function isEligibleForCheckoutRedesign( {
 	isWooMobileApp = false,
 	signupFlowName,
 	includeGiftsAndRenewals = false,
-	isPreview = false,
+	previewVariant = null,
 }: {
 	responseCart: ResponseCart;
 	sitelessCheckoutType?: SitelessCheckoutType;
@@ -111,8 +120,8 @@ export function isEligibleForCheckoutRedesign( {
 	signupFlowName?: string | null;
 	/** QA previews only (`canPreviewGiftsAndRenewals`): lifts just the gift and renewal rule. */
 	includeGiftsAndRenewals?: boolean;
-	/** A previewed arm also covers the logged-out plan checkout (`unified`); live traffic doesn't. */
-	isPreview?: boolean;
+	/** The arm a preview asks for, from the host. */
+	previewVariant?: CheckoutRedesignVariant | null;
 } ): boolean {
 	if ( isStepContainerV2 || isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
 		return false;
@@ -122,8 +131,11 @@ export function isEligibleForCheckoutRedesign( {
 	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
-	const isPreviewedUnified = isPreview && sitelessCheckoutType === 'unified';
-	if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' && ! isPreviewedUnified ) {
+	if ( previewVariant === 'single_page_signup' ) {
+		if ( sitelessCheckoutType !== 'unified' ) {
+			return false;
+		}
+	} else if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
 		return false;
 	}
 	// As `groupBundleLineItems` and `mergeIdenticalLineItems` group them.
@@ -150,6 +162,8 @@ const CLASS_NAMES: Record< CheckoutRedesignVariant, string | undefined > = {
 	control: undefined,
 	faster_to_pay: 'checkout-redesign is-faster-to-pay',
 	price_clarity: 'checkout-redesign is-price-clarity',
+	// Variant 1's styles, with its own on top (single-page-signup.scss).
+	single_page_signup: 'checkout-redesign is-faster-to-pay is-single-page-signup',
 };
 
 /**
@@ -192,9 +206,13 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
+	/** On wide screens, the cart cards above the form instead of in the summary. */
+	hasCardsInForm: boolean;
+	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
+	isSignup: boolean;
 }
 
-const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
+const EXPERIMENT_IDEAS = {
 	control: {
 		isOnePage: false,
 		shouldHideCardholderName: false,
@@ -211,6 +229,8 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: false,
 		hasStepScreens: false,
 		hasSummaryRows: false,
+		hasCardsInForm: false,
+		isSignup: false,
 	},
 	faster_to_pay: {
 		isOnePage: true,
@@ -228,6 +248,8 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: true,
 		hasStepScreens: false,
 		hasSummaryRows: false,
+		hasCardsInForm: false,
+		isSignup: false,
 	},
 	price_clarity: {
 		isOnePage: false,
@@ -245,6 +267,20 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: true,
 		hasStepScreens: true,
 		hasSummaryRows: true,
+		hasCardsInForm: false,
+		isSignup: false,
+	},
+};
+
+const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
+	...EXPERIMENT_IDEAS,
+	// Variant 1 with the cart on the left. What it changes goes here, behind an
+	// idea, so the experiment's arms stay as they are.
+	single_page_signup: {
+		...EXPERIMENT_IDEAS.faster_to_pay,
+		hasSummaryRows: true,
+		hasCardsInForm: true,
+		isSignup: true,
 	},
 };
 

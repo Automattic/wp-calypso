@@ -29,10 +29,10 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import {
 	useCheckoutCartKey,
-	useCheckoutSitelessType,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
+import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { DomainsCard } from './domains-card';
 import { BreakAtDots, CartCard, CartItem, RemoveLink } from './item';
 import { PlanCard } from './plan-card';
@@ -69,9 +69,9 @@ export function CartCards( {
 		canChangeTerms && ! product.extra?.hideProductVariants ? onChangeSelection : undefined;
 	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
 	// The search adds to the site's cart. Siteless carts don't offer it, except
-	// a plan bought before its site exists, where the domain is still to pick.
-	const isUnifiedCheckout = useCheckoutSitelessType() === 'unified';
-	const hasDomainSearch = !! siteId || isUnifiedCheckout;
+	// single-page signup's, where the domain is picked before the site exists.
+	const { isSignup } = useCheckoutRedesignIdeas();
+	const hasDomainSearch = !! siteId || isSignup;
 
 	// A gift is bought outright for someone else: a one-time item, no term to pick.
 	const isNewPlan = ( product: ResponseCartProduct ) =>

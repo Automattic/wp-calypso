@@ -5,10 +5,7 @@ import { Icon } from '@wordpress/components';
 import { lock, reusableBlock } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
-import {
-	useCheckoutSitelessType,
-	useCheckoutUser,
-} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { useCheckoutUser } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import CheckoutProcessorNotice from './checkout-processor-notice';
 import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
 import { MoneyBackLine } from './checkout-redesign/money-back-line';
@@ -90,10 +87,9 @@ export default function CheckoutPayButtonFooter( {
 	const [ isTermsModalOpen, setIsTermsModalOpen ] = useState( false );
 	const refundWindowCopy = getRefundWindowCopy( cart, translate );
 	// Variant 1 says "Secure and encrypted" by the card fields instead.
-	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
-	// The logged-out plan checkout creates the account when Pay is pressed.
-	const isUnifiedCheckout = useCheckoutSitelessType() === 'unified';
-	const createsAccount = ! useCheckoutUser() && isUnifiedCheckout;
+	const { hasRedesignCopy, isSignup } = useCheckoutRedesignIdeas();
+	// Single-page signup creates the account when Pay is pressed.
+	const createsAccount = ! useCheckoutUser() && isSignup;
 
 	const components = {
 		tos: (
@@ -131,7 +127,7 @@ export default function CheckoutPayButtonFooter( {
 				}
 			);
 		}
-		if ( hasRedesignCopy && createsAccount ) {
+		if ( createsAccount ) {
 			return translate(
 				'By purchasing, you create a WordPress.com account with your email address and accept the {{tos}}Terms of Service{{/tos}} and {{pp}}Privacy Policy{{/pp}}. {{br/}}{{readmore}}View billing and renewal details{{/readmore}}.',
 				{ components: { ...components, br: <br /> } }

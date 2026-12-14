@@ -978,7 +978,7 @@ export default function CheckoutMainContent( {
 										<OrderReceipt />
 									</Reveal>
 								) }
-								{ redesignIdeas.hasSummaryRows && (
+								{ redesignIdeas.hasSummaryRows && ! isPhoneSummaryCard && (
 									<SummaryRows
 										setSlotEl={ setSubmitButtonSlotEl }
 										// On a phone the order step's cards are right above, so its summary is the totals alone.
@@ -1002,6 +1002,7 @@ export default function CheckoutMainContent( {
 									) }
 								{ redesignIdeas.hasCartCards &&
 									! redesignIdeas.hasStepScreens &&
+									! redesignIdeas.hasCardsInForm &&
 									! isPhoneSummaryCard && (
 										<CartCards
 											removeProductFromCart={ removeProductFromCart }
@@ -1123,6 +1124,16 @@ export default function CheckoutMainContent( {
 				>
 					<PerformanceTrackerStop />
 					{ infoMessage }
+
+					{ /* On a phone the cards are already above the form, under the summary card. */ }
+					{ redesignIdeas.hasCardsInForm && isLargeViewport && (
+						<div className="checkout-redesign-form-cards">
+							<CartCards
+								removeProductFromCart={ removeProductFromCart }
+								onChangeSelection={ changeSelection }
+							/>
+						</div>
+					) }
 
 					{ redesignIdeas.hasStepScreens && (
 						<CheckoutStep

@@ -22,19 +22,21 @@ import {
 	siteId,
 } from '../../../test/util';
 import { CartCards } from '../cart-cards';
+import { CheckoutRedesignIdeasContext } from '../ideas-context';
+import { getCheckoutRedesignIdeas } from '../variant';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
+import type { CheckoutRedesignVariant } from '../variant';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
 const host = vi.hoisted( () => ( {
 	cartKey: 13579 as number | 'no-site',
-	sitelessCheckoutType: null as string | null,
+	variant: 'control' as CheckoutRedesignVariant,
 } ) );
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', async ( importOriginal ) => ( {
 	...( await importOriginal<
 		typeof import( 'calypso/my-sites/checkout/src/hooks/use-checkout-host' )
 	>() ),
 	useCheckoutCartKey: () => host.cartKey,
-	useCheckoutSitelessType: () => host.sitelessCheckoutType,
 	useCheckoutUser: () => null,
 } ) );
 const productVariants = vi.hoisted( () => ( {
@@ -77,10 +79,12 @@ function renderCards(
 	renderWithProvider(
 		<ShoppingCartProvider managerClient={ managerClient }>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
-				<CartCards
-					removeProductFromCart={ removeProductFromCart }
-					onChangeSelection={ onChangeSelection }
-				/>
+				<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( host.variant ) }>
+					<CartCards
+						removeProductFromCart={ removeProductFromCart }
+						onChangeSelection={ onChangeSelection }
+					/>
+				</CheckoutRedesignIdeasContext.Provider>
 			</CheckoutProvider>
 		</ShoppingCartProvider>
 	);
@@ -508,7 +512,7 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 describe( 'The domain search in the cart cards', () => {
 	afterEach( () => {
 		host.cartKey = 13579;
-		host.sitelessCheckoutType = null;
+		host.variant = 'control';
 	} );
 
 	it( 'adds to the cart of the site being paid for', async () => {
@@ -516,18 +520,21 @@ describe( 'The domain search in the cart cards', () => {
 		expect( await screen.findByText( 'Domain search for 13579' ) ).toBeVisible();
 	} );
 
-	it( 'is offered with a plan bought before its site exists', async () => {
+	it( 'is offered before the site exists in single-page signup', async () => {
 		host.cartKey = 'no-site';
-		host.sitelessCheckoutType = 'unified';
+		host.variant = 'single_page_signup';
 		renderCards( [ planWithoutDomain ] );
 		expect( await screen.findByText( 'Domain search for no site' ) ).toBeVisible();
 	} );
 
-	it( 'stays out of other siteless carts', async () => {
-		host.cartKey = 'no-site';
-		host.sitelessCheckoutType = 'domainonly';
-		renderCards( [ domainProduct ] );
-		expect( await screen.findByText( domainProduct.meta ) ).toBeVisible();
-		expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
-	} );
+	it.each( [ 'faster_to_pay', 'price_clarity' ] as const )(
+		'stays out of siteless carts in %s',
+		async ( variant ) => {
+			host.cartKey = 'no-site';
+			host.variant = variant;
+			renderCards( [ planWithoutDomain, domainProduct ] );
+			expect( await screen.findByText( domainProduct.meta ) ).toBeVisible();
+			expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
+		}
+	);
 } );
