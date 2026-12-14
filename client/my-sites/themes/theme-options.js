@@ -389,9 +389,14 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 
-	// "Try this theme": makes a logged-out visitor a site of their own with the theme active. Offered in
-	// place of `signup` and `preview` to visitors in the try-this-theme experiment; the showcase and
-	// the sheet choose between them (useTryThisThemeExperiment()).
+	// "Try this theme": makes the visitor a new site with the theme active, to look around before
+	// buying. Offered in place of `signup` and `preview` to visitors in the try-this-theme experiment;
+	// the showcase and the sheet choose between them (useTryThisThemeExperiment()).
+	// `tryTheme` is the whole offer for someone with no site: a logged-out visitor, or a user without
+	// one. `tryThemeNewSite` sits beside Activate for a user with sites, so they can keep the sites
+	// they have and still try the theme on a new one.
+	const hasSites = ( state ) => isUserLoggedIn( state ) && getCurrentUserSiteCount( state ) > 0;
+
 	const tryTheme = {
 		label: translate( 'Try this theme', {
 			comment: 'label for creating a site with this theme active to try it out',
@@ -400,7 +405,18 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 			comment: 'label for creating a site with this theme active to try it out',
 		} ),
 		action: openTryTheme,
-		hideForTheme: ( state ) => isUserLoggedIn( state ),
+		hideForTheme: ( state ) => hasSites( state ),
+	};
+
+	const tryThemeNewSite = {
+		label: translate( 'Try in a new site', {
+			comment: 'label for creating a new site with this theme active to try it out',
+		} ),
+		extendedLabel: translate( 'Try in a new site', {
+			comment: 'label for creating a new site with this theme active to try it out',
+		} ),
+		action: openTryTheme,
+		hideForTheme: ( state ) => ! hasSites( state ),
 	};
 
 	const separator = {
@@ -431,6 +447,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		deleteTheme,
 		signup,
 		tryTheme,
+		tryThemeNewSite,
 		separator,
 		info,
 	};

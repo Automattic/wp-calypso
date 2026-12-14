@@ -153,7 +153,7 @@ class ThemesSelection extends Component {
 			return ( t ) => {
 				if ( ! this.props.isLoggedIn || ! this.props.siteId ) {
 					// "Try this theme" when the showcase offers it, in place of Get started.
-					defaultOption = options.tryTheme ?? options.signup;
+					defaultOption = options.tryTheme ?? options.signup ?? options.tryThemeNewSite;
 					secondaryOption = null;
 				} else if ( this.props.isThemeActive( themeId ) ) {
 					defaultOption = options.customize;
@@ -200,8 +200,10 @@ class ThemesSelection extends Component {
 			}
 
 			// Records the card's style variation for the theme, which "Try this theme" makes the site with.
-			if ( options.tryTheme ) {
-				options.tryTheme.action = wrappedActivateOrLivePreviewAction( options.tryTheme.action );
+			for ( const key of [ 'tryTheme', 'tryThemeNewSite' ] ) {
+				if ( options[ key ] ) {
+					options[ key ].action = wrappedActivateOrLivePreviewAction( options[ key ].action );
+				}
 			}
 		}
 

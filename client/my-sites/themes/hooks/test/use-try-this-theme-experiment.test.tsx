@@ -7,7 +7,8 @@ import { useSelector } from 'react-redux';
 import { type Mock, vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import {
-	TRY_THIS_THEME_EXPERIMENT,
+	TRY_THIS_THEME_LOGGED_IN_EXPERIMENT,
+	TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT,
 	useTryThisThemeExperiment,
 } from '../use-try-this-theme-experiment';
 
@@ -52,15 +53,30 @@ function setUp( {
 	return renderHook( () => useTryThisThemeExperiment() ).result.current;
 }
 
+/** What the hook last asked ExPlat about each experiment. */
+const lastEligibility = () =>
+	Object.fromEntries(
+		( useExperiment as Mock ).mock.calls.map( ( [ name, { isEligible } ] ) => [ name, isEligible ] )
+	);
+
 describe( 'useTryThisThemeExperiment', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 	} );
 
-	test( 'gives a logged-out visitor in treatment "Try this theme"', () => {
+	test( 'assigns a logged-out visitor in the logged-out experiment', () => {
 		expect( setUp() ).toEqual( { isLoading: false, isTreatment: true } );
-		expect( useExperiment ).toHaveBeenLastCalledWith( TRY_THIS_THEME_EXPERIMENT, {
-			isEligible: true,
+		expect( lastEligibility() ).toEqual( {
+			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: true,
+			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: false,
+		} );
+	} );
+
+	test( 'assigns a logged-in user in the logged-in experiment', () => {
+		expect( setUp( { state: loggedIn } ) ).toEqual( { isLoading: false, isTreatment: true } );
+		expect( lastEligibility() ).toEqual( {
+			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: false,
+			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: true,
 		} );
 	} );
 
@@ -78,17 +94,11 @@ describe( 'useTryThisThemeExperiment', () => {
 		} );
 	} );
 
-	test( 'does not assign logged-in users', () => {
-		expect( setUp( { state: loggedIn } ) ).toEqual( { isLoading: false, isTreatment: false } );
-		expect( useExperiment ).toHaveBeenLastCalledWith( TRY_THIS_THEME_EXPERIMENT, {
-			isEligible: false,
-		} );
-	} );
-
 	test( 'does not assign anyone with the flag off', () => {
 		expect( setUp( { flag: false } ) ).toEqual( { isLoading: false, isTreatment: false } );
-		expect( useExperiment ).toHaveBeenLastCalledWith( TRY_THIS_THEME_EXPERIMENT, {
-			isEligible: false,
+		expect( lastEligibility() ).toEqual( {
+			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: false,
+			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: false,
 		} );
 	} );
 

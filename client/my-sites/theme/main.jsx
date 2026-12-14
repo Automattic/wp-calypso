@@ -243,7 +243,7 @@ class ThemeSheet extends Component {
 		retired: PropTypes.bool,
 		// Connected props
 		isLoggedIn: PropTypes.bool,
-		// Whether a logged-out visitor gets "Try this theme" in place of Preview and Get started.
+		// Whether the visitor gets "Try this theme" in place of the demo and Get started.
 		isTryThisThemeEnabled: PropTypes.bool,
 		// Whether that is still being decided.
 		isTryThisThemeLoading: PropTypes.bool,
@@ -414,10 +414,20 @@ class ThemeSheet extends Component {
 		);
 	};
 
-	onButtonClick = ( event ) => {
-		const { isLoggedIn, siteCount, siteId } = this.props;
+	// Whether Activate first asks which site to activate the theme on. With "Try in a new site" beside
+	// it, a user with one site is asked too, rather than sent to make a new site.
+	shouldSelectSite = () => {
+		const { isLoggedIn, siteCount, siteId, isTryThisThemeEnabled } = this.props;
+		return shouldSelectSite( {
+			isLoggedIn,
+			siteCount,
+			siteId,
+			askWithOneSite: isTryThisThemeEnabled,
+		} );
+	};
 
-		if ( shouldSelectSite( { isLoggedIn, siteCount, siteId } ) ) {
+	onButtonClick = ( event ) => {
+		if ( this.shouldSelectSite() ) {
 			event?.preventDefault();
 			this.setState( { isSiteSelectorModalVisible: true } );
 			return;
@@ -790,6 +800,7 @@ class ThemeSheet extends Component {
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
 								: this.renderButton() ) }
+						{ this.renderTryInNewSiteButton() }
 						{ this.renderBlueprintButton() }
 					</div>
 					{ this.renderDisclaimer() }
@@ -976,7 +987,7 @@ class ThemeSheet extends Component {
 		const { defaultOption, isActive, isLoggedIn, siteId, translate } = this.props;
 		if ( isActive ) {
 			return translate( 'Customize site' );
-		} else if ( isLoggedIn && siteId ) {
+		} else if ( ( isLoggedIn && siteId ) || this.shouldSelectSite() ) {
 			return translate( 'Activate' );
 		}
 		return defaultOption.label;
@@ -994,7 +1005,6 @@ class ThemeSheet extends Component {
 			tier,
 			selectedStyleVariationSlug: styleVariationSlug,
 			themeType,
-			siteCount,
 			siteId,
 			themeTier,
 			retired,
@@ -1022,7 +1032,7 @@ class ThemeSheet extends Component {
 						: null
 				}
 				onClick={ ( event ) => {
-					const action = shouldSelectSite( { isLoggedIn, siteCount, siteId } ) ? 'selectSite' : key;
+					const action = this.shouldSelectSite() ? 'selectSite' : key;
 
 					this.props.recordTracksEvent( 'calypso_theme_sheet_primary_button_click', {
 						theme: this.props.themeId,
@@ -1038,6 +1048,31 @@ class ThemeSheet extends Component {
 				disabled={ this.isLoading() || isTryThisThemeLoading }
 			>
 				{ this.isLoaded() && ! isTryThisThemeLoading ? label : placeholder }
+			</Button>
+		);
+	};
+
+	// "Try in a new site", beside Activate for a user with sites who gets "Try this theme": they can try
+	// the theme on a new site without touching the ones they have.
+	renderTryInNewSiteButton = () => {
+		const { isTryThisThemeEnabled, options, retired, themeId, translate } = this.props;
+		const option = options?.tryThemeNewSite;
+		if ( ! isTryThisThemeEnabled || retired || ! option || option.hideForTheme?.( themeId ) ) {
+			return null;
+		}
+
+		return (
+			<Button
+				className="theme__sheet-try-new-site-button"
+				onClick={ () => {
+					this.onBeforeOptionAction();
+					option.action( themeId );
+				} }
+				disabled={ this.isLoading() }
+			>
+				{ translate( 'Try in a new site', {
+					comment: 'label for creating a new site with this theme active to try it out',
+				} ) }
 			</Button>
 		);
 	};
@@ -1102,9 +1137,23 @@ class ThemeSheet extends Component {
 		const isExternalLink = ! isWpcomTheme || isExternallyManagedTheme;
 		const hasEditorWebPreview = canUserEditThemeOptions && isLivePreviewSupported;
 
-		// "Try this theme" stands in for the demo preview, for the visitors who get it.
-		if ( ! this.shouldRenderPreviewButton() || this.props.isTryThisThemeEnabled ) {
+		if ( ! this.shouldRenderPreviewButton() ) {
 			return null;
+		}
+
+		// "Try this theme" stands in for the demo, for the visitors who get it. A user previewing the
+		// theme on their own site keeps that.
+		if ( this.props.isTryThisThemeEnabled ) {
+			return hasEditorWebPreview ? (
+				<Button
+					className="theme__sheet-demo-button"
+					onClick={ this.handleEditorWebPreview }
+					busy={ this.state.isRedirectingToEditorWebPreview }
+					disabled={ this.isLoading() }
+				>
+					{ translate( 'Preview with your content' ) }
+				</Button>
+			) : null;
 		}
 
 		if ( hasEditorWebPreview ) {
@@ -1452,6 +1501,7 @@ const ThemeSheetWithOptions = ( props ) => {
 		isMarketplaceThemeSubscribed,
 		isSiteWooExpressFreeTrial,
 		isThemeBundleWooCommerce,
+		siteCount,
 	} = props;
 	const isThemeAllowed = useIsThemeAllowedOnSite( siteId, props.themeId );
 	const themeTier = useThemeTierForTheme( props.themeId );
@@ -1467,7 +1517,10 @@ const ThemeSheetWithOptions = ( props ) => {
 	}
 
 	if ( ! isLoggedIn || ! siteId ) {
-		defaultOption = tryThisTheme.isTreatment ? 'tryTheme' : 'signup';
+		// "Try this theme" for someone with no site to activate it on. A user with sites activates it
+		// on one of them (`signup` asks which), with "Try in a new site" beside it.
+		defaultOption =
+			tryThisTheme.isTreatment && ( ! isLoggedIn || ! siteCount ) ? 'tryTheme' : 'signup';
 		secondaryOption = null;
 	} else if ( isActive ) {
 		defaultOption = 'customize';

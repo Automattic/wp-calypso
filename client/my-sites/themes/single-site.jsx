@@ -3,11 +3,13 @@ import { connect } from 'react-redux';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getActiveTheme } from 'calypso/state/themes/selectors/get-active-theme';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { useTryThisThemeExperiment } from './hooks/use-try-this-theme-experiment';
 import SingleSiteThemeShowcaseJetpack from './single-site-jetpack';
 import SingleSiteThemeShowcaseWpcom from './single-site-wpcom';
 
 const SingleSiteThemeShowcaseWithOptions = ( props ) => {
 	const { isJetpack, siteId, translate } = props;
+	const { isTreatment: isTryThisThemeEnabled } = useTryThisThemeExperiment();
 
 	const getScreenshotOption = () => 'info';
 
@@ -36,6 +38,7 @@ const SingleSiteThemeShowcaseWithOptions = ( props ) => {
 			source="showcase"
 			getScreenshotOption={ getScreenshotOption }
 			showUploadButton={ !! siteId }
+			isTryThisThemeEnabled={ isTryThisThemeEnabled }
 		/>
 	);
 };

@@ -1,5 +1,9 @@
 import { vi } from 'vitest';
-import { interlaceThemes, shouldEnableThemesColorScheme } from 'calypso/my-sites/themes/helpers';
+import {
+	interlaceThemes,
+	shouldEnableThemesColorScheme,
+	shouldSelectSite,
+} from 'calypso/my-sites/themes/helpers';
 
 vi.mock( 'calypso/lib/analytics/ga', () => ( {
 	gaRecordEvent: vi.fn(),
@@ -94,6 +98,32 @@ describe( 'helpers', () => {
 					isLoggedIn: true,
 				} )
 			).toBe( false );
+		} );
+	} );
+
+	describe( 'shouldSelectSite', () => {
+		test( 'asks a logged-in user with more than one site and none selected', () => {
+			expect( shouldSelectSite( { isLoggedIn: true, siteCount: 2, siteId: null } ) ).toBe( true );
+		} );
+
+		test( 'does not ask a user with one site, unless asked to', () => {
+			expect( shouldSelectSite( { isLoggedIn: true, siteCount: 1, siteId: null } ) ).toBe( false );
+			expect(
+				shouldSelectSite( { isLoggedIn: true, siteCount: 1, siteId: null, askWithOneSite: true } )
+			).toBe( true );
+		} );
+
+		test( 'does not ask a user with no sites, with a site selected, or logged out', () => {
+			const askWithOneSite = true;
+			expect( shouldSelectSite( { isLoggedIn: true, siteCount: 0, askWithOneSite } ) ).toBe(
+				false
+			);
+			expect(
+				shouldSelectSite( { isLoggedIn: true, siteCount: 2, siteId: 1, askWithOneSite } )
+			).toBe( false );
+			expect( shouldSelectSite( { isLoggedIn: false, siteCount: 0, askWithOneSite } ) ).toBe(
+				false
+			);
 		} );
 	} );
 } );

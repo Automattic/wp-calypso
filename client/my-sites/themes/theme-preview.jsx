@@ -126,6 +126,8 @@ export default connect(
 				'separator',
 				'info',
 				'signup',
+				'tryTheme',
+				'tryThemeNewSite',
 				'support',
 				'help',
 			],

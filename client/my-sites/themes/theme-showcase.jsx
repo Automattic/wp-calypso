@@ -109,7 +109,7 @@ class ThemeShowcase extends Component {
 		siteSlug: PropTypes.string,
 		upsellBanner: PropTypes.any,
 		loggedOutComponent: PropTypes.bool,
-		// Whether a logged-out visitor gets "Try this theme" in place of Preview and Get started.
+		// Whether the visitor gets "Try this theme" in place of the demo and Get started.
 		isTryThisThemeEnabled: PropTypes.bool,
 		isSiteRoute: PropTypes.bool,
 		isAtomicSite: PropTypes.bool,
@@ -629,10 +629,10 @@ class ThemeShowcase extends Component {
 
 	getActionLabel = ( theme ) => this.props.getScreenshotOption( theme ).label;
 	getThemeOptions = ( theme ) => {
-		// "Try this theme" stands in for the demo preview and Get started, for the visitors who get it.
+		// "Try this theme" stands in for the demo and Get started, for the visitors who get it.
 		const hiddenOptions = this.props.isTryThisThemeEnabled
 			? [ 'preview', 'signup' ]
-			: [ 'tryTheme' ];
+			: [ 'tryTheme', 'tryThemeNewSite' ];
 
 		return pickBy(
 			addTracking( this.props.options ),

@@ -208,8 +208,21 @@ export function constructThemeShowcaseUrl( {
 	return buildRelativeSearchUrl( url, search );
 }
 
-export function shouldSelectSite( { isLoggedIn, siteCount, siteId } ) {
-	return isLoggedIn && ! siteId && siteCount > 1;
+/**
+ * Whether activating a theme first asks which site to activate it on: for a logged-in user with no
+ * site selected.
+ *
+ * A user with one site is only asked when `askWithOneSite` is set, as it is where "Try in a new
+ * site" is offered for a new site; otherwise they are sent to make a new site with the theme.
+ * @param {Object}  params
+ * @param {boolean} params.isLoggedIn     Whether the user is logged in.
+ * @param {number}  params.siteCount      How many sites the user has.
+ * @param {?number} params.siteId         The selected site, if any.
+ * @param {boolean} params.askWithOneSite Whether to ask a user with one site too.
+ * @returns {boolean} Whether to ask.
+ */
+export function shouldSelectSite( { isLoggedIn, siteCount, siteId, askWithOneSite = false } ) {
+	return isLoggedIn && ! siteId && siteCount > ( askWithOneSite ? 0 : 1 );
 }
 
 export function shouldEnableThemesColorScheme( { isSiteRoute, isLoggedIn } ) {

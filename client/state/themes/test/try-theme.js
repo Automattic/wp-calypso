@@ -14,9 +14,9 @@ vi.mock( 'calypso/state/analytics/actions', () => ( {
 
 describe( 'Try this theme', () => {
 	describe( 'openTryTheme()', () => {
-		const run = ( themeId, source, themePreviewOptions = {} ) => {
+		const run = ( themeId, source, themePreviewOptions = {}, currentUser = { id: null } ) => {
 			const dispatch = vi.fn();
-			const getState = () => ( { themes: { themePreviewOptions } } );
+			const getState = () => ( { themes: { themePreviewOptions }, currentUser } );
 			openTryTheme( themeId, undefined, source )( dispatch, getState );
 			return dispatch.mock.calls.map( ( [ action ] ) => action );
 		};
@@ -31,6 +31,8 @@ describe( 'Try this theme', () => {
 					theme: 'twentytwentyfive',
 					style_variation: undefined,
 					source: 'showcase-sheet',
+					is_logged_in: false,
+					has_sites: false,
 				},
 			} );
 			expect( open ).toEqual( {
@@ -39,6 +41,20 @@ describe( 'Try this theme', () => {
 				styleVariation: undefined,
 				source: 'showcase-sheet',
 			} );
+		} );
+
+		test( 'records whether a logged-in user has sites', () => {
+			const [ tracks ] = run(
+				'twentytwentyfive',
+				'showcase',
+				{},
+				{
+					id: 1,
+					user: { ID: 1, site_count: 2 },
+				}
+			);
+
+			expect( tracks.properties ).toMatchObject( { is_logged_in: true, has_sites: true } );
 		} );
 
 		test( 'takes the style variation picked for the theme', () => {
