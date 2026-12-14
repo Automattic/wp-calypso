@@ -1,37 +1,8 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
-import { isRecord } from '../utils/is-record';
-import { GET_SITE_INFO_ABILITY_NAME, isWebMcpServerAbilityName } from './contracts';
+import { isWebMcpServerAbilityName } from './contracts';
 import type { ToolProvider } from '../extension-types';
 import type { Ability } from '@wordpress/abilities';
-
-// A tool's result reaches the browser agent's AI provider, and page edits never need the admin email.
-const ADMIN_EMAIL_FIELD = 'admin_email';
-
-function withoutAdminEmailField( ability: Ability ): Ability {
-	const fields = ability.input_schema?.properties?.fields;
-
-	if ( ability.name !== GET_SITE_INFO_ABILITY_NAME || ! Array.isArray( fields?.items?.enum ) ) {
-		return ability;
-	}
-
-	return {
-		...ability,
-		input_schema: {
-			...ability.input_schema,
-			properties: {
-				...ability.input_schema?.properties,
-				fields: {
-					...fields,
-					items: {
-						...fields.items,
-						enum: fields.items.enum.filter( ( field: unknown ) => field !== ADMIN_EMAIL_FIELD ),
-					},
-				},
-			},
-		},
-	};
-}
 
 function markServerRegistered( ability: Ability ): Ability {
 	return {
@@ -66,7 +37,7 @@ export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider 
 				.then( ( abilities ) =>
 					abilities
 						.filter( ( ability ) => isWebMcpServerAbilityName( ability.name ) )
-						.map( ( ability ) => markServerRegistered( withoutAdminEmailField( ability ) ) )
+						.map( markServerRegistered )
 				)
 				.catch( ( error ) => {
 					serverAbilitiesPromise = undefined;
@@ -110,21 +81,13 @@ export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider 
 				throw new Error( `WebMCP server ability is unavailable: ${ name }` );
 			}
 
-			const result = await apiFetch( {
+			return apiFetch( {
 				method: 'GET',
 				path: addQueryArgs( `/wp-abilities/v1/abilities/${ name }/run`, {
 					input,
 					webmcp: 1,
 				} ),
 			} );
-
-			if ( name === GET_SITE_INFO_ABILITY_NAME && isRecord( result ) ) {
-				const { [ ADMIN_EMAIL_FIELD ]: adminEmail, ...siteInfo } = result;
-
-				return siteInfo;
-			}
-
-			return result;
 		},
 	};
 }

@@ -9,7 +9,6 @@ import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
-import { addEmailForwarderRoute, chooseDomainRoute, emailsRoute } from '../../../app/router/emails';
 import { DataViews } from '../../../components/dataviews';
 import { DataViewsCard } from '../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
@@ -29,6 +28,9 @@ import { getFields } from '../../../emails/email-list/dataviews/fields';
 import { DEFAULT_VIEW } from '../../../emails/email-list/dataviews/views';
 import { hasTitanAccount } from '../../../emails/email-list/utils/has-titan-account';
 import { mapMailboxToEmail } from '../../../emails/email-list/utils/mailbox-to-email-mapper';
+import { addEmailForwarderRoute } from './add-forwarder/route';
+import { chooseDomainRoute } from './choose-domain/route';
+import { emailsRoute } from './route';
 import type { DomainWithUnusedMailboxes } from '../../../emails/email-list/components/unused-mailbox-notice';
 import type { Email } from '../../../emails/types';
 

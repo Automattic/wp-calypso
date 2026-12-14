@@ -10,7 +10,6 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
-import { addMailboxRoute } from '../../../../../../../app/router/emails';
 import { ButtonStack } from '../../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
@@ -28,6 +27,7 @@ import { getMailboxCost } from '../../../../../../../emails/mailboxes/utils/get-
 import { MailboxForm as MailboxFormEntity } from '../../../../../../../emails/mailboxes/utils/mailbox-form';
 import { MailboxOperations } from '../../../../../../../emails/mailboxes/utils/mailbox-operations';
 import { MailboxProvider } from '../../../../../../../emails/types';
+import { addMailboxRoute } from './route';
 
 const AddProfessionalEmail = () => {
 	const { recordTracksEvent } = useAnalytics();

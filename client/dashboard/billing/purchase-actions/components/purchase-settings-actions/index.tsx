@@ -6,7 +6,7 @@ import {
 	ManageEmailPlanActionItem,
 	isEmailPlanAtHighestTier,
 	isEmailPlanManagementEnabled,
-} from '../../../../emails/email-plans/components/email-plan';
+} from '../../../../emails/plans/components/email-plan';
 import {
 	isCentennialPurchase,
 	isExpiredOrRemoved,

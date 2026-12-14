@@ -114,10 +114,13 @@ test.describe(
 				expect( signedUpUsername ).toBeDefined();
 			} );
 
-			await test.step( 'Then they see a welcome banner after signup', async function () {
-				await expect(
-					pageIncognito.getPage().getByText( `You're now an ${ role } of: ` )
-				).toBeVisible();
+			await test.step( 'Then they land in the site’s wp-admin after signup', async function () {
+				const siteHost = new URL( accountPreRelease.getSiteURL() ).hostname;
+				await pageIncognito
+					.getPage()
+					.waitForURL(
+						( url ) => url.hostname === siteHost && url.pathname.startsWith( '/wp-admin/' )
+					);
 			} );
 
 			await test.step( 'When I navigate back to Users > All Users', async function () {

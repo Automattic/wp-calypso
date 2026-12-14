@@ -2,7 +2,13 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
-import * as appRouterMe from 'calypso/dashboard/app/router/me';
+import { receiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
+import { addPaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
+import { cancelPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { movePurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { changePaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { purchaseSettingsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
+import { siteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { getJetpackCloudExternalUrl } from '../router';
 
@@ -31,19 +37,16 @@ vi.mock( 'calypso/dashboard/utils/jetpack', () => ( {
  */
 describe( 'site-level purchases backport router', () => {
 	it.each( [
-		[ appRouterMe.purchaseSettingsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
-		[ appRouterMe.cancelPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
+		[ purchaseSettingsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
+		[ cancelPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
 		[
-			appRouterMe.changePaymentMethodRoute,
+			changePaymentMethodRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/payment-method/change',
 		],
-		[
-			appRouterMe.siteActionsRoute,
-			'/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action',
-		],
-		[ appRouterMe.movePurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
-		[ appRouterMe.receiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
-		[ appRouterMe.addPaymentMethodRoute, '/purchases/payment-methods/$siteSlug/add' ],
+		[ siteActionsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action' ],
+		[ movePurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
+		[ receiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
+		[ addPaymentMethodRoute, '/purchases/payment-methods/$siteSlug/add' ],
 	] )( 'serves %# at the site-level URL', ( route, expected ) => {
 		expect( route.fullPath ).toBe( expected );
 	} );

@@ -121,12 +121,11 @@ describe( 'DomainOverviewRegistration', () => {
 		);
 	} );
 
-	test( 'hides the section for a connected domain', async () => {
-		const { router } = renderRegistration( {
+	test( 'hides the section for a connected domain', () => {
+		renderRegistration( {
 			subtype: { id: DomainSubtype.DOMAIN_CONNECTION, label: 'Domain Connection' },
 		} );
 
-		await router.load();
 		expect( screen.queryByText( 'Registration' ) ).not.toBeInTheDocument();
 	} );
 } );

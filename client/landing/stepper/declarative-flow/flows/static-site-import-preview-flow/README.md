@@ -79,7 +79,7 @@ registered.
    Overview.
 6. Repeat, selecting **Skip** on plans. Confirm it opens the preview’s homepage through its share
    link, past Coming Soon.
-7. Repeat, selecting **Continue while we’re copying** during the move. Confirm it opens plans, and
+7. Repeat, selecting **Continue to choose a plan** during the move. Confirm it opens plans, and
    **Skip** there opens the preview’s Overview with the move under way.
 8. Open `/setup/static-site-import-preview?from=<a Squarespace URL>` while logged in. Confirm it
    skips the address step and shows the move’s progress the same way.

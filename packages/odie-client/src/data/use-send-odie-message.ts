@@ -129,7 +129,6 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		canConnectToZendesk,
 		forceEmailSupport,
 		humanSupportRouting,
-		setPendingHumanSupportRequest,
 		trackEvent,
 		newInteractionsBotSlug,
 		newLoggedOutInteractionsBotSlug,
@@ -348,9 +347,6 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 		},
 		onMutate: () => {
 			setChatStatus( 'sending' );
-			// Writing to the bot again moves on from a waiting request for a human. If the bot asks for
-			// a human again, the routing step comes back.
-			setPendingHumanSupportRequest( null );
 		},
 		onSuccess: async ( returnedChat ) => {
 			if (

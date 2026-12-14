@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../app/analytics';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { canEnableAutoRenew, needsPaymentMethodToAutoRenew } from '../../../../utils/domain';

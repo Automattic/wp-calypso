@@ -3,6 +3,8 @@ import type { SectionHeaderProps } from '../../../../components/section-header/t
 
 import './style.scss';
 
-export function OverviewSectionHeader( props: Omit< SectionHeaderProps, 'level' | 'className' > ) {
+export function DomainOverviewSectionHeader(
+	props: Omit< SectionHeaderProps, 'level' | 'className' >
+) {
 	return <SectionHeader { ...props } level={ 3 } className="domain-overview-section-header" />;
 }

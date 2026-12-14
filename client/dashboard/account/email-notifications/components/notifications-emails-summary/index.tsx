@@ -5,7 +5,7 @@ import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { envelope } from '@wordpress/icons';
 import { useMemo } from 'react';
-import { notificationsEmailsRoute } from '../../../../app/router/me';
+import { notificationsEmailsRoute } from '../../../../app-dotcom/routes/me/notifications/emails/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 
 export const NotificationsEmailsSummary = ( { density }: { density?: Density } ) => {

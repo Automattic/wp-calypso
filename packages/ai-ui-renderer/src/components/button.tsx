@@ -16,7 +16,7 @@ export const Button = createComponentImplementation(
 			child: ComponentIdSchema,
 			action: ActionSchema,
 			variant: z.enum( [ 'default', 'primary', 'borderless' ] ).optional(),
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, buildChild } ) => {

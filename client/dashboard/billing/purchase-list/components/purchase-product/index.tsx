@@ -1,7 +1,7 @@
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { purchasesRoute } from '../../../../app/router/me';
+import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { getSubtitleForDisplay, isGiftedPlanPurchase } from '../../../../utils/purchase';
 import { GiftPurchaseRecipient } from '../../../components/gift-purchase';

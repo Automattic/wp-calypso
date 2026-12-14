@@ -236,7 +236,7 @@ const StaticSiteImportProgressStep: StepType< {
 								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
 							}
 						>
-							{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
+							{ isFinished ? __( 'Continue' ) : __( 'Continue to choose a plan' ) }
 						</Step.PrimaryButton>
 					</VStack>
 					<aside className="static-site-import-progress-step__panel">

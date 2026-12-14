@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { DisplayVariant } from '../../../../utils/purchase';
 import { useDomainReturnLocation } from '../../hooks/use-domain-return-location';
 import { getButtonLabels } from '../../utils/get-confirmation-copy';

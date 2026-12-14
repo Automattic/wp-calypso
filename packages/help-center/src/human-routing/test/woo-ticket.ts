@@ -161,13 +161,25 @@ describe( 'getWooTicketPlan', () => {
 		).toEqual( ssr );
 	} );
 
-	/** `create-ticket` rejects a technical ticket without a product, and there's no list to pick from. */
-	it( 'files technical support without merchant data under WooCommerce Core, with a note', () => {
-		const { request } = plan( { product: null, store: null, hasMerchantData: false } );
+	/** `create-ticket` rejects a technical ticket without a product, so it goes under Core, saying why. */
+	it.each( [
+		[
+			'without merchant data',
+			false,
+			"WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core.",
+		],
+		[
+			"when the merchant's product isn't listed",
+			true,
+			"The merchant's product isn't in their WooCommerce.com product list, so this ticket is filed under WooCommerce Core.",
+		],
+	] )(
+		'files technical support under WooCommerce Core %s, with a note',
+		( _name, hasMerchantData, note ) => {
+			const { request } = plan( { product: null, store: null, hasMerchantData } );
 
-		expect( request.productSlug ).toBe( 'wc-core' );
-		expect( request.message ).toContain(
-			"WooCommerce.com didn't send the merchant's products, so this ticket is filed under WooCommerce Core."
-		);
-	} );
+			expect( request.productSlug ).toBe( 'wc-core' );
+			expect( request.message ).toContain( note );
+		}
+	);
 } );

@@ -7,7 +7,6 @@ import { useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
-import { domainsIndexRoute } from '../../../app/router/domains';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { DataViews } from '../../../components/dataviews';
 import { DataViewsCard } from '../../../components/dataviews-card';
@@ -35,6 +34,7 @@ import {
 import { useDomainsListLayouts } from '../../../domains/domain-list/hooks/use-domains-list-layouts';
 import { filterSortAndPaginateDomains } from '../../../domains/domain-list/utils/filter-sort-and-paginate';
 import { getDomainId } from '../../../domains/domain-list/utils/get-domain-id';
+import { domainsIndexRoute } from './route';
 import type { DomainSummary } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 

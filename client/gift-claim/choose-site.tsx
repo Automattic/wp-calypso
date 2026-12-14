@@ -6,7 +6,6 @@ import {
 	wpcomGiftClaimQuery,
 } from '@automattic/api-queries';
 import { Site as SiteStore } from '@automattic/data-stores';
-import { formatCurrency } from '@automattic/number-formatters';
 import { createSite } from '@automattic/onboarding';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -25,7 +24,6 @@ import { useMemo, useState } from 'react';
 import Loading from 'calypso/components/loading';
 import { login } from 'calypso/lib/paths';
 import { useDispatch, useSelector } from 'calypso/state';
-import { getCurrentUserCurrencyCode } from 'calypso/state/currency-code/selectors';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { getCurrentUserEmail, getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { GiftBanner } from './gift-attached-notice';
@@ -119,7 +117,6 @@ export default function GiftClaimChooseSite( {
 	const queryClient = useQueryClient();
 	const userId = useSelector( getCurrentUserId );
 	const email = useSelector( getCurrentUserEmail );
-	const currencyCode = useSelector( getCurrentUserCurrencyCode );
 	const { data: allSites, isLoading: isLoadingSites } = useQuery( sitesQuery() );
 	const [ selectedOption, setSelectedOption ] = useState( NEW_SITE );
 	const [ siteName, setSiteName ] = useState( '' );
@@ -147,7 +144,18 @@ export default function GiftClaimChooseSite( {
 				title,
 				'',
 				false,
-				null
+				null,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				true
 			);
 			if ( ! site?.siteId ) {
 				throw new Error( 'The site was not created.' );
@@ -278,7 +286,7 @@ export default function GiftClaimChooseSite( {
 				{ isNewSite && (
 					<TextControl
 						__next40pxDefaultSize
-						label={ translate( 'Site name' ) }
+						label={ translate( 'Give your new site a name' ) }
 						value={ siteName }
 						maxLength={ 100 }
 						disabled={ isBusy }
@@ -296,8 +304,8 @@ export default function GiftClaimChooseSite( {
 						args: { productName },
 						comment: '%(productName)s is a plan name, like "WordPress.com Premium".',
 					} ),
-					translate( 'Free custom domain name for the first year' ),
-					translate( 'No card needed, and it won’t renew by itself' ),
+					translate( 'Free custom domain name, active for one year' ),
+					translate( 'Fast, secure hosting included' ),
 				].map( ( item, index ) => (
 					<HStack as="li" key={ index } justify="flex-start" alignment="top" spacing={ 2 }>
 						<Icon icon={ check } />
@@ -305,12 +313,6 @@ export default function GiftClaimChooseSite( {
 					</HStack>
 				) ) }
 			</VStack>
-			<HStack className="gift-claim__due-today">
-				<Text size={ 16 }>{ translate( 'Due today' ) }</Text>
-				<Text size={ 16 } weight={ 600 }>
-					{ formatCurrency( 0, currencyCode ?? 'USD', { stripZeros: true } ) }
-				</Text>
-			</HStack>
 			{ !! createError && <GiftClaimCreateSiteError error={ createError } /> }
 			{ !! error && <GiftClaimError error={ error } isNewSite={ isNewSite } /> }
 			<Button

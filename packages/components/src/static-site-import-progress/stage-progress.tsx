@@ -164,7 +164,7 @@ export function StaticSiteImportStageProgress( {
 							<span className="static-site-import-stage-progress__detail">
 								{ isDone && (
 									<>
-										<Icon icon={ published } size={ 20 } />
+										<Icon icon={ published } size={ 16 } />
 										<span>{ done }</span>
 									</>
 								) }

@@ -9,7 +9,6 @@ import { useAppContext } from '../../../../../app/context';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { useIntlLocale } from '../../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { billingHistoryRoute, purchasesRoute } from '../../../../../app/router/me';
 import {
 	WIDE_FIELDS,
 	DESKTOP_FIELDS,
@@ -25,6 +24,8 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
+import { purchasesRoute } from '../purchases/route';
+import { billingHistoryRoute } from './route';
 import type { Receipt } from '@automattic/api-core';
 
 const emptyReceipts: Receipt[] = [];

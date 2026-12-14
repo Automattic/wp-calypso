@@ -4,7 +4,6 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../../app/analytics';
-import { emailsRoute, mailboxesReadyRoute } from '../../../app/router/emails';
 import { dashboardLink, wpcomLink } from '../../../utils/link';
 import { useDomainFromUrlParam } from '../../hooks/use-domain-from-url-param';
 import { useEmailProduct } from '../../hooks/use-email-product';
@@ -52,7 +51,7 @@ export const useAddToCart = () => {
 		);
 
 		const redirectPath = router.buildLocation( {
-			to: mailboxesReadyRoute.to,
+			to: '/emails/mailboxes-ready/$domain',
 			params: { domain: domain.domain },
 			search: {
 				mailboxes: mailboxOperations.mailboxes
@@ -64,7 +63,7 @@ export const useAddToCart = () => {
 		const backUrl =
 			window.location.origin +
 			router.buildLocation( {
-				to: emailsRoute.to,
+				to: '/emails',
 			} ).href;
 
 		const checkoutPath = addQueryArgs( wpcomLink( '/checkout/' + site?.slug || '' ), {

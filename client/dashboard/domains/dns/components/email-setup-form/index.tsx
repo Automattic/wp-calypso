@@ -5,8 +5,8 @@ import { __experimentalVStack as VStack, Button } from '@wordpress/components';
 import { DataForm, Field, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { domainRoute } from '../../../../app/router/domains';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { ButtonStack } from '../../../../components/button-stack';
 
 import './style.scss';

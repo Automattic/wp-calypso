@@ -1,7 +1,7 @@
 import { DomainSubtype, Domain } from '@automattic/api-core';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { domainNameServersRoute } from '../../../../app/router/domains';
+import { domainNameServersRoute } from '../../../../app-dotcom/routes/domains/domain/name-servers/route';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';

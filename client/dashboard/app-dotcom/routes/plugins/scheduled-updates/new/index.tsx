@@ -4,10 +4,6 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import {
-	pluginsScheduledUpdatesNewRoute,
-	pluginsScheduledUpdatesRoute,
-} from '../../../../../app/router/plugins';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import {
@@ -15,6 +11,8 @@ import {
 	type ScheduledUpdatesFormOnSubmit,
 } from '../../../../../plugins/scheduled-updates/components/schedule-form';
 import { useCreateSchedules } from '../../../../../plugins/scheduled-updates/hooks/use-create-schedules';
+import { pluginsScheduledUpdatesRoute } from '../route';
+import { pluginsScheduledUpdatesNewRoute } from './route';
 
 function ScheduledUpdatesNew() {
 	const navigate = useNavigate( { from: pluginsScheduledUpdatesNewRoute.fullPath } );

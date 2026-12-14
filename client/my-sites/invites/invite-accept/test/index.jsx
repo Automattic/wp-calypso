@@ -15,10 +15,6 @@ vi.mock( 'calypso/state/current-user/selectors', () => ( {
 	getCurrentUser: () => mockCurrentUser,
 } ) );
 
-vi.mock( 'calypso/state/dashboard/selectors', () => ( {
-	hasDashboardOptIn: () => false,
-} ) );
-
 vi.mock( 'calypso/state/current-user/actions', () => ( {
 	redirectToLogout: () => ( { type: 'REDIRECT_TO_LOGOUT' } ),
 } ) );

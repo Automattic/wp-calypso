@@ -2,7 +2,7 @@ import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { changePaymentMethodRoute } from '../../../../app/router/me';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import {
 	isCloseToExpiration,
 	isExpiredAndInGracePeriod,

@@ -63,11 +63,11 @@ export default function DomainGlueRecordsForm( {
 							label={ field.label }
 							placeholder={ field.placeholder }
 							value={ value }
-							onChange={ ( value: string ) => {
-								return onChange( { [ id ]: value + suffix } );
-							} }
+							onValueChange={ ( value ) => onChange( { [ id ]: value + suffix } ) }
 							customValidity={
-								validationMessage ? { type: 'invalid', message: validationMessage } : undefined
+								typeof validationMessage === 'string'
+									? { type: 'invalid', message: validationMessage }
+									: undefined
 							}
 							suffix={ suffix }
 						/>

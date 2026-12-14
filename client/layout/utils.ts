@@ -120,6 +120,15 @@ const isMarketplaceThankYouRedirect = ( redirectTo: string ) => {
 	return pathname.startsWith( '/marketplace' ) && searchParams.has( 'onboarding' );
 };
 
+const isWpcomGiftCheckout = ( pathname: string, redirectTo: string ) =>
+	( pathname.startsWith( '/checkout/gift/' ) &&
+		pathname !== '/checkout/gift/claim' &&
+		! pathname.startsWith( '/checkout/gift/claim/' ) &&
+		! pathname.startsWith( '/checkout/gift/thank-you/' ) ) ||
+	new URL( redirectTo, 'http://example.com' ).pathname.startsWith(
+		'/checkout/thank-you/wpcom-gift'
+	);
+
 /**
  * Returns whether to display the StepContainerV2 features from up in the tree.
  * This can be used, for example, to determine if we should show
@@ -137,6 +146,10 @@ export const isInStepContainerV2FlowContext = ( pathname: string, query: string 
 		const params = new URLSearchParams( query );
 		const redirectTo = params.get( 'redirect_to' ) ?? '';
 		const cancelTo = params.get( 'cancel_to' ) ?? '';
+
+		if ( isWpcomGiftCheckout( pathname, redirectTo ) ) {
+			return true;
+		}
 
 		if ( isRedirectingToStepContainerV2Flow( redirectTo ) ) {
 			return true;

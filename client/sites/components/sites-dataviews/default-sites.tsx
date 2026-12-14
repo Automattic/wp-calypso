@@ -21,6 +21,8 @@ import { useActions } from './actions';
 import type { SitePreviewPane } from '../types';
 import type { Site } from '@automattic/api-core';
 import type { Action, View } from '@wordpress/dataviews';
+import './style.scss';
+import './dataview-style.scss';
 
 const listView: Pick< View, 'type' | 'fields' | 'mediaField' > = {
 	type: 'list',

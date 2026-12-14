@@ -54,6 +54,16 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 	};
 } );
 
+// Every keystroke re-renders the whole checkout, so enter each value in one input event.
+async function enterText(
+	user: ReturnType< typeof userEvent.setup >,
+	input: HTMLElement,
+	text: string
+) {
+	await user.click( input );
+	await user.paste( text );
+}
+
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
 	const notices = { showNotice: vi.fn(), removeNotice: vi.fn() };
@@ -608,10 +618,10 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), 'Ana' );
-		await user.type( screen.getByLabelText( 'Your email' ), 'ana@example.com' );
-		await user.type( screen.getByLabelText( 'Their name' ), 'Lena' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), 'Lena' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
@@ -633,10 +643,10 @@ describe( 'CheckoutMain', () => {
 			/>
 		);
 
-		await user.type( await screen.findByLabelText( 'Your name' ), ' Ana ' );
-		await user.type( screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
-		await user.type( screen.getByLabelText( 'Their name' ), ' Lena ' );
-		await user.type( screen.getByLabelText( 'Their email' ), 'lena@example.com' );
+		await enterText( user, await screen.findByLabelText( 'Your name' ), ' Ana ' );
+		await enterText( user, screen.getByLabelText( 'Your email' ), ' ana@example.com ' );
+		await enterText( user, screen.getByLabelText( 'Their name' ), ' Lena ' );
+		await enterText( user, screen.getByLabelText( 'Their email' ), 'lena@example.com' );
 		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
 
 		expect( await screen.findByText( 'From: Ana (ana@example.com)' ) ).toBeVisible();

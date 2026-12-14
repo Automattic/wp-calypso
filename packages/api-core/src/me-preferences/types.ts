@@ -32,6 +32,11 @@ export interface VisitCounter {
 	lastUpdated: number | null; // Result of Date.now(), or null before the first visit
 }
 
+export interface CancelFlowStart {
+	time: number; // Unix timestamp (seconds) of the latest start
+	purchase_id: number;
+}
+
 export interface A4AFeedbackEntry {
 	lastSubmittedAt?: number;
 	lastSkippedAt?: number;
@@ -64,6 +69,7 @@ export interface UserPreferences {
 	'reader-seen-posts'?: boolean;
 	'sites-landing-page'?: SitesLandingPage;
 	'logged-in-homepage'?: LoggedInHomepagePreference;
+	[ key: `cancel-flow-start-${ number }` ]: CancelFlowStart | undefined; // Keyed by site ID
 	[ key: `cancel-purchase-survey-completed-${ string | number }` ]: string | undefined;
 	[ key: `cancellation-offer-accepted-notice-dismissed-${ string | number }` ]: string | undefined;
 	'achievements-visibility'?: 'public' | 'private';
@@ -97,4 +103,6 @@ export interface UserPreferences {
 	[ key: `site-copy-completed-notice-dismissed-${ number }` ]: boolean | undefined;
 	/** The places outside the agency dashboard the agency asked not to be warned about again. */
 	'a4a-crossover-dismissed'?: string[];
+	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
+	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
 }

@@ -7,9 +7,6 @@ import type {
 } from 'calypso/jetpack-cloud/sections/agency-dashboard/sites-overview/types';
 import type { AppState } from 'calypso/types';
 
-export const JETPACK_DASHBOARD_CHECKOUT_REDIRECT_MODAL_DISMISSED =
-	'agency-program-checkout-redirect-modal-dismissed';
-
 export const JETPACK_DASHBOARD_DOWNTIME_MONITORING_UPGRADE_BANNER_PREFERENCE =
 	'jetpack-dashboard-agency-program-downtime-monitoring-upgrade-banner-preference';
 

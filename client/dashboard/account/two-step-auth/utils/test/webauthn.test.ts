@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+/// <reference types="vitest/jsdom" />
 import { getSecurityKeyHostname } from '../webauthn';
 
 /**
@@ -18,23 +19,13 @@ import { getSecurityKeyHostname } from '../webauthn';
  * WebAuthn would reject the registration. Tracked in TESTOPS-227.
  */
 
-const originalLocation = window.location;
-
 function setHostname( hostname: string ) {
-	Object.defineProperty( window, 'location', {
-		configurable: true,
-		writable: true,
-		value: { hostname },
-	} );
+	jsdom.reconfigure( { url: `https://${ hostname }/` } );
 }
 
 describe( 'getSecurityKeyHostname', () => {
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: originalLocation,
-		} );
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 	} );
 
 	test.each( [ 'wordpress.com', 'my.wordpress.com', 'wpcalypso.wordpress.com' ] )(

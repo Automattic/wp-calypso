@@ -2,10 +2,9 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import MarketplacePromos from '../marketplace-promos';
 import type { AgencyAnnouncement, AgencyAnnouncementLogo } from '@automattic/api-core';
@@ -203,11 +202,12 @@ describe( '<MarketplacePromos>', () => {
 
 	test( 'shows nothing when there are no promos for the page’s products', async () => {
 		const scope = mockAnnouncements( [ jetpackPromo ] );
-		render(
+		const { queryClient } = render(
 			<MarketplacePromos agencyId={ AGENCY_ID } logos={ HOSTING_LOGOS } placement="hosting" />
 		);
 
-		await vi.waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
 		expect(
 			screen.queryByText( '25% off new yearly Jetpack subscriptions' )
 		).not.toBeInTheDocument();

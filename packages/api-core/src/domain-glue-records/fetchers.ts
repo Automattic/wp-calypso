@@ -4,7 +4,7 @@ import type { DomainGlueRecord } from './types';
 export function fetchDomainGlueRecords( domainName: string ): Promise< DomainGlueRecord[] > {
 	return wpcom.req.get( {
 		// The trailing slash stops nginx from rejecting `.md` domains as file requests.
-		path: `/domains/glue-records/${ domainName }/`,
+		path: `/domains/glue-records/${ encodeURIComponent( domainName ) }/`,
 		apiNamespace: 'wpcom/v2',
 	} );
 }

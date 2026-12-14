@@ -17,7 +17,64 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
 
-// Shared with `client/server`, which allows `superagent`.
+// Tests that still replace `window.location`. Convert them to `browserLocation` spies and remove
+// them from this list; don't add to it.
+const windowLocationFakes = [
+	'apps/odyssey-stats/src/pre-connection/test/index.test.jsx',
+	'apps/odyssey-stats/src/widget/test/record-widget-event.test.js',
+	'client/a8c-for-agencies/test/controller.tsx',
+	'client/blocks/login/test/lost-password-form.jsx',
+	'client/components/pre-launch-site-modal/test/index.test.tsx',
+	'client/components/theme-tier/theme-tier-badge/test/theme-tier-style-variation-badge.js',
+	'client/controller/test/controller.js',
+	'client/gift-claim/test/main.tsx',
+	'client/jetpack-connect/test/authorize.js',
+	'client/landing/stepper/declarative-flow/flows/ai-site-builder-onboarding/test/ai-site-builder-onboarding.test.ts',
+	'client/lib/blackbox-helper/test/api-key.js',
+	'client/lib/landing-page/test/index.js',
+	'client/lib/navigate/test/index.ts',
+	'client/lib/query-args/test/index.ts',
+	'client/lib/test/partner-branding.tsx',
+	'client/login/magic-login/test/emailed-login-link-expired.test.jsx',
+	'client/login/test/redirect-to-login.js',
+	'client/my-sites/customer-home/test/controller.js',
+	'client/my-sites/domains/domain-management/domain-overview-pane/test/index.test.tsx',
+	'client/my-sites/invites/test/invite-accept-logged-out.jsx',
+	'client/my-sites/marketplace/pages/marketplace-product-install/test/use-thank-you-redirect.tsx',
+	'client/my-sites/migrate/test/controller.js',
+	'client/my-sites/plans-features-main/test/index.jsx',
+	'client/my-sites/plans/current-plan/trials/test/use-business-trial-included-features.tsx',
+	'client/my-sites/promote-post-i2/components/blaze-page-view-tracker/test/index.jsx',
+	'client/my-sites/stats/pricing-grid/test/pricing-grid.test.tsx',
+	'client/my-sites/stats/test/redirect-to-wp-admin-stats.js',
+	'client/my-sites/subscribers/test/controller.js',
+	'client/reader/mastodon/test/author-profile-view-reauth.test.tsx',
+	'client/reader/mastodon/test/mastodon-account-view-reauth.test.tsx',
+	'client/reader/mastodon/test/mastodon-connect-view.test.tsx',
+	'client/reader/mastodon/test/mastodon-thread-view-reauth.test.tsx',
+	'client/reader/mastodon/test/tag-feed-view-reauth.test.tsx',
+	'client/reader/onboarding-rsm/test/verificationNudge.test.tsx',
+	'client/reader/stats/test/index.test.ts',
+	'client/reauth-required/test/component.test.jsx',
+	'client/signup/test/controller.js',
+	'client/sites/hosting/test/index.js',
+	'client/state/login/actions/test/reboot-after-login.ts',
+	'client/state/products-list/test/actions.js',
+	'client/state/sites/launch/test/actions.js',
+	'client/test/root-section.ts',
+	'packages/agents-manager/src/abilities/wp-admin-navigate/__tests__/callback.test.ts',
+	'packages/agents-manager/src/hooks/__tests__/use-credits-live.test.tsx',
+	'packages/agents-manager/src/hooks/__tests__/use-session-handoff-links.test.ts',
+	'packages/agents-manager/src/utils/__tests__/live-credits.test.ts',
+	'packages/agents-manager/src/utils/__tests__/load-whole-page.test.ts',
+	'packages/calypso-url/src/safe-image-url/test/index.js',
+	'packages/calypso-url/test/get-calypso-url.js',
+	'packages/image-studio/src/hooks/use-error-notice.test.ts',
+	'packages/image-studio/src/utils/extract-filename.test.ts',
+	'packages/image-studio/src/utils/parse-error-url.test.ts',
+];
+
+// Shared with `client/eslint.config.mjs` and `client/server/eslint.config.mjs`.
 export const restrictedImports = [
 	'error',
 	{
@@ -395,6 +452,29 @@ function build( rootDir ) {
 			files: [ '**/test/**' ],
 			rules: {
 				'react/display-name': 'off',
+			},
+		},
+		{
+			files: [
+				'**/test/**',
+				'**/__tests__/**',
+				'**/test-utils/**',
+				'**/test-helpers/**',
+				'**/__mocks__/**',
+				'**/vitest[-.]setup.{js,jsx,ts,tsx,mjs,cjs}',
+				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
+			],
+			// E2E tests run in a real browser, where navigating is fine.
+			ignores: [
+				'test/e2e/**',
+				'desktop/test/e2e/**',
+				'packages/calypso-e2e/**',
+				...windowLocationFakes,
+			],
+			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
+			languageOptions: { globals: { jsdom: 'readonly' } },
+			rules: {
+				'wpcalypso/no-fake-window-location': 'error',
 			},
 		},
 		{

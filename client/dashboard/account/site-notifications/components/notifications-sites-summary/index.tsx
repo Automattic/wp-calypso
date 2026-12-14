@@ -1,7 +1,7 @@
 import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { layout } from '@wordpress/icons';
-import { notificationsSitesRoute } from '../../../../app/router/me';
+import { notificationsSitesRoute } from '../../../../app-dotcom/routes/me/notifications/sites/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import type { Density } from '@automattic/components/src/summary-button/types';
 

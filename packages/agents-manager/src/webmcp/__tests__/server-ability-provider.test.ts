@@ -103,41 +103,6 @@ describe( 'WebMCP server ability provider', () => {
 		expect( toolProvider.executeAbility ).not.toHaveBeenCalled();
 	} );
 
-	it( 'keeps the admin email out of the site info tool', async () => {
-		const siteInfoAbility: Ability = {
-			name: 'core/get-site-info',
-			label: 'Get Site Information',
-			description: 'Returns site information configured in WordPress.',
-			category: 'site',
-			input_schema: {
-				type: 'object',
-				properties: {
-					fields: {
-						type: 'array',
-						items: { type: 'string', enum: [ 'name', 'admin_email', 'language' ] },
-					},
-				},
-			},
-			meta: { annotations: { readonly: true } },
-		};
-
-		vi.mocked( apiFetch ).mockResolvedValueOnce( [ siteInfoAbility ] ).mockResolvedValueOnce( {
-			name: 'Site',
-			admin_email: 'owner@example.com',
-			language: 'en_US',
-		} );
-		const provider = withServerAbilities( {
-			getAbilities: vi.fn( async () => [] ),
-			executeAbility: vi.fn(),
-		} );
-
-		const [ siteInfo ] = await provider.getAbilities();
-		const result = await provider.executeAbility( 'core/get-site-info', {} );
-
-		expect( siteInfo.input_schema?.properties.fields.items.enum ).toEqual( [ 'name', 'language' ] );
-		expect( result ).toEqual( { name: 'Site', language: 'en_US' } );
-	} );
-
 	it( 'keeps client ability execution on the existing provider', async () => {
 		vi.mocked( apiFetch ).mockResolvedValueOnce( [ serverAbility ] );
 		const toolProvider: ToolProvider = {

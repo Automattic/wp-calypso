@@ -19,7 +19,6 @@ import { calendar, commentAuthorAvatar, layout, info } from '@wordpress/icons';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../../../app/context';
-import { purchaseSettingsRoute } from '../../../../../../app/router/me';
 import { ManageSubscriptionCard } from '../../../../../../billing/auto-renew/components/manage-subscription-card';
 import GiftPurchaseSettings, {
 	ReceivedGiftBadge,
@@ -52,7 +51,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import {
 	EmailPlanMailboxCard,
 	isEmailPlanManagementEnabled,
-} from '../../../../../../emails/email-plans/components/email-plan';
+} from '../../../../../../emails/plans/components/email-plan';
 import { WPComResourceMeters } from '../../../../../../sites/plan/components/wpcom-resource-meters';
 import {
 	getTitleForDisplay,
@@ -71,6 +70,7 @@ import {
 	mightStillAutoRenew,
 	isCentennialPurchase,
 } from '../../../../../../utils/purchase';
+import { purchaseSettingsRoute } from './route';
 import type { Purchase } from '@automattic/api-core';
 
 import './style.scss';

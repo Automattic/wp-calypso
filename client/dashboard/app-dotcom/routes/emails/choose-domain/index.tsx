@@ -15,11 +15,6 @@ import { chevronLeft, chevronRight, Icon } from '@wordpress/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
-import {
-	addMailboxRoute,
-	chooseDomainRoute,
-	chooseEmailSolutionRoute,
-} from '../../../../app/router/emails';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
@@ -31,6 +26,9 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../utils/domain';
+import { addMailboxRoute } from '../add-mailbox/domain/provider/interval/route';
+import { chooseEmailSolutionRoute } from '../choose-email-solution/domain/route';
+import { chooseDomainRoute } from './route';
 
 import './style.scss';
 

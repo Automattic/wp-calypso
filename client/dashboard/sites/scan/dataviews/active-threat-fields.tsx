@@ -1,11 +1,11 @@
 import {
 	Icon,
-	Tooltip,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Tooltip } from '@wordpress/ui';
 import { FormattedTime } from '../../../components/formatted-time';
 import { formatYmd } from '../../../utils/datetime';
 import { SeverityBadge, getSeverityLabel } from '../components/severity-badge';
@@ -76,16 +76,20 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			getValue: ( { item } ) => ( item.fixable ? 'available' : 'unavailable' ),
 			render: ( { item } ) =>
 				item.fixable ? (
-					<Tooltip text={ __( 'Can be automatically fixed' ) }>
-						<span>
-							<Icon
-								icon={ check }
-								size={ 24 }
-								style={ { color: 'var(--dashboard__background-color-success)' } }
-								aria-label={ __( 'Auto-fix available' ) }
-							/>
-						</span>
-					</Tooltip>
+					<Tooltip.Root>
+						<Tooltip.Trigger
+							render={
+								<span role="img" aria-label={ __( 'Auto-fix available' ) }>
+									<Icon
+										icon={ check }
+										size={ 24 }
+										style={ { color: 'var(--dashboard__background-color-success)' } }
+									/>
+								</span>
+							}
+						/>
+						<Tooltip.Popup>{ __( 'Auto-fix available' ) }</Tooltip.Popup>
+					</Tooltip.Root>
 				) : null,
 		},
 	];

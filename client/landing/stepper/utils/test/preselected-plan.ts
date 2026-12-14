@@ -4,10 +4,16 @@
 import {
 	PLAN_ECOMMERCE,
 	PLAN_ECOMMERCE_2_YEARS,
+	PLAN_FREE,
 	PLAN_HOSTING_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
-import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
-import { getPreselectedPlan, shouldSkipPlansStep } from '../preselected-plan';
+import { DOMAIN_FLOW, NEW_HOSTED_SITE_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
+import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
+import {
+	getPreselectedPlan,
+	isPreselectedFreePlan,
+	shouldSkipPlansStep,
+} from '../preselected-plan';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 const inCart = ( productSlug: string ) =>
@@ -58,6 +64,55 @@ describe( 'shouldSkipPlansStep', () => {
 				inCart( PLAN_HOSTING_TRIAL_MONTHLY ),
 				NEW_HOSTED_SITE_FLOW
 			)
+		).toBe( false );
+	} );
+} );
+
+describe( 'a preselected Free plan', () => {
+	const query = new URLSearchParams( { plan: PLAN_FREE } );
+
+	it( 'is accepted by onboarding', () => {
+		expect( getPreselectedPlan( query, ONBOARDING_FLOW ) ).toBe( PLAN_FREE );
+		expect( isPreselectedFreePlan( query, ONBOARDING_FLOW ) ).toBe( true );
+	} );
+
+	it.each( [
+		`ref=${ WOO_HOSTING_SOLUTIONS_REF }`,
+		'wow_funnel=example',
+		'blueprint=example&build_dest=wow',
+		'intent=default_hosting',
+	] )( 'keeps the paid-only plans step for %s', ( params ) => {
+		const paidOnlyQuery = new URLSearchParams( params );
+		paidOnlyQuery.set( 'plan', PLAN_FREE );
+
+		expect( isPreselectedFreePlan( paidOnlyQuery, ONBOARDING_FLOW ) ).toBe( false );
+		expect( shouldSkipPlansStep( paidOnlyQuery, null, ONBOARDING_FLOW ) ).toBe( false );
+	} );
+
+	// Free never enters the cart: any plan there sends site creation to checkout.
+	it( 'skips the plans step while the cart holds no plan', () => {
+		expect( shouldSkipPlansStep( query, null, ONBOARDING_FLOW ) ).toBe( true );
+	} );
+
+	it( 'does not skip when the cart holds a paid plan', () => {
+		expect( shouldSkipPlansStep( query, inCart( 'personal-bundle' ), ONBOARDING_FLOW ) ).toBe(
+			false
+		);
+	} );
+
+	// Other flows share the domain step and step counter, so a stray `plan=free_plan` must not
+	// change their steps.
+	it( 'is ignored outside onboarding', () => {
+		expect( getPreselectedPlan( query ) ).toBeNull();
+		for ( const flow of [ NEW_HOSTED_SITE_FLOW, DOMAIN_FLOW, undefined ] ) {
+			expect( isPreselectedFreePlan( query, flow ) ).toBe( false );
+			expect( shouldSkipPlansStep( query, null, flow ) ).toBe( false );
+		}
+	} );
+
+	it( 'is not reported for a paid plan', () => {
+		expect(
+			isPreselectedFreePlan( new URLSearchParams( 'plan=personal-bundle' ), ONBOARDING_FLOW )
 		).toBe( false );
 	} );
 } );

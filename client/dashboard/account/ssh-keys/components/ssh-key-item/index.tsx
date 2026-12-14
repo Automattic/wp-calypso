@@ -12,9 +12,9 @@ import { moreVertical } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { ActionList } from '../../../../components/action-list';
-import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../../../../components/ssh-key-badges';
 import { formatDate } from '../../../../utils/datetime';
-import { getSshKeyLabel } from '../../../../utils/ssh';
+import { getSshKeyLabel } from '../../utils';
+import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../ssh-key-badges';
 import type { UserSshKey } from '@automattic/api-core';
 
 export default function SshKeyItem( {

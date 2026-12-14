@@ -1,4 +1,4 @@
-import { cancelPurchaseRoute } from '../../../../app/router/me';
+import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import Notice, { RouterNoticeActionLink } from '../../../../components/notice';
 import { hasAmountAvailableToRefund } from '../../../../utils/purchase';
 import {

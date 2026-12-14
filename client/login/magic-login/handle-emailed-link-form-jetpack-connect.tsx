@@ -10,12 +10,17 @@ import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import { useDispatch, useSelector } from 'calypso/state';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
+import { getCurrentUserName } from 'calypso/state/current-user/selectors';
 import { rebootAfterLogin } from 'calypso/state/login/actions';
 import {
 	fetchMagicLoginAuthenticate,
 	showMagicLoginLinkExpiredPage,
 } from 'calypso/state/login/magic-login/actions';
 import { LINK_EXPIRED_PAGE } from 'calypso/state/login/magic-login/constants';
+import {
+	forgetRequestedLink,
+	wasLinkRequested,
+} from 'calypso/state/login/magic-login/requested-links';
 import {
 	getRedirectToOriginal,
 	getRedirectToSanitized,
@@ -29,18 +34,42 @@ import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-
 import isFetchingMagicLoginAuth from 'calypso/state/selectors/is-fetching-magic-login-auth';
 import isWooDnaFlow from 'calypso/state/selectors/is-woo-dna-flow';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
-import { useLoginContext } from '../login-context';
+import ConfirmLoginDetails from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 
+import './style.scss';
+
 interface Props {
+	emailAddress?: string;
+	token?: string;
+}
+
+function ConfirmLogin( {
+	emailAddress,
+	onConfirm,
+}: {
 	emailAddress: string;
-	token: string;
+	onConfirm: () => void;
+} ) {
+	const translate = useTranslate();
+	const username = useSelector( getCurrentUserName );
+
+	return (
+		<EmptyContent
+			className="magic-login__handle-link"
+			title={ translate( 'Welcome back!' ) }
+			line={ <ConfirmLoginDetails emailAddress={ emailAddress } username={ username } /> }
+			action={ translate( 'Continue to WordPress.com' ) }
+			actionCallback={ onConfirm }
+		/>
+	);
 }
 
 const HandleEmailedLinkFormJetpackConnect: FC< Props > = ( { emailAddress, token } ) => {
 	const dispatch = useDispatch();
 	const translate = useTranslate();
 	const [ hasSubmitted, setHasSubmitted ] = useState( false );
+	const [ isAutoSubmit ] = useState( () => wasLinkRequested( emailAddress ) );
 
 	const redirectToOriginal = useSelector( ( state ) => getRedirectToOriginal( state ) || '' );
 	const redirectToSanitized = useSelector( getRedirectToSanitized );
@@ -60,27 +89,31 @@ const HandleEmailedLinkFormJetpackConnect: FC< Props > = ( { emailAddress, token
 		new URLSearchParams( redirectToOriginal.split( '?' )[ 1 ] ).get( 'from' ) ===
 		'automattic-for-agencies-client';
 
-	const { setHeaders } = useLoginContext();
+	const submit = () => {
+		if ( ! token ) {
+			return;
+		}
+		setHasSubmitted( true );
+		dispatch( fetchMagicLoginAuthenticate( token, redirectToOriginal ) );
+	};
 
-	// Keep this first so the view is still recorded if a later mount effect throws.
 	useEffect( () => {
 		if ( emailAddress && token && ! isExpired ) {
-			dispatch( recordTracksEvent( 'calypso_login_email_link_handle_click_view' ) );
+			dispatch(
+				recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
+					needs_confirmation: ! isAutoSubmit,
+				} )
+			);
 		}
 	}, [] );
 
 	useEffect( () => {
 		if ( ! emailAddress || ! token ) {
 			dispatch( showMagicLoginLinkExpiredPage() );
-		} else {
-			setHasSubmitted( true );
-			dispatch( fetchMagicLoginAuthenticate( token, redirectToOriginal ) );
+		} else if ( isAutoSubmit ) {
+			forgetRequestedLink( emailAddress );
+			submit();
 		}
-
-		setHeaders( {
-			heading: translate( 'Email confirmed!' ),
-			subHeading: null,
-		} );
 	}, [] );
 
 	const handleValidToken = useCallback( () => {
@@ -124,6 +157,14 @@ const HandleEmailedLinkFormJetpackConnect: FC< Props > = ( { emailAddress, token
 
 	if ( isExpired ) {
 		return <EmailedLoginLinkExpired emailAddress={ emailAddress } isJetpack />;
+	}
+
+	if ( ! emailAddress || ! token ) {
+		return null;
+	}
+
+	if ( ! hasSubmitted && ! isAutoSubmit ) {
+		return <ConfirmLogin emailAddress={ emailAddress } onConfirm={ submit } />;
 	}
 
 	return isWooFlow || isFromAutomatticForAgenciesPlugin ? (

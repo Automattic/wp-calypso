@@ -85,7 +85,7 @@ function mockEndpoints( {
 const addButton = () => screen.getByRole( 'button', { name: /^Add/ } );
 
 describe( 'ImportFromWPCOMModal', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 

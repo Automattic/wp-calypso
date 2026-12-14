@@ -90,7 +90,7 @@ function DnsImportBindFileButton( { domain, isMobile }: DnsImportBindFileButtonP
 		try {
 			const recordsToImport = await wpcom.req.post( {
 				// The trailing slash stops nginx from rejecting `.md` domains as file requests.
-				path: `/domains/dns/import/bind/${ domain }/`,
+				path: `/domains/dns/import/bind/${ encodeURIComponent( domain ) }/`,
 				apiNamespace: 'wpcom/v2',
 				formData,
 			} );

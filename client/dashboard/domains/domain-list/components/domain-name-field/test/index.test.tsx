@@ -11,8 +11,8 @@ import { vi } from 'vitest';
 import { DomainNameField } from '..';
 import { AnalyticsProvider } from '../../../../../app/analytics';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { createDomainsRoutes } from '../../../../../app/router/domains';
 import { rootRoute } from '../../../../../app/router/root';
+import { createDomainsRoutes } from '../../../../../app-dotcom/routes/tree';
 import type { DomainSummary } from '@automattic/api-core';
 
 // The `domainOverviewRoute`/`domainTransferRoute` singletons only get their

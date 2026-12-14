@@ -22,6 +22,8 @@ export const getSite: ( state: State, siteId: number | string ) => SiteDetails |
 	state,
 	siteId
 ) => {
+	const requestedSiteId = state.siteIdsByKey[ siteId ];
+
 	return (
 		// Try matching numeric site ID
 		state.sites[ siteId ] ||
@@ -33,7 +35,9 @@ export const getSite: ( state: State, siteId: number | string ) => SiteDetails |
 		Object.values( state.sites ).find(
 			( site ) =>
 				site?.options?.unmapped_url && new URL( site.options.unmapped_url ).host === siteId
-		)
+		) ||
+		// Then try the key the site was requested with, such as an address its details don't show
+		( requestedSiteId !== undefined ? state.sites[ requestedSiteId ] : undefined )
 	);
 };
 

@@ -31,9 +31,7 @@ export const Row = createComponentImplementation(
 				`ai-ui-renderer__row--align-${ props.align ?? 'stretch' }`
 			) }
 		>
-			{ props.children.map( ( child ) =>
-				typeof child === 'string' ? buildChild( child ) : buildChild( child.id, child.basePath )
-			) }
+			{ props.children.map( ( child ) => buildChild( child ) ) }
 		</div>
 	)
 );

@@ -113,6 +113,22 @@ export const preparePath = buildPathHelper<
 	typeof STEPS.SITE_MIGRATION_PREPARE.slug
 >( STEPS.SITE_MIGRATION_PREPARE.slug );
 
+export const staticMigrationProgressPath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			siteId: number;
+			siteSlug: string;
+			importSessionId: string;
+			/** The site is a preview built for this move rather than one the customer bought. */
+			isPreview: 'true' | '';
+			/** Launch the site once the move lands on it: set when this move's checkout created the site. */
+			launch: 'true' | '';
+		};
+	},
+	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
+>( STEPS.STATIC_MIGRATION_PROGRESS.slug );
+
 export const processingPath = buildPathHelper<
 	{
 		queryParams: {

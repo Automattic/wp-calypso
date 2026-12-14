@@ -5,7 +5,6 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { pluginRoute } from '../../../../app/router/plugins';
 import { Card, CardBody } from '../../../../components/card';
 import SwitcherContent from '../../../../components/switcher/switcher-content';
 import SwitcherItem from '../../../../components/switcher/switcher-item';
@@ -136,7 +135,7 @@ export const PluginSwitcher = ( {
 					items={ pluginsWithIcon }
 					loading={ { itemCount: 10, hasMedia: true, hasDescription: true, spacing: 3 } }
 					resetScroll={ false }
-					getItemUrl={ ( item ) => pluginRoute.to.replace( '$pluginId', item.slug ) }
+					getItemUrl={ ( item ) => `/plugins/manage/${ item.slug }` }
 					renderItem={ renderItem }
 					searchableFields={ searchableFields }
 					noResultsText={

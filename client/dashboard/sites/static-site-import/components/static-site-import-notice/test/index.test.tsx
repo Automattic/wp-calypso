@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch, select } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { StaticSiteImportNotice } from '..';
+import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
 import type { StaticSiteImportSearch } from '../../../types';
 import type { Site, StaticSiteImportSession } from '@automattic/api-core';
@@ -33,6 +36,12 @@ function setSearch( values: StaticSiteImportSearch ) {
 }
 
 beforeEach( () => setSearch( search ) );
+
+beforeEach( () => {
+	for ( const notice of select( noticesStore ).getNotices() ) {
+		dispatch( noticesStore ).removeNotice( notice.id );
+	}
+} );
 
 const session = ( state: string, extra = {} ) => ( {
 	session_id: 'abc123',
@@ -137,13 +146,25 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			} )
 			.reply( 200, { success: true } );
 		const { recordTracksEvent } = render(
-			<StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } />
+			<>
+				<StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } />
+				<Snackbars />
+			</>
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
+		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team fix it' } ) );
+		const confirmation = 'Our team has your move. We’ll email you to finish moving your site.';
+		await waitFor( () =>
+			expect(
+				screen.getByText( confirmation, { selector: '.components-snackbar__content' } )
+			).toBeVisible()
 		);
-		expect( await screen.findByText( /Our team has your move/ ) ).toBeVisible();
+		// Only the snackbar says it, not the notice too.
+		expect(
+			within(
+				screen.getByText( 'Your site is ready' ).closest( '.dashboard-notice' ) as HTMLElement
+			).queryByText( confirmation )
+		).not.toBeInTheDocument();
 		expect( ticket.isDone() ).toBe( true );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_static_site_import_ready_notice_click',
@@ -157,15 +178,13 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			.reply( 429, { code: 'too_many_requests', message: 'Server message' } );
 		render( <StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } /> );
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team fix it' } ) );
 
 		expect(
 			await screen.findByText( /You’ve already sent us several migration requests today/ )
 		).toBeVisible();
 		expect(
-			screen.queryByRole( 'button', { name: 'Something not right? Let our team fix it' } )
+			screen.queryByRole( 'button', { name: 'Let our team fix it' } )
 		).not.toBeInTheDocument();
 	} );
 

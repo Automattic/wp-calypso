@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
@@ -11,7 +10,7 @@ import AgencyOnboardingTour from '../';
 // Loaded lazily by the tour; importing it here keeps its first load out of each `findBy` timeout.
 import '../onboarding-tour-modal';
 import Snackbars from '../../../app/snackbars';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 
 const API = 'https://public-api.wordpress.com';
 const PREFERENCE = 'a4a-dashboard-onboarding-tour-section';
@@ -82,8 +81,6 @@ describe( '<AgencyOnboardingTour>', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
-		queryClient.clear();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );
@@ -100,7 +97,7 @@ describe( '<AgencyOnboardingTour>', () => {
 			await screen.findByRole( 'button', { name: 'Connect your first site' } )
 		);
 
-		await saved;
+		await waitFor( () => saved );
 		await waitFor( () =>
 			expect(
 				screen.queryByRole( 'heading', {
@@ -165,7 +162,7 @@ describe( '<AgencyOnboardingTour>', () => {
 				name: 'One dashboard. Every site. Seamless management.',
 			} )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 	} );
 
 	test( 'forgets the saved section when the snackbar is dismissed', async () => {
@@ -176,7 +173,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		await screen.findByRole( 'button', { name: 'Continue tour' } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss this notice' } ) );
 
-		await cleared;
+		await waitFor( () => cleared );
 		await waitFor( () =>
 			expect( screen.queryByRole( 'button', { name: 'Continue tour' } ) ).not.toBeInTheDocument()
 		);
@@ -191,7 +188,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'Invite your team. Reclaim your time.' } )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () =>

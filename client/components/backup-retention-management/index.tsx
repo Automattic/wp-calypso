@@ -26,6 +26,7 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { RETENTION_OPTIONS, STORAGE_ESTIMATION_ADDITIONAL_BUFFER } from './constants';
 import InfoTooltip from './info-tooltip';
 import LoadingPlaceholder from './loading';
+import { consumePendingRetention, setPendingRetention } from './pending-retention';
 import RetentionConfirmationDialog from './retention-confirmation-dialog';
 import RetentionOptionsControl from './retention-options/retention-options-control';
 import type { RetentionOptionInput } from './types';
@@ -151,8 +152,10 @@ const BackupRetentionManagement: FunctionComponent< OwnProps > = ( {
 			checkoutBackUrl: backUrl,
 		} );
 
+		setPendingRetention( siteId, retentionSelected );
+
 		window.location.href = storageUpgradeUrl;
-	}, [ dispatch, retentionSelected, siteSlug, upsellSlug.productSlug ] );
+	}, [ dispatch, retentionSelected, siteId, siteSlug, upsellSlug.productSlug ] );
 
 	// Set the retention period selected when the user selects a new option
 	const onRetentionSelectionChange = useCallback(
@@ -249,19 +252,22 @@ const BackupRetentionManagement: FunctionComponent< OwnProps > = ( {
 		/**
 		 * This should only work when:
 		 * - The retention period selected is the one passed on URL
-		 * - The retention period selected is not the current plan
+		 * - The retention period selected is longer than the current one. Lowering it deletes backups,
+		 *   so it always needs the confirmation dialog
 		 * - The storage upgrade is not required. This is because there are cases where
 		 *   the storage purchased is not enough to cover the retention period selected.
 		 * - storagePurchased query arg is true
 		 * - The storage info has been loaded
+		 * - This browser tab started the checkout
 		 */
 		if (
 			retentionSelected === defaultRetention &&
-			currentRetentionPlan !== defaultRetention &&
+			retentionSelected > currentRetentionPlan &&
 			storageUpgradeRequired === false &&
 			updateRetentionRequestStatus === BACKUP_RETENTION_UPDATE_REQUEST.UNSUBMITTED &&
 			storagePurchased &&
-			hasStorageInfoLoaded
+			hasStorageInfoLoaded &&
+			consumePendingRetention( siteId, retentionSelected )
 		) {
 			updateRetentionPeriod();
 		}
@@ -270,6 +276,7 @@ const BackupRetentionManagement: FunctionComponent< OwnProps > = ( {
 		defaultRetention,
 		hasStorageInfoLoaded,
 		retentionSelected,
+		siteId,
 		storagePurchased,
 		storageUpgradeRequired,
 		updateRetentionPeriod,

@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import {
-	queryClient,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
@@ -12,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { WordPressMigration } from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 const site = {

@@ -33,7 +33,7 @@ export function useDomainTransferReceive(
 ) {
 	const mutation = useMutation( {
 		mutationFn: ( info: TransferInfo ) =>
-			wp.req.post( `/sites/all/domains/${ domainName }/receive-transfer`, {
+			wp.req.post( `/sites/all/domains/${ encodeURIComponent( domainName ) }/receive-transfer`, {
 				address1: info.address1,
 				address2: info.address2,
 				city: info.city,

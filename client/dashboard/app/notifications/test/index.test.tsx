@@ -187,7 +187,6 @@ describe( 'Notifications subscriber alerts', () => {
 
 	afterEach( () => {
 		nock.emitter.off( 'no match', recordUnmatchedRequest );
-		nock.cleanAll();
 	} );
 
 	test( 'keeps unseen-count updates without monitoring subscriber notes when the feature flag is off', async () => {

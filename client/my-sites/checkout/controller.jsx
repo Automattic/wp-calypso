@@ -5,6 +5,7 @@ import {
 	isJetpackProductSlug,
 } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import ClientExpressCheckout from 'calypso/a8c-for-agencies/sections/client/primary/express-checkout';
@@ -302,7 +303,7 @@ export function selectA4AAgencySite( context, next ) {
 		.then( ( site ) => {
 			const siteId = site?.ID ?? getSiteId( getState(), siteFragment );
 			if ( ! siteId ) {
-				window.location.assign( getAgencySiteCheckoutExitUrl( window.location.search ) );
+				browserLocation.assign( getAgencySiteCheckoutExitUrl( window.location.search ) );
 				return;
 			}
 			dispatch( setSelectedSiteId( siteId ) );
@@ -877,7 +878,7 @@ export function akismetCheckoutThankYou( context, next ) {
 
 // The Student flow lives in Stepper, outside this router, so it takes a full page load.
 export function studentCheckoutRedirect( context ) {
-	window.location.replace( getStudentFlowRedirect( '', context.querystring ) );
+	browserLocation.replace( getStudentFlowRedirect( '', context.querystring ) );
 }
 
 export function studioCheckoutReturn( context, next ) {

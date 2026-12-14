@@ -122,7 +122,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits to continue while the move runs', async () => {
 		const submit = render( { status: 'moving' } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Continue while we’re copying' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Continue to choose a plan' } ) );
 
 		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
 	} );

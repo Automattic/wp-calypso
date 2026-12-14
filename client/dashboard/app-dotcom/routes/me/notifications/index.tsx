@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { NotificationsCommentsSummary } from '../../../../account/comment-notifications/components/notifications-comments-summary';
 import { NotificationsEmailsSummary } from '../../../../account/email-notifications/components/notifications-emails-summary';
-import { NotificationsExtrasSummary } from '../../../../account/notification-extras/components/notifications-extras-summary';
+import { NotificationsExtrasSummary } from '../../../../account/extra-notifications/components/notifications-extras-summary';
 import { NotificationsSitesSummary } from '../../../../account/site-notifications/components/notifications-sites-summary';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';

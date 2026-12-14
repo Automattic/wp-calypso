@@ -20,7 +20,6 @@ import { Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { domainRoute, domainsIndexRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -30,6 +29,8 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
 import { wpcomLink } from '../../../../../../utils/link';
+import { domainsIndexRoute } from '../../../route';
+import { domainRoute } from '../../route';
 import type { Field } from '@wordpress/dataviews';
 
 export type TransferFormData = {

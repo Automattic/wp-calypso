@@ -13,7 +13,7 @@ function mutationAssignLicense( {
 }: MutationAssignLicenseVariables ): Promise< APILicense > {
 	return wpcomJpl.req.post( {
 		apiNamespace: 'wpcom/v2',
-		path: `/jetpack-licensing/license/${ licenseKey }/site`,
+		path: `/jetpack-licensing/license/${ encodeURIComponent( licenseKey ) }/site`,
 		body: { site: selectedSite },
 	} );
 }

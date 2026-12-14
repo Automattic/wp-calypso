@@ -17,10 +17,10 @@ const LINKS = {
 };
 
 describe( '<PartnerOffers>', () => {
-	test( 'renders plain anchors for in-app CTAs without a router', () => {
+	test( 'renders plain anchors for in-app CTAs without a router', async () => {
 		render( <PartnerOffers links={ LINKS } shouldUseRouterLink={ false } /> );
 
-		expect( screen.getByRole( 'link', { name: 'Refer WordPress VIP' } ) ).toHaveAttribute(
+		expect( await screen.findByRole( 'link', { name: 'Refer WordPress VIP' } ) ).toHaveAttribute(
 			'href',
 			'/marketplace/hosting/refer-enterprise-hosting'
 		);
@@ -34,10 +34,10 @@ describe( '<PartnerOffers>', () => {
 		);
 	} );
 
-	test( 'lists Avalara under trusted partners instead of the exclusive offers', () => {
+	test( 'lists Avalara under trusted partners instead of the exclusive offers', async () => {
 		render( <PartnerOffers links={ LINKS } shouldUseRouterLink={ false } /> );
 
-		expect( screen.getByRole( 'heading', { name: 'Trusted partners' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Trusted partners' } ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'link', { name: 'Explore ShipStation (opens in a new tab)' } )
 		).toHaveAttribute( 'href', 'https://www.shipstation.com/partnership-options/' );

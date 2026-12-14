@@ -71,6 +71,8 @@ const PlansStepAdaptor: StepType< {
 		skippable?: boolean;
 		/** The Skip button's text, when "Skip" doesn't say what happens next. */
 		skipLabel?: string;
+		/** Offers Skip as a promo banner with this text, in place of the button. */
+		skipPromo?: string;
 		intent?: PlansIntent;
 		wrapperProps?: {
 			hideBack?: boolean;
@@ -103,6 +105,7 @@ const PlansStepAdaptor: StepType< {
 		deemphasizeFreePlan,
 		skippable,
 		skipLabel,
+		skipPromo,
 		intent: intentOverride,
 	} = props;
 	const [ stepState, setStepState ] = useStepPersistedState< ProvidedDependencies >( 'plans-step' );
@@ -313,6 +316,7 @@ const PlansStepAdaptor: StepType< {
 			isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
 			deemphasizeFreePlan={ deemphasizeFreePlan }
 			skipLabel={ skipLabel }
+			skipPromo={ skipPromo }
 			onSkip={
 				skippable
 					? () =>

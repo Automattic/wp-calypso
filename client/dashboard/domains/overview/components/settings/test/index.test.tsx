@@ -3,7 +3,7 @@
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { isSupportSession } from '@automattic/calypso-support-session';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
@@ -262,7 +262,8 @@ describe( 'DomainOverviewSettings', () => {
 	test( 'tracks a row activated with the keyboard', async () => {
 		const { recordTracksEvent } = renderDomainSettings();
 
-		( await screen.findByRole( 'link', { name: /DNS records/ } ) ).focus();
+		const link = await screen.findByRole( 'link', { name: /DNS records/ } );
+		act( () => link.focus() );
 		await userEvent.keyboard( '{Enter}' );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'dns' ) );

@@ -76,17 +76,12 @@ describe( 'getBuildWowApiOverride', () => {
 } );
 
 describe( 'fetchSiteEndpoint', () => {
-	const originalLocation = window.location;
-
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	function setSearch( value: string ) {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, search: value },
-			writable: true,
-		} );
+		window.history.replaceState( null, '', value );
 	}
 
 	test( 'asks the named server for the same path and sends no credentials', async () => {

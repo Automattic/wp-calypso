@@ -5,9 +5,9 @@ import { createRouter } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../app/context';
-import { createMeRoutes } from '../../../../../../app/router/me';
 import { rootRoute } from '../../../../../../app/router/root';
 import { render } from '../../../../../../test-utils';
+import { createMeRoutes } from '../../../../tree';
 import MonetizeSubscriptions from '../index';
 
 const API_BASE = 'https://public-api.wordpress.com';

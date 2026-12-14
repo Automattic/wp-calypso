@@ -4,13 +4,12 @@
 
 import '@testing-library/jest-dom';
 import { LogType, type Site } from '@automattic/api-core';
-import { queryClient as appQueryClient } from '@automattic/api-queries';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import SiteLogsDataViews from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient as appQueryClient } from '../../../../../test-utils';
 import type { DeepPartial } from 'utility-types';
 
 const API_BASE = 'https://public-api.wordpress.com';

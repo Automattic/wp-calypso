@@ -227,4 +227,60 @@ describe( 'wpcom-proxy-request', () => {
 
 		expect( proxy.isCookieAuthMissing() ).toBe( true );
 	} );
+
+	test.each( [
+		'/jetpack-blogs/x\\..\\..\\other/sso-validate',
+		'/domains/x/../../other/route',
+		'/sites/a/%2e%2E/other',
+		'/sites/a/.%2e/other',
+		'/sites/x%2F..%2F..%2Fother/products',
+		'/sites/x%5C..%5Cother',
+		'/sites/x%252f%252e%252e%252fother',
+		'/themes/./foo',
+		'/sites/1/items#?x=1',
+		'/sites/.\n./other',
+		'/sites/1/x/.. ',
+		'/read/search?q=a#b',
+	] )( 'refuses to send a request whose path is %j', async ( path ) => {
+		installProxy();
+		sendFromProxy( 'ready' );
+
+		const response = proxy.default( { path, method: 'post' } );
+
+		expect( postMessage ).not.toHaveBeenCalled();
+		await expect( response ).rejects.toMatchObject( {
+			name: 'InvalidPathError',
+			statusCode: 400,
+			data: { status: 400 },
+		} );
+	} );
+
+	test( 'passes the refusal to a callback', async () => {
+		installProxy();
+		sendFromProxy( 'ready' );
+
+		const error = await new Promise( ( resolve ) =>
+			proxy.default( { path: '/sites/1/../other' }, ( err ) => resolve( err ) )
+		);
+
+		expect( postMessage ).not.toHaveBeenCalled();
+		expect( error ).toMatchObject( { name: 'InvalidPathError', statusCode: 400 } );
+	} );
+
+	test.each( [
+		'/sites/12345/products',
+		'/sites/example.wordpress.com/products',
+		'/sites/example.com::blog/plugins/akismet%2Fakismet',
+		'/domains/sub.example.co.uk/mapping-status',
+		'/themes/twentytwentyfive',
+		'/sites/12345/activity/1700000000.123',
+		'/read/search?q=..%2F..%2Fother&path=a\\b',
+		'/sites/12345/posts/...',
+	] )( 'sends a request whose path is %j', ( path ) => {
+		installProxy();
+		sendFromProxy( 'ready' );
+		proxy.default( { path }, () => {} );
+
+		expect( lastRequest() ).toMatchObject( { path } );
+	} );
 } );

@@ -1,12 +1,13 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useSelect } from '@wordpress/data';
 import clsx from 'clsx';
 import { useEffect, useState, type JSX } from 'react';
 import { useHref, useLocation } from 'react-router';
 import { useLoginUrlForFlow } from 'calypso/landing/stepper/hooks/use-login-url-for-flow';
 import { STEPPER_INTERNAL_STORE } from 'calypso/landing/stepper/stores';
-import { NavigationComplete, trackNavigationStart } from 'calypso/landing/stepper/utils/bilmur-spa';
 import kebabCase from 'calypso/landing/stepper/utils/kebabCase';
 import { StepperPerformanceTrackerStop } from 'calypso/landing/stepper/utils/performance-tracking';
+import { NavigationComplete, trackNavigationStart } from 'calypso/lib/bilmur-spa/react-router';
 import SignupHeader from 'calypso/signup/signup-header';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -64,7 +65,7 @@ const StepRoute = ( { step, flow, isResolving = false, renderStep, navigate }: S
 
 	useEffect( () => {
 		if ( shouldAuthUser && ! useBuiltItInAuth ) {
-			window.location.assign( loginUrl );
+			browserLocation.assign( loginUrl );
 		}
 	}, [ loginUrl, shouldAuthUser, useBuiltItInAuth ] );
 

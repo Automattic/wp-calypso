@@ -1,5 +1,9 @@
 import * as renderer from '@automattic/ai-ui-renderer';
-import { BASIC_CATALOG_ID, CHARTS_CATALOG_ID } from '@automattic/ai-ui-renderer/capabilities';
+import {
+	BASIC_CATALOG_ID,
+	CHARTS_CATALOG_ID,
+	INFORMATION_CATALOG_ID,
+} from '@automattic/ai-ui-renderer/capabilities';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ButtonPicker, ColorPicker, FontPicker } from '../../components/style-pickers';
@@ -45,6 +49,7 @@ it( 'builds the Basic catalog, the charts catalog, Agents Manager’s and each p
 	expect( catalogs.map( ( { id } ) => id ) ).toEqual( [
 		BASIC_CATALOG_ID,
 		CHARTS_CATALOG_ID,
+		INFORMATION_CATALOG_ID,
 		AGENTS_MANAGER_CATALOG_ID,
 		WOO_CATALOG_ID,
 	] );
@@ -201,6 +206,7 @@ it( 'skips a catalog that fails to build, and keeps the others', () => {
 	expect( catalogs.map( ( { id } ) => id ) ).toEqual( [
 		BASIC_CATALOG_ID,
 		CHARTS_CATALOG_ID,
+		INFORMATION_CATALOG_ID,
 		AGENTS_MANAGER_CATALOG_ID,
 		WOO_CATALOG_ID,
 	] );
@@ -220,12 +226,13 @@ it( 'keeps only valid provider catalogs, the first with each ID', () => {
 		createCatalog( AGENTS_MANAGER_CATALOG_ID ),
 		createCatalog( BASIC_CATALOG_ID ),
 		createCatalog( CHARTS_CATALOG_ID ),
+		createCatalog( INFORMATION_CATALOG_ID ),
 		createCatalog( 'urn:broken:v1', {} ),
 		{} as InteractiveUiCatalogDefinition,
 	] );
 
 	expect( catalogs ).toEqual( [ first ] );
-	expect( consoleError ).toHaveBeenCalledTimes( 6 );
+	expect( consoleError ).toHaveBeenCalledTimes( 7 );
 	expect( consoleError ).toHaveBeenCalledWith(
 		'[AgentsManager] Skipped an interactive UI catalog:',
 		new Error( 'The interactive UI component WooAiProductCard has no implementation.' )
@@ -265,6 +272,7 @@ it( 'describes the catalogs the chat renders as A2UI renderer capabilities, list
 			supportedCatalogIds: [
 				BASIC_CATALOG_ID,
 				CHARTS_CATALOG_ID,
+				INFORMATION_CATALOG_ID,
 				AGENTS_MANAGER_CATALOG_ID,
 				WOO_CATALOG_ID,
 			],

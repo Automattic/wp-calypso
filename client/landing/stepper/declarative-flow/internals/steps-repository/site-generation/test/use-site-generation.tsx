@@ -2,12 +2,14 @@
  * @vitest-environment jsdom
  */
 
-import { act, renderHook } from '@testing-library/react';
+import { browserLocation } from '@automattic/calypso-url';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from '../build-status-poller';
 import { getBuildWowApiOverride } from '../poller';
 import { useSiteGeneration } from '../use-site-generation';
+import { SiteGenerationView } from '../view';
 
 vi.mock( '../build-status-poller', async () => ( {
 	...( await vi.importActual< typeof import( '../build-status-poller' ) >(
@@ -21,15 +23,26 @@ vi.mock( '../poller', async () => ( {
 	getBuildWowApiOverride: vi.fn( () => null ),
 } ) );
 
+const { requestPreviewBuildMock, actualIsPreviewBuildStarted } = await vi.hoisted( async () => {
+	const actual = await vi.importActual<
+		typeof import( 'calypso/landing/stepper/utils/build-wow' )
+	>( 'calypso/landing/stepper/utils/build-wow' );
+	return {
+		requestPreviewBuildMock: vi.fn(),
+		actualIsPreviewBuildStarted: actual.isPreviewBuildStarted,
+	};
+} );
+
 vi.mock( 'calypso/landing/stepper/utils/build-wow', () => ( {
 	logBuildWowEvent: vi.fn(),
 	requestBuildWowSite: vi.fn(),
+	isPreviewBuildStarted: actualIsPreviewBuildStarted,
+	requestPreviewBuild: requestPreviewBuildMock,
 } ) );
 
 const statusPollMock = pollForBuildWowStatus as Mock;
 const logMock = logBuildWowEvent as Mock;
 const requestBuildWowSiteMock = requestBuildWowSite as Mock;
-const originalLocation = window.location;
 
 const STEPS = [
 	{ id: 'preparing', label: 'Preparing your site' },
@@ -67,11 +80,15 @@ describe( 'useSiteGeneration', () => {
 		logMock.mockClear();
 		requestBuildWowSiteMock.mockReset();
 		requestBuildWowSiteMock.mockResolvedValue( {} );
+		requestPreviewBuildMock.mockReset();
 		window.sessionStorage.clear();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 	} );
 
 	it( 'fails with missing-parameters when the site identifier is absent', () => {
@@ -191,105 +208,68 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	it( 'preserves source when redirecting to the custom domain returned by the API', () => {
-		// The stub is scoped here because this is the only test that asserts on
-		// window.location.assign.
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn() },
-			configurable: true,
+		renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				source: 'sites-dashboard',
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+			} );
 		} );
-
-		try {
-			renderHook( () =>
-				useSiteGeneration( {
-					siteIdentifier: '123',
-					source: 'sites-dashboard',
-					steps: STEPS,
-				} )
-			);
-
-			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
-			act( () => {
-				onReady( {
-					build_status: 'live',
-					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
-				} );
-			} );
-			expect( window.location.assign ).toHaveBeenCalledWith(
-				'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard'
-			);
-		} finally {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				configurable: true,
-			} );
-		}
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard'
+		);
 	} );
 
 	it( 'redirects to the generated page with the separately supplied source', () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn() },
-			configurable: true,
+		renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				source: 'dashboard',
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				site_editor_url:
+					'https://example.wordpress.com/wp-admin/site-editor.php?easy-mode=true&p=%2Fpage%2F12&canvas=edit',
+			} );
 		} );
-
-		try {
-			renderHook( () =>
-				useSiteGeneration( {
-					siteIdentifier: '123',
-					source: 'dashboard',
-					steps: STEPS,
-				} )
-			);
-
-			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
-			act( () => {
-				onReady( {
-					build_status: 'live',
-					site_editor_url:
-						'https://example.wordpress.com/wp-admin/site-editor.php?easy-mode=true&p=%2Fpage%2F12&canvas=edit',
-				} );
-			} );
-			expect( window.location.assign ).toHaveBeenCalledWith(
-				'https://example.wordpress.com/wp-admin/site-editor.php?easy-mode=true&p=%2Fpage%2F12&canvas=edit&source=dashboard'
-			);
-		} finally {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				configurable: true,
-			} );
-		}
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://example.wordpress.com/wp-admin/site-editor.php?easy-mode=true&p=%2Fpage%2F12&canvas=edit&source=dashboard'
+		);
 	} );
 
 	it( 'stays on the wait screen when a local status server reports the build live', () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn() },
-			configurable: true,
-		} );
 		( getBuildWowApiOverride as Mock ).mockReturnValueOnce( 'http://127.0.0.1:4001/api/calypso' );
 
-		try {
-			const { result } = renderHook( () =>
-				useSiteGeneration( {
-					siteIdentifier: 'amber-brook',
-					steps: STEPS,
-				} )
-			);
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: 'amber-brook',
+				steps: STEPS,
+			} )
+		);
 
-			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
-			act( () => {
-				onReady( { build_status: 'live' } );
-			} );
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( { build_status: 'live' } );
+		} );
 
-			expect( window.location.assign ).not.toHaveBeenCalled();
-			expect( result.current.status ).toBe( 'working' );
-			expect( result.current.isComplete ).toBe( true );
-			expect( result.current.isLocalPreview ).toBe( true );
-			expect( result.current.failureReason ).toBeUndefined();
-		} finally {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				configurable: true,
-			} );
-		}
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.status ).toBe( 'working' );
+		expect( result.current.isComplete ).toBe( true );
+		expect( result.current.isOpeningEditor ).toBe( false );
+		expect( result.current.failureReason ).toBeUndefined();
 	} );
 
 	it( 'does not time out after a local status server reports the build live', () => {
@@ -315,7 +295,7 @@ describe( 'useSiteGeneration', () => {
 
 			expect( result.current.status ).toBe( 'working' );
 			expect( result.current.isComplete ).toBe( true );
-			expect( result.current.isLocalPreview ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
 			expect( result.current.failureReason ).toBeUndefined();
 		} finally {
 			vi.useRealTimers();
@@ -346,15 +326,6 @@ describe( 'useSiteGeneration', () => {
 	} );
 
 	describe( 'completion presentation', () => {
-		beforeEach( () => {
-			Object.defineProperty( window, 'location', {
-				value: { ...originalLocation, assign: vi.fn() },
-				configurable: true,
-			} );
-		} );
-		afterEach( () => {
-			Object.defineProperty( window, 'location', { value: originalLocation, configurable: true } );
-		} );
 		const response = {
 			build_status: 'live',
 			site_editor_url: 'https://example.wordpress.com/wp-admin/site-editor.php',
@@ -371,11 +342,11 @@ describe( 'useSiteGeneration', () => {
 			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
 			expect( result.current.isComplete ).toBe( true );
 			expect( result.current.hostState ).toBe( 'ready' );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			act( () => vi.advanceTimersByTime( 2599 ) );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			act( () => vi.advanceTimersByTime( 1 ) );
-			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 			act( () => vi.advanceTimersByTime( 30 * 60 * 1000 ) );
 			expect( result.current.failureReason ).toBeUndefined();
 		} );
@@ -393,9 +364,9 @@ describe( 'useSiteGeneration', () => {
 			rerender( { delay: 2600 } );
 			expect( statusPollMock ).toHaveBeenCalledTimes( 1 );
 			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			act( () => vi.advanceTimersByTime( 2600 ) );
-			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		it.each( [
@@ -435,7 +406,7 @@ describe( 'useSiteGeneration', () => {
 				expect( result.current.streamInfo ).toBe( info );
 				expect( result.current.isComplete ).toBe( true );
 				act( () => vi.advanceTimersByTime( 3000 ) );
-				expect( window.location.assign ).toHaveBeenCalledTimes( isLocal ? 0 : 1 );
+				expect( browserLocation.assign ).toHaveBeenCalledTimes( isLocal ? 0 : 1 );
 			}
 		);
 
@@ -446,7 +417,7 @@ describe( 'useSiteGeneration', () => {
 					useSiteGeneration( { siteIdentifier: '123', steps: STEPS, completionDelayMs: 2600 } )
 				);
 				act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
-				expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+				expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
 			} finally {
 				hidden.mockRestore();
 			}
@@ -463,7 +434,7 @@ describe( 'useSiteGeneration', () => {
 			act( () => statusPollMock.mock.calls[ 0 ][ 0 ].onReady( response ) );
 			unmount();
 			act( () => vi.advanceTimersByTime( 3000 ) );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -816,5 +787,263 @@ describe( 'useSiteGeneration', () => {
 		} );
 
 		expect( result.current.failureReason ).toBe( 'build-failed' );
+	} );
+
+	it( 'goes to the preview page when the status carries a preview_url', () => {
+		renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				preview_url: 'https://example.wordpress.com/?share=abc123',
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+		const destination = new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] );
+		expect( destination.href ).toBe( 'https://example.wordpress.com/?share=abc123' );
+		expect( destination.searchParams.get( 'share' ) ).toBe( 'abc123' );
+	} );
+
+	it.each( [
+		// eslint-disable-next-line no-script-url
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'not a URL',
+		'http://evil.example/',
+	] )( 'never goes to an unsafe preview_url: %s', ( unsafeUrl ) => {
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				preview_url: unsafeUrl,
+			} );
+		} );
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.failureReason ).toBe( 'editor-unavailable' );
+	} );
+
+	it.each( [
+		// eslint-disable-next-line no-script-url
+		'javascript:alert(1)',
+		'data:text/html,x',
+		'not a URL',
+		'http://evil.example/',
+	] )( 'falls back to the editor for an invalid preview_url: %s', ( unsafeUrl ) => {
+		renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				source: 'sites-dashboard',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				preview_url: unsafeUrl,
+				site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard'
+		);
+	} );
+
+	it( 'stays on the wait screen for a local build even with a preview_url', () => {
+		( getBuildWowApiOverride as Mock ).mockReturnValueOnce( 'http://127.0.0.1:4001/api/calypso' );
+
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: 'amber-brook',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				preview_url: 'https://example.wordpress.com/?share=abc123',
+			} );
+		} );
+
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( result.current.status ).toBe( 'working' );
+		expect( result.current.isComplete ).toBe( true );
+		expect( result.current.isOpeningEditor ).toBe( false );
+		expect( result.current.failureReason ).toBeUndefined();
+	} );
+
+	it( 'starts the preview build again on retry', async () => {
+		requestPreviewBuildMock.mockResolvedValue( {
+			blog_id: 9001,
+			site_slug: 'retry9001.wordpress.com',
+			state: 'building',
+			reason_code: '',
+		} );
+
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				specId: 'spec-1',
+				graph: 'dsl',
+				designCandidate: '2',
+				ref: 'site-card',
+				source: 'site-overview',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+				state: 'failed',
+				can_retry: true,
+			} );
+		} );
+
+		await act( async () => {
+			result.current.retryBuild?.();
+		} );
+
+		expect( requestPreviewBuildMock ).toHaveBeenCalledTimes( 1 );
+		expect( requestPreviewBuildMock ).toHaveBeenCalledWith( 'spec-1', 'dsl', '2' );
+		expect( requestBuildWowSiteMock ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+
+		const redirect = new URL(
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
+			'https://wordpress.com'
+		);
+		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+		expect( redirect.searchParams.get( 'build_wow' ) ).toBe( '1' );
+		expect( redirect.searchParams.get( 'siteId' ) ).toBe( '9001' );
+		expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'retry9001.wordpress.com' );
+		expect( redirect.searchParams.get( 'specId' ) ).toBe( 'spec-1' );
+		expect( redirect.searchParams.get( 'graph' ) ).toBe( 'dsl' );
+		expect( redirect.searchParams.get( 'designCandidate' ) ).toBe( '2' );
+		expect( redirect.searchParams.get( 'ref' ) ).toBe( 'site-card' );
+		expect( redirect.searchParams.get( 'source' ) ).toBe( 'site-overview' );
+		expect( redirect.searchParams.get( 'preview' ) ).toBe( '1' );
+	} );
+
+	it( 'sends one preview build for a repeated retry', async () => {
+		requestPreviewBuildMock.mockResolvedValue( {
+			blog_id: 9001,
+			site_slug: 'retry9001.wordpress.com',
+			state: 'building',
+			reason_code: '',
+		} );
+
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				specId: 'spec-1',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		act( () => {
+			statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+				state: 'failed',
+				can_retry: true,
+			} );
+		} );
+
+		await act( async () => {
+			result.current.retryBuild?.();
+		} );
+		expect( result.current.isRetryingBuild ).toBe( true );
+
+		await act( async () => {
+			result.current.retryBuild?.();
+		} );
+
+		expect( requestPreviewBuildMock ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	const shareUrl = 'https://example.wordpress.com/?share=abc123';
+	const editorUrl = 'https://custom-domain.com/wp-admin/site-editor.php';
+	const editorDestination = editorUrl + '?source=sites-dashboard';
+	const editorMessage = 'Your site is ready. Opening your editor…';
+
+	it.each( [
+		[ true, shareUrl, shareUrl, 'Your site is ready.' ],
+		[ false, shareUrl, editorDestination, editorMessage ],
+		[ true, undefined, editorDestination, editorMessage ],
+	] as const )(
+		'shows the completion message for the selected destination (preview=%s, share=%s)',
+		( isPreview, previewUrl, expectedUrl, message ) => {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					source: 'sites-dashboard',
+					isPreview,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: previewUrl,
+					site_editor_url: editorUrl,
+				} );
+			} );
+
+			render( <SiteGenerationView state={ result.current } onReload={ vi.fn() } /> );
+			expect( screen.getByText( message ) ).toBeVisible();
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( expectedUrl );
+		}
+	);
+
+	it( 'goes to the preview page over the editor when both are valid', () => {
+		renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '4242',
+				isPreview: true,
+				steps: STEPS,
+			} )
+		);
+
+		const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+		act( () => {
+			onReady( {
+				build_status: 'live',
+				preview_url: 'https://example.wordpress.com/?share=abc123',
+				site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+			} );
+		} );
+
+		expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://example.wordpress.com/?share=abc123'
+		);
 	} );
 } );

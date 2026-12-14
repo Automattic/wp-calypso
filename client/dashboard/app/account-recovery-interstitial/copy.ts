@@ -2,7 +2,8 @@
  * Copy for the account-recovery interstitial, keyed by `SecurityLevel`.
  */
 import { __, sprintf } from '@wordpress/i18n';
-import { securityAccountRecoveryRoute, securityTwoStepAuthRoute } from '../router/me';
+import { securityAccountRecoveryRoute } from '../../app-dotcom/routes/me/security/account-recovery/route';
+import { securityTwoStepAuthRoute } from '../../app-dotcom/routes/me/security/two-step-auth/route';
 
 /**
  * How secure the user's account already is. Single source of truth for the tiers,

@@ -3,10 +3,6 @@ import { Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import {
-	pluginsScheduledUpdatesEditRoute,
-	pluginsScheduledUpdatesRoute,
-} from '../../../../../../app/router/plugins';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import {
@@ -15,6 +11,8 @@ import {
 } from '../../../../../../plugins/scheduled-updates/components/schedule-form';
 import { useLoadScheduleById } from '../../../../../../plugins/scheduled-updates/hooks/use-load-schedule-by-id';
 import { useReconcileSchedules } from '../../../../../../plugins/scheduled-updates/hooks/use-reconcile-schedules';
+import { pluginsScheduledUpdatesRoute } from '../../route';
+import { pluginsScheduledUpdatesEditRoute } from './route';
 
 export default function PluginsScheduledUpdatesEdit() {
 	const { scheduleId } = pluginsScheduledUpdatesEditRoute.useParams();

@@ -2,6 +2,7 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { translate } from 'i18n-calypso';
 import disconnectedIllustration from 'calypso/assets/images/customer-home/disconnected-dark.svg';
 import ExternalLinkWithTracking from 'calypso/components/external-link-with-tracking';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import {
 	TASK_REACTIVATE_ATOMIC_TRANSFER,
 	TASK_REACTIVATE_EXPIRED_PLAN,
@@ -62,7 +63,7 @@ export const ReviveAutoRevertedAtomic = ( { card }: { card: string } ) => {
 					),
 					timing: 2,
 					actionText: translate( 'Activate Hosting Features' ),
-					actionUrl: `/hosting-features/${ siteSlug }`,
+					actionUrl: dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` ),
 					enableSkipOptions: false,
 					skipText: translate( 'I do not need hosting features' ),
 				};

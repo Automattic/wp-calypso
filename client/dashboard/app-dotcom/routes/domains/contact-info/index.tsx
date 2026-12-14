@@ -15,7 +15,6 @@ import { __, sprintf, _n } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
-import { domainsContactInfoRoute, domainsIndexRoute } from '../../../../app/router/domains';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import {
 	isCaDomain,
@@ -35,6 +34,8 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import { mostCommonValueInArray } from '../../../../utils/collection';
+import { domainsIndexRoute } from '../route';
+import { domainsContactInfoRoute } from './route';
 
 const aggregateWhoisDataWithMostCommonValues = (
 	whoisData: WhoisDataEntry[]

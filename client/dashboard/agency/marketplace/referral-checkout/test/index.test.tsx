@@ -130,7 +130,6 @@ describe( '<ReferralCheckout>', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
 		sessionStorage.clear();
 		mockSearch = {};
 	} );

@@ -69,6 +69,7 @@ export * from './me-domain-contact-information';
 export * from './me-dpa';
 export * from './me-legacy-contacts';
 export * from './me-mailboxes';
+export * from './me-mcp-connections';
 export * from './me-memberships';
 export * from './me-notification-devices';
 export * from './me-notification-settings';

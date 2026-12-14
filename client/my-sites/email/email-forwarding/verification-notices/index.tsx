@@ -5,11 +5,15 @@ import { EMAIL_WARNING_SLUG_UNVERIFIED_FORWARDS } from 'calypso/lib/emails/email
 import { Mailbox } from '../../../../data/emails/types';
 import './style.scss';
 
-export function VerificationPendingNotice( { mailbox }: { mailbox: Mailbox } ) {
-	const translate = useTranslate();
-	const hasWarning = mailbox.warnings?.some(
+export function hasUnverifiedForwardWarning( mailbox: Mailbox ): boolean {
+	return !! mailbox.warnings?.some(
 		( warning ) => warning.warning_slug === EMAIL_WARNING_SLUG_UNVERIFIED_FORWARDS
 	);
+}
+
+export function VerificationPendingNotice( { mailbox }: { mailbox: Mailbox } ) {
+	const translate = useTranslate();
+	const hasWarning = hasUnverifiedForwardWarning( mailbox );
 
 	if ( ! hasWarning && ! mailbox.temporary ) {
 		return (

@@ -63,9 +63,12 @@ const NamePulseTestSearch = ( {
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
 	skipSuggestionPlacement,
+	allowedTlds,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 	priceRules,
+	includeOwnedDomainInSuggestions = false,
+	getDomainManagementUrl,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -82,8 +85,11 @@ const NamePulseTestSearch = ( {
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
+	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 	priceRules?: PriceRulesConfig;
+	includeOwnedDomainInSuggestions?: boolean;
+	getDomainManagementUrl?: ( domainName: string ) => string;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
@@ -96,8 +102,11 @@ const NamePulseTestSearch = ( {
 			showBundleSuggestions,
 			skippable,
 			skipSuggestionPlacement,
+			allowedTlds,
 			showContinueCtaInCart,
 			showSelectCta,
+			includeOwnedDomainInSuggestions,
+			getDomainManagementUrl,
 			...( priceRules ? { priceRules } : {} ),
 		},
 	} );
@@ -594,6 +603,75 @@ describe( 'NamePulseResults', () => {
 		expect( onSkip ).toHaveBeenCalled();
 	} );
 
+	it( 'offers to move a typed domain connected to another of the user’s sites to the new site', async () => {
+		const user = userEvent.setup();
+		const cart = buildCart( { onAddItem: vi.fn( async () => {} ) } );
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				cart={ cart }
+				includeOwnedDomainInSuggestions
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER,
+						product_slug: 'domain_move_internal',
+						other_site_domain: 'mysite.wordpress.com',
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent(
+			'icecream.net is already connected to your site mysite.wordpress.com. Do you want to move it to your new site?'
+		);
+
+		await user.click(
+			within( notice ).getByRole( 'button', { name: 'move it to your new site' } )
+		);
+		const dialog = await screen.findByRole( 'dialog', {
+			name: 'Move icecream.net to your new site?',
+		} );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Use this domain' } ) );
+
+		await waitFor( () =>
+			expect( cart.onAddItem ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					domain_name: 'icecream.net',
+					product_slug: 'domain_move_internal',
+				} )
+			)
+		);
+	} );
+
+	it( 'links a typed domain the user already owns to where they manage it, in a new tab', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				getDomainManagementUrl={ ( domainName ) =>
+					`https://my.wordpress.com/domains/${ domainName }`
+				}
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent( 'You already own this domain.' );
+
+		const link = within( notice ).getByRole( 'link', { name: /Manage domain/ } );
+		expect( link ).toHaveAttribute( 'href', 'https://my.wordpress.com/domains/icecream.net' );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+	} );
+
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {
 		render(
 			<NamePulseTestSearch
@@ -1008,6 +1086,43 @@ describe( 'NamePulseResults', () => {
 			expect(
 				screen.getByRole( 'button', { name: 'Filter, no filters applied' } )
 			).toBeInTheDocument();
+		},
+		SLOW_TEST_TIMEOUT
+	);
+
+	it(
+		'narrows the results and the filter to the endings the page allows',
+		async () => {
+			const user = userEvent.setup();
+			const suggestions = vi.fn( async () => ( { suggestions: [], errors: [] } ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+
+			render(
+				<NamePulseTestSearch
+					query="ice cream"
+					allowedTlds={ [ 'com', 'blog' ] }
+					showBundleSuggestions
+					suggestions={ suggestions }
+					bundleForDomain={ bundleForDomain }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com' ] )
+			);
+			expect( suggestions ).toHaveBeenCalledWith(
+				expect.objectContaining( { tlds: [ 'blog', 'com' ] } )
+			);
+			// The icecream.com bundle has a .net companion, which the page does not allow.
+			await waitFor( () => expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-bundle-card' ) ).not.toBeInTheDocument()
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			expect(
+				( await screen.findAllByRole( 'option' ) ).map( ( option ) => option.textContent )
+			).toEqual( [ '.blog', '.com' ] );
 		},
 		SLOW_TEST_TIMEOUT
 	);

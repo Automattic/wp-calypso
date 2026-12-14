@@ -10,9 +10,6 @@ import type { Receipt, WpcomGift } from '@automattic/api-core';
 
 vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
-vi.mock( 'calypso/layout/masterbar/masterbar', () => ( {
-	default: ( { children }: { children: React.ReactNode } ) => <header>{ children }</header>,
-} ) );
 
 const receipt = {
 	id: 456,
@@ -154,8 +151,8 @@ describe( 'WpcomGiftThankYou', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: /Your gift is on its way/ } )
 		).toBeVisible();
-		const header = container.querySelector( 'header' ) as HTMLElement;
-		expect( header.querySelector( '.checkout-thank-you__logo' ) ).toBeVisible();
+		const header = container.querySelector( '.step-container-v2__top-bar' ) as HTMLElement;
+		expect( header.querySelector( '.step-container-v2__top-bar-wordpress-logo' ) ).toBeVisible();
 		expect( within( header ).queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( within( header ).queryByRole( 'button' ) ).not.toBeInTheDocument();
 	} );

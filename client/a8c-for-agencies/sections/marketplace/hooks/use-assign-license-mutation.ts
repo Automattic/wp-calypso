@@ -19,7 +19,7 @@ function mutationAssignLicense( {
 	}
 	return wpcom.req.post( {
 		apiNamespace: 'wpcom/v2',
-		path: `/jetpack-licensing/license/${ licenseKey }/site`,
+		path: `/jetpack-licensing/license/${ encodeURIComponent( licenseKey ) }/site`,
 		body: { site: selectedSite, agency_id: agencyId },
 	} );
 }

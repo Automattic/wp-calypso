@@ -15,6 +15,10 @@ import hasLoadFailed from '../../state/selectors/has-load-failed';
 import Client from '../index';
 import { init } from '../wpcom';
 
+vi.mock( '../../helpers/log-error', () => ( {
+	reportRequestError: vi.fn(),
+} ) );
+
 // Mirrors settings.max_limit in the client.
 const MAX_LIMIT = 1000;
 

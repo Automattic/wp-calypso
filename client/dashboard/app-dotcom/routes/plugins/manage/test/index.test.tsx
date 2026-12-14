@@ -19,9 +19,9 @@ import PluginsList from '..';
 import { AnalyticsProvider } from '../../../../../app/analytics';
 import { AuthContext } from '../../../../../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { createPluginsRoutes } from '../../../../../app/router/plugins';
 import { rootRoute } from '../../../../../app/router/root';
 import { render } from '../../../../../test-utils';
+import { createPluginsRoutes } from '../../../tree';
 import type { User } from '@automattic/api-core';
 
 // Plugin rows link to `pluginRoute`, whose path is only resolved once a router

@@ -4,8 +4,8 @@
 [A2UI v1.0](https://a2ui.org) surfaces with WordPress components.
 
 - **What's here:** the Basic catalog's components, the [charts catalog](#charts), the runtime,
-  `InteractiveUiSurface` and the styles, which every host shares.
-- **What isn't:** custom components. Put one in your own project, in your own catalog
+  the information catalog, `InteractiveUiSurface` and the styles, which every host shares.
+- **What isn't:** host-specific components. Put one in your own project, in your own catalog
   ([Catalogs](#catalogs)), not here. Chat, session, transport and error handling stay in the host.
 - **How hosts use it:** see [Capabilities](#capabilities), [Rendering](#rendering) and
   [Theming](#theming). Agents Manager's
@@ -44,7 +44,8 @@
 - Text fields keep their values as strings, choice pickers as string arrays, and date/time inputs
   as local ISO strings. A slider moves in whole numbers from its `min`, or in `steps` equal parts.
 - `Button`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider` and `DateTimeInput` take A2UI's
-  `checks`. A button is disabled while any of its own checks fails, with their messages as its
+  `checks`. A `length` or `numeric` check needs a `min` or `max`, or A2UI rejects the message that
+  has it. A button is disabled while any of its own checks fails, with their messages as its
   accessible description.
 - A field shows its first failed check once it's touched: when the person leaves a text or date
   field, or changes a check box, a choice or a slider. Every field shows it once the person clicks
@@ -52,23 +53,26 @@
   the surface's first invalid field outside a hidden tab.
 - A check of a path with no value runs on it as empty: `required`, `email` and `numeric` fail, and
   `length` and `regex` check an empty string. One that can't run, such as `numeric` given a text
-  field's string, also fails and is reported through `onError`.
+  field's string or a `regex` pattern with lookbehind, backreferences, named groups or `\p{…}`,
+  also fails and is reported through `onError`.
 - A failed check shows its own `message`, never the English one A2UI's validation functions
   return. A button reads all of its failing messages together, so give every check a `message` in
   the person's language that names the field and says what to enter. One without shows A2UI's
   generic English "Validation failed".
 - An `Image`'s `description` is its alt text, so one without it is decorative. An `AudioPlayer`'s
   shows above the player and names it.
-- Components ignore A2UI v1.0 properties they don't support, such as `weight`, a `Text`'s
-  `variant` and the `accessibility` of components other than `Modal`, instead of rejecting the
-  surface.
+- Components ignore A2UI v1.0 properties they don't support, such as `weight` and a `Text`'s
+  `variant`, instead of rejecting the surface. A2UI turns a component's `accessibility` label into
+  a named group around it; a `Modal`'s also titles its dialog.
 
 ## Component preview
 
 From the repository root, run `yarn workspace @automattic/ai-ui-renderer preview`
 and open the printed local URL. The preview uses synthetic data, with no account or MCP server.
 It exercises the actual renderer: responsive cards and detail layouts, the WordPress default,
-ChatGPT and a second token preset, light/dark mode, modals and pending actions.
+ChatGPT and a second token preset, light/dark mode, modals and pending actions. Scroll to
+**Shared components** to see `KeyValueList` with paired labels and values, plus `TaskProgress`
+in both indeterminate and measured (65%) modes.
 Click an action, then **Finish request** or **Fail request** to settle its promise. Close the
 modal before using the page controls. **Switch theme** inside the modal exercises live theme
 changes while it remains open.
@@ -103,6 +107,15 @@ The shared `style.scss` includes their CSS regardless of the selected theme.
 Keep page width, branding, thumbnail cropping and app-specific visibility rules in the host.
 Layout components do not style buttons, cards or text, so the same layout works with the
 WordPress defaults and with optional themes.
+
+## Information
+
+The information catalog (`INFORMATION_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar,
+and `KeyValueList`, a compact semantic list of labeled values. Its labels are muted; any host
+can use it for addresses, settings, or other facts.
+Register `createInteractiveUiCatalog( INFORMATION_CATALOG )` beside Basic. Give it a visible
+`TaskProgress` label; omit `value` for indeterminate progress and use `100` only after completion.
+Pass `KeyValueList` an `items` array of `{ label, value }` pairs in reading order.
 
 ## Charts
 
@@ -410,10 +423,10 @@ handle most of this:
   opens. Keep buttons focusable when disabled (`focusableWhenDisabled`, or `accessibleWhenDisabled`
   in `@wordpress/components`), since the surface disables them right after a click and a plainly
   `disabled` button drops keyboard focus.
-- Give an input `checks`. Once the person touches it or `isShowingErrors` is true, show its first
-  failed check as its description, with `aria-invalid` on its focusable control so an invalid
-  `Button` can focus it, and clear it once the value passes. Basic inputs get both from
-  `useFieldProps()`.
+- Give an input `checks`, declared as `'@checks': ChecksSchema` in a basic component's schema. Once
+  the person touches it or `isShowingErrors` is true, show its first failed check as its
+  description, with `aria-invalid` on its focusable control so an invalid `Button` can focus it,
+  and clear it once the value passes. Basic inputs get both from `useFieldProps()`.
 - Make every state look distinct (hover, focus, pressed, checked, invalid and disabled), never by
   color alone. While `disabled`, disable inputs and actions, but keep what only shows or reveals
   content usable.

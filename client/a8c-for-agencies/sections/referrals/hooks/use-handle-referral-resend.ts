@@ -1,5 +1,5 @@
-import { resendReferralEmailMutation } from '@automattic/api-queries';
-import { useMutation } from '@tanstack/react-query';
+import { referralsQuery, resendReferralEmailMutation } from '@automattic/api-queries';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -10,11 +10,17 @@ import { ReferralAPIResponse } from '../types';
 export default function useHandleReferralResend() {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
+	// The classic A4A app runs on Calypso's QueryClient rather than the
+	// api-queries singleton, so the refetch goes through the context client.
+	const queryClient = useQueryClient();
 	const agencyId = useSelector( getActiveAgencyId ) ?? 0;
 
-	const { mutate: resendReferralEmail, isPending } = useMutation(
-		resendReferralEmailMutation( agencyId )
-	);
+	const { mutate: resendReferralEmail, isPending } = useMutation( {
+		...resendReferralEmailMutation( agencyId ),
+		onSuccess: () => {
+			queryClient.invalidateQueries( { queryKey: referralsQuery( agencyId ).queryKey } );
+		},
+	} );
 
 	const handleResendReferralEmail = useCallback(
 		( referral: ReferralAPIResponse, callback?: () => void ) => {

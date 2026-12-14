@@ -1,4 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
+import { getTld } from '../../helpers/get-tld';
 import { useDomainSearch } from '../../page/context';
 import type { BundleSuggestion } from '@automattic/api-core';
 
@@ -8,6 +9,14 @@ const isBundleTrigger = ( fqdn: string ) => fqdn.endsWith( '.com' );
 
 const hasCompanion = ( bundle: BundleSuggestion | null | undefined ): bundle is BundleSuggestion =>
 	!! bundle && bundle.domains.length > 1;
+
+// A bundle can't be split, so one companion with an ending the page does not
+// allow rules the whole bundle out.
+const hasAllowedCompanions = ( bundle: BundleSuggestion, allowedTlds: readonly string[] ) =>
+	allowedTlds.length === 0 ||
+	bundle.domains.every(
+		( { domain, role } ) => role === 'primary' || allowedTlds.includes( getTld( domain ) )
+	);
 
 /**
  * The backend only anchors a bundle on a trigger TLD (`.com` today), and only
@@ -19,6 +28,7 @@ const hasCompanion = ( bundle: BundleSuggestion | null | undefined ): bundle is 
 export const useNamePulseBundle = ( anchors: string[] | null ) => {
 	const { queries, config } = useDomainSearch();
 	const enabled = config.showBundleSuggestions && anchors !== null;
+	const allowedTlds = config.allowedTlds ?? [];
 
 	const results = useQueries( {
 		queries: ( enabled ? anchors.filter( isBundleTrigger ) : [] ).map( ( fqdn ) => ( {
@@ -36,7 +46,7 @@ export const useNamePulseBundle = ( anchors: string[] | null ) => {
 			return { bundle: undefined, isLoading: true };
 		}
 
-		if ( hasCompanion( result.data ) ) {
+		if ( hasCompanion( result.data ) && hasAllowedCompanions( result.data, allowedTlds ) ) {
 			return { bundle: result.data, isLoading: false };
 		}
 	}

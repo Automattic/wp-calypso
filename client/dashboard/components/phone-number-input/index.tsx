@@ -1,13 +1,8 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	privateApis,
-	ComboboxControl,
-	Disabled,
-} from '@wordpress/components';
+import { __experimentalHStack as HStack, ComboboxControl, Disabled } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { ValidatedInputControl } from '@wordpress/ui';
 import type { ClipboardEventHandler } from 'react';
 
 import './style.scss';
@@ -40,11 +35,6 @@ export default function PhoneNumberInput( {
 	maxLength?: number;
 	onPaste?: ClipboardEventHandler< HTMLInputElement >;
 } ) {
-	const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-		'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-		'@wordpress/components'
-	);
-	const { ValidatedInputControl } = unlock( privateApis );
 	const { data: smsCountryCodes } = useSuspenseQuery( smsCountryCodesQuery() );
 	const countryCodes =
 		smsCountryCodes?.map( ( countryCode ) => ( {
@@ -79,23 +69,19 @@ export default function PhoneNumberInput( {
 					/>
 				</Disabled>
 			</div>
-			<ValidatedInputControl
-				customValidity={ customValidity }
-				__next40pxDefaultSize
-				type="tel"
-				label={ label ?? __( 'Phone number' ) }
-				placeholder={ placeholder }
-				maxLength={ maxLength }
-				onPaste={ onPaste }
-				value={ data.phoneNumber ?? '' }
-				onChange={ ( value: string | undefined ) => {
-					return onChange( {
-						...data,
-						phoneNumber: value ?? '',
-					} );
-				} }
-				disabled={ isDisabled }
-			/>
+			<div className="phone-number-input__phone-number-input">
+				<ValidatedInputControl
+					customValidity={ customValidity }
+					type="tel"
+					label={ label ?? __( 'Phone number' ) }
+					placeholder={ placeholder }
+					maxLength={ maxLength }
+					onPaste={ onPaste }
+					value={ data.phoneNumber ?? '' }
+					onValueChange={ ( value ) => onChange( { ...data, phoneNumber: value } ) }
+					disabled={ isDisabled }
+				/>
+			</div>
 		</HStack>
 	);
 }

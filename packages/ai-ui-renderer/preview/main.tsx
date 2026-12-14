@@ -6,8 +6,9 @@ import {
 	createInteractiveUiCatalog,
 	createInteractiveUiRuntime,
 	LAYOUT_CATALOG,
+	INFORMATION_CATALOG,
 } from '../src';
-import { BASIC_CATALOG_ID, LAYOUT_CATALOG_ID } from '../src/capabilities';
+import { BASIC_CATALOG_ID, LAYOUT_CATALOG_ID, INFORMATION_CATALOG_ID } from '../src/capabilities';
 function previewImage( n: number ) {
 	const colors = [
 		[ '#f0e8dc', '#ad6646' ],
@@ -32,7 +33,11 @@ function App() {
 	const [ error, setError ] = useState( '' );
 	const [ runtime ] = useState( () =>
 		createInteractiveUiRuntime( {
-			catalogs: [ createInteractiveUiCatalog(), createInteractiveUiCatalog( LAYOUT_CATALOG ) ],
+			catalogs: [
+				createInteractiveUiCatalog(),
+				createInteractiveUiCatalog( LAYOUT_CATALOG ),
+				createInteractiveUiCatalog( INFORMATION_CATALOG ),
+			],
 			actionMode: 'tool-call',
 			onError: ( e ) => setError( e.message ),
 			onAction: ( action ) => {
@@ -72,7 +77,48 @@ function App() {
 				component: 'Stack',
 				catalogId: LAYOUT_CATALOG_ID,
 				gap: 'xl',
-				children: [ 'heading', 'search_row', 'grid', 'split_heading', 'split', 'start', 'modal' ],
+				children: [
+					'heading',
+					'search_row',
+					'grid',
+					'split_heading',
+					'split',
+					'start',
+					'information_heading',
+					'information_card',
+					'modal',
+				],
+			},
+			{ id: 'information_heading', component: 'Text', text: '### Shared components' },
+			{ id: 'information_card', component: 'Card', child: 'information_content' },
+			{
+				id: 'information_content',
+				component: 'Stack',
+				catalogId: LAYOUT_CATALOG_ID,
+				gap: 'lg',
+				children: [ 'information_values', 'information_indeterminate', 'information_measured' ],
+			},
+			{
+				id: 'information_values',
+				component: 'KeyValueList',
+				catalogId: INFORMATION_CATALOG_ID,
+				items: [
+					{ label: 'Current address', value: 'example.wordpress.com' },
+					{ label: 'After activation', value: 'example.wpcomstaging.com' },
+				],
+			},
+			{
+				id: 'information_indeterminate',
+				component: 'TaskProgress',
+				catalogId: INFORMATION_CATALOG_ID,
+				label: 'Activating hosting features',
+			},
+			{
+				id: 'information_measured',
+				component: 'TaskProgress',
+				catalogId: INFORMATION_CATALOG_ID,
+				label: 'Uploading files (65%)',
+				value: 65,
 			},
 			{
 				id: 'start',

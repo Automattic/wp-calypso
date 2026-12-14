@@ -8,7 +8,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteSettingsRedirectRoute } from '../../../../../app/router/sites';
 import { DataViews } from '../../../../../components/dataviews';
 import {
 	DataViewsActionModal,
@@ -46,6 +45,7 @@ import {
 	isPendingPrimaryDomain,
 	isPrimaryDomainCandidate,
 } from '../../../../../utils/domain';
+import { siteSettingsRedirectRoute } from '../settings/site-redirect/route';
 import type { DataViewsSearch } from '../../../../../utils/dataviews-search';
 import type { DomainSummary } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';

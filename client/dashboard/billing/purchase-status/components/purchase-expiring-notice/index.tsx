@@ -3,7 +3,7 @@ import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
 import { formatDate, getCalendarDaysUntil, getRelativeDayString } from '../../../../utils/datetime';

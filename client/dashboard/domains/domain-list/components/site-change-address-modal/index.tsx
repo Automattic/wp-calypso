@@ -59,9 +59,7 @@ const SubdomainInputControlEdit = < Item, >( {
 			placeholder={ field.placeholder }
 			value={ getValue( { item: data } ) }
 			suffix={ DOMAIN_SUFFIX }
-			onChange={ ( newValue: string ) => {
-				onChange( { [ id ]: newValue } as Partial< Item > );
-			} }
+			onValueChange={ ( newValue ) => onChange( { [ id ]: newValue } as Partial< Item > ) }
 		/>
 	);
 };

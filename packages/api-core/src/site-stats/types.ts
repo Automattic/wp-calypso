@@ -12,3 +12,11 @@ export interface SiteHourlyViewsResponse {
 	 */
 	data: Array< [ string, number ] >;
 }
+
+export interface SiteDailyVisitsResponse {
+	/**
+	 * Names the column at each index of a `data` row, e.g. `[ 'period', 'views', 'visitors' ]`.
+	 */
+	fields: string[];
+	data: Array< [ string, ...number[] ] >;
+}

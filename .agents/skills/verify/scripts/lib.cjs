@@ -15,6 +15,10 @@ const { getDefaultPort } = require(
 
 const PORT = process.env.PORT || getDefaultPort( REPO_ROOT );
 const OWN_ACCOUNT = 'me';
+const DEFAULT_ACCOUNT = 'defaultUser';
+const AGENCY_ACCOUNT = 'automatticForAgenciesUser';
+// Where Calypso keeps its OAuth token in localStorage.
+const TOKEN_KEYS = [ 'wpcom_token', 'wpcom_token_expires_in' ];
 const AUTH_COMMAND = `node .agents/skills/verify/scripts/auth.cjs ${ OWN_ACCOUNT }`;
 const SETUP_COMMAND = '.agents/skills/verify/scripts/setup-test-accounts.sh';
 const STATE_DIR = path.join(
@@ -100,9 +104,16 @@ async function launchBrowser( options ) {
  * Locally, the app reaches the API through a public-api.wordpress.com iframe embedded in
  * a *.localhost page. That's a cross-site context, so Chromium withholds the session
  * cookies, which wordpress.com sets as SameSite=Lax, and the app bounces to the login page.
+ *
+ * Of the app at `appOrigin`, only the OAuth token is kept: its cached data would be stale in
+ * later runs.
  */
-async function saveState( context, account ) {
+async function saveState( context, account, appOrigin ) {
 	const state = await context.storageState();
+	const app = state.origins.find( ( { origin } ) => origin === appOrigin );
+	if ( app ) {
+		app.localStorage = app.localStorage.filter( ( { name } ) => TOKEN_KEYS.includes( name ) );
+	}
 	for ( const cookie of state.cookies ) {
 		if ( /(^|\.)wordpress\.com$/.test( cookie.domain ) ) {
 			cookie.sameSite = 'None';
@@ -187,6 +198,12 @@ async function logInTestAccount( account ) {
 						'Skip the browser check and report it as not done, with this reason.'
 				);
 			}
+			if ( await page.getByText( /incorrect password/i ).count() ) {
+				throw new UserActionRequired(
+					`WordPress.com rejected the password of ${ account }. The secrets here may be out of date: ` +
+						`ask the user to run ${ SETUP_COMMAND } in their own terminal. Don't keep retrying.`
+				);
+			}
 			throw error;
 		}
 		await saveState( context, account );
@@ -238,7 +255,9 @@ async function logInOwnAccount( { timeoutMs = 10 * 60 * 1000 } = {} ) {
 }
 
 module.exports = {
+	AGENCY_ACCOUNT,
 	AUTH_COMMAND,
+	DEFAULT_ACCOUNT,
 	REPO_ROOT,
 	OWN_ACCOUNT,
 	PORT,
@@ -248,6 +267,7 @@ module.exports = {
 	launchBrowser,
 	logInOwnAccount,
 	logInTestAccount,
+	saveState,
 	statePath,
 	testAccountSite,
 };

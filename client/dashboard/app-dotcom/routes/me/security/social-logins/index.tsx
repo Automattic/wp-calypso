@@ -12,7 +12,6 @@ import PayPalLogin from '../../../../../account/social-logins/components/paypal-
 import { useAnalytics } from '../../../../../app/analytics';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
-import { securitySocialLoginsRoute } from '../../../../../app/router/me';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../../components/action-list';
 import ConfirmModal from '../../../../../components/confirm-modal';
@@ -23,6 +22,7 @@ import AppleIcon from '../../../../../images/apple-logo.svg';
 import GitHubIcon from '../../../../../images/github-logo.svg';
 import GoogleIcon from '../../../../../images/google-logo.svg';
 import PayPalIcon from '../../../../../images/paypal-logo.svg';
+import { securitySocialLoginsRoute } from './route';
 import type { SocialLoginButtonProps } from '../../../../../account/social-logins/types';
 import type { SocialLoginConnection, ConnectSocialUserArgs } from '@automattic/api-core';
 
@@ -77,7 +77,7 @@ const SocialLoginItem = ( {
 				__( '%s login disconnected.' ),
 				service
 			),
-			error: __( 'Failed to disconnect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
 	const { mutate: connectSocialUser, isPending: isConnectingSocialUser } = useMutation(
@@ -87,7 +87,7 @@ const SocialLoginItem = ( {
 				__( '%s login connected.' ),
 				service
 			),
-			error: __( 'Failed to connect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
 

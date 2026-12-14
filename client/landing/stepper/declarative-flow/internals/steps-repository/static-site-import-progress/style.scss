@@ -1,3 +1,4 @@
+@import '@wordpress/theme/design-tokens.css';
 @import '@wordpress/base-styles/breakpoints';
 @import '@wordpress/base-styles/mixins';
 @import '@wordpress/base-styles/variables';
@@ -28,37 +29,6 @@
 		margin-block-start: 16px;
 		color: var( --color-neutral-100 );
 		letter-spacing: -0.32px;
-	}
-}
-
-.static-site-import-progress-step .static-site-import-stage-progress {
-	gap: 20px;
-
-	.static-site-import-stage-progress__stages {
-		gap: 12px;
-	}
-
-	.static-site-import-stage-progress__stage {
-		min-height: 20px;
-		font-size: $font-size-medium;
-		line-height: 20px;
-		letter-spacing: -0.078px;
-
-		&:not( .is-done, .is-current ) .static-site-import-stage-progress__label {
-			color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
-		}
-	}
-
-	.static-site-import-stage-progress__detail {
-		gap: 4px;
-		font-size: $font-size-small;
-		line-height: 16px;
-		letter-spacing: 0;
-
-		svg {
-			width: 16px;
-			height: 16px;
-		}
 	}
 }
 

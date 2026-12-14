@@ -12,7 +12,6 @@ import debugFactory from 'debug';
 import Lru from 'lru';
 import { createElement } from 'react';
 import ReactDomServer from 'react-dom/server';
-import superagent from 'superagent';
 import { logServerEvent } from 'calypso/lib/analytics/statsd-utils';
 import {
 	getLanguageFileUrl,
@@ -125,7 +124,9 @@ export function bumpStat( group, name ) {
 	const statUrl = `http://pixel.wp.com/g.gif?v=wpcom-no-pv&x_${ group }=${ name }&t=${ Math.random() }`;
 
 	if ( process.env.NODE_ENV === 'production' ) {
-		superagent.get( statUrl ).end();
+		fetch( statUrl )
+			.then( ( res ) => res.body?.cancel() )
+			.catch( () => {} );
 	}
 }
 

@@ -7,7 +7,9 @@ import {
 	MENU_ENTITY,
 	SHOW_TEMPLATE_ABILITY_NAME,
 	SITE_TITLE_ENTITY,
+	WEBMCP_PRIVATE_FIELDS,
 } from './contracts';
+import { withErrorType } from './error-type';
 import type { Block } from '@wordpress/blocks';
 
 const EDITABLE_POST_TYPES = [ 'post', 'page' ];
@@ -24,6 +26,10 @@ const EDITABLE_FIELDS = [
 export type ToolCallContext = {
 	knownBlockClientIds: Set< string >;
 };
+
+function createInputError( message: string ): Error {
+	return withErrorType( 'invalid_input', new Error( message ) );
+}
 
 export function getBlockTreeBlocks( result: unknown ): unknown[] | undefined {
 	if (
@@ -84,7 +90,9 @@ function prepareApplyBlockEditsInput(
 
 				const blocks = parse( insert.blockMarkup );
 				if ( blocks.length === 0 ) {
-					throw new Error( 'The supplied blockMarkup did not contain any Gutenberg blocks.' );
+					throw createInputError(
+						'The supplied blockMarkup did not contain any Gutenberg blocks.'
+					);
 				}
 
 				const { blockMarkup: _blockMarkup, block: _block, ...placement } = insert;
@@ -123,13 +131,13 @@ function prepareEditEntityRecordInput(
 	const unknownFields = Object.keys( input ).filter( ( key ) => ! EDITABLE_FIELDS.includes( key ) );
 
 	if ( unknownFields.length ) {
-		throw new Error(
+		throw createInputError(
 			`Unknown field: ${ unknownFields.join( ', ' ) }. Use ${ EDITABLE_FIELDS.join( ', ' ) } only.`
 		);
 	}
 
 	if ( TEXT_FIELDS.some( ( field ) => field in input && typeof input[ field ] !== 'string' ) ) {
-		throw new Error( 'title, excerpt and siteTitle must be strings.' );
+		throw createInputError( 'title, excerpt and siteTitle must be strings.' );
 	}
 
 	const { siteTitle, menuId, navigationItems, ...record } = input;
@@ -146,7 +154,10 @@ function prepareEditEntityRecordInput(
 		const postId = editor?.getCurrentPostId?.();
 
 		if ( ! postType || ! EDITABLE_POST_TYPES.includes( postType ) || postId == null ) {
-			throw new Error( 'The editor does not have a post or page open.' );
+			throw withErrorType(
+				'no_page_open',
+				new Error( 'The editor does not have a post or page open.' )
+			);
 		}
 
 		editEntities.push( { entityType: 'postType', entityName: postType, recordId: postId, record } );
@@ -163,14 +174,14 @@ function prepareEditEntityRecordInput(
 			menuId < 1 ||
 			navigationItems === undefined
 		) {
-			throw new Error( 'Send menuId, a positive integer, together with navigationItems.' );
+			throw createInputError( 'Send menuId, a positive integer, together with navigationItems.' );
 		}
 
 		editEntities.push( { ...MENU_ENTITY, recordId: menuId, record: { navigationItems } } );
 	}
 
 	if ( ! editEntities.length ) {
-		throw new Error(
+		throw createInputError(
 			'Provide a title, an excerpt, a featured_media, categories, tags, a siteTitle, or a menuId with navigationItems.'
 		);
 	}
@@ -195,10 +206,27 @@ export function prepareToolInput(
 }
 
 /**
- * Points `show-template`'s Big Sky next step at the WebMCP block-tree tool.
+ * Keeps the ability's private fields out of its result, and points `show-template`'s Big Sky next
+ * step at the WebMCP block-tree tool.
  */
 export function adaptToolResult( abilityName: string, result: unknown ): unknown {
-	return abilityName === SHOW_TEMPLATE_ABILITY_NAME ? toWebMcpToolNames( result ) : result;
+	const publicResult = omitPrivateFields( abilityName, result );
+
+	return abilityName === SHOW_TEMPLATE_ABILITY_NAME
+		? toWebMcpToolNames( publicResult )
+		: publicResult;
+}
+
+function omitPrivateFields( abilityName: string, result: unknown ): unknown {
+	const privateFields = WEBMCP_PRIVATE_FIELDS[ abilityName ];
+
+	if ( ! privateFields || ! isRecord( result ) ) {
+		return result;
+	}
+
+	return Object.fromEntries(
+		Object.entries( result ).filter( ( [ key ] ) => ! privateFields.includes( key ) )
+	);
 }
 
 function toWebMcpToolNames( value: unknown ): unknown {

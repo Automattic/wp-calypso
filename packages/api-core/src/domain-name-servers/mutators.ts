@@ -5,7 +5,7 @@ export async function updateDomainNameServers(
 	nameServers: string[]
 ): Promise< string[] > {
 	return wpcom.req.post( {
-		path: `/domains/${ domainName }/nameservers`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/nameservers`,
 		body: {
 			nameservers: nameServers.map( ( nameserver ) => ( { nameserver } ) ),
 		},

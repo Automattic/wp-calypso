@@ -35,27 +35,6 @@ describe( 'getEditorUrlFromStatus', () => {
 		expect( getEditorUrlFromStatus( url ) ).toBeNull();
 	} );
 
-	it( 'allows HTTP for the current host during local HTTP development', () => {
-		const originalLocation = window.location;
-		Object.defineProperty( window, 'location', {
-			value: { hostname: 'localhost', protocol: 'http:' },
-			configurable: true,
-		} );
-		try {
-			expect( getEditorUrlFromStatus( 'http://localhost:3000/wp-admin/site-editor.php' ) ).toBe(
-				'http://localhost:3000/wp-admin/site-editor.php'
-			);
-			expect(
-				getEditorUrlFromStatus( 'http://custom-domain.com/wp-admin/site-editor.php' )
-			).toBeNull();
-		} finally {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				configurable: true,
-			} );
-		}
-	} );
-
 	it( 'preserves an API-provided source', () => {
 		const live = 'https://example.com/wp-admin/site-editor.php?source=api';
 		expect( getEditorUrlFromStatus( live, 'sites-dashboard' ) ).toBe( live );

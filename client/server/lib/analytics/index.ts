@@ -1,7 +1,6 @@
 import crypto from 'crypto';
+import { stringify } from 'querystring';
 import { type Request } from 'express';
-import superagent from 'superagent';
-const URL = require( 'url' );
 
 interface UserParameters {
 	_ul?: string;
@@ -51,13 +50,10 @@ const analytics = {
 		createPixel: function ( data: Record< string, string | number | undefined > ) {
 			data._rt = new Date().getTime();
 			data._ = '_';
-			const pixelUrl = URL.format( {
-				protocol: 'http',
-				host: 'pixel.wp.com',
-				pathname: '/t.gif',
-				query: data,
-			} );
-			superagent.get( pixelUrl ).end();
+			const pixelUrl = `http://pixel.wp.com/t.gif?${ stringify( data ) }`;
+			fetch( pixelUrl )
+				.then( ( res ) => res.body?.cancel() )
+				.catch( () => {} );
 		},
 
 		recordEvent: function (
@@ -102,13 +98,19 @@ const analytics = {
 		log: function ( params: Record< string, unknown > ) {
 			const logstashUrl = 'https://public-api.wordpress.com/rest/v1.1/logstash';
 
-			superagent
-				.post( logstashUrl )
-				.send( { params: JSON.stringify( params ) } )
-				.end( ( err ) => {
-					if ( err ) {
-						console.error( 'Failed to send to logstash:', err );
+			fetch( logstashUrl, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify( { params: JSON.stringify( params ) } ),
+			} )
+				.then( ( res ) => {
+					res.body?.cancel();
+					if ( ! res.ok ) {
+						throw new Error( `HTTP ${ res.status }` );
 					}
+				} )
+				.catch( ( err ) => {
+					console.error( 'Failed to send to logstash:', err );
 				} );
 		},
 	},

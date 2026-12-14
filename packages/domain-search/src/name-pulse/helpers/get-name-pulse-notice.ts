@@ -2,22 +2,31 @@ import { DomainAvailabilityStatus, type DomainAvailability } from '@automattic/a
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
+import { isConnectedDomainMoveToNewSite } from '../../helpers/is-connected-domain-move-to-new-site';
 import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import { DEFAULT_CONTEXT_VALUE } from '../../page/context';
 import type { NamePulseResultsLayout } from './get-results-layout';
 import type { DomainSearchContextType } from '../../page/types';
 import type { ReactNode } from 'react';
 
-/** What the classic notices read from the page: links back into the flow. */
-export type NamePulseNoticePage = Pick< DomainSearchContextType, 'events' | 'currentSiteUrl' >;
+/** What the classic notices read from the page: links back into the flow, and whether it offers moves. */
+export type NamePulseNoticePage = Pick<
+	DomainSearchContextType,
+	'events' | 'currentSiteUrl' | 'currentSiteId' | 'config'
+>;
 
 export interface NamePulseNotice {
 	status: 'warning' | 'neutral' | 'error';
-	message: ReactNode;
+	/** Unset only for a `move` notice, whose message the notice builds. */
+	message?: ReactNode;
 	/** Set when the domain is registered elsewhere and could be brought over. */
 	transferDomain?: string;
 	/** Set when the domain is connected by another account, so the user can skip it in skippable flows. */
 	skip?: { domainName: string; availabilityStatus: DomainAvailabilityStatus };
+	/** Set when the user already owns the domain and the page says where to manage it. */
+	manageDomainUrl?: string;
+	/** Set when the domain is connected to another of the user's sites and can move to the new one. */
+	move?: DomainAvailability & { other_site_domain: string };
 	/** Only the notices about how the query was read. */
 	dismissible?: true;
 }
@@ -83,7 +92,25 @@ function fromAvailability(
 	}
 
 	if ( OWNED_BY_USER.includes( verdict.status ) ) {
-		return { status: 'neutral', message: __( 'You already own this domain.' ) };
+		const { getDomainManagementUrl } = page.config;
+
+		return {
+			status: 'neutral',
+			message: __( 'You already own this domain.' ),
+			...( getDomainManagementUrl && {
+				manageDomainUrl: getDomainManagementUrl( verdict.domain_name ),
+			} ),
+		};
+	}
+
+	if (
+		isConnectedDomainMoveToNewSite(
+			verdict,
+			page.config.includeOwnedDomainInSuggestions,
+			!! page.currentSiteUrl || !! page.currentSiteId
+		)
+	) {
+		return { status: 'neutral', move: verdict };
 	}
 
 	if ( CONNECTED_TO_WPCOM.includes( verdict.status ) ) {

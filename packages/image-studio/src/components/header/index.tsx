@@ -1,10 +1,21 @@
 import { cn } from '@automattic/agenttic-ui';
-import { Button, Icon } from '@wordpress/components';
+import { Button, DropdownMenu, Icon } from '@wordpress/components';
 import { useKeyboardShortcut } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { Fragment, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { chevronLeft, chevronRight, close, external, redo, undo } from '@wordpress/icons';
+import {
+	chevronLeft,
+	chevronRight,
+	close,
+	external,
+	flipHorizontal,
+	flipVertical,
+	redo,
+	rotateLeft,
+	rotateRight,
+	undo,
+} from '@wordpress/icons';
 import { isAppleOS } from '@wordpress/keycodes';
 import {
 	type ImageStudioActions,
@@ -15,6 +26,7 @@ import { type ImageStudioConfig, ImageStudioMode, ToolbarOption } from '../../ty
 import { trackImageStudioToolClick } from '../../utils/tracking';
 import { AltIcon } from '../icons/AltIcon';
 import { LassoIcon } from '../icons/LassoIcon';
+import type { ImageTransform } from '../../utils/image-edit-modifiers';
 import './style.scss';
 
 interface HeaderProps {
@@ -26,6 +38,8 @@ interface HeaderProps {
 	onClose: () => void;
 	onAnnotationUndo?: () => void;
 	onAnnotationRedo?: () => void;
+	onTransform?: ( transform: ImageTransform ) => void;
+	isTransformSupported?: boolean;
 	hasPendingAnnotations?: boolean;
 	hasUndoneAnnotations?: boolean;
 	setActiveToolbarOption: ( toolbarOption: ToolbarOption | null ) => void;
@@ -47,6 +61,8 @@ export const Header = ( {
 	onClose,
 	onAnnotationUndo,
 	onAnnotationRedo,
+	onTransform,
+	isTransformSupported = true,
 	setActiveToolbarOption,
 	activeToolbarOption,
 	config,
@@ -115,6 +131,49 @@ export const Header = ( {
 	const modKeySymbol = isAppleOS() ? '⌘' : '^';
 	const isNavDisabled = hasDrafts || hasUpdatedMetadata || isAiProcessing || isSaving;
 	const isMediaLibraryDisabled = hasUnsavedChanges || isAiProcessing || isSaving;
+	const isTransformDisabled =
+		! isTransformSupported || isAiProcessing || isSaving || isAnnotationMode;
+	const transformMenuLabel = __( 'Rotate & flip', __i18n_text_domain__ );
+	const transformUnsupportedReason = isTransformSupported
+		? undefined
+		: __( "This image format can't be rotated or flipped.", __i18n_text_domain__ );
+	const transformControls = [
+		{
+			name: 'rotate_left' as const,
+			icon: rotateLeft,
+			title: __( 'Rotate left', __i18n_text_domain__ ),
+			transform: { type: 'rotate', direction: 'left' } as ImageTransform,
+		},
+		{
+			name: 'rotate_right' as const,
+			icon: rotateRight,
+			title: __( 'Rotate right', __i18n_text_domain__ ),
+			transform: { type: 'rotate', direction: 'right' } as ImageTransform,
+		},
+		{
+			name: 'flip_horizontal' as const,
+			icon: flipHorizontal,
+			title: __( 'Flip horizontally', __i18n_text_domain__ ),
+			transform: { type: 'flip', axis: 'horizontal' } as ImageTransform,
+		},
+		{
+			name: 'flip_vertical' as const,
+			icon: flipVertical,
+			title: __( 'Flip vertically', __i18n_text_domain__ ),
+			transform: { type: 'flip', axis: 'vertical' } as ImageTransform,
+		},
+	].map( ( { name, icon, title, transform } ) => ( {
+		icon,
+		title,
+		isDisabled: isTransformDisabled,
+		onClick: () => {
+			if ( isTransformDisabled ) {
+				return;
+			}
+			trackImageStudioToolClick( name );
+			onTransform?.( transform );
+		},
+	} ) );
 
 	// Helper function to get save button text based on entry point
 	const getSaveButtonText = ( currentEntryPoint: ImageStudioEntryPoint | null ): string => {
@@ -275,6 +334,32 @@ export const Header = ( {
 								</div>
 							) }
 							<div className="image-studio-header__toolbar-group">
+								<DropdownMenu
+									icon={ rotateRight }
+									// `label` sets the tooltip text; `toggleProps['aria-label']` keeps the button's name.
+									label={ transformUnsupportedReason ?? transformMenuLabel }
+									controls={ transformControls }
+									toggleProps={ {
+										variant: 'tertiary',
+										'aria-label': transformMenuLabel,
+										description: transformUnsupportedReason,
+										showTooltip: true,
+										accessibleWhenDisabled: ! isTransformSupported,
+										disabled: isTransformDisabled,
+										children: (
+											<span className="image-studio-header__button-text">
+												{ transformMenuLabel }
+											</span>
+										),
+									} }
+									menuProps={ {
+										'aria-label': transformMenuLabel,
+									} }
+									popoverProps={ {
+										className: 'image-studio-header__transform-popover',
+										placement: 'bottom-start',
+									} }
+								/>
 								{ classicEditorUrl && onClassicMediaEditorNavigation && (
 									<Button
 										variant="tertiary"

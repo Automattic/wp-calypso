@@ -61,18 +61,6 @@
 	}
 }
 
-@mixin dashboard-dark-theme-form-controls {
-	// `@wordpress/components` hardcodes the invalid field border color; drop once it uses tokens.
-	.components-validated-control:has( :is( input, select ):invalid[data-validity-visible] )
-		.components-input-control__backdrop,
-	.components-validated-control__wrapper-with-error-delegate:has(
-			select:invalid[data-validity-visible]
-		)
-		.components-input-control__backdrop {
-		border-color: var( --wpds-color-stroke-interactive-error );
-	}
-}
-
 @mixin dashboard-dark-theme-agenttic {
 	// `@automattic/agenttic-ui` declares its own light tokens on `.agenttic`; drop once it reads WPDS tokens.
 	.agenttic {
@@ -116,7 +104,6 @@
 	@include dashboard-dark-theme-agenttic;
 	@include dashboard-dark-theme-command-palette;
 	@include dashboard-dark-theme-emails;
-	@include dashboard-dark-theme-form-controls;
 	@include dashboard-dark-theme-illustrations;
 	@include color-scheme-dark-theme-palettes;
 	@include dashboard-dark-theme-pending-upstream;
@@ -134,6 +121,10 @@
 
 	.dataviews-view-table tr {
 		--dataviews-view-table-row-stroke: var( --wpds-color-stroke-surface-neutral );
+	}
+
+	.dataviews-view-table .dataviews-view-table__actions-column::after {
+		background-color: var( --wpds-color-stroke-surface-neutral );
 	}
 
 	.action-list .action-item,
@@ -177,18 +168,5 @@
 	// Checkbox border: `stroke-interactive-neutral` is 3:1 on cards and below it on hovered and selected rows.
 	.components-checkbox-control__input[type='checkbox']:not( :checked, :indeterminate ) {
 		border-color: var( --wpds-color-stroke-interactive-neutral-strong );
-	}
-
-	// Menus: shadows don't show on dark surfaces (#75266), so lift them with a lighter surface and a visible edge.
-	.components-dropdown-menu__popover .components-popover__content,
-	[data-base-ui-portal] [role='menu'] {
-		background: color-mix(
-			in srgb,
-			var( --wpds-color-background-surface-neutral-strong ) 94%,
-			var( --wpds-color-foreground-content-neutral )
-		);
-		box-shadow:
-			0 0 0 1px var( --wpds-color-stroke-surface-neutral-strong ),
-			0 4px 16px rgba( 0, 0, 0, 0.4 );
 	}
 }

@@ -107,7 +107,12 @@ export default function () {
 	page( '/jetpack/connect/plans/complete', '/jetpack/connect/plans' );
 	page( '/jetpack/connect/plans/complete/*', '/jetpack/connect/plans' );
 
-	page( '/jetpack/sso/:siteId?/:ssoNonce?', controller.sso, makeLayout, clientRender );
+	page(
+		'/jetpack/sso/:siteId(\\d+)?/:ssoNonce([A-Za-z0-9_-]+)?',
+		controller.sso,
+		makeLayout,
+		clientRender
+	);
 	page( '/jetpack/sso/*', controller.sso, makeLayout, clientRender );
 
 	// The /jetpack/new route previously allowed to create a .com site and

@@ -142,20 +142,10 @@ describe( 'GiftClaim', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'This gift has already been claimed' } )
 		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Log in' } ) ).toHaveAttribute(
-			'href',
-			expect.stringContaining( encodeURIComponent( claimPath ) )
-		);
+		expect( screen.getByText( /is now active on a website/ ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Log in' } ) ).not.toBeInTheDocument();
 		expect( replace ).not.toHaveBeenCalled();
 		loggedOut.unmount();
-
-		mockGift( 200, { ...gift, is_claimed: true } );
-		const loggedIn = renderPage( true );
-		expect( await screen.findByRole( 'link', { name: 'Go to your sites' } ) ).toHaveAttribute(
-			'href',
-			'/sites'
-		);
-		loggedIn.unmount();
 
 		mockGift( 404, { code: 'gift_not_found' } );
 		const notFound = renderPage();
@@ -208,7 +198,7 @@ describe( 'GiftClaim', () => {
 		const firstCreate = mockCreateSite( '21', 'adasbakery.wordpress.com' );
 		mockClaim( 500, { code: 'gift_claim_failed' }, 21 );
 
-		const nameInput = screen.getByRole( 'textbox', { name: 'Site name' } );
+		const nameInput = screen.getByRole( 'textbox', { name: 'Give your new site a name' } );
 		await user.type( nameInput, '  Ada’s Bakery ' );
 		await user.click( screen.getByRole( 'button', { name: 'Apply gift' } ) );
 

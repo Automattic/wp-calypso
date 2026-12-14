@@ -348,9 +348,9 @@ export function SiteGenerationView( {
 		}
 	}
 
-	const completionMessage = state.isLocalPreview
-		? translate( 'Your site is ready.' )
-		: translate( 'Your site is ready. Opening your editor…' );
+	const completionMessage = state.isOpeningEditor
+		? translate( 'Your site is ready. Opening your editor…' )
+		: translate( 'Your site is ready.' );
 
 	return (
 		<main className="site-generation" data-generation-view={ state.status }>

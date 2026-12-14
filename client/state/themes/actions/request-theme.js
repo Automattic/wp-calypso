@@ -59,7 +59,7 @@ export function requestTheme( themeId, siteId, locale ) {
 		if ( siteId === 'wpcom' ) {
 			return wpcom.req
 				.get(
-					`/themes/${ themeId }`,
+					`/themes/${ encodeURIComponent( themeId ) }`,
 					Object.assign( { apiVersion: '1.2' }, locale ? { locale } : null )
 				)
 				.then( ( theme ) => {

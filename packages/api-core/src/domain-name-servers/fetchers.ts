@@ -17,7 +17,7 @@ export async function fetchDomainNameServers(
 ): Promise< DomainNameServersResponse > {
 	return wpcom.req
 		.get( {
-			path: `/domains/${ domainName }/nameservers`,
+			path: `/domains/${ encodeURIComponent( domainName ) }/nameservers`,
 			apiVersion: '1.2',
 		} )
 		.then( ( data: FetchNameServersResponse ) => {

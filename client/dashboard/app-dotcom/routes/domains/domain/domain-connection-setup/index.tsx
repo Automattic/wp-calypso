@@ -15,12 +15,13 @@ import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainRoute, domainConnectionSetupRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import DomainConnectionSetup from '../../../../../domains/connection-setup/components/domain-connection-setup';
 import DomainConnectionVerification from '../../../../../domains/connection-setup/components/domain-connection-verification';
+import { domainRoute } from '../route';
+import { domainConnectionSetupRoute } from './route';
 
 export default function DomainConnection() {
 	const { recordTracksEvent } = useAnalytics();

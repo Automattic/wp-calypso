@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { act, render, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import {
@@ -12,6 +13,7 @@ import {
 	waitForAtomicTransferComplete,
 	waitForBlueprintImportComplete,
 } from 'calypso/landing/stepper/utils/blueprint-archive-import';
+import { PREVIEW_BUILD_FLAG } from 'calypso/landing/stepper/utils/build-wow';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { useSiteSpec } from 'calypso/lib/site-spec';
 import { getBlueprintSiteSpecConfig, getBuildWowSiteSpecConfig } from 'calypso/lib/site-spec/utils';
@@ -50,6 +52,17 @@ vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( 
 	useDesignCandidatesEnabled: ( requested: boolean, deadlineMs?: number ) => {
 		mockDesignCandidatesDeadlines.push( deadlineMs );
 		const isFlagEnabled = mockFlags.has( 'site-spec/design-candidates' );
+		const isLoading = requested && ! isFlagEnabled && mockIsAutomatticianLoading;
+		return {
+			isEnabled: isFlagEnabled || ( requested && ! isLoading && mockIsAutomattician ),
+			isLoading,
+		};
+	},
+} ) );
+
+vi.mock( 'calypso/landing/stepper/hooks/use-preview-build-enabled', () => ( {
+	usePreviewBuildEnabled: ( requested: boolean ) => {
+		const isFlagEnabled = mockFlags.has( 'site-spec/preview-build' );
 		const isLoading = requested && ! isFlagEnabled && mockIsAutomatticianLoading;
 		return {
 			isEnabled: isFlagEnabled || ( requested && ! isLoading && mockIsAutomattician ),
@@ -149,7 +162,6 @@ vi.mock( 'calypso/lib/wp', () => ( {
 } ) );
 
 describe( 'SiteSpec early provisioning step', () => {
-	const originalLocation = window.location;
 	const mockUseSiteSpec = useSiteSpec as Mock;
 	const wpcomPostMock = wpcom.req.post as Mock;
 	const logToLogstashMock = logToLogstash as Mock;
@@ -175,19 +187,12 @@ describe( 'SiteSpec early provisioning step', () => {
 		mockIsAutomatticianLoading = false;
 		mockDesignCandidatesDeadlines.length = 0;
 		mockQueryParams = new URLSearchParams( 'early_provision_site=1&source=vega' );
-		Object.defineProperty( window, 'location', {
-			value: { href: '' },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'redirects to WPCOM Atomic provisioning after the spec is confirmed', async () => {
@@ -203,7 +208,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-123' } );
 		} );
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder/' );
 		expect( redirect.searchParams.get( 'trigger_backend_build' ) ).toBe( '0' );
 		expect( redirect.searchParams.get( 'spec_id' ) ).toBe( 'spec-123' );
@@ -250,7 +258,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			}
 		);
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'siteId' ) ).toBe( '123' );
 		expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
@@ -314,7 +325,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { designPicker: true } )
 		);
 
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'siteId' ) ).toBe( '123' );
 		expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
@@ -556,7 +570,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-url', stream_events: true, design_candidate: 3 }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.searchParams.get( 'designCandidate' ) ).toBe( '3' );
 	} );
 
@@ -578,7 +595,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-dsl', graph: 'dsl', stream_events: true }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'graph' ) ).toBe( 'dsl' );
 	} );
@@ -613,7 +633,10 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
 			{ spec_id: 'spec-entry', stream_events: true }
 		);
-		const redirect = new URL( window.location.href, 'https://wordpress.com' );
+		const redirect = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
 		expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
 		expect( redirect.searchParams.get( 'specId' ) ).toBe( 'spec-entry' );
 	} );
@@ -633,7 +656,7 @@ describe( 'SiteSpec early provisioning step', () => {
 		expect( navigation.submit ).toHaveBeenCalledWith( {
 			buildWowError: 'build_wow_request_failed',
 		} );
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'starts the Atomic transfer when the interview opens, before any spec is confirmed', async () => {
@@ -653,7 +676,7 @@ describe( 'SiteSpec early provisioning step', () => {
 			{ path: '/sites/example.wordpress.com/big-sky/build-wow', apiNamespace: 'wpcom/v2' },
 			{}
 		);
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	// A link naming any site the user manages, with or without a spec, must not start that
@@ -669,7 +692,7 @@ describe( 'SiteSpec early provisioning step', () => {
 
 		expect( wpcomPostMock ).not.toHaveBeenCalled();
 		expect( mockUseSiteSpec ).toHaveBeenCalled();
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( logToLogstashMock ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				properties: expect.objectContaining( {
@@ -733,6 +756,361 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect.any( String )
 		);
 		expect( navigation.submit ).toHaveBeenCalledWith( { buildWowError: 'build_wow_missing_site' } );
+	} );
+
+	describe( 'preview build', () => {
+		const getLoggedEvents = () => logToLogstashMock.mock.calls.map( ( [ event ] ) => event );
+
+		beforeEach( () => {
+			mockFlags = new Set( [ ...STREAMING_ONLY, PREVIEW_BUILD_FLAG ] );
+		} );
+
+		it( 'opens the interview without a target site when preview builds are on', () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+
+			renderSiteSpec();
+
+			expect( mockUseSiteSpec ).toHaveBeenCalledTimes( 1 );
+			expect( mockUseSiteSpec.mock.calls[ 0 ][ 0 ].onSpecConfirm ).toEqual(
+				expect.any( Function )
+			);
+			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
+			expect( navigation.submit ).not.toHaveBeenCalled();
+			expect( wpcomPostMock ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts a preview build for an Automattician when the flag is off', async () => {
+			mockFlags = new Set( STREAMING_ONLY );
+			mockIsAutomattician = true;
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+			wpcomPostMock.mockResolvedValue( {
+				blog_id: 4242,
+				site_slug: 'stub4242.wordpress.com',
+				state: 'building',
+			} );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-preview' } );
+			} );
+
+			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
+			expect( wpcomPostMock ).toHaveBeenCalledWith(
+				{ path: '/big-sky/preview-build', apiNamespace: 'wpcom/v2' },
+				{ spec_id: 'spec-preview', stream_events: true }
+			);
+		} );
+
+		it( 'waits for the Automattician check before it fails a run with no site', () => {
+			mockFlags = new Set( STREAMING_ONLY );
+			mockIsAutomatticianLoading = true;
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+
+			renderSiteSpec();
+
+			expect( mockUseSiteSpec ).not.toHaveBeenCalled();
+			expect( mockSetSiteSetupError ).not.toHaveBeenCalled();
+			expect( navigation.submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the site build when preview builds are on and a site is given', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+			wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-site' } );
+			} );
+
+			expect( wpcomPostMock ).toHaveBeenCalledTimes( 1 );
+			expect( wpcomPostMock ).toHaveBeenCalledWith(
+				{
+					path: '/sites/example.wordpress.com/big-sky/build-wow',
+					apiNamespace: 'wpcom/v2',
+				},
+				{
+					spec_id: 'spec-site',
+					stream_events: true,
+				}
+			);
+			const redirect = new URL(
+				vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string,
+				'https://wordpress.com'
+			);
+			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+			expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+			expect( redirect.searchParams.has( 'preview' ) ).toBe( false );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts a preview build when the spec is confirmed without a target site', async () => {
+			mockFlags = new Set( [
+				...STREAMING_ONLY,
+				PREVIEW_BUILD_FLAG,
+				'site-spec/design-candidates',
+			] );
+			mockQueryParams = new URLSearchParams( 'build_wow=1&graph=dsl' );
+			wpcomPostMock.mockResolvedValue( {
+				blog_id: 4242,
+				site_slug: 'stub4242.wordpress.com',
+				state: 'building',
+				reason_code: '',
+			} );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-preview', designCandidateId: '2' } );
+			} );
+
+			expect( wpcomPostMock ).toHaveBeenCalledTimes( 1 );
+			expect( wpcomPostMock ).toHaveBeenCalledWith(
+				{
+					path: '/big-sky/preview-build',
+					apiNamespace: 'wpcom/v2',
+				},
+				{
+					spec_id: 'spec-preview',
+					graph: 'dsl',
+					stream_events: true,
+					design_candidate: 2,
+				}
+			);
+			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+		} );
+
+		it( 'sends the preview build to site-generation with its site slug', async () => {
+			mockFlags = new Set( [
+				...STREAMING_ONLY,
+				PREVIEW_BUILD_FLAG,
+				'site-spec/design-candidates',
+			] );
+			mockQueryParams = new URLSearchParams(
+				'build_wow=1&graph=dsl&ref=site-card&source=site-overview'
+			);
+			wpcomPostMock.mockResolvedValue( {
+				blog_id: 4242,
+				site_slug: 'stub4242.wordpress.com',
+				state: 'building',
+				reason_code: '',
+			} );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-preview', designCandidateId: '2' } );
+			} );
+
+			expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+
+			const redirect = new URL(
+				vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] as string,
+				'https://wordpress.com'
+			);
+			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+			expect( redirect.searchParams.get( 'build_wow' ) ).toBe( '1' );
+			expect( redirect.searchParams.get( 'siteId' ) ).toBe( '4242' );
+			expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'stub4242.wordpress.com' );
+			expect( redirect.searchParams.get( 'specId' ) ).toBe( 'spec-preview' );
+			expect( redirect.searchParams.get( 'graph' ) ).toBe( 'dsl' );
+			expect( redirect.searchParams.get( 'designCandidate' ) ).toBe( '2' );
+			expect( redirect.searchParams.get( 'preview' ) ).toBe( '1' );
+			expect( redirect.searchParams.get( 'ref' ) ).toBe( 'site-card' );
+			expect( redirect.searchParams.get( 'source' ) ).toBe( 'site-overview' );
+			expect( getLoggedEvents() ).toEqual(
+				expect.arrayContaining( [
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_response',
+							spec_id: 'spec-preview',
+							site_identifier: 'stub4242.wordpress.com',
+							build_status: 'building',
+						} ),
+					} ),
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_site_generation_redirect',
+							spec_id: 'spec-preview',
+							site_identifier: 'stub4242.wordpress.com',
+						} ),
+					} ),
+				] )
+			);
+		} );
+
+		it( 'starts one preview build for a repeated confirm', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+			let resolvePost!: ( value: unknown ) => void;
+			wpcomPostMock.mockImplementation(
+				() =>
+					new Promise( ( resolve ) => {
+						resolvePost = resolve;
+					} )
+			);
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				const firstConfirm = siteSpecOptions.onSpecConfirm( { spec_id: 'spec-1' } );
+				const secondConfirm = siteSpecOptions.onSpecConfirm( { spec_id: 'spec-1' } );
+				resolvePost( {
+					blog_id: 4242,
+					site_slug: 'stub4242.wordpress.com',
+					state: 'building',
+					reason_code: '',
+				} );
+				await Promise.all( [ firstConfirm, secondConfirm ] );
+			} );
+
+			expect( wpcomPostMock ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'sends a failed preview build request to the error step', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+			wpcomPostMock.mockRejectedValue(
+				Object.assign( new Error( 'Preview site unavailable' ), {
+					error: 'preview_site_unavailable',
+					status: 403,
+				} )
+			);
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-1' } );
+			} );
+
+			expect( mockSetSiteSetupError ).toHaveBeenCalledWith(
+				'build_wow_request_failed',
+				'Preview site unavailable'
+			);
+			expect( navigation.submit ).toHaveBeenCalledWith( {
+				buildWowError: 'build_wow_request_failed',
+			} );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+			expect( getLoggedEvents() ).toContainEqual(
+				expect.objectContaining( {
+					properties: expect.objectContaining( {
+						type: 'build_wow_spec_confirm_error',
+						spec_id: 'spec-1',
+						error: 'Preview site unavailable',
+					} ),
+				} )
+			);
+		} );
+
+		it( 'sends a preview build response without a blog id to the error step', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+
+			for ( const badResponse of [
+				{ site_slug: 'stub.wordpress.com', state: 'building', reason_code: '' },
+				{ blog_id: 0, site_slug: 'stub.wordpress.com', state: 'building', reason_code: '' },
+			] ) {
+				vi.clearAllMocks();
+				wpcomPostMock.mockResolvedValue( badResponse );
+
+				const view = renderSiteSpec();
+				const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+				await act( async () => {
+					await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-1' } );
+				} );
+
+				expect( mockSetSiteSetupError ).toHaveBeenCalledWith(
+					'build_wow_request_failed',
+					expect.any( String )
+				);
+				expect( navigation.submit ).toHaveBeenCalledWith( {
+					buildWowError: 'build_wow_request_failed',
+				} );
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
+				expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+				view.unmount();
+			}
+		} );
+
+		it( 'shows the error step for a preview build that did not start', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1' );
+			wpcomPostMock.mockResolvedValue( {
+				blog_id: 4242,
+				site_slug: 'stub4242.wordpress.com',
+				state: 'failed',
+				reason_code: 'build_not_started',
+			} );
+
+			renderSiteSpec();
+
+			const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+			await act( async () => {
+				await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-1' } );
+			} );
+
+			expect( mockSetSiteSetupError ).toHaveBeenCalledWith(
+				'build_wow_request_failed',
+				'build_not_started'
+			);
+			expect( navigation.submit ).toHaveBeenCalledWith( {
+				buildWowError: 'build_wow_request_failed',
+			} );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+			expect( getLoggedEvents() ).toEqual(
+				expect.arrayContaining( [
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_response',
+							spec_id: 'spec-1',
+							build_status: 'failed',
+						} ),
+					} ),
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_error',
+							spec_id: 'spec-1',
+							error: 'build_not_started',
+						} ),
+					} ),
+				] )
+			);
+		} );
+
+		it( 'sends nothing on load for a no-site build_wow link this browser did not come from', async () => {
+			mockQueryParams = new URLSearchParams( 'build_wow=1&spec_id=spec-planted' );
+
+			await act( async () => {
+				renderSiteSpec();
+			} );
+
+			expect( wpcomPostMock ).not.toHaveBeenCalled();
+			expect( mockUseSiteSpec ).toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( logToLogstashMock ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					properties: expect.objectContaining( {
+						type: 'build_wow_spec_page_unmarked_arrival',
+						site_identifier: null,
+						has_spec_id: true,
+					} ),
+				} )
+			);
+		} );
 	} );
 } );
 

@@ -1,6 +1,6 @@
 import './style.scss';
 
-import { DropdownMenu } from '@wordpress/components';
+import { DropdownMenu, MenuGroup, MenuItem, MenuItemsChoice } from '@wordpress/components';
 import { check, moreHorizontal, trash } from '@wordpress/icons';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import {
@@ -9,6 +9,7 @@ import {
 } from 'calypso/reader/data/seen-posts';
 import { useUnsubscribeWithUndo } from 'calypso/reader/data/site-subscriptions/use-unsubscribe-with-undo';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
+import type { SidebarSiteSortOrder } from '../site-sort';
 
 type MoreMenuActionsProps = {
 	feedIds: number[];
@@ -21,6 +22,10 @@ type MoreMenuActionsProps = {
 	isSingleFeed?: boolean;
 	siteName?: string;
 	onUnsubscribed?: () => void;
+
+	// Props for section headers that support site sorting.
+	sortOrder?: SidebarSiteSortOrder;
+	onSortChange?: ( sortOrder: SidebarSiteSortOrder ) => void;
 };
 
 export default function MoreMenuActions( {
@@ -32,6 +37,8 @@ export default function MoreMenuActions( {
 	unseenCount,
 	siteName,
 	onUnsubscribed,
+	sortOrder,
+	onSortChange,
 }: MoreMenuActionsProps ) {
 	const translate = useTranslate();
 	const isSeenEnabled = useSeenPostsPreferenceEnabled();
@@ -53,6 +60,17 @@ export default function MoreMenuActions( {
 
 		unsubscribeWithUndo( { feedUrl, siteName, source } );
 		onUnsubscribed?.();
+	};
+
+	const handleSortChange = ( nextSort: SidebarSiteSortOrder ) => {
+		if ( nextSort === sortOrder ) {
+			return;
+		}
+		recordReaderTracksEvent( 'calypso_reader_sidebar_sort_changed', {
+			source,
+			sort: nextSort,
+		} );
+		onSortChange?.( nextSort );
 	};
 
 	// The trigger sits inside an <a href> (menu-item rows) or an <a> with a
@@ -85,35 +103,25 @@ export default function MoreMenuActions( {
 				oldCopy: translate( 'Mark all as seen' ),
 			} ) as string );
 
-	const controls = [];
-
-	if ( isSeenEnabled ) {
-		const markAsSeenControl = {
-			title,
-			icon: check,
-			onClick: handleMarkAllAsSeen,
-			isDisabled: unseenCount === 0,
-		};
-
-		controls.push( [ markAsSeenControl ] );
-	}
-
-	// Add the unsubscribe control if this is a single feed.
-	if ( isSingleFeed && feedUrls.length === 1 ) {
-		const unsubscribeControl = {
-			title: translate( 'Unsubscribe' ) as string,
-			icon: trash,
-			onClick: handleUnsubscribe,
-			isDisabled: false,
-		};
-
-		controls.push( [ unsubscribeControl ] );
-	}
+	const hasMarkAsRead = isSeenEnabled;
+	const hasUnsubscribe = isSingleFeed && feedUrls.length === 1;
+	const hasSort = Boolean( sortOrder && onSortChange );
 
 	// Section headers can end up with no applicable actions at all.
-	if ( controls.length === 0 ) {
+	if ( ! hasMarkAsRead && ! hasUnsubscribe && ! hasSort ) {
 		return null;
 	}
+
+	const sortChoices: { value: SidebarSiteSortOrder; label: string }[] = [
+		{
+			value: 'recent',
+			label: translate( 'Recent', { context: 'Sort order for sidebar sites' } ) as string,
+		},
+		{
+			value: 'alphabetical',
+			label: translate( 'Alphabetical', { context: 'Sort order for sidebar sites' } ) as string,
+		},
+	];
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
@@ -131,8 +139,53 @@ export default function MoreMenuActions( {
 					focusOnMount: true,
 					placement: 'bottom-end',
 				} }
-				controls={ controls }
-			/>
+			>
+				{ ( { onClose } ) => (
+					<>
+						{ hasMarkAsRead && (
+							<MenuGroup>
+								<MenuItem
+									icon={ check }
+									iconPosition="left"
+									disabled={ unseenCount === 0 }
+									onClick={ () => {
+										handleMarkAllAsSeen();
+										onClose();
+									} }
+								>
+									{ title }
+								</MenuItem>
+							</MenuGroup>
+						) }
+						{ hasUnsubscribe && (
+							<MenuGroup>
+								<MenuItem
+									icon={ trash }
+									iconPosition="left"
+									onClick={ () => {
+										handleUnsubscribe();
+										onClose();
+									} }
+								>
+									{ translate( 'Unsubscribe' ) }
+								</MenuItem>
+							</MenuGroup>
+						) }
+						{ hasSort && sortOrder && (
+							<MenuGroup label={ translate( 'Sort by' ) as string }>
+								<MenuItemsChoice
+									choices={ sortChoices }
+									value={ sortOrder }
+									onSelect={ ( value ) => {
+										handleSortChange( value as SidebarSiteSortOrder );
+										onClose();
+									} }
+								/>
+							</MenuGroup>
+						) }
+					</>
+				) }
+			</DropdownMenu>
 		</span>
 	);
 }

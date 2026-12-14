@@ -41,7 +41,7 @@ async function findEnabledRemoveButton() {
 }
 
 describe( '<RemoveSiteModal>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 

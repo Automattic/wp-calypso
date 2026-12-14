@@ -6,7 +6,7 @@ export async function fetchDomainPropagationStatus(
 ): Promise< DomainPropagationStatus > {
 	return wpcom.req.get( {
 		// The trailing slash stops nginx from rejecting `.md` domains as file requests.
-		path: `/domains/propagation-status/${ domainName }/`,
+		path: `/domains/propagation-status/${ encodeURIComponent( domainName ) }/`,
 		apiNamespace: 'wpcom/v2',
 	} );
 }

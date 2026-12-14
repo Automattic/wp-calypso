@@ -22,7 +22,7 @@ billing/                                 # Screens live in app-dotcom/routes/me/
 │       └── domain-removal-flow/         # Domain-specific removal steps
 ├── payment-methods/                     # use-create-* factory hooks (one per payment type), selector, dialogs
 ├── move-purchase/                       # Moving a purchase to another site
-├── site-level-actions/                  # Renew, cancel or remove all of a site's purchases
+├── site-actions/                        # Renew, cancel or remove all of a site's purchases
 ├── receipts/                            # Billing history DataViews, receipt sections and helpers
 ├── memberships/                         # Monetize subscriptions DataViews
 ├── tax-details/                         # Tax details form
@@ -48,7 +48,7 @@ Non-obvious details about the other billing code in `client/dashboard/billing/`:
 ### Data Layer
 
 Helpers in `client/dashboard/utils/purchase.ts` (~50 functions). Queries are loaded
-via router loaders in `client/dashboard/app/router/me.ts`.
+via router loaders in the `route.ts` files under `client/dashboard/app-dotcom/routes/me/billing/`.
 
 ### Architecture Context
 
@@ -138,7 +138,7 @@ marketplace subscriptions on site.
 
    The user is not a member of the holding site, so those requests return `403 authorization_required`. `AuthProvider` (`app/auth/index.tsx`) subscribes to the whole query cache and once treated that as a signed-out session, redirecting to `/log-in` — which bounced straight back, looping forever (SHILL-2295). Its classifier now requires `statusCode === 401`, so a 403 no longer redirects, but keep these queries disabled anyway: the error still lands in the cache and every downstream consumer has to cope with it.
 
-   **`hasQueryableSite()` is a holding-site check, not a reachability check.** A purchase can also point at a real site the owner has since been removed from — WPCOM removes users from the blog when Jetpack disconnects, and deleted sites behave the same way. `blog_id` is set and `is_attached_to_holding_site` is false, so `hasQueryableSite()` returns `true`, but `/upgrades?site={blog_id}` and friends return `403 unauthorized` / `User cannot access upgrades.`. No purchase field reports this today, so **route loaders must `.catch()` their site-scoped `ensureQueryData` calls** — an unhandled rejection fails the whole route into the generic `500 Error` page and the user cannot enter the flow at all (SHILL-1442). `cancelPurchaseRoute` and `purchaseSettingsIndexRoute` in `app/router/me.ts` both do this.
+   **`hasQueryableSite()` is a holding-site check, not a reachability check.** A purchase can also point at a real site the owner has since been removed from — WPCOM removes users from the blog when Jetpack disconnects, and deleted sites behave the same way. `blog_id` is set and `is_attached_to_holding_site` is false, so `hasQueryableSite()` returns `true`, but `/upgrades?site={blog_id}` and friends return `403 unauthorized` / `User cannot access upgrades.`. No purchase field reports this today, so **route loaders must `.catch()` their site-scoped `ensureQueryData` calls** — an unhandled rejection fails the whole route into the generic `500 Error` page and the user cannot enter the flow at all (SHILL-1442). `cancelPurchaseRoute` and `purchaseSettingsIndexRoute`, in `app-dotcom/routes/me/billing/purchases/purchase/cancel/route.ts` and `app-dotcom/routes/me/billing/purchases/purchase/route.ts`, both do this.
 
    When gating a query with `enabled`, read `isLoading` rather than `isPending` in loading conditions. A disabled query stays `isPending` forever, so an `isPending`-based gate leaves the screen stuck on its loading placeholder.
 

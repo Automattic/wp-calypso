@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -198,9 +199,28 @@ describe( 'onboarding navigations to the error step', () => {
 	it( 'labels a failed processing result and replaces processing so Back does not re-run it', async () => {
 		const navigate = await submitStep( 'processing', {
 			processingResult: ProcessingResult.FAILURE,
+			isCartRejection: false,
 		} );
 
-		expect( navigate ).toHaveBeenCalledWith( 'error', { errorReason: 'processing_failed' }, true );
+		expect( navigate ).toHaveBeenCalledWith(
+			'error',
+			{ errorReason: 'processing_failed', isCartRejection: false },
+			true
+		);
+	} );
+
+	// The error step must not offer to try again, which would ask for the refused item again.
+	it( 'tells the error step that the cart refused an item', async () => {
+		const navigate = await submitStep( 'processing', {
+			processingResult: ProcessingResult.FAILURE,
+			isCartRejection: true,
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith(
+			'error',
+			{ errorReason: 'processing_failed', isCartRejection: true },
+			true
+		);
 	} );
 
 	it( 'labels a processing result with no pending action and no siteSlug', async () => {
@@ -210,32 +230,29 @@ describe( 'onboarding navigations to the error step', () => {
 
 		expect( navigate ).toHaveBeenCalledWith(
 			'error',
-			{ errorReason: 'processing_no_action' },
+			{ errorReason: 'processing_no_action', isCartRejection: false },
 			true
 		);
 	} );
 } );
 
 describe( 'onboarding build-wow site spec hand-off', () => {
-	const originalLocation = window.location;
-	const assign = vi.fn();
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockGetBuildWowSiteIdentifier.mockReturnValue( 'example.wordpress.com' );
 		mockRequestBuildWowSite.mockResolvedValue( {} );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...originalLocation, assign },
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	const getSpecSiteId = () =>
-		new URL( assign.mock.calls[ 0 ][ 0 ], 'http://x' ).searchParams.get( 'siteId' );
+		new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+			'http://x'
+		).searchParams.get( 'siteId' );
 
 	it( 'passes on the site ID the chooser submitted', async () => {
 		await submitStep( 'setup-your-site-ai', {
@@ -274,7 +291,10 @@ describe( 'onboarding build-wow site spec hand-off', () => {
 		} );
 
 		expect( navigate ).not.toHaveBeenCalled();
-		const builderUrl = new URL( assign.mock.calls[ 0 ][ 0 ], 'http://x' );
+		const builderUrl = new URL(
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+			'http://x'
+		);
 		expect( builderUrl.pathname ).toBe( '/setup/site-setup/launch-big-sky' );
 		expect( builderUrl.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
 		expect( builderUrl.searchParams.get( 'siteId' ) ).toBe( '123' );

@@ -3,7 +3,7 @@
  */
 
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, vi, test } from 'vitest';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 import SidebarPromo, { isSitesPath } from '../index';
 import { WORDPRESS_MCP_SETUP_URL } from '../wordpress-mcp';
 
@@ -11,6 +11,20 @@ vi.mock( '@automattic/calypso-config', () => ( {
 	default: () => undefined,
 	isEnabled: () => true,
 } ) );
+
+// Reports every observed element as on screen, so the view is recorded.
+beforeEach( () => {
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			constructor( private cb: ( entries: Partial< IntersectionObserverEntry >[] ) => void ) {}
+			observe() {
+				this.cb( [ { isIntersecting: true } ] );
+			}
+			disconnect() {}
+		}
+	);
+} );
 
 describe( 'isSitesPath', () => {
 	test.each( [ '/sites', '/sites/', '/sites/example.com', '/sites/example.com/settings' ] )(

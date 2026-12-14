@@ -2,18 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import {
-	queryClient,
-	siteAbilitiesQuery,
-	siteBySlugQuery,
-	userSettingsQuery,
-} from '@automattic/api-queries';
+import { siteAbilitiesQuery, siteBySlugQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteAIToolsWrite from '..';
-import { render } from '../../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {
@@ -61,7 +56,6 @@ function seedReadOnlyAccount( sites: unknown[] = [], groupIntents?: Record< stri
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

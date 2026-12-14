@@ -16,8 +16,8 @@ const useSiteSubscriptionDetailsQuery = ( blogId = '', subscriptionId = '' ) => 
 		queryFn: async () => {
 			return callApi< SiteSubscriptionDetailsResponse< string > >( {
 				path: blogId
-					? '/read/sites/' + blogId + '/subscription-details'
-					: '/read/subscriptions/' + subscriptionId,
+					? '/read/sites/' + encodeURIComponent( blogId ) + '/subscription-details'
+					: '/read/subscriptions/' + encodeURIComponent( subscriptionId ),
 				isLoggedIn,
 				apiNamespace: 'wpcom/v2',
 				apiVersion: '2',

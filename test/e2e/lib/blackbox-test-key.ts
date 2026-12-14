@@ -123,8 +123,9 @@ export async function useBlackboxTestKeyForCollect(
 	let collectsSeen = 0;
 	const currentStep = () => outcomes[ Math.min( collectsSeen, outcomes.length - 1 ) ];
 
-	await page.unroute( BLACKBOX_COLLECT_ROUTE );
-	await page.route( BLACKBOX_COLLECT_ROUTE, async ( route ) => {
+	const context = page.context();
+	await context.unroute( BLACKBOX_COLLECT_ROUTE );
+	await context.route( BLACKBOX_COLLECT_ROUTE, async ( route ) => {
 		const request = route.request();
 		const step = currentStep();
 

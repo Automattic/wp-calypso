@@ -34,7 +34,7 @@ function renderWithSnackbars() {
 }
 
 describe( '<RenewalSuccessFlashMessage>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		select( noticesStore )
 			.getNotices()
 			.forEach( ( notice ) => dispatch( noticesStore ).removeNotice( notice.id ) );

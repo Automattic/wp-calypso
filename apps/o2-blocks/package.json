@@ -30,6 +30,7 @@
 		"@wordpress/components": "catalog:",
 		"@wordpress/data": "catalog:",
 		"@wordpress/element": "catalog:",
+		"@wordpress/escape-html": "catalog:",
 		"@wordpress/hooks": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",

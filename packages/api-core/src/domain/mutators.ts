@@ -3,13 +3,13 @@ import type { UpdateEmailForwardResponse } from './types';
 
 export function disconnectDomain( domainName: string ): Promise< void > {
 	return wpcom.req.get( {
-		path: `/domains/${ domainName }/disconnect-domain-from-site`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/disconnect-domain-from-site`,
 	} );
 }
 
 export function resendIcannVerificationEmail( domainName: string ): Promise< void > {
 	return wpcom.req.post( {
-		path: `/domains/${ domainName }/resend-icann`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/resend-icann`,
 	} );
 }
 

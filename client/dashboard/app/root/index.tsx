@@ -205,7 +205,7 @@ function Root() {
 					anchor
 					isInboxShown={ isNotificationsInboxShown }
 					onOpenInbox={
-						isEnabled( 'dashboard/notifications-inbox' ) ? openNotificationsInbox : undefined
+						isEnabled( 'notifications/full-view' ) ? openNotificationsInbox : undefined
 					}
 				/>
 			) }

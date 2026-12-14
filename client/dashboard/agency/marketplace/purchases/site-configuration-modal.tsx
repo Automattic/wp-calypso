@@ -109,18 +109,17 @@ function AddressField( { siteAddress }: { siteAddress: SiteAddress } ) {
 
 	return (
 		<SuffixInputControl
-			__next40pxDefaultSize
 			label={ __( 'Site address' ) }
 			suffix={ DOMAIN_SUFFIX }
 			value={ siteAddress.address }
 			// The span keeps one element mounted across every help state: swapping
 			// a bare string for an element here crashes React under Google
 			// Translate (react/react#11538).
-			help={ <span>{ help }</span> }
+			details={ <span>{ help }</span> }
 			customValidity={ invalidMessage ? { type: 'invalid', message: invalidMessage } : undefined }
 			disabled={ siteAddress.isSuggesting }
 			spellCheck="false"
-			onChange={ ( value?: string ) => siteAddress.setAddress( ( value ?? '' ).toLowerCase() ) }
+			onValueChange={ ( value ) => siteAddress.setAddress( value.toLowerCase() ) }
 		/>
 	);
 }

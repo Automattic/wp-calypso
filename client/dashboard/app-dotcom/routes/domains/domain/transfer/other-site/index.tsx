@@ -10,13 +10,14 @@ import {
 import { sprintf, __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { domainRoute, domainTransferToOtherSiteRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SelectSite } from '../../../../../../domains/transfer/components/select-site';
 import { getCreateSiteFromDomainOnlyUrl } from '../../../../../../utils/domain-url';
+import { domainRoute } from '../../route';
+import { domainTransferToOtherSiteRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
 export default function DomainTransferToOtherSite() {

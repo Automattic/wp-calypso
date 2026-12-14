@@ -29,7 +29,7 @@ function deleteReportMutation(
 	return wpcom.req.post( {
 		method: 'DELETE',
 		apiNamespace: 'wpcom/v2',
-		path: `/agency/${ agencyId }/reports/${ id }`,
+		path: `/agency/${ encodeURIComponent( agencyId ) }/reports/${ encodeURIComponent( id ) }`,
 	} );
 }
 

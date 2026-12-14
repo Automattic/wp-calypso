@@ -50,7 +50,7 @@ const BackupRewindFlow: FunctionComponent< Props > = ( { rewindId, purpose } ) =
 			wpcom.req
 				.get( {
 					apiNamespace: 'wpcom/v2',
-					path: `/sites/${ siteId }/activity/${ rewindId }`,
+					path: `/sites/${ siteId }/activity/${ encodeURIComponent( rewindId ) }`,
 				} )
 				.then( fromActivityApi ),
 		retry: false,

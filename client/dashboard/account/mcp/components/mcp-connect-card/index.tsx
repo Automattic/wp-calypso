@@ -19,23 +19,10 @@ import { Notice } from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { getConnectAgents, HELPER_PROMPT } from '../../utils/connect-agents';
+import AgentLogo from '../agent-logo';
 import type { ConnectAgent } from '../../utils/connect-agents';
 
 const COPIED_DURATION_MS = 1600;
-
-function AgentLogo( { agent }: { agent: ConnectAgent } ) {
-	const [ isBroken, setIsBroken ] = useState( false );
-
-	return (
-		<span className="mcp-connect__logo" aria-hidden="true">
-			{ isBroken ? (
-				agent.name[ 0 ]
-			) : (
-				<img src={ agent.logo } alt="" onError={ () => setIsBroken( true ) } />
-			) }
-		</span>
-	);
-}
 
 function AgentTile( {
 	agent,

@@ -184,10 +184,6 @@ vi.mock( 'calypso/state/current-user/selectors', () => ( {
 	getCurrentUser: ( state: unknown ) => mockGetCurrentUser( state ),
 } ) );
 
-vi.mock( 'calypso/state/dashboard/selectors/has-dashboard-opt-in', () => ( {
-	hasDashboardOptIn: () => false,
-} ) );
-
 const mockAcceptInvite = vi.fn();
 vi.mock( 'calypso/state/invites/actions', () => ( {
 	acceptInvite: ( ...args: unknown[] ) => mockAcceptInvite( ...args ),

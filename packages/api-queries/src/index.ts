@@ -60,6 +60,7 @@ export * from './me-connected-applications';
 export * from './me-dpa';
 export * from './me-legacy-contacts';
 export * from './me-mailboxes';
+export * from './me-mcp-connections';
 export * from './me-monetize';
 export * from './me-notifications-devices';
 export * from './me-notifications-settings';

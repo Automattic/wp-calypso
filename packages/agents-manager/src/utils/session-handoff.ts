@@ -9,7 +9,7 @@ export const SESSION_HANDOFF_PARAM = 'wp-agent-chat';
 export const SITE_HANDOFF_PARAM = 'wp-agent-site';
 
 /** Calypso and the Dashboard run the Agents Manager on every page. */
-const CALYPSO_HOSTS = [ 'wordpress.com', 'my.wordpress.com' ];
+export const CALYPSO_HOSTS = [ 'wordpress.com', 'my.wordpress.com' ];
 
 /** WordPress.com-hosted sites run it only in wp-admin, like the current site's own domain. */
 const SITE_HOST_SUFFIXES = [ '.wordpress.com', '.wpcomstaging.com' ];

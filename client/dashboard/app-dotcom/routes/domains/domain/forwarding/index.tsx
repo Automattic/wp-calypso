@@ -9,11 +9,6 @@ import { __ } from '@wordpress/i18n';
 import { useState, useMemo } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	domainRoute,
-	domainForwardingAddRoute,
-	domainForwardingEditRoute,
-} from '../../../../../app/router/domains';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
@@ -24,6 +19,9 @@ import { Text } from '../../../../../components/text';
 import DomainForwardingDeleteModal from '../../../../../domains/forwarding/components/domain-forwarding-delete-modal';
 import { DomainForwardingNotice } from '../../../../../domains/forwarding/components/domain-forwarding-notice';
 import { getForwardingSummary } from '../../../../../domains/forwarding/utils';
+import { domainRoute } from '../route';
+import { domainForwardingAddRoute } from './add/route';
+import { domainForwardingEditRoute } from './edit/forwarding/route';
 import type { DomainForwarding as DomainForwardingType } from '@automattic/api-core';
 import type { Action, Field, ViewTable, ViewList, View } from '@wordpress/dataviews';
 

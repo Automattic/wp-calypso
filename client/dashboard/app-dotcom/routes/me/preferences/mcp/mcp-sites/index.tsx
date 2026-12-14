@@ -12,7 +12,6 @@ import {
 import PreferencesLoginSiteDropdown from '../../../../../../account/components/site-dropdown';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
-import { siteSettingsAIToolsRoute } from '../../../../../../app/router/sites';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -25,6 +24,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import { getSiteDisplayName } from '../../../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../../../utils/site-types';
 import { getSiteDisplayUrl, getSiteJetpackMcpSettingsUrl } from '../../../../../../utils/site-url';
+import { siteSettingsAIToolsRoute } from '../../../../sites/site/settings/ai-tools/route';
 import type { Site } from '@automattic/api-core';
 
 /**

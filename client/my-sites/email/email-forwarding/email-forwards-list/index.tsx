@@ -6,7 +6,7 @@ import { Mailbox } from 'calypso/data/emails/types';
 import { getEmailAddress } from 'calypso/lib/emails';
 import EmailForwardTarget from '../../email-management/home/email-plan-mailboxes/email-forward-target';
 import { ActionsMenu } from '../actions-menu';
-import { VerificationPendingNotice } from '../verification-notices';
+import { hasUnverifiedForwardWarning, VerificationPendingNotice } from '../verification-notices';
 import './style.scss';
 
 function groupByMailbox( mailboxes: Mailbox[] ) {
@@ -94,7 +94,7 @@ function TBody( { mailbox, targets }: { mailbox: string; targets: Mailbox[] } ) 
 							/>
 						</td>
 						<td>
-							{ mailbox.warnings?.length ? (
+							{ hasUnverifiedForwardWarning( mailbox ) ? (
 								<InfoPopover>
 									<VerificationPendingNotice mailbox={ mailbox } />
 								</InfoPopover>

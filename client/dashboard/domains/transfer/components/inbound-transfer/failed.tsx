@@ -5,7 +5,7 @@ import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { error } from '@wordpress/icons';
 import { useAppContext } from '../../../../app/context';
-import { domainTransferSetupRoute } from '../../../../app/router/domains';
+import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';

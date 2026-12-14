@@ -135,6 +135,20 @@ const statusField: Field< Email > = {
 			return <Text intent="warning">{ __( 'Pending verification' ) }</Text>;
 		}
 
+		if ( item.status === 'domain_activating' ) {
+			return (
+				<Tooltip
+					text={ __(
+						'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
+					) }
+				>
+					<Text intent="warning" tabIndex={ 0 } className="emails-status-with-tooltip">
+						{ __( 'Activating' ) }
+					</Text>
+				</Tooltip>
+			);
+		}
+
 		if ( item.status === 'domain_not_connected' ) {
 			return (
 				<Tooltip
@@ -201,6 +215,7 @@ const statusField: Field< Email > = {
 	elements: [
 		{ value: 'active', label: __( 'Active' ) },
 		{ value: 'unverified_forwards', label: __( 'Pending verification' ) },
+		{ value: 'domain_activating', label: __( 'Activating' ) },
 		{ value: 'google_pending_tos_acceptance', label: __( 'Finish setup' ) },
 		{ value: 'suspended', label: __( 'Expired' ) },
 		{ value: 'domain_not_connected', label: __( 'Domain removed' ) },

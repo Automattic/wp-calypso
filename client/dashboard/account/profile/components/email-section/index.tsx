@@ -4,11 +4,11 @@ import {
 	getEmailDomain,
 } from '@automattic/onboarding/src/utils/email-validation';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, privateApis } from '@wordpress/components';
+import { __experimentalVStack as VStack, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { ValidatedInputControl } from '@wordpress/ui';
 import { createContext, useMemo, useEffect, useCallback, useContext, useRef } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -36,12 +36,6 @@ interface EmailSectionProps {
 }
 
 type EmailFormData = { user_email: string };
-
-const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-	'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-	'@wordpress/components'
-);
-const { ValidatedInputControl } = unlock( privateApis );
 
 const HasEmailSaveErrorContext = createContext( false );
 
@@ -71,18 +65,16 @@ function EmailEdit( { data, field, onChange, validity }: DataFormControlProps< E
 
 	return (
 		<ValidatedInputControl
-			__next40pxDefaultSize
 			id="email-input"
 			type="text"
 			autoComplete="email"
 			ref={ inputRef }
 			customValidity={ validity?.custom }
 			label={ field.label }
-			help={ field.description }
+			description={ typeof field.description === 'string' ? field.description : undefined }
+			details={ typeof field.description === 'string' ? undefined : field.description }
 			value={ field.getValue( { item: data } ) ?? '' }
-			onChange={ ( value?: string ) =>
-				onChange( field.setValue( { item: data, value: value ?? '' } ) )
-			}
+			onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 			disabled={ field.isDisabled( { item: data, field } ) }
 		/>
 	);

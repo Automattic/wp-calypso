@@ -18,6 +18,7 @@ import {
 	SubscriptionsPortal,
 } from 'calypso/landing/subscriptions/components/subscription-manager-context';
 import { SubscriptionManagerPage } from 'calypso/landing/subscriptions/components/subscription-manager-page';
+import { loadBilmurSpa, setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import { initializeCurrentUser } from 'calypso/lib/user/shared-utils';
 import { createReduxStore } from 'calypso/state/create-store';
@@ -26,6 +27,7 @@ import { getInitialState, getStateFromCache } from 'calypso/state/initial-state'
 import { createQueryClient } from 'calypso/state/query-client';
 import initialReducer from 'calypso/state/reducer';
 import { setStore } from 'calypso/state/redux-store';
+import { TrackNavigations } from './bilmur-spa';
 import RecordPageView from './tracks/record-page-view';
 import './styles/styles.scss';
 
@@ -47,6 +49,8 @@ const setupReduxStore = ( user: CurrentUser ) => {
 };
 
 async function main() {
+	loadBilmurSpa();
+
 	const user = ( await initializeCurrentUser() ) as unknown as CurrentUser;
 	const { queryClient } = await createQueryClient( user.ID );
 	const reduxStore = setupReduxStore( user );
@@ -54,7 +58,11 @@ async function main() {
 
 	loadDevHelpers( reduxStore );
 
-	const root = createRoot( document.getElementById( 'wpcom' ) as HTMLElement );
+	const rootElement = document.getElementById( 'wpcom' ) as HTMLElement;
+	// Pages replace each other at the top of this element, so we can't use
+	// anything deeper as the route region.
+	setRouteRegion( rootElement );
+	const root = createRoot( rootElement );
 
 	root.render(
 		<CalypsoI18nProvider>
@@ -64,21 +72,23 @@ async function main() {
 					<MomentProvider>
 						<WindowLocaleEffectManager />
 						<BrowserRouter>
-							<RecordPageView>
-								<Routes>
-									<Route
-										path="/subscriptions/site/:blogId/*"
-										element={
-											<SubscriptionManagerContextProvider
-												portal={ SubscriptionsPortal.Subscriptions }
-											>
-												<SiteSubscriptionPage />
-											</SubscriptionManagerContextProvider>
-										}
-									/>
-									<Route path="/subscriptions/*" element={ <SubscriptionManagerPage /> } />
-								</Routes>
-							</RecordPageView>
+							<TrackNavigations>
+								<RecordPageView>
+									<Routes>
+										<Route
+											path="/subscriptions/site/:blogId/*"
+											element={
+												<SubscriptionManagerContextProvider
+													portal={ SubscriptionsPortal.Subscriptions }
+												>
+													<SiteSubscriptionPage />
+												</SubscriptionManagerContextProvider>
+											}
+										/>
+										<Route path="/subscriptions/*" element={ <SubscriptionManagerPage /> } />
+									</Routes>
+								</RecordPageView>
+							</TrackNavigations>
 						</BrowserRouter>
 					</MomentProvider>
 				</QueryClientProvider>

@@ -17,7 +17,6 @@ import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { domainDnsAddRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
@@ -40,6 +39,8 @@ import {
 	hasDefaultCnameRecord,
 	hasDefaultEmailRecords,
 } from '../../../../../domains/dns/utils/default-records';
+import { domainRoute } from '../route';
+import { domainDnsAddRoute } from './add/route';
 import type { DnsRecord } from '@automattic/api-core';
 import type { ViewTable, View } from '@wordpress/dataviews';
 

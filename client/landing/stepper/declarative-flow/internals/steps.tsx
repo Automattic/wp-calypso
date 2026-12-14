@@ -276,6 +276,14 @@ export const STEPS = {
 			),
 	},
 
+	STATIC_MIGRATION_PROGRESS: {
+		slug: 'static-migration-progress',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-static-migration-progress' */ './steps-repository/static-migration-progress'
+			),
+	},
+
 	PICK_SITE: {
 		slug: 'sitePicker',
 		asyncComponent: () => import( './steps-repository/site-picker' ),

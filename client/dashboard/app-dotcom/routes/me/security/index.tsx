@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { __ } from '@wordpress/i18n';
 import SecurityAccountRecoverySummary from '../../../../account/account-recovery/components/account-recovery-summary';
 import RecoveryNudgeNotice from '../../../../account/account-recovery/components/recovery-nudge-notice';
@@ -40,7 +39,7 @@ function Security() {
 				{ supportsSecurity.sshKey ? <SecuritySshKeySummary /> : null }
 				<SecurityConnectedAppsSummary />
 				<SecuritySocialLoginsSummary />
-				{ isEnabled( 'me/legacy-contact' ) ? <SecurityLegacyContactSummary /> : null }
+				<SecurityLegacyContactSummary />
 			</SummaryButtonList>
 			<PerformanceTrackerStop />
 		</PageLayout>

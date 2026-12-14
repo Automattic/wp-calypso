@@ -427,6 +427,31 @@ export const atomicSoftwareInstallStatus: Reducer<
 	return state;
 };
 
+/**
+ * The ID of each site that was requested by another key, such as a slug. The API finds a
+ * site by an address that its details may not show: an Atomic site with a custom domain
+ * keeps its old `.wordpress.com` address, but its details show only the custom domain and
+ * its `wpcomstaging.com` address.
+ */
+export const siteIdsByKey: Reducer< { [ key: string ]: number }, Action > = (
+	state = {},
+	action
+) => {
+	if ( action.type === 'RECEIVE_SITE' ) {
+		const key = String( action.siteId );
+		if ( ! action.response || key === String( action.response.ID ) ) {
+			return state;
+		}
+		return { ...state, [ key ]: action.response.ID };
+	} else if ( action.type === 'RECEIVE_SITE_FAILED' ) {
+		const { [ String( action.siteId ) ]: idToBeRemoved, ...remainingState } = state;
+		return remainingState;
+	} else if ( action.type === 'RESET_SITE_STORE' ) {
+		return {};
+	}
+	return state;
+};
+
 const bundledPluginSlug: Reducer< { [ key: string ]: string | undefined }, Action > = (
 	state = {},
 	action
@@ -454,6 +479,7 @@ const reducer = combineReducers( {
 	newSite,
 	fetchingSiteError,
 	sites,
+	siteIdsByKey,
 	launchStatus,
 	sitesDomains,
 	sitesSettings,

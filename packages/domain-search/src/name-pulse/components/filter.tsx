@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Dropdown } from '@wordpress/components';
+import { useMemo } from 'react';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchControls } from '../../ui';
 
@@ -13,12 +14,18 @@ const POPOVER_PROPS = {
 const NO_TLDS: string[] = [];
 
 /**
- * The classic filter button and popover, fed by the Name Pulse TLD list. Only
- * endings are offered: the exact-match grid is already exact.
+ * The classic filter button and popover, fed by the Name Pulse TLD list less
+ * any ending the page does not allow. Only endings are offered: the exact-match
+ * grid is already exact.
  */
 export const NamePulseFilter = () => {
-	const { filter, setFilter, resetFilter, queries } = useDomainSearch();
-	const { data: tlds = NO_TLDS, isPending } = useQuery( queries.namePulseTlds() );
+	const { filter, setFilter, resetFilter, queries, config } = useDomainSearch();
+	const { data = NO_TLDS, isPending } = useQuery( queries.namePulseTlds() );
+	const { allowedTlds } = config;
+	const tlds = useMemo(
+		() => ( allowedTlds?.length ? data.filter( ( tld ) => allowedTlds.includes( tld ) ) : data ),
+		[ data, allowedTlds ]
+	);
 
 	if ( ! isPending && tlds.length === 0 ) {
 		return null;

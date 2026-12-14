@@ -39,7 +39,6 @@ describe( '<CertificationTierPageCard>', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
 		Object.defineProperty( window.navigator, 'clipboard', {
 			value: originalClipboard,
 			configurable: true,

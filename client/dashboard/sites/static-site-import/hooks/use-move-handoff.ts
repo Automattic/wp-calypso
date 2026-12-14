@@ -14,10 +14,17 @@ const HANDOFF_REFUSED_CODES = [ 'migration_request_not_submitted', 'too_many_req
 /**
  * Hands the move to our migrations team: files a ticket for the Non-WP Migrations queue, which
  * emails the customer to finish the move.
+ * @param site      The site the move landed on.
+ * @param search    The move's search params.
+ * @param onSuccess Runs once our team has the move.
  */
-export function useMoveHandoff( site: Site, search: StaticSiteImportSearch ) {
+export function useMoveHandoff(
+	site: Site,
+	search: StaticSiteImportSearch,
+	onSuccess?: () => void
+) {
 	const locale = useLocale();
-	const handoff = useMutation( staticSiteImportHandoffMutation() );
+	const handoff = useMutation( { ...staticSiteImportHandoffMutation(), onSuccess } );
 	const requestHandoff = () =>
 		handoff.mutate( {
 			blogUrl: site.slug,

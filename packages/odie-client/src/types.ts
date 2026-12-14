@@ -293,7 +293,10 @@ export type SupportInteractionUser = {
 export type SupportInteractionEvent = {
 	event_external_id: string;
 	event_source: SupportProvider;
-	metadata?: object;
+	/** wpcom returns the JSON string the event was added with, not the object. */
+	metadata?: string | null;
+	/** The metadata as a JSON string, when adding an event. */
+	event_metadata?: string;
 	event_order?: number;
 };
 
@@ -341,11 +344,12 @@ export type HumanSupportRoutingStepProps = {
 	request: HumanSupportRequest;
 	/** Starts the Zendesk chat for the request, with what the step learned about it. */
 	startChat: ( values?: HumanSupportChatValues ) => void;
-	/** Drops the request, for example after sending the user somewhere else. */
+	/** Drops the request when the user cancels it. The chat then offers a person again. */
 	dismiss: () => void;
 	/**
 	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
-	 * Writing to the bot drops the request, so a step that waits on the user can point them back to it.
+	 * Writing to the bot drops the request, except while a hint is set: a step that waits on the user
+	 * points them back to it, and keeps the request if they write to the bot first.
 	 */
 	setInputHint: ( hint: string | null ) => void;
 };

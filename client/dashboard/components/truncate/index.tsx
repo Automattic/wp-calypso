@@ -1,5 +1,6 @@
-import { __experimentalTruncate as WPTruncate, Tooltip } from '@wordpress/components';
+import { __experimentalTruncate as WPTruncate } from '@wordpress/components';
 import { useMergeRefs, useResizeObserver } from '@wordpress/compose';
+import { Tooltip } from '@wordpress/ui';
 import { useState, forwardRef } from 'react';
 
 export interface TruncateProps extends React.ComponentProps< typeof WPTruncate > {
@@ -29,7 +30,12 @@ function UnforwardedTruncate(
 		return children;
 	}
 
-	return <Tooltip text={ tooltip }>{ children }</Tooltip>;
+	return (
+		<Tooltip.Root>
+			<Tooltip.Trigger render={ children } tabIndex={ 0 } />
+			<Tooltip.Popup>{ tooltip }</Tooltip.Popup>
+		</Tooltip.Root>
+	);
 }
 
 export const Truncate = forwardRef( UnforwardedTruncate );

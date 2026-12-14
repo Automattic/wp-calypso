@@ -7,7 +7,7 @@ export function setDomainNotice(
 	noticeMessage: string
 ): Promise< SetDomainNoticeResponse > {
 	return wpcom.req.post( {
-		path: `/me/domains/${ domainName }/notices/${ noticeType }/message`,
+		path: `/me/domains/${ encodeURIComponent( domainName ) }/notices/${ noticeType }/message`,
 		body: {
 			notice_message: noticeMessage,
 		},

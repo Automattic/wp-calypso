@@ -35,6 +35,18 @@ const mxRecordsMissing = {
 	message: 'MX records missing',
 };
 
+const unverifiedForwards = {
+	warning_type: 'warning',
+	warning_slug: 'unverified_forwards',
+	message: 'Unverified forwards',
+};
+
+const domainActivating = {
+	warning_type: 'warning',
+	warning_slug: 'domain_activating',
+	message: 'Domain activating',
+};
+
 describe( 'mapMailboxToEmail', () => {
 	test( 'uses the status of a warning', () => {
 		const email = mapMailboxToEmail( box, { ...account, warnings: [ domainNotConnected ] } );
@@ -58,5 +70,43 @@ describe( 'mapMailboxToEmail', () => {
 		);
 
 		expect( email.status ).toBe( 'pending_deletion' );
+	} );
+
+	test( 'uses the activating status of a forward whose mailbox has a domain activating warning', () => {
+		const forward = { ...box, warnings: [ domainActivating ] };
+		const email = mapMailboxToEmail( forward, {
+			...account,
+			account_type: EmailProvider.Forwarding,
+			emails: [ forward ],
+		} );
+
+		expect( email.status ).toBe( 'domain_activating' );
+	} );
+
+	test( 'uses the unverified forwards status before the domain activating status', () => {
+		const forward = { ...box, warnings: [ unverifiedForwards, domainActivating ] };
+		const email = mapMailboxToEmail( forward, {
+			...account,
+			account_type: EmailProvider.Forwarding,
+			emails: [ forward ],
+		} );
+
+		expect( email.status ).toBe( 'unverified_forwards' );
+	} );
+
+	test( 'uses the activating status of a verified forward when another forward on the domain is unverified', () => {
+		const verifiedForward = { ...box, warnings: [ domainActivating ] };
+		const unverifiedForward = {
+			...box,
+			mailbox: 'sales',
+			warnings: [ unverifiedForwards, domainActivating ],
+		};
+		const email = mapMailboxToEmail( verifiedForward, {
+			...account,
+			account_type: EmailProvider.Forwarding,
+			emails: [ verifiedForward, unverifiedForward ],
+		} );
+
+		expect( email.status ).toBe( 'domain_activating' );
 	} );
 } );

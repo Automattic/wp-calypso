@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
-import { changePaymentMethodRoute } from '../../../../app/router/me';
+import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import RouterLink from '../../../../components/router-link';
 import {
 	isExpiredWithNoAutoRenewAttemptsLeft,
@@ -15,6 +15,7 @@ import {
 } from '../../../../utils/purchase';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { Purchase } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 import './style.scss';
 
@@ -22,10 +23,24 @@ export function PurchasePaymentMethod( {
 	purchase,
 	isSiteMissing,
 	showUpdateButton,
+	compact = false,
+	notice,
 }: {
 	purchase: Purchase;
 	isSiteMissing?: boolean;
 	showUpdateButton?: boolean;
+
+	/**
+	 * Show only a card's last four digits, for a narrow column like the
+	 * purchases list's.
+	 */
+	compact?: boolean;
+
+	/**
+	 * Shown beside the payment method, and only where there is one to show:
+	 * on its own it would be a note about nothing.
+	 */
+	notice?: ReactNode;
 } ) {
 	const navigate = useNavigate();
 	if ( isGiftedPlanPurchase( purchase ) ) {
@@ -61,11 +76,12 @@ export function PurchasePaymentMethod( {
 
 	if ( ! purchase.is_rechargeable ) {
 		return (
-			<div>
+			<HStack justify="flex-start">
 				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
 					{ __( 'Add payment method' ) }
 				</RouterLink>
-			</div>
+				{ mightStillAutoRenew( purchase ) && notice }
+			</HStack>
 		);
 	}
 
@@ -78,17 +94,24 @@ export function PurchasePaymentMethod( {
 			? purchase.payment_card_display_brand
 			: purchase.payment_card_type || purchase.payment_card_processor || '';
 
-		const maskedCardNumber = sprintf(
-			/** Translators: %s is last four digits of card number */
-			_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
-			purchase.payment_details ?? ''
-		);
+		const maskedCardNumber = compact
+			? sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** %s', 'Masked credit card number' ),
+					purchase.payment_details ?? ''
+				)
+			: sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
+					purchase.payment_details ?? ''
+				);
 
 		return (
 			<HStack className="purchase-payment-method__wrapper">
 				<HStack justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ paymentMethodType } />
 					<span>{ maskedCardNumber }</span>
+					{ notice }
 				</HStack>
 				{ showUpdateButton && (
 					<Button
@@ -116,6 +139,7 @@ export function PurchasePaymentMethod( {
 				<HStack justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
 					<span>PayPal { purchase.payment_name }</span>
+					{ notice }
 				</HStack>
 				{ showUpdateButton && (
 					<Button
@@ -138,7 +162,12 @@ export function PurchasePaymentMethod( {
 	}
 
 	if ( purchase.payment_type === 'upi' ) {
-		return <PaymentMethodImage paymentMethodType={ purchase.payment_type } />;
+		return (
+			<HStack justify="flex-start">
+				<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
+				{ notice }
+			</HStack>
+		);
 	}
 
 	return null;

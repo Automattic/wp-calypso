@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { resolveSelect, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
@@ -20,6 +21,7 @@ const mockSetPlanCartItem = vi.fn();
 const mockSetProductCartItems = vi.fn();
 const mockSetDomainCartItem = vi.fn();
 const mockSetDomainCartItems = vi.fn();
+const mockSetSiteUrl = vi.fn();
 
 // The product catalog's feature list pulls @wordpress/components in through this, and that
 // chain needs a real @wordpress/data, which this file mocks. Only JSX uses these.
@@ -38,7 +40,7 @@ vi.mock( '@wordpress/data', () => ( {
 		setPlanCartItem: mockSetPlanCartItem,
 		setProductCartItems: mockSetProductCartItems,
 		setSignupDomainOrigin: vi.fn(),
-		setSiteUrl: vi.fn(),
+		setSiteUrl: mockSetSiteUrl,
 	} ),
 	useSelect: vi.fn( () => ( {} ) ),
 	resolveSelect: vi.fn(),
@@ -71,6 +73,16 @@ vi.mock( 'calypso/lib/analytics/signup', () => ( {
 
 vi.mock( 'calypso/lib/explat', () => ( {
 	loadExperimentAssignment: vi.fn(),
+} ) );
+
+const flowState = vi.hoisted( () => ( {
+	createdSite: undefined as { siteId: number; siteSlug: string; requestedName: string } | undefined,
+} ) );
+
+vi.mock( '../../../internals/state-manager/store', () => ( {
+	useFlowState: () => ( {
+		get: ( key: string ) => ( key === 'createdSite' ? flowState.createdSite : undefined ),
+	} ),
 } ) );
 
 vi.mock( 'calypso/landing/stepper/stores', () => ( {
@@ -206,9 +218,15 @@ describe( 'onboarding flow step props', () => {
 	beforeEach( () => {
 		stepData = null;
 		siteUrl = 'my-site.wordpress.com';
+		flowState.createdSite = {
+			siteId: 111,
+			siteSlug: 'my-site.wordpress.com',
+			requestedName: 'my-site.wordpress.com',
+		};
 	} );
 
 	afterEach( () => {
+		flowState.createdSite = undefined;
 		( useSelect as Mock ).mockImplementation( () => ( {} ) );
 	} );
 
@@ -239,8 +257,36 @@ describe( 'onboarding flow step props', () => {
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
 
+	// Before the site exists, site creation would ask for the same name again, and a name the server
+	// refused, such as one already taken, would be refused again.
+	it( 'does not offer to try again when the run made no site', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = undefined;
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// The record outlives the run, so a site from an earlier signup in this tab is not this run's.
+	it( 'does not offer to try again when the site on record was asked for under another name', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = {
+			siteId: 99,
+			siteSlug: 'earlier-site.wordpress.com',
+			requestedName: 'earlier-site.wordpress.com',
+		};
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
 	it( 'does not offer to try again for an error from another step', () => {
 		stepData = { errorReason: 'wow_funnel_handoff_failed' };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// Trying again asks for the refused item again, such as a domain that is no longer available.
+	it( 'does not offer to try again when the cart refused an item', () => {
+		stepData = { errorReason: 'processing_failed', isCartRejection: true };
 
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
@@ -267,7 +313,6 @@ describe( 'onboarding flow error step', () => {
 } );
 
 describe( 'onboarding flow post-checkout processing', () => {
-	const originalLocation = window.location;
 	const navigate = vi.fn();
 
 	const submitProcessing = async (
@@ -298,19 +343,11 @@ describe( 'onboarding flow post-checkout processing', () => {
 		vi.clearAllMocks();
 		// A site without the Launchpad options lands on My Home.
 		( resolveSelect as Mock ).mockReturnValue( { getSite: async () => ( { options: {} } ) } );
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a site-selected purchase with Big Sky to the setup-your-site-ai chooser', async () => {
@@ -319,20 +356,20 @@ describe( 'onboarding flow post-checkout processing', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledWith( 'setup-your-site-ai' );
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a site-selected purchase attributed to that flow', async () => {
 		await submitProcessing( '?siteSlug=example.com&ref=site-selected' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'site-selected' );
 	} );
 
 	it( 'attributes an onboarding purchase to onboarding', async () => {
 		await submitProcessing( '?siteSlug=example.com' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'onboarding' );
 	} );
 } );
@@ -428,7 +465,8 @@ describe( 'onboarding flow domains navigation', () => {
 	const submitDomains = (
 		search: string,
 		cartPlan?: string,
-		domainItem?: Record< string, unknown >
+		domainItem?: Record< string, unknown >,
+		extra: Record< string, unknown > = {}
 	) => {
 		const query = new URLSearchParams( search );
 		( useQuery as Mock ).mockReturnValue( query );
@@ -450,7 +488,7 @@ describe( 'onboarding flow domains navigation', () => {
 
 		result.current.submit?.( {
 			slug: 'domains',
-			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem },
+			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem, ...extra },
 		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
 		return navigate;
@@ -500,6 +538,74 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+
+	// A preselected Free plan keeps the cart empty, so the plans step has nothing to ask.
+	it( 'skips the plans step for a preselected Free plan', () => {
+		const navigate = submitDomains( 'plan=free_plan' );
+
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+
+	// The paid-domain warning on the domain step can swap Free for a paid plan.
+	it( 'takes a plan picked on the domain step to site creation with that plan', () => {
+		const navigate = submitDomains(
+			'plan=free_plan',
+			undefined,
+			{ product_slug: 'dotcom_domain', meta: 'example.com' },
+			{ planCartItem: { product_slug: 'personal-bundle' } }
+		);
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'personal-bundle' } );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	// Free can't keep a connected domain, so the grid has to ask for a paid plan.
+	it( 'goes to the plans step for a connected domain move on a preselected Free plan', () => {
+		const navigate = submitDomains( 'plan=free_plan', undefined, {
+			product_slug: 'domain_move_internal',
+			meta: 'connected.com',
+			extra: { is_connected_domain_move: true },
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+	} );
+
+	it( 'clears a previously selected paid plan when the visitor chooses Free after going back', () => {
+		const navigate = submitDomains( 'plan=free_plan', 'personal-bundle', undefined, {
+			planCartItem: null,
+			domainCart: [],
+		} );
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( null );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the suggested free address and only the eligible moved domain', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		const navigate = submitDomains( 'plan=free_plan', undefined, registeredMove, {
+			siteUrl: 'suggested-address',
+			domainCart: [ registeredMove, registration ],
+			planCartItem: null,
+		} );
+
+		expect( mockSetSiteUrl ).toHaveBeenCalledWith( 'suggested-address' );
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registeredMove ] );
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registeredMove );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the whole domain cart when the visitor upgrades', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		submitDomains( 'plan=free_plan', undefined, registration, {
+			domainCart: [ registration, registeredMove ],
+			planCartItem: { product_slug: 'personal-bundle' },
+		} );
+
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registration, registeredMove ] );
 	} );
 } );
 
@@ -610,6 +716,14 @@ describe( 'onboarding flow plan preselection', () => {
 		expect( mockResetOnboardStore.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 			mockSetPlanCartItem.mock.invocationCallOrder[ 0 ]
 		);
+	} );
+
+	// Any plan in the cart sends site creation to checkout.
+	it( 'keeps the cart empty for a preselected Free plan', () => {
+		enterFlowAt( '?plan=free_plan', null );
+
+		expect( mockResetOnboardStore ).toHaveBeenCalled();
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
 	} );
 
 	it( 'carries a storage add-on into the cart alongside the plan', () => {

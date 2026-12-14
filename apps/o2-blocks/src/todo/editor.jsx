@@ -2,6 +2,7 @@ import { RichText } from '@wordpress/block-editor';
 import { registerBlockType } from '@wordpress/blocks';
 import { Button } from '@wordpress/components';
 import { Component } from '@wordpress/element';
+import { escapeHTML } from '@wordpress/escape-html';
 import { __ } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
 import clsx from 'clsx';
@@ -233,7 +234,7 @@ const deprecated = [
 					continue;
 				}
 				const done = lineMatch[ 2 ] === 'x';
-				const item = lineMatch[ 4 ];
+				const item = escapeHTML( lineMatch[ 4 ] );
 				const level = lineMatch[ 1 ].length;
 				items.push( { item, done, level } );
 			}

@@ -412,7 +412,6 @@ const webpackConfig = {
 				exclude: [ /node_modules/ ],
 			} ),
 	].filter( Boolean ),
-	externals: [ 'keytar' ],
 
 	...( shouldUsePersistentCache
 		? {

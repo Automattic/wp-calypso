@@ -30,7 +30,7 @@ const site = {
 	site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
 } as Site;
 
-afterEach( () => {
+beforeEach( () => {
 	window.history.replaceState( null, '', '/' );
 	window.sessionStorage.clear();
 } );

@@ -1,13 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import ProspectReportsSpacefastBanner, {
 	SPACEFAST_BANNER_DISMISSED_PREFERENCE,
 } from '../spacefast-banner';
@@ -46,10 +45,6 @@ describe( '<ProspectReportsSpacefastBanner>', () => {
 		vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'a4a-spacefast-promo' );
 	} );
 
-	afterEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'shows the offer once the agency has a completed report', async () => {
 		mockPreferences();
 		renderBanner();
@@ -57,7 +52,7 @@ describe( '<ProspectReportsSpacefastBanner>', () => {
 		expect( await screen.findByRole( 'heading', { name: HEADING } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Start your 30 days/ } ) ).toHaveAttribute(
 			'href',
-			'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-213M'
+			'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-2'
 		);
 		expect( screen.getByRole( 'link', { name: /See an example/ } ) ).toHaveAttribute(
 			'rel',

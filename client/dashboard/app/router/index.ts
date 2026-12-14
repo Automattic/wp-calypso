@@ -1,6 +1,14 @@
-import calypsoConfig, { isEnabled } from '@automattic/calypso-config';
+import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
+import {
+	createDomainsRoutes,
+	createEmailsRoutes,
+	createMeRoutes,
+	createNotificationsRoutes,
+	createPluginsRoutes,
+	createSitesRoutes,
+} from '../../app-dotcom/routes/tree';
 import NotFound from '../404';
 import UnknownError from '../500';
 import { trackNavigations } from '../bilmur-spa';
@@ -9,14 +17,8 @@ import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
-import { createDomainsRoutes } from './domains';
-import { createEmailsRoutes } from './emails';
-import { createMeRoutes } from './me';
-import { createNotificationsRoutes } from './notifications';
-import { createPluginsRoutes } from './plugins';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
-import { createSitesRoutes } from './sites';
 import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';
@@ -107,7 +109,7 @@ export const createRouteTree = ( config: AppConfig ) => {
 		children.push( ...createMeRoutes( config ) );
 	}
 
-	if ( config.supports.notifications && isEnabled( 'dashboard/notifications-inbox' ) ) {
+	if ( config.supports.notifications ) {
 		children.push( ...createNotificationsRoutes() );
 	}
 

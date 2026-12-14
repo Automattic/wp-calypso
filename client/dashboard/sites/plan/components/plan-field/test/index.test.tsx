@@ -420,6 +420,30 @@ describe( '<Plan>', () => {
 		expect( container.textContent ).not.toContain( 'Free' );
 	} );
 
+	test( 'a preview links to where WordPress.com says to buy it', async () => {
+		mockPendingFunnelSite( {
+			pending: false,
+			preview_sites: [
+				{
+					blog_id: SITE_ID,
+					site_slug: 'test.wordpress.com',
+					launch_url:
+						'https://wordpress.com/setup/plan-upgrade/plans?siteSlug=test.wordpress.com&hide_free_plan=1&hide_enterprise_plan=1',
+				},
+			],
+		} );
+
+		const { findByRole } = renderPlan( { site: makeAtomicFreeSite() } );
+
+		// Opened on this environment's WordPress.com rather than on production.
+		expect( await findByRole( 'link' ) ).toHaveAttribute(
+			'href',
+			wpcomLink(
+				'/setup/plan-upgrade/plans?siteSlug=test.wordpress.com&hide_free_plan=1&hide_enterprise_plan=1'
+			)
+		);
+	} );
+
 	test( 'a preview site of another site leaves this row alone', async () => {
 		const scope = mockPendingFunnelSite( {
 			pending: false,

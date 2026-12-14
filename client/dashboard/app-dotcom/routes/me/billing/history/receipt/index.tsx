@@ -10,13 +10,13 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../../app/locale';
-import { receiptRoute } from '../../../../../../app/router/me';
 import ReceiptDetails from '../../../../../../billing/receipts/components/receipt-details';
 import ReceiptLineItems from '../../../../../../billing/receipts/components/receipt-line-items';
 import { mergeTaxIsForBusiness } from '../../../../../../billing/receipts/utils';
 import { Card, CardBody } from '../../../../../../components/card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { receiptRoute } from './route';
 import type { Receipt } from '@automattic/api-core';
 
 import './style.scss';

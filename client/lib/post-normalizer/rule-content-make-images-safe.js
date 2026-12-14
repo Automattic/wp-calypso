@@ -1,5 +1,4 @@
-import { getUrlParts, getUrlFromParts, safeImageUrl } from '@automattic/calypso-url';
-import { resolveRelativePath } from 'calypso/lib/url';
+import { getUrlParts, safeImageUrl } from '@automattic/calypso-url';
 import { maxWidthPhotonishURL } from './utils';
 
 const TRANSPARENT_GIF =
@@ -64,12 +63,11 @@ function makeImageSafe( post, image, maxWidth ) {
 
 	// if imgSource is relative, prepend post domain so it isn't relative to calypso
 	if ( ! hostName ) {
-		const postUrlParts = getUrlParts( post.URL );
-		imgSource = getUrlFromParts( {
-			protocol: postUrlParts.protocol,
-			host: postUrlParts.host,
-			pathname: resolveRelativePath( postUrlParts.pathname, imgSourceParts.pathname ),
-		} ).href;
+		try {
+			imgSource = new URL( imgSource, post.URL ).href;
+		} catch {
+			imgSource = '';
+		}
 	}
 
 	let safeSource = maxWidth

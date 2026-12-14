@@ -137,8 +137,10 @@ describe( '<DkimMissingNotice>', () => {
 		// Small steps, each with a real event-loop turn, let each faked network reply land before the next poll is due.
 		const advance = async ( ms: number ) => {
 			for ( let elapsed = 0; elapsed < ms; elapsed += 100 ) {
-				await act( () => vi.advanceTimersByTimeAsync( 100 ) );
-				await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
+				await act( async () => {
+					await vi.advanceTimersByTimeAsync( 100 );
+					await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
+				} );
 			}
 		};
 

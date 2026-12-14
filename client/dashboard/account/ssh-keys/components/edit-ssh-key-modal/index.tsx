@@ -16,12 +16,13 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import {
+	getInvalidSshKeyMessage,
+	getSshKeyHelpText,
 	getSshKeyLabel,
 	isSshKeyValid,
 	isStudioSshKey,
 	SSH_KEY_LABEL_MAX_LENGTH,
-} from '../../../../utils/ssh';
-import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../utils';
+} from '../../utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 export default function EditSshKeyModal( {

@@ -75,7 +75,6 @@ import { shouldLoadInlineHelp, handleScroll, clearSidebarScrollStyles } from './
 import '@automattic/components/src/button/style.scss';
 import '@automattic/components/src/card/style.scss';
 
-import 'calypso/reader/color-scheme/dark-mode.scss';
 import './masterbar/omnibar.scss';
 import './style.scss';
 

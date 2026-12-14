@@ -15,6 +15,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import { getEmailForwardAddress } from 'calypso/lib/emails';
 import { useEdit, useResend, useRemove } from '../hooks';
+import { hasUnverifiedForwardWarning } from '../verification-notices';
 import type { Mailbox } from '../../../../data/emails/types';
 
 import './style.scss';
@@ -62,7 +63,7 @@ export const ActionsMenu = ( { mailbox }: { mailbox: Mailbox } ) => {
 		onClick: () => resend( mailbox.mailbox, mailbox.domain, currentDestination ),
 	};
 
-	const controls = mailbox.warnings?.length
+	const controls = hasUnverifiedForwardWarning( mailbox )
 		? [ editControl, resendControl, removeControl ]
 		: [ editControl, removeControl ];
 

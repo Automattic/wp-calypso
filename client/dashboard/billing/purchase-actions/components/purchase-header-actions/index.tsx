@@ -1,6 +1,6 @@
 import { Button } from '@wordpress/components';
 import { PageHeader } from '../../../../components/page-header';
-import { isEmailPlanManagementEnabled } from '../../../../emails/email-plans/components/email-plan';
+import { isEmailPlanManagementEnabled } from '../../../../emails/plans/components/email-plan';
 import { usePurchaseHeaderActions } from '../../hooks/use-purchase-header-actions';
 import PurchaseActionMenu from './purchase-action-menu';
 import type { Purchase } from '@automattic/api-core';

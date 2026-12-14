@@ -3,7 +3,7 @@ import { Button } from '@wordpress/components';
 import { _x } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
 import { useLocale } from '../../../../app/locale';
-import { cancelPurchaseRoute } from '../../../../app/router/me';
+import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { ActionList } from '../../../../components/action-list';
 import { formatDate } from '../../../../utils/datetime';
 import {

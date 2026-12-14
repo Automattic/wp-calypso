@@ -12,6 +12,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { localizeUrl } from '@automattic/i18n-utils';
+import { openFullViewInNewTab } from '@automattic/notifications/src/app/open-full-view';
 import { Dropdown } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import clsx from 'clsx';
@@ -56,6 +57,7 @@ const isDesktop = config.isEnabled( 'desktop' );
 const isRedesignEnabled = config.isEnabled( 'notifications/redesign' );
 const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
 const isMarkAllAsReadEnabled = config.isEnabled( 'notifications/mark-all-as-read' );
+const isFullViewEnabled = config.isEnabled( 'notifications/full-view' );
 
 let notificationAppModule;
 
@@ -199,6 +201,7 @@ const RedesignedNotifications = ( {
 						isDismissible={ isMobile }
 						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
 						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+						onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }

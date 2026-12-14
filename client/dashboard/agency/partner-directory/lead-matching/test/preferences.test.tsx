@@ -1,14 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { agencyLeadMatchingQuery, queryClient } from '@automattic/api-queries';
+import { agencyLeadMatchingQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../test-utils';
+import { render, queryClient } from '../../../../test-utils';
 import { getEmptyLeadMatchingFormData, getLeadMatchingProfile } from '../form-data';
 import AgencyPartnerDirectoryLeadMatchingPreferences from '../preferences';
 import {

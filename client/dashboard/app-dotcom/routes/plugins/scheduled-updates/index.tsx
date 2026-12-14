@@ -9,11 +9,6 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useMemo, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import {
-	pluginsManageRoute,
-	pluginsScheduledUpdatesEditRoute,
-	pluginsScheduledUpdatesNewRoute,
-} from '../../../../app/router/plugins';
 import ConfirmModal from '../../../../components/confirm-modal';
 import { DataViewsCard } from '../../../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
@@ -29,6 +24,9 @@ import { useToggleScheduleActive } from '../../../../plugins/scheduled-updates/h
 import { ScheduledUpdateRow } from '../../../../plugins/scheduled-updates/types';
 import { prepareScheduleName } from '../../../../plugins/scheduled-updates/utils';
 import { formatDate } from '../../../../utils/datetime';
+import { pluginsManageRoute } from '../manage/route';
+import { pluginsScheduledUpdatesEditRoute } from './edit/schedule/route';
+import { pluginsScheduledUpdatesNewRoute } from './new/route';
 
 // Create stable mapping for unique schedule names with invisible suffixes
 const getUniqueScheduleName = ( () => {
