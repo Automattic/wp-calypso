@@ -24,7 +24,11 @@ vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
 	recordReaderTracksEvent: () => ( { type: '@@TEST/NOOP' } ),
 } ) );
 
-vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title }: { title: string } ) => (
+		<div data-testid="document-head-title">{ title }</div>
+	),
+} ) );
 
 vi.mock( '@automattic/calypso-router', () => {
 	const replace = vi.fn();
@@ -166,5 +170,21 @@ describe( 'AtmosphereAccountView', () => {
 			queryClient: makeClient(),
 		} );
 		expect( await screen.findByRole( 'heading', { name: /ATmosphere/ } ) ).toBeVisible();
+	} );
+
+	it.each( [
+		[ 'Bluesky', 'morel.us-east.host.bsky.network' ],
+		[ 'ATmosphere', 'pds.example.com' ],
+	] )( 'names %s in the browser title for the PDS host %s', async ( network, pdsHostname ) => {
+		mockConnections( pdsHostname );
+		mockConnectionDetails( 7 );
+		renderWithProvider( <AtmosphereAccountView connectionId={ 7 } tab={ TIMELINE_TAB } />, {
+			queryClient: makeClient(),
+		} );
+		await waitFor( () =>
+			expect( screen.getByTestId( 'document-head-title' ) ).toHaveTextContent(
+				`Alice ‹ ${ network } ‹ Reader`
+			)
+		);
 	} );
 } );
