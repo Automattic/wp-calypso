@@ -44,12 +44,18 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 	WPCOMDomainSearch: ( {
 		isFirstDomainFreeForFirstYear,
 		config,
+		query,
 		slots,
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
 		config: { showNamePulseSearch?: boolean };
-		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
+		query?: string;
+		slots: {
+			BeforeResults: () => ReactNode;
+			BeforeFullCartItems: () => ReactNode;
+			AfterInitialSearchForm?: () => ReactNode;
+		};
 		events: {
 			onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
 		};
@@ -57,6 +63,8 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		<div>
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
+			{ /* Like the real initial state, the slot only renders before a search. */ }
+			{ ! query && slots.AfterInitialSearchForm && <slots.AfterInitialSearchForm /> }
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -277,7 +285,7 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 
 	beforeEach( () => {
 		window.sessionStorage.clear();
-		vi.mocked( useSite ).mockReturnValue( undefined as ReturnType< typeof useSite > );
+		vi.mocked( useSite ).mockReturnValue( null );
 	} );
 
 	afterEach( () => {

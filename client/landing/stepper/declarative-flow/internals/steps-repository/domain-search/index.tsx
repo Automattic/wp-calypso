@@ -506,8 +506,21 @@ const DomainSearchStep: StepType< {
 	const showFreeDomainPromo =
 		! hideFreeDomainPromo && ( isFirstDomainFreeForFirstYear || flow === LAUNCH_SITE_FLOW );
 
+	// Before the user searches, the skip-step experiment offers to choose a domain later,
+	// centered below the search bar.
+	const showSkipBelowSearch = isSkipStepVariation && !! config.skippable;
+
 	const slots = useMemo( () => {
 		return {
+			AfterInitialSearchForm: showSkipBelowSearch
+				? () => (
+						<div className="domain-search--skip-step">
+							<Button variant="link" onClick={ () => events.onSkip() }>
+								{ __( 'Skip for now' ) }
+							</Button>
+						</div>
+					)
+				: undefined,
 			BeforeResults: () => {
 				if ( ! showFreeDomainPromo ) {
 					return null;
@@ -556,6 +569,8 @@ const DomainSearchStep: StepType< {
 		freeDomainPromoTitle,
 		freeDomainPromoSubtitle,
 		isCustomDomainBannerCopyVariation,
+		showSkipBelowSearch,
+		events,
 		__,
 	] );
 
@@ -736,10 +751,7 @@ const DomainSearchStep: StepType< {
 			const showUseMyDomain =
 				! hideUseMyDomainLink && ( !! query || isMobileViewport ) && config.allowsUsingOwnDomain;
 
-			// Before the user searches, the skip-step experiment offers to choose a domain later.
-			const showSkip = isSkipStepVariation && ! query && config.skippable;
-
-			if ( ! stepCounter && ! showUseMyDomain && ! showHelpCenter && ! showSkip ) {
+			if ( ! stepCounter && ! showUseMyDomain && ! showHelpCenter ) {
 				return;
 			}
 
@@ -776,16 +788,6 @@ const DomainSearchStep: StepType< {
 							<Step.LinkButton icon={ help } iconSize={ 20 } onClick={ toggleHelpCenter }>
 								{ isMobileViewport ? __( 'Help' ) : __( 'Need help?' ) }
 							</Step.LinkButton>
-						</>
-					) }
-					{ showSkip && (
-						<>
-							{ ( showUseMyDomain || showHelpCenter ) && (
-								<span className="domain-search--top-bar-divider" aria-hidden="true" />
-							) }
-							<Step.SkipButton onClick={ () => events.onSkip() }>
-								{ isMobileViewport ? __( 'Skip' ) : __( 'Skip for now' ) }
-							</Step.SkipButton>
 						</>
 					) }
 				</>

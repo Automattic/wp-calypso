@@ -25,6 +25,20 @@ describe( 'InitialState', () => {
 		expect( screen.getByRole( 'searchbox' ) ).toBeInTheDocument();
 	} );
 
+	it( 'renders the AfterInitialSearchForm slot below the search form', () => {
+		render(
+			<TestDomainSearch slots={ { AfterInitialSearchForm: () => <p>after search form</p> } }>
+				<InitialState />
+			</TestDomainSearch>
+		);
+
+		const searchbox = screen.getByRole( 'searchbox' );
+		const slot = screen.getByText( 'after search form' );
+		expect(
+			searchbox.compareDocumentPosition( slot ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+	} );
+
 	it( 'renders the already own domain CTA when config allows it', () => {
 		render(
 			<TestDomainSearch

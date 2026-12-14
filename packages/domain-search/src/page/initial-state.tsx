@@ -7,6 +7,7 @@ export const InitialState = () => {
 	const {
 		events: { onExternalDomainClick, onMigrateSiteClick },
 		config,
+		slots,
 	} = useDomainSearch();
 
 	const showAlreadyOwnDomainCTA = config.allowsUsingOwnDomain && !! onExternalDomainClick;
@@ -14,6 +15,7 @@ export const InitialState = () => {
 	return (
 		<div className="domain-search--initial-state">
 			{ config.showNamePulseSearch ? <NamePulseSearchInput /> : <SearchForm /> }
+			{ slots?.AfterInitialSearchForm && <slots.AfterInitialSearchForm /> }
 			{ ( showAlreadyOwnDomainCTA || onMigrateSiteClick ) && (
 				<div className="domain-search--initial-state__ctas">
 					{ showAlreadyOwnDomainCTA && (
