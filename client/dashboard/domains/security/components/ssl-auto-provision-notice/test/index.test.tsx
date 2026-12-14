@@ -2,18 +2,13 @@
  * @vitest-environment jsdom
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
-import {
-	domainQuery,
-	queryClient,
-	rawUserPreferencesQuery,
-	sslDetailsQuery,
-} from '@automattic/api-queries';
+import { domainQuery, rawUserPreferencesQuery, sslDetailsQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
 import SslAutoProvisionNotice from '..';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
 
 const domainName = 'example.com';
 const AUTO_PROVISIONED_AT = 1765360000;
@@ -81,10 +76,6 @@ function DomainSwitcher() {
 }
 
 describe( '<SslAutoProvisionNotice>', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test.each( [ 'pending', 'failed' ] as const )(
 		'requests one automatic retry for a %s certificate',
 		async ( sslStatus ) => {
@@ -161,9 +152,9 @@ describe( '<SslAutoProvisionNotice>', () => {
 		const { recordTracksEvent } = renderNotice( cachedDomain );
 
 		await waitFor( () => {
-			expect( queryClient.getQueryData( domainQuery( domainName ).queryKey )?.ssl_status ).toBe(
-				'active'
-			);
+			expect(
+				queryClient.getQueryData< Domain >( domainQuery( domainName ).queryKey )?.ssl_status
+			).toBe( 'active' );
 		} );
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
 		expect( queryClient.getMutationCache().getAll() ).toHaveLength( 0 );
