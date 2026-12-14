@@ -165,6 +165,7 @@
 		"page/export": true,
 		"performance/apm": true,
 		"performance/test-url-override": true,
+		"plans/free-plan-trial": true,
 		"plans/migration-trial": true,
 		"plans/scheduled-term-change": true,
 		"plans/updated-storage-labels": true,
