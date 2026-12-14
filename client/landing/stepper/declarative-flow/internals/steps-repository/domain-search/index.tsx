@@ -507,18 +507,26 @@ const DomainSearchStep: StepType< {
 		! hideFreeDomainPromo && ( isFirstDomainFreeForFirstYear || flow === LAUNCH_SITE_FLOW );
 
 	// Before the user searches, the skip-step experiment offers to choose a domain later,
-	// centered below the search bar.
+	// as a helper line below the search bar.
 	const showSkipBelowSearch = isSkipStepVariation && !! config.skippable;
 
 	const slots = useMemo( () => {
 		return {
 			AfterInitialSearchForm: showSkipBelowSearch
 				? () => (
-						<div className="domain-search--skip-step">
-							<Step.SkipButton onClick={ () => events.onSkip() }>
-								{ __( 'Skip for now' ) }
-							</Step.SkipButton>
-						</div>
+						<p className="domain-search--skip-step">
+							{ createInterpolateElement(
+								__( 'Not ready to pick a name? <skip>Choose a domain later</skip>' ),
+								{
+									skip: (
+										<Step.SkipButton
+											className="domain-search--skip-step__button"
+											onClick={ () => events.onSkip() }
+										/>
+									),
+								}
+							) }
+						</p>
 					)
 				: undefined,
 			BeforeResults: () => {

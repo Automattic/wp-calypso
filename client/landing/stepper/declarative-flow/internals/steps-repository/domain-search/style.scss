@@ -14,9 +14,18 @@
 }
 
 .domain-search--skip-step {
-	display: flex;
-	justify-content: center;
-	margin-top: 24px;
+	margin: 12px 0 0;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var( --color-text-subtle, #757575 );
+
+	.domain-search--skip-step__button.components-button {
+		height: auto;
+		padding: 0;
+		color: inherit;
+		font-weight: 400;
+		vertical-align: baseline;
+	}
 }
 
 .domain-search--step-container {

@@ -296,7 +296,7 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( true );
 		const submit = renderOnboarding();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Skip for now' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Choose a domain later' } ) );
 
 		expect( submit ).toHaveBeenCalledWith(
 			expect.objectContaining( {
@@ -311,12 +311,16 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( true );
 		renderOnboarding( '?new=example' );
 
-		expect( screen.queryByRole( 'button', { name: 'Skip for now' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Choose a domain later' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'does not offer the skip button in control', () => {
 		renderOnboarding();
 
-		expect( screen.queryByRole( 'button', { name: 'Skip for now' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Choose a domain later' } )
+		).not.toBeInTheDocument();
 	} );
 } );
