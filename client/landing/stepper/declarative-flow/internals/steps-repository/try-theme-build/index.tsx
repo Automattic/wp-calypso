@@ -1,0 +1,212 @@
+import { recordTracksEvent } from '@automattic/calypso-analytics';
+import { browserLocation } from '@automattic/calypso-url';
+import { Step } from '@automattic/onboarding';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { useI18n } from '@wordpress/react-i18n';
+import { useEffect, useRef, useState } from 'react';
+import DocumentHead from 'calypso/components/data/document-head';
+import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import {
+	getSiteAdminUrl,
+	getSiteEditorUrl,
+} from 'calypso/landing/stepper/utils/blueprint-archive-import';
+import {
+	PREVIEW_FUNNEL,
+	createTryThemeSite,
+	forgetTryThemeSite,
+	getRememberedTryThemeSite,
+	getTryThemeFailure,
+	getTryThemeFallbackUrl,
+	getTryThemeRequest,
+	type TryThemeFailure,
+} from 'calypso/landing/stepper/utils/try-theme';
+import {
+	isWowFunnelWaitTimeout,
+	waitForWowFunnelReady,
+} from 'calypso/landing/stepper/utils/wow-funnel';
+import type { Step as StepType } from '../../types';
+
+/**
+ * How many more waits a visitor whose site is slow is offered.
+ */
+const MAX_RETRIES = 2;
+
+type Outcome =
+	{ kind: 'building' } | { kind: 'slow' } | { kind: 'failed'; failure: TryThemeFailure };
+
+/**
+ * Makes a new preview site with the theme on the URL active, waits on it, and sends the visitor
+ * to its Site Editor: "Try this theme" on the theme showcase.
+ *
+ * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
+ * waits on the site this tab already made rather than making another.
+ */
+const TryThemeBuild: StepType< {
+	submits: { action: 'no-theme' };
+} > = function TryThemeBuild( { navigation } ) {
+	const { __ } = useI18n();
+	const query = useQuery();
+	const request = getTryThemeRequest( query );
+	const theme = request?.theme;
+	const styleVariation = request?.styleVariation;
+
+	const [ attempt, setAttempt ] = useState( 0 );
+	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
+
+	// Strict mode mounts effects twice; one site per attempt.
+	const startedAttemptRef = useRef( -1 );
+
+	useEffect( () => {
+		if ( startedAttemptRef.current === attempt ) {
+			return;
+		}
+		startedAttemptRef.current = attempt;
+
+		if ( ! theme ) {
+			navigation.submit?.( { action: 'no-theme' } );
+			return;
+		}
+		const tryRequest = { theme, styleVariation };
+		const eventProps = { theme, style_variation: styleVariation ?? null, attempt };
+
+		( async () => {
+			let site = getRememberedTryThemeSite( tryRequest );
+			if ( ! site ) {
+				recordTracksEvent( 'calypso_try_theme_site_create', eventProps );
+				try {
+					site = await createTryThemeSite( tryRequest );
+				} catch ( error ) {
+					const failure = getTryThemeFailure( error );
+					recordTracksEvent( 'calypso_try_theme_site_create_failed', {
+						...eventProps,
+						failure,
+						code: ( error as { error?: string } )?.error ?? null,
+					} );
+					setOutcome( { kind: 'failed', failure } );
+					return;
+				}
+			}
+
+			const siteIdentifier = String( site.siteId );
+			try {
+				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
+				// Resolved only now: the address changes when the site becomes Atomic.
+				const adminUrl = await getSiteAdminUrl( siteIdentifier );
+				recordTracksEvent( 'calypso_try_theme_site_ready', {
+					...eventProps,
+					blog_id: site.siteId,
+				} );
+				forgetTryThemeSite();
+				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );
+			} catch ( error ) {
+				const slow = isWowFunnelWaitTimeout( error );
+				recordTracksEvent( 'calypso_try_theme_site_wait_failed', {
+					...eventProps,
+					blog_id: site.siteId,
+					timed_out: slow,
+				} );
+				setOutcome(
+					slow && attempt < MAX_RETRIES ? { kind: 'slow' } : { kind: 'failed', failure: 'failed' }
+				);
+			}
+		} )();
+	}, [ attempt, navigation, styleVariation, theme ] );
+
+	const tryAgain = () => {
+		setOutcome( { kind: 'building' } );
+		setAttempt( ( current ) => current + 1 );
+	};
+
+	if ( outcome.kind === 'building' || ! request ) {
+		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
+	}
+
+	const backToTheme = (
+		<Button variant="secondary" href={ `/theme/${ encodeURIComponent( request.theme ) }` }>
+			{ __( 'Back to the theme' ) }
+		</Button>
+	);
+
+	let heading: string;
+	let subText: string;
+	let actions: JSX.Element;
+
+	if ( outcome.kind === 'slow' ) {
+		heading = __( 'Your site is almost ready' );
+		subText = __( 'Setting it up is taking longer than usual.' );
+		actions = (
+			<Button variant="primary" onClick={ tryAgain }>
+				{ __( 'Keep waiting' ) }
+			</Button>
+		);
+	} else {
+		switch ( outcome.failure ) {
+			case 'unverified_limit':
+				heading = __( 'Confirm your email to try another theme' );
+				subText = __(
+					'You can try one theme on a new site before you confirm your email address. Confirm it from the email we sent you, then try this theme again.'
+				);
+				actions = (
+					<>
+						{ backToTheme }
+						<Button variant="primary" onClick={ tryAgain }>
+							{ __( 'Try again' ) }
+						</Button>
+					</>
+				);
+				break;
+			case 'limit':
+				heading = __( "You've reached the limit for sites you're trying" );
+				subText = __(
+					'Launch or delete one of the sites you are trying out, then try this theme again.'
+				);
+				actions = (
+					<>
+						{ backToTheme }
+						<Button variant="primary" href="/sites">
+							{ __( 'Go to your sites' ) }
+						</Button>
+					</>
+				);
+				break;
+			case 'rate_limited':
+				heading = __( "You've tried a few themes in a short time" );
+				subText = __( 'Wait a little, then try this theme again.' );
+				actions = (
+					<>
+						{ backToTheme }
+						<Button variant="primary" onClick={ tryAgain }>
+							{ __( 'Try again' ) }
+						</Button>
+					</>
+				);
+				break;
+			default:
+				heading = __( "We couldn't set up a site to try this theme" );
+				subText = __( 'You can still start a site with it.' );
+				actions = (
+					<>
+						{ backToTheme }
+						<Button variant="primary" href={ getTryThemeFallbackUrl( request ) }>
+							{ __( 'Start a site with this theme' ) }
+						</Button>
+					</>
+				);
+		}
+	}
+
+	return (
+		<>
+			<DocumentHead title={ heading } />
+			<Step.CenteredColumnLayout
+				columnWidth={ 6 }
+				topBar={ <Step.TopBar /> }
+				heading={ <Step.Heading text={ heading } subText={ subText } /> }
+			>
+				<HStack justify="center">{ actions }</HStack>
+			</Step.CenteredColumnLayout>
+		</>
+	);
+};
+
+export default TryThemeBuild;

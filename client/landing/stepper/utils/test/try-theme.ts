@@ -1,0 +1,129 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { type Mock, vi } from 'vitest';
+import {
+	createTryThemeSite,
+	forgetTryThemeSite,
+	getRememberedTryThemeSite,
+	getTryThemeFailure,
+	getTryThemeFallbackUrl,
+	getTryThemeFunnelArgs,
+	getTryThemeRequest,
+} from '../try-theme';
+import { createWowFunnelSite } from '../wow-funnel-site';
+
+vi.mock( '../wow-funnel-site', () => ( { createWowFunnelSite: vi.fn() } ) );
+
+const query = ( search: string ) => new URLSearchParams( search );
+
+describe( 'try-theme', () => {
+	beforeEach( () => {
+		window.sessionStorage.clear();
+		( createWowFunnelSite as Mock ).mockReset();
+	} );
+
+	describe( 'getTryThemeRequest', () => {
+		it( 'reads the theme and style variation', () => {
+			expect(
+				getTryThemeRequest( query( 'theme=twentytwentyfive&style_variation=evening' ) )
+			).toEqual( { theme: 'twentytwentyfive', styleVariation: 'evening' } );
+		} );
+
+		it( 'drops a style variation that is not a slug', () => {
+			expect( getTryThemeRequest( query( 'theme=assembler&style_variation=%3Cb%3E' ) ) ).toEqual( {
+				theme: 'assembler',
+			} );
+		} );
+
+		it( 'is null without a theme, or with one that is not a slug', () => {
+			expect( getTryThemeRequest( query( '' ) ) ).toBeNull();
+			expect( getTryThemeRequest( query( 'theme=pub/assembler' ) ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'getTryThemeFunnelArgs', () => {
+		it( 'asks for a blank preview on the theme', () => {
+			expect( getTryThemeFunnelArgs( { theme: 'assembler' } ) ).toEqual( {
+				source: 'blank',
+				theme: 'assembler',
+			} );
+			expect( getTryThemeFunnelArgs( { theme: 'assembler', styleVariation: 'dark' } ) ).toEqual( {
+				source: 'blank',
+				theme: 'assembler',
+				style_variation: 'dark',
+			} );
+		} );
+	} );
+
+	describe( 'createTryThemeSite', () => {
+		it( 'makes a preview from the fleet and remembers it for the same request', async () => {
+			( createWowFunnelSite as Mock ).mockResolvedValue( {
+				siteId: 7,
+				siteSlug: 'try.wpcomstaging.com',
+			} );
+
+			await createTryThemeSite( { theme: 'assembler' } );
+
+			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
+				funnelSlug: 'preview',
+				funnelArgs: { source: 'blank', theme: 'assembler' },
+				fromWfm: true,
+				aiLaunchpadEnabled: false,
+			} );
+			expect( getRememberedTryThemeSite( { theme: 'assembler' } ) ).toEqual( {
+				siteId: 7,
+				siteSlug: 'try.wpcomstaging.com',
+			} );
+			expect(
+				getRememberedTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } )
+			).toBeNull();
+			expect( getRememberedTryThemeSite( { theme: 'twentytwentyfive' } ) ).toBeNull();
+
+			forgetTryThemeSite();
+			expect( getRememberedTryThemeSite( { theme: 'assembler' } ) ).toBeNull();
+		} );
+
+		it( 'remembers nothing when the site is refused', async () => {
+			( createWowFunnelSite as Mock ).mockRejectedValue( { error: 'preview_site_limit_reached' } );
+
+			await expect( createTryThemeSite( { theme: 'assembler' } ) ).rejects.toEqual( {
+				error: 'preview_site_limit_reached',
+			} );
+			expect( getRememberedTryThemeSite( { theme: 'assembler' } ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'getTryThemeFailure', () => {
+		it( 'tells the limits apart', () => {
+			expect(
+				getTryThemeFailure( {
+					error: 'preview_site_limit_reached',
+					message: 'Confirm your email address to create more preview sites.',
+				} )
+			).toBe( 'unverified_limit' );
+			expect(
+				getTryThemeFailure( {
+					error: 'preview_site_limit_reached',
+					message: 'You already have 10 preview sites, the most an account can keep.',
+				} )
+			).toBe( 'limit' );
+			expect( getTryThemeFailure( { error: 'preview_site_rate_limited' } ) ).toBe( 'rate_limited' );
+		} );
+
+		it( 'treats a refused theme or account as unavailable, and anything else as failed', () => {
+			expect( getTryThemeFailure( { error: 'invalid_preview_site_theme' } ) ).toBe( 'unavailable' );
+			expect( getTryThemeFailure( { error: 'preview_site_blocked' } ) ).toBe( 'unavailable' );
+			expect( getTryThemeFailure( new Error( 'offline' ) ) ).toBe( 'failed' );
+			expect( getTryThemeFailure( undefined ) ).toBe( 'failed' );
+		} );
+	} );
+
+	describe( 'getTryThemeFallbackUrl', () => {
+		it( 'starts a site with the theme through signup', () => {
+			expect( getTryThemeFallbackUrl( { theme: 'assembler', styleVariation: 'dark' } ) ).toBe(
+				'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+			);
+		} );
+	} );
+} );
