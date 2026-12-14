@@ -70,7 +70,14 @@ While the panel is open, the standalone app sends the visible bounds of its
 panes and floating controls through the existing JSON message transport:
 
 ```js
-{ type: 'notesIframeMessage', action: 'panelInsets', top: 0, right: 0, bottom: 0, left: 816 }
+const message = {
+	type: 'notesIframeMessage',
+	action: 'panelInsets',
+	top: 0,
+	right: 0,
+	bottom: 0,
+	left: 816,
+};
 ```
 
 All four insets are physical CSS-pixel distances from the iframe edges. A
