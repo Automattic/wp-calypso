@@ -6,7 +6,7 @@
 export const EMBED_MESSAGE_SOURCE = 'wpcom-help-center';
 
 /**
- * App ID of the Help Center in its own window, which keeps its saved state apart from the panel's.
+ * ID of the Help Center in its own window, which keeps whether it is open apart from the panel's.
  */
 export const EMBED_APP_ID = 'window';
 
