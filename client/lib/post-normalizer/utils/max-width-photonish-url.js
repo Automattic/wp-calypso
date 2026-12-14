@@ -5,8 +5,10 @@ const IMAGE_SCALE_FACTOR =
 
 const DEFAULT_PHOTON_QUALITY = 80; // 80 was chosen after some heuristic testing as the best blend of size and quality
 
+export const PHOTON_HOSTNAME_PATTERN = /(^[is]\d\.wp\.com|(^|\.)wordpress\.com)$/;
+
 const SERVICE_HOSTNAME_PATTERNS = {
-	photon: /(^[is]\d\.wp\.com|(^|\.)wordpress\.com)$/,
+	photon: PHOTON_HOSTNAME_PATTERN,
 	gravatar: /(^|\.)gravatar\.com$/,
 };
 

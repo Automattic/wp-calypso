@@ -37,7 +37,6 @@ export default defineConfig( {
 				'use-debounce',
 				'@emotion/is-prop-valid',
 				'@emotion/styled',
-				'styled-components',
 			],
 			output: {
 				globals: {

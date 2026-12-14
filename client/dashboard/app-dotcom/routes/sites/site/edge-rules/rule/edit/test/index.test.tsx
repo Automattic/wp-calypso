@@ -3,7 +3,7 @@
  */
 
 import { queryClient } from '@automattic/api-queries';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import EditEdgeRule from '..';
@@ -107,11 +107,12 @@ const rule = {
 const api = () => nock( 'https://public-api.wordpress.com' );
 
 function mockPage( rules: EdgeRule[] = [ rule ] ) {
-	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site ).persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
 		.query( true )
-		.reply( 200, { rules, quota: null } );
+		.reply( 200, { rules, quota: null } )
+		.persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
 		.query( true )
@@ -128,6 +129,9 @@ function mockPage( rules: EdgeRule[] = [ rule ] ) {
 
 describe( '<EditEdgeRule>', () => {
 	afterEach( () => {
+		// Unmount first: a page that re-renders after the shared client is cleared fetches its
+		// data again, with no mocks left to answer it.
+		cleanup();
 		queryClient.clear();
 		delete window.app;
 	} );
@@ -251,10 +255,6 @@ describe( '<EditEdgeRule>', () => {
 				description: 'Ads traffic',
 			} )
 			.reply( 202, { response_ticket: 't1', rule: { ...rule, rule_definition: definition } } );
-		api()
-			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
-			.query( true )
-			.reply( 200, { rules: [ rule ], quota: null } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 

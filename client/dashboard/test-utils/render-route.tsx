@@ -21,7 +21,7 @@ import type {
 } from '@automattic/api-core';
 import type { RenderOptions } from '@testing-library/react';
 
-const config: AppConfig = {
+const defaultConfig: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
@@ -106,13 +106,16 @@ function mockParentRoutes() {
 
 interface RenderRouteOptions {
 	user?: User;
+	/** Overrides what the app supports, which decides the routes it has. */
+	supports?: Partial< AppConfig[ 'supports' ] >;
 	onCaughtError?: RenderOptions[ 'onCaughtError' ];
 }
 
 export function renderRoute(
 	url: string,
-	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
+	{ user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
 ) {
+	const config = { ...defaultConfig, supports: { ...defaultConfig.supports, ...supports } };
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
 	mockParentRoutes();
 

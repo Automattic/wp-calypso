@@ -1,4 +1,4 @@
-import { fetchSslDetails, provisionSslCertificate } from '@automattic/api-core';
+import { fetchSslDetails, isWpError, provisionSslCertificate } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { domainQuery } from './domain';
 import { queryClient } from './query-client';
@@ -7,6 +7,26 @@ export const sslDetailsQuery = ( domainName: string ) =>
 	queryOptions( {
 		queryKey: [ 'domains', domainName, 'ssl' ],
 		queryFn: () => fetchSslDetails( domainName ),
+	} );
+
+/**
+ * Like `sslDetailsQuery`, but a 404 resolves to `null`. The endpoint returns a 404 when a domain has
+ * no certificate data, while the domain's `ssl_status` can still be `pending` from a live
+ * certificate check. A distinct key, so the domain list keeps the erroring `sslDetailsQuery`.
+ */
+export const sslDetailsOrNullQuery = ( domainName: string ) =>
+	queryOptions( {
+		queryKey: [ 'domains', domainName, 'ssl', 'or-null' ],
+		queryFn: async () => {
+			try {
+				return await fetchSslDetails( domainName );
+			} catch ( error ) {
+				if ( isWpError( error ) && error.statusCode === 404 ) {
+					return null;
+				}
+				throw error;
+			}
+		},
 	} );
 
 export const provisionSslCertificateMutation = ( domainName: string ) =>

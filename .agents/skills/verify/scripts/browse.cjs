@@ -13,7 +13,9 @@ const path = require( 'node:path' );
 const { setTimeout: delay } = require( 'node:timers/promises' );
 const { parseArgs } = require( 'node:util' );
 const {
+	AGENCY_ACCOUNT,
 	AUTH_COMMAND,
+	DEFAULT_ACCOUNT,
 	OWN_ACCOUNT,
 	PORT,
 	REPO_ROOT,
@@ -22,6 +24,7 @@ const {
 	isLoginUrl,
 	launchBrowser,
 	logInTestAccount,
+	saveState,
 	statePath,
 	testAccountSite,
 } = require( './lib.cjs' );
@@ -29,7 +32,7 @@ const {
 const { values: options, positionals } = parseArgs( {
 	allowPositionals: true,
 	options: {
-		as: { type: 'string', default: 'defaultUser' },
+		as: { type: 'string' },
 		'wait-for': { type: 'string' },
 		eval: { type: 'string' },
 		'eval-file': { type: 'string' },
@@ -98,6 +101,63 @@ function withDevServerPort( target ) {
 function isCalypsoLiveTarget( url ) {
 	const { hostname } = new URL( url );
 	return hostname === 'calypso.live' || hostname.endsWith( '.calypso.live' );
+}
+
+const A4A_HOSTNAMES = [
+	'my.a4a.localhost',
+	'agencies.localhost',
+	'agencies-beta.automattic.com',
+	'agencies.automattic.com',
+];
+const A4A_LIVE_ENVS = [ 'dashboard-a4a', 'a8c-for-agencies' ];
+
+function isA4ATarget( target ) {
+	if ( ! target || ! URL.canParse( target ) ) {
+		return false;
+	}
+	const { hostname, searchParams } = new URL( target );
+	return (
+		A4A_HOSTNAMES.includes( hostname ) ||
+		hostname.endsWith( '-a4a.calypso.live' ) ||
+		( isCalypsoLiveTarget( target ) && A4A_LIVE_ENVS.includes( searchParams.get( 'env' ) ) )
+	);
+}
+
+function isA4ASignupUrl( url ) {
+	return /^\/signup(\/|$)/.test( new URL( url ).pathname );
+}
+
+// The `oauth_client_id` of A4A in development, stage and production.
+const A4A_OAUTH_CLIENT_IDS = [ '95928', '95931', '95932' ];
+
+function isOAuthApprovalUrl( url ) {
+	const { hostname, pathname } = new URL( url );
+	return hostname === 'public-api.wordpress.com' && pathname.startsWith( '/oauth2/authorize' );
+}
+
+/**
+ * A4A signs in with OAuth, and WordPress.com asks for approval in every new browser. Approves it
+ * for the shared agency account only, and saves the token so that later runs don't need to.
+ */
+async function approveA4A( context, page, account, url ) {
+	const clientId = new URL( page.url() ).searchParams.get( 'client_id' );
+	if ( account !== AGENCY_ACCOUNT || ! A4A_OAUTH_CLIENT_IDS.includes( clientId ) ) {
+		throw new UserActionRequired(
+			`WordPress.com asks ${ account } to approve an app before it opens ${ url }. ` +
+				`This script approves only A4A, and only for ${ AGENCY_ACCOUNT }. Don't approve it ` +
+				"yourself. An approval in another browser doesn't carry over to this one, so to check " +
+				'A4A with their own account, the user needs Claude in Chrome.'
+		);
+	}
+	console.log( `Approving the A4A app for ${ account }…` );
+	const { origin } = new URL( url );
+	await page.getByRole( 'button', { name: 'Approve', exact: true } ).click();
+	await page.waitForURL(
+		( current ) => current.origin === origin && current.pathname !== '/oauth/token',
+		{ timeout: 60000 }
+	);
+	await saveState( context, account, origin );
+	await waitForFirstRender( page );
 }
 
 function devServerDownMessage() {
@@ -188,7 +248,10 @@ function watch( page ) {
 	page.on( 'response', async ( response ) => {
 		const url = response.url();
 		const logged = logPattern?.test( url );
-		if ( ! logged && ! /localhost|wordpress\.com|calypso\.live/.test( url ) ) {
+		if (
+			! logged &&
+			! /localhost|wordpress\.com|calypso\.live|agencies(-beta)?\.automattic\.com/.test( url )
+		) {
 			return;
 		}
 		let status = String( response.status() );
@@ -287,6 +350,14 @@ async function navigate( page, url, problems, requests ) {
 	throw new Error( `Calypso Live did not load: HTTP ${ status }.` );
 }
 
+// The dashboard checks the session client-side, so a rejected one redirects after load.
+async function waitForFirstRender( page ) {
+	await Promise.race( [
+		page.waitForURL( ( current ) => isLoginUrl( current.toString() ), { timeout: 30000 } ),
+		page.getByRole( 'heading', { level: 1 } ).first().waitFor( { timeout: 30000 } ),
+	] ).catch( () => {} );
+}
+
 async function open( browser, account, url ) {
 	const [ width, height ] = options.viewport.split( 'x' ).map( Number );
 	const context = await browser.newContext( {
@@ -297,11 +368,7 @@ async function open( browser, account, url ) {
 	const page = await context.newPage();
 	const { problems, requests } = watch( page );
 	await navigate( page, url, problems, requests );
-	// The dashboard checks the session client-side, so a rejected one redirects after load.
-	await Promise.race( [
-		page.waitForURL( ( current ) => isLoginUrl( current.toString() ), { timeout: 30000 } ),
-		page.getByRole( 'heading', { level: 1 } ).first().waitFor( { timeout: 30000 } ),
-	] ).catch( () => {} );
+	await waitForFirstRender( page );
 	return { context, page, problems, requests };
 }
 
@@ -446,7 +513,9 @@ async function takeScreenshot( page, file, { selector, fullPage = false, arrow }
 	console.log( 'screenshot:', target );
 }
 
-const accounts = options.as.split( ',' );
+const accounts = (
+	options.as ?? ( isA4ATarget( positionals[ 0 ] ) ? AGENCY_ACCOUNT : DEFAULT_ACCOUNT )
+).split( ',' );
 
 function screenshotPathFor( file, account ) {
 	if ( accounts.length === 1 ) {
@@ -478,6 +547,16 @@ async function check( browser, account, target ) {
 		if ( isLoginUrl( page.url() ) ) {
 			throw new Error( `Still redirected to the login page after logging in ${ account } again.` );
 		}
+	}
+
+	if ( isOAuthApprovalUrl( page.url() ) ) {
+		await approveA4A( context, page, account, url );
+	}
+	if ( isA4ATarget( url ) && isA4ASignupUrl( page.url() ) && ! isA4ASignupUrl( url ) ) {
+		throw new UsageError(
+			`${ account } has no agency, so A4A sent it to signup. Use --as ${ AGENCY_ACCOUNT }, ` +
+				`or --as ${ OWN_ACCOUNT } if the user asked for their own account and it has one.`
+		);
 	}
 
 	try {

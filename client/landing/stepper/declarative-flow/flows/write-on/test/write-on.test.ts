@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -65,26 +66,18 @@ const submitFor = ( step: 'create-site' | 'processing', providedDependencies: ob
 
 describe( 'write-on flow', () => {
 	const wpcomPostMock = wpcom.req.post as Mock;
-	const originalLocation = window.location;
 
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockSearch = '';
 		mockIsEnabled.mockImplementation( ( flag: string ) => flag === 'calypso/write-on-flow' );
 		window.localStorage.clear();
-		Object.defineProperty( window, 'location', {
-			value: { assign: vi.fn(), replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'is registered as a signup flow with built-in auth', () => {
@@ -99,7 +92,7 @@ describe( 'write-on flow', () => {
 		const steps = writeOn.initialize();
 
 		expect( steps ).toEqual( [] );
-		expect( window.location.replace ).toHaveBeenCalledWith( '/setup/onboarding' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/setup/onboarding' );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_write_on_flow_blocked', {
 			reason: 'flag_off',
 		} );
@@ -135,7 +128,7 @@ describe( 'write-on flow', () => {
 			{ apiVersion: '1.2' },
 			{ title: 'My title', content: '<p>Body</p>', status: 'draft' }
 		);
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write&post=42'
 		);
 		expect( window.localStorage.getItem( ANON_DRAFT_STORAGE_KEY ) ).toBeNull();
@@ -158,7 +151,7 @@ describe( 'write-on flow', () => {
 			siteSlug: 'example.wordpress.com',
 		} );
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write&post=42&source=post_new'
 		);
 	} );
@@ -177,7 +170,7 @@ describe( 'write-on flow', () => {
 			siteSlug: 'example.wordpress.com',
 		} );
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write&post=42&source=post_new'
 		);
 	} );
@@ -195,7 +188,7 @@ describe( 'write-on flow', () => {
 			siteSlug: 'example.wordpress.com',
 		} );
 
-		expect( window.location.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
 		expect( window.localStorage.getItem( ANON_DRAFT_STORAGE_KEY ) ).not.toBeNull();
 		expect( logToLogstash ).toHaveBeenCalledWith(
 			expect.objectContaining( {
@@ -316,7 +309,7 @@ describe( 'write-on flow', () => {
 		} );
 
 		expect( wpcomPostMock ).not.toHaveBeenCalled();
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does nothing when processing succeeds without site identifiers', async () => {
@@ -325,6 +318,6 @@ describe( 'write-on flow', () => {
 		} );
 
 		expect( wpcomPostMock ).not.toHaveBeenCalled();
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );

@@ -57,7 +57,7 @@ describe( '<ProspectReportsSpacefastBanner>', () => {
 		expect( await screen.findByRole( 'heading', { name: HEADING } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Start your 30 days/ } ) ).toHaveAttribute(
 			'href',
-			'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-213M'
+			'https://my.spacefast.com/redeem/SPACEFAST-LAUNCH-2'
 		);
 		expect( screen.getByRole( 'link', { name: /See an example/ } ) ).toHaveAttribute(
 			'rel',

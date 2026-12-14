@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { resolveSelect, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
@@ -312,7 +313,6 @@ describe( 'onboarding flow error step', () => {
 } );
 
 describe( 'onboarding flow post-checkout processing', () => {
-	const originalLocation = window.location;
 	const navigate = vi.fn();
 
 	const submitProcessing = async (
@@ -343,19 +343,11 @@ describe( 'onboarding flow post-checkout processing', () => {
 		vi.clearAllMocks();
 		// A site without the Launchpad options lands on My Home.
 		( resolveSelect as Mock ).mockReturnValue( { getSite: async () => ( { options: {} } ) } );
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a site-selected purchase with Big Sky to the setup-your-site-ai chooser', async () => {
@@ -364,20 +356,20 @@ describe( 'onboarding flow post-checkout processing', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledWith( 'setup-your-site-ai' );
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a site-selected purchase attributed to that flow', async () => {
 		await submitProcessing( '?siteSlug=example.com&ref=site-selected' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'site-selected' );
 	} );
 
 	it( 'attributes an onboarding purchase to onboarding', async () => {
 		await submitProcessing( '?siteSlug=example.com' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'onboarding' );
 	} );
 } );
