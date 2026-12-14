@@ -1,7 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { PauseAllEmails } from '../../../../../account/email-notifications/components/pause-all-emails';
 import { SubscriptionSettings } from '../../../../../account/email-notifications/components/subscription-settings';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -32,10 +31,10 @@ export default function NotificationsEmails() {
 				/>
 			}
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<PauseAllEmails />
 				<SubscriptionSettings />
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

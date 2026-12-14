@@ -2,9 +2,10 @@ import { validatePassword } from '@automattic/api-core';
 import { userSettingsMutation } from '@automattic/api-queries';
 import { generatePassword } from '@automattic/generate-password';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -105,7 +106,7 @@ export default function SecurityPassword() {
 			<Card className="security-password-card">
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<DataForm< SecurityPasswordFormData >
 								data={ formData }
 								fields={ fields }
@@ -128,7 +129,7 @@ export default function SecurityPassword() {
 									{ __( 'Generate strong password' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

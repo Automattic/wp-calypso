@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import WordPressAgentEmail from '../../../../account/wordpress-agent/components/wordpress-agent-email';
 import WordPressAgentSlack from '../../../../account/wordpress-agent/components/wordpress-agent-slack';
@@ -39,7 +39,7 @@ export default function WordPressAgent() {
 				eventName="calypso_dashboard_wordpress_agent_connections_view"
 				properties={ tracksAudienceProps }
 			/>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<WordPressAgentEmail />
 				{ config.isEnabled( 'dolly/telegram' ) && (
 					<WordPressAgentTelegram
@@ -52,7 +52,7 @@ export default function WordPressAgent() {
 				{ config.isEnabled( 'wordpress-agent-slack' ) && (
 					<WordPressAgentSlack pairToken={ pair_token } slackStatus={ slack } />
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

@@ -1,11 +1,7 @@
-import {
-	Button,
-	Modal,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -17,7 +13,7 @@ interface PurchasesModalProps {
 export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 	return (
 		<Modal title={ __( 'Delete account' ) } onRequestClose={ onClose }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>{ __( 'You still have active purchases on your account.' ) }</Text>
 				<Text>
 					{ createInterpolateElement(
@@ -37,7 +33,7 @@ export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 						{ __( 'Manage purchases' ) }
 					</RouterLinkButton>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

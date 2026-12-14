@@ -1,7 +1,8 @@
 import { sitesQuery, userPreferenceQuery, userPreferenceMutation } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, ToggleControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import PreferencesLoginSiteDropdown from '../../../../../account/components/site-dropdown';
 import { useAnalytics } from '../../../../../app/analytics';
@@ -117,11 +118,11 @@ export default function WordPressLabs() {
 			}
 		>
 			<ComponentViewTracker eventName="calypso_dashboard_me_preferences_wordpress_labs_view" />
-			<VStack spacing={ 8 }>
-				<VStack spacing={ 4 }>
+			<Stack direction="column" gap="2xl">
+				<Stack direction="column" gap="lg">
 					<Card>
 						<CardBody>
-							<VStack spacing={ 4 } alignment="flex-start">
+							<Stack direction="column" gap="lg" align="flex-start">
 								<SectionHeader title={ __( 'WordPress Labs' ) } level={ 3 } />
 								<ToggleControl
 									__nextHasNoMarginBottom
@@ -130,7 +131,7 @@ export default function WordPressLabs() {
 									disabled={ isSavingOptIn }
 									onChange={ handleToggle }
 								/>
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 					{ isEnabled && (
@@ -147,10 +148,10 @@ export default function WordPressLabs() {
 							) }
 						</Notice>
 					) }
-				</VStack>
+				</Stack>
 
 				{ isEnabled && (
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Current experiments' ) }
@@ -159,14 +160,14 @@ export default function WordPressLabs() {
 						<Card>
 							<CardBody>{ __( 'No experiments are available yet. Check back soon.' ) }</CardBody>
 						</Card>
-					</VStack>
+					</Stack>
 				) }
 
 				{ isEnabled && (
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Card>
 							<CardBody>
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<SectionHeader
 										level={ 3 }
 										title={ __( 'Add a site exception' ) }
@@ -181,12 +182,12 @@ export default function WordPressLabs() {
 										onChange={ handleSitePickerSelect }
 										hideLabelFromVision
 									/>
-								</VStack>
+								</Stack>
 							</CardBody>
 						</Card>
 
 						{ excludedSites.length > 0 && (
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<SectionHeader
 									level={ 3 }
 									title={ __( 'Excluded sites' ) }
@@ -212,11 +213,11 @@ export default function WordPressLabs() {
 										/>
 									) ) }
 								</ActionList>
-							</VStack>
+							</Stack>
 						) }
-					</VStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

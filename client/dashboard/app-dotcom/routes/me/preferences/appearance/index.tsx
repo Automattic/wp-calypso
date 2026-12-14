@@ -1,9 +1,9 @@
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useColorScheme, type ColorScheme } from 'calypso/lib/color-scheme/shared';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -47,7 +47,7 @@ export default function Appearance() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Color scheme' ) }
@@ -67,7 +67,7 @@ export default function Appearance() {
 							<ToggleGroupControlOption value="dark" label={ __( 'Dark' ) } />
 							<ToggleGroupControlOption value="system" label={ __( 'Auto' ) } />
 						</ToggleGroupControl>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</PageLayout>

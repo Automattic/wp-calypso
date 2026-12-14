@@ -4,13 +4,10 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -66,8 +63,8 @@ const SecurityKeysList = ( {
 
 	return (
 		<ActionList>
-			<VStack spacing={ 4 } style={ { paddingBlock: '16px' } }>
-				<HStack justify="space-between" alignment="top">
+			<Stack direction="column" gap="lg" style={ { paddingBlock: '16px' } }>
+				<Stack gap="sm" align="flex-start" justify="space-between">
 					<SectionHeader
 						level={ 3 }
 						title={ __( 'Security keys' ) }
@@ -89,14 +86,14 @@ const SecurityKeysList = ( {
 						}
 					/>
 					{ isBrowserSupported && (
-						<VStack style={ { flexShrink: 0 } }>
+						<Stack direction="column" gap="sm" style={ { flexShrink: 0 } }>
 							<Button variant="secondary" size="compact" onClick={ onAddKey }>
 								{ __( 'Register key' ) }
 							</Button>
-						</VStack>
+						</Stack>
 					) }
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 			{ data?.map( ( item ) => (
 				<SecurityKeyItem key={ item.id } item={ item } onRemove={ () => onRemoveKey( item ) } />
 			) ) }

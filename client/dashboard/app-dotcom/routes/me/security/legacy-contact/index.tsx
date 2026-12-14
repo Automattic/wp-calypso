@@ -1,14 +1,10 @@
 import { legacyContactsQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-} from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { people } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import LegacyContactForm from '../../../../../account/legacy-contact/components/legacy-contact-form';
 import RemoveContactDialog from '../../../../../account/legacy-contact/components/remove-contact-dialog';
@@ -53,17 +49,11 @@ export default function SecurityLegacyContact() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ contact ? (
 							<>
 								<SectionHeader title={ __( 'Your legacy contact' ) } level={ 3 } />
-								<HStack
-									className="legacy-contact-card"
-									spacing={ 3 }
-									justify="flex-start"
-									alignment="center"
-									expanded={ false }
-								>
+								<Stack gap="md" align="center" justify="flex-start" className="legacy-contact-card">
 									<div className="legacy-contact-card__avatar">
 										<Icon icon={ people } size={ 28 } />
 									</div>
@@ -85,7 +75,7 @@ export default function SecurityLegacyContact() {
 											</>
 										) }
 									</dl>
-								</HStack>
+								</Stack>
 								<Text>
 									{ __(
 										'The printable copy contains the access key your legacy contact will need. We recommend printing it and storing it with your estate planning documents, or saving it securely in a password manager.'
@@ -117,7 +107,7 @@ export default function SecurityLegacyContact() {
 						) : (
 							<LegacyContactForm />
 						) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</PageLayout>

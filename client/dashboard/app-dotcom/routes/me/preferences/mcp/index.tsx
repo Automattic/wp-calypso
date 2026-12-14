@@ -2,9 +2,10 @@ import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries
 import config from '@automattic/calypso-config';
 import { formatNumber } from '@automattic/number-formatters';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { Icon, __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { Icon, ToggleControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { seen, pencil, notAllowed, globe } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import {
 	getOrdinaryTools,
 	getOverridesToMatch,
@@ -196,7 +197,7 @@ function McpComponent() {
 			/>
 			<Card className="mcp-preferences__access-card">
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'External AI agent access' ) }
@@ -211,7 +212,7 @@ function McpComponent() {
 							label={ __( 'Enable MCP access' ) }
 							onChange={ ( checked ) => handleMcpToggle( checked ) }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 
 				{ mcpEnabled && (

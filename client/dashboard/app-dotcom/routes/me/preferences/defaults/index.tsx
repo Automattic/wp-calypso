@@ -7,11 +7,12 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm, Field } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import PreferencesLoginSiteDropdown from '../../../../../account/components/site-dropdown';
 import { useAnalytics } from '../../../../../app/analytics';
@@ -123,8 +124,8 @@ function LandingPageCard() {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit } aria-label={ __( 'Landing page' ) }>
-					<VStack spacing={ 6 }>
-						<VStack spacing={ 4 }>
+					<Stack direction="column" gap="xl">
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								level={ 3 }
 								title={ __( 'Landing page' ) }
@@ -139,7 +140,7 @@ function LandingPageCard() {
 									setFormData( ( data ) => ( { ...data, ...edits } ) );
 								} }
 							/>
-						</VStack>
+						</Stack>
 						{ initialFormData.showHomepage !== undefined && (
 							<CheckboxControl
 								__nextHasNoMarginBottom
@@ -161,7 +162,7 @@ function LandingPageCard() {
 								{ __( 'Save' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>
@@ -256,7 +257,7 @@ function PrimarySiteCard() {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit } aria-label={ __( 'Primary site' ) }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Primary site' ) }
@@ -282,7 +283,7 @@ function PrimarySiteCard() {
 								{ __( 'Save' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>
@@ -301,10 +302,10 @@ export default function PreferencesDefaults() {
 				/>
 			}
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<LandingPageCard />
 				<PrimarySiteCard />
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }
