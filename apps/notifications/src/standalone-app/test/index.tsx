@@ -11,6 +11,8 @@ const host = vi.hoisted( () => ( {
 	received: [] as string[],
 	roots: [] as Root[],
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
+	teams: Promise.resolve( { teams: [] as { slug: string }[] } ),
+	get: vi.fn(),
 	// More unread notes than Mark all as read marks without asking first.
 	unreadCount: 21,
 } ) );
@@ -28,7 +30,7 @@ vi.mock( 'react-dom/client', async ( importOriginal ) => {
 } );
 
 vi.mock( '../../standalone/client', () => ( {
-	createClient: async () => ( { req: { get: () => host.me } } ),
+	createClient: async () => ( { req: { get: host.get } } ),
 } ) );
 vi.mock( '../../standalone/messaging', () => ( {
 	receiveMessage: ( receiver: ( message: HostMessage ) => void ) => {
@@ -83,7 +85,7 @@ const recordedEvents = ( name: string ) =>
 // Boots the iframe app with the given `features` in its address, as the host page loads it, and opens the panel.
 // The current user loads once `me` resolves, which is at once unless a test holds it back.
 const openPanel = async (
-	features: string,
+	features: string | undefined,
 	me: Promise< { ID: number; username: string } > = Promise.resolve( {
 		ID: 1,
 		username: 'example',
@@ -94,7 +96,7 @@ const openPanel = async (
 	host.me = me;
 	host.unreadCount = 21;
 	tracksQueue().length = 0;
-	window.history.replaceState( {}, '', `/?features=${ features }` );
+	window.history.replaceState( {}, '', features === undefined ? '/' : `/?features=${ features }` );
 	document.body.innerHTML = '<div class="wpnc__main"></div>';
 
 	const { store } = await import( '../../panel/state' );
@@ -135,6 +137,10 @@ describe( 'Notifications iframe app', () => {
 
 	beforeEach( () => {
 		vi.spyOn( window, 'open' ).mockImplementation( () => null );
+		host.teams = Promise.resolve( { teams: [] } );
+		host.get
+			.mockReset()
+			.mockImplementation( ( path ) => ( path === '/me' ? host.me : host.teams ) );
 	} );
 
 	afterEach( () => {
@@ -142,6 +148,52 @@ describe( 'Notifications iframe app', () => {
 		act( () => host.roots.splice( 0 ).forEach( ( root ) => root.unmount() ) );
 		vi.restoreAllMocks();
 	} );
+
+	it.each( [ true, false ] )(
+		'defaults the three actions only for Automattic users (membership: %s)',
+		async ( isAutomattician ) => {
+			host.teams = Promise.resolve( { teams: isAutomattician ? [ { slug: 'a8c' } ] : [] } );
+			await openPanel( undefined );
+			expect( host.get ).toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
+			expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe(
+				isAutomattician
+			);
+			await waitFor( () =>
+				expect( !! screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).toBe(
+					isAutomattician
+				)
+			);
+			const note = await openNote( userEvent.setup() );
+			expect( !! note.queryByRole( 'button', { name: 'Mark as unread' } ) ).toBe( isAutomattician );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'boots while membership is pending and stays usable if the lookup fails',
+		async () => {
+			let rejectTeams: ( error: Error ) => void = () => {};
+			host.teams = new Promise( ( _, reject ) => {
+				rejectTeams = reject;
+			} );
+			await openPanel( undefined );
+			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
+			await act( async () => rejectTeams( new Error( 'Unavailable' ) ) );
+			expect( screen.getByRole( 'button', { name: 'First comment' } ) ).toBeVisible();
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'honors an explicitly empty list without checking membership',
+		async () => {
+			host.teams = Promise.resolve( { teams: [ { slug: 'a8c' } ] } );
+			await openPanel( '' );
+			expect( host.get ).not.toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
+			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
+		},
+		TEST_TIMEOUT
+	);
 
 	it(
 		'opens the full page on the current tab, in a new browser tab and with the panel left open, when the host turns the full view on',

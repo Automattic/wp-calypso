@@ -155,13 +155,18 @@ const NotificationContent = ( {
 	);
 };
 
+export type NotificationFeatures = {
+	viewSettings?: boolean;
+	markAsUnread?: boolean;
+	markAllAsRead?: boolean;
+	fullView?: boolean;
+};
+
 const NotificationApp = ( {
 	locale = 'en',
 	isDismissible = false,
 	constrainTabbing = false,
-	isViewSettingsEnabled = false,
-	isMarkAsUnreadEnabled = false,
-	isMarkAllAsReadEnabled = false,
+	features = {},
 	onOpenFullView,
 	tracksSurface,
 	actionHandlers = {},
@@ -170,16 +175,19 @@ const NotificationApp = ( {
 	locale?: string;
 	isDismissible?: boolean;
 	constrainTabbing?: boolean;
-	isViewSettingsEnabled?: boolean;
-	isMarkAsUnreadEnabled?: boolean;
-	/** Offers to mark every unread notification as read, under the tabs. */
-	isMarkAllAsReadEnabled?: boolean;
+	features?: NotificationFeatures;
 	onOpenFullView?: ( view: FullView ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
 	wpcom: any;
 } ) => {
+	const {
+		viewSettings: isViewSettingsEnabled = false,
+		markAsUnread: isMarkAsUnreadEnabled = false,
+		markAllAsRead: isMarkAllAsReadEnabled = false,
+		fullView: isFullViewEnabled = false,
+	} = features;
 	const [ isReady, setIsReady ] = useState( !! getClient() );
 
 	useTracksSurface( tracksSurface );
@@ -272,7 +280,7 @@ const NotificationApp = ( {
 					locale={ locale }
 					isViewSettingsEnabled={ isViewSettingsEnabled }
 					isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-					onOpenFullView={ onOpenFullView }
+					onOpenFullView={ isFullViewEnabled ? onOpenFullView : undefined }
 				>
 					<NotificationContent
 						isDismissible={ isDismissible }

@@ -13,6 +13,7 @@ import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
+import useFeatures from './use-features';
 
 import './style.scss';
 
@@ -21,12 +22,6 @@ const debug = debugFactory( 'notifications:standalone-app' );
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
-const features =
-	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
-const isViewSettingsEnabled = features.includes( 'view-settings' );
-const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
-const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
-const isFullViewEnabled = features.includes( 'full-view' );
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -101,6 +96,7 @@ const ACTION_HANDLERS = {
 };
 
 const NotesWrapper = ( { wpcom } ) => {
+	const features = useFeatures( wpcom );
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
@@ -225,10 +221,8 @@ const NotesWrapper = ( { wpcom } ) => {
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
 			constrainTabbing
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
 		/>
 	);
 };

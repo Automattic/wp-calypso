@@ -63,3 +63,19 @@ const obj = {
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
+
+## Standalone app features
+
+`NotificationApp` receives a `features` object with `viewSettings`, `markAsUnread`,
+`markAllAsRead`, and `fullView` booleans. All default to false. The host supplies
+`onOpenFullView` separately to choose where the full view opens.
+
+The standalone app honors an explicit `features` query parameter, including an
+empty value. Its comma-separated names remain `view-settings`, `mark-as-unread`,
+`mark-all-as-read`, and `full-view`.
+
+When the parameter is absent, the standalone app checks `/read/teams` and enables
+full view, marking unread, and marking all read for members of the `a8c` team.
+The panel starts without waiting for this check. Other users, and failed lookups,
+keep those features disabled. View settings still requires explicit opt-in.
+Dashboard and Reader keep their own feature flags.
