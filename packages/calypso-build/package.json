@@ -60,7 +60,7 @@
 		"terser-webpack-plugin": "^5.6.1",
 		"thread-loader": "^4.0.4",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"webpack-cli": "^7.3.1",
+		"webpack-cli": "^7.3.3",
 		"yargs": "^17.7.3"
 	},
 	"devDependencies": {
