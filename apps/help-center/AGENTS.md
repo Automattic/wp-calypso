@@ -20,7 +20,7 @@ This app takes `@automattic/help-center` and bundles it into 9 separate webpack 
 | `help-center-gutenberg-embed.js`        | Gutenberg editor (Help Center embedded)      |
 | `help-center-app.js`                    | The Help Center's own page (`index.html`)    |
 
-The two `*-embed` entry points don't bundle the Help Center. They show the one that runs on WordPress.com, in a frame or in its own window (`embed-launcher.js`; see "Embedded from its own page" in `packages/help-center/AGENTS.md`). Jetpack loads them on WoA sites behind its `help-center-iframe-popup` feature flag, with `window.helpCenterEmbed` set.
+The two `*-embed` entry points don't bundle the Help Center. They show the one that runs on WordPress.com, in a frame or in its own window, and answer the page's code and `?help-center=` links that open it (`embed-launcher.js`; see "Embedded from its own page" in `packages/help-center/AGENTS.md`). Jetpack loads them on WoA sites behind its `help-center-iframe-popup` feature flag, with `window.helpCenterEmbed` set.
 
 `help-center-app` is the Help Center they show. Unlike the others it builds a page (`index.html`, from `help-center-app.ejs`), bundles what WordPress otherwise provides, and loads its own translations. WordPress.com serves that page as `wordpress.com/widgets/help-center/`.
 

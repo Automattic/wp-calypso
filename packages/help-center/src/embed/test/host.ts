@@ -145,6 +145,48 @@ describe( 'the Help Center embed host', () => {
 		expect( url.searchParams.get( 'siteId' ) ).toBe( '1' );
 	} );
 
+	it( 'offers its own window when no click led to it, as when a link to the page opens it', () => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+
+		expect( host.open( { chat: true }, { offerWindow: true } ) ).toBe( true );
+		expect( open ).not.toHaveBeenCalled();
+		expect( host.getState().shown ).toBe( true );
+
+		const location = { href: 'about:blank' };
+		open.mockReturnValue( { location, focus: vi.fn() } );
+		(
+			document.querySelector( '.help-center-embed__fallback button' ) as HTMLButtonElement
+		 ).click();
+
+		expect( new URL( location.href ).searchParams.get( 'chat' ) ).toBe( '1' );
+		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it( 'tells the app where the person is, and again when that changes', () => {
+		host.setContext( { selectedBlock: 'Image' } );
+		host.open();
+
+		const post = vi.spyOn( getFrame().contentWindow as Window, 'postMessage' );
+
+		receive( { type: 'listening' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'hello', context: { selectedBlock: 'Image' } } ),
+			APP_ORIGIN
+		);
+
+		receive( { type: 'ready' } );
+		post.mockClear();
+
+		host.setContext( { selectedBlock: 'Image' } );
+		expect( post ).not.toHaveBeenCalled();
+
+		host.setContext( { selectedBlock: '' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'context', context: { selectedBlock: '' } } ),
+			APP_ORIGIN
+		);
+	} );
+
 	it( 'reports a blocked window, so the entry point can fall back to its link', () => {
 		host.open();
 		receive( { type: 'unavailable' } );

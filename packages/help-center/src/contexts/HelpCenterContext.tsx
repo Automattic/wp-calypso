@@ -34,6 +34,11 @@ export type HelpCenterRequiredInformation = {
 	 * Page the launcher was opened from, when the host page sets one. Tailors the greeting and title.
 	 */
 	launcherContext?: string;
+	/**
+	 * Title of the block selected in the editor, when the Help Center runs on a page of its own
+	 * and so can't read the editor.
+	 */
+	selectedBlock?: string;
 };
 
 const defaultContext: HelpCenterRequiredInformation = {

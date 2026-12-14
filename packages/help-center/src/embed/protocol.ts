@@ -18,13 +18,22 @@ export const DRAG_HANDLE_SELECTOR = '.help-center-header__text';
 export type HelpCenterEmbedMode = 'iframe' | 'popup';
 
 /**
- * What the host asks the Help Center to show when it opens.
+ * What the host asks the Help Center to show when it opens. It can't start a chat or write a
+ * message: the host runs a site's code, and those are the person's to do.
  */
 export type HelpCenterEmbedIntent = {
 	/**
 	 * Support doc to open.
 	 */
 	link?: string;
+	/**
+	 * Post ID of that support doc, when the host knows it.
+	 */
+	postId?: number;
+	/**
+	 * Open on the chat with the support assistant, which starts when the person writes to it.
+	 */
+	chat?: boolean;
 };
 
 /**
@@ -33,6 +42,10 @@ export type HelpCenterEmbedIntent = {
 export type HelpCenterEmbedContext = {
 	sectionName?: string;
 	currentRoute?: string;
+	/**
+	 * Title of the block selected in the editor, which the guides are picked for.
+	 */
+	selectedBlock?: string;
 };
 
 /**
@@ -42,6 +55,8 @@ export type HelpCenterEmbedRect = { left: number; top: number; width: number; he
 
 export type HelpCenterEmbedHostMessage =
 	| { type: 'hello'; context?: HelpCenterEmbedContext }
+	// The host's context changed, as when the person selects another block.
+	| { type: 'context'; context?: HelpCenterEmbedContext }
 	| { type: 'open'; intent?: HelpCenterEmbedIntent }
 	| { type: 'close' };
 
