@@ -16,12 +16,13 @@ type CoreSelectors = {
 	isSavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
 };
 
-type EditStatus = 'unsaved' | 'saving' | 'autosaved' | 'saved' | 'discarded';
+type EditStatus = 'unsaved' | 'replaced' | 'saving' | 'autosaved' | 'saved' | 'discarded';
 
 type EditedField = {
 	recordRef: RecordRef;
 	field: string;
 	valueBefore: unknown;
+	toolValues: unknown[];
 	abilityName: string;
 	status: EditStatus;
 };
@@ -29,6 +30,10 @@ type EditedField = {
 // Keyed by record and field. Lives for the page load, because unsaved edits outlive the adapter.
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
+
+// The other fields, such as the content, styles and tags, hold many edits in one value, so a later
+// edit there doesn't mean the user replaced the tool's.
+const SINGLE_VALUE_FIELDS = [ 'title', 'excerpt', 'featured_media', 'site_logo' ];
 
 // By name: importing the store would bundle core-data (3 MB) into Calypso's chunk.
 const CORE_STORE = 'core';
@@ -43,6 +48,10 @@ const isSameValue = ( a: unknown, b: unknown ) =>
 		Array.isArray( b ) &&
 		a.length === b.length &&
 		a.every( ( item, index ) => item === b[ index ] ) );
+
+// As text, because the logo tool sets an attachment ID as a string and the Site Logo block a number.
+const isToolValue = ( value: unknown, toolValues: unknown[] ) =>
+	toolValues.some( ( toolValue ) => String( toolValue ) === String( value ) );
 
 function getUnsavedRecords() {
 	const core = selectCore();
@@ -66,10 +75,20 @@ function isPreviewingPost(): boolean {
 	return editor?.isPreviewingPost?.() === true;
 }
 
-function getNextStatus( { recordRef, field, valueBefore, status }: EditedField ): EditStatus {
+function getNextStatus( {
+	recordRef,
+	field,
+	valueBefore,
+	toolValues,
+	status,
+}: EditedField ): EditStatus {
 	const core = selectCore();
 
 	if ( core.isSavingEntityRecord( ...recordRef ) ) {
+		if ( status === 'replaced' ) {
+			return 'replaced';
+		}
+
 		return core.isAutosavingEntityRecord( ...recordRef ) || isPreviewingPost()
 			? 'autosaved'
 			: 'saving';
@@ -79,7 +98,13 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 
 	if ( field in edits ) {
 		// The value from before the tool is back, so its edit was undone.
-		return isSameValue( edits[ field ], valueBefore ) ? 'discarded' : 'unsaved';
+		if ( isSameValue( edits[ field ], valueBefore ) ) {
+			return 'discarded';
+		}
+
+		return ! SINGLE_VALUE_FIELDS.includes( field ) || isToolValue( edits[ field ], toolValues )
+			? 'unsaved'
+			: 'replaced';
 	}
 
 	switch ( status ) {
@@ -150,12 +175,16 @@ function trackEdits(
 
 		for ( const field of changedFields ) {
 			const id = `${ recordId }:${ field }`;
-			const { valueBefore } = editedFields.get( id ) ?? { valueBefore: valuesBefore[ field ] };
+			const { valueBefore, toolValues } = editedFields.get( id ) ?? {
+				valueBefore: valuesBefore[ field ],
+				toolValues: [],
+			};
 
 			editedFields.set( id, {
 				recordRef,
 				field,
 				valueBefore,
+				toolValues: [ ...toolValues, edits[ field ] ],
 				abilityName,
 				status: 'unsaved',
 			} );
