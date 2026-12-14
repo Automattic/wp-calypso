@@ -231,6 +231,7 @@ const HelpCenterContent: React.FC< { isRelative?: boolean; currentRoute?: string
 								<HelpCenterChat
 									isLoadingStatus={ isLoadingSupportStatus }
 									isUserEligibleForPaidSupport={ isUserEligibleForPaidSupport }
+									currentRoute={ currentRoute }
 								/>
 							}
 						/>
