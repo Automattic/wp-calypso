@@ -41,7 +41,8 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( 'https://evil.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should not navigate to cancel_to path when it is a protocol-relative URL', () => {
@@ -49,7 +50,8 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( '//evil.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should not navigate to cancel_to path when it is trying to bypass relative path check', () => {
@@ -57,7 +59,8 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( '/\\evil.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should keep the query string when redirecting to the Studio return page', () => {
