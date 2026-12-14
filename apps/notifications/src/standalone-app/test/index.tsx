@@ -174,24 +174,30 @@ describe( 'Notifications iframe app', () => {
 		TEST_TIMEOUT
 	);
 
-	it(
-		'waits for membership before rendering and opens with features disabled if it fails',
-		async () => {
-			let rejectTeams: ( error: Error ) => void = () => {};
-			host.teams = new Promise( ( _, reject ) => {
-				rejectTeams = reject;
+	it.each( [ 'success', 'failure' ] )(
+		'opens before membership settles and updates the open panel on lookup %s',
+		async ( outcome ) => {
+			let settleTeams = () => {};
+			host.teams = new Promise( ( resolve, reject ) => {
+				settleTeams = () =>
+					outcome === 'success'
+						? resolve( { teams: [ { slug: 'a8c' } ] } )
+						: reject( new Error( 'Unavailable' ) );
 			} );
-			const opening = openPanel( undefined );
-			await waitFor( () => expect( host.startup ).toEqual( [ 'teams', 'tracks' ] ) );
-			expect( host.received ).not.toContain( 'iFrameReady' );
-			await act( async () => rejectTeams( new Error( 'Unavailable' ) ) );
-			await opening;
-			expect( screen.getByRole( 'button', { name: 'First comment' } ) ).toBeVisible();
 
-			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
-			expect( screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).not.toBeInTheDocument();
+			await openPanel( undefined );
+			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
 			const note = await openNote( userEvent.setup() );
-			expect( note.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
+			const expectActions = ( enabled: boolean ) => {
+				expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe( enabled );
+				expect( !! screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).toBe( enabled );
+				expect( !! note.queryByRole( 'button', { name: 'Mark as unread' } ) ).toBe( enabled );
+			};
+			expectActions( false );
+
+			await act( async () => settleTeams() );
+			await waitFor( () => expectActions( outcome === 'success' ) );
+			expect( host.received.filter( ( action ) => action === 'iFrameReady' ) ).toHaveLength( 1 );
 		},
 		TEST_TIMEOUT
 	);

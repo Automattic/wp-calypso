@@ -94,15 +94,21 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom, features } ) => {
+const NotesWrapper = ( { wpcom, membershipPromise } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
-	if ( locale && 'en' !== locale ) {
-		fetchLocale( locale );
-	}
+	const [ features, setFeatures ] = useState( {} );
+
+	useEffect( () => {
+		membershipPromise.then( ( isAutomattician ) => {
+			if ( isAutomattician ) {
+				setFeatures( { fullView: true, markAsUnread: true, markAllAsRead: true } );
+			}
+		} );
+	}, [ membershipPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -250,26 +256,26 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom, features ) => {
+const render = ( wpcom, membershipPromise ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } features={ features } /> );
+	root.render( <NotesWrapper wpcom={ wpcom } membershipPromise={ membershipPromise } /> );
 };
 
-const init = async ( wpcom ) => {
-	const teamsPromise = wpcom.req
+const init = ( wpcom ) => {
+	const membershipPromise = wpcom.req
 		.get( { path: '/read/teams', apiVersion: '1.2' } )
-		.catch( () => ( {} ) );
+		.then( ( { teams } ) => teams?.some( ( team ) => team.slug === 'a8c' ) ?? false )
+		.catch( () => false );
 	initTracks( wpcom );
-	const { teams } = await teamsPromise;
-	const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
-	render( wpcom, {
-		fullView: isAutomattician,
-		markAsUnread: isAutomattician,
-		markAllAsRead: isAutomattician,
-	} );
+
+	if ( locale && 'en' !== locale ) {
+		fetchLocale( locale );
+	}
+
+	render( wpcom, membershipPromise );
 };
 
 createClient().then( init );
