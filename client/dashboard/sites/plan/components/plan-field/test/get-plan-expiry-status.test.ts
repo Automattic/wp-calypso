@@ -70,51 +70,51 @@ describe( 'getPlanExpiryStatus', () => {
 			might_still_auto_renew: true,
 		} );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toBeNull();
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toBeNull();
 	} );
 
 	test( 'says nothing about a plan expiring further out than the warning window', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 61 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toBeNull();
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toBeNull();
 	} );
 
 	test( 'warns from the first day of the warning window', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 60 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
-			expect.objectContaining( { intent: 'warning', text: 'Expires in 60 days' } )
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
+			expect.objectContaining( { intent: 'warning', text: 'Business expires soon' } )
 		);
 	} );
 
 	test( 'is still a warning on the last day before the error window', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 8 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
-			expect.objectContaining( { intent: 'warning', text: 'Expires in 8 days' } )
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
+			expect.objectContaining( { intent: 'warning', text: 'Business expires soon' } )
 		);
 	} );
 
 	test( 'turns into an error on the first day of the error window', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 7 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
-			expect.objectContaining( { intent: 'error', text: 'Expires in 7 days' } )
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
+			expect.objectContaining( { intent: 'error', text: 'Business expires soon' } )
 		);
 	} );
 
 	test( 'counts the last day as expiring today', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 0 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
-			expect.objectContaining( { intent: 'error', text: 'Expires today' } )
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
+			expect.objectContaining( { intent: 'error', text: 'Business expires soon' } )
 		);
 	} );
 
 	test( 'links an approaching expiry to renewing that subscription', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 45 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' )?.href ).toContain(
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' )?.href ).toContain(
 			'/checkout/renew/1234'
 		);
 	} );
@@ -122,7 +122,7 @@ describe( 'getPlanExpiryStatus', () => {
 	test( 'reports the stage and day count the wp-admin banner reports', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 45 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
 			expect.objectContaining( { state: 'approaching_expiry', daysRemaining: 45, cta: 'renew' } )
 		);
 	} );
@@ -130,7 +130,7 @@ describe( 'getPlanExpiryStatus', () => {
 	test( 'names the expiry date the wording leaves out', () => {
 		const purchase = makePurchase( { expiry_date: expiryInDays( 45 ) } );
 
-		expect( getPlanExpiryStatus( makeSite(), purchase, 'en' )?.title ).toBe(
+		expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' )?.title ).toBe(
 			'Expires on April 10, 2026 (renew this purchase)'
 		);
 	} );
@@ -142,9 +142,10 @@ describe( 'getPlanExpiryStatus', () => {
 			expiry_status: 'expired',
 		} );
 
-		expect( getPlanExpiryStatus( site, purchase, 'en' ) ).toEqual( {
+		expect( getPlanExpiryStatus( site, purchase, 'en', 'Business' ) ).toEqual( {
 			intent: 'error',
-			text: 'Plan expired',
+			text: 'Business expired',
+			namesPlan: true,
 			href: expect.stringContaining( '/checkout/renew/1234' ),
 			cta: 'renew',
 			title: 'Expired on February 21, 2026 (renew this purchase)',
@@ -156,9 +157,10 @@ describe( 'getPlanExpiryStatus', () => {
 	test( 'tells a non-subscriber that the plan has expired, without offering to renew it', () => {
 		const site = makeSite( { expired: true, user_is_owner: false } );
 
-		expect( getPlanExpiryStatus( site, undefined, 'en' ) ).toEqual( {
+		expect( getPlanExpiryStatus( site, undefined, 'en', 'Business' ) ).toEqual( {
 			intent: 'error',
-			text: 'Plan expired',
+			text: 'Business expired',
+			namesPlan: true,
 			href: undefined,
 			cta: undefined,
 			title:
@@ -176,7 +178,7 @@ describe( 'getPlanExpiryStatus', () => {
 				expiry_date: expiryInDays( 25 ),
 			} );
 
-			expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toBeNull();
+			expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toBeNull();
 		} );
 
 		test( 'speak up once inside the error window', () => {
@@ -185,8 +187,8 @@ describe( 'getPlanExpiryStatus', () => {
 				expiry_date: expiryInDays( 5 ),
 			} );
 
-			expect( getPlanExpiryStatus( makeSite(), purchase, 'en' ) ).toEqual(
-				expect.objectContaining( { intent: 'error', text: 'Expires in 5 days' } )
+			expect( getPlanExpiryStatus( makeSite(), purchase, 'en', 'Business' ) ).toEqual(
+				expect.objectContaining( { intent: 'error', text: 'Business expires soon' } )
 			);
 		} );
 	} );
@@ -194,7 +196,7 @@ describe( 'getPlanExpiryStatus', () => {
 	test( 'offers the subscriber checkout for the current plan before the purchase loads', () => {
 		const site = makeSite( { expired: true } );
 
-		expect( getPlanExpiryStatus( site, undefined, 'en' )?.href ).toBe(
+		expect( getPlanExpiryStatus( site, undefined, 'en', 'Business' )?.href ).toBe(
 			wpcomLink( '/checkout/test.wordpress.com/business-bundle' )
 		);
 	} );
@@ -206,7 +208,7 @@ describe( 'getPlanExpiryStatus', () => {
 			expired: true,
 		} );
 
-		expect( getPlanExpiryStatus( site, undefined, 'en' ) ).toEqual(
+		expect( getPlanExpiryStatus( site, undefined, 'en', 'Business' ) ).toEqual(
 			expect.objectContaining( {
 				href: expect.stringContaining( '/plans/test.wordpress.com' ),
 				cta: 'upgrade',
@@ -218,7 +220,7 @@ describe( 'getPlanExpiryStatus', () => {
 		// The viewer has no purchase for it, which is how a plan they do not own
 		// reaches this function.
 		expect(
-			getPlanExpiryStatus( makeSite( { user_is_owner: false } ), undefined, 'en' )
+			getPlanExpiryStatus( makeSite( { user_is_owner: false } ), undefined, 'en', 'Business' )
 		).toBeNull();
 	} );
 } );

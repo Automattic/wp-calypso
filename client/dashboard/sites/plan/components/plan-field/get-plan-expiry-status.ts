@@ -1,5 +1,6 @@
 import { SubscriptionBillPeriod } from '@automattic/api-core';
-import { __ } from '@wordpress/i18n';
+import { translationExists } from '@automattic/i18n-utils';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	getExpiredRenewalTitle,
 	getExpiringSoonCopy,
@@ -18,6 +19,12 @@ export type PlanExpiryCta = 'renew' | 'upgrade';
 export interface PlanExpiryStatus {
 	intent: 'warning' | 'error';
 	text: string;
+
+	/**
+	 * Whether `text` names the plan, so that the plan's name need not be shown
+	 * beside it as well. False only in a locale yet to translate that wording.
+	 */
+	namesPlan: boolean;
 
 	/** Renewal checkout, left out when the viewer is not the one who can renew. */
 	href?: string;
@@ -45,6 +52,33 @@ export interface PlanExpiryStatus {
 	 * from — see the comment on the purchase below.
 	 */
 	daysRemaining?: number;
+}
+
+/**
+ * "Premium expires soon" or "Premium expired": one pill that stands in for the
+ * plan's name and its state, leaving the date to the tooltip. In a locale yet to
+ * translate that wording, the older one stands beside the plan's name instead,
+ * or nothing at all where that is untranslated too.
+ */
+function getStatusText(
+	state: PlanExpiryStatus[ 'state' ],
+	planName: string,
+	fallback: string | null
+): Pick< PlanExpiryStatus, 'text' | 'namesPlan' > | null {
+	if ( state === 'expired_grace' ) {
+		if ( translationExists( '%(planName)s expired' ) ) {
+			// translators: %(planName)s is the name of a plan, e.g. "Premium"
+			return { text: sprintf( __( '%(planName)s expired' ), { planName } ), namesPlan: true };
+		}
+	} else if ( translationExists( '%(planName)s expires soon' ) ) {
+		return {
+			// translators: %(planName)s is the name of a plan, e.g. "Premium"
+			text: sprintf( __( '%(planName)s expires soon' ), { planName } ),
+			namesPlan: true,
+		};
+	}
+
+	return fallback ? { text: fallback, namesPlan: false } : null;
 }
 
 function formatExpiryDate( purchase: Purchase, locale: string ): string {
@@ -100,8 +134,8 @@ function getRenewUrl(
 }
 
 /**
- * How to describe a site's plan alongside its name in the sites list, or null
- * for a plan that is renewing normally and has nothing to say for itself.
+ * How to describe a site's plan in the sites list, or null for a plan that is
+ * renewing normally and has nothing to say for itself.
  *
  * `purchase` is the site's plan subscription, which only the subscriber has:
  * see `useSitePlanPurchase`.
@@ -109,7 +143,8 @@ function getRenewUrl(
 export function getPlanExpiryStatus(
 	site: Site,
 	purchase: Purchase | undefined,
-	locale: string
+	locale: string,
+	planName: string
 ): PlanExpiryStatus | null {
 	// Past its expiry date but still the site's plan: the subscription is in
 	// the grace period, where renewing restores everything. Taken from the site
@@ -117,10 +152,14 @@ export function getPlanExpiryStatus(
 	// the site, not only the subscriber who can act on it.
 	if ( site.plan?.expired ) {
 		const renewal = getRenewUrl( site, purchase );
+		const fallback = __( 'Plan expired' );
 
 		return {
 			intent: 'error',
-			text: __( 'Plan expired' ),
+			...( getStatusText( 'expired_grace', planName, fallback ) ?? {
+				text: fallback,
+				namesPlan: false,
+			} ),
 			href: renewal?.href,
 			cta: renewal?.cta,
 			title: renewal ? getExpiredTitle( purchase, locale ) : getNotTheSubscriberTitle(),
@@ -158,13 +197,17 @@ export function getPlanExpiryStatus(
 		return null;
 	}
 
-	const copy = getExpiringSoonCopy( new Date( purchase.expiry_date ) );
+	const text = getStatusText(
+		'approaching_expiry',
+		planName,
+		getExpiringSoonCopy( new Date( purchase.expiry_date ) )?.text ?? null
+	);
 
-	// Only reached in a locale that has yet to translate the day count. A color
-	// with no wording says nothing, and an English sentence in a translated
-	// column says the wrong thing, so the plan shows its name alone until the
-	// translation lands. See `getExpiringSoonCopy`.
-	if ( ! copy?.text ) {
+	// Only reached in a locale that has translated none of the wording. A color
+	// with no words says nothing, and an English sentence in a translated column
+	// says the wrong thing, so the plan shows its name alone until the
+	// translation lands.
+	if ( ! text ) {
 		return null;
 	}
 
@@ -172,7 +215,7 @@ export function getPlanExpiryStatus(
 
 	return {
 		intent: urgency,
-		text: copy.text,
+		...text,
 		href: getRenewalUrlFromPurchase( purchase ),
 		cta: 'renew',
 		title: getExpiringSoonRenewalTitle( expiryDate ) ?? expiryDate,

@@ -4,8 +4,9 @@ import { IneligibleIndicator } from '../../../../components/ineligible-indicator
 import { useSiteAwaitingCheckout } from '../../../hooks/use-site-awaiting-checkout';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import { PlanAwaitingCheckout } from './plan-awaiting-checkout';
-import { PlanExpiryStatus } from './plan-expiry-status';
+import { PlanExpiryStatus, usePlanExpiryStatus } from './plan-expiry-status';
 import { PlanPreview } from './plan-preview';
+import type { PlanExpiryStatus as ExpiryStatus } from './get-plan-expiry-status';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
 /**
@@ -21,10 +22,12 @@ function PlanSubStatus( {
 	site,
 	awaitingCheckout,
 	isPreview,
+	expiryStatus,
 }: {
 	site: Site;
 	awaitingCheckout: WowFunnelPendingSite | undefined;
 	isPreview: boolean;
+	expiryStatus: ExpiryStatus | null;
 } ) {
 	if ( awaitingCheckout ) {
 		return <PlanAwaitingCheckout pending={ awaitingCheckout } />;
@@ -34,7 +37,7 @@ function PlanSubStatus( {
 		return <PlanPreview site={ site } />;
 	}
 
-	return <PlanExpiryStatus site={ site } />;
+	return expiryStatus && <PlanExpiryStatus site={ site } status={ expiryStatus } />;
 }
 
 function planLabel(
@@ -61,6 +64,7 @@ export function Plan( {
 } ) {
 	const awaitingCheckout = useSiteAwaitingCheckout( site );
 	const { isPreview } = useSiteIsPreview( site );
+	const expiryStatus = usePlanExpiryStatus( site, value );
 
 	if ( isSelfHostedJetpackConnected ) {
 		if ( ! isJetpack ) {
@@ -73,9 +77,19 @@ export function Plan( {
 		<VStack spacing={ 1 }>
 			{ /* The same span either way, with only its text changing: the answer arrives after
 			     first paint, and swapping elements across that boundary crashes under Google
-			     Translate (react/react#11538). */ }
-			<span>{ planLabel( value, awaitingCheckout, isPreview ) }</span>
-			<PlanSubStatus site={ site } awaitingCheckout={ awaitingCheckout } isPreview={ isPreview } />
+			     Translate (react/react#11538). Hidden rather than unmounted for the same reason
+			     once the expiry pill names the plan itself. */ }
+			<span
+				hidden={ ! awaitingCheckout && ! isPreview && !! expiryStatus?.namesPlan }
+			>
+				{ planLabel( value, awaitingCheckout, isPreview ) }
+			</span>
+			<PlanSubStatus
+				site={ site }
+				awaitingCheckout={ awaitingCheckout }
+				isPreview={ isPreview }
+				expiryStatus={ expiryStatus }
+			/>
 		</VStack>
 	);
 }

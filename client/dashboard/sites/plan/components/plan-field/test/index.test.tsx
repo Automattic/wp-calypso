@@ -150,14 +150,16 @@ describe( '<Plan>', () => {
 		expect( container.textContent ).toBe( 'Business' );
 	} );
 
-	test( 'a plan approaching expiry counts down the days and links to renewal', () => {
-		const { getByRole } = renderPlan( {
+	test( 'a plan approaching expiry says so in place of its name and links to renewal', () => {
+		const { getByRole, getByText } = renderPlan( {
 			site: makeSite( { user_is_owner: true } ),
 			purchases: [ makePurchase( { expiry_date: expiryInDays( 45 ) } ) ],
 		} );
 
+		expect( getByText( 'Business expires soon' ) ).toBeVisible();
+		expect( getByText( 'Business' ) ).not.toBeVisible();
 		const link = getByRole( 'link' );
-		expect( link ).toHaveTextContent( 'Expires in 45 days' );
+		expect( link ).toHaveTextContent( 'Renew' );
 		expect( link ).toHaveAttribute( 'href', expect.stringContaining( '/checkout/renew/1234' ) );
 	} );
 
@@ -175,11 +177,12 @@ describe( '<Plan>', () => {
 	} );
 
 	test( 'an expired plan says so to everyone, without a link for a non-subscriber', () => {
-		const { container, queryByRole } = renderPlan( {
+		const { getByText, queryByRole } = renderPlan( {
 			site: makeSite( { expired: true, user_is_owner: false } ),
 		} );
 
-		expect( container.textContent ).toBe( 'BusinessPlan expired' );
+		expect( getByText( 'Business expired' ) ).toBeVisible();
+		expect( getByText( 'Business' ) ).not.toBeVisible();
 		expect( queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
@@ -189,7 +192,7 @@ describe( '<Plan>', () => {
 		} );
 
 		const link = getByRole( 'link' );
-		expect( link ).toHaveTextContent( 'Plan expired' );
+		expect( link ).toHaveTextContent( 'Renew' );
 		expect( link ).toHaveAttribute(
 			'href',
 			wpcomLink( '/checkout/test.wordpress.com/business-bundle' )
@@ -208,7 +211,7 @@ describe( '<Plan>', () => {
 		} );
 
 		const link = getByRole( 'link' );
-		expect( link ).toHaveTextContent( 'Plan expired' );
+		expect( link ).toHaveTextContent( 'Renew' );
 		expect( link ).toHaveAttribute( 'href', expect.stringContaining( '/checkout/renew/1234' ) );
 	} );
 
@@ -492,7 +495,7 @@ describe( '<Plan>', () => {
 		} );
 
 		const link = getByRole( 'link' );
-		expect( link ).toHaveTextContent( 'Plan expired' );
+		expect( link ).toHaveTextContent( 'Upgrade' );
 		expect( link ).toHaveAttribute(
 			'href',
 			expect.stringContaining( '/plans/test.wordpress.com' )

@@ -1,13 +1,13 @@
-import './plan-expiry-status.scss';
-
 import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@wordpress/ui';
+import { __experimentalHStack as HStack } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+import { Badge, Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
-import { Text } from '../../../../components/text';
 import { getPlanExpiryStatus } from './get-plan-expiry-status';
+import type { PlanExpiryStatus as Status } from './get-plan-expiry-status';
 import type { Purchase, Site } from '@automattic/api-core';
 
 /**
@@ -27,21 +27,24 @@ function useSitePlanPurchase( site: Site ): Purchase | undefined {
 }
 
 /**
- * A short, colored line under the plan name for a plan that is close to
- * expiring or has already expired, linked to renewal checkout for the
- * subscriber who can do something about it. A plan that is renewing normally
- * renders nothing at all.
+ * How the site's plan stands on expiry, or null for a plan renewing normally.
+ * Lives above the plan cell's markup so that it can decide whether the plan's
+ * name still needs a line of its own.
  */
-export function PlanExpiryStatus( { site }: { site: Site } ) {
+export function usePlanExpiryStatus( site: Site, planName: string ): Status | null {
 	const locale = useLocale();
-	const { recordTracksEvent } = useAnalytics();
 	const purchase = useSitePlanPurchase( site );
 
-	const status = getPlanExpiryStatus( site, purchase, locale );
+	return getPlanExpiryStatus( site, purchase, locale, planName );
+}
 
-	if ( ! status ) {
-		return null;
-	}
+/**
+ * A colored pill for a plan that is close to expiring or has already expired,
+ * followed by a link to renewal checkout for the subscriber who can do
+ * something about it.
+ */
+export function PlanExpiryStatus( { site, status }: { site: Site; status: Status } ) {
+	const { recordTracksEvent } = useAnalytics();
 
 	// The event names and first two properties match the existing
 	// `calypso_dashboard_sites_plan_renew_nag_*` events. The rest follow the
@@ -67,14 +70,17 @@ export function PlanExpiryStatus( { site }: { site: Site } ) {
 				eventName="calypso_dashboard_sites_plan_renew_nag_impression"
 				properties={ eventProperties }
 			/>
-			<Text intent={ status.intent } title={ status.href ? undefined : status.title }>
-				{ status.href ? (
+			<HStack spacing={ 2 } justify="flex-start" wrap>
+				<Badge
+					intent={ status.intent === 'error' ? 'high' : 'medium' }
+					// The pill leaves out the date, which the tooltip names.
+					title={ status.title }
+				>
+					{ status.text }
+				</Badge>
+				{ status.href && (
 					<Link
 						openInNewTab
-						className="site-plan-expiry-status__renew-link"
-						// On the link rather than the wrapper, so that it describes the
-						// link to a screen reader as well as showing on hover.
-						title={ status.title }
 						href={ status.href }
 						onClick={ () =>
 							recordTracksEvent( 'calypso_dashboard_sites_plan_renew_nag_click', {
@@ -83,12 +89,10 @@ export function PlanExpiryStatus( { site }: { site: Site } ) {
 							} )
 						}
 					>
-						{ status.text }
+						{ status.cta === 'upgrade' ? __( 'Upgrade' ) : __( 'Renew' ) }
 					</Link>
-				) : (
-					status.text
 				) }
-			</Text>
+			</HStack>
 		</>
 	);
 }
