@@ -784,7 +784,7 @@ const DomainSearchStep: StepType< {
 								<span className="domain-search--top-bar-divider" aria-hidden="true" />
 							) }
 							<Step.SkipButton onClick={ () => events.onSkip() }>
-								{ isMobileViewport ? __( 'Skip' ) : __( 'Skip this step' ) }
+								{ isMobileViewport ? __( 'Skip' ) : __( 'Skip for now' ) }
 							</Step.SkipButton>
 						</>
 					) }
