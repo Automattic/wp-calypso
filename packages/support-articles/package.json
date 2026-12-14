@@ -56,7 +56,7 @@
 		"@wordpress/icons": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
 		"clsx": "^2.1.1",
-		"react-router-dom": "7.18.5",
+		"react-router-dom": "7.18.7",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"private": true,

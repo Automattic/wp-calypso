@@ -83,7 +83,7 @@
 		"history": "^5.3.0",
 		"prop-types": "^15.8.1",
 		"react-draggable": "^4.4.6",
-		"react-router-dom": "7.18.5",
+		"react-router-dom": "7.18.7",
 		"smooch": "^5.7.20",
 		"striptags": "^3.2.0",
 		"use-debounce": "^10.0.6",
