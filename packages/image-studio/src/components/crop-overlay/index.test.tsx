@@ -69,6 +69,22 @@ describe( 'CropOverlay', () => {
 		expect( applyButton ).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 
+	it( 'disables Apply again after a full turn of Rotate right', async () => {
+		const user = userEvent.setup();
+		renderOverlay();
+
+		const applyButton = screen.getByRole( 'button', { name: 'Apply' } );
+		const rotateRight = screen.getByRole( 'button', { name: 'Rotate right' } );
+
+		await user.click( rotateRight );
+		await user.click( rotateRight );
+		await user.click( rotateRight );
+		expect( applyButton ).not.toHaveAttribute( 'aria-disabled', 'true' );
+
+		await user.click( rotateRight );
+		expect( applyButton ).toHaveAttribute( 'aria-disabled', 'true' );
+	} );
+
 	it( 'combines rotate, flip and crop into one ordered modifier list on Apply', async () => {
 		const user = userEvent.setup();
 		renderOverlay();
