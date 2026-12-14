@@ -31,7 +31,7 @@ new RuleTester( {
 		{ code: "window.location.href = 'https://example.com/';", errors },
 		{ code: "vi.stubGlobal( 'location', {} );", errors },
 		{ code: "location.href = '/setup';", errors },
-		{ code: "global.document.location.search = '?a=1';", errors },
+		{ code: "document.location.search = '?a=1';", errors },
 		{ code: "vi.spyOn( window, 'location', 'get' );", errors },
 		{ code: "vi.spyOn( window.location, 'assign' );", errors },
 	],
