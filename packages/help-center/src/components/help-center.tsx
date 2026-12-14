@@ -15,6 +15,7 @@ import {
 	useHelpCenterContext,
 	type HelpCenterRequiredInformation,
 } from '../contexts/HelpCenterContext';
+import { EMBED_APP_ID } from '../embed/protocol';
 import { useClearCheckoutSupportVariation } from '../hooks/use-clear-checkout-support-variation';
 import { useGetSupportInteractions } from '../hooks/use-get-support-interactions';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
@@ -28,6 +29,8 @@ import '../styles.scss';
 const HelpCenter: React.FC< Container > = ( {
 	handleClose,
 	hidden,
+	fullScreen,
+	hasPanelControls,
 	currentRoute = window.location.pathname + window.location.search + window.location.hash,
 } ) => {
 	const [ container, setContainer ] = useState< HTMLDivElement >();
@@ -83,6 +86,8 @@ const HelpCenter: React.FC< Container > = ( {
 				handleClose={ handleClose }
 				hidden={ hidden }
 				currentRoute={ currentRoute }
+				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
 			/>
 			{ canConnectToZendesk && (
 				<HelpCenterSmooch
@@ -99,17 +104,28 @@ export default function ContextualizedHelpCenter( {
 	hidden,
 	currentRoute,
 	handleClose,
+	fullScreen,
+	hasPanelControls,
 	...props
 }: Container &
 	Partial< HelpCenterRequiredInformation > &
 	Pick< HelpCenterRequiredInformation, 'currentUser' | 'sectionName' > ) {
+	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
+	// A window is always open, so it keeps its own open state and can't reopen the panel elsewhere.
+	const isWindow = fullScreen && ! hasPanelControls;
 	HelpCenterStore.setHelpCenterAppId(
-		props.product && props.product !== 'wpcom' ? props.product : undefined
+		isWindow ? [ productAppId, EMBED_APP_ID ].filter( Boolean ).join( '_' ) : productAppId
 	);
 
 	return (
 		<HelpCenterRequiredContextProvider value={ props }>
-			<HelpCenter hidden={ hidden } currentRoute={ currentRoute } handleClose={ handleClose } />
+			<HelpCenter
+				hidden={ hidden }
+				currentRoute={ currentRoute }
+				handleClose={ handleClose }
+				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
+			/>
 		</HelpCenterRequiredContextProvider>
 	);
 }

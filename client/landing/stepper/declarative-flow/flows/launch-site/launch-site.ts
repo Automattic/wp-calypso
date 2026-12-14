@@ -1,5 +1,6 @@
 import { DomainProductSlugs, fetchShoppingCart, launchSite } from '@automattic/api-core';
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	addProductsToCart,
 	clearStepPersistedState,
@@ -150,7 +151,7 @@ async function initialize( reduxStore: Store ) {
 		: undefined;
 
 	if ( ! site ) {
-		window.location.replace( '/sites' );
+		browserLocation.replace( '/sites' );
 		return false;
 	}
 
@@ -300,7 +301,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...( previewSite && { skippable: true } ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
-						goBack: () => window.location.assign( getLaunchReturnUrl( launchParams ) ),
+						goBack: () => browserLocation.assign( getLaunchReturnUrl( launchParams ) ),
 					},
 				} ),
 			},
@@ -427,7 +428,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			}
 
 			if ( cartItems?.length === 0 ) {
-				return window.location.replace( launchDestination );
+				return browserLocation.replace( launchDestination );
 			}
 
 			try {
@@ -460,7 +461,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			setSignupCompleteSlug( launchParams.siteSlug );
 			setSignupCompleteFlowName( LAUNCH_SITE_FLOW );
 
-			return window.location.replace(
+			return browserLocation.replace(
 				getLaunchCheckoutUrl( launchParams, destination, { launched } )
 			);
 		};
@@ -517,7 +518,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
 					// Overview until its first build gives it a share link.
 					if ( providedDependencies?.action === 'skip_plan' ) {
-						return window.location.assign(
+						return browserLocation.assign(
 							previewSite?.share_url ||
 								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
 						);

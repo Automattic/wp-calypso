@@ -25,15 +25,16 @@ vi.mock( '../../../../hooks/use-query', () => ( {
 } ) );
 
 function setLocation( search: string ): void {
-	Object.defineProperty( window, 'location', {
-		writable: true,
-		value: new URL( `https://wordpress.com/setup/direct-to-cart${ search }` ),
-	} );
+	window.history.replaceState( null, '', `/setup/direct-to-cart${ search }` );
 }
 
 describe( 'direct-to-cart flow — initialize', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'routes to the shared error step when no plan is provided', async () => {

@@ -29,10 +29,6 @@ function mockApi( feedback: Record< string, unknown > = {} ) {
 }
 
 describe( '<NewReferralFeedback>', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'asks about the first referral sent to a client', async () => {
 		mockUseSearch.mockReturnValue( {
 			new_referral_order_email: 'client@example.com',

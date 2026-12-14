@@ -1,4 +1,5 @@
 import { isWpError } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { __ } from '@wordpress/i18n';
 import { useContext, useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -16,7 +17,7 @@ import { AuthContext, useSessionStateQuery } from '../auth';
 
 function ReauthRedirect() {
 	useEffect( () => {
-		window.location.href = reauthRequiredLink();
+		browserLocation.assign( reauthRequiredLink() );
 	}, [] );
 
 	return null;
@@ -117,7 +118,7 @@ function SessionError() {
 		try {
 			await auth?.logout();
 		} catch {
-			window.location.href = wpcomLink( '/log-in' );
+			browserLocation.assign( wpcomLink( '/log-in' ) );
 		}
 	};
 

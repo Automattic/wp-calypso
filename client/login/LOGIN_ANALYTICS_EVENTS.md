@@ -78,7 +78,9 @@ This document outlines all the analytics events tracked during the login process
 
 **Description**: Tracks when user views the email link handling page
 
-**Properties**: None
+**Properties**:
+
+- `needs_confirmation` (boolean): Whether the user has to click to log in. `false` means the page logs in on its own, which needs a link requested from this browser in the last 15 minutes (`client/state/login/magic-login/requested-links.ts`)
 
 ## General Login Events
 

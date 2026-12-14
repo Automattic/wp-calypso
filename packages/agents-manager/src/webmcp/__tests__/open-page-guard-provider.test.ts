@@ -30,6 +30,7 @@ const openPage = ( key: string | null ) => vi.mocked( resolveCanvasKey ).mockRet
 
 describe( 'withOpenPageGuard', () => {
 	let withOpenPageGuard: typeof import( '../open-page-guard-provider' ).withOpenPageGuard;
+	let getErrorType: typeof import( '../error-type' ).getErrorType;
 
 	// A new guard for each call, as a replaced adapter makes one.
 	const call = ( name: string, input = {} ) =>
@@ -38,6 +39,7 @@ describe( 'withOpenPageGuard', () => {
 	beforeEach( async () => {
 		vi.resetModules();
 		( { withOpenPageGuard } = await import( '../open-page-guard-provider' ) );
+		( { getErrorType } = await import( '../error-type' ) );
 		executeAbility.mockReset().mockResolvedValue( success );
 		vi.mocked( isLoadingWholePage ).mockReturnValue( false );
 		openPage( 'page:1' );
@@ -89,9 +91,10 @@ describe( 'withOpenPageGuard', () => {
 		it( 'is refused while another page loads', async () => {
 			vi.mocked( isLoadingWholePage ).mockReturnValue( true );
 
-			const { result } = await call( name );
+			const refused = await call( name );
 
-			expect( result.error ).toContain( 'opening another page' );
+			expect( refused.result.error ).toContain( 'opening another page' );
+			expect( getErrorType( refused ) ).toBe( 'page_opening' );
 		} );
 
 		it( 'is refused while open-page runs', async () => {
@@ -109,7 +112,10 @@ describe( 'withOpenPageGuard', () => {
 		executeAbility.mockReturnValueOnce( promise );
 		const running = call( READ_TREE );
 
-		expect( ( await call( OPEN_PAGE ) ).result.error ).toContain( 'still running' );
+		const refused = await call( OPEN_PAGE );
+
+		expect( refused.result.error ).toContain( 'still running' );
+		expect( getErrorType( refused ) ).toBe( 'call_running' );
 
 		reject( new Error( 'Failed' ) );
 		await expect( running ).rejects.toThrow( 'Failed' );
@@ -133,7 +139,10 @@ describe( 'withOpenPageGuard', () => {
 	it.each( [ 'page:1', null ] )( 'refuses an edit before any read, with %s open', async ( key ) => {
 		openPage( key );
 
-		expect( await call( EDIT ) ).toEqual( refusal );
+		const refused = await call( EDIT );
+
+		expect( refused ).toEqual( refusal );
+		expect( getErrorType( refused ) ).toBe( 'page_not_read' );
 	} );
 
 	it( 'runs a tool that does not edit the open page after a page change', async () => {

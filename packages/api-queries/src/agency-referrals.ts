@@ -129,6 +129,11 @@ export const resendReferralEmailMutation = ( agencyId: number ) =>
 	mutationOptions( {
 		meta: { statId: 'agcy-referral-email-resend' },
 		mutationFn: ( referralId: number ) => resendReferralEmail( agencyId, referralId ),
+		// The response carries no referral, but the server has moved the emailed
+		// link's expiry forward, so refetch to clear an Expired status.
+		onSuccess: () => {
+			queryClient.invalidateQueries( { queryKey: referralsQuery( agencyId ).queryKey } );
+		},
 	} );
 
 export const createReferralMutation = ( agencyId: number ) =>

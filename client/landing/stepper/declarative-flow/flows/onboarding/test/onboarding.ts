@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { resolveSelect, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
@@ -72,6 +73,16 @@ vi.mock( 'calypso/lib/analytics/signup', () => ( {
 
 vi.mock( 'calypso/lib/explat', () => ( {
 	loadExperimentAssignment: vi.fn(),
+} ) );
+
+const flowState = vi.hoisted( () => ( {
+	createdSite: undefined as { siteId: number; siteSlug: string; requestedName: string } | undefined,
+} ) );
+
+vi.mock( '../../../internals/state-manager/store', () => ( {
+	useFlowState: () => ( {
+		get: ( key: string ) => ( key === 'createdSite' ? flowState.createdSite : undefined ),
+	} ),
 } ) );
 
 vi.mock( 'calypso/landing/stepper/stores', () => ( {
@@ -207,9 +218,15 @@ describe( 'onboarding flow step props', () => {
 	beforeEach( () => {
 		stepData = null;
 		siteUrl = 'my-site.wordpress.com';
+		flowState.createdSite = {
+			siteId: 111,
+			siteSlug: 'my-site.wordpress.com',
+			requestedName: 'my-site.wordpress.com',
+		};
 	} );
 
 	afterEach( () => {
+		flowState.createdSite = undefined;
 		( useSelect as Mock ).mockImplementation( () => ( {} ) );
 	} );
 
@@ -240,8 +257,36 @@ describe( 'onboarding flow step props', () => {
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
 
+	// Before the site exists, site creation would ask for the same name again, and a name the server
+	// refused, such as one already taken, would be refused again.
+	it( 'does not offer to try again when the run made no site', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = undefined;
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// The record outlives the run, so a site from an earlier signup in this tab is not this run's.
+	it( 'does not offer to try again when the site on record was asked for under another name', () => {
+		stepData = { errorReason: 'processing_failed' };
+		flowState.createdSite = {
+			siteId: 99,
+			siteSlug: 'earlier-site.wordpress.com',
+			requestedName: 'earlier-site.wordpress.com',
+		};
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
 	it( 'does not offer to try again for an error from another step', () => {
 		stepData = { errorReason: 'wow_funnel_handoff_failed' };
+
+		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
+	} );
+
+	// Trying again asks for the refused item again, such as a domain that is no longer available.
+	it( 'does not offer to try again when the cart refused an item', () => {
+		stepData = { errorReason: 'processing_failed', isCartRejection: true };
 
 		expect( renderStepsProps( '' )?.error ).toEqual( { showRetry: false } );
 	} );
@@ -268,7 +313,6 @@ describe( 'onboarding flow error step', () => {
 } );
 
 describe( 'onboarding flow post-checkout processing', () => {
-	const originalLocation = window.location;
 	const navigate = vi.fn();
 
 	const submitProcessing = async (
@@ -299,19 +343,11 @@ describe( 'onboarding flow post-checkout processing', () => {
 		vi.clearAllMocks();
 		// A site without the Launchpad options lands on My Home.
 		( resolveSelect as Mock ).mockReturnValue( { getSite: async () => ( { options: {} } ) } );
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a site-selected purchase with Big Sky to the setup-your-site-ai chooser', async () => {
@@ -320,20 +356,20 @@ describe( 'onboarding flow post-checkout processing', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledWith( 'setup-your-site-ai' );
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a site-selected purchase attributed to that flow', async () => {
 		await submitProcessing( '?siteSlug=example.com&ref=site-selected' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=site-selected' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'site-selected' );
 	} );
 
 	it( 'attributes an onboarding purchase to onboarding', async () => {
 		await submitProcessing( '?siteSlug=example.com' );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/example.com?ref=onboarding' );
 		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'onboarding' );
 	} );
 } );

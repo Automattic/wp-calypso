@@ -4,7 +4,6 @@
 
 import {
 	bigSkyPluginQuery,
-	queryClient,
 	siteAbilitiesQuery,
 	siteBySlugQuery,
 	sitePostByEmailSettingsQuery,
@@ -17,7 +16,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import AIToolsSettings, { getAgentEmailAddress, getAgentEmailVCard } from '..';
-import { render } from '../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const site = {
@@ -183,7 +182,6 @@ function mockClipboard() {
 
 beforeEach( () => {
 	clipboardWriteText = vi.fn().mockResolvedValue( undefined );
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

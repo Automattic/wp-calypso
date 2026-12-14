@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { OnboardSelect } from '@automattic/data-stores';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useCallback } from 'react';
@@ -93,7 +94,7 @@ export const useFlowNavigation = ( flow: Flow | FlowV2< () => StepperStep[] > ):
 					siteSlug,
 				} );
 
-				return window.location.assign( loginUrl );
+				return browserLocation.assign( loginUrl );
 			}
 
 			setStepData( {

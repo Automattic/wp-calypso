@@ -1,4 +1,30 @@
-import { isFeaturedImageInContent, makeImageURLSafe } from '../utils';
+import { deduceImageWidthAndHeight, isFeaturedImageInContent, makeImageURLSafe } from '../utils';
+
+describe( 'deduceImageWidthAndHeight', () => {
+	test.each( [
+		[
+			'Photon resize param',
+			{ src: 'https://i0.wp.com/example.com/photo.jpg?resize=800%2C600' },
+			{ width: 800, height: 600 },
+		],
+		[
+			'WordPress.com w and h params',
+			{ src: 'https://example.files.wordpress.com/2026/01/photo.jpg?w=1024&h=683' },
+			{ width: 1024, height: 683 },
+		],
+	] )( 'reads dimensions from %s', ( _label, image, expected ) => {
+		expect( deduceImageWidthAndHeight( image ) ).toEqual( expected );
+	} );
+
+	test.each( [
+		[ 'Photon fit param', { src: 'https://i0.wp.com/example.com/photo.jpg?fit=800,600' } ],
+		[ 'single-axis w param', { src: 'https://i0.wp.com/example.com/photo.jpg?w=800' } ],
+		[ 'non-Photon host', { src: 'https://cdn.example.com/photo.jpg?w=800&h=600' } ],
+		[ 'invalid origSize', { dataset: { origSize: 'bad,size' } } ],
+	] )( 'returns null for %s', ( _label, image ) => {
+		expect( deduceImageWidthAndHeight( image ) ).toBeNull();
+	} );
+} );
 
 describe( 'isFeaturedImageInContent', () => {
 	test( 'should detect identical urls', () => {

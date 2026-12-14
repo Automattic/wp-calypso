@@ -27,6 +27,10 @@ interface ConditionBuilderProps {
 	matchers: EdgeRuleMatchers[ 'fields' ];
 	errors: Record< string, string >;
 	disabled?: boolean;
+	/**
+	 * The fewest conditions the rule takes. Conditions past it can be removed.
+	 */
+	minConditions?: number;
 	onChange: ( conditions: ConditionDraft[] ) => void;
 }
 
@@ -176,6 +180,7 @@ export default function ConditionBuilder( {
 	matchers,
 	errors,
 	disabled,
+	minConditions = 1,
 	onChange,
 }: ConditionBuilderProps ) {
 	const update = ( index: number, condition: ConditionDraft ) =>
@@ -192,7 +197,7 @@ export default function ConditionBuilder( {
 						matchers={ matchers }
 						errors={ errors }
 						disabled={ disabled }
-						canRemove={ conditions.length > 1 }
+						canRemove={ conditions.length > minConditions }
 						onChange={ ( changed ) => update( index, changed ) }
 						onRemove={ () => onChange( conditions.filter( ( _, i ) => i !== index ) ) }
 					/>

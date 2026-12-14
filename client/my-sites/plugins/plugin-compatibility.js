@@ -67,7 +67,6 @@ const incompatiblePlugins = new Set( [
 	'wp-rss-feed-to-post',
 	'wp-rss-wordai',
 	'wp-session-manager',
-	'wp-slimstat',
 	'WPRobot5',
 
 	// security

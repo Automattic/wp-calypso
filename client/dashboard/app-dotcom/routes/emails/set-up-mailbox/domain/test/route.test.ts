@@ -3,9 +3,10 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { domainQuery, mailboxAccountsQuery, queryClient } from '@automattic/api-queries';
+import { domainQuery, mailboxAccountsQuery } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
+import { queryClient } from '../../../../../../test-utils';
 import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
 import { setUpMailboxRoute } from '../route';
 import '../../../add-mailbox/domain/provider/interval';
@@ -84,7 +85,6 @@ function enterSetUpMailbox( cause = 'enter' ) {
 
 describe( 'setUpMailboxRoute', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		queryClient.setQueryData( domainQuery( DOMAIN ).queryKey, {
 			domain: DOMAIN,
 			blog_id: SITE_ID,

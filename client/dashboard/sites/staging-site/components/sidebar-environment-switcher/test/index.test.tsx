@@ -188,8 +188,6 @@ const clickDropdown = async ( user: ReturnType< typeof userEvent.setup > ) => {
 };
 
 describe( 'SidebarEnvironmentSwitcher', () => {
-	afterEach( () => nock.cleanAll() );
-
 	describe( 'Environment Display', () => {
 		test( 'displays "Production" for production sites', async () => {
 			const scope = mockSiteRequests();

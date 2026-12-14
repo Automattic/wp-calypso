@@ -7,6 +7,7 @@ import {
 	PLAN_ECOMMERCE,
 	PLAN_FREE,
 } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { OnboardActions, OnboardSelect, StepperInternalSelect } from '@automattic/data-stores';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
@@ -101,6 +102,7 @@ import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboardi
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
+import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
 import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
 import {
@@ -273,7 +275,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 			pending_funnel: pending.funnelSlug,
 			blog_id: pending.blogId,
 		} );
-		window.location.assign(
+		browserLocation.assign(
 			addQueryArgs(
 				withLocale( `/setup/${ ONBOARDING_FLOW }/${ STEPS.WOW_FUNNEL_PENDING.slug }`, locale ),
 				getQueryArgs( window.location.href )
@@ -335,7 +337,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 
 	// Carry the entry URL's own params, so the resumed run stays a funnel run: wow_funnel, dest
 	// and the funnel args all still have work to do downstream.
-	window.location.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
+	browserLocation.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
 
 	return true;
 }
@@ -361,7 +363,7 @@ async function goToOwnPreviewSiteLaunch( reduxStore: Store ): Promise< boolean >
 		return false;
 	}
 
-	window.location.assign(
+	browserLocation.assign(
 		addQueryArgs( '/setup/launch-site', { siteSlug: previewSite, hide_free_plan: 1, ...args } )
 	);
 	return true;
@@ -469,22 +471,39 @@ const onboarding: FlowV2< typeof initialize > = {
 		// hand-off's processing pass must not record a second one.
 		const isSiteSelectedHandOff = useQuery().get( 'ref' ) === SITE_SELECTED_REF;
 
-		// Trying again runs site creation again, which reuses the site this run made only when the
-		// run asked for a name. Without one, it would make a second site.
+		// Trying again runs site creation again, which only helps once this run has made its site:
+		// it then reuses that site and fills its cart again. Before that, it would ask for the same
+		// name again, and a refused name such as `blog_name_exists` would only be refused again. A
+		// run that asked for no name cannot tell its site apart, so it would make a second site.
+		const createdSite = useFlowState< typeof initialize >().get( 'createdSite' );
 		const canRetryProcessing = useSelect(
-			( select ) =>
-				( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()?.errorReason ===
-					getProcessingErrorReason( ProcessingResult.FAILURE ) &&
-				!! getRequestedSiteName(
+			( select ) => {
+				const requestedName = getRequestedSiteName(
 					( select( ONBOARD_STORE ) as OnboardSelect ).getSiteUrl(),
 					( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDomain()
-				),
+				);
+				return (
+					( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+						?.errorReason === getProcessingErrorReason( ProcessingResult.FAILURE ) &&
+					!! requestedName &&
+					createdSite?.requestedName === requestedName
+				);
+			},
+			[ createdSite?.requestedName ]
+		);
+
+		// The cart refused an item, such as a domain that is no longer available. Trying again asks
+		// for the same item, so it would be refused again.
+		const isCartRejection = useSelect(
+			( select ) =>
+				!! ( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+					?.isCartRejection,
 			[]
 		);
 
 		return {
 			[ STEPS.PROCESSING.slug ]: { skipSignupComplete: isSiteSelectedHandOff },
-			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing },
+			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing && ! isCartRejection },
 		};
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
@@ -861,7 +880,7 @@ const onboarding: FlowV2< typeof initialize > = {
 					const graph = providedDependencies?.graph as BuildWowGraph | undefined;
 
 					const openLegacyBuilder = () =>
-						window.location.assign(
+						browserLocation.assign(
 							addQueryArgs( `/setup/${ SITE_SETUP_FLOW }/${ STEPS.LAUNCH_BIG_SKY.slug }`, {
 								siteSlug,
 								// Skip siteId when it's 0/falsy: useSiteData returns 0 before
@@ -930,7 +949,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							// the build-wow start answers with it.
 							const specSiteId = siteId && String( siteId ) !== '0' ? siteId : buildWowBlogId;
 
-							window.location.assign(
+							browserLocation.assign(
 								getBuildWowSiteSpecUrl( {
 									siteSlug,
 									siteId: specSiteId,
@@ -946,7 +965,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							const adminUrl = site?.options?.admin_url ?? `https://${ siteSlug }/wp-admin/`;
 
 							if ( refParameter === WOO_HOSTING_SOLUTIONS_REF ) {
-								window.location.assign( `${ adminUrl }admin.php?page=wc-admin` );
+								browserLocation.assign( `${ adminUrl }admin.php?page=wc-admin` );
 								return;
 							}
 
@@ -954,13 +973,13 @@ const onboarding: FlowV2< typeof initialize > = {
 								setupChoice === 'ai-tool' && getSiteSetupDestination( site?.options, adminUrl );
 							if ( siteSetupDestination ) {
 								// Site Setup opens its AI tool view on `start=ai-tool`.
-								window.location.assign(
+								browserLocation.assign(
 									addQueryArgs( siteSetupDestination, { start: 'ai-tool' } )
 								);
 								return;
 							}
 
-							window.location.assign(
+							browserLocation.assign(
 								getLaunchpadDestination( site?.options, adminUrl ) ?? `/home/${ siteSlug }`
 							);
 							return;
@@ -978,7 +997,7 @@ const onboarding: FlowV2< typeof initialize > = {
 						// completing the prior step (e.g. a direct URL load or page refresh).
 						// Redirect back to post-checkout-onboarding so it can set up the
 						// pending action and advance the flow normally.
-						window.location.replace(
+						browserLocation.replace(
 							addQueryArgs( withLocale( '/setup/onboarding/post-checkout-onboarding', locale ), {
 								siteSlug: siteSlugParam,
 								...( siteIdParam ? { siteId: siteIdParam } : {} ),
@@ -1051,7 +1070,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							);
 
 							// replace the location to delete processing step from history.
-							window.location.replace(
+							browserLocation.replace(
 								addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 									// build_dest=wow, the WoW funnel (dest=editor), a reblog and an import
 									// go straight from checkout to their destination — no
@@ -1093,7 +1112,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							// transferred domain forces a paid plan (use-my-domain hides the free
 							// plan), and a paid funnel order's checkout redirect_to is the funnel
 							// destination itself, so it never comes back through here.
-							window.location.replace( destination );
+							browserLocation.replace( destination );
 						} else if (
 							domainCartItem?.meta &&
 							isDomainMapping( domainCartItem ) &&
@@ -1101,7 +1120,7 @@ const onboarding: FlowV2< typeof initialize > = {
 						) {
 							// A connected domain still has to be pointed at the site once it is paid
 							// for, so finish on the setup instructions rather than the chooser or My Home.
-							window.location.replace(
+							browserLocation.replace(
 								dashboardLink( `/domains/${ domainCartItem.meta }/domain-connection-setup` )
 							);
 						} else if (
@@ -1109,7 +1128,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							isDomainTransfer( domainCartItem ) &&
 							( await isDomainOnSite( domainCartItem.meta, purchasedSiteId ) )
 						) {
-							window.location.replace(
+							browserLocation.replace(
 								dashboardLink( `/domains/${ domainCartItem.meta }/domain-transfer-setup` )
 							);
 						} else if (
@@ -1121,7 +1140,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							return navigate( 'setup-your-site-ai' );
 						} else {
 							// replace the location to delete processing step from history.
-							window.location.replace( destination );
+							browserLocation.replace( destination );
 						}
 					} else {
 						// NO_ACTION reaches here only without a siteSlug to send it back with.
@@ -1129,7 +1148,12 @@ const onboarding: FlowV2< typeof initialize > = {
 						// fails at once and pushes the error step again, once per press.
 						return navigate(
 							'error' as typeof currentStepSlug,
-							{ errorReason: getProcessingErrorReason( providedDependencies.processingResult ) },
+							{
+								errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+								isCartRejection:
+									providedDependencies.processingResult === ProcessingResult.FAILURE &&
+									providedDependencies.isCartRejection,
+							},
 							true
 						);
 					}

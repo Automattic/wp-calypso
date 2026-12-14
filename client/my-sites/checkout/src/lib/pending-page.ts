@@ -1,5 +1,10 @@
 import page from '@automattic/calypso-router';
-import { determineUrlType, isAllowedRedirectUrl, URL_TYPE } from '@automattic/calypso-url';
+import {
+	browserLocation,
+	determineUrlType,
+	isAllowedRedirectUrl,
+	URL_TYPE,
+} from '@automattic/calypso-url';
 import { STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
 import { SUCCESS, ERROR, FAILURE, PROCESSING, ASYNC_PENDING } from '../types/order-transaction';
 import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
@@ -158,10 +163,12 @@ export function absoluteRedirectThroughPending(
 	url: string,
 	options: Omit< PendingPageRedirectOptions, 'urlType' >
 ): void {
-	window.location.href = addUrlToPendingPageRedirect( url, {
-		...options,
-		urlType: 'absolute',
-	} );
+	browserLocation.assign(
+		addUrlToPendingPageRedirect( url, {
+			...options,
+			urlType: 'absolute',
+		} )
+	);
 }
 
 /**

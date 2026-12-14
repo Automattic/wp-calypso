@@ -3,7 +3,8 @@ import { Button } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { useEffect } from 'react';
-import { siteDomainsRoute, siteOverviewRoute } from '../router/sites';
+import { siteDomainsRoute } from '../../app-dotcom/routes/sites/site/domains/route';
+import { siteOverviewRoute } from '../../app-dotcom/routes/sites/site/route';
 import { setTransientQueryParamsAtPathname } from '../transient-query-params';
 
 import './style.scss';

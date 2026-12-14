@@ -126,10 +126,12 @@ const summaryTestCases: ReadonlyArray< readonly [ string, string ] > = [
 	[ 'rewind-456', 'Third backup completed successfully' ],
 ];
 
-vi.mock( '../../../../../../app/router/sites', () => ( {
+vi.mock( '../route', () => ( {
 	siteBackupsIndexRoute: {
 		fullPath: '/sites/$siteSlug/backups/',
 	},
+} ) );
+vi.mock( '../backup/restore/route', () => ( {
 	siteBackupRestoreRoute: { fullPath: '/sites/$siteSlug/backups/$rewindId/restore' },
 } ) );
 

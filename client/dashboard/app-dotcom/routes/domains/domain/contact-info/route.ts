@@ -1,4 +1,9 @@
-import { domainQuery, queryClient, domainWhoisQuery } from '@automattic/api-queries';
+import {
+	domainQuery,
+	queryClient,
+	domainWhoisQuery,
+	smsCountryCodesQuery,
+} from '@automattic/api-queries';
 import { translationExists } from '@automattic/i18n-utils';
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
@@ -20,6 +25,7 @@ export const domainContactInfoRoute = createRoute( {
 		await Promise.all( [
 			queryClient.ensureQueryData( domainQuery( domainName ) ),
 			queryClient.ensureQueryData( domainWhoisQuery( domainName ) ),
+			queryClient.ensureQueryData( smsCountryCodesQuery() ),
 		] );
 	},
 	component: lazyRouteComponent( () => import( '.' ) ),

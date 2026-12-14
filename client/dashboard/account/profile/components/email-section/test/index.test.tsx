@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient as apiQueryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +10,7 @@ import nock from 'nock';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import EmailSection from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient as apiQueryClient } from '../../../../../test-utils';
 import type { AccountRecovery, User, UserPreferences, UserSettings } from '@automattic/api-core';
 
 const ACCOUNT_EMAIL = 'owner@mycompany.com';

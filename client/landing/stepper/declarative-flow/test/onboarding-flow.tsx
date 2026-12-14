@@ -3,6 +3,7 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { PLAN_ECOMMERCE, PLAN_PREMIUM } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { ONBOARDING_FLOW } from '@automattic/onboarding';
 import { dispatch } from '@wordpress/data';
 import React from 'react';
@@ -43,8 +44,6 @@ vi.mock( '@wordpress/data', async () => {
 	} );
 } );
 
-const originalLocation = window.location;
-
 vi.mock( '../../hooks/use-marketplace-theme-products', () => ( {
 	useMarketplaceThemeProducts: () => ( {
 		isLoading: false,
@@ -71,26 +70,17 @@ vi.mock( 'calypso/lib/explat', () => ( {
 } ) );
 
 describe( 'Onboarding Flow', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				assign: vi.fn(),
-				replace: vi.fn(),
-				pathname: '/setup/onboarding',
-				search: '',
-				href: 'http://wordpress.com/setup/onboarding',
-			},
-			writable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', originalLocation );
-	} );
-
 	beforeEach( () => {
 		vi.resetAllMocks();
 		mockSiteOptions = {};
+		window.history.replaceState( null, '', '/setup/onboarding' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'Flow configuration', () => {
@@ -117,7 +107,7 @@ describe( 'Onboarding Flow', () => {
 			// Wait for the next tick to allow async operations to complete
 			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-			expect( window.location.replace ).toHaveBeenCalledWith( '/home/test-site.wordpress.com' );
+			expect( browserLocation.replace ).toHaveBeenCalledWith( '/home/test-site.wordpress.com' );
 		} );
 
 		it( 'should redirect to home when hasExternalTheme true', async () => {
@@ -135,7 +125,7 @@ describe( 'Onboarding Flow', () => {
 			// Wait for the next tick to allow async operations to complete
 			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-			expect( window.location.replace ).toHaveBeenCalledWith(
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
 				'/home/test-site.wordpress.com?ref=onboarding'
 			);
 		} );
@@ -158,7 +148,7 @@ describe( 'Onboarding Flow', () => {
 				// Wait for the next tick to allow async operations to complete
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				const checkoutUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				const checkoutUrl = new URL( browserLocation.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
 				expect( checkoutUrl.pathname ).toBe( '/checkout/test-site.wordpress.com' );
 				const toPath = ( url: string | null ) => {
 					const { pathname, search } = new URL( url ?? '' );
@@ -208,7 +198,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 
 				// Checkout can land on either: the importer reads the store from the URL.
-				const checkoutUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				const checkoutUrl = new URL( browserLocation.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
 				expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe( importerUrl );
 				expect( retrieveSignupDestination() ).toBe( importerUrl );
 			} );
@@ -238,7 +228,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				const checkoutUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				const checkoutUrl = new URL( browserLocation.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
 				return new URL( checkoutUrl.searchParams.get( 'redirect_to' ) ?? '', 'http://x' );
 			};
 
@@ -266,7 +256,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				const resumeUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				const resumeUrl = new URL( browserLocation.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
 				expect( resumeUrl.pathname ).toBe( '/setup/onboarding/post-checkout-onboarding' );
 				expect( resumeUrl.searchParams.get( 'siteId' ) ).toBe( '123' );
 			} );
@@ -286,7 +276,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				expect( window.location.replace ).toHaveBeenCalledWith(
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					'https://test-site.wordpress.com/wp-admin/admin.php?page=site-setup-wp-admin'
 				);
 			} );
@@ -304,7 +294,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				expect( window.location.replace ).toHaveBeenCalledWith(
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					'https://test-site.wordpress.com/wp-admin/'
 				);
 			} );
@@ -323,7 +313,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				expect( window.location.replace ).toHaveBeenCalledWith(
+				expect( browserLocation.replace ).toHaveBeenCalledWith(
 					'https://test-site.wordpress.com/wp-admin/admin.php?page=wc-admin'
 				);
 			} );
@@ -344,7 +334,7 @@ describe( 'Onboarding Flow', () => {
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 				const checkoutUrl = decodeURIComponent(
-					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ]
+					( browserLocation.replace as Mock ).mock.calls[ 0 ][ 0 ]
 				);
 				expect( checkoutUrl ).toContain( '/checkout/test-site.wordpress.com' );
 				expect( checkoutUrl ).toContain( 'checkoutBackUrl=' );
@@ -371,7 +361,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				return ( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ];
+				return ( browserLocation.replace as Mock ).mock.calls[ 0 ][ 0 ];
 			};
 
 			// Without this, a free site eligible for the AI builder stops at the setup chooser.
@@ -400,7 +390,7 @@ describe( 'Onboarding Flow', () => {
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 				const resumeUrl = new URL(
-					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+					( browserLocation.replace as Mock ).mock.calls[ 0 ][ 0 ],
 					'http://x'
 				);
 				expect( resumeUrl.pathname ).toBe( '/setup/onboarding/post-checkout-onboarding' );
@@ -437,7 +427,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				return ( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ];
+				return ( browserLocation.replace as Mock ).mock.calls[ 0 ][ 0 ];
 			};
 
 			// Without this, a free site stops at the setup chooser instead of bringing its content over.

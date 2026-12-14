@@ -5,8 +5,8 @@ import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
-import { siteRoute } from '../../../../app/router/sites';
 import { getCurrentDashboard } from '../../../../app/routing';
+import { siteRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import { getDomainConnectionSetupTemplateUrl } from '../../../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 

@@ -1,12 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import {
-	domainsQuery,
-	queryClient as apiQueryClient,
-	rawUserPreferencesQuery,
-	sitesQuery,
-} from '@automattic/api-queries';
+import { domainsQuery, rawUserPreferencesQuery, sitesQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,7 +9,7 @@ import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import Domains from '..';
 import { DOMAINS_LIST_DEFAULT_VIEW } from '../../../../domains/domain-list/dataviews/views';
-import { render } from '../../../../test-utils';
+import { render, queryClient as apiQueryClient } from '../../../../test-utils';
 import type { View } from '@wordpress/dataviews';
 
 const mockSearch: { current: Record< string, string > } = { current: {} };
@@ -31,10 +26,9 @@ vi.mock( '../route', async () => {
 	};
 } );
 
-vi.mock( '../../../../app/router/sites', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../app/router/sites' ) >(
-		'../../../../app/router/sites'
-	);
+vi.mock( '../../sites/site/route', async () => {
+	const actual =
+		await vi.importActual< typeof import( '../../sites/site/route' ) >( '../../sites/site/route' );
 	return { ...actual, siteRoute: { fullPath: '/sites/$siteSlug' } };
 } );
 
@@ -157,7 +151,6 @@ const SAVED_TABLE_VIEW = {
 describe( '<Domains>', () => {
 	beforeEach( () => {
 		mockSearch.current = {};
-		apiQueryClient.clear();
 	} );
 
 	const domainNames = () =>

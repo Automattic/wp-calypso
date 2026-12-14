@@ -83,10 +83,6 @@ function renderPage() {
 	return render( <PreferencesDefaults />, { user } );
 }
 
-afterEach( () => {
-	nock.cleanAll();
-} );
-
 describe( '<PreferencesDefaults>', () => {
 	describe( 'landing page', () => {
 		test( 'save button is disabled until the selection changes', async () => {

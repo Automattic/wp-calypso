@@ -5,7 +5,7 @@ import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { drafts, layout } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
-import { siteOverviewRoute } from '../../../../app/router/sites';
+import { siteOverviewRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import Notice from '../../../../components/notice';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { Text } from '../../../../components/text';

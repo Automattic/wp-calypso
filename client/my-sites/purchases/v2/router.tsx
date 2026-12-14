@@ -2,7 +2,6 @@ import calypsoConfig from '@automattic/calypso-config';
 import { createRootRouteWithContext, createRouter } from '@tanstack/react-router';
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
-import * as appRouterSites from 'calypso/dashboard/app/router/sites';
 import * as appRouterDomains from 'calypso/dashboard/app-dotcom/routes/domains/domain/route';
 import { addMailboxRoute } from 'calypso/dashboard/app-dotcom/routes/emails/add-mailbox/domain/provider/interval/route';
 import * as appRouterEmails from 'calypso/dashboard/app-dotcom/routes/emails/route';
@@ -28,6 +27,7 @@ import {
 	purchasesIndexRoute,
 	purchasesRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/route';
+import { siteRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import Root from 'calypso/sites/v2/components/root';
@@ -115,7 +115,7 @@ const createRouteTree = () => {
 		] ),
 		billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, receiptRoute ] ),
 		paymentMethodsRoute.addChildren( [ paymentMethodsIndexRoute, addPaymentMethodRoute ] ),
-		createExitRoute( appRouterSites.siteRoute, () => rootRoute, 'sites/$siteSlug' ),
+		createExitRoute( siteRoute, () => rootRoute, 'sites/$siteSlug' ),
 		createExitRoute( appRouterDomains.domainRoute, () => rootRoute, 'domains/$domainName' ),
 		emailsRoute.addChildren( [
 			createExitRoute(

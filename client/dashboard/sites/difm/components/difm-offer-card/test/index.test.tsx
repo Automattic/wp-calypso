@@ -87,7 +87,6 @@ describe( 'DIFMOfferCard', () => {
 
 	afterEach( () => {
 		window.localStorage.clear();
-		nock.cleanAll();
 	} );
 
 	test( 'shows the offer copy, and not the DIFM upsell, to an eligible user in a treatment', async () => {
