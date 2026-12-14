@@ -463,7 +463,14 @@ function build( rootDir ) {
 				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
 			],
 			// E2E tests run in a real browser, where navigating is fine.
-			ignores: [ 'test/e2e/**', 'packages/calypso-e2e/**', ...windowLocationFakes ],
+			ignores: [
+				'test/e2e/**',
+				'desktop/test/e2e/**',
+				'packages/calypso-e2e/**',
+				...windowLocationFakes,
+			],
+			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
+			languageOptions: { globals: { jsdom: 'readonly' } },
 			rules: {
 				'wpcalypso/no-fake-window-location': 'error',
 			},

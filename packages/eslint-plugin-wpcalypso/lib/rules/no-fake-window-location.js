@@ -46,25 +46,50 @@ function propertyName( node ) {
 	return node.property.type === 'Literal' ? node.property.value : null;
 }
 
-function isWindow( node ) {
-	node = unwrap( node );
-	if ( node?.type === 'Identifier' ) {
-		return [ 'window', 'global', 'globalThis' ].includes( node.name );
-	}
-	return propertyName( node ) === 'window' && isWindow( node.object );
-}
-
-function isWindowLocation( node ) {
-	node = unwrap( node );
-	return propertyName( node ) === 'location' && isWindow( node.object );
-}
-
 function isLocationString( node ) {
 	return node?.type === 'Literal' && node.value === 'location';
 }
 
 const rule = ( module.exports = function ( context ) {
 	const report = ( node ) => context.report( { node, message: rule.ERROR_MESSAGE } );
+
+	// A test's own `const window = { location }` fixture is not the browser's.
+	function isGlobal( node, names ) {
+		node = unwrap( node );
+		if ( node?.type !== 'Identifier' || ! names.includes( node.name ) ) {
+			return false;
+		}
+		for ( let scope = context.sourceCode.getScope( node ); scope; scope = scope.upper ) {
+			const variable = scope.set.get( node.name );
+			if ( variable ) {
+				return scope.type === 'global' && variable.defs.length === 0;
+			}
+		}
+		return true;
+	}
+
+	function isWindow( node ) {
+		return (
+			isGlobal( node, [ 'window', 'global', 'globalThis' ] ) ||
+			( propertyName( node ) === 'window' && isWindow( unwrap( node ).object ) )
+		);
+	}
+
+	function isDocument( node ) {
+		return (
+			isGlobal( node, [ 'document' ] ) ||
+			( propertyName( node ) === 'document' && isWindow( unwrap( node ).object ) )
+		);
+	}
+
+	// `window.location`, `document.location`, or the bare `location` global.
+	function isWindowLocation( node ) {
+		if ( isGlobal( node, [ 'location' ] ) ) {
+			return true;
+		}
+		const object = unwrap( node )?.object;
+		return propertyName( node ) === 'location' && ( isWindow( object ) || isDocument( object ) );
+	}
 
 	return {
 		CallExpression( node ) {

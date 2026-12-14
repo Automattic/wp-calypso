@@ -18,7 +18,8 @@ new RuleTester( {
 	valid: [
 		"vi.spyOn( browserLocation, 'assign' );",
 		"window.location.hash = '#section';",
-		"location.pathname = '/local-object';",
+		"const location = { pathname: '' }; location.pathname = '/local-object';",
+		"const window = { location: {} }; window.location.href = '/local-window';",
 		"vi.spyOn( window, 'open' );",
 	],
 	invalid: [
@@ -29,6 +30,8 @@ new RuleTester( {
 		{ code: 'window.location = { href: "x" } as any;', errors },
 		{ code: "window.location.href = 'https://example.com/';", errors },
 		{ code: "vi.stubGlobal( 'location', {} );", errors },
+		{ code: "location.href = '/setup';", errors },
+		{ code: "global.document.location.search = '?a=1';", errors },
 		{ code: "vi.spyOn( window, 'location', 'get' );", errors },
 		{ code: "vi.spyOn( window.location, 'assign' );", errors },
 	],

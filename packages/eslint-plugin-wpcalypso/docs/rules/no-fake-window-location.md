@@ -13,7 +13,14 @@ whole file with a `@vitest-environment-options { "url": "…" }` comment. Writin
 `window.location.hash` is allowed, since jsdom handles hash changes.
 
 A test that runs in Node rather than jsdom has no `window` of its own: give its
-fake `window` a `location`, as in `global.window = { location: { href: '…' } }`.
+fake `window` a `location` it keeps in a local variable, and change that
+variable rather than `window.location`:
+
+```js
+const location = { href: '' };
+global.window = { location };
+location.href = 'https://wordpress.com/plugins';
+```
 
 This rule is not part of the `recommended` preset; it encodes a
 wp-calypso-specific policy and is enabled for test files in the repository's
