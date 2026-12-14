@@ -9,6 +9,7 @@ import { Reveal } from '../reveal';
 import { useRowsWithLeaving } from '../rows-with-leaving';
 import { getDomainDeal } from './domain-deal';
 import { DomainSearchRow } from './domain-search-row';
+import { useFreeYearNote } from './free-year-note';
 import { BreakAtDots, CartCard, CartItem } from './item';
 import { formatPrice, getDomainLengthDueToday } from './prices';
 import { getRenewalUntil } from './renewal-line';
@@ -91,6 +92,7 @@ function DomainRow( {
 	planName?: string;
 } ) {
 	const translate = useTranslate();
+	const getFreeYearNote = useFreeYearNote();
 	const variants = useGetProductVariants( product );
 	const currency = product.currency;
 	const price = product.item_subtotal_integer;
@@ -141,7 +143,7 @@ function DomainRow( {
 	} else if ( deal === 'free-first-year' ) {
 		note = (
 			<>
-				{ translate( 'Free for the first year' ) }
+				{ getFreeYearNote( product ) }
 				{ planName && (
 					<InfoTip label={ String( translate( 'Why is this free?' ) ) }>
 						{ translate( 'This domain is free for the first year with the %(plan)s plan.', {

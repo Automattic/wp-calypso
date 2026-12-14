@@ -507,6 +507,26 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			'Hundred years, $2,000',
 		] );
 	} );
+
+	it.each( [
+		[ 'single_page_signup', 1, 0, 1300, 'Free for the first year' ],
+		[ 'single_page_signup', 2, 1300, 2600, 'First year free, then $13' ],
+		[ 'single_page_signup', 3, 2600, 3900, 'First year free, then $26 for 2 years' ],
+		[ 'faster_to_pay', 2, 1300, 2600, 'Free for the first year' ],
+	] as const )(
+		'in %s, says what a plan’s domain costs for %i years',
+		async ( variant, years, price, regular, note ) => {
+			const before = host.variant;
+			host.variant = variant;
+			renderCards( [
+				plan( 'first-example.com' ),
+				domain( 'first-example.com', years, price, regular, true ),
+			] );
+			const item = await itemOf( 'first-example.com' );
+			expect( within( item ).getByText( note ) ).toBeVisible();
+			host.variant = before;
+		}
+	);
 } );
 
 describe( 'The domain search in the cart cards', () => {

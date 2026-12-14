@@ -9,6 +9,7 @@ import useEquivalentMonthlyTotals, {
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
 import { getProductIcon } from './cart-cards';
 import { getDomainDeal } from './cart-cards/domain-deal';
+import { useFreeYearNote } from './cart-cards/free-year-note';
 import { ProductTile } from './cart-cards/item';
 import { formatPrice } from './cart-cards/prices';
 import { getRenewalUntil } from './cart-cards/renewal-line';
@@ -116,6 +117,7 @@ function ReceiptItem( {
 	hasIcon?: boolean;
 } ) {
 	const translate = useTranslate();
+	const getFreeYearNote = useFreeYearNote();
 	const locale = useLocale();
 	const { currency } = product;
 	const price = product.item_subtotal_integer;
@@ -164,7 +166,7 @@ function ReceiptItem( {
 	} else if ( deal === 'free-connection' ) {
 		note = translate( 'Free with your plan' );
 	} else if ( deal === 'free-first-year' ) {
-		note = translate( 'Free for the first year' );
+		note = getFreeYearNote( product );
 	} else if ( deal === 'sale' ) {
 		note = translate( 'On sale for the first year' );
 	}
