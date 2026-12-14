@@ -65,13 +65,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/core@npm:0.4.20":
-  version: 0.4.20
-  resolution: "@ariakit/core@npm:0.4.20"
-  checksum: 10c0/c9f90af371858a0251a58e6ed68263be25ef175e0710c867a2c30f04894c2cd81716ca450c60414004eb3ce962e76bfe039b381867bc92c1cef2c27c7eb13784
-  languageName: node
-  linkType: hard
-
 "@ariakit/react-components@npm:0.7.3":
   version: 0.7.3
   resolution: "@ariakit/react-components@npm:0.7.3"
@@ -136,16 +129,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/test@npm:0.4.15":
-  version: 0.4.15
-  resolution: "@ariakit/test@npm:0.4.15"
+"@ariakit/test@npm:0.8.3":
+  version: 0.8.3
+  resolution: "@ariakit/test@npm:0.8.3"
   dependencies:
-    "@ariakit/core": "npm:0.4.20"
+    "@ariakit/utils": "npm:0.2.3"
     "@testing-library/dom": "npm:^8.0.0 || ^9.0.0 || ^10.0.0"
   peerDependencies:
     "@playwright/test": ^1.27.0
-    "@testing-library/react": ^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
-    react: ^17.0.0 || ^18.0.0 || ^19.0.0
+    "@testing-library/react": ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
+    react: ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@playwright/test":
       optional: true
@@ -153,7 +146,7 @@ __metadata:
       optional: true
     react:
       optional: true
-  checksum: 10c0/c1cc6cc49f3db9b66e9f1c35cef4f32ddbbf105e36b14c538d67f607007c7dc08857890b511582c07585759a8ea88e909e4ae67b49dbf275711f6c91217beb1e
+  checksum: 10c0/e0a254de4525e96eb7b3c9ce09f44806780ad5d54ffe13aa3e4f9676d8ba4ade6204a2602770966ce0d1123095c5246607aeac645ad5ebb6604356d117df5a56
   languageName: node
   linkType: hard
 
@@ -1102,7 +1095,7 @@ __metadata:
   resolution: "@automattic/components@workspace:packages/components"
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
-    "@ariakit/test": "npm:0.4.15"
+    "@ariakit/test": "npm:0.8.3"
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-color-schemes": "workspace:^"
