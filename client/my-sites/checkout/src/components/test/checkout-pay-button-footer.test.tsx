@@ -7,9 +7,22 @@ import { PLAN_PREMIUM } from '@automattic/calypso-products';
 import { CheckoutProvider } from '@automattic/composite-checkout';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import CheckoutPayButtonFooter from '../checkout-pay-button-footer';
+import { CheckoutRedesignIdeasContext } from '../checkout-redesign/ideas-context';
+import { getCheckoutRedesignIdeas } from '../checkout-redesign/variant';
+import type { CheckoutRedesignVariant } from '../checkout-redesign/variant';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 import type { ResponseCart } from '@automattic/shopping-cart';
+
+const host = vi.hoisted( () => ( {
+	sitelessCheckoutType: null as string | null,
+	user: null as { ID: number } | null,
+} ) );
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutSitelessType: () => host.sitelessCheckoutType,
+	useCheckoutUser: () => host.user,
+} ) );
 
 function makePaymentMethod( id: string ): PaymentMethod {
 	return {
@@ -21,14 +34,20 @@ function makePaymentMethod( id: string ): PaymentMethod {
 	};
 }
 
-function renderFooter( cart: ResponseCart, selectedPaymentMethodId = 'card' ) {
+function renderFooter(
+	cart: ResponseCart,
+	selectedPaymentMethodId = 'card',
+	variant: CheckoutRedesignVariant = 'control'
+) {
 	return render(
 		<CheckoutProvider
 			paymentMethods={ [ makePaymentMethod( 'card' ), makePaymentMethod( 'free-purchase' ) ] }
 			paymentProcessors={ {} }
 			initiallySelectedPaymentMethodId={ selectedPaymentMethodId }
 		>
-			<CheckoutPayButtonFooter cart={ cart } />
+			<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( variant ) }>
+				<CheckoutPayButtonFooter cart={ cart } />
+			</CheckoutRedesignIdeasContext.Provider>
 		</CheckoutProvider>
 	);
 }
@@ -124,5 +143,33 @@ describe( 'CheckoutPayButtonFooter', () => {
 		const wrapper = container.querySelector( '.checkout-pay-button-footer' );
 		expect( screen.getByText( /Your payment will be processed by/ ) ).toBeVisible();
 		expect( wrapper?.lastElementChild ).toHaveClass( 'checkout-processor-notice' );
+	} );
+
+	describe( 'when buying creates an account', () => {
+		const accountLine = /you create a WordPress\.com account/;
+
+		afterEach( () => {
+			host.sitelessCheckoutType = null;
+			host.user = null;
+		} );
+
+		it( 'says so in the redesigned logged-out plan checkout', () => {
+			host.sitelessCheckoutType = 'unified';
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
+			expect( screen.getByText( accountLine ) ).toBeVisible();
+		} );
+
+		it( 'leaves it out for someone logged in, and for other checkouts', () => {
+			host.sitelessCheckoutType = 'unified';
+			host.user = { ID: 1 };
+			const { unmount } = renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
+			expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
+			unmount();
+
+			host.sitelessCheckoutType = null;
+			host.user = null;
+			renderFooter( cartWith( PLAN_PREMIUM ), 'card', 'faster_to_pay' );
+			expect( screen.queryByText( accountLine ) ).not.toBeInTheDocument();
+		} );
 	} );
 } );

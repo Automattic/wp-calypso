@@ -104,6 +104,19 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		).toBe( false );
 	} );
 
+	it( 'covers the logged-out plan checkout in a preview only', () => {
+		const unified = { ...eligibleArgs, sitelessCheckoutType: 'unified' as const };
+		expect( isEligibleForCheckoutRedesign( unified ) ).toBe( false );
+		expect( isEligibleForCheckoutRedesign( { ...unified, isPreview: true } ) ).toBe( true );
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...eligibleArgs,
+				sitelessCheckoutType: 'akismet',
+				isPreview: true,
+			} )
+		).toBe( false );
+	} );
+
 	it( 'leaves carts that today’s checkout shows as one line on control', () => {
 		const member = ( meta: string ) => ( {
 			...getEmptyResponseCartProduct(),

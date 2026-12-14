@@ -99,6 +99,7 @@ export function isEligibleForCheckoutRedesign( {
 	isWooMobileApp = false,
 	signupFlowName,
 	includeGiftsAndRenewals = false,
+	isPreview = false,
 }: {
 	responseCart: ResponseCart;
 	sitelessCheckoutType?: SitelessCheckoutType;
@@ -110,6 +111,8 @@ export function isEligibleForCheckoutRedesign( {
 	signupFlowName?: string | null;
 	/** QA previews only (`canPreviewGiftsAndRenewals`): lifts just the gift and renewal rule. */
 	includeGiftsAndRenewals?: boolean;
+	/** A previewed arm also covers the logged-out plan checkout (`unified`); live traffic doesn't. */
+	isPreview?: boolean;
 } ): boolean {
 	if ( isStepContainerV2 || isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
 		return false;
@@ -119,7 +122,8 @@ export function isEligibleForCheckoutRedesign( {
 	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
-	if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
+	const isPreviewedUnified = isPreview && sitelessCheckoutType === 'unified';
+	if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' && ! isPreviewedUnified ) {
 		return false;
 	}
 	// As `groupBundleLineItems` and `mergeIdenticalLineItems` group them.

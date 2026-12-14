@@ -27,7 +27,8 @@ export function DomainSearchRow( {
 	siteId,
 	isFirst = false,
 }: {
-	siteId: number;
+	/** None in a siteless cart: the search then adds to the logged-out (or no-site) cart. */
+	siteId?: number;
 	isFirst?: boolean;
 } ) {
 	const translate = useTranslate();

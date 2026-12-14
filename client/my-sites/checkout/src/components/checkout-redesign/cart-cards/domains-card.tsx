@@ -26,12 +26,15 @@ export function DomainsCard( {
 	planName,
 	planDomain,
 	siteId,
+	hasSearch,
 }: {
 	planName?: string;
 	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
 	planDomain?: string;
 	/** The site the cart is for, when there is one: the search adds to its cart. */
 	siteId?: number;
+	/** Whether the card ends with the domain search. */
+	hasSearch: boolean;
 	products: ResponseCartProduct[];
 	onChangeSelection?: OnChangeItemVariant;
 	getRemove: ( product: ResponseCartProduct ) => ReactNode;
@@ -64,7 +67,7 @@ export function DomainsCard( {
 					/>
 				</Reveal>
 			) ) }
-			{ siteId && <DomainSearchRow siteId={ siteId } isFirst={ rows.length === 0 } /> }
+			{ hasSearch && <DomainSearchRow siteId={ siteId } isFirst={ rows.length === 0 } /> }
 		</CartCard>
 	);
 }

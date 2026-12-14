@@ -29,6 +29,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import {
 	useCheckoutCartKey,
+	useCheckoutSitelessType,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
@@ -66,8 +67,11 @@ export function CartCards( {
 		! getPartnerCoupon( { coupon: responseCart.coupon } ) && ! products.some( is100Year );
 	const termChangeFor = ( product: ResponseCartProduct ) =>
 		canChangeTerms && ! product.extra?.hideProductVariants ? onChangeSelection : undefined;
-	// The search adds to the site's cart; siteless carts don't offer it.
 	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
+	// The search adds to the site's cart. Siteless carts don't offer it, except
+	// a plan bought before its site exists, where the domain is still to pick.
+	const isUnifiedCheckout = useCheckoutSitelessType() === 'unified';
+	const hasDomainSearch = !! siteId || isUnifiedCheckout;
 
 	// A gift is bought outright for someone else: a one-time item, no term to pick.
 	const isNewPlan = ( product: ResponseCartProduct ) =>
@@ -187,9 +191,10 @@ export function CartCards( {
 					isDisabled={ isDisabled }
 				/>
 			) ) }
-			{ ( domains.length > 0 || ( plans.length > 0 && siteId ) ) && (
+			{ ( domains.length > 0 || ( plans.length > 0 && hasDomainSearch ) ) && (
 				<DomainsCard
 					siteId={ siteId }
+					hasSearch={ hasDomainSearch }
 					products={ domains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }

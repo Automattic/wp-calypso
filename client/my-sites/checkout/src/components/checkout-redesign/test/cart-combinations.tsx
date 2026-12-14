@@ -25,11 +25,16 @@ import { CartCards } from '../cart-cards';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
+const host = vi.hoisted( () => ( {
+	cartKey: 13579 as number | 'no-site',
+	sitelessCheckoutType: null as string | null,
+} ) );
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', async ( importOriginal ) => ( {
 	...( await importOriginal<
 		typeof import( 'calypso/my-sites/checkout/src/hooks/use-checkout-host' )
 	>() ),
-	useCheckoutCartKey: () => 13579,
+	useCheckoutCartKey: () => host.cartKey,
+	useCheckoutSitelessType: () => host.sitelessCheckoutType,
 	useCheckoutUser: () => null,
 } ) );
 const productVariants = vi.hoisted( () => ( {
@@ -41,7 +46,9 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
 		productVariants.byMeta[ product?.meta ?? '' ] ?? productVariants.list,
 } ) );
 vi.mock( '../cart-cards/domain-search-row', () => ( {
-	DomainSearchRow: () => null,
+	DomainSearchRow: ( { siteId }: { siteId?: number } ) => (
+		<div>{ `Domain search for ${ siteId ?? 'no site' }` }</div>
+	),
 } ) );
 
 /**
@@ -58,7 +65,7 @@ function renderCards(
 ) {
 	const cart: ResponseCart = {
 		...getEmptyResponseCart(),
-		cart_key: siteId,
+		cart_key: host.cartKey === 'no-site' ? 'no-site' : siteId,
 		currency: 'USD',
 		products: products.map( ( product ) => ( { ...product, currency: 'USD' } ) ),
 		...cartChanges,
@@ -495,5 +502,32 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			'Two years, $42',
 			'Hundred years, $2,000',
 		] );
+	} );
+} );
+
+describe( 'The domain search in the cart cards', () => {
+	afterEach( () => {
+		host.cartKey = 13579;
+		host.sitelessCheckoutType = null;
+	} );
+
+	it( 'adds to the cart of the site being paid for', async () => {
+		renderCards( [ planWithoutDomain ] );
+		expect( await screen.findByText( 'Domain search for 13579' ) ).toBeVisible();
+	} );
+
+	it( 'is offered with a plan bought before its site exists', async () => {
+		host.cartKey = 'no-site';
+		host.sitelessCheckoutType = 'unified';
+		renderCards( [ planWithoutDomain ] );
+		expect( await screen.findByText( 'Domain search for no site' ) ).toBeVisible();
+	} );
+
+	it( 'stays out of other siteless carts', async () => {
+		host.cartKey = 'no-site';
+		host.sitelessCheckoutType = 'domainonly';
+		renderCards( [ domainProduct ] );
+		expect( await screen.findByText( domainProduct.meta ) ).toBeVisible();
+		expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
 	} );
 } );

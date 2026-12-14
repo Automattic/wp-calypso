@@ -29,11 +29,15 @@ Only WordPress.com checkout in the classic layout (`isEligibleForCheckoutRedesig
 - gifts
 - renewals
 - the onboarding (StepContainerV2) layout
-- the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
+- the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout (`unified`), except in a preview
 
 Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.
 
 `useCheckoutRedesignVariant` settles the arm once the cart has first loaded, and keeps it, so it can't change mid-checkout. Until the arm is settled (cart, site and any ExPlat request), checkout shows its loading screen.
+
+### The logged-out plan checkout (preview only)
+
+`/checkout/unified/<plan>?checkout_redesign=v1` shows the arm signed out, outside production: the plan comes from the URL, a domain is optional (the cart cards offer the search without a site), and Pay creates the account and the site and charges the card. The legal line under Pay says that buying creates an account. Live traffic there stays on control, so it isn't part of the experiment.
 
 ## What's custom, and where it lives
 

@@ -512,6 +512,7 @@ export default function CheckoutMain( {
 				isWooMobileApp: isWcMobileApp(),
 				signupFlowName: signupFlow?.name,
 				includeGiftsAndRenewals: !! checkoutRedesignPreview?.includeGiftsAndRenewals,
+				isPreview: !! checkoutRedesignPreview,
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
