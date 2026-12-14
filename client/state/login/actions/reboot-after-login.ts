@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { keepRedirectInBrowser } from 'calypso/lib/login/keep-redirect-in-browser';
 import { clearStore, getStoredUserId } from 'calypso/lib/user/store';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -30,9 +31,9 @@ export const rebootAfterLogin =
 		if ( url.startsWith( 'https://public-api.wordpress.com/oauth2/authorize' ) ) {
 			const newUrl = new URL( url );
 			newUrl.searchParams.append( 'login_flow', 'true' );
-			window.location.href = newUrl.toString();
+			browserLocation.assign( newUrl.toString() );
 			return;
 		}
 
-		window.location.href = keepRedirectInBrowser( url );
+		browserLocation.assign( keepRedirectInBrowser( url ) );
 	};

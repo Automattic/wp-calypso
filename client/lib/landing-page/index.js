@@ -1,4 +1,5 @@
 import pageRouter from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
 import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
@@ -116,7 +117,7 @@ export async function goToLandingPage( store, navigate = pageRouter ) {
 	if ( destination.startsWith( '/' ) ) {
 		navigate( destination );
 	} else {
-		window.location.assign( destination );
+		browserLocation.assign( destination );
 	}
 }
 

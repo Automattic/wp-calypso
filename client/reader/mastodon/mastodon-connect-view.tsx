@@ -1,4 +1,5 @@
 import { useAuthorizeMastodonConnectionMutation } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
@@ -62,7 +63,7 @@ export function MastodonConnectView() {
 						);
 						return;
 					}
-					window.location.assign( authorize_url );
+					browserLocation.assign( authorize_url );
 				},
 				onError: ( error ) => {
 					dispatch(

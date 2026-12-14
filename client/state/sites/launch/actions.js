@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs } from 'calypso/lib/url';
 import {
 	SITE_LAUNCH,
@@ -69,8 +70,7 @@ export const launchSiteOrRedirectToLaunchSignupFlow =
 		}
 
 		// TODO: consider using the `page` library instead of calling using `location.href` here
-		window.location.href = addQueryArgs(
-			{ siteSlug, source, new: siteTitle, search },
-			'/setup/launch-site'
+		browserLocation.assign(
+			addQueryArgs( { siteSlug, source, new: siteTitle, search }, '/setup/launch-site' )
 		);
 	};

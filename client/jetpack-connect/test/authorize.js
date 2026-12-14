@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import deepFreeze from 'deep-freeze';
@@ -937,19 +938,12 @@ describe( 'JetpackAuthorize', () => {
 	} );
 
 	describe( 'getRedirectionTarget', () => {
-		let originalWindowLocation;
-
 		beforeEach( () => {
-			originalWindowLocation = global.window.location;
-			delete global.window.location;
-			global.window.location = {
-				href: 'http://wwww.example.com',
-				origin: 'http://www.example.com',
-			};
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			global.window.location = originalWindowLocation;
+			vi.restoreAllMocks();
 		} );
 
 		test( 'should redirect to /checkout if the selected plan/product is Jetpack plan/product', async () => {
@@ -968,19 +962,12 @@ describe( 'JetpackAuthorize', () => {
 
 			await userEvent.click( screen.getByText( 'Return to your site' ) );
 
-			expect( windowOpenSpy ).toHaveBeenCalledWith(
-				`/checkout/${ SITE_SLUG }/${ OFFER_RESET_FLOW_TYPES[ 0 ] }`,
-				expect.any( String )
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				`/checkout/${ SITE_SLUG }/${ OFFER_RESET_FLOW_TYPES[ 0 ] }`
 			);
 		} );
 
 		test( 'should redirect to wp-admin when site has a purchased plan/product', async () => {
-			delete global.window.location;
-			global.window.location = {
-				href: 'http://wwww.example.com',
-				origin: 'http://www.example.com',
-			};
-
 			renderWithRedux(
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
@@ -1018,11 +1005,10 @@ describe( 'JetpackAuthorize', () => {
 
 			await userEvent.click( screen.getByText( 'Return to your site' ) );
 
-			expect( windowOpenSpy ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				`${ JPC_PATH_PLANS }/${ SITE_SLUG }?redirect_to=${ encodeURIComponent(
 					DEFAULT_PROPS.authQuery.redirectAfterAuth
-				) }`,
-				expect.any( String )
+				) }`
 			);
 		} );
 
@@ -1041,11 +1027,10 @@ describe( 'JetpackAuthorize', () => {
 
 			await userEvent.click( screen.getByText( 'Return to your site' ) );
 
-			expect( windowOpenSpy ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				`${ JPC_PATH_PLANS }/${ SITE_SLUG }?redirect_to=${ encodeURIComponent(
 					DEFAULT_PROPS.authQuery.redirectAfterAuth
-				) }`,
-				expect.any( String )
+				) }`
 			);
 		} );
 	} );
@@ -1055,19 +1040,14 @@ describe( 'JetpackAuthorize', () => {
 		const plansPage = `${ JPC_PATH_PLANS }/${ SITE_SLUG }?redirect_to=${ encodeURIComponent(
 			redirectAfterAuth
 		) }`;
-		let originalWindowLocation;
 
 		beforeEach( () => {
-			originalWindowLocation = global.window.location;
-			delete global.window.location;
-			global.window.location = {
-				href: 'http://wwww.example.com',
-				origin: 'http://www.example.com',
-			};
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			global.window.location = originalWindowLocation;
+			vi.restoreAllMocks();
+			window.history.replaceState( null, '', '/' );
 		} );
 
 		const approve = async ( props ) => {
@@ -1089,10 +1069,17 @@ describe( 'JetpackAuthorize', () => {
 			[ 'delete_connection_owner_notice', redirectAfterAuth ],
 			[ 'wpcom_migration', redirectAfterAuth ],
 			[ 'wpcom_migration_dashboard', redirectAfterAuth ],
-			[ 'wpcom-migration', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
-			[ 'wpcom-migration-plugin', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
 			[ 'jetpack-connector', `${ redirectAfterAuth }&from=jetpack-connector` ],
 			[ 'jetpack-onboarding', `${ redirectAfterAuth }&from=jetpack-onboarding` ],
+		] )( 'from=%s goes to %s', async ( from, expected ) => {
+			await approve( { authQuery: { from } } );
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith( expected, expect.any( String ) );
+		} );
+
+		test.each( [
+			[ 'wpcom-migration', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
+			[ 'wpcom-migration-plugin', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
 			[ 'jetpack-onboarding-wizard', plansPage ],
 			[ 'my-jetpack', plansPage ],
 			[ 'jetpack-newsletter', plansPage ],
@@ -1100,7 +1087,7 @@ describe( 'JetpackAuthorize', () => {
 		] )( 'from=%s goes to %s', async ( from, expected ) => {
 			await approve( { authQuery: { from } } );
 
-			expect( windowOpenSpy ).toHaveBeenCalledWith( expected, expect.any( String ) );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( expected );
 		} );
 
 		test( 'a standard entry-point name skips the stored-plan checkout', async () => {
@@ -1126,7 +1113,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'a standard entry-point name does not pre-empt the A4A source redirect', async () => {
-			global.window.location.search = '?source=a8c-for-agencies';
+			window.history.replaceState( null, '', '/?source=a8c-for-agencies' );
 
 			await approve( { authQuery: { from: 'jetpack_premium_analytics_onboarding' } } );
 
@@ -1138,19 +1125,14 @@ describe( 'JetpackAuthorize', () => {
 	} );
 
 	describe( 'handleSignIn', () => {
-		let originalWindowLocation;
-
 		beforeEach( () => {
-			originalWindowLocation = global.window.location;
-			delete global.window.location;
-			global.window.location = {
-				href: 'http://wwww.example.com',
-				origin: 'http://www.example.com',
-			};
+			window.history.replaceState( null, '', '/jetpack/connect/authorize' );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			global.window.location = originalWindowLocation;
+			vi.restoreAllMocks();
+			window.history.replaceState( null, '', '/' );
 		} );
 
 		test( 'should redirect to url that returns from props.logoutUser', async () => {
@@ -1172,7 +1154,7 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			await userEvent.click( screen.getByText( 'Sign in as a different user' ) );
-			expect( global.window.location.href ).toBe( redirectTo );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( redirectTo );
 			expect( logoutUser ).toHaveBeenCalled();
 		} );
 
@@ -1191,8 +1173,8 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			await userEvent.click( screen.getByText( 'Sign in as a different user' ) );
-			expect( global.window.location.href ).toBe(
-				'https://example.com/log-in/jetpack?redirect_to=http%3A%2F%2Fwwww.example.com&from=woocommerce-onboarding'
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				'https://example.com/log-in/jetpack?redirect_to=https%3A%2F%2Fexample.com%2Fjetpack%2Fconnect%2Fauthorize&from=woocommerce-onboarding'
 			);
 		} );
 
@@ -1211,8 +1193,8 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			await userEvent.click( screen.getByText( 'Sign in as a different user' ) );
-			expect( global.window.location.href ).toBe(
-				'https://example.com/log-in/jetpack?redirect_to=http%3A%2F%2Fwwww.example.com&from=woocommerce-core-profiler'
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				'https://example.com/log-in/jetpack?redirect_to=https%3A%2F%2Fexample.com%2Fjetpack%2Fconnect%2Fauthorize&from=woocommerce-core-profiler'
 			);
 		} );
 	} );
