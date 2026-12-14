@@ -71,9 +71,9 @@ const obj = {
 `navigationShortcuts` booleans. Only navigation shortcuts default to true. The host supplies
 `onOpenFullView` separately to choose where the full view opens.
 
-The standalone app configures its features from `/read/teams`, independently of
-host query parameters. Members of the `a8c` team get full view, marking unread,
-and marking all read. The request starts when the API client is ready. Rendering and the iframe-ready
-message wait for it to settle, so the panel opens with its final feature flags. Other
-users, and failed lookups, keep those features disabled. View settings remains
+The standalone app requests `/read/teams` as soon as the API client is ready.
+Rendering and the iframe-ready message proceed immediately. Full view, mark as
+unread, and mark all as read start disabled. The panel enables them in place
+when the request confirms `a8c` membership. They stay disabled for other users
+and on lookup failure. Host query parameters have no effect. View settings remains
 disabled in the standalone app. Dashboard and Reader keep their own feature flags.
