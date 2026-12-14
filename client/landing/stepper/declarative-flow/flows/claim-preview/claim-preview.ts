@@ -1,9 +1,9 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { CLAIM_PREVIEW_FLOW } from '@automattic/onboarding';
 import { __ } from '@wordpress/i18n';
+import { stashClaimSecretFromUrl } from '../../../utils/claim-preview-secret';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
-import { stashClaimSecretFromUrl } from './claim-secret';
 import type { FlowV2, SubmitHandler } from '../../internals/types';
 
 /**

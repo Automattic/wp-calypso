@@ -6,9 +6,9 @@ import {
 	getClaimBlogId,
 	getClaimSecret,
 	stashClaimSecretFromUrl,
-} from '../claim-secret';
+} from '../claim-preview-secret';
 
-describe( 'claim-secret', () => {
+describe( 'claim-preview-secret', () => {
 	beforeEach( () => {
 		window.sessionStorage.clear();
 		window.history.replaceState( null, '', '/setup/claim-preview' );

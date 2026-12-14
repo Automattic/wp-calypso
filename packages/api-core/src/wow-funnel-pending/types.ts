@@ -45,5 +45,4 @@ export interface PreviewSiteClaim {
 	site_url: string;
 	/** Where the new owner picks a plan to launch it. */
 	launch_url: string;
-	manage_url: string;
 }

@@ -1,17 +1,19 @@
-import { claimPreviewSiteWithSession } from '@automattic/api-core';
+import { claimPreviewSiteWithSession, type PreviewSiteClaim } from '@automattic/api-core';
 import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { useSelector } from 'calypso/state';
-import { isCurrentUserEmailVerified } from 'calypso/state/current-user/selectors';
 import {
 	clearClaimSecret,
 	getClaimBlogId,
 	getClaimSecret,
-} from '../../../flows/claim-preview/claim-secret';
+} from 'calypso/landing/stepper/utils/claim-preview-secret';
+import { pollUntil } from 'calypso/landing/stepper/utils/poll-until';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useDispatch, useSelector } from 'calypso/state';
+import { redirectToLogout } from 'calypso/state/current-user/actions';
+import { isCurrentUserEmailVerified } from 'calypso/state/current-user/selectors';
 import type { Step as StepType } from '../../types';
 
 /**
@@ -37,10 +39,28 @@ const KNOWN_REFUSALS: Refusal[] = [
 	'preview_site_limit_reached',
 ];
 
-const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
+type ClaimOutcome =
+	{ claim: PreviewSiteClaim } | { refusal: Refusal; code?: string } | { cancelled: true };
 
-function getErrorCode( error: unknown ): string | undefined {
-	return ( error as { error?: string } | null )?.error;
+/**
+ * One claim request. Undefined while the preview is still being set up, so `pollUntil` asks again.
+ */
+async function requestClaim(
+	blogId: number,
+	claimSecret: string
+): Promise< ClaimOutcome | undefined > {
+	try {
+		return { claim: await claimPreviewSiteWithSession( blogId, claimSecret ) };
+	} catch ( error ) {
+		const code = ( error as { error?: string } | null )?.error;
+
+		if ( code && RETRYABLE_ERRORS.includes( code ) ) {
+			return undefined;
+		}
+
+		const isKnown = KNOWN_REFUSALS.includes( code as Refusal );
+		return { refusal: isKnown ? ( code as Refusal ) : 'unknown', code };
+	}
 }
 
 function recordClaimEvent( name: string, props: Record< string, unknown > = {} ) {
@@ -52,23 +72,18 @@ function recordClaimEvent( name: string, props: Record< string, unknown > = {} )
  * carried. There is no confirm step: the claim runs as soon as the person is signed in.
  */
 const ClaimPreview: StepType< {
-	submits: { blogId: number; siteUrl: string; launchUrl: string };
+	submits: { launchUrl: string };
 } > = function ClaimPreview( { navigation } ) {
 	const { __ } = useI18n();
 	const { submit } = navigation;
+	const dispatch = useDispatch();
 	const isEmailVerified = useSelector( isCurrentUserEmailVerified );
 	const [ refusal, setRefusal ] = useState< Refusal | null >( null );
-	const [ attempt, setAttempt ] = useState( 0 );
-
+	const isMountedRef = useRef( false );
 	// Strict mode runs effects twice, and a second claim with the same secret would be refused.
-	const startedAttemptRef = useRef( -1 );
+	const hasStartedRef = useRef( false );
 
-	useEffect( () => {
-		if ( startedAttemptRef.current === attempt ) {
-			return;
-		}
-		startedAttemptRef.current = attempt;
-
+	const runClaim = useCallback( async () => {
 		const blogId = getClaimBlogId();
 		const claimSecret = blogId ? getClaimSecret( blogId ) : null;
 
@@ -78,45 +93,50 @@ const ClaimPreview: StepType< {
 			return;
 		}
 
-		( async () => {
-			for ( let tries = 1; tries <= MAX_ATTEMPTS; tries++ ) {
-				try {
-					const claim = await claimPreviewSiteWithSession( blogId, claimSecret );
+		let tries = 0;
+		const outcome = await pollUntil< ClaimOutcome >(
+			( attempt ) => {
+				tries = attempt;
+				return isMountedRef.current
+					? requestClaim( blogId, claimSecret )
+					: Promise.resolve( { cancelled: true } );
+			},
+			{ maxAttempts: MAX_ATTEMPTS, intervalMs: RETRY_DELAY_MS }
+		).catch( (): ClaimOutcome => ( { refusal: 'still_setting_up' } ) );
 
-					clearClaimSecret( blogId );
-					recordClaimEvent( 'success', { blog_id: claim.blog_id, tries } );
-					submit?.( {
-						blogId: claim.blog_id,
-						siteUrl: claim.site_url,
-						launchUrl: claim.launch_url,
-					} );
-					return;
-				} catch ( error ) {
-					const code = getErrorCode( error );
+		if ( 'cancelled' in outcome ) {
+			return;
+		}
 
-					if ( code && RETRYABLE_ERRORS.includes( code ) && tries < MAX_ATTEMPTS ) {
-						await wait( RETRY_DELAY_MS );
-						continue;
-					}
+		if ( 'claim' in outcome ) {
+			clearClaimSecret( blogId );
+			recordClaimEvent( 'success', { blog_id: outcome.claim.blog_id, tries } );
+			submit?.( { launchUrl: outcome.claim.launch_url } );
+			return;
+		}
 
-					recordClaimEvent( 'refused', { error: code ?? 'unknown', tries } );
+		recordClaimEvent( 'refused', { error: outcome.code ?? outcome.refusal, tries } );
+		// The secret can't succeed again, so a reload shouldn't send it again.
+		if ( outcome.refusal === 'preview_site_not_found' ) {
+			clearClaimSecret( blogId );
+		}
+		setRefusal( outcome.refusal );
+	}, [ submit ] );
 
-					if ( code && RETRYABLE_ERRORS.includes( code ) ) {
-						setRefusal( 'still_setting_up' );
-					} else if ( KNOWN_REFUSALS.includes( code as Refusal ) ) {
-						// The secret can't succeed again, so a reload shouldn't send it again.
-						if ( code === 'preview_site_not_found' ) {
-							clearClaimSecret( blogId );
-						}
-						setRefusal( code as Refusal );
-					} else {
-						setRefusal( 'unknown' );
-					}
-					return;
-				}
-			}
-		} )();
-	}, [ attempt, submit ] );
+	useEffect( () => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, [] );
+
+	useEffect( () => {
+		if ( hasStartedRef.current ) {
+			return;
+		}
+		hasStartedRef.current = true;
+		runClaim();
+	}, [ runClaim ] );
 
 	if ( ! refusal ) {
 		return <Step.Loading title={ __( 'Adding the site to your account…' ) } />;
@@ -155,8 +175,17 @@ const ClaimPreview: StepType< {
 		},
 		preview_site_claim_forbidden: {
 			heading: __( 'This account can’t keep a preview' ),
-			subText: __( 'Log in with another account, then open the link again.' ),
-			actions: goToSites,
+			subText: __( 'Log in with another account to keep this site.' ),
+			// The secret stays in this tab, so the claim runs again once they are back.
+			actions: (
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					onClick={ () => dispatch( redirectToLogout( window.location.href ) ) }
+				>
+					{ __( 'Log in with another account' ) }
+				</Button>
+			),
 		},
 		preview_site_limit_reached: {
 			heading: __( 'You have too many previews' ),
@@ -174,7 +203,7 @@ const ClaimPreview: StepType< {
 					variant="primary"
 					onClick={ () => {
 						setRefusal( null );
-						setAttempt( ( current ) => current + 1 );
+						runClaim();
 					} }
 				>
 					{ __( 'Try again' ) }

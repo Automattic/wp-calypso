@@ -3,6 +3,7 @@
  */
 import { claimPreviewSiteWithSession } from '@automattic/api-core';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import ClaimPreview from '../index';
 import type { ReactNode } from 'react';
@@ -60,8 +61,13 @@ vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 let mockEmailVerified = true;
+const mockDispatch = vi.fn();
 vi.mock( 'calypso/state', () => ( {
+	useDispatch: () => mockDispatch,
 	useSelector: () => mockEmailVerified,
+} ) );
+vi.mock( 'calypso/state/current-user/actions', () => ( {
+	redirectToLogout: ( url: string ) => ( { type: 'LOGOUT', url } ),
 } ) );
 vi.mock( 'calypso/state/current-user/selectors', () => ( {
 	isCurrentUserEmailVerified: vi.fn(),
@@ -71,8 +77,10 @@ const claim = claimPreviewSiteWithSession as Mock;
 
 function renderStep() {
 	const submit = vi.fn();
-	render( <ClaimPreview navigation={ { submit } } stepName="claim" flow="claim-preview" /> );
-	return submit;
+	const { unmount } = render(
+		<ClaimPreview navigation={ { submit } } stepName="claim" flow="claim-preview" />
+	);
+	return Object.assign( submit, { unmount } );
 }
 
 function openClaimLink( search: string, secret?: string ) {
@@ -102,8 +110,6 @@ describe( 'ClaimPreview', () => {
 
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( {
-				blogId: 123,
-				siteUrl: 'https://example.wpcomstaging.com',
 				launchUrl: 'https://wordpress.com/setup/launch-site?siteSlug=example.wpcomstaging.com',
 			} )
 		);
@@ -158,5 +164,51 @@ describe( 'ClaimPreview', () => {
 		await waitFor( () => expect( submit ).toHaveBeenCalled() );
 		expect( claim ).toHaveBeenCalledTimes( 2 );
 		expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'stops asking once the person leaves the page', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		openClaimLink( '?site=123', 'secret' );
+		claim.mockRejectedValue( { error: 'preview_site_not_ready', statusCode: 409 } );
+
+		const step = renderStep();
+		await waitFor( () => expect( claim ).toHaveBeenCalledTimes( 1 ) );
+		step.unmount();
+
+		await vi.advanceTimersByTimeAsync( 30000 );
+
+		expect( claim ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'offers to try again when the preview stays busy, and claims when asked', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		openClaimLink( '?site=123', 'secret' );
+		claim.mockRejectedValue( { error: 'preview_site_busy', statusCode: 409 } );
+
+		const submit = renderStep();
+		await vi.advanceTimersByTimeAsync( 20 * 3000 );
+
+		expect( await screen.findByText( 'Your site is still being set up' ) ).toBeVisible();
+
+		claim.mockResolvedValue( { blog_id: 123, site_url: 'u', launch_url: 'l' } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( { launchUrl: 'l' } ) );
+	} );
+
+	it( 'lets an account that can’t keep a preview log out and come back to the link', async () => {
+		openClaimLink( '?site=123', 'secret' );
+		claim.mockRejectedValue( { error: 'preview_site_claim_forbidden', statusCode: 403 } );
+
+		renderStep();
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Log in with another account' } )
+		);
+
+		expect( mockDispatch ).toHaveBeenCalledWith( {
+			type: 'LOGOUT',
+			url: window.location.href,
+		} );
+		expect( window.sessionStorage.getItem( 'claim-preview-secret:123' ) ).toBe( 'secret' );
 	} );
 } );

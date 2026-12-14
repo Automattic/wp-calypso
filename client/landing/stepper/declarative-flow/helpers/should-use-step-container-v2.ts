@@ -12,6 +12,7 @@ import {
 	PLAN_UPGRADE_FLOW,
 	LAUNCH_SITE_FLOW,
 	DOMAIN_TRANSFER,
+	CLAIM_PREVIEW_FLOW,
 } from '@automattic/onboarding/flows';
 
 const FLOWS_USING_STEP_CONTAINER_V2 = [
@@ -28,6 +29,7 @@ const FLOWS_USING_STEP_CONTAINER_V2 = [
 	PLAN_UPGRADE_FLOW,
 	LAUNCH_SITE_FLOW,
 	DOMAIN_TRANSFER,
+	CLAIM_PREVIEW_FLOW,
 ];
 
 export const shouldUseStepContainerV2 = ( flow: string ) => {

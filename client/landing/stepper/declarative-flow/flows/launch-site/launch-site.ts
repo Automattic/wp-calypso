@@ -10,7 +10,7 @@ import { useQuery as useApiQuery } from '@tanstack/react-query';
 import { resolveSelect, select, useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
@@ -198,18 +198,25 @@ function getHostname( url: string | undefined ) {
 	}
 }
 
-function useLaunchParams(): LaunchParams {
+interface LaunchSiteParams extends LaunchParams {
+	siteName?: string;
+	// The user arrived straight from keeping an anonymous preview in the claim-preview flow.
+	isJustClaimed: boolean;
+}
+
+function useLaunchParams(): LaunchSiteParams {
 	const query = useQuery();
 	const siteSlug = query.get( 'siteSlug' ) ?? '';
-	const siteUrl = useSelect(
+	const site = useSelect(
 		( select ) =>
-			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug )?.URL : undefined,
+			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug ) : undefined,
 		[ siteSlug ]
 	);
 
 	return {
 		siteSlug,
-		siteUrl,
+		siteUrl: site?.URL,
+		siteName: site?.name,
 		backTo: query.get( 'back_to' ),
 		redirectTo: query.get( 'redirect_to' ),
 		ref: query.get( 'ref' ),
@@ -217,35 +224,20 @@ function useLaunchParams(): LaunchParams {
 		dashboard: query.get( 'dashboard' ),
 		checkoutSource: query.get( 'checkout_source' ),
 		hideFreePlan: query.get( 'hide_free_plan' ) === '1',
+		isJustClaimed: query.get( 'claimed' ) === '1',
 	};
 }
 
 /**
- * Whether the user arrived straight from keeping an anonymous preview in the claim-preview flow.
+ * Tells a user who has just kept a preview that it is theirs. The notice's ID keeps it to one.
  */
-function useIsJustClaimed() {
-	return useQuery().get( 'claimed' ) === '1';
-}
-
-/**
- * Tells a user who has just kept a preview that it is theirs, once per visit.
- */
-function useClaimedNotice() {
-	const isJustClaimed = useIsJustClaimed();
-	const siteSlug = useQuery().get( 'siteSlug' ) ?? '';
-	const siteName = useSelect(
-		( select ) =>
-			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug )?.name : undefined,
-		[ siteSlug ]
-	);
+function useClaimedNotice( { isJustClaimed, siteSlug, siteName }: LaunchSiteParams ) {
 	const reduxDispatch = useReduxDispatch();
-	const hasShownRef = useRef( false );
 
 	useEffect( () => {
-		if ( ! isJustClaimed || ! siteSlug || hasShownRef.current ) {
+		if ( ! isJustClaimed || ! siteSlug ) {
 			return;
 		}
-		hasShownRef.current = true;
 
 		reduxDispatch(
 			successNotice(
@@ -292,10 +284,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useSideEffect( currentStepSlug ) {
 		const { resetOnboardStore, setSiteUrl } = useDispatch( ONBOARD_STORE ) as OnboardActions;
-		const { siteSlug, siteUrl } = useLaunchParams();
+		const launchParams = useLaunchParams();
+		const { siteSlug, siteUrl } = launchParams;
 
 		useQueryProductsList();
-		useClaimedNotice();
+		useClaimedNotice( launchParams );
 
 		// Only at the flow root: a mid-flow refresh must keep the user's selections.
 		useEffect( () => {
@@ -327,11 +320,10 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 	useStepsProps() {
 		const launchParams = useLaunchParams();
 		const previewSite = usePreviewSite();
-		const isJustClaimed = useIsJustClaimed();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
-		const { hideFreePlan } = launchParams;
+		const { hideFreePlan, isJustClaimed } = launchParams;
 
 		return {
 			[ STEPS.UNIFIED_PLANS.slug ]: {

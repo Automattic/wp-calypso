@@ -11,14 +11,6 @@ export function getClaimBlogId( search: string = window.location.search ): numbe
 	return Number.isInteger( blogId ) && blogId > 0 ? blogId : null;
 }
 
-function read( blogId: number ): string | null {
-	try {
-		return window.sessionStorage.getItem( STORAGE_PREFIX + blogId );
-	} catch {
-		return null;
-	}
-}
-
 /**
  * Moves the secret from the address into session storage, keyed by the preview, and strips it from
  * the address. Runs on every load of the flow; a load without a secret keeps the stored one.
@@ -52,7 +44,11 @@ export function stashClaimSecretFromUrl() {
 }
 
 export function getClaimSecret( blogId: number ): string | null {
-	return read( blogId ) || null;
+	try {
+		return window.sessionStorage.getItem( STORAGE_PREFIX + blogId );
+	} catch {
+		return null;
+	}
 }
 
 export function clearClaimSecret( blogId: number ) {
