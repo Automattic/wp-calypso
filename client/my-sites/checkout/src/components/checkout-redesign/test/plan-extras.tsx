@@ -19,7 +19,6 @@ const PRICES: Record< string, number > = {
 	jetpack_scan: 11940,
 	jetpack_scan_bi_yearly: 19104,
 	jetpack_anti_spam: 11940,
-	jetpack_search: 10000,
 	jetpack_stats_yearly: 10000,
 };
 const getProducts = ( currency = 'USD' ) =>
@@ -85,24 +84,24 @@ describe( 'getSupportValue', () => {
 describe( 'PlanExtras', () => {
 	it( 'totals what the extras cost on their own', () => {
 		renderExtras( getProducts() );
-		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 3 );
-		expect( screen.getByText( 'You save $338.80' ) ).toBeInTheDocument();
+		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect( screen.getByText( 'You save $238.80' ) ).toBeInTheDocument();
 	} );
 
 	it( 'counts premium support from Premium up, where it has a value', () => {
 		const premium = { product_slug: 'value_bundle' };
 		const { unmount } = renderExtras( getProducts(), premium );
 		expect( screen.getByText( 'Premium support' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'You save $738.80' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'You save $638.80' ) ).toBeInTheDocument();
 		unmount();
 		renderExtras( getProducts( 'EUR' ), { ...premium, currency: 'EUR' } );
-		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 4 );
+		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 3 );
 		expect( screen.queryByText( 'Premium support' ) ).toBeNull();
 	} );
 
 	it( 'leaves the order’s own saving when a price is missing or in another currency', () => {
-		const { jetpack_search: _search, ...withoutSearch } = getProducts();
-		for ( const products of [ withoutSearch, getProducts( 'EUR' ) ] ) {
+		const { jetpack_anti_spam: _antiSpam, ...withoutAntiSpam } = getProducts();
+		for ( const products of [ withoutAntiSpam, getProducts( 'EUR' ) ] ) {
 			const { container, unmount } = renderExtras( products );
 			expect( container ).toHaveTextContent( /^The order's own saving$/ );
 			unmount();

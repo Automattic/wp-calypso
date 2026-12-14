@@ -13,9 +13,6 @@ import {
 	PRODUCT_JETPACK_SCAN,
 	PRODUCT_JETPACK_SCAN_BI_YEARLY,
 	PRODUCT_JETPACK_SCAN_MONTHLY,
-	PRODUCT_JETPACK_SEARCH,
-	PRODUCT_JETPACK_SEARCH_BI_YEARLY,
-	PRODUCT_JETPACK_SEARCH_MONTHLY,
 	PRODUCT_JETPACK_STATS_BI_YEARLY,
 	PRODUCT_JETPACK_STATS_MONTHLY,
 	PRODUCT_JETPACK_STATS_YEARLY,
@@ -29,7 +26,7 @@ import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
 /** An extra with a price of its own. */
-type SoldExtraId = 'security' | 'spam' | 'backups' | 'stats' | 'search';
+type SoldExtraId = 'security' | 'spam' | 'backups' | 'stats';
 
 export type PlanExtraId = SoldExtraId | 'support';
 
@@ -62,11 +59,6 @@ const SOLD_AS: Record< SoldExtraId, [ months: number, slug: string ][] > = {
 		[ 12, PRODUCT_JETPACK_STATS_YEARLY ],
 		[ 1, PRODUCT_JETPACK_STATS_MONTHLY ],
 	],
-	search: [
-		[ 24, PRODUCT_JETPACK_SEARCH_BI_YEARLY ],
-		[ 12, PRODUCT_JETPACK_SEARCH ],
-		[ 1, PRODUCT_JETPACK_SEARCH_MONTHLY ],
-	],
 };
 
 /**
@@ -76,13 +68,13 @@ const SOLD_AS: Record< SoldExtraId, [ months: number, slug: string ][] > = {
  */
 export function getPlanExtras( planSlug: string ): PlanExtraId[] {
 	if ( isBusinessPlan( planSlug ) || isEcommercePlan( planSlug ) ) {
-		return [ 'security', 'spam', 'backups', 'stats', 'search', 'support' ];
+		return [ 'security', 'spam', 'backups', 'stats', 'support' ];
 	}
 	if ( isPremiumPlan( planSlug ) ) {
-		return [ 'security', 'spam', 'stats', 'search', 'support' ];
+		return [ 'security', 'spam', 'stats', 'support' ];
 	}
 	if ( isPersonalPlan( planSlug ) ) {
-		return [ 'security', 'spam', 'search' ];
+		return [ 'security', 'spam' ];
 	}
 	return [];
 }
@@ -167,7 +159,6 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 		spam: translate( 'Spam protection' ),
 		backups: translate( 'Real-time backups' ),
 		stats: translate( 'Advanced site stats' ),
-		search: translate( 'Built-in site search' ),
 		support: translate( 'Premium support' ),
 	};
 	const hasSupport = extras.rows.some( ( { id } ) => id === 'support' );
