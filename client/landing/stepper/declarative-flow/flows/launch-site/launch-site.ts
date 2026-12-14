@@ -246,7 +246,7 @@ function useClaimedNotice( { isJustClaimed, siteSlug, siteName }: LaunchSitePara
 					__( '%s is now in your account. It stays private until you launch.' ),
 					siteName || siteSlug
 				),
-				{ id: 'launch-site-claimed', duration: 8000 }
+				{ id: 'launch-site-claimed', duration: 8000, isPersistent: true }
 			)
 		);
 	}, [ isJustClaimed, siteName, siteSlug, reduxDispatch ] );

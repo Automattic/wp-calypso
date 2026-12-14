@@ -1066,6 +1066,7 @@ describe( 'launch-site flow', () => {
 				expect.objectContaining( {
 					notice: expect.objectContaining( {
 						text: 'Flour & Salt is now in your account. It stays private until you launch.',
+						isPersistent: true,
 					} ),
 				} )
 			);
