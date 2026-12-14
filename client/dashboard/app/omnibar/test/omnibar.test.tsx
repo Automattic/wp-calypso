@@ -485,8 +485,6 @@ describe( '<Omnibar>', () => {
 			.reply( 200, {} );
 	} );
 
-	afterEach( () => nock.cleanAll() );
-
 	test( 'renders the dashboard admin bar on global pages', async () => {
 		const user = userEvent.setup();
 		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );

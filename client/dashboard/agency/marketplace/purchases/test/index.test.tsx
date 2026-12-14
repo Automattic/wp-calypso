@@ -1,11 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import {
-	activeAgencyQuery,
-	agencyProductsQuery,
-	queryClient as apiQueryClient,
-} from '@automattic/api-queries';
+import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
@@ -14,7 +10,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { CheckoutSuccessFlashMessage } from '../../../../app/checkout-success-flash/checkout-success-flash-message';
 import Snackbars from '../../../../app/snackbars';
-import { render } from '../../../../test-utils';
+import { render, queryClient as apiQueryClient } from '../../../../test-utils';
 import CrossoverModalHost from '../../../crossover';
 import { pressableLicensesQuery } from '../../hosting/lib/pressable-products';
 import MarketplacePurchases from '../index';
@@ -143,7 +139,6 @@ describe( '<MarketplacePurchases>', () => {
 		// Unmount first: clearing the shared client under a mounted page refetches its queries,
 		// with no mocks left to answer them.
 		cleanup();
-		nock.cleanAll();
 		sessionStorage.clear();
 		window.history.replaceState( {}, '', '/purchases' );
 		apiQueryClient.clear();

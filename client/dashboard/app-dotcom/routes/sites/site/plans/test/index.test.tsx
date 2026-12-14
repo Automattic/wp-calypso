@@ -158,10 +158,6 @@ function mockPaidSite( { userIsOwner }: { userIsOwner: boolean } ) {
 }
 
 describe( '<SitePlans>', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'shows upgrade CTAs on a free site for the site owner', async () => {
 		mockFreeSite();
 		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: ownerUser } );

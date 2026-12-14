@@ -1,14 +1,21 @@
+import { queryClient as sharedQueryClient } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createRouter, createRootRoute } from '@tanstack/react-router';
 import { render as testingLibraryRender } from '@testing-library/react';
 import { Suspense } from 'react';
-import { vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 import { type AnalyticsClient, AnalyticsProvider } from '../app/analytics';
 import { AuthContext } from '../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
 import type { AppConfig } from '../app/context';
 import type { User } from '@automattic/api-core';
 import type { RenderOptions as TestingLibraryRenderOptions } from '@testing-library/react';
+
+beforeEach( () => {
+	sharedQueryClient.clear();
+} );
+
+export { sharedQueryClient as queryClient };
 
 export const defaultUser = {
 	ID: 1,
@@ -71,7 +78,7 @@ export function render( ui: React.ReactElement, options: RenderOptions = {} ): R
 		providedClient ??
 		new QueryClient( {
 			defaultOptions: {
-				queries: { retry: false },
+				queries: { retry: false, staleTime: Infinity },
 			},
 		} );
 	const router = createTestRouter( ui );

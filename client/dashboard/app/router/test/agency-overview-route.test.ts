@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
 import nock from 'nock';
+import '../../../test-utils';
 import { agencyOverviewRoute } from '../agency';
 
 const API_ROOT = 'https://public-api.wordpress.com';
@@ -15,10 +15,6 @@ function runLoader() {
 }
 
 describe( 'agencyOverviewRoute loader', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'resolves when the announcements request fails', async () => {
 		nock( API_ROOT )
 			.get( '/wpcom/v2/agency' )

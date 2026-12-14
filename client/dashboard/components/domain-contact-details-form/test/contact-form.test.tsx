@@ -55,10 +55,6 @@ describe( '<ContactForm>', () => {
 			] );
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
 		render(
 			<ContactForm

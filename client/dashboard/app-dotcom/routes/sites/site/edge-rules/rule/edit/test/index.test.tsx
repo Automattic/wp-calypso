@@ -2,12 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import EditEdgeRule from '..';
-import { render } from '../../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../../test-utils';
 import type { EdgeRule, EdgeRuleCatalog, Site } from '@automattic/api-core';
 
 const site = {
@@ -129,10 +128,6 @@ function mockPage( rules: EdgeRule[] = [ rule ] ) {
 
 describe( '<EditEdgeRule>', () => {
 	afterEach( () => {
-		// Unmount first: a page that re-renders after the shared client is cleared fetches its
-		// data again, with no mocks left to answer it.
-		cleanup();
-		queryClient.clear();
 		delete window.app;
 	} );
 
