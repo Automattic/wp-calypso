@@ -48,7 +48,13 @@ export function AtmosphereAccountView( { connectionId, tab }: Props ) {
 	if ( ! connection || ! tabValid ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'Bluesky ‹ Reader' ) } />
+				<DocumentHead
+					title={ translate( '%(network)s ‹ Reader', {
+						args: { network: getAtmosphereNetworkLabel( connection?.pds_hostname ) },
+						comment:
+							'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+					} ) }
+				/>
 				<div className="wp-spinner-wrapper" role="status" aria-live="polite">
 					<Spinner />
 					<p>{ translate( 'Loading…' ) }</p>
