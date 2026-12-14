@@ -203,7 +203,6 @@ describe( 'maybeRedirect', () => {
 		canCurrentUserUseCustomerHome.mockReturnValue( true );
 		vi.spyOn( page, 'redirect' ).mockImplementation( () => {} );
 		vi.spyOn( page, 'replace' ).mockImplementation( () => {} );
-		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
