@@ -55,6 +55,7 @@
 		"mcp-settings": true,
 		"notifications/full-view": false,
 		"notifications/mark-all-as-read": true,
+		"notifications/mark-as-unread": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,
 		"notifications/view-settings": true,
