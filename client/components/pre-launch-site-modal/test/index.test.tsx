@@ -7,6 +7,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
 import { vi } from 'vitest';
+import { consumeSiteLaunchIntent } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-launch/intent';
 import PreLaunchSiteModal from '../index';
 
 let mockSite: Record< string, unknown >;
@@ -164,8 +165,24 @@ describe( 'PreLaunchSiteModal', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) );
 
-		expect( assign ).toHaveBeenCalledWith( LAUNCH_URL );
+		const url = new URL( assign.mock.calls[ 0 ][ 0 ], 'https://wordpress.com' );
+		expect( url.pathname ).toBe( '/setup/launch-site' );
+		expect( url.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
 		expect( screen.getByTestId( 'pre-launch-modal' ) ).toHaveAttribute( 'data-launching', 'true' );
+	} );
+
+	it( 'lets the launch flow launch without asking again, once', async () => {
+		const user = userEvent.setup();
+		renderBridge();
+
+		await screen.findByTestId( 'pre-launch-modal' );
+		await user.click( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) );
+
+		const token = new URL( assign.mock.calls[ 0 ][ 0 ], 'https://wordpress.com' ).searchParams.get(
+			'launch_intent'
+		);
+		expect( consumeSiteLaunchIntent( 1, token ) ).toBe( true );
+		expect( consumeSiteLaunchIntent( 1, token ) ).toBe( false );
 	} );
 
 	it( 'passes the caller onClose through to the modal', async () => {

@@ -67,8 +67,9 @@ describe( 'getLaunchSiteSteps', () => {
 		] );
 	} );
 
-	it( 'goes straight to the launch with a paid plan and a custom domain', () => {
+	it( 'asks to confirm the launch with a paid plan and a custom domain', () => {
 		expect( slugs( { plan: plan( PLAN_PERSONAL ) }, [ customDomain ] ) ).toEqual( [
+			STEPS.SITE_LAUNCH.slug,
 			STEPS.PROCESSING.slug,
 			STEPS.ERROR.slug,
 		] );
