@@ -1,0 +1,22 @@
+import { getSupportDocLink } from '../support-doc';
+
+describe( 'getSupportDocLink', () => {
+	it.each( [
+		'https://wordpress.com/support/domains/',
+		'https://wordpress.com/es/support/domains/',
+		'https://en.support.wordpress.com/portfolios/',
+	] )( 'keeps the support doc %s', ( link ) => {
+		expect( getSupportDocLink( link ) ).toBe( link );
+	} );
+
+	it.each( [
+		[ 'another site', 'https://example.com/support/domains/' ],
+		[ 'a lookalike host', 'https://wordpress.com.example.com/support/domains/' ],
+		[ 'another WordPress.com page', 'https://wordpress.com/me/security' ],
+		[ 'an insecure link', 'http://wordpress.com/support/domains/' ],
+		[ 'a script', 'javascript:alert(1)' ],
+		[ 'no link', undefined ],
+	] )( 'drops %s', ( _, link ) => {
+		expect( getSupportDocLink( link ) ).toBeUndefined();
+	} );
+} );
