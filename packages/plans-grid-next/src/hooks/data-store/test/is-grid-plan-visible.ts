@@ -46,6 +46,12 @@ describe( 'isGridPlanVisible', () => {
 			[ PLAN_PERSONAL, PLAN_BUSINESS_MONTHLY, PLAN_ECOMMERCE_MONTHLY ],
 		],
 		[ 'the plan definitions without a list', 'republicize', undefined, GRID_PLANS ],
+		[
+			"the plan definitions without a list, for Social's paid features",
+			'social-enhanced-publishing',
+			undefined,
+			[ PLAN_PERSONAL, PLAN_BUSINESS_MONTHLY, PLAN_ECOMMERCE_MONTHLY ],
+		],
 	] )(
 		'shows the current plan and the plans with the feature, from %s',
 		( _, selectedFeature, plansWithSelectedFeature, expected ) => {
