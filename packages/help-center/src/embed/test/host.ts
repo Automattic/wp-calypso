@@ -187,6 +187,56 @@ describe( 'the Help Center embed host', () => {
 		);
 	} );
 
+	it( 'closes on Escape from the page, and gives the focus back to what opened it', () => {
+		const button = document.createElement( 'button' );
+		document.body.append( button );
+		button.focus();
+
+		host.open();
+		receive( { type: 'ready' } );
+		expect( document.activeElement ).toBe( getFrame() );
+
+		document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) );
+
+		expect( host.getState().shown ).toBe( false );
+		expect( document.activeElement ).toBe( button );
+		button.remove();
+	} );
+
+	it( 'puts the title of a screen in the frame on the tab, then gives the tab its own back', () => {
+		document.title = 'Dashboard';
+		host.open();
+		receive( { type: 'ready' } );
+
+		receive( { type: 'title', title: 'Chat with support' } );
+		expect( document.title ).toBe( 'Chat with support' );
+
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Dashboard' );
+
+		// A title the page gives itself meanwhile is its own, and stays.
+		receive( { type: 'title', title: 'Chat with support' } );
+		document.title = 'Posts';
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Posts' );
+	} );
+
+	it( "hands the app what it reads from a page's URL, and nothing else", () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?flags=wapuu&ref=woocommerce-com&page=x&help-center=home'
+		);
+		host.open();
+		window.history.replaceState( {}, '', '/' );
+
+		expect( [ ...new URL( getFrame().src ).searchParams.keys() ].sort() ).toEqual( [
+			'flags',
+			'ref',
+			'siteId',
+		] );
+	} );
+
 	it( 'reports a blocked window, so the entry point can fall back to its link', () => {
 		host.open();
 		receive( { type: 'unavailable' } );

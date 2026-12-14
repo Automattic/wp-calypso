@@ -3,7 +3,7 @@ import HelpIcon from '@automattic/help-center/src/components/help-icon-image';
 import { Button, Fill } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
-import { useEffect, useReducer } from '@wordpress/element';
+import { useEffect, useReducer, useState } from '@wordpress/element';
 import { registerPlugin } from '@wordpress/plugins';
 import ReactDOM from 'react-dom';
 import { useCanvasMode } from './hooks/use-canvas-mode';
@@ -28,6 +28,24 @@ function HelpCenterContent() {
 	useEffect( () => {
 		window.helpCenterEmbedHost?.setContext( { selectedBlock } );
 	}, [ selectedBlock ] );
+
+	// Where the admin bar shows in the editor, its Help icon is the entry point, as it is where
+	// the Help Center runs on the page. Read once, so the button stays put as editor modes hide it.
+	const [ adminBarEntry ] = useState( () => {
+		const isAdminBarInEditor =
+			!! window.__experimentalAdminBarInEditor ||
+			document.body.classList.contains( 'has-admin-bar-in-editor' ) ||
+			( document.getElementById( 'wpadminbar' )?.offsetHeight ?? 0 ) > 0;
+
+		return isAdminBarInEditor ? document.getElementById( 'wp-admin-bar-help-center' ) : null;
+	} );
+
+	useEffect( () => {
+		// The page hides it on wide screens, where the toolbar's button would be its double.
+		adminBarEntry?.style.setProperty( 'display', 'block', 'important' );
+
+		return () => adminBarEntry?.style.removeProperty( 'display' );
+	}, [ adminBarEntry ] );
 
 	const content = (
 		<>
@@ -59,7 +77,7 @@ function HelpCenterContent() {
 		return sidebarActionsContainer && ReactDOM.createPortal( content, sidebarActionsContainer );
 	}
 
-	return isDesktop && <Fill name="PinnedItems/core">{ content }</Fill>;
+	return isDesktop && ! adminBarEntry && <Fill name="PinnedItems/core">{ content }</Fill>;
 }
 
 /**
