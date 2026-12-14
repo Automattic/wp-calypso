@@ -183,16 +183,13 @@ describe( 'Recommended blog follow actions', () => {
 		}
 	);
 
-	it( 'records a Tracks follow and unfollow with the reader-search follow source', async () => {
+	it( 'records a Tracks follow with the reader-search follow source', async () => {
 		const follow = followRequest( 2 ).reply( 200, followResponse( 2 ) );
-		const unfollow = unfollowRequest( 1 ).reply( 200, { subscribed: false } );
 		renderGroups( [ subscription( 1 ) ] );
 		const user = userEvent.setup();
 		await user.click( pills( 2 )[ 0 ] );
 		await waitFor( () => expect( pills( 2 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
-		await user.click( pills( 1 )[ 0 ] );
-		await waitFor( () => expect( pills( 1 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
-		expect( follow.isDone() && unfollow.isDone() ).toBe( true );
+		expect( follow.isDone() ).toBe( true );
 		expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
 			[
 				'calypso_reader_site_followed',
@@ -202,6 +199,17 @@ describe( 'Recommended blog follow actions', () => {
 					follow_source: 'reader-search',
 				} ),
 			],
+		] );
+	} );
+
+	it( 'records a Tracks unfollow with the reader-search follow source', async () => {
+		const unfollow = unfollowRequest( 1 ).reply( 200, { subscribed: false } );
+		renderGroups( [ subscription( 1 ) ] );
+		const user = userEvent.setup();
+		await user.click( pills( 1 )[ 0 ] );
+		await waitFor( () => expect( pills( 1 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
+		expect( unfollow.isDone() ).toBe( true );
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
 			[
 				'calypso_reader_site_unfollowed',
 				expect.objectContaining( {
