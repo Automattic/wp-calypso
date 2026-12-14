@@ -8,7 +8,7 @@ import { screen } from '@testing-library/react';
 import DomainSiteSettingsSummary from '..';
 import { render } from '../../../../../test-utils';
 
-function renderSummary( customProps: Partial< Domain > = {} ) {
+function renderSummary( customProps: Partial< Domain > = {}, customSite: Partial< Site > = {} ) {
 	const domain = {
 		domain: 'example.com',
 		blog_id: 123,
@@ -24,6 +24,8 @@ function renderSummary( customProps: Partial< Domain > = {} ) {
 		URL: 'https://example.wordpress.com',
 		icon: { img: 'https://example.wordpress.com/icon.png' },
 		site_migration: {},
+		capabilities: { manage_options: true },
+		...customSite,
 	} as Site );
 
 	return render( <DomainSiteSettingsSummary domain={ domain } />, { queryClient } );
@@ -39,6 +41,13 @@ describe( 'DomainSiteSettingsSummary', () => {
 			'href',
 			'/sites/example.wordpress.com'
 		);
+	} );
+
+	test( 'does not link a site the user cannot manage in the dashboard', async () => {
+		renderSummary( {}, { capabilities: { manage_options: false } } as Partial< Site > );
+
+		expect( await screen.findByRole( 'img', { name: 'My site' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'does not link a domain-only site that cannot be attached elsewhere', async () => {

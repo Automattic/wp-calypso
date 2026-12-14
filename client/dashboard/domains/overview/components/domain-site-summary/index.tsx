@@ -8,6 +8,7 @@ import SiteIcon from '../../../../components/site-icon';
 import SummaryItem from '../../../../components/summary-item';
 import { Text } from '../../../../components/text';
 import { getSiteDisplayName } from '../../../../utils/site-name';
+import { canManageSite } from '../../../../utils/site-permissions';
 
 export default function DomainSiteSettingsSummary( {
 	domain,
@@ -42,14 +43,15 @@ export default function DomainSiteSettingsSummary( {
 		</HStack>
 	) : undefined;
 
-	// A domain-only site has no site overview worth visiting.
-	if ( domain.is_domain_only_site ) {
+	// A domain-only site has no site overview worth visiting, and the site route rejects
+	// sites the user can't manage here, such as a P2 or one where they aren't an administrator.
+	if ( domain.is_domain_only_site || ! site || ! canManageSite( site ) ) {
 		return <SummaryItem title={ __( 'Site' ) } suffix={ siteSummary } density="medium" />;
 	}
 
 	return (
 		<RouterLinkSummaryButton
-			to={ `/sites/${ domain.site_slug }` }
+			to={ `/sites/${ site.slug }` }
 			title={ __( 'Site' ) }
 			suffix={ siteSummary }
 			density="medium"
