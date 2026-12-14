@@ -53,7 +53,7 @@
 		"hosting/edge-rules": false,
 		"marketplace-redesign": true,
 		"mcp-settings": true,
-		"notifications/full-view": false,
+		"notifications/full-view": true,
 		"notifications/mark-all-as-read": true,
 		"notifications/mark-as-unread": true,
 		"notifications/subscriber-alerts": true,
