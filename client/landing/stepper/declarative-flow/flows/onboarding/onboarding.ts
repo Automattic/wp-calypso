@@ -69,6 +69,11 @@ import {
 	type BuildWowGraph,
 } from '../../../utils/build-wow';
 import { goToCheckout } from '../../../utils/checkout';
+import {
+	isExampleRunsEnabled,
+	isValidExampleKey,
+	parsePositiveSiteId,
+} from '../../../utils/example-run-entry';
 import { getCurrentQueryParams } from '../../../utils/get-current-query-params';
 import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/playground-woo-intent';
 import {
@@ -901,6 +906,49 @@ const onboarding: FlowV2< typeof initialize > = {
 							openLegacyBuilder();
 							return;
 						case 'generate-theme': {
+							const exampleSearchParams = queryParams.has( 'example' )
+								? queryParams
+								: new URLSearchParams( window.location.search );
+
+							if ( isExampleRunsEnabled() && exampleSearchParams.has( 'example' ) ) {
+								const exampleKeys = exampleSearchParams.getAll( 'example' );
+								const exampleKey =
+									exampleKeys.length === 1 && isValidExampleKey( exampleKeys[ 0 ] )
+										? exampleKeys[ 0 ]
+										: null;
+
+								if ( ! exampleKey ) {
+									return navigate( 'error' as typeof currentStepSlug, {
+										errorReason: 'example_run_invalid_example',
+									} );
+								}
+
+								let exampleSiteId = parsePositiveSiteId( siteId );
+								if ( ! exampleSiteId && siteSlug ) {
+									try {
+										const site = await resolveSelect( SITE_STORE ).getSite( siteSlug );
+										exampleSiteId = parsePositiveSiteId( site?.ID );
+									} catch {
+										exampleSiteId = null;
+									}
+								}
+
+								if ( ! exampleSiteId ) {
+									return navigate( 'error' as typeof currentStepSlug, {
+										errorReason: 'example_run_missing_site',
+									} );
+								}
+
+								window.location.assign(
+									addQueryArgs( '/setup/ai-site-builder-spec/site-spec', {
+										example: exampleKey,
+										site_id: exampleSiteId,
+										...( refParameter ? { ref: refParameter } : {} ),
+									} )
+								);
+								return;
+							}
+
 							// Provision an Atomic (WP Cloud) site up front so the custom
 							// AI-generated theme can be installed, then hand off to the build-wow
 							// site-spec step.
@@ -1314,6 +1362,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return;
 			}
 			const queryParams = new URLSearchParams( window.location.search );
+			if ( isExampleRunsEnabled() && queryParams.has( 'example' ) ) {
+				return;
+			}
 			const funnelSlug = getWowFunnelSlug( queryParams );
 			const funnelArgs = getWowFunnelArgs( queryParams );
 			const fromWfm = getWowFunnelFromWfm( queryParams );

@@ -44,6 +44,10 @@ import {
 	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
 import {
+	isExampleRunsEnabled,
+	parseExampleRunEntry,
+} from 'calypso/landing/stepper/utils/example-run-entry';
+import {
 	getWowFunnelDest,
 	getWowFunnelHandoffUrl,
 	getWowFunnelSlug,
@@ -62,6 +66,7 @@ import {
 import wpcom from 'calypso/lib/wp';
 import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { buildEarlyProvisionDestination } from './early-provisioning';
+import ExampleRunStep from './example-run';
 import type { Step as StepType } from '../../types';
 import type { RawNewSiteSuccessResponse } from '@automattic/data-stores';
 import './style.scss';
@@ -151,7 +156,7 @@ function logEarlyProvisionEvent(
 	} ).catch( () => {} );
 }
 
-const SiteSpec: StepType = function SiteSpec( { navigation } ) {
+const OrdinarySiteSpec: StepType = function OrdinarySiteSpec( { navigation } ) {
 	const translate = useTranslate();
 	const queryParams = useQuery();
 	const querySource = queryParams.get( 'source' );
@@ -945,6 +950,17 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 			{ siteSpecStep }
 		</>
 	);
+};
+
+const SiteSpec: StepType = function SiteSpec( props ) {
+	const queryParams = useQuery();
+	const exampleEntry = isExampleRunsEnabled() ? parseExampleRunEntry( queryParams ) : null;
+
+	if ( exampleEntry && exampleEntry.kind !== 'none' ) {
+		return <ExampleRunStep entry={ exampleEntry } queryParams={ queryParams } />;
+	}
+
+	return <OrdinarySiteSpec { ...props } />;
 };
 
 export default SiteSpec;
