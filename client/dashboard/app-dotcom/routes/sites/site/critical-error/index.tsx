@@ -2,7 +2,7 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -16,7 +16,7 @@ import {
 	help,
 	wordpress,
 } from '@wordpress/icons';
-import { Collapsible } from '@wordpress/ui';
+import { Collapsible, Stack as UIStack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useHelpCenter } from '../../../../../app/help-center';
@@ -66,7 +66,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 						sprintf( __( 'Suspected plugin: %s' ), name )
 			}
 		>
-			<VStack spacing={ 2 }>
+			<UIStack direction="column" gap="sm">
 				<Text>{ summary }</Text>
 				<Collapsible.Root open={ isOpen } onOpenChange={ setIsOpen }>
 					<Collapsible.Trigger
@@ -82,7 +82,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 						{ __( 'Error details' ) }
 					</Collapsible.Trigger>
 					<Collapsible.Panel>
-						<VStack spacing={ 1 }>
+						<UIStack direction="column" gap="xs">
 							<Text variant="muted">
 								{ sprintf(
 									/* translators: 1: file path, 2: line number */
@@ -102,10 +102,10 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 									{ trace }
 								</div>
 							) }
-						</VStack>
+						</UIStack>
 					</Collapsible.Panel>
 				</Collapsible.Root>
-			</VStack>
+			</UIStack>
 		</Notice>
 	);
 };
@@ -180,8 +180,8 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 			}
 			size="small"
 		>
-			<VStack spacing={ 6 }>
-				<VStack spacing={ 3 }>
+			<UIStack direction="column" gap="xl">
+				<UIStack direction="column" gap="md">
 					<SectionHeader level={ 3 } title={ __( 'Get your site back online' ) } />
 					<ActionList>
 						{ canRestoreFromBackup && (
@@ -247,9 +247,9 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 							}
 						/>
 					</ActionList>
-				</VStack>
+				</UIStack>
 				{ showDevelopers && (
-					<VStack spacing={ 3 }>
+					<UIStack direction="column" gap="md">
 						<SectionHeader level={ 3 } title={ __( 'For developers' ) } />
 						{ recoveryErrors.map( ( error, index ) => (
 							<RecoveryErrorNotice
@@ -299,9 +299,9 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 								) }
 							</ActionList>
 						) }
-					</VStack>
+					</UIStack>
 				) }
-			</VStack>
+			</UIStack>
 		</PageLayout>
 	);
 }

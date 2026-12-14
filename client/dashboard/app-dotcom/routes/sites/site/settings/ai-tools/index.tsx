@@ -15,8 +15,6 @@ import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	Icon,
@@ -36,7 +34,7 @@ import {
 	seen,
 	termDescription,
 } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
@@ -207,7 +205,7 @@ function EmailAssistantCard( {
 	return (
 		<Card className={ disabled ? 'ai-tools-settings__locked-card' : undefined }>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Email WordPress Agent' ) }
 						description={ __( 'Email this site’s WordPress Agent using a private address.' ) }
@@ -229,14 +227,14 @@ function EmailAssistantCard( {
 						</Notice>
 					) }
 					{ agentEmailAddress && (
-						<VStack spacing={ 3 }>
+						<Stack direction="column" gap="md">
 							<ClipboardInputControl
 								label={ __( 'WordPress Agent email address' ) }
 								value={ agentEmailAddress }
 								readOnly
 								onCopy={ handleCopyAddress }
 							/>
-							<HStack justify="flex-start">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Button
 									__next40pxDefaultSize
 									variant="secondary"
@@ -255,10 +253,10 @@ function EmailAssistantCard( {
 								>
 									{ __( 'Regenerate address' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -466,7 +464,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 						/>
 						<Card className="mcp-settings__access-card">
 							<CardBody>
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<SectionHeader
 										title={ __( 'External AI agent access' ) }
 										description={ __( 'Allow external AI agents to access this site via MCP.' ) }
@@ -479,7 +477,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 										label={ __( 'Enable MCP access for this site' ) }
 										onChange={ handleMcpToggle }
 									/>
-								</VStack>
+								</Stack>
 							</CardBody>
 							{ isMcpEnabled && (
 								<>
@@ -527,7 +525,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 				) }
 				<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								title={ __( 'WordPress Agent' ) }
 								description={ __( 'Helps with site setup, content, design, and more.' ) }
@@ -541,13 +539,18 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 								label={ __( 'Enable WordPress Agent' ) }
 								onChange={ handleToggle }
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 					{ ! isEnabled && (
 						<CardFooter className="ai-tools-settings__features-footer">
-							<VStack as="ul" spacing={ 1 } style={ { padding: 0, margin: 0 } }>
+							<Stack
+								direction="column"
+								gap="xs"
+								render={ <ul /> }
+								style={ { padding: 0, margin: 0 } }
+							>
 								{ features.map( ( feature, i ) => (
-									<HStack key={ i } as="li" justify="flex-start" spacing={ 3 }>
+									<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ i }>
 										<Icon
 											icon={ check }
 											style={ {
@@ -557,9 +560,9 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 											} }
 										/>
 										<Text>{ feature }</Text>
-									</HStack>
+									</Stack>
 								) ) }
-							</VStack>
+							</Stack>
 						</CardFooter>
 					) }
 				</Card>
@@ -605,9 +608,10 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 					</ConfirmModal>
 				) }
 				{ isEnabled && (
-					<VStack
+					<Stack
+						direction="column"
+						gap="md"
 						className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }
-						spacing={ 3 }
 					>
 						<SectionHeader
 							title={ __( 'Ways to get started' ) }
@@ -657,7 +661,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 								} }
 							/>
 						</SummaryButtonList>
-					</VStack>
+					</Stack>
 				) }
 			</>
 		);

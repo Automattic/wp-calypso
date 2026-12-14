@@ -2,9 +2,10 @@ import { getDataCenterOptions } from '@automattic/api-core';
 import { siteBySlugQuery, sitePrimaryDataCenterQuery } from '@automattic/api-queries';
 import SummaryButton from '@automattic/components/src/summary-button';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Icon } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { cloud } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { Card } from '../../../../../../components/card';
 import Notice from '../../../../../../components/notice';
@@ -34,14 +35,14 @@ export default function SiteSettingsPrimaryDataCenterScreen( { siteSlug }: { sit
 				/>
 			}
 		>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<Notice>
 					{ __(
 						'Your site has already been placed in the optimal data center. It’s not currently possible to change your primary data center.'
 					) }
 				</Notice>
 				<Card>
-					<VStack>
+					<Stack direction="column" gap="sm">
 						<SummaryButton
 							title={ __( 'Primary data center' ) }
 							density="medium"
@@ -50,9 +51,9 @@ export default function SiteSettingsPrimaryDataCenterScreen( { siteSlug }: { sit
 							disabled
 							badges={ badges }
 						/>
-					</VStack>
+					</Stack>
 				</Card>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

@@ -3,10 +3,6 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
@@ -20,6 +16,7 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { siteBackupsRoute } from '../../../app-dotcom/routes/sites/site/backups/route';
 import { siteDeploymentsRoute } from '../../../app-dotcom/routes/sites/site/deployments/route';
 import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';
@@ -58,16 +55,16 @@ export default function SiteSidebar() {
 	}
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<SidebarBackButton to="/sites">{ __( 'Back to Sites' ) }</SidebarBackButton>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SidebarMenu>
 					<SiteSwitcherItem site={ site } />
 					{ canSwitchEnvironment( site ) && <SidebarEnvironmentSwitcher site={ site } /> }
 				</SidebarMenu>
 				<SiteMenuSidebar site={ site } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -196,10 +193,10 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 				isAvailable( siteEdgeRulesRoute ) &&
 				siteTypeSupports.edgeRules && (
 					<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
-						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 							<span>{ __( 'Edge rules' ) }</span>
 							<UnreleasedBadge />
-						</HStack>
+						</Stack>
 					</SidebarMenuItem>
 				) }
 			{ isAvailable( siteDeploymentsRoute ) && siteTypeSupports.deployments && (

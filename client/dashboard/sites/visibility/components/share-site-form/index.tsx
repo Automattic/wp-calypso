@@ -1,7 +1,7 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import { SectionHeader } from '../../../../components/section-header';
@@ -17,7 +17,7 @@ function PreviewShareLink( { shareUrl }: { shareUrl: string } ) {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
 						title={ __( 'Share site' ) }
@@ -36,7 +36,7 @@ function PreviewShareLink( { shareUrl }: { shareUrl: string } ) {
 							} )
 						}
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -1,13 +1,10 @@
 import { siteOwnerTransferMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import React, { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -50,12 +47,12 @@ const form = {
 
 const List = ( { title, children }: { title: string; children: React.ReactNode } ) => {
 	return (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			<Text weight={ 500 } as="h3">
 				{ title }
 			</Text>
 			<ul style={ { paddingInlineStart: '20px', margin: 0 } }>{ children }</ul>
-		</VStack>
+		</Stack>
 	);
 };
 
@@ -103,12 +100,12 @@ export function StartSiteTransferForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader title={ __( 'Start site transfer' ) } level={ 3 } />
 				<Notice variant="warning">
 					{ __( 'Please read the following carefully. Transferring a site cannot be undone.' ) }
 				</Notice>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<List title={ __( 'Content and ownership' ) }>
 						<li>
 							{ createInterpolateElement(
@@ -178,7 +175,7 @@ export function StartSiteTransferForm( {
 							) }
 						</li>
 					</List>
-				</VStack>
+				</Stack>
 				<Text weight={ 500 } lineHeight="32px" as="h3">
 					{ __( 'To transfer your site, review and accept the following statements:' ) }
 				</Text>
@@ -203,7 +200,7 @@ export function StartSiteTransferForm( {
 						{ __( 'Back' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

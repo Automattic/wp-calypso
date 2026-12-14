@@ -5,10 +5,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, TextControl } from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { DataForm, type Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -169,7 +170,7 @@ export default function CrontabForm( { siteSlug, crontab }: CrontabFormProps ) {
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							<SectionHeader
 								title={ __( 'Configure schedule and command' ) }
 								description={ __(
@@ -199,7 +200,7 @@ export default function CrontabForm( { siteSlug, crontab }: CrontabFormProps ) {
 									{ submitButtonLabel }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

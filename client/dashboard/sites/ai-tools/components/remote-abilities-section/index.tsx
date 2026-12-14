@@ -6,12 +6,9 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useMutation, useSuspenseQuery, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	Spinner,
-} from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getMcpBulkHelp, McpToolToggle } from '../../../../../me/mcp/opt-in-controls';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import {
@@ -221,7 +218,7 @@ export default function RemoteAbilitiesSection( {
 
 	return (
 		<>
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<SectionHeader
 					title={ __( 'Site-published abilities' ) }
 					description={ __(
@@ -237,7 +234,7 @@ export default function RemoteAbilitiesSection( {
 						) }
 					</Notice>
 				) }
-			</VStack>
+			</Stack>
 			{ [ ...namespaces.entries() ].map( ( [ namespace, group ] ) => {
 				const intentKeys = getRemoteBulkKeys( group, remoteOptIn );
 				const optInCount = group.abilities.filter( ( ability ) =>
@@ -260,12 +257,12 @@ export default function RemoteAbilitiesSection( {
 						}
 					>
 						{ group.abilities.length > 0 ? (
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								{ group.abilities.map( ( ability ) => {
 									const abilityKey = getRemoteAbilityKey( ability.name, ability.meta?.annotations );
 									return (
 										<div key={ ability.name } id={ ability.name }>
-											<HStack justify="space-between" alignment="flex-start" spacing={ 2 }>
+											<Stack gap="sm" align="flex-start" justify="space-between">
 												<div style={ { flex: 1, minWidth: 0 } }>
 													<McpToolToggle
 														tool={ {
@@ -287,11 +284,11 @@ export default function RemoteAbilitiesSection( {
 													/>
 												</div>
 												<AnchorCopyButton anchor={ ability.name } />
-											</HStack>
+											</Stack>
 										</div>
 									);
 								} ) }
-							</VStack>
+							</Stack>
 						) : undefined }
 					</McpGroupCard>
 				);
