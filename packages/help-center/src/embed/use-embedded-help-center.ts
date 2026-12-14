@@ -1,13 +1,14 @@
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { HELP_CENTER_STORE } from '../stores';
 import { connectHelpCenterEmbedApp, isOriginOf, type HelpCenterEmbedApp } from './app';
+import { readEmbedIntent } from './intent';
 import {
 	DRAG_HANDLE_SELECTOR,
 	type HelpCenterEmbedContext,
+	type HelpCenterEmbedIntent,
 	type HelpCenterEmbedMode,
 } from './protocol';
-import { getSupportDocLink } from './support-doc';
 import type { HelpCenterSelect } from '@automattic/data-stores';
 
 type Options = {
@@ -17,9 +18,9 @@ type Options = {
 	 */
 	site?: { URL?: string; options?: { admin_url?: string; unmapped_url?: string } } | null;
 	/**
-	 * Support doc a window opens on.
+	 * What a window opens on, as its URL says.
 	 */
-	link?: string | null;
+	intent?: unknown;
 };
 
 type EmbeddedHelpCenter = {
@@ -41,20 +42,23 @@ function readContext( context: HelpCenterEmbedContext | undefined ): HelpCenterE
 	return {
 		sectionName: text( context?.sectionName ),
 		currentRoute: text( context?.currentRoute ),
+		selectedBlock: text( context?.selectedBlock ),
 	};
 }
 
 /**
  * Connects the Help Center's own page to the site that shows it, in a frame or in its own window.
  */
-export function useEmbeddedHelpCenter( { mode, site, link }: Options ): EmbeddedHelpCenter {
+export function useEmbeddedHelpCenter( { mode, site, intent }: Options ): EmbeddedHelpCenter {
 	const [ isConnected, setIsConnected ] = useState( false );
 	const [ context, setContext ] = useState< HelpCenterEmbedContext >();
 	const appRef = useRef< HelpCenterEmbedApp | undefined >( undefined );
 	const siteRef = useRef( site );
 	siteRef.current = site;
 
-	const { setShowHelpCenter, setShowSupportDoc } = useDispatch( HELP_CENTER_STORE );
+	const registry = useRegistry();
+	const { setShowHelpCenter, setShowSupportDoc, setNavigateToRoute } =
+		useDispatch( HELP_CENTER_STORE );
 	const { isShown, isMinimized, unreadCount } = useSelect( ( select ) => {
 		const store = select( HELP_CENTER_STORE ) as HelpCenterSelect;
 		return {
@@ -63,6 +67,31 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 			unreadCount: store.getUnreadCount(),
 		};
 	}, [] );
+
+	// A site can open the Help Center, a support doc or the chat, and nothing else: a route could
+	// start a chat or write a message.
+	const open = useCallback(
+		( { link, postId, chat }: HelpCenterEmbedIntent ) => {
+			if ( link ) {
+				setShowSupportDoc( link, postId );
+				return;
+			}
+
+			if ( chat ) {
+				const history = (
+					registry.select( HELP_CENTER_STORE ) as HelpCenterSelect
+				 ).getHelpCenterRouterHistory();
+
+				// A chat the person is already in stays as it is.
+				if ( history?.entries[ history.index ]?.pathname !== '/odie' ) {
+					setNavigateToRoute( '/odie' );
+				}
+			}
+
+			setShowHelpCenter( true );
+		},
+		[ registry, setNavigateToRoute, setShowHelpCenter, setShowSupportDoc ]
+	);
 
 	useEffect( () => {
 		const app = connectHelpCenterEmbedApp( {
@@ -87,18 +116,12 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 						setIsConnected( true );
 						setContext( readContext( message.context ) );
 						break;
-					case 'open': {
-						// A site can open the Help Center or a support doc, and nothing else: a route
-						// could start a chat or fill in a message.
-						const doc = getSupportDocLink( message.intent?.link );
-
-						if ( doc ) {
-							setShowSupportDoc( doc );
-						} else {
-							setShowHelpCenter( true );
-						}
+					case 'context':
+						setContext( readContext( message.context ) );
 						break;
-					}
+					case 'open':
+						open( readEmbedIntent( message.intent ) );
+						break;
 					case 'close':
 						setShowHelpCenter( false, undefined, true );
 						break;
@@ -112,22 +135,14 @@ export function useEmbeddedHelpCenter( { mode, site, link }: Options ): Embedded
 			app.disconnect();
 			appRef.current = undefined;
 		};
-	}, [ mode, setShowHelpCenter, setShowSupportDoc ] );
+	}, [ mode, open, setShowHelpCenter ] );
 
 	useEffect( () => {
 		// A frame opens when the host says so or its saved state does. A window is open from the start.
-		if ( mode !== 'popup' ) {
-			return;
+		if ( mode === 'popup' ) {
+			open( readEmbedIntent( intent ) );
 		}
-
-		const doc = getSupportDocLink( link );
-
-		if ( doc ) {
-			setShowSupportDoc( doc );
-		} else {
-			setShowHelpCenter( true );
-		}
-	}, [ mode, link, setShowHelpCenter, setShowSupportDoc ] );
+	}, [ mode, intent, open ] );
 
 	useEffect( () => {
 		appRef.current?.setState( { shown: !! isShown, minimized: !! isMinimized, unreadCount } );

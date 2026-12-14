@@ -53,13 +53,25 @@ export type HelpCenterEmbedHostOptions = {
 	onChange?: ( state: HelpCenterEmbedHostState ) => void;
 };
 
+export type HelpCenterEmbedHostOpenOptions = {
+	/**
+	 * No click led here, as when a link to the page opens the Help Center. A browser only opens
+	 * a window on a click, so the page offers that click where the frame would be.
+	 */
+	offerWindow?: boolean;
+};
+
 export type HelpCenterEmbedHost = {
 	/**
 	 * @returns Whether it opened. A browser can block the window.
 	 */
-	open( intent?: HelpCenterEmbedIntent ): boolean;
+	open( intent?: HelpCenterEmbedIntent, options?: HelpCenterEmbedHostOpenOptions ): boolean;
 	close(): void;
 	toggle(): boolean;
+	/**
+	 * Tells the Help Center what changed about where the person is on this page.
+	 */
+	setContext( changes: HelpCenterEmbedContext ): void;
 	getState(): HelpCenterEmbedHostState;
 	destroy(): void;
 };
@@ -180,7 +192,7 @@ export function createHelpCenterEmbedHost(
 	const appOrigin = appUrl.origin;
 	const cookieCheckUrl = options.cookieCheckUrl || new URL( COOKIE_CHECK_PATH, appOrigin ).href;
 	const strings = { ...DEFAULT_STRINGS, ...options.strings };
-	const context = options.context;
+	let context = options.context;
 	let container: HTMLDivElement | undefined;
 	let frame: HTMLIFrameElement | undefined;
 	// Lies over the frame's header, because a drag has to be followed from this page.
@@ -252,6 +264,17 @@ export function createHelpCenterEmbedHost(
 		clearTimeout( readyTimer );
 	}
 
+	/**
+	 * What the window's URL says to open on, which is all a window that is already open can be told.
+	 */
+	function getWindowArgs( intent?: HelpCenterEmbedIntent ): Record< string, string > {
+		if ( intent?.link ) {
+			return { link: intent.link, ...( intent.postId ? { postId: String( intent.postId ) } : {} ) };
+		}
+
+		return intent?.chat ? { chat: '1' } : {};
+	}
+
 	function openWindow( intent?: HelpCenterEmbedIntent ): boolean {
 		const left = Math.max( 0, window.screenX + window.outerWidth - WINDOW_WIDTH - 24 );
 		const top = window.screenY + 96;
@@ -267,8 +290,10 @@ export function createHelpCenterEmbedHost(
 			return false;
 		}
 
-		if ( intent?.link || isBlank( popup ) ) {
-			popup.location.href = getAppUrl( intent?.link ? { link: intent.link } : {} );
+		const args = getWindowArgs( intent );
+
+		if ( Object.keys( args ).length || isBlank( popup ) ) {
+			popup.location.href = getAppUrl( args );
 		}
 
 		popup.focus();
@@ -291,29 +316,32 @@ export function createHelpCenterEmbedHost(
 		isAwaitingOpen = false;
 
 		if ( container && state.shown ) {
-			const fallback = document.createElement( 'div' );
-			const text = document.createElement( 'p' );
-			const button = document.createElement( 'button' );
-
-			fallback.className = 'help-center-embed__fallback';
-			text.textContent = strings.blocked;
-			button.type = 'button';
-			button.textContent = strings.openWindow;
-			// A new click, which is what lets the browser open the window.
-			button.addEventListener( 'click', () => openWindow( pendingIntent ) );
-			fallback.append( text, button );
-			container.replaceChildren( fallback );
-			button.focus();
+			offerWindow();
 		}
 
 		setState( { mode: 'popup', minimized: false } );
 	}
 
-	function ensureFrame(): void {
-		if ( frame ) {
-			return;
-		}
+	/**
+	 * Puts the button that opens the window where the frame would be.
+	 */
+	function offerWindow(): void {
+		const fallback = document.createElement( 'div' );
+		const text = document.createElement( 'p' );
+		const button = document.createElement( 'button' );
 
+		fallback.className = 'help-center-embed__fallback';
+		text.textContent = strings.blocked;
+		button.type = 'button';
+		button.textContent = strings.openWindow;
+		// A new click, which is what lets the browser open the window.
+		button.addEventListener( 'click', () => openWindow( pendingIntent ) );
+		fallback.append( text, button );
+		ensureContainer().replaceChildren( fallback );
+		button.focus();
+	}
+
+	function ensureContainer(): HTMLDivElement {
 		if ( ! document.getElementById( STYLE_ID ) ) {
 			const style = document.createElement( 'style' );
 			style.id = STYLE_ID;
@@ -326,6 +354,14 @@ export function createHelpCenterEmbedHost(
 			container.className = 'help-center-embed';
 			container.hidden = true;
 			document.body.append( container );
+		}
+
+		return container;
+	}
+
+	function ensureFrame(): void {
+		if ( frame ) {
+			return;
 		}
 
 		isFrameAlive = false;
@@ -345,7 +381,7 @@ export function createHelpCenterEmbedHost(
 			aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_LOAD_GRACE );
 		} );
 		handle = createHandle();
-		container.replaceChildren( frame, handle );
+		ensureContainer().replaceChildren( frame, handle );
 
 		clearTimers();
 		aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_ALIVE_TIMEOUT );
@@ -513,13 +549,26 @@ export function createHelpCenterEmbedHost(
 		}
 	}
 
-	function open( intent?: HelpCenterEmbedIntent ): boolean {
+	function open(
+		intent?: HelpCenterEmbedIntent,
+		{ offerWindow: isWithoutClick }: HelpCenterEmbedHostOpenOptions = {}
+	): boolean {
 		if ( isDestroyed ) {
 			return false;
 		}
 
 		if ( state.mode === 'popup' ) {
-			return openWindow( intent );
+			if ( ! isWithoutClick ) {
+				return openWindow( intent );
+			}
+
+			pendingIntent = intent;
+			ensureContainer();
+			// Shown before the offer, which takes the focus.
+			setState( { shown: true } );
+			offerWindow();
+
+			return true;
 		}
 
 		pendingIntent = intent ?? pendingIntent ?? {};
@@ -543,6 +592,21 @@ export function createHelpCenterEmbedHost(
 		isAwaitingOpen = false;
 		setState( { shown: false, minimized: false } );
 		postToApp( frame?.contentWindow, { type: 'close' } );
+	}
+
+	function setContext( changes: HelpCenterEmbedContext ): void {
+		const next = { ...context, ...changes };
+
+		if ( JSON.stringify( next ) === JSON.stringify( context ) ) {
+			return;
+		}
+
+		context = next;
+
+		// A frame that isn't ready, and a window, read the context when they ask who the host is.
+		if ( isAppReady ) {
+			postToApp( frame?.contentWindow, { type: 'context', context } );
+		}
 	}
 
 	/**
@@ -629,6 +693,7 @@ export function createHelpCenterEmbedHost(
 
 			return open();
 		},
+		setContext,
 		getState: () => state,
 		destroy() {
 			isDestroyed = true;

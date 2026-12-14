@@ -1,6 +1,8 @@
-import { HelpIcon } from '@automattic/help-center';
+// Not `HelpIcon`, which registers the Help Center's store: this page doesn't run the Help Center.
+import HelpIcon from '@automattic/help-center/src/components/help-icon-image';
 import { Button, Fill } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
+import { useSelect } from '@wordpress/data';
 import { useEffect, useReducer } from '@wordpress/element';
 import { registerPlugin } from '@wordpress/plugins';
 import ReactDOM from 'react-dom';
@@ -15,6 +17,17 @@ function HelpCenterContent() {
 	const sidebarActionsContainer = document.querySelector( '.edit-site-site-hub__actions' );
 	// Set by the page when it shows the Help Center embedded, in a frame or in its own window.
 	const embed = window.helpCenterEmbed;
+	// The embedded Help Center can't see the editor, so it is told which block to pick guides for.
+	const selectedBlock = useSelect( ( select ) => {
+		const block = select( 'core/block-editor' )?.getSelectedBlock();
+		const type = block && select( 'core/blocks' )?.getBlockType( block.name );
+
+		return type?.title || type?.name || '';
+	}, [] );
+
+	useEffect( () => {
+		window.helpCenterEmbedHost?.setContext( { selectedBlock } );
+	}, [ selectedBlock ] );
 
 	const content = (
 		<>
