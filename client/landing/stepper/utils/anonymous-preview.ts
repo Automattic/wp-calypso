@@ -15,7 +15,10 @@ export type AnonymousPreview = {
 	previewUrl: string | null;
 	/** When the preview is taken down unless someone claims it. Null while setting up. */
 	expiresAt: string | null;
-	/** Opens the claim flow. Its fragment holds the claim secret, so it never leaves this tab's memory. */
+	/**
+	 * Opens the claim flow. It holds no secret: the create reply set the claim secret in a cookie
+	 * that only the claim request reads.
+	 */
 	claimUrl: string;
 };
 
@@ -93,16 +96,29 @@ export function toAnonymousPreview( site: AnonymousPreviewSite ): AnonymousPrevi
 /** The preview made in this tab, with the prompt it was made from. */
 export type RememberedAnonymousPreview = { preview: AnonymousPreview; prompt: string };
 
-/**
- * Kept in memory only, never in storage or the URL, because the claim link holds the claim
- * secret: reloading the page forgets it.
- */
-let current: RememberedAnonymousPreview | null = null;
+const STORAGE_KEY = 'anonymous-preview';
 
+/**
+ * Kept for this tab only, so a reload still shows the preview but another tab doesn't.
+ * @param remembered The preview to keep, or null to forget it.
+ */
 export function rememberAnonymousPreview( remembered: RememberedAnonymousPreview | null ): void {
-	current = remembered;
+	try {
+		if ( remembered ) {
+			window.sessionStorage.setItem( STORAGE_KEY, JSON.stringify( remembered ) );
+		} else {
+			window.sessionStorage.removeItem( STORAGE_KEY );
+		}
+	} catch {
+		// Storage can be full or blocked; the preview step then sends the person back to start.
+	}
 }
 
 export function getAnonymousPreview(): RememberedAnonymousPreview | null {
-	return current;
+	try {
+		const stored = window.sessionStorage.getItem( STORAGE_KEY );
+		return stored ? ( JSON.parse( stored ) as RememberedAnonymousPreview ) : null;
+	} catch {
+		return null;
+	}
 }

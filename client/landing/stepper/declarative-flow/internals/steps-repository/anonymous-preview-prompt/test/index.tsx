@@ -50,8 +50,7 @@ const REPLY: AnonymousPreviewSite = {
 	status: 'ready',
 	preview_url: 'https://example.wpcomstaging.com/?share=abc',
 	expires_at: '2027-01-13T10:00:00Z',
-	claim_secret: 'secret',
-	claim_url: 'https://wordpress.com/setup/claim-preview?site=123#claim=secret',
+	claim_url: 'https://wordpress.com/setup/claim-preview?site=123',
 };
 
 const PREVIEW = {
@@ -60,7 +59,7 @@ const PREVIEW = {
 	status: 'ready',
 	previewUrl: REPLY.preview_url,
 	expiresAt: REPLY.expires_at,
-	claimUrl: '/setup/claim-preview?site=123#claim=secret',
+	claimUrl: '/setup/claim-preview?site=123',
 };
 
 const renderStep = () => {

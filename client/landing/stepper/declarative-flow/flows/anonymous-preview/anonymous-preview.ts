@@ -29,14 +29,12 @@ const anonymousPreviewFlow: FlowV2< typeof initialize > = {
 
 			switch ( slug ) {
 				case STEPS.ANONYMOUS_PREVIEW_PROMPT.slug:
-					// In memory only: the claim link in it holds the claim secret.
 					rememberAnonymousPreview( providedDependencies );
 					return navigate( STEPS.ANONYMOUS_PREVIEW.slug );
 
 				case STEPS.ANONYMOUS_PREVIEW.slug:
 					if ( providedDependencies.action === 'keep' ) {
-						// A full page load, so the claim flow starts clean and reads the secret from the
-						// fragment before anything else touches the address.
+						// A full page load, so the claim flow starts clean.
 						return browserLocation.assign( providedDependencies.claimUrl );
 					}
 					return navigate( STEPS.ANONYMOUS_PREVIEW_PROMPT.slug );

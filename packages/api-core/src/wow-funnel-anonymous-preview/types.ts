@@ -10,7 +10,9 @@ export interface AnonymousPreviewSite {
 	preview_url: string | null;
 	/** When the preview is taken down unless someone claims it, in ISO 8601. Null while setting up. */
 	expires_at: string | null;
-	claim_secret: string;
-	/** Opens the claim flow, with the claim secret in its fragment. */
+	/**
+	 * Opens the claim flow. The claim secret isn't in the reply: the response sets it in an HttpOnly
+	 * cookie, `wpcom_preview_claim_<blog_id>`, that the claim request reads.
+	 */
 	claim_url: string;
 }

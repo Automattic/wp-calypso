@@ -18,7 +18,7 @@ const PREVIEW = {
 	status: 'ready',
 	previewUrl: 'https://example.wpcomstaging.com/?share=abc',
 	expiresAt: '2027-01-13T10:00:00Z',
-	claimUrl: '/setup/claim-preview?site=123#claim=secret',
+	claimUrl: '/setup/claim-preview?site=123',
 };
 
 describe( 'Anonymous preview flow', () => {

@@ -1,5 +1,10 @@
+/**
+ * @vitest-environment jsdom
+ */
 import {
+	getAnonymousPreview,
 	getAnonymousPreviewErrorReason,
+	rememberAnonymousPreview,
 	toAnonymousPreview,
 	toLocalClaimUrl,
 } from '../anonymous-preview';
@@ -11,8 +16,7 @@ const REPLY: AnonymousPreviewSite = {
 	status: 'setting_up',
 	preview_url: 'https://example.wpcomstaging.com/?share=abc',
 	expires_at: '2027-01-13T10:00:00Z',
-	claim_secret: 'secret',
-	claim_url: 'https://wordpress.com/setup/claim-preview?site=123#claim=secret',
+	claim_url: 'https://wordpress.com/setup/claim-preview?site=123',
 };
 
 const wpError = ( statusCode: number, error: string ) =>
@@ -20,9 +24,7 @@ const wpError = ( statusCode: number, error: string ) =>
 
 describe( 'toLocalClaimUrl', () => {
 	it( 'opens a wordpress.com claim link on this host', () => {
-		expect( toLocalClaimUrl( REPLY.claim_url ) ).toBe(
-			'/setup/claim-preview?site=123#claim=secret'
-		);
+		expect( toLocalClaimUrl( REPLY.claim_url ) ).toBe( '/setup/claim-preview?site=123' );
 	} );
 
 	it( 'leaves any other link alone', () => {
@@ -48,7 +50,7 @@ describe( 'toAnonymousPreview', () => {
 			status: 'setting_up',
 			previewUrl: REPLY.preview_url,
 			expiresAt: REPLY.expires_at,
-			claimUrl: '/setup/claim-preview?site=123#claim=secret',
+			claimUrl: '/setup/claim-preview?site=123',
 		} );
 	} );
 
@@ -79,5 +81,23 @@ describe( 'getAnonymousPreviewErrorReason', () => {
 		[ 'failed', new Error( 'offline' ) ],
 	] )( 'explains a refusal as %s', ( reason, error ) => {
 		expect( getAnonymousPreviewErrorReason( error ) ).toBe( reason );
+	} );
+} );
+
+describe( 'rememberAnonymousPreview', () => {
+	afterEach( () => rememberAnonymousPreview( null ) );
+
+	it( 'keeps the preview for this tab, so a reload still finds it', () => {
+		const preview = toAnonymousPreview( REPLY );
+		expect( preview ).not.toBeNull();
+		rememberAnonymousPreview( { preview: preview!, prompt: 'A bakery' } );
+
+		expect( window.sessionStorage.getItem( 'anonymous-preview' ) ).not.toBeNull();
+		expect( getAnonymousPreview() ).toEqual( { preview, prompt: 'A bakery' } );
+	} );
+
+	it( 'forgets it', () => {
+		rememberAnonymousPreview( null );
+		expect( getAnonymousPreview() ).toBeNull();
 	} );
 } );
