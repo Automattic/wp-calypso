@@ -64,6 +64,15 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 	const guestLink = useQuery( anonymousPreviewGuestLinkQuery( preview.blogId ) );
 	const frameUrl = guestLink.isError ? previewUrl : toHttpsUrl( guestLink.data?.guest_url );
 
+	let placeholderText: string = __(
+		'Your site is being set up. You can keep it now, and see it once it’s ready.'
+	);
+	if ( guestLink.isError ) {
+		placeholderText = __( 'We couldn’t show your preview here. Please try again later.' );
+	} else if ( preview.status === 'ready' ) {
+		placeholderText = __( 'Opening your preview…' );
+	}
+
 	return (
 		<figure className="anonymous-preview__window">
 			<HStack className="anonymous-preview__window-bar" spacing={ 3 }>
@@ -96,13 +105,7 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 					justify="center"
 					className="anonymous-preview__window-placeholder"
 				>
-					<Text variant="muted">
-						{ guestLink.isPending && preview.status === 'ready'
-							? __( 'Opening your preview…' )
-							: __(
-									'Your site is being set up. You can keep it now, and see it once it’s ready.'
-								) }
-					</Text>
+					<Text variant="muted">{ placeholderText }</Text>
 				</VStack>
 			) }
 		</figure>

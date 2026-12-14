@@ -92,6 +92,19 @@ describe( 'AnonymousPreviewStep', () => {
 		expect( ( await frameSrc() ).searchParams.get( 'share' ) ).toBe( 'abc' );
 	} );
 
+	it( 'says when the preview cannot be shown', async () => {
+		vi.mocked( fetchAnonymousPreviewGuestLink ).mockRejectedValue(
+			wpError( 404, 'preview_site_not_found' )
+		);
+		rememberAnonymousPreview( {
+			preview: { ...PREVIEW, status: 'setting_up', previewUrl: null, expiresAt: null },
+			prompt: 'A bakery',
+		} );
+		renderStep();
+
+		expect( await screen.findByText( /couldn’t show your preview here/ ) ).toBeVisible();
+	} );
+
 	it( 'says the site is being set up until it is ready to show', async () => {
 		vi.mocked( fetchAnonymousPreviewGuestLink ).mockRejectedValue(
 			wpError( 409, 'preview_site_not_ready' )
