@@ -2,6 +2,9 @@ import { DataHelper, UserSignupPage } from '@automattic/calypso-e2e';
 import uploadScreenshotsToBlog from '../../lib/martech-tos-helper';
 import { expect, tags, test } from '../../lib/pw-base';
 
+// Signup swaps to this layout below 600 px, a render after the viewport resize.
+const MOBILE_SIGNUP_FORM = '.signup-form-social-first--mobile-compact';
+
 test.describe(
 	DataHelper.createSuiteTitle( 'ToS acceptance tracking screenshots' ),
 	{ tag: [ tags.LEGAL, tags.DESKTOP_ONLY ] },
@@ -35,6 +38,7 @@ test.describe(
 							quality: 20,
 						} );
 						await localePage.setViewportSize( { width: 410, height: 820 } );
+						await localePage.locator( MOBILE_SIGNUP_FORM ).waitFor();
 						await localePage.screenshot( {
 							path: `tos_white_signup_mobile_${ locale }.png`,
 							fullPage: true,
@@ -42,6 +46,7 @@ test.describe(
 							quality: 20,
 						} );
 						await localePage.setViewportSize( { width: 1024, height: 1366 } );
+						await localePage.locator( MOBILE_SIGNUP_FORM ).waitFor( { state: 'detached' } );
 						await localePage.screenshot( {
 							path: `tos_white_signup_tablet_${ locale }.png`,
 							fullPage: true,
