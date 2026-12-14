@@ -50,6 +50,7 @@ const VerifyLoginCode = ( {
 	locale,
 	onResendEmail,
 	isNewAccount,
+	isMcpOAuth,
 } ) => {
 	const { challenge, getSessionId, isSubmitBlocked } = useBlackboxProtection( {
 		feature: 'blackbox-signup',
@@ -78,7 +79,7 @@ const VerifyLoginCode = ( {
 			if ( twoFactorEnabled ) {
 				page(
 					login( {
-						isJetpack: true,
+						isJetpack: ! isMcpOAuth,
 						locale,
 						twoFactorAuthType: getDefaultTwoFactorAuthType( {
 							supportedAuthTypes: twoFactorSupportedAuthTypes,
@@ -104,6 +105,7 @@ const VerifyLoginCode = ( {
 		dispatch,
 		isAuthenticated,
 		authSuccessData,
+		isMcpOAuth,
 		locale,
 		redirectToSanitized,
 		twoFactorEnabled,
@@ -347,7 +349,12 @@ const VerifyLoginCode = ( {
 										disabled={ isRedirecting || isCollectingSession }
 									/>
 								),
-								link: <a className="one-login__footer-link" href="/log-in/jetpack" />,
+								link: (
+									<a
+										className="one-login__footer-link"
+										href={ isMcpOAuth ? login( { locale, redirectTo } ) : '/log-in/jetpack' }
+									/>
+								),
 							},
 						}
 					) }
@@ -372,6 +379,7 @@ VerifyLoginCode.propTypes = {
 	twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 	onResendEmail: PropTypes.func,
 	isNewAccount: PropTypes.bool,
+	isMcpOAuth: PropTypes.bool,
 };
 
 const mapState = ( state ) => ( {

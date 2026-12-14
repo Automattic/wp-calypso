@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AppPromo from 'calypso/blocks/app-promo';
+import { isMcpOAuthRedirect } from 'calypso/blocks/login/utils/is-mcp-oauth-redirect';
 import { shouldUseMagicCode } from 'calypso/blocks/login/utils/should-use-magic-code';
 import GlobalNotices from 'calypso/components/global-notices';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -109,6 +110,7 @@ export class MagicLogin extends Component {
 		emailRequested: PropTypes.bool.isRequired,
 		twoFactorNotificationSent: PropTypes.string,
 		redirectToSanitized: PropTypes.string,
+		redirectToOriginal: PropTypes.string,
 
 		// From `localize`
 		translate: PropTypes.func.isRequired,
@@ -287,9 +289,13 @@ export class MagicLogin extends Component {
 		// "query?.redirect_to" is used to determine if Studio app users are creating a new account (vs. logging in)
 		const isStudio = isStudioAppOAuth2Client( oauth2Client ) && query?.redirect_to;
 
+		const isMcpOAuth = isMcpOAuthRedirect( this.props.redirectToOriginal );
+		const useMagicCode = shouldUseMagicCode( { isJetpack: isJetpackLogin, isMcpOAuth, isWooJPC } );
+
 		// If this is part of the Jetpack login flow, some steps will display a different UI
 		const requestLoginEmailFormProps = {
-			...( this.props.isJetpackLogin ? { flow: 'jetpack' } : {} ),
+			...( isJetpackLogin && { flow: 'jetpack' } ),
+			...( ! isJetpackLogin && isMcpOAuth && useMagicCode && { flow: 'mcp' } ),
 			isJetpackMagicLinkSignUpEnabled: this.props.isJetpackLogin,
 			createAccountForNewUser: true,
 			isUnifiedConnectionFlow,
@@ -313,7 +319,7 @@ export class MagicLogin extends Component {
 					/>
 				) : (
 					<>
-						{ shouldUseMagicCode( { isJetpack: isJetpackLogin } ) ? (
+						{ useMagicCode ? (
 							<RequestLoginCode
 								{ ...requestLoginEmailFormProps }
 								emailRequested={ this.props.emailRequested }
@@ -357,7 +363,10 @@ export const getMagicLoginInitialHeaders = ( props, translate ) => {
 		return getCheckYourEmailHeaders( translate, { emailAddress } );
 	}
 
-	const isMagicCodeFlow = shouldUseMagicCode( { isJetpack: props.isJetpackLogin } );
+	const isMagicCodeFlow = shouldUseMagicCode( {
+		isJetpack: props.isJetpackLogin,
+		isMcpOAuth: isMcpOAuthRedirect( props.redirectToOriginal ),
+	} );
 
 	if ( isMagicCodeFlow ) {
 		return getEmailCodeHeaders( translate );

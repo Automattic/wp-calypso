@@ -58,6 +58,7 @@ import ErrorNotice from './error-notice';
 import LoginForm from './login-form';
 import SignupExistingAccountNotice from './signup-existing-account-notice';
 import { getDefaultTwoFactorAuthType } from './two-factor-authentication/get-default-two-factor-auth-type';
+import { isMcpOAuthRedirect } from './utils/is-mcp-oauth-redirect';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './style.scss';
@@ -244,7 +245,14 @@ class Login extends Component {
 	handleTwoFactorRequested = ( authType ) => {
 		if ( this.props.onTwoFactorRequested ) {
 			this.props.onTwoFactorRequested( authType );
-		} else if ( this.props.isWCCOM || this.props.isGravPoweredClient ) {
+		} else if (
+			this.props.isWCCOM ||
+			this.props.isGravPoweredClient ||
+			( authType === 'link' &&
+				! this.props.isJetpack &&
+				! this.props.isWooJPC &&
+				isMcpOAuthRedirect( this.props.redirectTo ) )
+		) {
 			page(
 				login( {
 					isJetpack: this.props.isJetpack,
@@ -655,19 +663,22 @@ export default connect(
 		showErrorNotice: ( text, noticeOptions ) =>
 			dispatchProps.errorNoticeAction( text, noticeOptions ),
 		sendEmailLogin: ( options = {} ) => {
+			const isMcpOAuth = isMcpOAuthRedirect( stateProps.redirectTo );
+			const useMagicCode = shouldUseMagicCode( {
+				isWooJPC: stateProps.isWooJPC,
+				isJetpack: ownProps.isJetpack,
+				isMcpOAuth,
+			} );
 			return dispatchProps.sendEmailLogin( stateProps.usernameOrEmail, {
 				redirectTo: stateProps.redirectTo,
 				loginFormFlow: true,
 				showGlobalNotices: false,
-				...( shouldUseMagicCode( {
-					isWooJPC: stateProps.isWooJPC,
-					isJetpack: ownProps.isJetpack,
-				} ) && { tokenType: 'code' } ),
+				...( useMagicCode && { tokenType: 'code' } ),
 				source: stateProps.isWooJPC ? 'woo-passwordless-jpc' + '-' + stateProps?.from : '',
 				flow:
 					( ownProps.isJetpack && 'jetpack' ) ||
 					( ownProps.isGravPoweredClient && getGravatarOAuth2Flow( ownProps.oauth2Client ) ) ||
-					null,
+					( isMcpOAuth && useMagicCode ? 'mcp' : null ),
 				...options,
 			} );
 		},

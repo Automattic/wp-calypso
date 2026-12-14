@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import page from '@automattic/calypso-router';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
@@ -13,6 +14,8 @@ import LoginForm from 'calypso/blocks/login/login-form';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import {
 	LOGIN_AUTH_ACCOUNT_TYPE_REQUESTING,
+	LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_FAILURE,
+	LOGIN_EMAIL_SEND,
 	SOCIAL_LOGIN_REQUEST,
 	SOCIAL_LOGIN_REQUEST_FAILURE,
 } from 'calypso/state/action-types';
@@ -33,6 +36,7 @@ vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
 } ) );
 
 vi.mock( 'calypso/blocks/login/blackbox-challenge' );
+vi.mock( '@automattic/calypso-router', { spy: true } );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
@@ -52,6 +56,77 @@ describe( 'LoginForm', () => {
 
 		const btn = screen.getByRole( 'button', { name: /continue$/i } );
 		expect( btn ).toBeInTheDocument();
+	} );
+
+	describe( 'unknown MCP logins', () => {
+		const redirectTo = 'https://public-api.wordpress.com/oauth2-1/authorize?state=example';
+
+		beforeEach( () => {
+			const isEnabled = config.isEnabled.bind( config );
+			vi.spyOn( config, 'isEnabled' ).mockImplementation(
+				( key ) => key === 'login/use-magic-code' || isEnabled( key )
+			);
+			vi.mocked( page ).mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			config.isEnabled.mockRestore();
+			vi.mocked( page ).mockRestore();
+		} );
+
+		const renderUnknownUser = async ( usernameOrEmail ) => {
+			const actions = [];
+			const captureActions = () => ( next ) => ( action ) => {
+				actions.push( action );
+				return next( action );
+			};
+			const store = createStore(
+				initialReducer
+					.addReducer( [ 'login' ], loginReducer )
+					.addReducer( [ 'route' ], routeReducer ),
+				{
+					login: { redirectTo: { original: redirectTo } },
+					route: { query: { current: { redirect_to: redirectTo, from: 'test' }, initial: {} } },
+				},
+				applyMiddleware( thunk, captureActions )
+			);
+			render( <LoginForm />, { store } );
+			await userEvent.type( screen.getByLabelText( /username/i ), usernameOrEmail );
+			act( () => {
+				store.dispatch( {
+					type: LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_FAILURE,
+					error: { code: 'unknown_user', field: 'usernameOrEmail', message: 'Unknown user' },
+				} );
+			} );
+			return actions.filter( ( action ) => action.type === LOGIN_EMAIL_SEND );
+		};
+
+		test( 'requests an account creation code and preserves the OAuth redirect', async () => {
+			const email = 'new@example.com';
+			expect( await renderUnknownUser( email ) ).toEqual( [
+				expect.objectContaining( {
+					email,
+					redirect_to: redirectTo,
+					createAccount: true,
+					tokenType: 'code',
+					flow: 'mcp',
+				} ),
+			] );
+			const url = new URL( vi.mocked( page ).mock.lastCall[ 0 ], 'https://wordpress.com' );
+			expect( url.pathname ).toBe( '/log-in/link' );
+			expect( Object.fromEntries( url.searchParams ) ).toEqual( {
+				email_address: email,
+				redirect_to: redirectTo,
+				from: 'test',
+			} );
+			expect( screen.queryByText( /create a new account/i ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'keeps the unknown user error for a username', async () => {
+			expect( await renderUnknownUser( 'new-user' ) ).toEqual( [] );
+			expect( page ).not.toHaveBeenCalled();
+			expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'Unknown user' );
+		} );
 	} );
 
 	test( 'displays notice when social account is linking', async () => {
