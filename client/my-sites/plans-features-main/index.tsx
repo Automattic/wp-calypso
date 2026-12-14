@@ -970,10 +970,9 @@ const PlansFeaturesMain = ( {
 		// pending delayed downgrade since they've expressed intent to change plans.
 		cancelPendingDelayedDowngrade();
 
-		setLastClickedPlan( planSlug );
-
 		const displayedModal = resolveModal( planSlug );
 		if ( displayedModal ) {
+			setLastClickedPlan( planSlug );
 			setIsModalOpen( true );
 			return true;
 		}

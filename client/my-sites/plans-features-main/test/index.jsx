@@ -663,6 +663,24 @@ describe( 'PlansFeaturesMain', () => {
 			expect( screen.queryByTestId( 'black-friday-2026-banner' ) ).not.toBeInTheDocument();
 		} );
 	} );
+
+	test( 'Should re-render on a plan click only when it opens the upsell popup', async () => {
+		renderWithProvider(
+			<PlansFeaturesMain { ...props } isInSignup flowName="onboarding" paidDomainName="paid.com" />
+		);
+		await act( async () => {} );
+		const click = ( planSlug ) =>
+			act( () => useGenerateActionHook.mock.calls.at( -1 )[ 0 ].showModalAndExit( planSlug ) );
+
+		const renderCount = useGenerateActionHook.mock.calls.length;
+		await click( PLAN_PREMIUM );
+		expect( useGenerateActionHook ).toHaveBeenCalledTimes( renderCount );
+
+		Plans.usePricingMetaForGridPlans.mockImplementation( () => null );
+		await click( PLAN_FREE );
+		expect( screen.getByRole( 'dialog' ) ).toBeVisible();
+	} );
+
 	describe( 'PlansFeaturesMain. Checkout links built outside submit()', () => {
 		const originalLocation = window.location;
 		const siteState = {
