@@ -170,8 +170,10 @@ const TryThemeBuild: StepType< {
 				);
 				break;
 			case 'rate_limited':
-				heading = __( "You've tried a few themes in a short time" );
-				subText = __( 'Wait a little, then try this theme again.' );
+				heading = __( 'Your site is on its way' );
+				subText = __(
+					"You've tried a few themes in a short time, or a site is still being set up for you. Wait a little, then try this theme again."
+				);
 				actions = (
 					<>
 						{ backToTheme }

@@ -31,7 +31,7 @@ export type TryThemeFailure =
 	| 'unverified_limit'
 	// The account has as many previews as it may keep, with its email confirmed.
 	| 'limit'
-	// Too many previews made in a short time.
+	// Too many previews made in a short time, or one is still being made for the account.
 	| 'rate_limited'
 	// The server won't make this theme a preview, or won't make this account one.
 	| 'unavailable'
@@ -58,16 +58,16 @@ export function getTryThemeRequest( query: URLSearchParams ): TryThemeRequest | 
 }
 
 /**
- * The preview funnel's args for a request: a blank preview on the theme, in the style variation.
+ * The preview funnel's args for a request: a blank preview on the theme.
+ *
+ * The style variation is not sent: the server doesn't take one. It stays on the request for
+ * Tracks. How a caller names the theme is not settled server-side yet (wpcom#270505), so `theme`
+ * here is provisional.
  * @param request What to try.
  * @returns Args for /sites/new's `wow_funnel_args`.
  */
 export function getTryThemeFunnelArgs( request: TryThemeRequest ): Record< string, string > {
-	return {
-		source: 'blank',
-		theme: request.theme,
-		...( request.styleVariation ? { style_variation: request.styleVariation } : {} ),
-	};
+	return { source: 'blank', theme: request.theme };
 }
 
 const getRequestKey = ( { theme, styleVariation = '' }: TryThemeRequest ) =>
@@ -147,8 +147,10 @@ export function getTryThemeFailure( error: unknown ): TryThemeFailure {
 			// The server only refuses an unconfirmed account at its lower limit with this message.
 			return /confirm your email/i.test( message ?? '' ) ? 'unverified_limit' : 'limit';
 		case 'preview_site_rate_limited':
+		case 'preview_site_busy':
 			return 'rate_limited';
 		case 'preview_site_blocked':
+		// The server refused the theme it was asked to put on the preview.
 		case 'invalid_preview_site_theme':
 		case 'invalid_preview_site_source':
 		case 'invalid_funnel_args':

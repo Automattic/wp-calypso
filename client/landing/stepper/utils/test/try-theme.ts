@@ -48,10 +48,10 @@ describe( 'try-theme', () => {
 				source: 'blank',
 				theme: 'assembler',
 			} );
+			// The server takes no style variation.
 			expect( getTryThemeFunnelArgs( { theme: 'assembler', styleVariation: 'dark' } ) ).toEqual( {
 				source: 'blank',
 				theme: 'assembler',
-				style_variation: 'dark',
 			} );
 		} );
 	} );
@@ -109,6 +109,7 @@ describe( 'try-theme', () => {
 				} )
 			).toBe( 'limit' );
 			expect( getTryThemeFailure( { error: 'preview_site_rate_limited' } ) ).toBe( 'rate_limited' );
+			expect( getTryThemeFailure( { error: 'preview_site_busy' } ) ).toBe( 'rate_limited' );
 		} );
 
 		it( 'treats a refused theme or account as unavailable, and anything else as failed', () => {
