@@ -267,9 +267,13 @@ export default function ContactForm( {
 	// field's value changes, so an error raised against the organization would
 	// outlive the registrant type change that resolves it. Derived from the data,
 	// it clears as soon as either side changes.
-	const crossFieldErrors = useMemo< Record< string, string > >( () => {
+	const crossFieldErrors = useMemo( () => {
+		const errors: Record< string, string > = {};
 		const frOrganizationError = needsFrFields ? validateFrOrganization( normalizedFormData ) : null;
-		return frOrganizationError ? { organization: frOrganizationError } : {};
+		if ( frOrganizationError ) {
+			errors.organization = frOrganizationError;
+		}
+		return errors;
 	}, [ needsFrFields, normalizedFormData ] );
 
 	const fieldErrors = useMemo(
