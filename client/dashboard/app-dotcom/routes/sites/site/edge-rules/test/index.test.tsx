@@ -3,7 +3,7 @@
  */
 
 import { queryClient, siteEdgeRulesQuery } from '@automattic/api-queries';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import EdgeRules from '..';
@@ -89,6 +89,9 @@ const rulesResponse = {
 
 describe( '<EdgeRules>', () => {
 	afterEach( () => {
+		// Unmount first: clearing the shared client under a mounted page refetches its queries,
+		// with no mocks left to answer them.
+		cleanup();
 		queryClient.clear();
 		nock.cleanAll();
 	} );
