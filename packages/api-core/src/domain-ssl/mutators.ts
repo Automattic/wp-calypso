@@ -13,7 +13,7 @@ export function autoProvisionSslCertificate(
 	domainName: string
 ): Promise< SslAutoProvisionResult > {
 	return wpcom.req.post( {
-		path: `/domains/ssl/${ domainName }/auto-provision`,
+		path: `/domains/ssl/${ encodeURIComponent( domainName ) }/auto-provision`,
 		apiNamespace: 'wpcom/v2',
 	} );
 }
