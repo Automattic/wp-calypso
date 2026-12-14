@@ -78,6 +78,28 @@ If the component uses `useSuspenseQuery()`, it shows nothing until its data load
 
 Under `render()`, a component's first render sees the router as `idle`, so `useConsumeSearchParams` consumes on mount. A route's component mounts while its navigation is still `pending`, unless it suspends first. To get that in a test, seed the query cache so the component doesn't suspend, render a wrapper that shows it once `state.location.pathname` changes, then navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list suspends on the user's preferences, so seed `rawUserPreferencesQuery()` too: with only the request mocked, the list mounts after the navigation settles.
 
+### Route Tests
+
+Test a route in `test/route.test.ts` next to its `route.ts`: that its screen renders at its URL, where its guards redirect, what its search params do, and that the screen still shows when a request it can do without fails.
+
+Render the URL with `renderRoute()` from `client/dashboard/test-utils/render-route`. It builds dotcom's real route tree, replies to the requests of the parent routes, and returns the `router`. The same file has helpers that mock a site, a domain, a purchase and other common data.
+
+```tsx
+test( 'redirects to /settings when the user isn’t an Automattician', async () => {
+	// …mock the requests…
+	const { router } = renderRoute( `/sites/${ testSite.slug }/settings/apm` );
+
+	await waitFor( () =>
+		expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }/settings` )
+	);
+} );
+```
+
+- Don't call `route.options.beforeLoad`, `loader` or `validateSearch` yourself. Assert on the screen, `router.state.location` or the requests made.
+- Import the lazy-loaded screens the test shows, such as `import '..'`, so that loading them doesn't count against the timeout of a `findBy` query.
+- To turn off something the app supports, pass `supports`, as [`me/preferences/appearance/test/route.test.ts`](../app-dotcom/routes/me/preferences/appearance/test/route.test.ts) does.
+- For a redirect that leaves the dashboard, assert on `mockLocationReplace()`, as [`me/apps/test/route.test.ts`](../app-dotcom/routes/me/apps/test/route.test.ts) does.
+
 ### Queries and Assertions
 
 Assert on what the user sees on the screen, with simple, readable assertions rather than logic of your own.

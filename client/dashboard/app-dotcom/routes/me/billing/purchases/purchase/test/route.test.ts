@@ -22,7 +22,6 @@ describe( '/me/billing/purchases/$purchaseId', () => {
 		mockPreferences();
 		mockUserSettings();
 		mockSite();
-		mockMediaStorage();
 		mockSites();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/jetpack-blogs/${ testSite.ID }/keys/` )
@@ -40,12 +39,28 @@ describe( '/me/billing/purchases/$purchaseId', () => {
 	} );
 
 	test( 'renders', async () => {
+		mockMediaStorage();
 		mockPurchase();
 		renderRoute( '/me/billing/purchases/123' );
 
 		expect(
 			await screen.findByRole( 'heading', { level: 1, name: 'WordPress.com Premium Plan' } )
 		).toBeVisible();
+	} );
+
+	test( 'renders when the user can’t read the site’s media storage', async () => {
+		const mediaStorage = nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ testSite.ID }/media-storage` )
+			.query( true )
+			.reply( 403, { error: 'unauthorized', message: 'User cannot view media storage limits' } );
+		mockPurchase();
+		renderRoute( '/me/billing/purchases/123' );
+
+		expect(
+			await screen.findByRole( 'heading', { level: 1, name: 'WordPress.com Premium Plan' } )
+		).toBeVisible();
+		expect( mediaStorage.isDone() ).toBe( true );
 	} );
 
 	test( 'shows a buyer’s gifted plan details and turns away sub-routes', async () => {
@@ -73,6 +88,7 @@ describe( '/me/billing/purchases/$purchaseId', () => {
 	} );
 
 	test( 'shows who paid for a received gift', async () => {
+		mockMediaStorage();
 		mockPurchase( { ...testPurchase, is_auto_renew_enabled: false, wpcom_gift_buyer_name: 'Ana' } );
 		renderRoute( '/me/billing/purchases/123' );
 
