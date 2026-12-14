@@ -1,13 +1,18 @@
 import { Children, useState } from 'react';
+import { useFreePlanTrialStatusNoticeCandidate } from '../../free-plan-trial/hooks/use-free-plan-trial-status-notice-candidate';
 import { useSiteExpiryNoticeCandidate } from '../../site-expiry-notice/hooks/use-site-expiry-notice-candidate';
 import type { ReactNode } from 'react';
 
 /**
- * Shared candidates compete on every page that renders the arbiter. Today there
- * is one: the sitewide plan-expiry notice, null off `/sites/*` site pages.
+ * Shared candidates compete on every page that renders the arbiter, and are
+ * null off `/sites/*` site pages: the sitewide plan-expiry notice, then the
+ * Free plan trial's notice. The expiry notice goes first because it takes over
+ * once a trial is cancelled or its first payment fails.
  */
 function useSharedCandidate(): { node: ReactNode; isUrgent: boolean } | null {
-	return useSiteExpiryNoticeCandidate();
+	const expiryCandidate = useSiteExpiryNoticeCandidate();
+	const trialCandidate = useFreePlanTrialStatusNoticeCandidate();
+	return expiryCandidate ?? trialCandidate;
 }
 
 /**
