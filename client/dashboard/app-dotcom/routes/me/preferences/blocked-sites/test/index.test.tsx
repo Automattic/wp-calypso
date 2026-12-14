@@ -1,14 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../../app/snackbars';
-import { render } from '../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../test-utils';
 import BlockedSites from '../index';
 
 const API = 'https://public-api.wordpress.com';

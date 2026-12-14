@@ -1,5 +1,6 @@
 /**
  * @vitest-environment jsdom
+ * @vitest-environment-options {"url": "https://my.localhost/"}
  */
 
 import { screen, waitFor } from '@testing-library/react';
@@ -234,17 +235,6 @@ describe( 'StagingSiteDeleteModal', () => {
 	} );
 
 	describe( 'Success Handling', () => {
-		beforeEach( () => {
-			// Mock window.location for navigation tests
-			Object.defineProperty( window, 'location', {
-				writable: true,
-				value: {
-					hostname: 'my.localhost',
-					pathname: '/sites/test-site',
-				},
-			} );
-		} );
-
 		test( 'shows success notice, closes modal, and navigates on successful deletion', async () => {
 			const user = userEvent.setup();
 			mockStagingSiteDelete();

@@ -37,7 +37,9 @@ export function buildRealRoutes( section: 'sites' | 'agency' ) {
  * before rendering: the components fetch what they need, which tests mock with nock.
  */
 export function renderAtPath( routeTree: AnyRoute, path: string ) {
-	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+	} );
 	const router = createRouter( {
 		routeTree,
 		history: createMemoryHistory( { initialEntries: [ path ] } ),

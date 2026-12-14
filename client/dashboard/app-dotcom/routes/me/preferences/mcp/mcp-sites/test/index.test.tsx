@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
-import { queryClient, sitesQuery, userSettingsQuery } from '@automattic/api-queries';
+import { sitesQuery, userSettingsQuery } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import McpMcpSites from '..';
-import { render } from '../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 // Route.fullPath only initializes once a router processes the route tree, so in
@@ -83,7 +83,6 @@ function seed( site: Site ) {
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

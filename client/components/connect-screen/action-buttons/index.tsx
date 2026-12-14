@@ -10,6 +10,10 @@ export interface ActionButtonsProps {
 	primaryType?: 'button' | 'submit';
 	primaryLoading?: boolean;
 	primaryDisabled?: boolean;
+	/** Disables the primary button but keeps it focusable, e.g. while a required checkbox is unticked. */
+	primaryAriaDisabled?: boolean;
+	/** Id of an element that describes the primary button, e.g. why it's disabled. */
+	primaryDescribedBy?: string;
 	primaryClassName?: string;
 	secondaryLabel?: ReactNode;
 	secondaryOnClick?: () => void;
@@ -41,6 +45,8 @@ export function ActionButtons( {
 	primaryType = 'button',
 	primaryLoading = false,
 	primaryDisabled = false,
+	primaryAriaDisabled = false,
+	primaryDescribedBy,
 	primaryClassName,
 	secondaryLabel,
 	secondaryOnClick,
@@ -67,7 +73,9 @@ export function ActionButtons( {
 					variant="primary"
 					type={ primaryType }
 					onClick={ primaryOnClick }
-					disabled={ primaryDisabled || primaryLoading }
+					disabled={ primaryDisabled || primaryAriaDisabled || primaryLoading }
+					accessibleWhenDisabled={ primaryAriaDisabled && ! primaryDisabled && ! primaryLoading }
+					aria-describedby={ primaryDescribedBy }
 					className={ clsx( 'connect-screen-action-buttons__primary', primaryClassName ) }
 				>
 					{ primaryLoading && <Spinner /> }

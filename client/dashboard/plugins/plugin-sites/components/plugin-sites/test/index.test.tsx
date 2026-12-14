@@ -201,8 +201,6 @@ describe( '<PluginSites> – author link XSS regression', () => {
 // ---------------------------------------------------------------------------
 
 describe( '<PluginSites> – author normalization across sources', () => {
-	afterEach( () => nock.cleanAll() );
-
 	/**
 	 * No installed plugins, so usePlugin resolves the plugin from the catalog
 	 * (marketplace or wp.org) instead of the WordPress.com installed data.

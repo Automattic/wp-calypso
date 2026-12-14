@@ -94,37 +94,8 @@ describe( 'MySitesSidebar', () => {
 				expect( isSelected ).toBe( false );
 			} );
 
-			test( 'should not highlight Sites menu when the site is a P2', () => {
-				const isSelected = isItemSelected( menuItem, path, site, true );
-
-				expect( isSelected ).toBe( false );
-			} );
-
-			test( 'should highlight Sites menu when the site is not a P2', () => {
-				const isSelected = isItemSelected( menuItem, path, site, false );
-
-				expect( isSelected ).toBe( true );
-			} );
-		} );
-
-		describe( 'P2s', () => {
-			const menuItem = { url: '/p2s', slug: 'sites-p2' };
-			const path = '/hosting-features/test.wordpress.com/test.wordpress.com';
-
-			test( 'should not highlight P2s menu when viewing a domain', () => {
-				const isSelected = isItemSelected( menuItem, '/domains/manage', site );
-
-				expect( isSelected ).toBe( false );
-			} );
-
-			test( 'should not highlight P2s menu when the site is not a P2', () => {
-				const isSelected = isItemSelected( menuItem, path, site, false );
-
-				expect( isSelected ).toBe( false );
-			} );
-
-			test( 'should highlight P2s menu when the site is a P2', () => {
-				const isSelected = isItemSelected( menuItem, path, site, true );
+			test( 'should highlight Sites menu when viewing a site', () => {
+				const isSelected = isItemSelected( menuItem, path, site );
 
 				expect( isSelected ).toBe( true );
 			} );

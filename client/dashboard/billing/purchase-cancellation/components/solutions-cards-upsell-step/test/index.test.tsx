@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -299,9 +300,7 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			expect( searchParams.get( 'ref' ) ).toBe( ref );
 			expect( searchParams.getAll( 'intervalType' ) ).toEqual( [ intervalType ] );
 
-			// jsdom ignores navigation, so swap in a plain object to read the href the click sets.
-			const originalLocation = window.location;
-			Object.defineProperty( window, 'location', { value: { href: '' }, writable: true } );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 			try {
 				await user.click( link );
 
@@ -309,9 +308,9 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 					solution_id: solutionId,
 					cancellation_reason: 'tooExpensive',
 				} );
-				expect( window.location.href ).toBe( href );
+				expect( browserLocation.assign ).toHaveBeenCalledWith( href );
 			} finally {
-				Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+				vi.restoreAllMocks();
 			}
 		}
 	);

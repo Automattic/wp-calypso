@@ -29,6 +29,7 @@ const CLIENT_ID = 98765;
 const SITE_SLUG = 'an.example.site';
 const USERNAME = 'auser';
 const STATE = '1';
+const USER_EMAIL = `email@${ SITE_SLUG }`;
 const DEFAULT_PROPS = deepFreeze( {
 	authAttempts: 0,
 	authorizationData: {
@@ -58,7 +59,7 @@ const DEFAULT_PROPS = deepFreeze( {
 		siteIcon: '',
 		siteUrl: `http://${ SITE_SLUG }`,
 		state: STATE,
-		userEmail: `email@${ SITE_SLUG }`,
+		userEmail: USER_EMAIL,
 	},
 	hasExpiredSecretError: false,
 	hasXmlrpcError: false,
@@ -72,6 +73,8 @@ const DEFAULT_PROPS = deepFreeze( {
 	translate: ( string ) => string,
 	user: {
 		display_name: "A User's Name",
+		email: USER_EMAIL,
+		email_verified: true,
 		username: USERNAME,
 	},
 	partnerSlug: null,
@@ -648,7 +651,6 @@ describe( 'JetpackAuthorize', () => {
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
 					translate={ translate }
-					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
 					authQuery={ {
 						...DEFAULT_PROPS.authQuery,
 						from: 'woocommerce-services-auto-authorize',
@@ -658,7 +660,7 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			expect( screen.getByText( "A User's Name" ) ).toBeVisible();
-			expect( screen.getByText( 'auser@example.com' ) ).toBeVisible();
+			expect( screen.getByText( USER_EMAIL ) ).toBeVisible();
 			expect( screen.queryByText( 'Connecting your account' ) ).not.toBeInTheDocument();
 		} );
 
@@ -670,7 +672,6 @@ describe( 'JetpackAuthorize', () => {
 					{ ...DEFAULT_PROPS }
 					authorize={ authorizeMock }
 					translate={ translate }
-					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
 					authQuery={ {
 						...DEFAULT_PROPS.authQuery,
 						from: 'woocommerce-services-auto-authorize',
@@ -682,7 +683,7 @@ describe( 'JetpackAuthorize', () => {
 			expect( authorizeMock ).toHaveBeenCalled();
 			expect( screen.getByText( 'Connecting your account' ) ).toBeVisible();
 			expect( screen.queryByText( "A User's Name" ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'auser@example.com' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( USER_EMAIL ) ).not.toBeInTheDocument();
 		} );
 
 		test( 'hides the account once a Woo DNA connection succeeds', () => {
@@ -690,7 +691,6 @@ describe( 'JetpackAuthorize', () => {
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
 					translate={ translate }
-					user={ { ...DEFAULT_PROPS.user, email: 'auser@example.com' } }
 					authorizationData={ { ...DEFAULT_PROPS.authorizationData, authorizeSuccess: true } }
 					authQuery={ {
 						...DEFAULT_PROPS.authQuery,
@@ -701,7 +701,7 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			expect( screen.getByText( 'Account connected successfully' ) ).toBeVisible();
-			expect( screen.queryByText( 'auser@example.com' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( USER_EMAIL ) ).not.toBeInTheDocument();
 		} );
 
 		test.each( [
@@ -1315,6 +1315,211 @@ describe( 'JetpackAuthorize', () => {
 			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
 
 			expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( true );
+		} );
+	} );
+
+	describe( 'account confirmation', () => {
+		const OTHER_EMAIL = 'someone@example.com';
+		const unverifiedUser = { ...DEFAULT_PROPS.user, email_verified: false };
+		const otherUser = { ...DEFAULT_PROPS.user, email: OTHER_EMAIL };
+		const flows = [
+			[ 'the default screen', DEFAULT_PROPS.authQuery, {}, 'Approve' ],
+			[
+				'the unified screen',
+				{ ...DEFAULT_PROPS.authQuery, from: 'jetpack-connector' },
+				{},
+				'Connect account',
+			],
+			[ 'the Woo screen', DEFAULT_PROPS.authQuery, { isWooJPC: true }, 'Connect' ],
+			[
+				'the My Jetpack screen',
+				{ ...DEFAULT_PROPS.authQuery, from: 'my-jetpack' },
+				{},
+				'Connect account',
+			],
+		];
+		const confirmation = () =>
+			screen.queryByRole( 'checkbox', {
+				name: 'This WordPress.com account is mine, and I want to connect it.',
+			} );
+
+		test.each( flows )(
+			'on %s, different emails need a confirmation before approving',
+			async ( _, authQuery, extraProps, buttonName ) => {
+				const authorize = vi.fn();
+				renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						{ ...extraProps }
+						authQuery={ authQuery }
+						authorize={ authorize }
+						user={ otherUser }
+					/>
+				);
+
+				expect(
+					screen.getByText( /You’re signed in to WordPress.com as/ ).closest( '.dashboard-notice' )
+				).toHaveTextContent(
+					`as ${ OTHER_EMAIL }, but your account on this site uses ${ USER_EMAIL }`
+				);
+				const approve = screen.getByRole( 'button', { name: buttonName } );
+				expect( approve ).toHaveAttribute( 'aria-disabled', 'true' );
+				expect( approve ).toHaveAccessibleDescription( /You’re signed in to WordPress.com as/ );
+				expect( confirmation() ).toHaveAccessibleDescription(
+					/You’re signed in to WordPress.com as/
+				);
+				approve.focus();
+				expect( approve ).toHaveFocus();
+
+				await userEvent.click( approve );
+				expect( authorize ).not.toHaveBeenCalled();
+				expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( false );
+
+				await userEvent.click( confirmation() );
+				expect( approve ).not.toHaveAttribute( 'aria-disabled', 'true' );
+				expect( approve ).not.toHaveAccessibleDescription( /You’re signed in to WordPress.com as/ );
+
+				await userEvent.click( approve );
+				expect( authorize ).toHaveBeenCalledTimes( 1 );
+			}
+		);
+
+		test( 'same email, verified: no warning', async () => {
+			const authorize = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorize={ authorize }
+					user={ { ...DEFAULT_PROPS.user, email: ` ${ USER_EMAIL.toUpperCase() } ` } }
+				/>
+			);
+
+			expect( confirmation() ).not.toBeInTheDocument();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Approve' } ) );
+			expect( authorize ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test.each( [
+			[ 'administrator', true ],
+			[ 'editor', false ],
+		] )( 'the warning for an %s only mentions managing the site to admins', ( role, isAdmin ) => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, scope: `${ role }:fooBarBaz` } }
+					user={ otherUser }
+				/>
+			);
+
+			const warning = screen.getByText( /Only approve if the account is yours/ );
+			expect( warning ).toHaveTextContent( /log in to .+ as you/ );
+			expect( warning.textContent.includes( 'installing plugins' ) ).toBe( isAdmin );
+		} );
+
+		test( 'same email, unverified: warning shown', () => {
+			renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } user={ unverifiedUser } /> );
+
+			expect( screen.getByText( /hasn’t been verified/ ) ).toBeVisible();
+			expect(
+				screen.queryByText( /You’re signed in to WordPress.com as/ )
+			).not.toBeInTheDocument();
+			expect( confirmation() ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Approve' } ) ).toHaveAttribute(
+				'aria-disabled',
+				'true'
+			);
+		} );
+
+		test.each( [
+			[ 'missing', 'verified', null, DEFAULT_PROPS.user, false ],
+			[ 'missing', 'unverified', null, unverifiedUser, true ],
+			[ 'blank', 'verified', ' ', DEFAULT_PROPS.user, false ],
+		] )(
+			'site email %s, %s account: warning only when unverified',
+			( _, __, userEmail, user, warns ) => {
+				const recordTracksEvent = vi.fn();
+				renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						authQuery={ { ...DEFAULT_PROPS.authQuery, userEmail } }
+						recordTracksEvent={ recordTracksEvent }
+						user={ user }
+					/>
+				);
+
+				expect( confirmation() !== null ).toBe( warns );
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_jpc_auth_view',
+					expect.objectContaining( { emails_match: null, email_verified: ! warns } )
+				);
+			}
+		);
+
+		test.each( [
+			[ 'matching and verified', DEFAULT_PROPS.user, true, true ],
+			[ 'different', otherUser, false, true ],
+			[ 'unverified', unverifiedUser, true, false ],
+		] )( 'Tracks records %s emails', ( _, user, emailsMatch, emailVerified ) => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					recordTracksEvent={ recordTracksEvent }
+					user={ user }
+				/>
+			);
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_jpc_auth_view',
+				expect.objectContaining( { emails_match: emailsMatch, email_verified: emailVerified } )
+			);
+		} );
+
+		test( 'handleSubmit() does not approve before the confirmation', () => {
+			const authorize = vi.fn();
+			const instance = new JetpackAuthorize( { ...DEFAULT_PROPS, authorize, user: otherUser } );
+
+			instance.handleSubmit();
+
+			expect( authorize ).not.toHaveBeenCalled();
+			expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( false );
+		} );
+
+		test( 'auto-approval through the cookie still authorizes without the warning', () => {
+			persistAuthApproval( CLIENT_ID, STATE, USERNAME );
+			const props = {
+				...DEFAULT_PROPS,
+				authorize: vi.fn(),
+				user: { ...otherUser, email_verified: false },
+			};
+
+			const { rerender } = renderWithRedux( <JetpackAuthorize { ...props } /> );
+			expect( props.authorize ).toHaveBeenCalledTimes( 1 );
+			expect( confirmation() ).not.toBeInTheDocument();
+
+			rerender(
+				<JetpackAuthorize
+					{ ...props }
+					authorizationData={ { ...DEFAULT_PROPS.authorizationData, isAuthorizing: true } }
+				/>
+			);
+			expect( confirmation() ).not.toBeInTheDocument();
+		} );
+
+		test.each( [
+			[ 'once the sites list has loaded', false ],
+			[ 'while the sites list loads', true ],
+		] )( 'no warning on an already-connected site %s', ( _, isFetchingSites ) => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, alreadyAuthorized: true } }
+					isFetchingSites={ isFetchingSites }
+					user={ otherUser }
+				/>
+			);
+
+			expect( confirmation() ).not.toBeInTheDocument();
 		} );
 	} );
 

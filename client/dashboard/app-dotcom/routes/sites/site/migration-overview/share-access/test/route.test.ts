@@ -62,4 +62,20 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			)
 		);
 	} );
+
+	test( 'redirects to /migration-overview when the site can’t be read', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ testSite.slug }` )
+			.query( true )
+			.reply( 404, { error: 'unknown_blog', message: 'Unknown site' } );
+
+		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
+
+		await waitFor( () =>
+			expect( router.state.location.pathname ).toBe(
+				`/sites/${ testSite.slug }/migration-overview`
+			)
+		);
+	} );
 } );

@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
-import { domainQuery, queryClient } from '@automattic/api-queries';
+import { domainQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import PointToWpcomNotice from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 
 const domainName = 'example.com';
 
@@ -55,10 +55,6 @@ const openDialog = async ( user: ReturnType< typeof userEvent.setup > ) => {
 };
 
 describe( '<PointToWpcomNotice>', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'renders the notice with the button for the owner', () => {
 		render( <PointToWpcomNotice domain={ getMockedDomainData() } /> );
 

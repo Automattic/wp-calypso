@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
 import { getBackUrl, leaveCheckout } from '../calypso-checkout-leave';
@@ -14,66 +15,67 @@ describe( 'leaveCheckout', () => {
 	beforeEach( () => {
 		// Reset all mocks before each test
 		vi.clearAllMocks();
-		// Setup window.location
-		Object.defineProperty( window, 'location', {
-			value: {
-				href: 'https://wordpress.com/checkout',
-				origin: 'https://wordpress.com',
-				search: '',
-			},
-			writable: true,
-		} );
-		Object.defineProperty( window, 'history', {
-			value: {
-				back: vi.fn(),
-			},
-			writable: true,
-		} );
+		window.history.replaceState( null, '', '/checkout' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+		vi.spyOn( window.history, 'back' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'cancel_to parameter handling', () => {
 		it( 'should redirect to cancel_to path when it is a relative URL', () => {
-			window.location.search = '?cancel_to=/home';
+			window.history.replaceState( null, '', '/checkout?cancel_to=/home' );
 
 			leaveCheckout( {} );
 
-			expect( window.location.href ).toBe( `${ window.location.origin }/home` );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( `${ window.location.origin }/home` );
 			expect( navigate ).not.toHaveBeenCalled();
 		} );
 
 		it( 'should not navigate to cancel_to path when it is an absolute URL', () => {
-			window.location.search = '?cancel_to=https://example.com';
+			window.history.replaceState( null, '', '/checkout?cancel_to=https://evil.com' );
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( 'https://example.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should not navigate to cancel_to path when it is a protocol-relative URL', () => {
-			window.location.search = '?cancel_to=//example.com';
+			window.history.replaceState( null, '', '/checkout?cancel_to=//evil.com' );
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( '//example.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should not navigate to cancel_to path when it is trying to bypass relative path check', () => {
-			window.location.search = '?cancel_to=/\\example.com';
+			window.history.replaceState( null, '', '/checkout?cancel_to=/\\evil.com' );
 
 			leaveCheckout( {} );
 
-			expect( navigate ).not.toHaveBeenCalledWith( '/\\example.com' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
+			expect( navigate ).toHaveBeenCalledWith( '/start' );
 		} );
 
 		it( 'should keep the query string when redirecting to the Studio return page', () => {
 			const studioSiteId = 'b419d647-95e0-4b32-95fc-6ee255aa465d';
-			window.location.search = `?cancel_to=${ encodeURIComponent(
-				`/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
-			) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent(
+					`/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
+				) }`
+			);
 
 			leaveCheckout( {} );
 
-			expect( window.location.href ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				`${ window.location.origin }/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
 			);
 		} );
@@ -83,18 +85,26 @@ describe( 'leaveCheckout', () => {
 			// Its dev server needn't share checkout's port: `start-jetpack-cloud-p` runs on 3001.
 			'http://jetpack.cloud.localhost:3001/purchases/subscriptions/example.com/123',
 		] )( 'should redirect to cancel_to when it is a Jetpack Cloud URL: %s', ( cancelTo ) => {
-			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
 
 			leaveCheckout( {} );
 
-			expect( window.location.href ).toBe( cancelTo );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( cancelTo );
 			expect( navigate ).not.toHaveBeenCalled();
 		} );
 
 		it( 'should not redirect to cancel_to on a host that only starts with Jetpack Cloud', () => {
-			window.location.search = `?cancel_to=${ encodeURIComponent(
-				'https://cloud.jetpack.com.evil.com/purchases'
-			) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent(
+					'https://cloud.jetpack.com.evil.com/purchases'
+				) }`
+			);
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
@@ -107,22 +117,30 @@ describe( 'leaveCheckout', () => {
 		it.each( [ 'https://wordpress.studio/pricing', 'https://app.wordpress.studio/' ] )(
 			'should redirect to cancel_to when it is a Studio URL: %s',
 			( cancelTo ) => {
-				window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+				window.history.replaceState(
+					null,
+					'',
+					`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+				);
 
 				leaveCheckout( {} );
 
-				expect( window.location.href ).toBe( cancelTo );
+				expect( browserLocation.assign ).toHaveBeenCalledWith( cancelTo );
 				expect( navigate ).not.toHaveBeenCalled();
 			}
 		);
 
 		it( 'should not redirect to cancel_to on a host that only starts with a Studio host', () => {
 			const cancelTo = 'https://wordpress.studio.example.com/pricing';
-			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
 
 			leaveCheckout( { siteSlug: 'test.wordpress.com' } );
 
-			expect( window.location.href ).not.toBe( cancelTo );
+			expect( browserLocation.assign ).not.toHaveBeenCalledWith( cancelTo );
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
 		} );
 
@@ -130,35 +148,43 @@ describe( 'leaveCheckout', () => {
 			'https://my.wordpress.com@evil.example.com/',
 			'https://my.wordpress.com.evil.example.com/',
 		] )( 'should not redirect to cancel_to %s', ( cancelTo ) => {
-			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
 				userHasClearedCart: true,
 			} );
 
-			expect( window.location.href ).not.toBe( cancelTo );
+			expect( browserLocation.assign ).not.toHaveBeenCalledWith( cancelTo );
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
 		} );
 
 		it( 'should redirect to cancel_to when it is a dashboard URL', () => {
 			const cancelTo = 'https://my.wordpress.com/sites/example.com';
-			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/checkout?cancel_to=${ encodeURIComponent( cancelTo ) }`
+			);
 
 			leaveCheckout( {} );
 
-			expect( window.location.href ).toBe( cancelTo );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( cancelTo );
 		} );
 
 		it( 'should fall through to closeUrl when cancel_to is an invalid external URL', () => {
-			window.location.search = '?cancel_to=https://evil.com/malicious';
+			window.history.replaceState( null, '', '/checkout?cancel_to=https://evil.com/malicious' );
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
 				userHasClearedCart: true,
 			} );
 
-			expect( window.location.href ).not.toBe( 'https://evil.com/malicious' );
+			expect( browserLocation.assign ).not.toHaveBeenCalledWith( 'https://evil.com/malicious' );
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
 		} );
 	} );
@@ -168,31 +194,25 @@ describe( 'leaveCheckout', () => {
 			[ 'cancel_to', {} ],
 			[
 				'the back URL',
-				{ forceCheckoutBackUrl: 'https://wordpress.com/setup/site-migration/plans' },
+				{ forceCheckoutBackUrl: 'https://example.com/setup/site-migration/plans' },
 			],
 		] )( 'takes checkout’s place in history when going to %s', ( _, args ) => {
 			const search = '?flow=site-migration&cancel_to=/setup/site-migration/plans';
-			Object.assign( window.location, {
-				href: `https://wordpress.com/checkout/example.com${ search }`,
-				search,
-				replace: vi.fn(),
-			} );
+			window.history.replaceState( null, '', `/checkout/example.com${ search }` );
 
 			leaveCheckout( args );
 
 			// So the step's own Back doesn't return to checkout.
-			expect( window.location.replace ).toHaveBeenCalledWith(
-				'https://wordpress.com/setup/site-migration/plans'
+			expect( browserLocation.replace ).toHaveBeenCalledWith(
+				'https://example.com/setup/site-migration/plans'
 			);
-			expect( window.location.href ).toBe(
-				`https://wordpress.com/checkout/example.com${ search }`
-			);
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 	} );
 
 	describe( 'history_back parameter handling', () => {
 		it( 'should use history back to return to previous page when the flag is present', () => {
-			window.location.search = '?history_back=1';
+			window.history.replaceState( null, '', '/checkout?history_back=1' );
 			leaveCheckout( {} );
 			expect( window.history.back ).toHaveBeenCalled();
 		} );
@@ -212,19 +232,19 @@ describe( 'leaveCheckout', () => {
 			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
 			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
 			expect( window.localStorage.getItem( 'siteParams' ) ).toBeNull();
-			expect( window.location.href ).toBe( '/start' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/start' );
 			expect( navigate ).not.toHaveBeenCalled();
 		} );
 
 		it( 'still honours cancel_to', () => {
-			window.location.search = '?cancel_to=/home';
+			window.history.replaceState( null, '', '/checkout?cancel_to=/home' );
 			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
 			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
-			expect( window.location.href ).toBe( `${ window.location.origin }/home` );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( `${ window.location.origin }/home` );
 		} );
 
 		it( 'still honours history_back', () => {
-			window.location.search = '?history_back=1';
+			window.history.replaceState( null, '', '/checkout?history_back=1' );
 			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
 			expect( window.localStorage.getItem( 'siteParams' ) ).toBeNull();
 			expect( window.history.back ).toHaveBeenCalled();

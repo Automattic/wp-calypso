@@ -3,6 +3,7 @@
  */
 import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
@@ -241,7 +242,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 		};
 
 		const getCheckoutParams = () =>
-			new URL( ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ], 'https://wordpress.com' )
+			new URL( ( browserLocation.assign as Mock ).mock.calls[ 0 ][ 0 ], 'https://wordpress.com' )
 				.searchParams;
 
 		const getRedirectTo = () => getCheckoutParams().get( 'redirect_to' ) as string;
@@ -264,10 +265,11 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				getSite: vi.fn().mockResolvedValue( { URL: 'https://example.wordpress.com' } ),
 			} );
 
-			Object.defineProperty( window, 'location', {
-				value: { assign: vi.fn(), replace: vi.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		describe( 'legacy site editor destination', () => {
@@ -452,8 +454,6 @@ describe( 'ai-site-builder-onboarding flow', () => {
 	} );
 
 	describe( 'error reasons', () => {
-		const originalLocation = window.location;
-
 		const submitFrom = async ( slug: string, providedDependencies: Record< string, unknown > ) => {
 			const navigate = vi.fn();
 			const { submit } = aiSiteBuilderOnboarding.useStepNavigation( slug as never, navigate );
@@ -470,15 +470,12 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				setStaticHomepageOnSite: vi.fn(),
 				setIntentOnSite: vi.fn(),
 			} );
-			Object.defineProperty( window, 'location', {
-				value: { assign: vi.fn(), replace: vi.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
 			( resolveSelect as Mock ).mockReset();
-			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		it( 'names the cause when processing fails', async () => {

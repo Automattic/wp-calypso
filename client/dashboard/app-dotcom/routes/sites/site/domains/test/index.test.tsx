@@ -192,10 +192,6 @@ describe( '<SiteDomains>', () => {
 		mockApis();
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'shows "Use a domain name I own" and "Add new domain" buttons for site owner', async () => {
 		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
 

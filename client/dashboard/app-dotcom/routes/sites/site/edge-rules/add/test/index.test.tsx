@@ -2,12 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import AddEdgeRule from '..';
-import { render } from '../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { EdgeRuleCatalog, Site } from '@automattic/api-core';
 
 const site = {
@@ -164,7 +163,7 @@ function mockValidate( ruleKey: string, definition: nock.DataMatcherMap ) {
 }
 
 function mockPage( { edgeCacheActive = true } = {} ) {
-	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site ).persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
 		.query( true )
@@ -197,7 +196,6 @@ describe( '<AddEdgeRule>', () => {
 	} );
 
 	afterEach( () => {
-		queryClient.clear();
 		vi.restoreAllMocks();
 		delete window.app;
 	} );

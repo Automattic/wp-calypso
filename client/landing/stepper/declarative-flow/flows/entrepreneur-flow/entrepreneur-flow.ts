@@ -1,5 +1,6 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { ENTREPRENEUR_FLOW, SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
@@ -95,7 +96,7 @@ const entrepreneurFlow: Flow = {
 							}
 						);
 
-						return window.location.assign( migrationFlowUrl );
+						return browserLocation.assign( migrationFlowUrl );
 					}
 
 					return navigate( STEPS.TRIAL_ACKNOWLEDGE.slug );
@@ -140,18 +141,18 @@ const entrepreneurFlow: Flow = {
 								}
 							);
 
-							return window.location.assign( migrationFlowUrl );
+							return browserLocation.assign( migrationFlowUrl );
 						}
 
 						if ( entrepreneurAdminDestination ) {
-							return window.location.assign( entrepreneurAdminDestination );
+							return browserLocation.assign( entrepreneurAdminDestination );
 						} else if ( siteAdminUrl ) {
-							return window.location.assign( siteAdminUrl );
+							return browserLocation.assign( siteAdminUrl );
 						}
 
 						// Default to /home if we don't have the site admin URL.
 						// We shouldn't get here, but better safe than sorry.
-						return window.location.assign( `/home/${ siteId }` );
+						return browserLocation.assign( `/home/${ siteId }` );
 					}
 
 					return navigateWithSiteId( STEPS.WAIT_FOR_ATOMIC.slug, {

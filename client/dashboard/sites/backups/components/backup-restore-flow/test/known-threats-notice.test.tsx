@@ -164,7 +164,6 @@ const renderForm = () =>
 const restoreButton = () => screen.getByRole( 'button', { name: 'Restore now' } );
 
 afterEach( () => {
-	nock.cleanAll();
 	vi.mocked( speak ).mockClear();
 	mockCreateErrorNotice.mockClear();
 } );

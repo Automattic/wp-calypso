@@ -29,7 +29,7 @@
 	"peerDependencies": {
 		"eslint": "^10.16.0",
 		"eslint-plugin-inclusive-language": "^2.2.1",
-		"eslint-plugin-jsdoc": "^65.6.3",
+		"eslint-plugin-jsdoc": "^65.7.5",
 		"eslint-plugin-react": "^7.37.5",
 		"eslint-plugin-react-hooks": "^7.1.1"
 	},
@@ -44,7 +44,7 @@
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@typescript-eslint/parser": "^8.74.0",
+		"@typescript-eslint/parser": "^8.75.0",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"eslint": "^10.16.0",
 		"espree": "^11.2.0",

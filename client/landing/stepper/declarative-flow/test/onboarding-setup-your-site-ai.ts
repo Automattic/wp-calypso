@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import onboarding from '../flows/onboarding/onboarding';
 import { renderFlow } from './helpers';
@@ -33,30 +34,20 @@ vi.mock( '@wordpress/data', async () => {
 	} );
 } );
 
-const originalLocation = window.location;
 const tick = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 describe( 'Onboarding flow: setup-your-site-ai pre-made and AI tool destinations', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				assign: vi.fn(),
-				replace: vi.fn(),
-				pathname: '/setup/onboarding',
-				search: '',
-				href: 'http://wordpress.com/setup/onboarding',
-			},
-			writable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', originalLocation );
-	} );
-
 	beforeEach( () => {
 		vi.resetAllMocks();
 		mockSiteOptions = {};
+		window.history.replaceState( null, '', '/setup/onboarding' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'sends the manual-setup (blank-site) choice to My Home', async () => {
@@ -68,7 +59,7 @@ describe( 'Onboarding flow: setup-your-site-ai pre-made and AI tool destinations
 		} );
 		await tick();
 
-		expect( window.location.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/example.wordpress.com' );
 	} );
 
 	it( 'sends the blank-site choice to Site Setup on AI Launchpad sites', async () => {
@@ -81,7 +72,7 @@ describe( 'Onboarding flow: setup-your-site-ai pre-made and AI tool destinations
 		} );
 		await tick();
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=site-setup-wp-admin'
 		);
 	} );
@@ -96,7 +87,7 @@ describe( 'Onboarding flow: setup-your-site-ai pre-made and AI tool destinations
 		} );
 		await tick();
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=site-setup-wp-admin&start=ai-tool'
 		);
 	} );
@@ -126,7 +117,7 @@ describe( 'Onboarding flow: setup-your-site-ai pre-made and AI tool destinations
 			} );
 			await tick();
 
-			expect( window.location.assign ).toHaveBeenCalledWith( destination );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( destination );
 		}
 	);
 } );

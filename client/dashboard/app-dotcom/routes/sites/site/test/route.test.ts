@@ -268,3 +268,75 @@ describe( '/sites/$siteSlug', () => {
 		} );
 	} );
 } );
+
+describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () => {
+	const migratedSite = {
+		...site,
+		is_wpcom_atomic: true,
+		site_migration: {
+			type: 'wordpress',
+			status_v2: 'completed',
+			source_domain: 'source.example.com',
+			completed_at: Math.floor( Date.now() / 1000 ),
+		},
+	} as unknown as Site;
+
+	function mockPreviewLookup() {
+		return nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/wpcom/v2/wow-funnel/pending' )
+			.query( true );
+	}
+
+	function renderOverview( overviewSite: Site ) {
+		mockPreferences();
+		mockSite( overviewSite );
+		mockSiteOverview( overviewSite );
+		mockSiteSettings( overviewSite );
+		return renderRoute( `/sites/${ overviewSite.slug }`, { user } );
+	}
+
+	test( 'waits to know whether the site is a preview, so its notice doesn’t pop in', async () => {
+		const { promise: lookup, resolve: finishLookup } = Promise.withResolvers< void >();
+		const previewLookup = mockPreviewLookup().reply( 200, async () => {
+			await lookup;
+			return {
+				pending: false,
+				preview_sites: [
+					{ blog_id: site.ID, expires_at: Math.floor( Date.now() / 1000 ) + 7 * 24 * 60 * 60 },
+				],
+			};
+		} );
+
+		renderOverview( migratedSite );
+
+		await waitFor( () => expect( previewLookup.isDone() ).toBe( true ) );
+		expect( screen.queryByRole( 'heading', { name: 'Test Site' } ) ).not.toBeInTheDocument();
+
+		finishLookup();
+
+		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+		expect( screen.getByText( 'Your site preview is ready, only you can see it.' ) ).toBeVisible();
+	} );
+
+	test( 'shows the regular migration notice when the preview lookup fails', async () => {
+		mockPreviewLookup().reply( 500, { error: 'oops', message: 'Oops' } );
+
+		renderOverview( migratedSite );
+
+		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+		expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
+	} );
+
+	test( 'doesn’t look up previews once the site has a paid plan', async () => {
+		const previewLookup = mockPreviewLookup().reply( 200, { pending: false } );
+
+		renderOverview( {
+			...migratedSite,
+			plan: { ...site.plan, is_free: false },
+		} as unknown as Site );
+
+		expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
+		expect( previewLookup.isDone() ).toBe( false );
+	} );
+} );

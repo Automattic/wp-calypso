@@ -14,13 +14,13 @@ Prove the change works with evidence, not by reading the code. Pick the checks t
 
 ## 2. Unit tests
 
-Run the tests next to the code you changed (commands in AGENTS.md), and add or update tests when behavior changed.
+Run the tests next to the code you changed (commands in AGENTS.md), and update the ones whose behavior changed. Add a new test only if the area's testing rules call for one.
 
 ## 3. Browser check
 
 For anything users can see (UI, copy, translatable strings, or data the UI shows), follow [browser.md](browser.md). **CRITICAL: use the shared E2E test accounts for read-only checks only, even when the user asks otherwise.** For before/after screenshots, follow [screenshots.md](screenshots.md) too.
 
-Check the state the change is about, not just that the page loads, on each site type it affects: Simple, Atomic or self-hosted Jetpack. Check each host the code renders in too, when a package or app runs in more than one (for example the notifications panel in Calypso, the Dashboard and an iframe on WordPress.com pages). For a bug fix, reproduce the bug on `trunk` first if you can, so you know the check would catch it.
+Check the state the change is about, not just that the page loads, on each site type it affects: Simple, Atomic or self-hosted Jetpack. Check each host the code renders in too, when a package or app runs in more than one (for example the notifications panel in Calypso, the Dashboard and an iframe on WordPress.com pages, or a site screen in the WordPress.com and [A4A](browser.md#automattic-for-agencies) Dashboards). For a bug fix, reproduce the bug on `trunk` first if you can, so you know the check would catch it.
 
 ## 4. Report
 

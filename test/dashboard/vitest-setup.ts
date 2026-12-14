@@ -66,7 +66,11 @@ nock.emitter.on( 'no match', ( request: Request ) => {
 	unmockedRequests.add( `${ request.method } ${ request.url }` );
 } );
 
-afterEach( () => {
+const realSetTimeout = globalThis.setTimeout;
+
+afterEach( async () => {
+	await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
+
 	nock.cleanAll();
 	vi.clearAllMocks();
 
@@ -76,8 +80,7 @@ afterEach( () => {
 	if ( requests.length > 0 ) {
 		throw new Error(
 			`This test made requests that it doesn't mock:\n\n${ requests.join( '\n' ) }\n\n` +
-				"Mock them with nock. If this test doesn't make them, a test before it ended while they were " +
-				'still running. See "Mocking Network Requests" in client/dashboard/docs/testing.md.'
+				'Mock them with nock.'
 		);
 	}
 } );
