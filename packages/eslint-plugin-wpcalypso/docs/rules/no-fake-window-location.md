@@ -22,6 +22,11 @@ global.window = { location };
 location.href = 'https://wordpress.com/plugins';
 ```
 
+Replacing the whole `window` in a jsdom test, such as with
+`vi.spyOn( global, 'window', 'get' )`, also fails on newer jsdom, but this rule
+doesn't report it: Node tests assign their own `window` legitimately, and the
+rule can't tell the two environments apart.
+
 This rule is not part of the `recommended` preset; it encodes a
 wp-calypso-specific policy and is enabled for test files in the repository's
 shared config.

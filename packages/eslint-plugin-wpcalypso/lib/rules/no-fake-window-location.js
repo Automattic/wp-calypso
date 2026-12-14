@@ -5,20 +5,6 @@
  * See LICENSE.md file in root directory for full license.
  */
 
-// jsdom 21 and later make `window.location` and its members non-configurable, so these throw, and
-// writing a URL part starts a navigation jsdom doesn't carry out. `hash` is left alone: jsdom
-// handles hash changes in every version.
-const WRITABLE_URL_PARTS = new Set( [
-	'href',
-	'search',
-	'pathname',
-	'host',
-	'hostname',
-	'origin',
-	'port',
-	'protocol',
-] );
-
 // `( window as any ).location` and `window!.location` wrap the object in a TypeScript node.
 function unwrap( node ) {
 	while (
@@ -122,10 +108,11 @@ const rule = ( module.exports = function ( context ) {
 
 		AssignmentExpression( node ) {
 			const { left } = node;
-			// window.location = …, or window.location.href = … and the other URL parts.
+			// window.location = … or window.location.href = …. jsdom 21 and later don't allow the first,
+			// and jsdom never carries out the second's navigation, though it handles a `hash` change.
 			if (
 				isWindowLocation( left ) ||
-				( WRITABLE_URL_PARTS.has( propertyName( left ) ) && isWindowLocation( left.object ) )
+				( isWindowLocation( left.object ) && propertyName( left ) !== 'hash' )
 			) {
 				report( node );
 			}
