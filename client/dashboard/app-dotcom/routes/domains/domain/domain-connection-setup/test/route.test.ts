@@ -12,18 +12,18 @@ import {
 import '..';
 
 describe( '/domains/$domainName/domain-connection-setup', () => {
-	let setupInfoRequests: string[];
+	let setupInfoRequests: number;
 
 	beforeEach( () => {
-		setupInfoRequests = [];
+		setupInfoRequests = 0;
 		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/domains/example.com/mapping-setup-info/1' )
 			.query( true )
-			.reply( ( uri ) => {
-				setupInfoRequests.push( uri );
+			.reply( () => {
+				setupInfoRequests++;
 				return [ 200, {} ];
 			} );
 		nock( 'https://public-api.wordpress.com' )
@@ -44,6 +44,6 @@ describe( '/domains/$domainName/domain-connection-setup', () => {
 		renderRoute( '/domains/example.com/domain-connection-setup' );
 
 		await screen.findByRole( 'heading', { name: 'Connect your domain name' } );
-		expect( setupInfoRequests ).toHaveLength( 1 );
+		expect( setupInfoRequests ).toBe( 1 );
 	} );
 } );
