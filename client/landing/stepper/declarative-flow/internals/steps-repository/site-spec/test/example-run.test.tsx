@@ -338,11 +338,16 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockResolvedValueOnce( makeSnapshot() );
 
 		renderStep();
-		const useButton = await screen.findByRole( 'button', { name: 'Use this example' } );
+		const useButton = ( await screen.findByRole( 'button', {
+			name: 'Use this example',
+		} ) ) as HTMLButtonElement;
 
-		// Two fast clicks before the first request settles.
-		fireEvent.click( useButton );
-		fireEvent.click( useButton );
+		// Two fast clicks in one act() before React renders `disabled`.
+		act( () => {
+			useButton.click();
+			expect( useButton.disabled ).toBe( false );
+			useButton.click();
+		} );
 
 		expect( mockPost ).toHaveBeenCalledTimes( 1 );
 		expect( mockPost.mock.calls[ 0 ][ 0 ] ).toEqual( {
@@ -398,6 +403,7 @@ describe( 'SiteSpec example-run mode', () => {
 		expect( mockPost ).toHaveBeenCalledTimes( 2 );
 
 		// 2) Valid site response shows site.address and waits for a second confirmation before POST /.
+		let resolveSuppliedStart: ( value: unknown ) => void = () => {};
 		mockPost
 			.mockResolvedValueOnce( {
 				intent: 'intent_supplied_555',
@@ -405,21 +411,37 @@ describe( 'SiteSpec example-run mode', () => {
 				site: { id: 555, address: 'https://my-supplied-site.example.com' },
 				expires_at: '2026-12-14T19:00:00Z',
 			} )
-			.mockResolvedValueOnce(
-				makeSnapshot( {
-					route: 'supplied',
-					ownership: 'supplied',
-					site_id: 555,
-					site: { id: 555, address: 'https://my-supplied-site.example.com' },
-				} )
+			.mockImplementationOnce(
+				() =>
+					new Promise( ( resolve ) => {
+						resolveSuppliedStart = resolve;
+					} )
 			);
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Use this example' } ) );
 		expect( await screen.findByText( 'https://my-supplied-site.example.com' ) ).toBeTruthy();
 		expect( mockPost ).toHaveBeenCalledTimes( 3 );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Confirm and use this site' } ) );
-		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 4 ) );
+		const confirmButton = screen.getByRole( 'button', {
+			name: 'Confirm and use this site',
+		} ) as HTMLButtonElement;
+		act( () => {
+			confirmButton.click();
+			expect( confirmButton.disabled ).toBe( false );
+			confirmButton.click();
+		} );
+
+		expect( mockPost ).toHaveBeenCalledTimes( 4 );
+		resolveSuppliedStart(
+			makeSnapshot( {
+				route: 'supplied',
+				ownership: 'supplied',
+				site_id: 555,
+				site: { id: 555, address: 'https://my-supplied-site.example.com' },
+			} )
+		);
+		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
+		expect( mockPost ).toHaveBeenCalledTimes( 4 );
 		expect( mockPost.mock.calls[ 3 ][ 0 ] ).toEqual( {
 			path: '/big-sky/example-runs',
 			apiNamespace: 'wpcom/v2',
@@ -476,20 +498,35 @@ describe( 'SiteSpec example-run mode', () => {
 
 		const first = renderStep();
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
-		const previewBtn1 = await screen.findByRole( 'button', { name: 'Start a preview instead' } );
+		const previewBtn1 = ( await screen.findByRole( 'button', {
+			name: 'Start a preview instead',
+		} ) ) as HTMLButtonElement;
 		expect( mockPost ).toHaveBeenCalledTimes( 1 );
 		const firstIntentOpId = mockPost.mock.calls[ 0 ][ 1 ].operation_id;
 
+		let resolvePreviewIntent: ( value: unknown ) => void = () => {};
 		mockPost
-			.mockResolvedValueOnce( {
-				intent: 'intent_fallback_preview',
-				example: EXAMPLES_RESPONSE.examples[ 0 ],
-				site: null,
-				expires_at: '2026-12-14T19:00:00Z',
-			} )
+			.mockImplementationOnce(
+				() =>
+					new Promise( ( resolve ) => {
+						resolvePreviewIntent = resolve;
+					} )
+			)
 			.mockResolvedValueOnce( makeSnapshot() );
 
-		fireEvent.click( previewBtn1 );
+		act( () => {
+			previewBtn1.click();
+			expect( previewBtn1.disabled ).toBe( false );
+			previewBtn1.click();
+		} );
+
+		expect( mockPost ).toHaveBeenCalledTimes( 2 );
+		resolvePreviewIntent( {
+			intent: 'intent_fallback_preview',
+			example: EXAMPLES_RESPONSE.examples[ 0 ],
+			site: null,
+			expires_at: '2026-12-14T19:00:00Z',
+		} );
 		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 3 ) );
 		expect( mockPost.mock.calls[ 1 ][ 1 ].operation_id ).not.toBe( firstIntentOpId );
 		expect( 'site_id' in mockPost.mock.calls[ 1 ][ 1 ] ).toBe( false );
