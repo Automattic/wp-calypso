@@ -296,7 +296,11 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( true );
 		const submit = renderOnboarding();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Choose a domain later' } ) );
+		await userEvent.click(
+			screen.getByRole( 'button', {
+				name: 'Start building now with a free .wordpress.com address',
+			} )
+		);
 
 		expect( submit ).toHaveBeenCalledWith(
 			expect.objectContaining( {
@@ -312,7 +316,9 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 		renderOnboarding( '?new=example' );
 
 		expect(
-			screen.queryByRole( 'button', { name: 'Choose a domain later' } )
+			screen.queryByRole( 'button', {
+				name: 'Start building now with a free .wordpress.com address',
+			} )
 		).not.toBeInTheDocument();
 	} );
 
@@ -320,7 +326,9 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 		renderOnboarding();
 
 		expect(
-			screen.queryByRole( 'button', { name: 'Choose a domain later' } )
+			screen.queryByRole( 'button', {
+				name: 'Start building now with a free .wordpress.com address',
+			} )
 		).not.toBeInTheDocument();
 	} );
 } );

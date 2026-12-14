@@ -515,17 +515,12 @@ const DomainSearchStep: StepType< {
 			AfterInitialSearchForm: showSkipBelowSearch
 				? () => (
 						<p className="domain-search--skip-step">
-							{ createInterpolateElement(
-								__( 'Not ready to pick a name? <skip>Choose a domain later</skip>' ),
-								{
-									skip: (
-										<Step.SkipButton
-											className="domain-search--skip-step__button"
-											onClick={ () => events.onSkip() }
-										/>
-									),
-								}
-							) }
+							<Step.SkipButton
+								className="domain-search--skip-step__button"
+								onClick={ () => events.onSkip() }
+							>
+								{ __( 'Start building now with a free .wordpress.com address' ) }
+							</Step.SkipButton>
 						</p>
 					)
 				: undefined,
