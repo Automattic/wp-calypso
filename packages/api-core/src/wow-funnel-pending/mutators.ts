@@ -24,13 +24,13 @@ export async function discardPreviewSite( blogId: number ): Promise< { discarded
  */
 export async function claimPreviewSiteWithSession(
 	blogId: number,
-	claimSecret: string
+	claimSecret?: string | null
 ): Promise< PreviewSiteClaim > {
 	return wpcom.req.post(
 		{
 			path: `/wow-funnel/preview-sites/${ blogId }/claim-session`,
 			apiNamespace: 'wpcom/v2',
 		},
-		{ claim_secret: claimSecret }
+		claimSecret ? { claim_secret: claimSecret } : {}
 	);
 }

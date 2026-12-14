@@ -47,7 +47,7 @@ type ClaimOutcome =
  */
 async function requestClaim(
 	blogId: number,
-	claimSecret: string
+	claimSecret: string | null
 ): Promise< ClaimOutcome | undefined > {
 	try {
 		return { claim: await claimPreviewSiteWithSession( blogId, claimSecret ) };
@@ -87,8 +87,10 @@ const ClaimPreview: StepType< {
 		const blogId = getClaimBlogId();
 		const claimSecret = blogId ? getClaimSecret( blogId ) : null;
 
-		if ( ! blogId || ! claimSecret ) {
-			recordClaimEvent( 'missing_link', { has_site: !! blogId } );
+		// Without a secret in the link, WordPress.com looks for the one it saved in a cookie when
+		// this browser made the preview.
+		if ( ! blogId ) {
+			recordClaimEvent( 'missing_link', { has_site: false } );
 			setRefusal( 'missing_link' );
 			return;
 		}
@@ -115,12 +117,21 @@ const ClaimPreview: StepType< {
 			return;
 		}
 
-		recordClaimEvent( 'refused', { error: outcome.code ?? outcome.refusal, tries } );
+		const refusal =
+			! claimSecret && outcome.refusal === 'preview_site_not_found'
+				? 'missing_link'
+				: outcome.refusal;
+
+		recordClaimEvent( 'refused', {
+			error: outcome.code ?? outcome.refusal,
+			has_secret: !! claimSecret,
+			tries,
+		} );
 		// The secret can't succeed again, so a reload shouldn't send it again.
-		if ( outcome.refusal === 'preview_site_not_found' ) {
+		if ( claimSecret && outcome.refusal === 'preview_site_not_found' ) {
 			clearClaimSecret( blogId );
 		}
-		setRefusal( outcome.refusal );
+		setRefusal( refusal );
 	}, [ submit ] );
 
 	useEffect( () => {

@@ -117,8 +117,35 @@ describe( 'ClaimPreview', () => {
 		expect( window.sessionStorage.getItem( 'claim-preview-secret:123' ) ).toBeNull();
 	} );
 
-	it( 'asks for the link again when this tab has no secret', async () => {
+	it( 'claims with the secret saved in a cookie when the link has none', async () => {
 		openClaimLink( '?site=123' );
+		claim.mockResolvedValue( {
+			blog_id: 123,
+			site_url: 'https://example.wpcomstaging.com',
+			launch_url: '/setup/launch-site?siteSlug=example.wpcomstaging.com',
+		} );
+
+		const submit = renderStep();
+
+		await waitFor( () =>
+			expect( submit ).toHaveBeenCalledWith( {
+				launchUrl: '/setup/launch-site?siteSlug=example.wpcomstaging.com',
+			} )
+		);
+		expect( claim ).toHaveBeenCalledWith( 123, null );
+	} );
+
+	it( 'asks for the link again when neither the link nor a cookie has a secret', async () => {
+		openClaimLink( '?site=123' );
+		claim.mockRejectedValue( { error: 'preview_site_not_found', statusCode: 404 } );
+
+		renderStep();
+
+		expect( await screen.findByText( 'Open your link again' ) ).toBeVisible();
+	} );
+
+	it( 'asks for the link again when it names no site', async () => {
+		openClaimLink( '' );
 
 		renderStep();
 
