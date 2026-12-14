@@ -245,7 +245,7 @@
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"autoprefixer": "^10.4.21",
 		"chroma-js": "^2.6.0",
-		"dotenv-webpack": "^9.0.0",
+		"dotenv-webpack": "^10.0.0",
 		"eslint": "^10.16.0",
 		"ignore-loader": "^0.1.2",
 		"pkg-dir": "^5.0.0",
