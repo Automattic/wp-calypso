@@ -22,6 +22,22 @@ const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
 
+const getHostFeatures = () => {
+	const features = new URLSearchParams( document.location.search ).get( 'features' );
+	if ( features === null ) {
+		return null;
+	}
+
+	const flags = features.split( ',' );
+	return {
+		viewSettings: flags.includes( 'view-settings' ),
+		fullView: flags.includes( 'full-view' ),
+		markAsUnread: flags.includes( 'mark-as-unread' ),
+		markAllAsRead: flags.includes( 'mark-all-as-read' ),
+	};
+};
+const hostFeatures = getHostFeatures();
+
 const fetchLocale = async ( localeSlug ) => {
 	try {
 		const response = await fetch(
@@ -98,11 +114,11 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ features, setFeatures ] = useState( {} );
+	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
 	useEffect( () => {
-		featuresPromise.then( setFeatures );
+		featuresPromise?.then( setFeatures );
 	}, [ featuresPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
@@ -275,7 +291,7 @@ const fetchFeatures = async ( wpcom ) => {
 };
 
 const init = ( wpcom ) => {
-	const featuresPromise = fetchFeatures( wpcom );
+	const featuresPromise = hostFeatures ? null : fetchFeatures( wpcom );
 	initTracks( wpcom );
 
 	if ( locale && 'en' !== locale ) {

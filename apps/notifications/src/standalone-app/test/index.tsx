@@ -154,7 +154,7 @@ describe( 'Notifications iframe app', () => {
 	} );
 
 	it.each( [ true, false ] )(
-		'enables the three actions only for Automattic users (membership: %s)',
+		'without host features, enables the three actions only for Automattic users (membership: %s)',
 		async ( isAutomattician ) => {
 			host.teams = Promise.resolve( { teams: isAutomattician ? [ { slug: 'a8c' } ] : [] } );
 			await openPanel( undefined );
@@ -202,14 +202,34 @@ describe( 'Notifications iframe app', () => {
 		TEST_TIMEOUT
 	);
 
-	it(
-		'ignores an empty host feature list and checks membership',
-		async () => {
-			host.teams = Promise.resolve( { teams: [ { slug: 'a8c' } ] } );
-			await openPanel( '' );
-			expect( host.get ).toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
-			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
-			expect( await screen.findByRole( 'button', { name: 'Open full view' } ) ).toBeVisible();
+	it.each( [
+		'',
+		'view-settings',
+		'mark-as-unread',
+		'full-view,mark-all-as-read',
+		'view-settings,full-view,mark-as-unread,mark-all-as-read',
+	] )(
+		'uses only the host features "%s" without requesting membership',
+		async ( features ) => {
+			await openPanel( features );
+			expect( host.startup ).toEqual( [ 'tracks', 'render' ] );
+
+			const { default: RestClient } = await import( '../../panel/rest-client' );
+			expect( RestClient ).toHaveBeenCalledWith( {
+				includeNoteContext: features.includes( 'view-settings' ),
+			} );
+			expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe(
+				features.includes( 'full-view' )
+			);
+			await waitFor( () =>
+				expect( !! screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).toBe(
+					features.includes( 'mark-all-as-read' )
+				)
+			);
+			const note = await openNote( userEvent.setup() );
+			expect( !! note.queryByRole( 'button', { name: 'Mark as unread' } ) ).toBe(
+				features.includes( 'mark-as-unread' )
+			);
 		},
 		TEST_TIMEOUT
 	);
@@ -329,24 +349,6 @@ describe( 'Notifications iframe app', () => {
 			);
 			expect( markAllAsRead ).toHaveBeenCalledTimes( 1 );
 			expect( host.received ).not.toContain( 'togglePanel' );
-		},
-		TEST_TIMEOUT
-	);
-
-	it(
-		'does not enable features from the URL for a non-Automattic user',
-		async () => {
-			const user = userEvent.setup();
-			host.teams = Promise.resolve( { teams: [] } );
-			await openPanel( 'view-settings,full-view,mark-as-unread,mark-all-as-read' );
-
-			await openNote( user );
-
-			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
-			expect( screen.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
-			expect(
-				screen.queryByRole( 'button', { name: /^Mark .* as read$/ } )
-			).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT
 	);
