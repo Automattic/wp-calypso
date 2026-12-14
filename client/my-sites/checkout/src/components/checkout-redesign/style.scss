@@ -1527,6 +1527,11 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 }
 
+// Onboarding's layout has no grey pane for the bar to blend into.
+.is-step-container-v2 .checkout-redesign-pinned-totals > button {
+	background: color-mix( in srgb, var( --studio-white ) 82%, transparent );
+}
+
 // Phones, Variant 1: "Checkout", then the order summary as one slim card that
 // opens to a receipt, the cart cards in the page, 24px between sections and
 // 18px section headings (order summary at the top, tighter type).
