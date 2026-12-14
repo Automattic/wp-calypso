@@ -118,8 +118,8 @@
 		}
 	}
 
-	// What the plan includes, under its term: a row for each, then what they'd
-	// come to on their own, in the green of the other savings.
+	// What the plan includes, under its term: a row for each, with what
+	// it would cost on its own.
 	.checkout-redesign-plan-extras {
 		border-block-start: 1px solid rgba( $black, 0.08 );
 		font-size: $font-size-small;
@@ -133,6 +133,10 @@
 		font-weight: 500;
 		line-height: 20px;
 		margin: 0 0 4px;
+
+		[role='tooltip'] {
+			font-weight: 400;
+		}
 	}
 
 	.checkout-redesign-plan-extras__list {
@@ -159,13 +163,9 @@
 		}
 	}
 
-	.checkout-redesign-plan-extras__total {
-		color: var( --studio-green-60 );
-		display: flex;
-		font-weight: 500;
-		gap: 12px;
-		justify-content: space-between;
-		margin-block-start: 8px;
+	// "You save" as what those extras come to, under Due today's amount.
+	.checkout-redesign-totals__saving.is-plan-extras {
+		text-align: end;
 	}
 
 	// Pay at the end of the summary (SummaryPay). In its tray at the window's

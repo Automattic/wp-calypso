@@ -218,7 +218,7 @@ export interface CheckoutRedesignIdeas {
 	hasOnePaymentList: boolean;
 	/** A yearly plan opens at three years, and a domain is added for two. */
 	hasLongerTermDefaults: boolean;
-	/** Under the plan's term, what it includes that we also sell on its own, with those prices and their total. */
+	/** Under the plan's term, what it includes with what each is worth on its own, and their total as "You save". */
 	hasPlanExtras: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
