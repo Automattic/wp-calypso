@@ -10,12 +10,7 @@ import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { Text } from '../../../../components/text';
-import {
-	chartColors,
-	convertTimeRangeToUnix,
-	getLineChartTickNumber,
-	getLineChartTickLabel,
-} from '../../utils';
+import { convertTimeRangeToUnix, getLineChartTickNumber, getLineChartTickLabel } from '../../utils';
 import MonitoringCard from '../monitoring-card';
 import type { PeriodData } from '../../types';
 import type { Site } from '@automattic/api-core';
@@ -90,14 +85,14 @@ export default function MonitoringPerformanceCard( {
 			data: requestsData || [],
 			options: {
 				gradient: {
-					from: chartColors[ 0 ],
-					to: chartColors[ 0 ],
+					from: '#3858E9',
+					to: '#3858E9',
 					fromOpacity: 0.2,
 					toOpacity: 0,
 				},
-				stroke: chartColors[ 0 ],
+				stroke: '#3858E9',
 				legendShapeStyle: {
-					color: chartColors[ 0 ],
+					color: '#3858E9',
 				},
 			},
 		},
@@ -134,7 +129,7 @@ export default function MonitoringPerformanceCard( {
 
 		switch ( key ) {
 			case requestsPerMinuteLabel:
-				return <GlyphDiamond size={ 50 } fill={ chartColors[ 0 ] } />;
+				return <GlyphDiamond size={ 50 } fill="#3858E9" />;
 			case averageResponseTimeLabel:
 				return <GlyphCircle size={ 50 } fill="#5BA300" />;
 		}

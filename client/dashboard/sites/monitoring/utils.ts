@@ -7,12 +7,7 @@ export function convertTimeRangeToUnix( timeRange: number ): TimeRange {
 	return { start, end };
 }
 
-export const chartColors = [
-	'var(--wpds-color-foreground-interactive-brand)',
-	'#5BA300',
-	'#F57600',
-	'#B51963',
-];
+export const chartColors = [ '#3858E9', '#5BA300', '#F57600', '#B51963' ];
 
 export function getLineChartTickNumber(
 	timeRange: number,

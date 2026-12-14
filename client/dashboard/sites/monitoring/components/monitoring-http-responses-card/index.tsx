@@ -191,7 +191,7 @@ export default function MonitoringHttpResponsesCard( {
 		return codeStyles.hasOwnProperty( key ) ? (
 			codeStyles[ key ].glyph
 		) : (
-			<GlyphSquare size={ 50 } fill={ chartColors[ 0 ] } />
+			<GlyphSquare size={ 50 } fill="#3858E9" />
 		);
 	};
 
