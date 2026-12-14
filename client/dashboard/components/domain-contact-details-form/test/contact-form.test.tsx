@@ -81,9 +81,6 @@ function validateWith(
 	} ) as unknown as ContactFormProps[ 'validate' ];
 }
 
-// ComboboxControl scrolls the highlighted option into view; jsdom doesn't implement it.
-Element.prototype.scrollIntoView = vi.fn();
-
 describe( '<ContactForm>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com:443' )
@@ -391,7 +388,7 @@ describe( '<ContactForm>', () => {
 		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
 		await user.type( await screen.findByRole( 'textbox', { name: 'Address' } ), 'x' );
 
-		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeVisible();
 		expect( save ).toBeDisabled();
 	} );
 
@@ -415,7 +412,7 @@ describe( '<ContactForm>', () => {
 		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
 		await user.type( await screen.findByRole( 'textbox', { name: 'Address' } ), 'x' );
 
-		expect( await screen.findByText( 'Bad name', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Bad name', {}, { timeout: 3000 } ) ).toBeVisible();
 	} );
 
 	test( 'shows a server error for the State field after the State changes', async () => {
@@ -438,7 +435,7 @@ describe( '<ContactForm>', () => {
 		await user.click( await screen.findByRole( 'option', { name: 'British Columbia' } ) );
 		await user.tab();
 
-		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeVisible();
 	} );
 
 	test( 'requires a State when the country has a states list', async () => {
@@ -494,7 +491,7 @@ describe( '<ContactForm>', () => {
 		await user.type( await screen.findByRole( 'textbox', { name: /^State/ } ), 'Nowhere' );
 		await user.tab();
 
-		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeVisible();
 	} );
 
 	test( 'shows no state as selected for a short states list and an empty state', async () => {
