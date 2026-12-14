@@ -154,13 +154,15 @@ describe( '<SslAutoProvisionNotice>', () => {
 	} );
 
 	test( 'sends no retry when the certificate was issued after the domain was cached', async () => {
+		const cachedDomain = getMockedDomainData( { ssl_status: 'pending' } );
+		queryClient.setQueryData( domainQuery( domainName ).queryKey, cachedDomain );
 		interceptDomain( getMockedDomainData( { ssl_status: 'active' } ) );
 
-		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'pending' } ) );
+		const { recordTracksEvent } = renderNotice( cachedDomain );
 
 		await waitFor( () => {
-			expect( queryClient.getQueryState( domainQuery( domainName ).queryKey )?.status ).toBe(
-				'success'
+			expect( queryClient.getQueryData( domainQuery( domainName ).queryKey )?.ssl_status ).toBe(
+				'active'
 			);
 		} );
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
