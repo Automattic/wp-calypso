@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import {
 	hasQueryableSite,
 	isAkismetProduct,
@@ -211,7 +211,7 @@ export default function CancellationMainContent( {
 		! willShowDomainOptionsRadioButtons( includedDomainPurchase, purchase );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ shouldShowDomainOptionsInline && (
 				<CancelPurchaseDomainOptions
 					includedDomainPurchase={ includedDomainPurchase }
@@ -260,6 +260,6 @@ export default function CancellationMainContent( {
 				onKeepSubscriptionClick={ onKeepSubscriptionClick }
 				onCancelClick={ onCancelClick }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import UserTaxForm from '../../../../../billing/tax-details/components/user-tax-form';
 import { Card, CardBody } from '../../../../../components/card';
@@ -18,13 +18,13 @@ export default function UserTaxInfoPage() {
 				/>
 			}
 		>
-			<VStack className="user-tax-info__form">
+			<Stack direction="column" gap="sm" className="user-tax-info__form">
 				<Card>
 					<CardBody>
 						<UserTaxForm />
 					</CardBody>
 				</Card>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

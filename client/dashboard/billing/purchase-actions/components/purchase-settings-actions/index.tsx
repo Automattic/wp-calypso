@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { useAuth } from '../../../../app/auth';
 import { ActionList } from '../../../../components/action-list';
 import {
@@ -60,7 +60,7 @@ export function PurchaseSettingsActions( { purchase }: { purchase: Purchase } ) 
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<ActionList>
 				<ReinstallButton purchase={ purchase } />
 				<JetpackCRMDownloadsButton purchase={ purchase } />
@@ -76,6 +76,6 @@ export function PurchaseSettingsActions( { purchase }: { purchase: Purchase } ) 
 				<MovePurchaseActionItem purchase={ purchase } />
 				<CancelOrRemoveActionButton purchase={ purchase } />
 			</ActionList>
-		</VStack>
+		</Stack>
 	);
 }

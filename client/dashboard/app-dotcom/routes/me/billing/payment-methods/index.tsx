@@ -7,17 +7,12 @@ import {
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Icon,
-	ToggleControl,
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, ToggleControl, Button } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { info, caution as warning } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -489,10 +484,10 @@ function getFields( {
 						) }
 					</Text>
 				) : (
-					<HStack justify="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Icon icon={ warning } size={ 16 } />
 						<Text intent="warning">{ __( 'Missing information' ) }</Text>
-					</HStack>
+					</Stack>
 				);
 			},
 		},
@@ -514,7 +509,7 @@ function PaymentMethodTitle( { paymentMethod }: { paymentMethod: StoredPaymentMe
 function PaymentMethodExpiry( { paymentMethod }: { paymentMethod: StoredPaymentMethod } ) {
 	if ( 'card_type' in paymentMethod && paymentMethod.card_type ) {
 		return (
-			<VStack>
+			<Stack direction="column" gap="sm">
 				<Text>
 					{ sprintf(
 						// translators: %(date)s: a formatted credit card expiration date, eg: 10/25
@@ -528,7 +523,7 @@ function PaymentMethodExpiry( { paymentMethod }: { paymentMethod: StoredPaymentM
 				{ paymentMethod.is_expired && (
 					<Text intent="warning">{ __( 'Credit card expired' ) }</Text>
 				) }
-			</VStack>
+			</Stack>
 		);
 	}
 

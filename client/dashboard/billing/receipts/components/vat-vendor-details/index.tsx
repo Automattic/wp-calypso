@@ -1,5 +1,6 @@
 import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import type { Receipt } from '@automattic/api-core';
 
 export default function VatVendorDetails( { receipt }: { receipt: Receipt } ) {
@@ -9,7 +10,7 @@ export default function VatVendorDetails( { receipt }: { receipt: Receipt } ) {
 	}
 
 	return (
-		<VStack spacing={ 1 } alignment="flex-start">
+		<Stack direction="column" gap="xs" align="flex-start">
 			<Text upperCase variant="muted" size={ 11 }>
 				{ sprintf(
 					/* translators: %s: tax name (e.g., "VAT", "GST") */
@@ -27,6 +28,6 @@ export default function VatVendorDetails( { receipt }: { receipt: Receipt } ) {
 					</div>
 				) ) }
 			</VStack>
-		</VStack>
+		</Stack>
 	);
 }

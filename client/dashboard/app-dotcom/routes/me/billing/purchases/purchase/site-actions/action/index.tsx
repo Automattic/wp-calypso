@@ -2,15 +2,10 @@ import { purchaseQuery, userPurchasesQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	Spinner,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Spinner, __experimentalText as Text } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../../app/locale';
@@ -244,9 +239,9 @@ export default function SiteLevelActions() {
 					/>
 				}
 			>
-				<VStack alignment="center" spacing={ 6 }>
+				<Stack direction="column" gap="xl" align="center" justify="center">
 					<Spinner />
-				</VStack>
+				</Stack>
 			</PageLayout>
 		);
 	}
@@ -333,7 +328,9 @@ export default function SiteLevelActions() {
 					/>
 				</CardBody>
 				<CardFooter isBorderless>
-					<HStack justify="flex-start">{ continueButton }</HStack>
+					<Stack gap="sm" align="center" justify="flex-start">
+						{ continueButton }
+					</Stack>
 				</CardFooter>
 			</Card>
 		</PageLayout>

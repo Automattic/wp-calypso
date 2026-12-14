@@ -5,9 +5,9 @@ import {
 	Flex,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../../app/locale';
 import ReceiptDetails from '../../../../../../billing/receipts/components/receipt-details';
@@ -56,9 +56,9 @@ export default function Receipt() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
-						<HStack justify="space-between">
-							<HStack spacing={ 4 } justify="flex-start">
+					<Stack direction="column" gap="lg">
+						<Stack gap="sm" align="center" justify="space-between">
+							<Stack gap="lg" align="center" justify="flex-start">
 								<img
 									src={ displayReceipt.icon }
 									alt={ displayReceipt.service }
@@ -87,12 +87,12 @@ export default function Receipt() {
 										</Text>
 									) }
 								</VStack>
-							</HStack>
+							</Stack>
 							<Text variant="muted" size={ 11 } className="receipt-date">
 								{ formattedDate }
 							</Text>
-						</HStack>
-						<VStack spacing={ 6 }>
+						</Stack>
+						<Stack direction="column" gap="xl">
 							<ReceiptDetails receipt={ displayReceipt } />
 							<ReceiptLineItems receipt={ displayReceipt } />
 							<Flex gap={ 2 }>
@@ -100,8 +100,8 @@ export default function Receipt() {
 									{ __( 'Print Receipt' ) }
 								</Button>
 							</Flex>
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</PageLayout>
