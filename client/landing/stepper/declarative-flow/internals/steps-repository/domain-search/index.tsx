@@ -515,9 +515,9 @@ const DomainSearchStep: StepType< {
 			AfterInitialSearchForm: showSkipBelowSearch
 				? () => (
 						<div className="domain-search--skip-step">
-							<Button variant="link" onClick={ () => events.onSkip() }>
+							<Step.SkipButton onClick={ () => events.onSkip() }>
 								{ __( 'Skip for now' ) }
-							</Button>
+							</Step.SkipButton>
 						</div>
 					)
 				: undefined,
