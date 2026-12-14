@@ -76,6 +76,7 @@ import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
+import { isMcpOAuthRedirect } from './utils/is-mcp-oauth-redirect';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './login-form.scss';
@@ -188,6 +189,11 @@ export class LoginForm extends Component {
 				setTimeout( () => this.usernameOrEmail && this.usernameOrEmail.focus(), 0 );
 		}
 
+		if ( this.shouldCreateMcpAccount( requestError ) ) {
+			this.createAccountWithMagicLogin( 'mcp' );
+			return;
+		}
+
 		// User entered an email address or username that doesn't have a corresponding WPCOM account
 		// and sign-up with magic links is enabled.
 		if (
@@ -196,7 +202,7 @@ export class LoginForm extends Component {
 			requestError.code === 'unknown_user' &&
 			! this.props.isWooJPC
 		) {
-			this.jetpackCreateAccountWithMagicLink();
+			this.createAccountWithMagicLogin( 'jetpack' );
 		}
 	}
 
@@ -372,7 +378,7 @@ export class LoginForm extends Component {
 				const isEmailAddress = usernameOrEmail.includes( '@' );
 
 				if ( isEmailAddress && isPasswordlessAccount( this.props.accountType ) ) {
-					this.jetpackCreateAccountWithMagicLink();
+					this.createAccountWithMagicLogin( 'jetpack' );
 					return;
 				}
 			}
@@ -395,7 +401,18 @@ export class LoginForm extends Component {
 		this.usernameOrEmail = input;
 	};
 
-	jetpackCreateAccountWithMagicLink() {
+	shouldCreateMcpAccount( requestError ) {
+		const { redirectTo, isJetpack, isWooJPC, isGravPoweredClient } = this.props;
+		return (
+			requestError?.code === 'unknown_user' &&
+			! isJetpack &&
+			! isGravPoweredClient &&
+			shouldUseMagicCode( { isMcpOAuth: isMcpOAuthRedirect( redirectTo ), isWooJPC } ) &&
+			emailValidator.validate( this.state.usernameOrEmail )
+		);
+	}
+
+	createAccountWithMagicLogin( flow ) {
 		// When a user enters a username or an email address that doesn't have a corresponding
 		// WPCOM account, we need to figure out whether the user entered a username or an email
 		// address. If the user entered an email address, we can safely attempt to create a WPCOM
@@ -403,15 +420,17 @@ export class LoginForm extends Component {
 		// a username, we need to prompt the user specifically for an email address to proceed with
 		// the WPCOM account creation with magic links.
 
+		const { currentQuery, isJetpack, redirectTo } = this.props;
+		const isMcpOAuth = flow === 'mcp';
 		const isEmailAddress = this.state.usernameOrEmail.includes( '@' );
 		if ( isEmailAddress ) {
 			// With Magic Links, create the user a WPCOM account linked to the entered email address
 			this.props.sendEmailLogin( this.state.usernameOrEmail, {
-				redirectTo: this.props.redirectTo,
+				redirectTo,
 				requestLoginEmailFormFlow: true,
 				createAccount: true,
-				...( shouldUseMagicCode( { isJetpack: this.props.isJetpack } ) && { tokenType: 'code' } ),
-				flow: 'jetpack',
+				...( shouldUseMagicCode( { isJetpack, isMcpOAuth } ) && { tokenType: 'code' } ),
+				flow,
 			} );
 		}
 
@@ -419,9 +438,10 @@ export class LoginForm extends Component {
 		page(
 			addQueryArgs(
 				{
+					...( isMcpOAuth && { ...currentQuery, redirect_to: redirectTo } ),
 					email_address: this.state.usernameOrEmail,
 				},
-				'/log-in/jetpack/link'
+				isMcpOAuth ? '/log-in/link' : '/log-in/jetpack/link'
 			)
 		);
 	}
@@ -706,7 +726,7 @@ export class LoginForm extends Component {
 
 	renderLoginCard() {
 		const {
-			requestError,
+			requestError: loginError,
 			socialAccountIsLinking: linkingSocialUser,
 			isWoo,
 			isSendingEmail,
@@ -721,6 +741,7 @@ export class LoginForm extends Component {
 		const isLastUsedPassword =
 			isSocialFirst && this.state.lastUsedAuthenticationMethod === 'password';
 
+		const requestError = this.shouldCreateMcpAccount( loginError ) ? null : loginError;
 		const isFormDisabled = this.state.isFormDisabledWhileLoading || this.props.isFormDisabled;
 		const isEmailOrUsernameInputDisabled =
 			isFormDisabled || this.isPasswordView() || isGravatarFixedAccountLogin;

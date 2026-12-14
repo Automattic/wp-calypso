@@ -6,6 +6,10 @@ type ShouldUseMagicCodeProps = {
 	 */
 	isJetpack?: boolean;
 	/**
+	 * Whether the login is for a WordPress.com MCP OAuth connection.
+	 */
+	isMcpOAuth?: boolean;
+	/**
 	 * Whether the login is for a Woo Jetpack Connection.
 	 */
 	isWooJPC?: boolean;
@@ -16,14 +20,18 @@ type ShouldUseMagicCodeProps = {
  * @param {ShouldUseMagicCodeProps} options
  * @returns {boolean}
  */
-export function shouldUseMagicCode( { isJetpack, isWooJPC }: ShouldUseMagicCodeProps ): boolean {
+export function shouldUseMagicCode( {
+	isJetpack,
+	isMcpOAuth,
+	isWooJPC,
+}: ShouldUseMagicCodeProps ): boolean {
 	if ( isWooJPC ) {
 		return false;
 	}
 
 	const isMagicCodeEnabled = config.isEnabled( 'login/use-magic-code' );
 
-	if ( isJetpack && isMagicCodeEnabled ) {
+	if ( ( isJetpack || isMcpOAuth ) && isMagicCodeEnabled ) {
 		return true;
 	}
 

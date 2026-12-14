@@ -97,7 +97,8 @@ const RequestLoginCode = ( {
 			<VerifyLoginCode
 				publicToken={ publicToken }
 				usernameOrEmail={ usernameOrEmail }
-				onResendEmail={ onSubmit }
+				onResendEmail={ flow === 'mcp' ? () => handleSendEmail() : onSubmit }
+				isMcpOAuth={ flow === 'mcp' }
 				isNewAccount={ isNewAccount }
 			/>
 		);

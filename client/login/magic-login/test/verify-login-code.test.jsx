@@ -43,17 +43,24 @@ const respondWithTwoStepChallenge = ( twoStepData ) =>
 		...twoStepData,
 	} );
 
-const submitCode = async ( { localeSlug = 'en' } = {} ) => {
+const submitCode = async ( { localeSlug = 'en', redirectTo = null, isMcpOAuth } = {} ) => {
 	const i18n = new I18N();
 	i18n.setLocale( { '': { localeSlug } } );
 
 	renderWithProvider(
 		<I18NContext.Provider value={ i18n }>
 			<LoginContext.Provider value={ { setHeaders: vi.fn() } }>
-				<VerifyLoginCode publicToken="public-token" usernameOrEmail="user@example.com" />
+				<VerifyLoginCode
+					publicToken="public-token"
+					usernameOrEmail="user@example.com"
+					isMcpOAuth={ isMcpOAuth }
+				/>
 			</LoginContext.Provider>
 		</I18NContext.Provider>,
-		{ reducers: { login: loginReducer } }
+		{
+			reducers: { login: loginReducer },
+			initialState: { login: { redirectTo: { original: redirectTo } } },
+		}
 	);
 
 	const user = userEvent.setup();
@@ -82,6 +89,18 @@ describe( 'VerifyLoginCode', () => {
 		await waitFor( () => expect( navigate ).toHaveBeenCalledWith( REDIRECT_TO ) );
 		expect( page ).not.toHaveBeenCalled();
 		expect( mockReboot ).not.toHaveBeenCalled();
+	} );
+
+	it( 'authenticates the code with the original MCP OAuth redirect and returns to it', async () => {
+		const redirectTo = 'https://public-api.wordpress.com/oauth2-1/authenticate?state=example';
+		respondWith( { redirect_to: redirectTo } );
+
+		await submitCode( { redirectTo, isMcpOAuth: true } );
+
+		await waitFor( () => expect( navigate ).toHaveBeenCalledWith( redirectTo ) );
+		expect(
+			new URLSearchParams( globalThis.fetch.mock.lastCall[ 1 ].body ).get( 'redirect_to' )
+		).toBe( redirectTo );
 	} );
 
 	it( 'marks a redirect to a post on a WordPress.com site so iOS keeps it in the browser', async () => {
@@ -133,6 +152,23 @@ describe( 'VerifyLoginCode', () => {
 		await waitFor( () =>
 			expect( page ).toHaveBeenCalledWith(
 				`/log-in/jetpack/backup?redirect_to=${ encodeURIComponent( REDIRECT_TO ) }`
+			)
+		);
+		expect( navigate ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps the MCP OAuth redirect through the non-Jetpack second-factor prompt', async () => {
+		const redirectTo = 'https://public-api.wordpress.com/oauth2-1/authorize?state=example';
+		respondWithTwoStepChallenge( {
+			redirect_to: redirectTo,
+			two_step_supported_auth_types: [ 'backup' ],
+		} );
+
+		await submitCode( { redirectTo, isMcpOAuth: true } );
+
+		await waitFor( () =>
+			expect( page ).toHaveBeenCalledWith(
+				`/log-in/backup?redirect_to=${ encodeURIComponent( redirectTo ) }`
 			)
 		);
 		expect( navigate ).not.toHaveBeenCalled();

@@ -1,11 +1,13 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
+import { isMcpOAuthRedirect } from 'calypso/blocks/login/utils/is-mcp-oauth-redirect';
 import { shouldUseMagicCode } from 'calypso/blocks/login/utils/should-use-magic-code';
 import MailIcon from 'calypso/components/social-icons/mail';
 import { useSelector, useDispatch } from 'calypso/state';
 import { resetMagicLoginRequestForm } from 'calypso/state/login/magic-login/actions';
-import { isFormDisabled } from 'calypso/state/login/selectors';
+import { getRedirectToOriginal, isFormDisabled } from 'calypso/state/login/selectors';
+import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
@@ -20,7 +22,12 @@ export const MagicLoginButton = ( { loginUrl, isJetpack, onClick }: MagicLoginBu
 	const translate = useTranslate();
 	const isDisabled = useSelector( isFormDisabled );
 	const dispatch = useDispatch();
-	const isMagicCodeEnabled = shouldUseMagicCode( { isJetpack } );
+	const redirectTo = useSelector( getRedirectToOriginal );
+	const isWooJPC = useSelector( isWooJPCFlow );
+	const isMagicCodeEnabled = shouldUseMagicCode( {
+		isJetpack,
+		isMcpOAuth: ! isWooJPC && isMcpOAuthRedirect( redirectTo ),
+	} );
 
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_login_magic_login_request_click', {
