@@ -228,20 +228,75 @@ describe( 'example-run-provider', () => {
 		const listener = vi.fn();
 		ctrl.provider.subscribe( listener );
 
-		// Older snapshot from a poll.
-		mockGet.mockResolvedValueOnce( makeSnapshot( { run_version: 9 } ) );
+		// Older snapshot from a poll with a different preview must still be ignored.
+		mockGet.mockResolvedValueOnce(
+			makeSnapshot( {
+				run_version: 9,
+				preview: {
+					url: 'https://talks-preview.wordpress.com/?token=older-poll',
+					embed: true,
+					expires_at: '2026-12-14T18:00:00Z',
+				},
+			} )
+		);
 		await vi.advanceTimersByTimeAsync( 2000 );
 		expect( ctrl.provider.getSnapshot() ).toBe( current );
 		expect( listener ).not.toHaveBeenCalled();
 
-		// Older snapshot from an action.
-		mockPost.mockResolvedValueOnce( makeSnapshot( { run_version: 8 } ) );
+		// Older snapshot from an action with a different preview must still be ignored.
+		mockPost.mockResolvedValueOnce(
+			makeSnapshot( {
+				run_version: 8,
+				preview: {
+					url: 'https://talks-preview.wordpress.com/?token=older-action',
+					embed: true,
+					expires_at: '2026-12-14T17:00:00Z',
+				},
+			} )
+		);
 		await ctrl.provider.saveAnswers( {
 			operationId: 'op-old-reply',
 			baseAnswerRevision: 1,
 			changes: [],
 		} );
 		expect( ctrl.provider.getSnapshot() ).toBe( current );
+		expect( listener ).not.toHaveBeenCalled();
+
+		// With a held error, an older snapshot must not clear the error or notify.
+		mockGet.mockRejectedValueOnce( Object.assign( new Error( 'transient' ), { status: 503 } ) );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		const heldError = ctrl.provider.getError();
+		expect( heldError ).toMatchObject( { status: 503, retryable: true } );
+		listener.mockClear();
+
+		mockGet.mockResolvedValueOnce(
+			makeSnapshot( {
+				run_version: 7,
+				preview: {
+					url: 'https://talks-preview.wordpress.com/?token=older-during-error',
+					embed: true,
+					expires_at: '2026-12-14T16:00:00Z',
+				},
+			} )
+		);
+		await vi.advanceTimersByTimeAsync( 4000 );
+		expect( ctrl.provider.getSnapshot() ).toBe( current );
+		expect( ctrl.provider.getError() ).toBe( heldError );
+		expect( listener ).not.toHaveBeenCalled();
+
+		mockPost.mockResolvedValueOnce(
+			makeSnapshot( {
+				run_version: 6,
+				preview: {
+					url: 'https://talks-preview.wordpress.com/?token=older-action-during-error',
+					embed: true,
+					expires_at: '2026-12-14T15:00:00Z',
+				},
+			} )
+		);
+		await ctrl.provider.cancel( { operationId: 'op-old-cancel' } );
+		expect( ctrl.provider.getSnapshot() ).toBe( current );
+		expect( ctrl.provider.getError() ).toBe( heldError );
 		expect( listener ).not.toHaveBeenCalled();
 
 		ctrl.destroy();
@@ -686,6 +741,75 @@ describe( 'example-run-provider', () => {
 		] );
 		expect( caught ).toEqual( normalized );
 		expect( ctrl.provider.getSnapshot() ).toBe( refreshed );
+
+		// Non-stale action rejection (exiting through the default throw) must also strip all raw WPError fields.
+		const nonStaleWpError = Object.assign( new Error( 'Stale run' ), {
+			method: 'POST',
+			path: '/big-sky/example-runs/run_a/answers',
+			body: { changes: [ { key: 'audience', op: 'set', value: 'SECRET_ANSWER_NON_STALE' } ] },
+			status: 409,
+			statusCode: 409,
+			code: 'stale_run',
+			data: {
+				status: 409,
+				field: 'run_version',
+				reason: 'version_mismatch',
+				recovery: 'reload',
+				retryable: false,
+				trace_id: 'trace_non_stale',
+			},
+		} );
+		mockPost.mockRejectedValueOnce( nonStaleWpError );
+
+		let caughtNonStale: unknown;
+		try {
+			await ctrl.provider.saveAnswers( {
+				operationId: 'op-stale-run',
+				baseAnswerRevision: 2,
+				changes: [ { key: 'audience', op: 'set', value: 'SECRET_ANSWER_NON_STALE' } ],
+			} );
+		} catch ( err ) {
+			caughtNonStale = err;
+		}
+
+		const expectedNonStale = {
+			code: 'stale_run',
+			message: 'Stale run',
+			status: 409,
+			field: 'run_version',
+			reason: 'version_mismatch',
+			recovery: 'reload',
+			retryable: false,
+			facts: null,
+		};
+		expect( Object.keys( caughtNonStale as Record< string, unknown > ).sort() ).toEqual( [
+			'code',
+			'facts',
+			'field',
+			'message',
+			'reason',
+			'recovery',
+			'retryable',
+			'status',
+		] );
+		expect( caughtNonStale ).toEqual( expectedNonStale );
+		expect( JSON.stringify( caughtNonStale ) ).not.toContain( 'SECRET_ANSWER_NON_STALE' );
+
+		const heldNonStaleError = ctrl.provider.getError();
+		expect(
+			Object.keys( heldNonStaleError as unknown as Record< string, unknown > ).sort()
+		).toEqual( [
+			'code',
+			'facts',
+			'field',
+			'message',
+			'reason',
+			'recovery',
+			'retryable',
+			'status',
+		] );
+		expect( heldNonStaleError ).toEqual( expectedNonStale );
+		expect( JSON.stringify( heldNonStaleError ) ).not.toContain( 'SECRET_ANSWER_NON_STALE' );
 
 		ctrl.destroy();
 	} );
