@@ -461,7 +461,7 @@ function build( rootDir ) {
 				'**/test-utils/**',
 				'**/test-helpers/**',
 				'**/__mocks__/**',
-				'**/vitest-setup.{js,jsx,ts,tsx,mjs,cjs}',
+				'**/vitest[-.]setup.{js,jsx,ts,tsx,mjs,cjs}',
 				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
 			],
 			// E2E tests run in a real browser, where navigating is fine.
