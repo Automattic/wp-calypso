@@ -144,6 +144,7 @@ function renderCheckout( {
 	return {
 		processor,
 		onPaymentError,
+		unmount: view.unmount,
 		setBlocked: ( isBlocked: boolean ) => view.rerender( ui( isBlocked ) ),
 	};
 }
@@ -368,33 +369,64 @@ describe( 'createApplePayExpressMethod', () => {
 		expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible();
 	} );
 
-	test.each( [
-		[ 'checkout is blocked', ( setBlocked: ( isBlocked: boolean ) => void ) => setBlocked( true ) ],
+	describe.each( [
+		[ 'Stripe checks the form', mocks.submit, {}, 1 ],
 		[
-			'the total changes',
-			( setBlocked: ( isBlocked: boolean ) => void ) => {
-				mocks.cart = { ...cart, total_cost_integer: 22000 };
-				setBlocked( false );
-			},
+			'Stripe creates the payment method',
+			mocks.createPaymentMethod,
+			{ paymentMethod: { id: 'pm_123', billing_details: {} } },
+			0,
 		],
-	] )( 'does not charge when %s while the sheet is open', async ( _, change ) => {
-		let finishCreating: ( value: unknown ) => void = () => {};
-		mocks.createPaymentMethod.mockReturnValue(
-			new Promise( ( resolve ) => ( finishCreating = resolve ) )
-		);
-		const { processor, setBlocked, onPaymentError } = await renderWithApplePaySelected();
-		click();
-		let confirmation: ReturnType< typeof confirm > | undefined;
-		await act( async () => {
-			confirmation = confirm();
+	] )( 'while %s', ( _when, pendingCall, result, sheetFailures ) => {
+		type SetBlocked = ( isBlocked: boolean ) => void;
+		const setTotal = ( total_cost_integer: number ) => ( setBlocked: SetBlocked ) => {
+			mocks.cart = { ...cart, total_cost_integer };
+			setBlocked( false );
+		};
+
+		async function confirmAndHold() {
+			let finish: ( value: unknown ) => void = () => {};
+			pendingCall.mockReturnValue( new Promise( ( resolve ) => ( finish = resolve ) ) );
+			click();
+			let confirmation: ReturnType< typeof confirm > | undefined;
+			await act( async () => {
+				confirmation = confirm();
+			} );
+			expect( pendingCall ).toHaveBeenCalledTimes( 1 );
+			return {
+				event: confirmation?.event,
+				finish: () =>
+					act( async () => {
+						finish( result );
+						await confirmation?.done;
+					} ),
+			};
+		}
+
+		test.each( [
+			[ 'checkout is blocked', ( setBlocked: SetBlocked ) => setBlocked( true ), true ],
+			[ 'the total changes', setTotal( 22000 ), true ],
+			[ 'the cart becomes free', setTotal( 0 ), false ],
+		] )( 'does not charge if %s', async ( _what, change, isStillShown ) => {
+			const checkout = await renderWithApplePaySelected();
+			const { event, finish } = await confirmAndHold();
+			change( checkout.setBlocked );
+			await finish();
+			expect( checkout.processor ).not.toHaveBeenCalled();
+
+			// The sheet can only be told while it's open and the button is there.
+			const expectedSheetFailures = isStillShown ? sheetFailures : 0;
+			expect( event?.paymentFailed ).toHaveBeenCalledTimes( expectedSheetFailures );
+			expect( checkout.onPaymentError ).toHaveBeenCalledTimes( 1 - expectedSheetFailures );
 		} );
-		change( setBlocked );
-		await act( async () => {
-			finishCreating( { paymentMethod: { id: 'pm_123', billing_details: {} } } );
-			await confirmation?.done;
+
+		test( 'does not charge if checkout is closed', async () => {
+			const checkout = await renderWithApplePaySelected();
+			const { event, finish } = await confirmAndHold();
+			checkout.unmount();
+			await finish();
+			expect( checkout.processor ).not.toHaveBeenCalled();
+			expect( event?.paymentFailed ).not.toHaveBeenCalled();
 		} );
-		expect( confirmation?.event.paymentFailed ).not.toHaveBeenCalled();
-		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
-		expect( processor ).not.toHaveBeenCalled();
 	} );
 } );

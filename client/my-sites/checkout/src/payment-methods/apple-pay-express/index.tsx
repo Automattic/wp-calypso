@@ -99,11 +99,36 @@ function ApplePayExpressButton( {
 	useLayoutEffect( () => {
 		latest.current = { disabled, onClick, priceKey };
 	} );
+	// A cart that becomes free unmounts this button, which would leave the
+	// values above out of date.
+	const isMounted = useRef( false );
+	useLayoutEffect( () => {
+		isMounted.current = true;
+		return () => {
+			isMounted.current = false;
+		};
+	}, [] );
 	const approvedPriceKey = useRef< string | null >( null );
 	const isConfirming = useRef( false );
 
 	const canConfirm = () =>
-		! latest.current.disabled && latest.current.priceKey === approvedPriceKey.current;
+		isMounted.current &&
+		! latest.current.disabled &&
+		latest.current.priceKey === approvedPriceKey.current;
+
+	const showError = ( message?: string ) =>
+		setTransactionError(
+			message ?? __( "Sorry, we couldn't process your payment. Please try again later." )
+		);
+
+	// Only while the payment sheet is open: `paymentFailed()` throws once it's closed.
+	const failSheet = ( event: StripeExpressCheckoutElementConfirmEvent, message?: string ) => {
+		if ( isMounted.current ) {
+			event.paymentFailed( { reason: 'fail', message } );
+		} else {
+			showError( message );
+		}
+	};
 
 	const handleClick = ( event: StripeExpressCheckoutElementClickEvent ) => {
 		if ( latest.current.disabled ) {
@@ -114,22 +139,22 @@ function ApplePayExpressButton( {
 		event.resolve( { lineItems: getLineItems( paymentRequestOptions ) } );
 	};
 
-	// Returns nothing if it failed, after telling the payment sheet.
+	// Returns nothing if it failed, after reporting the failure.
 	const createPaymentMethod = async ( event: StripeExpressCheckoutElementConfirmEvent ) => {
 		if ( ! stripe || ! elements || ! canConfirm() ) {
-			event.paymentFailed( { reason: 'fail' } );
+			failSheet( event );
 			return;
 		}
 		try {
 			const { error } = await elements.submit();
-			if ( error ) {
-				event.paymentFailed( { reason: 'invalid_payment_data', message: error.message } );
+			if ( error || ! canConfirm() ) {
+				failSheet( event, error?.message );
 				return;
 			}
 			return await stripe.createPaymentMethod( { elements } );
 		} catch ( error ) {
 			debug( 'creating the payment method failed', error );
-			event.paymentFailed( { reason: 'fail' } );
+			failSheet( event );
 		}
 	};
 
@@ -139,14 +164,11 @@ function ApplePayExpressButton( {
 			return;
 		}
 
-		// Stripe has closed the sheet by now, with or without an error, and
-		// `paymentFailed()` throws once it's closed. Checkout shows the rest.
+		// Stripe has closed the sheet by now, with or without an error.
 		const { paymentMethod, error } = result;
 		const { onClick: processPayment } = latest.current;
 		if ( error || ! processPayment || ! canConfirm() ) {
-			setTransactionError(
-				error?.message ?? __( "Sorry, we couldn't process your payment. Please try again later." )
-			);
+			showError( error?.message );
 			return;
 		}
 
