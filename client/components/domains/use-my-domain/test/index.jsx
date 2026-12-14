@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
@@ -11,6 +12,10 @@ import UseMyDomain from '../index';
 vi.mock( '@automattic/data-stores', async () => ( {
 	...( await vi.importActual( '@automattic/data-stores' ) ),
 	useSiteDomainsQuery: () => ( { isFetchingSiteDomains: false } ),
+} ) );
+vi.mock( '@automattic/calypso-analytics', async () => ( {
+	...( await vi.importActual( '@automattic/calypso-analytics' ) ),
+	recordTracksEvent: vi.fn(),
 } ) );
 vi.mock( 'calypso/lib/domains/get-wpcom-registration-status', () => ( {
 	getWpcomRegistrationStatus: () => Promise.resolve( null ),
@@ -85,4 +90,31 @@ test( 'stays put when the user leaves before the prefilled domain is checked', a
 	await act( async () => resolveAvailability( { status: 'mappable' } ) );
 
 	expect( onNextStep ).not.toHaveBeenCalled();
+} );
+
+test( 'records an event when the user submits an internationalized domain name', async () => {
+	renderUseMyDomain();
+
+	await userEvent.type( screen.getByRole( 'textbox' ), 'qhapaqñan.cl' );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+	expect( screen.getByRole( 'link', { name: 'Learn more' } ) ).toBeVisible();
+	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_domain_idn_not_supported_error', {
+		domain_name: 'qhapaqñan.cl',
+		flow: 'connect',
+	} );
+} );
+
+test( 'records no event when the invalid domain has only ASCII characters', async () => {
+	recordTracksEvent.mockClear();
+	renderUseMyDomain();
+
+	await userEvent.type( screen.getByRole( 'textbox' ), 'example..com' );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+	expect( screen.getByText( /This is not a valid domain/ ) ).toBeVisible();
+	expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+		'calypso_domain_idn_not_supported_error',
+		expect.anything()
+	);
 } );

@@ -28,6 +28,8 @@ import FormattedHeader from 'calypso/components/formatted-header';
 import { getDashboardFromQuery } from 'calypso/dashboard/app/routing';
 import BodySectionCssClass from 'calypso/layout/body-section-css-class';
 import { getWpcomRegistrationStatus } from 'calypso/lib/domains/get-wpcom-registration-status';
+import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
+import { recordInternationalizedDomainNameError } from 'calypso/lib/domains/record-internationalized-domain-name-error';
 import wpcom from 'calypso/lib/wp';
 import { fetchSiteDomains } from 'calypso/my-sites/domains/domain-management/domains-table-fetch-functions';
 import { isUpdatingPrimaryDomain } from 'calypso/state/sites/domains/selectors';
@@ -136,6 +138,9 @@ function UseMyDomain( props ) {
 	const validateDomainName = useCallback( ( domain ) => {
 		const errorMessage = getDomainNameValidationErrorMessage( domain );
 		setDomainNameValidationError( errorMessage );
+		if ( errorMessage && hasNonAsciiCharacters( domain ) ) {
+			recordInternationalizedDomainNameError( domain, 'connect' );
+		}
 		return ! errorMessage;
 	}, [] );
 

@@ -12,6 +12,9 @@ import { useSelector } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormInput from 'calypso/components/forms/form-text-input';
 import InfoPopover from 'calypso/components/info-popover';
+import { domainAvailability } from 'calypso/lib/domains/constants';
+import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
+import { recordInternationalizedDomainNameError } from 'calypso/lib/domains/record-internationalized-domain-name-error';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { getCurrentUserCurrencyCode } from 'calypso/state/currency-code/selectors';
 import { useValidationMessage } from './use-validation-message';
@@ -138,6 +141,17 @@ export function DomainCodePair( {
 			} );
 		}
 	}, [ shouldReportError, valid, domain, message, errorStatus ] );
+
+	const isInternationalizedDomainNameError =
+		( errorStatus === domainAvailability.INVALID ||
+			errorStatus === domainAvailability.INVALID_TLD ) &&
+		hasNonAsciiCharacters( domain );
+
+	useEffect( () => {
+		if ( isInternationalizedDomainNameError ) {
+			recordInternationalizedDomainNameError( domain, 'transfer' );
+		}
+	}, [ isInternationalizedDomainNameError, domain ] );
 
 	const domainActions = () => (
 		<span className="validation-actions">
