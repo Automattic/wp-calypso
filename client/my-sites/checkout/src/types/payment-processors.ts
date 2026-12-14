@@ -1,9 +1,23 @@
 import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { GetThankYouUrl } from '../hooks/use-get-thank-you-url';
 import type { StripeConfiguration } from '@automattic/calypso-stripe';
+import type { Visibility } from '@automattic/data-stores';
 import type { ResponseCart } from '@automattic/shopping-cart';
 import type { ManagedContactDetails } from '@automattic/wpcom-checkout';
 import type { Stripe } from '@stripe/stripe-js';
+
+/** How to set up the site created along with the account in a logged-out checkout. */
+export interface NewSiteParams {
+	blog_name: string;
+	blog_title: string;
+	public: Visibility;
+	options: {
+		site_creation_flow: string;
+		wpcom_public_coming_soon: 1;
+	};
+	find_available_url: boolean;
+	validate: boolean;
+}
 
 export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	includeDomainDetails: boolean;
@@ -22,6 +36,11 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	 * logged-out checkout, before the transaction is submitted.
 	 */
 	onSiteCreated?: ( siteId: number ) => void;
+	/**
+	 * The site to create along with the account when the flow before checkout
+	 * saved none. Without either, the server sets up the site itself.
+	 */
+	defaultSiteParams?: NewSiteParams;
 	contactDetails: ManagedContactDetails | undefined;
 	recaptchaClientId?: number;
 	/**

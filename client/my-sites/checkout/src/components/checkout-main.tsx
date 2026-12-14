@@ -84,6 +84,7 @@ import {
 	getCheckoutRedesignIdeas,
 	getCheckoutRedesignTheme,
 	getSignupProductAlias,
+	getSignupSiteParams,
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
@@ -630,6 +631,7 @@ export default function CheckoutMain( {
 	);
 	const includeDomainDetails = contactDetailsType === 'domain';
 	const includeGSuiteDetails = contactDetailsType === 'gsuite';
+	const isSignup = !! previewIdeas?.isSignup;
 	const dataForProcessor: PaymentProcessorOptions = useMemo(
 		() => ( {
 			contactDetails,
@@ -638,8 +640,13 @@ export default function CheckoutMain( {
 			includeDomainDetails,
 			includeGSuiteDetails,
 			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
-			siteId: updatedSiteId,
+			// The logged-out cart never learns the ID of a site this checkout
+			// created, so without it a retry after a decline would create another.
+			siteId: ( isSignup ? createdSiteId : undefined ) ?? updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
+			...( isSignup && {
+				defaultSiteParams: getSignupSiteParams( String( translate( 'My Site' ) ) ),
+			} ),
 			siteSlug: updatedSiteSlug,
 			stripeConfiguration,
 			stripe,
@@ -658,6 +665,9 @@ export default function CheckoutMain( {
 			includeGSuiteDetails,
 			responseCart,
 			wpcomGiftDetails,
+			isSignup,
+			createdSiteId,
+			translate,
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,

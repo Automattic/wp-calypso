@@ -50,6 +50,7 @@ export async function createWpcomAccountBeforeTransaction(
 		signupFlowName,
 		email: transactionOptions.contactDetails?.email?.value,
 		siteId: transactionOptions.siteId,
+		defaultSiteParams: transactionOptions.defaultSiteParams,
 		recaptchaClientId: transactionOptions.recaptchaClientId,
 	} ).then( ( response ) => {
 		const siteIdFromResponse: number | undefined = parseInt(
