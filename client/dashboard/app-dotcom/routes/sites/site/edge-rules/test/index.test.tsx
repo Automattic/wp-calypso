@@ -89,8 +89,8 @@ const rulesResponse = {
 
 describe( '<EdgeRules>', () => {
 	afterEach( () => {
-		// Unmount first: clearing the shared client under a mounted page refetches its queries,
-		// with no mocks left to answer them.
+		// Unmount first: a page that re-renders after the shared client is cleared fetches its
+		// data again, with no mocks left to answer it.
 		cleanup();
 		queryClient.clear();
 		nock.cleanAll();
