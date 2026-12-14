@@ -175,15 +175,18 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'boots while membership is pending and stays usable if the lookup fails',
+		'waits for membership before rendering and opens with features disabled if it fails',
 		async () => {
 			let rejectTeams: ( error: Error ) => void = () => {};
 			host.teams = new Promise( ( _, reject ) => {
 				rejectTeams = reject;
 			} );
-			await openPanel( undefined );
+			const opening = openPanel( undefined );
+			await waitFor( () => expect( host.startup ).toEqual( [ 'teams', 'tracks' ] ) );
+			expect( host.received ).not.toContain( 'iFrameReady' );
 			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
 			await act( async () => rejectTeams( new Error( 'Unavailable' ) ) );
+			await opening;
 			expect( screen.getByRole( 'button', { name: 'First comment' } ) ).toBeVisible();
 		},
 		TEST_TIMEOUT

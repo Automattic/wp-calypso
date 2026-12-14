@@ -96,7 +96,7 @@ export default function Notifications() {
 							selectedNoteId={ noteId }
 							setSelectedNoteId={ setSelectedNoteId }
 							onViewSettings={ () => navigate( { to: '/me/notifications' } ) }
-							isMarkAsUnreadEnabled={ config.isEnabled( 'notifications/mark-as-unread' ) }
+							features={ { markAsUnread: config.isEnabled( 'notifications/mark-as-unread' ) } }
 							tracksSurface="dashboard_page"
 							onFirstLoad={ ( result ) => {
 								if ( ! isFallbackArrival ) {

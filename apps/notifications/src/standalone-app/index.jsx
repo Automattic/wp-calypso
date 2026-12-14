@@ -13,7 +13,6 @@ import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
-import useFeatures from './use-features';
 
 import './style.scss';
 
@@ -95,8 +94,7 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom, teamsPromise } ) => {
-	const features = useFeatures( teamsPromise );
+const NotesWrapper = ( { wpcom, features } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
@@ -252,20 +250,26 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom, teamsPromise ) => {
+const render = ( wpcom, features ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } teamsPromise={ teamsPromise } /> );
+	root.render( <NotesWrapper wpcom={ wpcom } features={ features } /> );
 };
 
-const init = ( wpcom ) => {
+const init = async ( wpcom ) => {
 	const teamsPromise = wpcom.req
 		.get( { path: '/read/teams', apiVersion: '1.2' } )
 		.catch( () => ( {} ) );
 	initTracks( wpcom );
-	render( wpcom, teamsPromise );
+	const { teams } = await teamsPromise;
+	const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
+	render( wpcom, {
+		fullView: isAutomattician,
+		markAsUnread: isAutomattician,
+		markAllAsRead: isAutomattician,
+	} );
 };
 
 createClient().then( init );
