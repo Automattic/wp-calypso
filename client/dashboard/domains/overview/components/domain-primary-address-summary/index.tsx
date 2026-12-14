@@ -6,6 +6,7 @@ import { useAuth } from '../../../../app/auth';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SummaryButton from '../../../../components/summary-button';
 import { canUserSetPrimaryDomain } from '../../../../utils/domain';
+import { canManageSite } from '../../../../utils/site-permissions';
 import { getSiteDisplayUrl, getSitePlanUpgradeUrl } from '../../../../utils/site-url';
 import type { Domain } from '@automattic/api-core';
 
@@ -31,6 +32,7 @@ export default function DomainPrimaryAddressSummary( {
 
 	if (
 		! site ||
+		! canManageSite( site ) ||
 		domain.is_domain_only_site ||
 		! primaryAddressTypes.includes( domain.subtype.id )
 	) {
@@ -52,10 +54,10 @@ export default function DomainPrimaryAddressSummary( {
 		);
 	}
 
-	const redirectsBadge = {
-		// translators: %s is the site address that visitors to this domain are sent to, e.g. example.wordpress.com.
-		text: sprintf( __( 'Redirects to %s' ), getSiteDisplayUrl( site ) ),
-	};
+	// translators: %s is the site address that visitors to this domain are sent to, e.g. example.wordpress.com.
+	const redirectsText = sprintf( __( 'Redirects to %s' ), getSiteDisplayUrl( site ) );
+	// A domain that does not point to WordPress.com does not redirect to the site address.
+	const showRedirect = domain.points_to_wpcom;
 
 	if ( ! canUserSetPrimaryDomain( site, user ) ) {
 		return (
@@ -63,7 +65,7 @@ export default function DomainPrimaryAddressSummary( {
 				href={ getSitePlanUpgradeUrl( site ) }
 				title={ title }
 				badges={ [
-					{ ...redirectsBadge, intent: 'medium' },
+					...( showRedirect ? [ { text: redirectsText, intent: 'medium' as const } ] : [] ),
 					{ text: __( 'Upgrade to make primary' ) },
 				] }
 				density="medium"
@@ -77,7 +79,7 @@ export default function DomainPrimaryAddressSummary( {
 		<RouterLinkSummaryButton
 			to={ `/sites/${ site.slug }/domains` }
 			title={ title }
-			badges={ [ redirectsBadge ] }
+			badges={ showRedirect ? [ { text: redirectsText } ] : [] }
 			density="medium"
 			disabled={ isDisabled }
 			onClick={ () => onClick?.( 'change' ) }

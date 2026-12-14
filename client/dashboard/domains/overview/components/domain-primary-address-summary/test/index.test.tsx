@@ -32,6 +32,7 @@ function renderSummary( {
 		site_slug: 'example.wordpress.com',
 		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
 		primary_domain: false,
+		points_to_wpcom: true,
 		is_domain_only_site: false,
 		...customDomain,
 	} as Domain;
@@ -41,6 +42,7 @@ function renderSummary( {
 		ID: 123,
 		slug: 'example.wordpress.com',
 		URL: 'https://example.wordpress.com',
+		capabilities: { manage_options: true },
 		plan: { is_free: isFreePlan, features: { active: planFeatures } },
 		site_migration: {},
 	} as unknown as Site );
