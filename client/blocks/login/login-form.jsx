@@ -29,6 +29,7 @@ import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
 import { getRedirectUri, getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
+import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
@@ -1433,6 +1434,7 @@ export class LoginForm extends Component {
 				isWoo={ this.props.isWoo }
 				currentRoute={ this.props.currentRoute }
 				from={ this.props.currentQuery?.from }
+				showClaude={ shouldShowSignInWithClaude( currentQuery, this.props.initialQuery ) }
 			/>
 		);
 

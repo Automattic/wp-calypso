@@ -59,7 +59,7 @@
 		"purchases/site-transfer": true,
 		"resurrected-users/90-day-eligibility": true,
 		"rum-tracking/logstash": true,
-		"sign-in-with-claude": false,
+		"sign-in-with-claude": true,
 		"site-spec": true,
 		"two-factor/enhanced-security": true,
 		"webauthn/related-origin-requests": true,

@@ -359,6 +359,17 @@ describe( 'LoginForm', () => {
 		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'top@example.com' );
 	} );
 
+	test.each( [
+		[ 'shows', { signin_claude: '1' }, 1 ],
+		[ 'hides', {}, 0 ],
+	] )( '%s the Claude button for the query %o', ( name, current, count ) => {
+		render( <LoginForm />, { initialState: { route: { query: { current, initial: {} } } } } );
+
+		expect( screen.queryAllByRole( 'button', { name: 'Continue with Claude' } ) ).toHaveLength(
+			count
+		);
+	} );
+
 	describe( 'social login redirect', () => {
 		const resume =
 			'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
@@ -425,7 +436,9 @@ describe( 'LoginForm', () => {
 			} );
 			if ( clickFirst ) {
 				vi.stubGlobal( 'location', new URL( window.location.href ) );
-				const { unmount } = render( <LoginForm /> );
+				const { unmount } = render( <LoginForm />, {
+					initialState: { route: { query: { current: { signin_claude: '1' }, initial: {} } } },
+				} );
 				await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 				unmount();
 				vi.unstubAllGlobals();

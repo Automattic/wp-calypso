@@ -41,6 +41,7 @@ class SocialLoginForm extends Component {
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		oauth2Client: PropTypes.object,
 		isWoo: PropTypes.bool,
+		showClaude: PropTypes.bool,
 		currentRoute: PropTypes.string,
 		from: PropTypes.string,
 	};
@@ -74,7 +75,7 @@ class SocialLoginForm extends Component {
 		{
 			service: 'claude',
 			enabled:
-				config.isEnabled( 'sign-in-with-claude' ) &&
+				this.props.showClaude &&
 				! this.props.isJetpack &&
 				! this.props.oauth2Client &&
 				! this.props.isWoo,

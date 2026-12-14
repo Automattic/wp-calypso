@@ -167,7 +167,10 @@ describe( 'Claude connector login flow', () => {
 	test( 'auto-starts Claude on /log-in with a matching redirect_to, showing loader and terms and matching the click URL', async () => {
 		const clickLocation = stubTrackedLocation( 'https://wordpress.com/log-in' );
 		const clickStore = createTestStore( {
-			route: { path: { current: '/log-in' }, query: { current: {}, initial: {} } },
+			route: {
+				path: { current: '/log-in' },
+				query: { current: { signin_claude: '1' }, initial: {} },
+			},
 		} );
 		const { unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
 			store: clickStore,
@@ -876,7 +879,10 @@ describe( 'Claude connector login flow', () => {
 		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
 		const loginStore = createTestStore( {
 			login: { redirectTo: { original: null } },
-			route: { path: { current: '/log-in' }, query: { current: {}, initial: {} } },
+			route: {
+				path: { current: '/log-in' },
+				query: { current: { signin_claude: '1' }, initial: {} },
+			},
 		} );
 
 		const { unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
