@@ -22,6 +22,7 @@ type EditedField = {
 	recordRef: RecordRef;
 	field: string;
 	valueBefore: unknown;
+	// Empty for a field outside `SINGLE_VALUE_FIELDS`.
 	toolValues: unknown[];
 	abilityName: string;
 	status: EditStatus;
@@ -102,9 +103,9 @@ function getNextStatus( {
 			return 'discarded';
 		}
 
-		return ! SINGLE_VALUE_FIELDS.includes( field ) || isToolValue( edits[ field ], toolValues )
-			? 'unsaved'
-			: 'replaced';
+		return toolValues.length && ! isToolValue( edits[ field ], toolValues )
+			? 'replaced'
+			: 'unsaved';
 	}
 
 	switch ( status ) {
@@ -184,7 +185,7 @@ function trackEdits(
 				recordRef,
 				field,
 				valueBefore,
-				toolValues: [ ...toolValues, edits[ field ] ],
+				toolValues: SINGLE_VALUE_FIELDS.includes( field ) ? [ ...toolValues, edits[ field ] ] : [],
 				abilityName,
 				status: 'unsaved',
 			} );
