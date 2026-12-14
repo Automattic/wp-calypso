@@ -184,10 +184,14 @@ describe( 'Notifications iframe app', () => {
 			const opening = openPanel( undefined );
 			await waitFor( () => expect( host.startup ).toEqual( [ 'teams', 'tracks' ] ) );
 			expect( host.received ).not.toContain( 'iFrameReady' );
-			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
 			await act( async () => rejectTeams( new Error( 'Unavailable' ) ) );
 			await opening;
 			expect( screen.getByRole( 'button', { name: 'First comment' } ) ).toBeVisible();
+
+			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).not.toBeInTheDocument();
+			const note = await openNote( userEvent.setup() );
+			expect( note.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT
 	);
