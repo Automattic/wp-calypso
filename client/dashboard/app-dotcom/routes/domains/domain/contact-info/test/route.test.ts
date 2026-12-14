@@ -3,7 +3,7 @@
  */
 
 import { isSupportSession } from '@automattic/calypso-support-session';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
 import {
@@ -49,16 +49,24 @@ describe( '/domains/$domainName/contact-info', () => {
 			.get( /^\/rest\/v1.1\/domains\/supported-states\// )
 			.query( true )
 			.reply( 200, [] );
-		nock( 'https://public-api.wordpress.com' )
+		return nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/domain-contact-information/validate' )
 			.reply( 200, { success: true } );
 	}
 
 	test( 'renders', async () => {
-		mockContactInfo();
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		onTestFinished( () => {
+			vi.useRealTimers();
+		} );
+		const validation = mockContactInfo();
 		renderRoute( '/domains/example.com/contact-info' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Contact details' } ) ).toBeVisible();
+
+		// The form validates its initial data after a debounce.
+		await vi.advanceTimersByTimeAsync( 1000 );
+		await waitFor( () => expect( validation.isDone() ).toBe( true ) );
 	} );
 
 	test( 'is blocked in a support session when opened from the domain overview', async () => {

@@ -2,12 +2,15 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/contact-info', () => {
+	let validation: nock.Scope;
+
 	beforeEach( () => {
 		mockPreferences();
 		mockDomain();
@@ -29,16 +32,24 @@ describe( '/domains/contact-info', () => {
 			.get( /^\/rest\/v1.1\/domains\/supported-states\// )
 			.query( true )
 			.reply( 200, [] );
-		nock( 'https://public-api.wordpress.com' )
+		validation = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/domain-contact-information/validate' )
 			.reply( 200, { success: true } );
 	} );
 
 	test( 'renders', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		onTestFinished( () => {
+			vi.useRealTimers();
+		} );
 		renderRoute( '/domains/contact-info?selected=example.com' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Domain contact details' } )
 		).toBeVisible();
+
+		// The form validates its initial data after a debounce.
+		await vi.advanceTimersByTimeAsync( 1000 );
+		await waitFor( () => expect( validation.isDone() ).toBe( true ) );
 	} );
 } );
