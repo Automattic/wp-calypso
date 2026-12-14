@@ -17,6 +17,7 @@ import { Reveal } from './reveal';
 import { useRowsWithLeaving } from './rows-with-leaving';
 import { SummaryTotals } from './summary-totals';
 import { Tick } from './tick';
+import { useRenewalCost } from './use-renewal-cost';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 /**
@@ -118,12 +119,13 @@ function ReceiptItem( {
 } ) {
 	const translate = useTranslate();
 	const getFreeYearNote = useFreeYearNote();
+	const getRenewalCost = useRenewalCost();
 	const locale = useLocale();
 	const { currency } = product;
 	const price = product.item_subtotal_integer;
 	const months = product.months_per_bill_period;
 	const isDomain = isDomainProduct( product ) || isDomainTransfer( product );
-	const amount = <strong>{ formatPrice( product.item_original_cost_integer, currency ) }</strong>;
+	const amount = <strong>{ formatPrice( getRenewalCost( product ), currency ) }</strong>;
 
 	// As the cart cards word them.
 	const renewalUntil = getRenewalUntil( product, locale, translate );

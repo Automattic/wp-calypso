@@ -4,6 +4,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { formatTotal } from './cart-cards/prices';
 import { getRenewals } from './summary-renewals';
+import { useRenewalCost } from './use-renewal-cost';
 
 /**
  * Phone only: the line above Pay in the bar pinned to the bottom of the
@@ -14,7 +15,8 @@ export function PayBarTotal() {
 	const locale = useLocale();
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
-	const renewals = getRenewals( responseCart.products );
+	const getCost = useRenewalCost();
+	const renewals = getRenewals( responseCart.products, undefined, false, getCost );
 	const next = renewals.length
 		? renewals.reduce( ( soonest, renewal ) => ( renewal.date < soonest.date ? renewal : soonest ) )
 		: undefined;
