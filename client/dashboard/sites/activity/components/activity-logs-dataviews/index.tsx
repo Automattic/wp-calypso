@@ -6,9 +6,10 @@ import {
 } from '@automattic/api-queries';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { View, Field, Filter } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import fastDeepEqual from 'fast-deep-equal/es6';
 import { useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -254,11 +255,16 @@ function SiteActivityLogsDataViews( {
 			/>
 
 			{ ! hasActivityLogsAccess && ! isFetching && logData.length > 0 && (
-				<HStack alignment="center" className="site-logs-card--activity-callout">
+				<Stack
+					gap="sm"
+					align="center"
+					justify="center"
+					className="site-logs-card--activity-callout"
+				>
 					<div className="site-logs-card--activity-callout-content">
 						<ActivityLogsCallout siteSlug={ site.slug } />
 					</div>
-				</HStack>
+				</Stack>
 			) }
 		</>
 	);

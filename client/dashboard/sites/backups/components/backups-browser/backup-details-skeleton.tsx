@@ -1,7 +1,4 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
 import { TextSkeleton } from '../../../../components/text-skeleton';
@@ -13,17 +10,17 @@ export function BackupDetailsSkeleton() {
 				<SectionHeader title={ <TextSkeleton length={ 20 } /> } />
 			</CardHeader>
 			<CardBody style={ { minHeight: '300px' } }>
-				<VStack spacing="4">
+				<Stack direction="column" gap="lg">
 					<TextSkeleton length={ 35 } />
-					<HStack spacing={ 1 }>
+					<Stack gap="xs" align="center" justify="space-between">
 						<TextSkeleton length={ 25 } />
-					</HStack>
-					<VStack spacing="2">
+					</Stack>
+					<Stack direction="column" gap="sm">
 						<TextSkeleton length={ 15 } />
 						<TextSkeleton length={ 18 } />
 						<TextSkeleton length={ 12 } />
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

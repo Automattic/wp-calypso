@@ -1,7 +1,8 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -68,7 +69,7 @@ export function FixThreatModal( { items, closeModal, site }: FixThreatModalProps
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text variant="muted">{ __( 'Jetpack will be fixing the following threat:' ) }</Text>
 			<ThreatsDetailCard threats={ items } />
 
@@ -101,6 +102,6 @@ export function FixThreatModal( { items, closeModal, site }: FixThreatModalProps
 					</ButtonStack>
 				</>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
