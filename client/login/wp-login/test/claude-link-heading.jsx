@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
@@ -46,6 +46,7 @@ function errorResponse( status, data ) {
 
 describe( 'Login page heading for a Claude account link', () => {
 	const originalFetch = window.fetch;
+	let loginError;
 	const originalScrollTo = window.scrollTo;
 
 	beforeAll( () => {
@@ -56,16 +57,20 @@ describe( 'Login page heading for a Claude account link', () => {
 		window.scrollTo = vi.fn();
 		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
 		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
-		// The callback exchanges the Claude code, then the social login finds an unlinked account.
+		loginError = [
+			409,
+			{
+				email: 'existing@example.com',
+				errors: [ { code: 'user_exists', message: 'User already exists' } ],
+			},
+		];
+		// The callback exchanges the Claude code, then the social login answers with an error.
 		window.fetch = vi.fn( async ( url ) => {
 			if ( url.includes( 'action=exchange-social-auth-code' ) ) {
 				return { ok: true, json: async () => ( { success: true, data: { access_token: 'G' } } ) };
 			}
 			if ( url.includes( 'action=social-login-endpoint' ) ) {
-				return errorResponse( 409, {
-					email: 'existing@example.com',
-					errors: [ { code: 'user_exists', message: 'User already exists' } ],
-				} );
+				return errorResponse( ...loginError );
 			}
 			return errorResponse( 500, { errors: [ { code: 'unexpected', message: url } ] } );
 		} );
@@ -77,9 +82,7 @@ describe( 'Login page heading for a Claude account link', () => {
 		window.sessionStorage.clear();
 	} );
 
-	// Catches the page keeping "Log in to WordPress.com" and the social-buttons terms above the
-	// focused link screen once the callback reports user_exists.
-	test( 'asks to connect Claude and names the existing account once the callback finds it', async () => {
+	function renderCallback() {
 		const path = '/log-in/claude/callback';
 		const query = { service: 'claude', code: 'HC', state: 'SS' };
 		const store = createStore(
@@ -97,6 +100,13 @@ describe( 'Login page heading for a Claude account link', () => {
 			<WPLogin isJetpack={ false } locale="en" path={ path } socialService="claude" />,
 			{ store }
 		);
+		return store;
+	}
+
+	// Catches the page keeping "Log in to WordPress.com" and the social-buttons terms above the
+	// focused link screen once the callback reports user_exists.
+	test( 'asks to connect Claude and names the existing account once the callback finds it', async () => {
+		renderCallback();
 
 		await screen.findByRole( 'button', { name: 'Email me a code' } );
 
@@ -106,5 +116,27 @@ describe( 'Login page heading for a Claude account link', () => {
 		expect( screen.getByText( /Confirm it’s you to connect Claude/ ) ).toBeVisible();
 		expect( screen.getByText( 'existing@example.com' ) ).toBeVisible();
 		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
+	} );
+
+	// Catches the page putting "Log in to WordPress.com" back on any store update.
+	test( 'names the Claude email when no account has it, and keeps that heading', async () => {
+		loginError = [
+			400,
+			{
+				email: 'claude-email@example.com',
+				errors: [ { code: 'unknown_user', message: 'No such user' } ],
+			},
+		];
+		const store = renderCallback();
+
+		await screen.findByRole( 'button', { name: 'I already have an account' } );
+		act( () => {
+			store.dispatch( { type: 'UNRELATED_UPDATE' } );
+			store.dispatch( setRoute( '/log-in/claude/callback', store.getState().route.query.current ) );
+		} );
+
+		expect( screen.getByRole( 'heading', { name: 'Create an account or log in' } ) ).toBeVisible();
+		expect( screen.getByText( 'claude-email@example.com' ) ).toBeVisible();
+		expect( screen.getByText( /By continuing with any of the options/ ) ).toBeVisible();
 	} );
 } );

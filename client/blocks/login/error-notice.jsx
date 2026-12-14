@@ -19,10 +19,7 @@ import {
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import {
-	getClaudeConnectorFallbackRedirect,
-	getStoredClaudeConnectorRedirect,
-} from './utils/claude-connector';
+import { getClaudeConnectorFallbackRedirect } from './utils/claude-connector';
 
 const CONTINUE_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
 
@@ -104,11 +101,13 @@ class ErrorNotice extends Component {
 			return null;
 		}
 
+		// LoginForm offers to create an account or log in instead. A signup returning through the
+		// login callback keeps the notice.
 		if (
 			error.code === 'unknown_user' &&
+			error.service === 'claude' &&
 			config.isEnabled( 'sign-in-with-claude' ) &&
-			this.props.currentRoute?.startsWith( '/log-in/claude/callback' ) &&
-			getStoredClaudeConnectorRedirect()
+			! window.sessionStorage?.getItem( 'signup_redirect_to' )
 		) {
 			return null;
 		}

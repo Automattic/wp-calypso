@@ -24,6 +24,10 @@ interface Props {
 	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
 	 */
 	focusedLinkingService?: string | null;
+	/**
+	 * Whether Claude gets connected to the account this login is for.
+	 */
+	isClaudeConnectPending?: boolean;
 	action: string;
 	oauth2Client: ReturnType< typeof getOAuth2Client >;
 	currentQuery: ReturnType< typeof getCurrentQueryArguments >;
@@ -108,6 +112,7 @@ export function getHeaderText( {
 	socialConnect,
 	linkingSocialService,
 	focusedLinkingService,
+	isClaudeConnectPending,
 	action,
 	oauth2Client,
 	isWooJPC,
@@ -247,6 +252,10 @@ export function getHeaderText( {
 				service: capitalize( focusedLinkingService ),
 			},
 		} );
+	}
+
+	if ( isClaudeConnectPending && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Log in to connect %(service)s', { args: { service: 'Claude' } } );
 	}
 
 	if ( socialConnect ) {

@@ -5,8 +5,12 @@ import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/stat
 import { getRedirectToSanitized, isTwoFactorEnabled } from 'calypso/state/login/selectors';
 import type { CalypsoDispatch } from 'calypso/state/types';
 
+/**
+ * @param tracksEventArgs Extra properties for the login success event.
+ * @param nextUrl         Where to go instead of the login's own redirect.
+ */
 export const rebootAfterLogin =
-	( tracksEventArgs: Record< string, unknown > ) =>
+	( tracksEventArgs: Record< string, unknown >, nextUrl?: string ) =>
 	async ( dispatch: CalypsoDispatch, getState: () => Record< string, unknown > ) => {
 		dispatch(
 			recordTracksEvent( 'calypso_login_success', {
@@ -16,7 +20,7 @@ export const rebootAfterLogin =
 		);
 
 		// The login app's store has no sites state, so the landing resolver can't run here.
-		const url = getRedirectToSanitized( getState() ) || '/home';
+		const url = nextUrl || getRedirectToSanitized( getState() ) || '/home';
 
 		// user ID is persisted in localstorage
 		// therefore we need to reset it before we redirect, otherwise we'll get

@@ -3,6 +3,7 @@ import page from '@automattic/calypso-router';
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
+import isShallowEqual from '@wordpress/is-shallow-equal';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
@@ -12,6 +13,7 @@ import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
 import { isFocusedSocialLinkingService } from 'calypso/blocks/login/utils/focused-social-linking';
+import { isClaudeConnectAwaitingLogin } from 'calypso/blocks/login/utils/pending-claude-connect';
 import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -152,7 +154,11 @@ export class Login extends Component {
 			'translate',
 		];
 
-		const headingChanged = headingProps.some( ( key ) => this.props[ key ] !== prevProps[ key ] );
+		// By content, because connectorPlugins is a new array on every store update, and a needless
+		// update would replace the heading of a screen that set its own, e.g. the login code screen.
+		const headingChanged = headingProps.some(
+			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
+		);
 
 		if ( headingChanged ) {
 			this.updateHeadingText();
@@ -395,7 +401,7 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			this.props,
+			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
 			translate
 		);
 
@@ -552,6 +558,7 @@ function getInitialHeadingState( props, translate ) {
 		isUserLoggedIn: isLoggedIn,
 		focusedLinkingService,
 		focusedLinkingEmail,
+		isClaudeConnectPending,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
@@ -568,6 +575,7 @@ function getInitialHeadingState( props, translate ) {
 		// Only the focused services name themselves here, so others keep today's heading.
 		linkingSocialService: linkingSocialService ?? focusedLinkingService,
 		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
 		action,
 		oauth2Client,
 		isWooJPC,

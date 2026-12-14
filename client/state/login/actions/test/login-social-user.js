@@ -86,6 +86,7 @@ describe( 'loginSocialUser', () => {
 				message: 'No connected account',
 				field: 'global',
 				email: data.email,
+				service: socialInfo.service,
 			},
 			authInfo: socialInfo,
 			data,

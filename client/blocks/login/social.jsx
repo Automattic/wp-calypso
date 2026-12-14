@@ -158,8 +158,17 @@ class SocialLoginForm extends Component {
 		// guard with `Boolean(button)`. The other "renders to null at runtime"
 		// case (qr-code under non-Woo oauth2) is handled upstream via the
 		// `enabled` field, so the wrappers never mount around a vanishing child.
+		//
+		// The buttons are built once, so a link withdrawn after the first render is checked here.
+		const links = {
+			'magic-login': this.props.magicLoginLink,
+			'qr-code': this.props.qrLoginLink,
+		};
 		const renderedButtons = buttons
-			.filter( ( { enabled, button } ) => enabled && Boolean( button ) )
+			.filter(
+				( { service, enabled, button } ) =>
+					enabled && Boolean( button ) && ( ! ( service in links ) || Boolean( links[ service ] ) )
+			)
 			.map( ( { service, button } ) => {
 				const isBadged = isSocialFirst && service === lastUsedAuthenticationMethod;
 

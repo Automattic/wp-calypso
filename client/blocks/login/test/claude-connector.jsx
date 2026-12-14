@@ -493,7 +493,7 @@ describe( 'Claude connector login flow', () => {
 		expect( hrefWrites ).toEqual( [] );
 	} );
 
-	test( 'shows terms + Continue for unknown_user, submits /users/social/new once, and renders WpcomLoginForm without leaking the grant', async () => {
+	test( 'shows both choices for unknown_user, submits /users/social/new once, and renders WpcomLoginForm without leaking the grant', async () => {
 		stubTrackedLocation(
 			'https://wordpress.com/log-in/claude/callback?service=claude&code=HC&state=SS'
 		);
@@ -539,14 +539,13 @@ describe( 'Claude connector login flow', () => {
 			{ store }
 		);
 
-		await screen.findByText( /By continuing with any of the options below/i );
-		const continueButton = screen.getByRole( 'button', { name: 'Continue' } );
+		const createButton = await screen.findByRole( 'button', { name: 'Create an account' } );
 		expect( screen.queryByText( /sign up for a new account/i ) ).not.toBeInTheDocument();
 		expect( document.querySelector( '#usernameOrEmail' ) ).not.toBeInTheDocument();
 
-		await userEvent.click( continueButton );
-		expect( continueButton ).toBeDisabled();
-		await userEvent.click( continueButton );
+		await userEvent.click( createButton );
+		expect( createButton ).toBeDisabled();
+		await userEvent.click( createButton );
 
 		expect( mockWpcomPost ).toHaveBeenCalledTimes( 1 );
 		expect( mockWpcomPost ).toHaveBeenCalledWith( '/users/social/new', {
@@ -628,9 +627,8 @@ describe( 'Claude connector login flow', () => {
 			store,
 		} );
 
-		await screen.findByText( /By continuing with any of the options below/i );
-		const continueButton = screen.getByRole( 'button', { name: 'Continue' } );
-		await userEvent.click( continueButton );
+		const createButton = await screen.findByRole( 'button', { name: 'Create an account' } );
+		await userEvent.click( createButton );
 
 		await waitFor( () => expect( hrefWrites ).toEqual( [ CONNECTOR_REDIRECT ] ) );
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();

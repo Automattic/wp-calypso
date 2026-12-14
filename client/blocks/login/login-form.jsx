@@ -67,7 +67,11 @@ import {
 	getSocialAccountLinkService,
 	isFormDisabled as isFormDisabledSelector,
 } from 'calypso/state/login/selectors';
-import { isPasswordlessAccount, isRegularAccount } from 'calypso/state/login/utils';
+import {
+	getErrorFromWPCOMError,
+	isPasswordlessAccount,
+	isRegularAccount,
+} from 'calypso/state/login/utils';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
@@ -81,6 +85,7 @@ import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
 import SocialLinkConfirm from './social-link-confirm';
+import SocialNoAccount from './social-no-account';
 import {
 	clearStoredClaudeConnectorRedirect,
 	getClaudeConnectorFallbackRedirect,
@@ -93,6 +98,11 @@ import {
 } from './utils/claude-connector';
 import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
+import {
+	clearPendingClaudeConnect,
+	isClaudeConnectAwaitingLogin,
+	startPendingClaudeConnect,
+} from './utils/pending-claude-connect';
 import { clearPendingSocialLink } from './utils/pending-social-link';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
@@ -146,6 +156,10 @@ export class LoginForm extends Component {
 		isSocialAboveForm: PropTypes.bool,
 		isGravatarFixedAccountLogin: PropTypes.bool.isRequired,
 		isGravPoweredClient: PropTypes.bool,
+		// Whether Claude gets connected to the account this login is for.
+		isClaudeConnectPending: PropTypes.bool,
+		// Called when the form gives way to the choice between a new and an existing account.
+		onNoAccountFound: PropTypes.func,
 	};
 
 	state = {
@@ -155,9 +169,12 @@ export class LoginForm extends Component {
 		emailSuggestionError: false,
 		password: '',
 		lastUsedAuthenticationMethod: this.getLastUsedAuthenticationMethod(),
-		claudeConnectorSignup: null,
+		// A Claude sign-in that matches no account: `{ accessToken, email, redirectTo, isConnector }`.
+		claudeNoAccount: null,
 		isCreatingClaudeAccount: false,
-		claudeConnectorLogin: null,
+		claudeCreateError: null,
+		// The login for the account just created from it.
+		claudeNewAccountLogin: null,
 		// The service whose focused account link the user turned down with "Use a different
 		// account", so a login with another account still returns to that service's connector.
 		cancelledLinkingService: null,
@@ -773,7 +790,11 @@ export class LoginForm extends Component {
 	};
 
 	getMagicLoginPageLink() {
-		if ( ! canDoMagicLogin( this.props.twoFactorAuthType, this.props.oauth2Client ) ) {
+		// An emailed link opens in another tab, which doesn't know that Claude should be connected.
+		if (
+			this.props.isClaudeConnectPending ||
+			! canDoMagicLogin( this.props.twoFactorAuthType, this.props.oauth2Client )
+		) {
 			return null;
 		}
 
@@ -791,7 +812,11 @@ export class LoginForm extends Component {
 	}
 
 	getQrLoginLink() {
-		if ( ! canDoMagicLogin( this.props.twoFactorAuthType, this.props.oauth2Client ) ) {
+		// The QR login page goes straight to its destination, without connecting Claude.
+		if (
+			this.props.isClaudeConnectPending ||
+			! canDoMagicLogin( this.props.twoFactorAuthType, this.props.oauth2Client )
+		) {
 			return null;
 		}
 
@@ -856,8 +881,10 @@ export class LoginForm extends Component {
 			this.props.currentQuery?.service === 'claude' ||
 			this.props.initialQuery?.service === 'claude' ||
 			this.props.currentRoute?.startsWith( '/log-in/claude/callback' ) ||
-			this.state.claudeConnectorSignup ||
-			this.state.claudeConnectorLogin
+			this.state.claudeNoAccount ||
+			this.state.claudeNewAccountLogin ||
+			// They just said they have an account, so let them log in to it.
+			isClaudeConnectAwaitingLogin()
 		) {
 			return null;
 		}
@@ -896,16 +923,16 @@ export class LoginForm extends Component {
 		return redirectToClaudeConnectorAuthorize( connectorRedirectTo );
 	};
 
-	handleClaudeConnectorSignupContinue = async () => {
-		const { claudeConnectorSignup } = this.state;
-		if ( ! claudeConnectorSignup || this.isCreatingClaudeAccount ) {
+	handleCreateClaudeAccount = async () => {
+		const { claudeNoAccount } = this.state;
+		if ( ! claudeNoAccount || this.isCreatingClaudeAccount ) {
 			return;
 		}
 
 		this.isCreatingClaudeAccount = true;
-		this.setState( { isCreatingClaudeAccount: true } );
+		this.setState( { isCreatingClaudeAccount: true, claudeCreateError: null } );
 
-		const { accessToken, redirectTo } = claudeConnectorSignup;
+		const { accessToken, redirectTo, isConnector } = claudeNoAccount;
 
 		try {
 			const { username, bearerToken } = await createSocialAccountAndRecord( {
@@ -921,22 +948,43 @@ export class LoginForm extends Component {
 
 			clearStoredClaudeConnectorRedirect();
 			this.setState( {
-				claudeConnectorSignup: null,
+				claudeNoAccount: null,
 				isCreatingClaudeAccount: false,
-				claudeConnectorLogin: {
+				claudeNewAccountLogin: {
 					username,
 					bearerToken,
-					redirectTo,
+					// wp-login.php may be on another host, so a path has to name this one.
+					redirectTo: new URL( redirectTo || '/home', window.location.origin ).href,
 				},
 			} );
-		} catch {
+		} catch ( error ) {
 			this.isCreatingClaudeAccount = false;
+
+			if ( isConnector ) {
+				this.setState( { claudeNoAccount: null, isCreatingClaudeAccount: false } );
+				redirectToClaudeConnectorAuthorize( redirectTo );
+				return;
+			}
+
 			this.setState( {
-				claudeConnectorSignup: null,
 				isCreatingClaudeAccount: false,
+				claudeCreateError:
+					getErrorFromWPCOMError( error )?.message ||
+					this.props.translate( 'We couldn’t create your account. Please try again.' ),
 			} );
-			redirectToClaudeConnectorAuthorize( redirectTo );
 		}
+	};
+
+	/**
+	 * Logs in on a fresh login page. This page's URL still holds Claude's one-time code, which the
+	 * login form would try to use again.
+	 */
+	handleHasAccountForClaude = () => {
+		startPendingClaudeConnect();
+		window.location.href = login( {
+			locale: this.props.locale,
+			redirectTo: this.state.claudeNoAccount.redirectTo || undefined,
+		} );
 	};
 
 	handleSocialLogin = ( result ) => {
@@ -944,10 +992,12 @@ export class LoginForm extends Component {
 		const isClaudeConnector =
 			result.service === 'claude' && config.isEnabled( 'sign-in-with-claude' );
 		let connectorRedirectTo = null;
+		let isSignup = false;
 
 		// load persisted redirect_to url from session storage, needed for redirect_to to work with google redirect flow
 		if ( typeof window !== 'undefined' ) {
 			const hasSignupRedirect = Boolean( window.sessionStorage?.getItem( 'signup_redirect_to' ) );
+			isSignup = hasSignupRedirect;
 
 			if ( isClaudeConnector ) {
 				if ( hasSignupRedirect ) {
@@ -987,14 +1037,17 @@ export class LoginForm extends Component {
 				this.props.onSuccess();
 			},
 			( error ) => {
-				if ( error.code === 'unknown_user' && connectorRedirectTo ) {
+				if ( error.code === 'unknown_user' && isClaudeConnector && ! isSignup ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.setState( {
-						claudeConnectorSignup: {
+						claudeNoAccount: {
 							accessToken: result.access_token,
-							redirectTo: connectorRedirectTo,
+							email: error.email,
+							redirectTo: connectorRedirectTo || redirectTo,
+							isConnector: Boolean( connectorRedirectTo ),
 						},
 					} );
+					this.props.onNoAccountFound?.();
 					return;
 				}
 
@@ -1040,6 +1093,7 @@ export class LoginForm extends Component {
 
 		// Only a WPCC signup returns through the login callback, so a login click makes any stored signup target stale.
 		if ( service === 'claude' && typeof window !== 'undefined' ) {
+			clearPendingClaudeConnect();
 			window.sessionStorage?.removeItem( 'signup_redirect_to' );
 			if ( ! isClaudeConnectorAuthorizeUrl( this.props.redirectTo ) ) {
 				clearStoredClaudeConnectorRedirect();
@@ -1415,35 +1469,29 @@ export class LoginForm extends Component {
 			isOneTapAuth,
 			socialAccountIsLinking: linkingSocialUser,
 		} = this.props;
-		const { claudeConnectorLogin, claudeConnectorSignup, isCreatingClaudeAccount } = this.state;
+		const { claudeNewAccountLogin, claudeNoAccount, claudeCreateError, isCreatingClaudeAccount } =
+			this.state;
 
-		if ( claudeConnectorLogin ) {
+		if ( claudeNewAccountLogin ) {
 			return (
 				<WpcomLoginForm
-					authorization={ `Bearer ${ claudeConnectorLogin.bearerToken }` }
-					log={ claudeConnectorLogin.username }
-					redirectTo={ claudeConnectorLogin.redirectTo }
+					authorization={ `Bearer ${ claudeNewAccountLogin.bearerToken }` }
+					log={ claudeNewAccountLogin.username }
+					redirectTo={ claudeNewAccountLogin.redirectTo }
 				/>
 			);
 		}
 
-		if ( claudeConnectorSignup ) {
+		if ( claudeNoAccount ) {
 			return (
-				<Card className="login__form login__claude-connector">
-					<p className="login__form-terms">{ this.renderTerms() }</p>
-					<div className="login__form-action">
-						<Button
-							type="button"
-							variant="primary"
-							disabled={ isCreatingClaudeAccount }
-							isBusy={ isCreatingClaudeAccount }
-							onClick={ this.handleClaudeConnectorSignupContinue }
-							__next40pxDefaultSize
-						>
-							{ this.props.translate( 'Continue' ) }
-						</Button>
-					</div>
-				</Card>
+				<SocialNoAccount
+					service="claude"
+					email={ claudeNoAccount.email }
+					isCreatingAccount={ isCreatingClaudeAccount }
+					createError={ claudeCreateError }
+					onCreateAccount={ this.handleCreateClaudeAccount }
+					onHasAccount={ this.handleHasAccountForClaude }
+				/>
 			);
 		}
 

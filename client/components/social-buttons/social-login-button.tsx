@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -14,18 +13,17 @@ import {
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
 import { isFormDisabled as isFormDisabledSelector } from 'calypso/state/login/selectors';
-import { getErrorFromHTTPError, postLoginRequest } from 'calypso/state/login/utils';
+import { getErrorFromHTTPError } from 'calypso/state/login/utils';
 import { errorNotice } from 'calypso/state/notices/actions';
+import {
+	exchangeSocialAuthCode,
+	type ExchangeCodeForTokenResponse,
+} from './exchange-social-auth-code';
 import { getRedirectUri, SocialService } from './utils';
 import type { AppState } from 'calypso/types';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
-
-type ExchangeCodeForTokenResponse = {
-	service: string;
-	access_token: string;
-};
 
 export type SocialLoginButtonProps = {
 	children?: ReactNode;
@@ -102,15 +100,9 @@ export const SocialLoginButton = ( {
 
 	const exchangeCodeForToken = useCallback(
 		async ( auth_code: string, auth_state: string ) => {
-			let response;
+			let socialInfo;
 			try {
-				response = await postLoginRequest( 'exchange-social-auth-code', {
-					service,
-					auth_code,
-					state: auth_state,
-					client_id: config( 'wpcom_signup_id' ),
-					client_secret: config( 'wpcom_signup_key' ),
-				} );
+				socialInfo = await exchangeSocialAuthCode( service, auth_code, auth_state );
 			} catch ( httpError ) {
 				const { code: error_code, message } = getErrorFromHTTPError( httpError as object );
 
@@ -149,8 +141,7 @@ export const SocialLoginButton = ( {
 					//starting_point: this.props.startingPoint,
 				} )
 			);
-			const { access_token } = response?.body?.data as ExchangeCodeForTokenResponse;
-			responseHandler( { access_token, service } );
+			responseHandler( socialInfo );
 		},
 		[ dispatch, handleError, onError, service, responseHandler, serverMessageErrorCodes ]
 	);
