@@ -1,4 +1,3 @@
-import { queryClient } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
 import {
@@ -9,6 +8,7 @@ import {
 	makePurchase,
 	revertedTransfer,
 } from '../../../../components/plan-expiry-notice/test/fixtures';
+import { queryClient } from '../../../../test-utils';
 import { PURCHASES_STALE_TIME } from '../../hooks/use-site-expiry-notice';
 import { ensureSiteExpiryNoticeData } from '../ensure-site-expiry-notice-data';
 
@@ -23,7 +23,6 @@ const TRANSFER_KEY = [ 'site', SITE_ID, 'expiry-notice', 'transfer' ];
 
 beforeEach( () => {
 	vi.setSystemTime( NOW );
-	queryClient.clear();
 } );
 afterEach( () => vi.useRealTimers() );
 

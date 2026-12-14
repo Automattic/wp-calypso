@@ -40,16 +40,24 @@ describe( '/sites/$siteSlug/backups', () => {
 			.get( `/wpcom/v3/sites/${ testSite.ID }/rewind/backups` )
 			.query( true )
 			.reply( 200, { backups: [], totalPages: 1 } );
-	} );
-
-	test( 'renders', async () => {
 		mockSite( {
 			...testSite,
 			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
 		} as unknown as Site );
+	} );
 
+	test( 'renders', async () => {
 		renderRoute( `/sites/${ testSite.slug }/backups` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Backups' } ) ).toBeVisible();
+	} );
+
+	test( 'reads a date range in milliseconds, as in older shared links', async () => {
+		const { router } = renderRoute(
+			`/sites/${ testSite.slug }/backups?from=1729987200000&to=1730159999000`
+		);
+
+		expect( await screen.findByRole( 'heading', { name: 'Backups' } ) ).toBeVisible();
+		expect( router.state.location.search ).toMatchObject( { from: 1729987200, to: 1730159999 } );
 	} );
 } );

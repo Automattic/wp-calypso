@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { activeAgencyQuery, queryClient } from '@automattic/api-queries';
+import { activeAgencyQuery } from '@automattic/api-queries';
+import { queryClient } from '../../../test-utils';
 import { earnPayoutSettingsRoute } from '../agency';
 import type { Agency } from '@automattic/api-core';
 
@@ -22,10 +23,6 @@ function setApprovalStatus( approvalStatus: string ) {
 }
 
 describe( 'earnPayoutSettingsRoute', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test.each( [ 'pending', 'rejected' ] )(
 		'sends a %s agency to the Overview',
 		async ( approvalStatus ) => {

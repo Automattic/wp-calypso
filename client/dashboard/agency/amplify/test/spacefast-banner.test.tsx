@@ -1,13 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import ProspectReportsSpacefastBanner, {
 	SPACEFAST_BANNER_DISMISSED_PREFERENCE,
 } from '../spacefast-banner';
@@ -44,10 +43,6 @@ function renderBanner( reports: AmplifyReport[] = COMPLETED ) {
 describe( '<ProspectReportsSpacefastBanner>', () => {
 	beforeEach( () => {
 		vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'a4a-spacefast-promo' );
-	} );
-
-	afterEach( () => {
-		queryClient.clear();
 	} );
 
 	test( 'shows the offer once the agency has a completed report', async () => {

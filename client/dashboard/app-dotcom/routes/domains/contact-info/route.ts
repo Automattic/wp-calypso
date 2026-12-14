@@ -1,4 +1,9 @@
-import { domainQuery, queryClient, domainWhoisQuery } from '@automattic/api-queries';
+import {
+	domainQuery,
+	queryClient,
+	domainWhoisQuery,
+	smsCountryCodesQuery,
+} from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../app/router/redirect';
@@ -28,16 +33,18 @@ export const domainsContactInfoRoute = createRoute( {
 		};
 	},
 	loader: async ( { deps: { selectedDomains } } ) => {
-		return {
-			domainDetails: await Promise.all(
+		const [ domainDetails, whoisData ] = await Promise.all( [
+			Promise.all(
 				selectedDomains.map( ( domain ) => queryClient.ensureQueryData( domainQuery( domain ) ) )
 			),
-			whoisData: await Promise.all(
+			Promise.all(
 				selectedDomains.map( ( domain ) =>
 					queryClient.ensureQueryData( domainWhoisQuery( domain ) )
 				)
 			),
-		};
+			queryClient.ensureQueryData( smsCountryCodesQuery() ),
+		] );
+		return { domainDetails, whoisData };
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>

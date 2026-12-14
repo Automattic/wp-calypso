@@ -25,8 +25,6 @@ function createQueryClient( settings: Partial< UserSettings > ) {
 }
 
 describe( '<SecurityTwoStepAuthSMS>', () => {
-	afterEach( () => nock.cleanAll() );
-
 	test( 'generates backup codes right after SMS two-step authentication is turned on', async () => {
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/two-step/backup-codes/new' )

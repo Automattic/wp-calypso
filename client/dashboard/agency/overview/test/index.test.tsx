@@ -5,7 +5,6 @@ import {
 	activeAgencyQuery,
 	agencyLeadMatchingMutation,
 	agencyLeadMatchingQuery,
-	queryClient,
 } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
@@ -13,7 +12,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import AgencyOverview from '..';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import {
 	API,
 	completeProfile,
@@ -69,13 +68,7 @@ function renderOverview( agency = makeAgency(), withSave = false ) {
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( { queries: { retry: false }, mutations: { retry: false } } );
-} );
-
-afterEach( () => {
-	queryClient.clear();
-	nock.cleanAll();
 } );
 
 test( 'shows an ampersand in the agency name', async () => {

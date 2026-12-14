@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
@@ -11,7 +10,7 @@ import AgencyOnboardingTour from '../';
 // Loaded lazily by the tour; importing it here keeps its first load out of each `findBy` timeout.
 import '../onboarding-tour-modal';
 import Snackbars from '../../../app/snackbars';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 
 const API = 'https://public-api.wordpress.com';
 const PREFERENCE = 'a4a-dashboard-onboarding-tour-section';
@@ -82,8 +81,6 @@ describe( '<AgencyOnboardingTour>', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
-		queryClient.clear();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );

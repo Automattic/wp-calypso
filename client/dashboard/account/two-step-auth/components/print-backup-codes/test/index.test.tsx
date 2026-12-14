@@ -16,8 +16,6 @@ function mockGenerateBackupCodes() {
 }
 
 describe( '<PrintBackupCodes>', () => {
-	afterEach( () => nock.cleanAll() );
-
 	test( 'generates codes only once the user asks for them', async () => {
 		const scope = mockGenerateBackupCodes();
 		render( <PrintBackupCodes generateOnMount={ false } /> );

@@ -1,6 +1,7 @@
 import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { isEcommercePlan } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import { AI_SITE_BUILDER_ONBOARDING_FLOW, clearStepPersistedState } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
@@ -369,7 +370,7 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 
 					persistSignupDestination( destination );
 
-					return window.location.assign(
+					return browserLocation.assign(
 						addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 							redirect_to: destination,
 							checkoutBackUrl,

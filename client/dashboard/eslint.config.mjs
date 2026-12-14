@@ -21,6 +21,21 @@ const handWrittenNoticeRestriction = {
 		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
 };
 
+const testTeardownRestrictions = [
+	{
+		selector:
+			"CallExpression[callee.name='afterEach'] CallExpression[callee.object.name='nock'][callee.property.name='cleanAll'], CallExpression[callee.name='afterEach'] > MemberExpression[object.name='nock'][property.name='cleanAll']",
+		message:
+			'The test setup already calls `nock.cleanAll()` after each test, once the requests the test left running have been matched. Calling it in `afterEach` clears the mocks before that. See docs/testing.md.',
+	},
+	{
+		selector:
+			"ImportDeclaration[source.value='@automattic/api-queries'] > ImportSpecifier[imported.name='queryClient']",
+		message:
+			'Import the shared `queryClient` from test-utils in tests. It clears the client before each test. See docs/testing.md.',
+	},
+];
+
 export default defineConfig( [
 	...parent,
 	{
@@ -281,6 +296,18 @@ export default defineConfig( [
 			],
 			'dashboard-tests/no-banned-module-mocks': 'error',
 			'dashboard-tests/no-router-mocks': 'error',
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest/teardown',
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}' ],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				snackbarMetaRestriction,
+				handWrittenNoticeRestriction,
+				...testTeardownRestrictions,
+			],
 		},
 	},
 	{

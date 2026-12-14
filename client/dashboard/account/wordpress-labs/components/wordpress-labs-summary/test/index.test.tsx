@@ -2,14 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import PreferencesWordPressLabs from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: { retry: false },
 	} );

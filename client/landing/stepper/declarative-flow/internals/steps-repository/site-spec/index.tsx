@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { normalizeNewSiteResponse } from '@automattic/data-stores/src/site/utils';
 import { Step } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
@@ -308,7 +309,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 			url += `&early_created_site=${ encodeURIComponent( blogId ) }`;
 		}
 
-		window.location.href = url;
+		browserLocation.assign( url );
 	}, [] );
 
 	const handleEarlyProvisionSpecConfirm = useCallback(
@@ -337,7 +338,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				spec_id: specId,
 				destination_path: '/setup/ai-site-builder/',
 			} );
-			window.location.href = destination;
+			browserLocation.assign( destination );
 		},
 		[ queryParams ]
 	);
@@ -430,7 +431,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 						},
 						response.blog_id
 					);
-					window.location.replace( destination );
+					browserLocation.replace( destination );
 					return;
 				}
 
@@ -467,16 +468,18 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					},
 					responseBlogId
 				);
-				window.location.href = addQueryArgs( '/setup/ai-site-builder-spec/site-generation', {
-					build_wow: '1',
-					...( response.blog_id ? { siteId: response.blog_id } : {} ),
-					siteSlug: buildWowSiteIdentifier,
-					specId,
-					...( ref ? { ref } : {} ),
-					...( source ? { source } : {} ),
-					...( graph ? { graph } : {} ),
-					...( designCandidate ? { designCandidate } : {} ),
-				} );
+				browserLocation.assign(
+					addQueryArgs( '/setup/ai-site-builder-spec/site-generation', {
+						build_wow: '1',
+						...( response.blog_id ? { siteId: response.blog_id } : {} ),
+						siteSlug: buildWowSiteIdentifier,
+						specId,
+						...( ref ? { ref } : {} ),
+						...( source ? { source } : {} ),
+						...( graph ? { graph } : {} ),
+						...( designCandidate ? { designCandidate } : {} ),
+					} )
+				);
 			} catch ( error ) {
 				const message = error instanceof Error ? error.message : String( error );
 				logBuildWowEvent(

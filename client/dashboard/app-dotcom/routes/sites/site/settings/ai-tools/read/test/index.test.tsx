@@ -2,18 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import {
-	queryClient,
-	siteAbilitiesQuery,
-	siteBySlugQuery,
-	userSettingsQuery,
-} from '@automattic/api-queries';
+import { siteAbilitiesQuery, siteBySlugQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteAIToolsRead from '..';
-import { render } from '../../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../../test-utils';
 import SiteAIToolsWrite from '../../write';
 import type { Site, UserSettings } from '@automattic/api-core';
 
@@ -121,7 +116,6 @@ function mockPageSave() {
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
