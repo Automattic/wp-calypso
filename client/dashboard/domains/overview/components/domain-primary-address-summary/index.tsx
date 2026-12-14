@@ -63,7 +63,7 @@ export default function DomainPrimaryAddressSummary( {
 				href={ getSitePlanUpgradeUrl( site ) }
 				title={ title }
 				badges={ [
-					{ ...redirectsBadge, intent: 'warning' },
+					{ ...redirectsBadge, intent: 'medium' },
 					{ text: __( 'Upgrade to make primary' ) },
 				] }
 				density="medium"
