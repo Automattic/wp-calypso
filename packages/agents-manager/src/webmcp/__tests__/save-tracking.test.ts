@@ -192,9 +192,9 @@ describe( 'runWithSaveTracking', () => {
 		[ 'title', () => edit( { title: 'First' } ), () => edit( { title: 'Second' } ) ],
 	] )(
 		"counts a tool's first %s edit when only its second was undone",
-		async ( _case, first, second ) => {
-			await runTool( first );
-			await runTool( second );
+		async ( _case, makeFirstEdit, makeSecondEdit ) => {
+			await runTool( makeFirstEdit );
+			await runTool( makeSecondEdit );
 			core.undo();
 
 			await save();
