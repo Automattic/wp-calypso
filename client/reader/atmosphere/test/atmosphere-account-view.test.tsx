@@ -39,7 +39,7 @@ function makeClient() {
 	return new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 }
 
-function mockConnections() {
+function mockConnections( pdsHostname?: string ) {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( listUrl )
 		.reply( 200, {
@@ -50,6 +50,7 @@ function mockConnections() {
 					handle: 'a.bsky.social',
 					display_name: 'Alice',
 					avatar: null,
+					pds_hostname: pdsHostname,
 				},
 			],
 		} );
@@ -149,12 +150,21 @@ describe( 'AtmosphereAccountView', () => {
 		renderWithProvider( <AtmosphereAccountView connectionId={ 7 } tab={ TIMELINE_TAB } />, {
 			queryClient: makeClient(),
 		} );
-		expect( await screen.findByRole( 'heading', { name: /ATmosphere/ } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: /Bluesky/ } ) ).toBeVisible();
 		expect( screen.getByTestId( 'atmosphere-section-logo' ) ).toBeVisible();
 		expect(
 			screen.getByText(
 				/Catch up with the latest from the people you follow on Bluesky with @a\.bsky\.social/
 			)
 		).toBeVisible();
+	} );
+
+	it( 'titles the section ATmosphere for a connection on a PDS outside Bluesky', async () => {
+		mockConnections( 'pds.example.com' );
+		mockConnectionDetails( 7 );
+		renderWithProvider( <AtmosphereAccountView connectionId={ 7 } tab={ TIMELINE_TAB } />, {
+			queryClient: makeClient(),
+		} );
+		expect( await screen.findByRole( 'heading', { name: /ATmosphere/ } ) ).toBeVisible();
 	} );
 } );

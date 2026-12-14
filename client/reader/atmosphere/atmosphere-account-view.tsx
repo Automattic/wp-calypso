@@ -11,7 +11,7 @@ import { ComposeFab, ComposerModal, ComposerProvider } from 'calypso/reader/soci
 import { normalizeHandle } from 'calypso/reader/social/utils/normalize-handle';
 import { AtmosphereNavigation } from './atmosphere-navigation';
 import { atmosphereComposerConfig } from './composer-config';
-import { NOTIFICATIONS_TAB, PROFILE_TAB, TIMELINE_TAB } from './helper';
+import { NOTIFICATIONS_TAB, PROFILE_TAB, TIMELINE_TAB, getAtmosphereNetworkLabel } from './helper';
 import { NotificationsPanel } from './notifications-panel';
 import { ProfilePanel } from './profile-panel';
 import { TimelinePanel } from './timeline-panel';
@@ -48,7 +48,7 @@ export function AtmosphereAccountView( { connectionId, tab }: Props ) {
 	if ( ! connection || ! tabValid ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'ATmosphere ‹ Reader' ) } />
+				<DocumentHead title={ translate( 'Bluesky ‹ Reader' ) } />
 				<div className="wp-spinner-wrapper" role="status" aria-live="polite">
 					<Spinner />
 					<p>{ translate( 'Loading…' ) }</p>
@@ -58,6 +58,7 @@ export function AtmosphereAccountView( { connectionId, tab }: Props ) {
 	}
 
 	const documentTitle = connection.display_name || connection.handle;
+	const network = getAtmosphereNetworkLabel( connection.pds_hostname );
 	const handle = normalizeHandle( connection.handle );
 	const subtitle = handle
 		? translate(
@@ -71,14 +72,20 @@ export function AtmosphereAccountView( { connectionId, tab }: Props ) {
 			<span data-testid="atmosphere-section-logo" aria-hidden="true">
 				<ReaderBlueskyIcon />
 			</span>
-			<span>ATmosphere</span>
+			<span>{ network }</span>
 		</span>
 	);
 
 	return (
 		<ComposerProvider connectionId={ connection.id } config={ atmosphereComposerConfig }>
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( '%s ‹ ATmosphere ‹ Reader', { args: documentTitle } ) } />
+				<DocumentHead
+					title={ translate( '%(title)s ‹ %(network)s ‹ Reader', {
+						args: { title: documentTitle, network },
+						comment:
+							'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+					} ) }
+				/>
 				<NavigationHeader title={ title } subtitle={ subtitle } />
 				<AtmosphereNavigation connectionId={ connection.id } selectedTab={ tab } />
 				<VStack spacing={ 4 } className="atmosphere-view__body">
