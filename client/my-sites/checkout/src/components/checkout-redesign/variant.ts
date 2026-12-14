@@ -210,6 +210,8 @@ export interface CheckoutRedesignIdeas {
 	hasCardsInForm: boolean;
 	/** The plan's terms as the domains' menu, with the saving beside it, in place of a list of radios. */
 	hasPlanTermMenu: boolean;
+	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
+	hasOnePaymentList: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
 }
@@ -233,6 +235,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: false,
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
+		hasOnePaymentList: false,
 		isSignup: false,
 	},
 	faster_to_pay: {
@@ -253,6 +256,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: false,
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
+		hasOnePaymentList: false,
 		isSignup: false,
 	},
 	price_clarity: {
@@ -273,6 +277,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: true,
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
+		hasOnePaymentList: false,
 		isSignup: false,
 	},
 };
@@ -286,6 +291,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasSummaryRows: true,
 		hasCardsInForm: true,
 		hasPlanTermMenu: true,
+		hasOnePaymentList: true,
 		isSignup: true,
 	},
 };

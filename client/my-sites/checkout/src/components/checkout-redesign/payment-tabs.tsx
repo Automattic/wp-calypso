@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logStashEvent } from '../../lib/analytics';
 import { Reveal } from './reveal';
-import { SavedCardContent, SavedCardEdit } from './saved-card';
+import { SavedCardContent, SavedCardEdit, SavedCardRemove } from './saved-card';
 import type { CheckoutPageErrorCallback, PaymentMethod } from '@automattic/composite-checkout';
 import type { CheckoutPaymentMethodSlug } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
@@ -113,10 +113,13 @@ function CardMark() {
  */
 export function PaymentTabs( {
 	isList = false,
+	hasSavedInList = false,
 	onPageLoadError,
 	waitForPaymentMethodIds = [],
 }: {
 	isList?: boolean;
+	/** In the list, saved cards are its first rows, each with Edit and Remove, instead of boxes above it. */
+	hasSavedInList?: boolean;
 	/** As checkout's own list: a method that fails to load is reported, and the others still show. */
 	onPageLoadError?: CheckoutPageErrorCallback;
 	/** As checkout's own list: wait for these (the wallets) before anything can be picked. */
@@ -209,8 +212,34 @@ export function PaymentTabs( {
 				aria-label={ String( translate( 'Payment method' ) ) }
 				aria-busy={ areMethodsLoading || undefined }
 			>
-				{ savedTiles }
+				{ ! hasSavedInList && savedTiles }
 				<div className="checkout-redesign-payment-list">
+					{ hasSavedInList &&
+						saved.map( ( method ) => (
+							<div
+								key={ method.id }
+								className="checkout-redesign-payment-list__row is-saved"
+								data-selected={ method.id === selectedId || undefined }
+							>
+								<label className="checkout-redesign-payment-list__option">
+									<input
+										type="radio"
+										name="checkout-redesign-payment-method"
+										checked={ method.id === selectedId }
+										disabled={ isDisabled }
+										aria-label={ method.getAriaLabel( ( text: string ) => text ) }
+										onChange={ () => pick( method.id ) }
+									/>
+									<span className="checkout-redesign-payment-list__name">
+										<SavedCardContent method={ method } />
+									</span>
+								</label>
+								<div className="checkout-redesign-payment-list__actions">
+									<SavedCardEdit method={ method } />
+									<SavedCardRemove method={ method } isDisabled={ isDisabled } />
+								</div>
+							</div>
+						) ) }
 					{ tiles.map( ( { method, isNew, isLeaving } ) => {
 						const isSelected = method.id === selectedId && ! isLeaving;
 						return (

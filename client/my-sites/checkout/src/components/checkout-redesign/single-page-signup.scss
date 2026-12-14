@@ -1,4 +1,5 @@
 @import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/variables';
 
 // Single-page signup's own styles, on top of Variant 1's. Every rule stays
 // inside `is-single-page-signup`, so the experiment's arms never get them.
@@ -19,6 +20,54 @@
 	// The plan's and the domains' menus at one width, so their edges line up.
 	.checkout-redesign-cart-cards__select.form-select {
 		min-width: 200px;
+	}
+
+	// A saved card as a row of the payment list: the radio level with its first
+	// line, and Edit and Remove on the right (under it on phones).
+	.checkout-redesign-payment-list__row.is-saved {
+		.checkout-redesign-payment-list__option {
+			align-items: flex-start;
+
+			input[type='radio'] {
+				margin-block-start: 16px;
+			}
+		}
+
+		// The size of the other rows' names.
+		.checkout-redesign-saved-card__title {
+			font-size: $font-size-large;
+		}
+
+		&:not( [data-selected] ) .checkout-redesign-saved-card__title {
+			font-weight: 400;
+		}
+	}
+
+	.checkout-redesign-payment-list__actions {
+		display: flex;
+		gap: 12px;
+		// 8px under the card's last line, level with its text.
+		margin-block-start: -6px;
+		padding-block-end: 14px;
+		padding-inline: 44px 16px;
+
+		.checkout-redesign-saved-card__edit {
+			position: static;
+		}
+	}
+
+	@media (min-width: #{ $break-mobile }) {
+		.checkout-redesign-saved-card__text {
+			padding-inline-end: 112px;
+		}
+
+		.checkout-redesign-payment-list__actions {
+			inset-block-start: 14px;
+			inset-inline-end: 16px;
+			margin: 0;
+			padding: 0;
+			position: absolute;
+		}
 	}
 
 	// Checkout drops the space between the form and the grey pane at this width;
