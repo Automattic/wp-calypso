@@ -81,7 +81,7 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 
 It's Variant 1 with these differences:
 
-- **The title (`isSignup`).** "Get started" in place of "Checkout", in the summary title's font and size and level with it on wide screens.
+- **The title (`isSignup`).** "Get started" in place of "Checkout", in the section headings' font and size. The summary has no visible title (screen readers still get it), and its first card starts level with the top of "Get started".
 - **The cart on the left (`hasCardsInForm`).** On wide screens the cart cards sit above the contact details, and the summary lists the items as short rows, then the totals and the coupon (`SummaryRows`, from Variant 2). Phones are as Variant 1, which already has the cards above the form.
 - **One way to pick a length (`hasPlanTermMenu`).** The plan's terms are the menu domains use (`TermSelect`), each with its price by the month, and the chosen term's saving beside it, in place of the list of radios. The two-year offer under it stays.
 - **One list of ways to pay (`hasOnePaymentList`).** Every screen size gets the phone's list of radios in place of the tiles, and saved cards are its first rows, so one radio always says what will be charged. Each saved card has Edit (its billing address) and Remove, which deletes it from the account; the dialog counts the subscriptions that pay with it (`SavedCardRemove`).
