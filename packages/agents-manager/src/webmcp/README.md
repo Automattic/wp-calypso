@@ -101,9 +101,11 @@ What the code doesn't make obvious:
   the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
 - **Call tracking**: every WebMCP tool call, server abilities included, records one
   `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
-  `success` or `error` (a reported failure, a throw, or an abort before the call runs). It also has
-  `is_test: true` while WebMCP is dev-mode only. A call to a provider ability also records the chat's
-  `calypso_agents_manager_ability_completed`, so count WebMCP calls with this event alone.
+  `success` or `error` (a reported failure, a throw, or an abort before the call runs). An error also
+  has an `error_type`, listed in `error-type.ts`: `ability_error` is any other failure, an ability's
+  own refusals included. The event has `is_test: true` while WebMCP is dev-mode only. A call to a
+  provider ability also records the chat's `calypso_agents_manager_ability_completed`, so count WebMCP
+  calls with this event alone.
 
 ## The tools
 

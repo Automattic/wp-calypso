@@ -87,7 +87,8 @@
 		margin: 0 auto;
 	}
 
-	.empty-content__action.is-primary {
+	.empty-content__action.is-primary,
+	.magic-login__handle-link .button.is-primary:not( [disabled] ) {
 		background-color: var( --studio-jetpack-green-60 );
 		border-color: var( --studio-jetpack-green-60 );
 	}

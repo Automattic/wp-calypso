@@ -8,6 +8,7 @@ import {
 	isWebMcpServerAbilityName,
 } from './contracts';
 import { isAbilityOnCurrentScreen } from './eligibility';
+import { getErrorType, withErrorType } from './error-type';
 import { runWithSaveTracking } from './save-tracking';
 import { adaptToolResult, prepareToolInput, rememberBlockClientIds } from './tool-calls';
 import type { ToolProvider } from '../extension-types';
@@ -118,13 +119,14 @@ function createAbortError(): Error {
 	const error = new Error( 'WebMCP tool execution was aborted.' );
 	error.name = 'AbortError';
 
-	return error;
+	return withErrorType( 'aborted', error );
 }
 
-function recordToolCall( abilityName: string, succeeded: boolean ): void {
+function recordToolCall( abilityName: string, succeeded: boolean, answer: unknown ): void {
 	recordAgentsManagerTracksEvent( 'calypso_agents_manager_webmcp_tool_called', {
 		ability_name: abilityName,
 		outcome: succeeded ? 'success' : 'error',
+		...( ! succeeded && { error_type: getErrorType( answer ) } ),
 	} );
 }
 
@@ -144,8 +146,9 @@ function createTool(
 		}
 
 		if ( ! exposed.has( ability.name ) ) {
-			throw new Error(
-				`WebMCP tool is no longer available: ${ normalizeAbilityName( ability.name ) }`
+			throw withErrorType(
+				'tool_unavailable',
+				new Error( `WebMCP tool is no longer available: ${ normalizeAbilityName( ability.name ) }` )
 			);
 		}
 
@@ -181,7 +184,7 @@ function createTool(
 		execute: async ( input, options ) => {
 			const result = await runAndReportOutcome(
 				() => runAbility( input ?? {}, options ),
-				( succeeded ) => recordToolCall( ability.name, succeeded )
+				( succeeded, answer ) => recordToolCall( ability.name, succeeded, answer )
 			);
 
 			return adaptToolResult( ability.name, result );
