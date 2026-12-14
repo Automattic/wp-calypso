@@ -86,6 +86,8 @@ import {
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
+	useRememberCart,
+	useSignupCartMemory,
 	withThreeYearPlan,
 } from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
@@ -279,19 +281,24 @@ export default function CheckoutMain( {
 
 	// Set before the arm settles, since the arm waits for the cart: it goes by
 	// the preview, on the one checkout that preview covers.
-	const hasLongerTermDefaults =
-		sitelessCheckoutType === 'unified' &&
-		!! checkoutRedesignPreview &&
-		getCheckoutRedesignIdeas( checkoutRedesignPreview.variant ).hasLongerTermDefaults;
+	const previewIdeas =
+		sitelessCheckoutType === 'unified' && checkoutRedesignPreview
+			? getCheckoutRedesignIdeas( checkoutRedesignPreview.variant )
+			: undefined;
+
+	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
+		isEnabled: !! previewIdeas?.isSignup && cartKey === 'no-user',
+		productAlias: productAliasFromUrl,
+	} );
 
 	const {
-		productsForCart,
+		productsForCart: productsFromUrl,
 		isLoading: areCartProductsPreparing,
 		error: cartProductPrepError,
 		addingRenewals,
 	} = usePrepareProductsForCart( {
 		cartKey,
-		productAliasFromUrl: hasLongerTermDefaults
+		productAliasFromUrl: previewIdeas?.hasLongerTermDefaults
 			? withThreeYearPlan( productAliasFromUrl )
 			: productAliasFromUrl,
 		purchaseId,
@@ -304,6 +311,7 @@ export default function CheckoutMain( {
 		aiSessionId: aiSessionIdFromUrl,
 		isGiftPurchase,
 	} );
+	const productsForCart = savedCart?.products ?? productsFromUrl;
 
 	const {
 		applyCoupon,
@@ -333,10 +341,17 @@ export default function CheckoutMain( {
 		isCartPendingUpdate,
 		productsForCart,
 		areCartProductsPreparing,
-		couponCodeFromUrl,
+		couponCodeFromUrl: savedCart?.coupon || couponCodeFromUrl,
 		applyCoupon,
 		addProductsToCart,
 		addingRenewals,
+	} );
+
+	useRememberCart( {
+		rememberCart,
+		responseCart,
+		isSettled:
+			! isInitialCartLoading && ! isLoadingCart && ! isCartPendingUpdate && ! cartLoadingError,
 	} );
 
 	// A renewal by subscription ID alone has no siteless type in its URL, so
@@ -880,13 +895,14 @@ export default function CheckoutMain( {
 	// DO NOT PUT POST-CHECKOUT BEHAVIOR IN HERE! IT'S NOT WHAT YOU THINK!
 	const handlePaymentSubmitted = useCallback(
 		( args: PaymentEventCallbackArguments ) => {
+			forgetCart();
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 				step: 2,
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ onPaymentSubmittedAndProcessing ]
+		[ forgetCart, onPaymentSubmittedAndProcessing ]
 	);
 
 	const handlePaymentError = useCallback(

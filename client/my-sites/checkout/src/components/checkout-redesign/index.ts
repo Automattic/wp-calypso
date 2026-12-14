@@ -14,6 +14,7 @@ export { SummaryRows } from './summary-rows';
 export { ORDER_STEP_ID, StepScreenAction, StepTracker, useStepScreens } from './step-screens';
 export type { StepScreens } from './step-screens';
 export { withThreeYearPlan } from './signup-defaults';
+export { useRememberCart, useSignupCartMemory } from './use-signup-cart-memory';
 export { SummaryTotals } from './summary-totals';
 export { PaymentErrorRecovery, paymentErrorStore } from './payment-error-recovery';
 export { useCheckoutRedesignVariant } from './use-checkout-redesign-variant';

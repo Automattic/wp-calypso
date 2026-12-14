@@ -1,0 +1,94 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { getEmptyResponseCart } from '@automattic/shopping-cart';
+import { renderHook } from '@testing-library/react';
+import { domainProduct, planWithoutDomain } from '../../../test/util';
+import { useSignupCartMemory } from '../use-signup-cart-memory';
+import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
+
+const cartOf = (
+	products: ResponseCartProduct[],
+	changes: Partial< ResponseCart > = {}
+): ResponseCart => ( { ...getEmptyResponseCart(), products, ...changes } );
+
+const open = ( productAlias = 'personal', isEnabled = true ) =>
+	renderHook( () => useSignupCartMemory( { isEnabled, productAlias } ) ).result.current;
+
+describe( 'useSignupCartMemory', () => {
+	beforeEach( () => window.sessionStorage.clear() );
+
+	it( 'brings back the products and the coupon after a refresh', () => {
+		const first = open();
+		expect( first.savedCart ).toBeUndefined();
+		first.rememberCart(
+			cartOf( [ planWithoutDomain, { ...domainProduct, volume: 2 } ], {
+				coupon: 'SAVE',
+				is_coupon_applied: true,
+			} )
+		);
+		const { savedCart } = open();
+		expect( savedCart?.products ).toEqual( [
+			expect.objectContaining( { product_slug: planWithoutDomain.product_slug } ),
+			expect.objectContaining( { meta: domainProduct.meta, volume: 2 } ),
+		] );
+		expect( savedCart?.coupon ).toBe( 'SAVE' );
+	} );
+
+	it( 'starts over for another plan in the address', () => {
+		open( 'personal' ).rememberCart( cartOf( [ planWithoutDomain ] ) );
+		expect( open( 'business' ).savedCart ).toBeUndefined();
+	} );
+
+	it( 'forgets an emptied cart, and a bought one for good', () => {
+		const emptied = open();
+		emptied.rememberCart( cartOf( [ planWithoutDomain ] ) );
+		emptied.rememberCart( cartOf( [] ) );
+		expect( open().savedCart ).toBeUndefined();
+
+		const bought = open();
+		bought.rememberCart( cartOf( [ planWithoutDomain ] ) );
+		bought.forgetCart();
+		bought.rememberCart( cartOf( [ planWithoutDomain ] ) );
+		expect( open().savedCart ).toBeUndefined();
+	} );
+
+	it( 'neither reads nor saves anywhere else', () => {
+		open().rememberCart( cartOf( [ planWithoutDomain ] ) );
+		const stored = JSON.stringify( window.sessionStorage );
+		const elsewhere = open( 'personal', false );
+		expect( elsewhere.savedCart ).toBeUndefined();
+		elsewhere.rememberCart( cartOf( [ domainProduct ] ) );
+		elsewhere.forgetCart();
+		expect( JSON.stringify( window.sessionStorage ) ).toBe( stored );
+	} );
+
+	it( 'stores no email addresses, tax details or rejected coupon', () => {
+		const cart = cartOf(
+			[
+				planWithoutDomain,
+				{
+					...domainProduct,
+					product_slug: 'wp_titan_mail_monthly',
+					extra: { email_users: [ { email: 'someone@example.com' } ] },
+				} as ResponseCartProduct,
+			],
+			{ coupon: 'NOPE', is_coupon_applied: false }
+		);
+		cart.tax.location = { country_code: 'US', postal_code: '90210' };
+		open().rememberCart( cart );
+		expect( JSON.stringify( window.sessionStorage ) ).not.toMatch( /example\.com|90210|NOPE/ );
+		expect( open().savedCart?.products ).toHaveLength( 1 );
+	} );
+
+	it.each( [
+		'not json',
+		'null',
+		'{"productAlias":"personal","products":[]}',
+		'{"productAlias":"personal","products":[{}]}',
+		'{"productAlias":"personal","products":[null]}',
+	] )( 'ignores a damaged cart: %s', ( stored ) => {
+		window.sessionStorage.setItem( 'checkout-redesign-signup-cart', stored );
+		expect( open().savedCart ).toBeUndefined();
+	} );
+} );
