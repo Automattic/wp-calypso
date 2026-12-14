@@ -80,7 +80,7 @@ afterEach( async () => {
 	if ( requests.length > 0 ) {
 		throw new Error(
 			`This test made requests that it doesn't mock:\n\n${ requests.join( '\n' ) }\n\n` +
-				'Mock them with nock. See "Mocking Network Requests" in client/dashboard/docs/testing.md.'
+				'Mock them with nock.'
 		);
 	}
 } );

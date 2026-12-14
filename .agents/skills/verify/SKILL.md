@@ -14,7 +14,7 @@ Prove the change works with evidence, not by reading the code. Pick the checks t
 
 ## 2. Unit tests
 
-Run the tests next to the code you changed (commands in AGENTS.md), and add or update tests when behavior changed.
+Run the tests next to the code you changed (commands in AGENTS.md), and update the ones whose behavior changed. Add a new test only if the area's testing rules call for one.
 
 ## 3. Browser check
 

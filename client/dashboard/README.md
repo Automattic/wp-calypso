@@ -17,7 +17,7 @@ This dashboard uses TanStack Query and TanStack Router.
 - [Router and Routes](./docs/router.md) - the routing system based on @tanstack/react-router
 - [Data Library and Layer](./docs/data-library.md) - the data fetching and state management approach
 - [UI Components](./docs/ui-components.md) - the component architecture and design principles
-- [Testing Strategy](./docs/testing.md) - the testing approach and best practices
+- [Testing](./docs/testing.md) - when to add a test, and how to write it
 - [Entry Points](./docs/entry-points.md) - the entry points and how to define new ones (a4a, WordPress.com, etc.)
 - [Internationalization](./docs/i18n.md) - internationalization and translation practices
 - [Typography and Copy](./docs/typography-and-copy.md) - typography guidelines and copy standards
