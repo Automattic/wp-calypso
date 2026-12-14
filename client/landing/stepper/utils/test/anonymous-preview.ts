@@ -1,16 +1,11 @@
-import { vi } from 'vitest';
-import wpcom from 'calypso/lib/wp';
 import {
-	AnonymousPreviewRequestError,
-	createAnonymousPreview,
+	getAnonymousPreviewErrorReason,
+	toAnonymousPreview,
 	toLocalClaimUrl,
 } from '../anonymous-preview';
+import type { AnonymousPreviewSite } from '@automattic/api-core';
 
-vi.mock( 'calypso/lib/wp', () => ( {
-	default: { req: { post: vi.fn(), get: vi.fn() } },
-} ) );
-
-const REPLY = {
+const REPLY: AnonymousPreviewSite = {
 	blog_id: 123,
 	site_url: 'https://example.wpcomstaging.com',
 	status: 'setting_up',
@@ -20,17 +15,8 @@ const REPLY = {
 	claim_url: 'https://wordpress.com/setup/claim-preview?site=123#claim=secret',
 };
 
-const refuse = ( error: Record< string, unknown > ) =>
-	vi.mocked( wpcom.req.post ).mockRejectedValueOnce( error );
-
-const reasonFor = async () => {
-	try {
-		await createAnonymousPreview( 'A bakery' );
-	} catch ( error ) {
-		return error instanceof AnonymousPreviewRequestError ? error.reason : error;
-	}
-	return null;
-};
+const wpError = ( statusCode: number, error: string ) =>
+	Object.assign( new Error( error ), { status: statusCode, statusCode, error } );
 
 describe( 'toLocalClaimUrl', () => {
 	it( 'opens a wordpress.com claim link on this host', () => {
@@ -46,15 +32,17 @@ describe( 'toLocalClaimUrl', () => {
 			'/setup/claim-preview?site=1#claim=x'
 		);
 	} );
+
+	it( 'refuses a claim link that is not an https link or a path', () => {
+		expect( toLocalClaimUrl( 'javascript:alert(1)' ) ).toBeNull();
+		expect( toLocalClaimUrl( '//evil.example/setup' ) ).toBeNull();
+		expect( toLocalClaimUrl( 'http://wordpress.com/setup/claim-preview' ) ).toBeNull();
+	} );
 } );
 
-describe( 'createAnonymousPreview', () => {
-	beforeEach( () => vi.clearAllMocks() );
-
-	it( 'posts the prompt and reads the contract reply', async () => {
-		vi.mocked( wpcom.req.post ).mockResolvedValueOnce( REPLY );
-
-		await expect( createAnonymousPreview( 'A bakery' ) ).resolves.toEqual( {
+describe( 'toAnonymousPreview', () => {
+	it( 'reads the contract reply', () => {
+		expect( toAnonymousPreview( REPLY ) ).toEqual( {
 			blogId: 123,
 			siteUrl: REPLY.site_url,
 			status: 'setting_up',
@@ -62,38 +50,34 @@ describe( 'createAnonymousPreview', () => {
 			expiresAt: REPLY.expires_at,
 			claimUrl: '/setup/claim-preview?site=123#claim=secret',
 		} );
-		expect( wpcom.req.post ).toHaveBeenCalledWith(
-			{ path: '/wow-funnel/preview-sites/anonymous', apiNamespace: 'wpcom/v2' },
-			{ prompt: 'A bakery' }
+	} );
+
+	it( 'takes a preview still setting up, before it has a share link', () => {
+		expect( toAnonymousPreview( { ...REPLY, preview_url: null, expires_at: null } ) ).toMatchObject(
+			{ status: 'setting_up', previewUrl: null, expiresAt: null }
 		);
 	} );
 
+	it( 'drops a share link that is not https', () => {
+		expect( toAnonymousPreview( { ...REPLY, preview_url: 'javascript:alert(1)' } ) ).toMatchObject(
+			{ previewUrl: null }
+		);
+	} );
+
+	it( 'refuses a reply without a claim link to open', () => {
+		expect( toAnonymousPreview( { ...REPLY, claim_url: '' } ) ).toBeNull();
+		expect( toAnonymousPreview( { ...REPLY, claim_url: 'javascript:alert(1)' } ) ).toBeNull();
+	} );
+} );
+
+describe( 'getAnonymousPreviewErrorReason', () => {
 	it.each( [
-		[ 'rate_limited', { statusCode: 429, error: 'preview_site_rate_limited' } ],
-		[ 'unavailable', { statusCode: 404, error: 'rest_no_route' } ],
-		[ 'unavailable', { statusCode: 503, error: 'preview_site_app_unavailable' } ],
-		[ 'failed', { statusCode: 500, error: 'internal_server_error' } ],
-	] )( 'explains a refusal as %s', async ( reason, error ) => {
-		refuse( error );
-		await expect( reasonFor() ).resolves.toBe( reason );
-	} );
-
-	it( 'takes a preview still setting up, before it has a share link', async () => {
-		vi.mocked( wpcom.req.post ).mockResolvedValueOnce( {
-			...REPLY,
-			preview_url: null,
-			expires_at: null,
-		} );
-
-		await expect( createAnonymousPreview( 'A bakery' ) ).resolves.toMatchObject( {
-			status: 'setting_up',
-			previewUrl: null,
-			expiresAt: null,
-		} );
-	} );
-
-	it( 'refuses a reply without a claim link', async () => {
-		vi.mocked( wpcom.req.post ).mockResolvedValueOnce( { ...REPLY, claim_url: undefined } );
-		await expect( reasonFor() ).resolves.toBe( 'failed' );
+		[ 'rate_limited', wpError( 429, 'preview_site_rate_limited' ) ],
+		[ 'unavailable', wpError( 404, 'rest_no_route' ) ],
+		[ 'unavailable', wpError( 503, 'preview_site_app_unavailable' ) ],
+		[ 'failed', wpError( 500, 'internal_server_error' ) ],
+		[ 'failed', new Error( 'offline' ) ],
+	] )( 'explains a refusal as %s', ( reason, error ) => {
+		expect( getAnonymousPreviewErrorReason( error ) ).toBe( reason );
 	} );
 } );

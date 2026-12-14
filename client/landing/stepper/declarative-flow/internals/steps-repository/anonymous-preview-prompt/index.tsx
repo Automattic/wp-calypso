@@ -1,4 +1,9 @@
+import {
+	anonymousPreviewAgentPromptQuery,
+	previewSiteAnonCreateMutation,
+} from '@automattic/api-queries';
 import { Step } from '@automattic/onboarding';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
 	Button,
 	Card,
@@ -10,13 +15,14 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useState, type FormEvent } from 'react';
+import { memo, useMemo, useState, type FormEvent } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
-	AnonymousPreviewRequestError,
-	createAnonymousPreview,
-	fetchAgentPrompt,
+	PREVIEW_LIFETIME_DAYS,
+	getAnonymousPreviewErrorReason,
+	toAnonymousPreview,
 } from 'calypso/landing/stepper/utils/anonymous-preview';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { Step as StepType } from '../../types';
@@ -34,44 +40,42 @@ const MAX_PROMPT_LENGTH = 2000;
 
 function useStarters() {
 	const { __ } = useI18n();
-	return [
-		{
-			label: __( 'Portfolio' ),
-			prompt: __( 'A portfolio to show my work, with a page about me and a way to get in touch.' ),
-		},
-		{
-			label: __( 'Restaurant' ),
-			prompt: __(
-				'A website for my restaurant. Show our menu, opening hours and where to find us.'
-			),
-		},
-		{
-			label: __( 'Online store' ),
-			prompt: __( 'An online store for my handmade products, with a page for each product.' ),
-		},
-		{
-			label: __( 'Blog' ),
-			prompt: __( 'A blog where I write about travel, with my latest posts on the home page.' ),
-		},
-	];
+	return useMemo(
+		() => [
+			{
+				label: __( 'Portfolio' ),
+				prompt: __(
+					'A portfolio to show my work, with a page about me and a way to get in touch.'
+				),
+			},
+			{
+				label: __( 'Restaurant' ),
+				prompt: __(
+					'A website for my restaurant. Show our menu, opening hours and where to find us.'
+				),
+			},
+			{
+				label: __( 'Online store' ),
+				prompt: __( 'An online store for my handmade products, with a page for each product.' ),
+			},
+			{
+				label: __( 'Blog' ),
+				prompt: __( 'A blog where I write about travel, with my latest posts on the home page.' ),
+			},
+		],
+		[ __ ]
+	);
 }
 
-function CopyAgentPrompt() {
+const CopyAgentPrompt = memo( function CopyAgentPrompt() {
 	const { __ } = useI18n();
-	const [ agentPrompt, setAgentPrompt ] = useState< string | null >( null );
+	const { data } = useQuery( anonymousPreviewAgentPromptQuery() );
+	const agentPrompt = data?.prompt?.trim();
 	const [ hasCopied, setHasCopied ] = useState( false );
 	const copyRef = useCopyToClipboard( agentPrompt ?? '', () => {
 		setHasCopied( true );
 		recordTracksEvent( 'calypso_anonymous_preview_agent_prompt_copied' );
 	} );
-
-	useEffect( () => {
-		let isCurrent = true;
-		fetchAgentPrompt().then( ( text ) => isCurrent && setAgentPrompt( text ) );
-		return () => {
-			isCurrent = false;
-		};
-	}, [] );
 
 	// The prompt only works once the anonymous MCP endpoint it names is live.
 	if ( ! agentPrompt ) {
@@ -97,14 +101,12 @@ function CopyAgentPrompt() {
 			</CardBody>
 		</Card>
 	);
-}
+} );
 
 function ErrorNotice( { reason }: { reason: AnonymousPreviewError } ) {
 	const { __ } = useI18n();
 	const messages: Record< AnonymousPreviewError, string > = {
-		rate_limited: __(
-			'You’ve made a lot of previews from here today. Try again later, or sign up to keep building.'
-		),
+		rate_limited: __( 'You’ve made a lot of previews from here today. Please try again later.' ),
 		unavailable: __( 'Previews without an account aren’t available right now.' ),
 		failed: __( 'We couldn’t build your preview. Please try again.' ),
 	};
@@ -122,38 +124,46 @@ function ErrorNotice( { reason }: { reason: AnonymousPreviewError } ) {
 const AnonymousPreviewPromptStep: StepType< {
 	submits: AnonymousPreviewPromptSubmits;
 } > = function AnonymousPreviewPromptStep( { navigation } ) {
-	const { __ } = useI18n();
+	const { __, _n } = useI18n();
 	const starters = useStarters();
 	const [ prompt, setPrompt ] = useState( '' );
-	const [ isBuilding, setIsBuilding ] = useState( false );
 	const [ error, setError ] = useState< AnonymousPreviewError | null >( null );
+	const create = useMutation( previewSiteAnonCreateMutation() );
+	// Stays busy after a success too, while the flow moves on to the preview.
+	const isBuilding = create.isPending || create.isSuccess;
 
 	const trimmed = prompt.trim();
 
-	const build = async ( event: FormEvent ) => {
+	const fail = ( reason: AnonymousPreviewError ) => {
+		recordTracksEvent( 'calypso_anonymous_preview_create_error', { reason } );
+		setError( reason );
+		create.reset();
+	};
+
+	const build = ( event: FormEvent ) => {
 		event.preventDefault();
 		if ( ! trimmed || isBuilding ) {
 			return;
 		}
-		setIsBuilding( true );
 		setError( null );
 		recordTracksEvent( 'calypso_anonymous_preview_build_click', {
 			prompt_length: trimmed.length,
 		} );
-		try {
-			const preview = await createAnonymousPreview( trimmed );
-			recordTracksEvent( 'calypso_anonymous_preview_created', {
-				blog_id: preview.blogId,
-				status: preview.status,
-			} );
-			navigation.submit?.( { preview, prompt: trimmed } );
-		} catch ( caught ) {
-			const reason =
-				caught instanceof AnonymousPreviewRequestError ? caught.reason : ( 'failed' as const );
-			recordTracksEvent( 'calypso_anonymous_preview_create_error', { reason } );
-			setError( reason );
-			setIsBuilding( false );
-		}
+		create.mutate( trimmed, {
+			onSuccess: ( site ) => {
+				const preview = toAnonymousPreview( site );
+				if ( ! preview ) {
+					fail( 'failed' );
+					return;
+				}
+				recordTracksEvent( 'calypso_anonymous_preview_created', {
+					blog_id: preview.blogId,
+					status: preview.status,
+				} );
+				navigation.submit?.( { preview, prompt: trimmed } );
+			},
+			onError: ( caught ) => fail( getAnonymousPreviewErrorReason( caught ) ),
+		} );
 	};
 
 	return (
@@ -179,7 +189,8 @@ const AnonymousPreviewPromptStep: StepType< {
 										__nextHasNoMarginBottom
 										label={ __( 'What is your site about?' ) }
 										value={ prompt }
-										onChange={ ( value ) => setPrompt( value.slice( 0, MAX_PROMPT_LENGTH ) ) }
+										onChange={ setPrompt }
+										maxLength={ MAX_PROMPT_LENGTH }
 										rows={ 4 }
 										disabled={ isBuilding }
 									/>
@@ -213,8 +224,14 @@ const AnonymousPreviewPromptStep: StepType< {
 					{ error && <ErrorNotice reason={ error } /> }
 					<CopyAgentPrompt />
 					<Text variant="muted" align="center">
-						{ __(
-							'Your preview stays up for 30 days. Nothing is published until you choose a plan.'
+						{ sprintf(
+							/* translators: %d: a number of days. */
+							_n(
+								'Your preview stays up for %d day. Nothing is published until you choose a plan.',
+								'Your preview stays up for %d days. Nothing is published until you choose a plan.',
+								PREVIEW_LIFETIME_DAYS
+							),
+							PREVIEW_LIFETIME_DAYS
 						) }
 					</Text>
 				</VStack>

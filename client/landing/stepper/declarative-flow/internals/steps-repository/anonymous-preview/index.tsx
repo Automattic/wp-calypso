@@ -1,3 +1,4 @@
+import { getUrlParts } from '@automattic/calypso-url';
 import { useLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import {
@@ -13,7 +14,10 @@ import { useI18n } from '@wordpress/react-i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import { getAnonymousPreview } from 'calypso/landing/stepper/utils/anonymous-preview';
+import {
+	PREVIEW_LIFETIME_DAYS,
+	getAnonymousPreview,
+} from 'calypso/landing/stepper/utils/anonymous-preview';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { Step as StepType } from '../../types';
 import type { AnonymousPreview } from 'calypso/landing/stepper/utils/anonymous-preview';
@@ -26,14 +30,6 @@ export type AnonymousPreviewSubmits =
 	/** This tab has no preview, such as after a reload, which forgets it: start again. */
 	| { action: 'restart' };
 
-const hostOf = ( url: string ) => {
-	try {
-		return new URL( url ).host;
-	} catch {
-		return url;
-	}
-};
-
 function useRemovalDate( expiresAt: string | null | undefined ) {
 	const locale = useLocale();
 	if ( ! expiresAt ) {
@@ -43,11 +39,15 @@ function useRemovalDate( expiresAt: string | null | undefined ) {
 	if ( Number.isNaN( date.getTime() ) ) {
 		return null;
 	}
-	try {
-		return date.toLocaleDateString( locale, { month: 'long', day: 'numeric' } );
-	} catch {
-		return date.toLocaleDateString( undefined, { month: 'long', day: 'numeric' } );
-	}
+	return date.toLocaleDateString( locale, { month: 'long', day: 'numeric' } );
+}
+
+function SectionLabel( { children }: { children: string } ) {
+	return (
+		<Text size={ 12 } weight={ 600 } upperCase variant="muted">
+			{ children }
+		</Text>
+	);
 }
 
 /**
@@ -67,7 +67,7 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 					<span />
 				</span>
 				<span className="anonymous-preview__window-address">
-					{ hostOf( preview.siteUrl || previewUrl || '' ) }
+					{ getUrlParts( preview.siteUrl || previewUrl || '' ).hostname }
 				</span>
 				{ previewUrl && <ExternalLink href={ previewUrl }>{ __( 'Open' ) }</ExternalLink> }
 			</HStack>
@@ -78,7 +78,11 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 					src={ addQueryArgs( previewUrl, { iframe: true, hide_banners: true, preview: true } ) }
 				/>
 			) : (
-				<VStack alignment="center" justify="center" className="anonymous-preview__window-frame">
+				<VStack
+					alignment="center"
+					justify="center"
+					className="anonymous-preview__window-placeholder"
+				>
 					<Text variant="muted">
 						{ __( 'Your site is being set up. You can keep it now, and see it once it’s ready.' ) }
 					</Text>
@@ -95,7 +99,7 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 const AnonymousPreviewStep: StepType< {
 	submits: AnonymousPreviewSubmits;
 } > = function AnonymousPreviewStep( { navigation } ) {
-	const { __ } = useI18n();
+	const { __, _n } = useI18n();
 	const remembered = getAnonymousPreview();
 	const removalDate = useRemovalDate( remembered?.preview.expiresAt );
 
@@ -126,7 +130,15 @@ const AnonymousPreviewStep: StepType< {
 				__( 'Taken down on %s unless you keep it' ),
 				removalDate
 			)
-		: __( 'Taken down in 30 days unless you keep it' );
+		: sprintf(
+				/* translators: %d: a number of days. */
+				_n(
+					'Taken down in %d day unless you keep it',
+					'Taken down in %d days unless you keep it',
+					PREVIEW_LIFETIME_DAYS
+				),
+				PREVIEW_LIFETIME_DAYS
+			);
 
 	return (
 		<>
@@ -138,9 +150,6 @@ const AnonymousPreviewStep: StepType< {
 						rightElement={
 							<HStack spacing={ 4 } expanded={ false }>
 								<span className="anonymous-preview__badge">{ __( 'Preview · not saved' ) }</span>
-								<Text variant="muted" className="anonymous-preview__removal">
-									{ removalText }
-								</Text>
 								<Step.PrimaryButton onClick={ () => keep( 'top_bar' ) }>
 									{ __( 'Keep this site' ) }
 								</Step.PrimaryButton>
@@ -154,7 +163,7 @@ const AnonymousPreviewStep: StepType< {
 						<Card>
 							<CardBody>
 								<VStack spacing={ 2 }>
-									<Text className="anonymous-preview__label">{ __( 'You asked for' ) }</Text>
+									<SectionLabel>{ __( 'You asked for' ) }</SectionLabel>
 									<Text>{ prompt }</Text>
 								</VStack>
 							</CardBody>
@@ -162,17 +171,15 @@ const AnonymousPreviewStep: StepType< {
 						<Card>
 							<CardBody>
 								<VStack spacing={ 3 } alignment="topLeft">
-									<Text className="anonymous-preview__label">
+									<SectionLabel>
 										{ preview.status === 'ready'
 											? __( 'Your site is ready' )
 											: __( 'Your site is being set up' ) }
-									</Text>
+									</SectionLabel>
 									<Text>
 										{ __( 'It starts empty. Keep it to add pages, pick a design and launch.' ) }
 									</Text>
-									<Text variant="muted" className="anonymous-preview__removal-inline">
-										{ removalText }
-									</Text>
+									<Text variant="muted">{ removalText }</Text>
 									<Step.PrimaryButton onClick={ () => keep( 'sidebar' ) }>
 										{ __( 'Keep this site' ) }
 									</Step.PrimaryButton>

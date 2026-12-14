@@ -1,14 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
+import {
+	createAnonymousPreviewSite,
+	fetchAnonymousPreviewAgentPrompt,
+	type AnonymousPreviewSite,
+} from '@automattic/api-core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import {
-	AnonymousPreviewRequestError,
-	createAnonymousPreview,
-	fetchAgentPrompt,
-} from 'calypso/landing/stepper/utils/anonymous-preview';
 import AnonymousPreviewPromptStep from '../index';
 import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react';
 
@@ -37,31 +38,46 @@ vi.mock( '@automattic/onboarding', () => ( {
 
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
-vi.mock( 'calypso/landing/stepper/utils/anonymous-preview', async ( importOriginal ) => ( {
+vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
 	...( await importOriginal< object >() ),
-	createAnonymousPreview: vi.fn(),
-	fetchAgentPrompt: vi.fn(),
+	createAnonymousPreviewSite: vi.fn(),
+	fetchAnonymousPreviewAgentPrompt: vi.fn(),
 } ) );
+
+const REPLY: AnonymousPreviewSite = {
+	blog_id: 123,
+	site_url: 'https://example.wpcomstaging.com',
+	status: 'ready',
+	preview_url: 'https://example.wpcomstaging.com/?share=abc',
+	expires_at: '2027-01-13T10:00:00Z',
+	claim_secret: 'secret',
+	claim_url: 'https://wordpress.com/setup/claim-preview?site=123#claim=secret',
+};
 
 const PREVIEW = {
 	blogId: 123,
-	siteUrl: 'https://example.wpcomstaging.com',
-	status: 'ready' as const,
-	previewUrl: 'https://example.wpcomstaging.com/?share=abc',
-	expiresAt: '2027-01-13T10:00:00Z',
+	siteUrl: REPLY.site_url,
+	status: 'ready',
+	previewUrl: REPLY.preview_url,
+	expiresAt: REPLY.expires_at,
 	claimUrl: '/setup/claim-preview?site=123#claim=secret',
 };
 
 const renderStep = () => {
 	const submit = vi.fn();
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+	} );
 	render(
-		<AnonymousPreviewPromptStep
-			navigation={
-				{ submit } as ComponentProps< typeof AnonymousPreviewPromptStep >[ 'navigation' ]
-			}
-			stepName="describe"
-			flow="preview-site"
-		/>
+		<QueryClientProvider client={ queryClient }>
+			<AnonymousPreviewPromptStep
+				navigation={
+					{ submit } as ComponentProps< typeof AnonymousPreviewPromptStep >[ 'navigation' ]
+				}
+				stepName="describe"
+				flow="preview-site"
+			/>
+		</QueryClientProvider>
 	);
 	return submit;
 };
@@ -69,11 +85,11 @@ const renderStep = () => {
 describe( 'AnonymousPreviewPromptStep', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		vi.mocked( fetchAgentPrompt ).mockResolvedValue( null );
+		vi.mocked( fetchAnonymousPreviewAgentPrompt ).mockRejectedValue( new Error( 'Not found' ) );
 	} );
 
 	it( 'builds a preview from the prompt', async () => {
-		vi.mocked( createAnonymousPreview ).mockResolvedValue( PREVIEW );
+		vi.mocked( createAnonymousPreviewSite ).mockResolvedValue( REPLY );
 		const submit = renderStep();
 
 		expect( screen.getByRole( 'button', { name: 'Build my site' } ) ).toBeDisabled();
@@ -83,7 +99,7 @@ describe( 'AnonymousPreviewPromptStep', () => {
 		await waitFor( () =>
 			expect( submit ).toHaveBeenCalledWith( { preview: PREVIEW, prompt: 'A bakery' } )
 		);
-		expect( createAnonymousPreview ).toHaveBeenCalledWith( 'A bakery' );
+		expect( vi.mocked( createAnonymousPreviewSite ).mock.calls[ 0 ][ 0 ] ).toBe( 'A bakery' );
 	} );
 
 	it( 'fills the box from a starter', async () => {
@@ -97,8 +113,12 @@ describe( 'AnonymousPreviewPromptStep', () => {
 	} );
 
 	it( 'says when there have been too many previews', async () => {
-		vi.mocked( createAnonymousPreview ).mockRejectedValue(
-			new AnonymousPreviewRequestError( 'rate_limited' )
+		vi.mocked( createAnonymousPreviewSite ).mockRejectedValue(
+			Object.assign( new Error( 'Too many' ), {
+				status: 429,
+				statusCode: 429,
+				error: 'preview_site_rate_limited',
+			} )
 		);
 		const submit = renderStep();
 
@@ -112,7 +132,9 @@ describe( 'AnonymousPreviewPromptStep', () => {
 	} );
 
 	it( 'offers the agent prompt only when the server has one', async () => {
-		vi.mocked( fetchAgentPrompt ).mockResolvedValue( 'Make me a WordPress.com preview.' );
+		vi.mocked( fetchAnonymousPreviewAgentPrompt ).mockResolvedValue( {
+			prompt: 'Make me a WordPress.com preview.',
+		} );
 		renderStep();
 
 		expect( await screen.findByRole( 'button', { name: 'Copy prompt' } ) ).toBeVisible();

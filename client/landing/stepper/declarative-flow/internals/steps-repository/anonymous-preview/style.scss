@@ -18,14 +18,6 @@
 	}
 }
 
-.anonymous-preview__label {
-	font-size: 0.75rem;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: var( --color-text-subtle );
-}
-
 .anonymous-preview__badge {
 	padding: 4px 10px;
 	border-radius: 16px;
@@ -35,21 +27,6 @@
 	color: var( --color-primary-dark );
 	background-color: color-mix( in srgb, var( --wp-admin-theme-color ) 8%, transparent );
 	border: 1px solid color-mix( in srgb, var( --wp-admin-theme-color ) 40%, transparent );
-}
-
-// The top bar has no room for the date on small screens, so the card beside the site says it.
-.anonymous-preview__removal {
-	display: none;
-
-	@include break-medium {
-		display: inline;
-	}
-}
-
-.anonymous-preview__removal-inline {
-	@include break-medium {
-		display: none;
-	}
 }
 
 .anonymous-preview__window {
@@ -92,13 +69,17 @@
 	color: var( --color-text-subtle );
 }
 
-.anonymous-preview__window-frame {
+.anonymous-preview__window-frame,
+.anonymous-preview__window-placeholder {
 	width: 100%;
 	min-height: 70vh;
+}
+
+.anonymous-preview__window-frame {
 	border: 0;
 }
 
-div.anonymous-preview__window-frame {
+.anonymous-preview__window-placeholder {
 	padding: 24px;
 	text-align: center;
 }
