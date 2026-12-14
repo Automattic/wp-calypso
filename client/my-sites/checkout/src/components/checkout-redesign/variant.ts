@@ -212,6 +212,8 @@ export interface CheckoutRedesignIdeas {
 	hasPlanTermMenu: boolean;
 	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
 	hasOnePaymentList: boolean;
+	/** A yearly plan opens at three years, and a domain is added for two. */
+	hasLongerTermDefaults: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
 }
@@ -236,6 +238,7 @@ const EXPERIMENT_IDEAS = {
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
+		hasLongerTermDefaults: false,
 		isSignup: false,
 	},
 	faster_to_pay: {
@@ -257,6 +260,7 @@ const EXPERIMENT_IDEAS = {
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
+		hasLongerTermDefaults: false,
 		isSignup: false,
 	},
 	price_clarity: {
@@ -278,6 +282,7 @@ const EXPERIMENT_IDEAS = {
 		hasCardsInForm: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
+		hasLongerTermDefaults: false,
 		isSignup: false,
 	},
 };
@@ -292,6 +297,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasCardsInForm: true,
 		hasPlanTermMenu: true,
 		hasOnePaymentList: true,
+		hasLongerTermDefaults: true,
 		isSignup: true,
 	},
 };

@@ -86,6 +86,7 @@ import {
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
+	withThreeYearPlan,
 } from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
@@ -276,6 +277,13 @@ export default function CheckoutMain( {
 
 	const countriesList = useCountryList();
 
+	// Set before the arm settles, since the arm waits for the cart: it goes by
+	// the preview, on the one checkout that preview covers.
+	const hasLongerTermDefaults =
+		sitelessCheckoutType === 'unified' &&
+		!! checkoutRedesignPreview &&
+		getCheckoutRedesignIdeas( checkoutRedesignPreview.variant ).hasLongerTermDefaults;
+
 	const {
 		productsForCart,
 		isLoading: areCartProductsPreparing,
@@ -283,7 +291,9 @@ export default function CheckoutMain( {
 		addingRenewals,
 	} = usePrepareProductsForCart( {
 		cartKey,
-		productAliasFromUrl,
+		productAliasFromUrl: hasLongerTermDefaults
+			? withThreeYearPlan( productAliasFromUrl )
+			: productAliasFromUrl,
 		purchaseId,
 		sitelessCheckoutType,
 		isLoggedOutCart,

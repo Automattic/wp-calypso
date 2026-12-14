@@ -224,6 +224,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasCardsInForm: false,
 			hasPlanTermMenu: false,
 			hasOnePaymentList: false,
+			hasLongerTermDefaults: false,
 			isSignup: false,
 		} );
 	} );
@@ -248,6 +249,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasCardsInForm: false,
 			hasPlanTermMenu: false,
 			hasOnePaymentList: false,
+			hasLongerTermDefaults: false,
 			isSignup: false,
 		} );
 	} );
@@ -259,6 +261,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasCardsInForm: true,
 			hasPlanTermMenu: true,
 			hasOnePaymentList: true,
+			hasLongerTermDefaults: true,
 			isSignup: true,
 		} );
 	} );
