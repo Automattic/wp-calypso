@@ -5,16 +5,8 @@ import {
 	isPersonalPlan,
 	isPremiumPlan,
 	PRODUCT_JETPACK_ANTI_SPAM,
-	PRODUCT_JETPACK_ANTI_SPAM_BI_YEARLY,
-	PRODUCT_JETPACK_ANTI_SPAM_MONTHLY,
-	PRODUCT_JETPACK_BACKUP_T1_BI_YEARLY,
-	PRODUCT_JETPACK_BACKUP_T1_MONTHLY,
 	PRODUCT_JETPACK_BACKUP_T1_YEARLY,
 	PRODUCT_JETPACK_SCAN,
-	PRODUCT_JETPACK_SCAN_BI_YEARLY,
-	PRODUCT_JETPACK_SCAN_MONTHLY,
-	PRODUCT_JETPACK_STATS_BI_YEARLY,
-	PRODUCT_JETPACK_STATS_MONTHLY,
 	PRODUCT_JETPACK_STATS_YEARLY,
 } from '@automattic/calypso-products';
 import { useQuery } from '@tanstack/react-query';
@@ -25,44 +17,22 @@ import type { Product } from '@automattic/api-core';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-/** An extra with a price of its own. */
+/** An extra Jetpack.com sells on its own. */
 type SoldExtraId = 'security' | 'spam' | 'backups' | 'stats';
 
 export type PlanExtraId = SoldExtraId | 'support';
 
-/**
- * What premium support is valued at for a year, in US cents. It's our estimate:
- * nothing sells it on its own, so there's no price to fetch.
- */
-const SUPPORT_VALUE_PER_YEAR = 30000;
-
-/** The product that sells each extra on its own, by the months it's billed for, longest first. */
-const SOLD_AS: Record< SoldExtraId, [ months: number, slug: string ][] > = {
+/** The product that sells each extra on Jetpack.com, billed yearly as it's listed there. */
+const SOLD_AS: Record< SoldExtraId, string > = {
 	// Jetpack Scan is the malware scanning and the firewall.
-	security: [
-		[ 24, PRODUCT_JETPACK_SCAN_BI_YEARLY ],
-		[ 12, PRODUCT_JETPACK_SCAN ],
-		[ 1, PRODUCT_JETPACK_SCAN_MONTHLY ],
-	],
-	spam: [
-		[ 24, PRODUCT_JETPACK_ANTI_SPAM_BI_YEARLY ],
-		[ 12, PRODUCT_JETPACK_ANTI_SPAM ],
-		[ 1, PRODUCT_JETPACK_ANTI_SPAM_MONTHLY ],
-	],
-	backups: [
-		[ 24, PRODUCT_JETPACK_BACKUP_T1_BI_YEARLY ],
-		[ 12, PRODUCT_JETPACK_BACKUP_T1_YEARLY ],
-		[ 1, PRODUCT_JETPACK_BACKUP_T1_MONTHLY ],
-	],
-	stats: [
-		[ 24, PRODUCT_JETPACK_STATS_BI_YEARLY ],
-		[ 12, PRODUCT_JETPACK_STATS_YEARLY ],
-		[ 1, PRODUCT_JETPACK_STATS_MONTHLY ],
-	],
+	security: PRODUCT_JETPACK_SCAN,
+	spam: PRODUCT_JETPACK_ANTI_SPAM,
+	backups: PRODUCT_JETPACK_BACKUP_T1_YEARLY,
+	stats: PRODUCT_JETPACK_STATS_YEARLY,
 };
 
 /**
- * What a plan includes that we can put a price on, as wordpress.com/pricing
+ * What a plan includes that's worth listing, as wordpress.com/pricing
  * lists it. Personal and Premium leave backups out: that page's table says
  * they're included and its questions say they aren't.
  */
@@ -80,42 +50,24 @@ export function getPlanExtras( planSlug: string ): PlanExtraId[] {
 }
 
 /**
- * What an extra costs on its own for the plan's term, at the longest terms it's
- * sold for: three years is a two-year and a one-year price. Null when a price
- * is missing or in another currency than the cart's.
+ * What an extra costs for a year on Jetpack.com. Null when the price is missing
+ * or in another currency than the cart's.
  */
-export function getExtraPrice(
+export function getYearlyPrice(
 	extra: SoldExtraId,
-	months: number,
 	currency: string,
 	products: Record< string, Product >
 ): number | null {
-	let monthsLeft = months;
-	let price = 0;
-	for ( const [ termMonths, slug ] of SOLD_AS[ extra ] ) {
-		const count = Math.floor( monthsLeft / termMonths );
-		if ( ! count ) {
-			continue;
-		}
-		const product = products[ slug ];
-		if ( ! product?.cost_smallest_unit || product.currency_code !== currency ) {
-			return null;
-		}
-		price += count * product.cost_smallest_unit;
-		monthsLeft -= count * termMonths;
-	}
-	return price > 0 ? price : null;
-}
-
-/** Premium support's value for the plan's term, or null outside US dollars. */
-export function getSupportValue( months: number, currency: string ) {
-	return currency === 'USD' ? Math.round( ( SUPPORT_VALUE_PER_YEAR * months ) / 12 ) : null;
+	const product = products[ SOLD_AS[ extra ] ];
+	return product?.cost_smallest_unit && product.currency_code === currency
+		? product.cost_smallest_unit
+		: null;
 }
 
 /**
- * The plan's extras with what each would cost on its own for its term, and what
- * they come to. Null until every price is there. Premium support is the
- * exception: its value is only in dollars, so other currencies leave it out.
+ * The plan's extras with what each costs on Jetpack.com by the month, as it's
+ * shown there, and what they come to over the plan's term. Null until every
+ * price is there. Premium support isn't sold on its own, so it has no price.
  */
 export function usePlanExtras( product?: ResponseCartProduct ) {
 	const extras = getPlanExtras( product?.product_slug ?? '' );
@@ -127,25 +79,27 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 	if ( ! product || ! products || ! months || ! extras.length ) {
 		return null;
 	}
-	const rows: { id: PlanExtraId; price: number }[] = [];
+	const rows: { id: PlanExtraId; monthlyPrice: number | null }[] = [];
+	let yearlyTotal = 0;
 	for ( const id of extras ) {
-		const price =
-			id === 'support'
-				? getSupportValue( months, product.currency )
-				: getExtraPrice( id, months, product.currency, products );
-		if ( price !== null ) {
-			rows.push( { id, price } );
-		} else if ( id !== 'support' ) {
+		if ( id === 'support' ) {
+			rows.push( { id, monthlyPrice: null } );
+			continue;
+		}
+		const yearlyPrice = getYearlyPrice( id, product.currency, products );
+		if ( yearlyPrice === null ) {
 			return null;
 		}
+		rows.push( { id, monthlyPrice: Math.round( yearlyPrice / 12 ) } );
+		yearlyTotal += yearlyPrice;
 	}
-	return { rows, total: rows.reduce( ( sum, { price } ) => sum + price, 0 ) };
+	return { rows, total: Math.round( ( yearlyTotal * months ) / 12 ) };
 }
 
 /**
  * Single-page signup's list of what the plan includes, under its term: each
- * extra with what it costs on its own crossed out. What they come to is the
- * totals' "You save" (`PlanExtrasSaving`), away from the plan's own price.
+ * extra with Jetpack.com's price for it crossed out, or "Included" without one.
+ * What they come to is the totals' "You save" (`PlanExtrasSaving`).
  */
 export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
@@ -161,34 +115,33 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 		stats: translate( 'Advanced site stats' ),
 		support: translate( 'Premium support' ),
 	};
-	const hasSupport = extras.rows.some( ( { id } ) => id === 'support' );
 
 	return (
 		<div className="checkout-redesign-plan-extras">
 			<h3 className="checkout-redesign-plan-extras__title">
 				{ translate( 'Included with your plan' ) }
-				<InfoTip label={ String( translate( 'How these are estimated' ) ) }>
-					<span>
-						{ translate(
-							'Estimated from what Jetpack charges for similar features on their own, for the same length of time as your plan.'
-						) }
-					</span>
-					{ hasSupport && (
-						<span>
-							{ translate( 'Premium support is valued at %(price)s a year.', {
-								args: { price: formatPrice( SUPPORT_VALUE_PER_YEAR, 'USD' ) },
-							} ) }
-						</span>
-					) }
+				<InfoTip label={ String( translate( 'About these prices' ) ) }>
+					{ translate( 'What Jetpack.com charges for each of these on its own, billed yearly.' ) }
 				</InfoTip>
 			</h3>
 			<ul className="checkout-redesign-plan-extras__list">
-				{ extras.rows.map( ( { id, price } ) => (
+				{ extras.rows.map( ( { id, monthlyPrice } ) => (
 					<li key={ id }>
 						<span>{ labels[ id ] }</span>
 						<span className="checkout-redesign-plan-extras__price">
-							<s>{ formatPrice( price, product.currency ) }</s>
-							<span>{ formatPrice( 0, product.currency ) }</span>
+							{ monthlyPrice === null ? (
+								translate( 'Included' )
+							) : (
+								<>
+									<s>
+										{ translate( '%(price)s/mo', {
+											args: { price: formatPrice( monthlyPrice, product.currency ) },
+											comment: 'A price per month, e.g. "$9.95/mo"',
+										} ) }
+									</s>
+									<span>{ formatPrice( 0, product.currency ) }</span>
+								</>
+							) }
 						</span>
 					</li>
 				) ) }

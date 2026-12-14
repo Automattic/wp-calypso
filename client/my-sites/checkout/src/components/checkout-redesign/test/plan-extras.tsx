@@ -6,18 +6,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { planWithoutDomain } from '../../../test/util';
 import {
-	getExtraPrice,
 	getPlanExtras,
-	getSupportValue,
+	getYearlyPrice,
 	PlanExtras,
 	PlanExtrasSaving,
 } from '../cart-cards/plan-extras';
 import type { Product } from '@automattic/api-core';
 
 const PRICES: Record< string, number > = {
-	jetpack_scan_monthly: 1495,
 	jetpack_scan: 11940,
-	jetpack_scan_bi_yearly: 19104,
 	jetpack_anti_spam: 11940,
 	jetpack_stats_yearly: 10000,
 };
@@ -48,19 +45,11 @@ function renderExtras( products: Record< string, Product >, changes = {} ) {
 	);
 }
 
-describe( 'getExtraPrice', () => {
-	it.each( [
-		[ 1, 1495 ],
-		[ 12, 11940 ],
-		[ 24, 19104 ],
-		[ 36, 19104 + 11940 ],
-	] )( 'prices %i months at the longest terms it is sold for', ( months, price ) => {
-		expect( getExtraPrice( 'security', months, 'USD', getProducts() ) ).toBe( price );
-	} );
-
+describe( 'getYearlyPrice', () => {
 	it( 'has no price in another currency, or without the product', () => {
-		expect( getExtraPrice( 'security', 12, 'EUR', getProducts() ) ).toBeNull();
-		expect( getExtraPrice( 'backups', 12, 'USD', getProducts() ) ).toBeNull();
+		expect( getYearlyPrice( 'security', 'USD', getProducts() ) ).toBe( 11940 );
+		expect( getYearlyPrice( 'security', 'EUR', getProducts() ) ).toBeNull();
+		expect( getYearlyPrice( 'backups', 'USD', getProducts() ) ).toBeNull();
 	} );
 } );
 
@@ -73,30 +62,30 @@ describe( 'getPlanExtras', () => {
 	} );
 } );
 
-describe( 'getSupportValue', () => {
-	it( 'follows the term, in dollars only', () => {
-		expect( getSupportValue( 1, 'USD' ) ).toBe( 2500 );
-		expect( getSupportValue( 24, 'USD' ) ).toBe( 60000 );
-		expect( getSupportValue( 24, 'EUR' ) ).toBeNull();
-	} );
-} );
-
 describe( 'PlanExtras', () => {
-	it( 'totals what the extras cost on their own', () => {
+	it( 'shows each price by the month, as Jetpack.com does, and their total for the year', () => {
 		renderExtras( getProducts() );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect( screen.getAllByText( '$9.95/mo' ) ).toHaveLength( 2 );
 		expect( screen.getByText( 'You save $238.80' ) ).toBeInTheDocument();
 	} );
 
-	it( 'counts premium support from Premium up, where it has a value', () => {
-		const premium = { product_slug: 'value_bundle' };
-		const { unmount } = renderExtras( getProducts(), premium );
-		expect( screen.getByText( 'Premium support' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'You save $638.80' ) ).toBeInTheDocument();
-		unmount();
-		renderExtras( getProducts( 'EUR' ), { ...premium, currency: 'EUR' } );
-		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 3 );
-		expect( screen.queryByText( 'Premium support' ) ).toBeNull();
+	it.each( [
+		[ 1, '$19.90' ],
+		[ 24, '$477.60' ],
+		[ 36, '$716.40' ],
+	] )( 'totals %i months at the yearly price', ( months, total ) => {
+		renderExtras( getProducts(), { months_per_bill_period: months } );
+		expect( screen.getByText( `You save ${ total }` ) ).toBeInTheDocument();
+	} );
+
+	it( 'lists premium support as included, worth nothing in the total', () => {
+		renderExtras( getProducts(), { product_slug: 'value_bundle' } );
+		expect( screen.getByText( 'Premium support' ).closest( 'li' ) ).toHaveTextContent(
+			/^Premium supportIncluded$/
+		);
+		expect( screen.getByText( '$8.33/mo' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'You save $338.80' ) ).toBeInTheDocument();
 	} );
 
 	it( 'leaves the order’s own saving when a price is missing or in another currency', () => {
