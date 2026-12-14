@@ -12,15 +12,16 @@ export default function EmptySearchRecommendedPost( {
 } ) {
 	const dispatch = useDispatch();
 
-	function handlePostClick() {
+	function handlePostClick( { comments } = {} ) {
 		recordTrackForPost( 'calypso_reader_recommended_post_clicked', post, {
 			recommendation_source: 'empty-search',
 		} );
 		recordAction( 'search_page_rec_post_click' );
 		dispatch(
 			showSelectedPost( {
-				postKey: postKey,
+				postKey,
 				streamKey,
+				comments,
 			} )
 		);
 	}
