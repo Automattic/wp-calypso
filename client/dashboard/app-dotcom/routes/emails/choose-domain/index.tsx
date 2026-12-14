@@ -6,12 +6,12 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
-	__experimentalVStack as VStack,
 	FlexBlock,
 	SearchControl,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
@@ -119,7 +119,7 @@ export default function ChooseDomain() {
 			size="small"
 		>
 			<Text size={ 16 }>{ __( 'Which domain name would you like to add a mailbox for?' ) }</Text>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ isLoading ? (
 					<Text variant="muted">{ __( 'Loading domains…' ) }</Text>
 				) : (
@@ -166,7 +166,7 @@ export default function ChooseDomain() {
 						<AddNewDomain origin="choose-domain" />
 					</>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

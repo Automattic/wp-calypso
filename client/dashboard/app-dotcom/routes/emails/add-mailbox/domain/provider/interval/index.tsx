@@ -2,10 +2,11 @@ import { createTitanMailboxMutation, mailboxAccountsQuery } from '@automattic/ap
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useMatch, useParams, useSearch } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, Notice } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -201,7 +202,7 @@ const AddProfessionalEmail = () => {
 				) ) }
 
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					{ mailboxEntities.map( ( mailboxEntity, index ) => (
 						<Card key={ index }>
 							<CardBody>
@@ -262,7 +263,7 @@ const AddProfessionalEmail = () => {
 					{ isAddMailboxRoute && (
 						<Cart totalItems={ totalItems } totalPrice={ totalPrice } disabled={ disabled } />
 					) }
-				</VStack>
+				</Stack>
 			</form>
 		</PageLayout>
 	);
