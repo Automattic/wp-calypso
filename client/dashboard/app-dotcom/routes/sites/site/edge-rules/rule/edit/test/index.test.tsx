@@ -252,10 +252,6 @@ describe( '<EditEdgeRule>', () => {
 				description: 'Ads traffic',
 			} )
 			.reply( 202, { response_ticket: 't1', rule: { ...rule, rule_definition: definition } } );
-		api()
-			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
-			.query( true )
-			.reply( 200, { rules: [ rule ], quota: null } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 
