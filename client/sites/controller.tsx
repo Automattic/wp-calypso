@@ -35,6 +35,17 @@ export function redirectToDashboardSiteList( context: PageJSContext ) {
 	window.location.replace( dashboardLink( path ) );
 }
 
+/**
+ * The site overview lives in the Dashboard; `/sites/:site` and `/overview/:site` only remain
+ * as redirects so that old links keep working.
+ */
+export function redirectToDashboardSiteOverview( context: PageJSContext ) {
+	const query = context.querystring ? `?${ context.querystring }` : '';
+
+	bumpStat( 'dashboard-redirect', 'site-overview' );
+	window.location.replace( dashboardLink( `/sites/${ context.params.site }${ query }` ) );
+}
+
 export function redirectToHostingFeaturesIfNotAtomic( context: PageJSContext, next: () => void ) {
 	const state = context.store.getState();
 	const site = getSelectedSite( state );

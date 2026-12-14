@@ -22,8 +22,7 @@ import {
 	EDIT_CONTACT_INFO,
 } from 'calypso/my-sites/domains/domain-management/subpage-wrapper/subpages';
 import emailController from 'calypso/my-sites/email/controller';
-import { siteDashboard } from 'calypso/sites/controller';
-import { redirectToSiteOverview } from './controller';
+import { redirectToDashboardSiteOverview, siteDashboard } from 'calypso/sites/controller';
 
 function registerSiteDomainPage( { path, controllers }: { path: string; controllers: any[] } ) {
 	page(
@@ -44,14 +43,7 @@ function registerSiteDomainPage( { path, controllers }: { path: string; controll
 export default function () {
 	page( '/overview', siteSelection, sites, makeLayout, clientRender );
 
-	page(
-		'/overview/:site',
-		siteSelection,
-		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-		// @ts-ignore
-		redirectIfCurrentUserCannot( 'manage_options' ),
-		redirectToSiteOverview
-	);
+	page( '/overview/:site', redirectToDashboardSiteOverview );
 
 	// Domain pages under site overview's context.
 	registerSiteDomainPage( {
