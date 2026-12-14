@@ -98,7 +98,9 @@ What the code doesn't make obvious:
   because `ToolProvider.executeAbility()` has no signal.
 - **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
   record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
-  the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
+  the chat's edits don't count, nor does a title, excerpt, featured image or site logo the user replaced.
+  Any other field, such as the content, holds many edits, so it counts even if the user changed it again.
+  While WebMCP is dev-mode only, the event always has `is_test: true`.
 - **Call tracking**: every WebMCP tool call, server abilities included, records one
   `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
   `success` or `error` (a reported failure, a throw, or an abort before the call runs). An error also

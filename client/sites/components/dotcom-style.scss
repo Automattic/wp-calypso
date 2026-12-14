@@ -33,32 +33,6 @@
 	}
 }
 
-.wpcom-site .main.hosting-dashboard-layout.sites-dashboard.sites-dashboard__layout .sites-overview {
-	.sites-banner-container {
-		box-sizing: border-box;
-		display: flex;
-		justify-content: center;
-		padding: 16px 24px;
-		width: 100%;
-
-		@media ( max-width: $break-medium ) {
-			padding: 16px;
-		}
-	}
-
-	.sites-banner {
-		margin: 0;
-		width: 100%;
-
-		.banner__action {
-			a {
-				display: inline-flex;
-				white-space: nowrap;
-			}
-		}
-	}
-}
-
 .wpcom-site {
 	.layout__content {
 		min-height: 100vh;
@@ -359,10 +333,6 @@
 			.hosting-dashboard-layout__header {
 				margin: 0;
 			}
-		}
-
-		.sites-banner-container {
-			display: none;
 		}
 	}
 
