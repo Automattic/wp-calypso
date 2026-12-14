@@ -33,6 +33,10 @@ import {
 } from 'calypso/state/login/magic-login/actions';
 import { LINK_EXPIRED_PAGE } from 'calypso/state/login/magic-login/constants';
 import {
+	forgetRequestedLink,
+	wasLinkRequested,
+} from 'calypso/state/login/magic-login/requested-links';
+import {
 	getRedirectToOriginal,
 	getRedirectToSanitized,
 	getTwoFactorNotificationSent,
@@ -50,6 +54,7 @@ import {
 	isConfirmSubscriptionRedirect,
 	isDifferentEmail,
 } from '../redirect-logged-in/confirm-subscription';
+import ConfirmLoginDetails from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
 	static propTypes = {
@@ -99,16 +104,23 @@ export class HandleEmailedLinkForm extends Component {
 
 	componentDidMount() {
 		const { emailAddress, token, isExpired } = this.props;
-		if ( emailAddress && token && ! isExpired ) {
-			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view' );
-		}
-
-		if (
+		const isAutoSubmit =
 			this.props.clientId === config( 'wpcom_signup_id' ) &&
+			token &&
+			! isExpired &&
 			! this.props.isImmediateLoginAttempt &&
 			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
-			! this.isConfirmSubscriptionAccountMismatch()
-		) {
+			! this.isConfirmSubscriptionAccountMismatch() &&
+			wasLinkRequested( emailAddress );
+
+		if ( emailAddress && token && ! isExpired ) {
+			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
+				needs_confirmation: ! isAutoSubmit,
+			} );
+		}
+
+		if ( isAutoSubmit ) {
+			forgetRequestedLink( emailAddress );
 			this.handleSubmit();
 		}
 	}
@@ -268,29 +280,9 @@ export class HandleEmailedLinkForm extends Component {
 					: translate( 'Continue to WordPress.com on your WordPress app' );
 		}
 
-		const line = [
-			<p>
-				{ translate( 'Logging in as %(emailAddress)s', {
-					args: {
-						emailAddress,
-					},
-				} ) }
-			</p>,
-		];
-
-		if ( currentUser && currentUser.username ) {
-			line.push(
-				<p>
-					{ translate( 'NOTE: You are already logged in as user: %(user)s', {
-						args: {
-							user: currentUser.username,
-						},
-					} ) }
-					<br />
-					{ translate( 'Continuing will switch users.' ) }
-				</p>
-			);
-		}
+		const line = (
+			<ConfirmLoginDetails emailAddress={ emailAddress } username={ currentUser?.username } />
+		);
 
 		if ( isGravPoweredClient ) {
 			return (
@@ -302,6 +294,7 @@ export class HandleEmailedLinkForm extends Component {
 					<img src={ oauth2Client.icon } width={ 32 } height={ 32 } alt={ oauth2Client.title } />
 					<EmptyContent
 						action={ this.state.hasSubmitted ? <LoadingEllipsis /> : action }
+						line={ line }
 						title=""
 					/>
 				</div>
@@ -310,7 +303,9 @@ export class HandleEmailedLinkForm extends Component {
 
 		const isConfirmSubscriptionMismatch = this.isConfirmSubscriptionAccountMismatch();
 		const showLoadingLogo =
-			isFetching || ( transition && ! isConfirmSubscriptionMismatch ) || this.state.isRedirecting;
+			isFetching ||
+			( transition && this.state.hasSubmitted && ! isConfirmSubscriptionMismatch ) ||
+			this.state.isRedirecting;
 		// transition is a GET parameter for when the user is transitioning from email user to WPCom user
 		if ( showLoadingLogo ) {
 			if ( isWCCOM ) {
