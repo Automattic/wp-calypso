@@ -83,12 +83,12 @@ import {
 	CheckoutRedesignIdeasContext,
 	getCheckoutRedesignIdeas,
 	getCheckoutRedesignTheme,
+	getSignupProductAlias,
 	isEligibleForCheckoutRedesign,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
 	useRememberCart,
 	useSignupCartMemory,
-	withThreeYearPlan,
 } from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
@@ -299,7 +299,7 @@ export default function CheckoutMain( {
 	} = usePrepareProductsForCart( {
 		cartKey,
 		productAliasFromUrl: previewIdeas?.hasLongerTermDefaults
-			? withThreeYearPlan( productAliasFromUrl )
+			? getSignupProductAlias( productAliasFromUrl )
 			: productAliasFromUrl,
 		purchaseId,
 		sitelessCheckoutType,

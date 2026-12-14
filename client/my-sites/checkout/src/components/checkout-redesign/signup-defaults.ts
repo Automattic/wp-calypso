@@ -1,5 +1,17 @@
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
+/** Short names for the longer terms (`personal-2y`), which the cart doesn't know, and their plans. */
+const PLANS_BY_SHORT_NAME: Record< string, string > = {
+	'personal-2y': 'personal-bundle-2y',
+	'personal-3y': 'personal-bundle-3y',
+	'premium-2y': 'value_bundle-2y',
+	'premium-3y': 'value_bundle-3y',
+	'business-2y': 'business-bundle-2y',
+	'business-3y': 'business-bundle-3y',
+	'ecommerce-2y': 'ecommerce-bundle-2y',
+	'ecommerce-3y': 'ecommerce-bundle-3y',
+};
+
 /** The yearly plans, as a checkout address names them, and the same plan for three years. */
 const THREE_YEAR_PLANS: Record< string, string > = {
 	personal: 'personal-bundle-3y',
@@ -14,15 +26,16 @@ const THREE_YEAR_PLANS: Record< string, string > = {
 
 /**
  * The product to open checkout with: a yearly plan starts at three years.
- * An address that names another term (`personal-monthly`, `personal-2-years`)
- * keeps it, and so does anything that isn't one of these plans.
+ * An address that names another term (`personal-monthly`, `personal-2-years`,
+ * or `personal-2y` for short) keeps it, and so does anything that isn't one of
+ * these plans.
  */
-export function withThreeYearPlan< T extends string | null | undefined >( productAlias: T ) {
+export function getSignupProductAlias< T extends string | null | undefined >( productAlias: T ) {
 	return (
 		productAlias &&
 		productAlias
 			.split( ',' )
-			.map( ( alias ) => THREE_YEAR_PLANS[ alias ] ?? alias )
+			.map( ( alias ) => PLANS_BY_SHORT_NAME[ alias ] ?? THREE_YEAR_PLANS[ alias ] ?? alias )
 			.join( ',' )
 	);
 }

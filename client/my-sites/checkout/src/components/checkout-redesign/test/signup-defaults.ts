@@ -1,24 +1,36 @@
-import { withThreeYearPlan, withTwoYearRegistration } from '../signup-defaults';
+import { getSignupProductAlias, withTwoYearRegistration } from '../signup-defaults';
 
-describe( 'withThreeYearPlan', () => {
+describe( 'getSignupProductAlias', () => {
 	it.each( [
 		[ 'personal', 'personal-bundle-3y' ],
 		[ 'value_bundle', 'value_bundle-3y' ],
 		[ 'business', 'business-bundle-3y' ],
 		[ 'ecommerce,theme:ovation', 'ecommerce-bundle-3y,theme:ovation' ],
 	] )( 'opens %s at three years', ( alias, expected ) => {
-		expect( withThreeYearPlan( alias ) ).toBe( expected );
+		expect( getSignupProductAlias( alias ) ).toBe( expected );
 	} );
 
-	it.each( [ 'personal-monthly', 'personal-2-years', 'personal-3-years', 'jetpack_personal' ] )(
-		'leaves %s as it is',
-		( alias ) => {
-			expect( withThreeYearPlan( alias ) ).toBe( alias );
-		}
-	);
+	it.each( [
+		[ 'personal-2y', 'personal-bundle-2y' ],
+		[ 'premium-2y', 'value_bundle-2y' ],
+		[ 'premium-3y', 'value_bundle-3y' ],
+		[ 'ecommerce-2y,theme:ovation', 'ecommerce-bundle-2y,theme:ovation' ],
+	] )( 'reads the short name %s', ( alias, expected ) => {
+		expect( getSignupProductAlias( alias ) ).toBe( expected );
+	} );
+
+	it.each( [
+		'personal-bundle-2y',
+		'personal-monthly',
+		'personal-2-years',
+		'personal-3-years',
+		'jetpack_personal',
+	] )( 'leaves %s as it is', ( alias ) => {
+		expect( getSignupProductAlias( alias ) ).toBe( alias );
+	} );
 
 	it( 'leaves an address without a product alone', () => {
-		expect( withThreeYearPlan( undefined ) ).toBeUndefined();
+		expect( getSignupProductAlias( undefined ) ).toBeUndefined();
 	} );
 } );
 
