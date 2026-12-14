@@ -339,8 +339,10 @@ export class Theme extends Component {
 
 		const previewOption = buttonContents.preview;
 		const signupOption = buttonContents.signup;
+		// In the try-this-theme experiment, in place of both.
+		const tryOption = buttonContents.tryTheme;
 
-		if ( ! previewOption && ! signupOption ) {
+		if ( ! previewOption && ! signupOption && ! tryOption ) {
 			return null;
 		}
 
@@ -355,6 +357,11 @@ export class Theme extends Component {
 			e.preventDefault();
 			this.props.recordTracksEvent( 'calypso_themeshowcase_theme_preview_click', eventProps );
 			previewOption.action?.( theme.id );
+		};
+
+		const handleTryButtonClick = ( e ) => {
+			e.stopPropagation();
+			tryOption.action?.( theme.id );
 		};
 
 		const handleSignupButtonClick = ( e ) => {
@@ -383,6 +390,17 @@ export class Theme extends Component {
 						onClick={ handleSignupButtonClick }
 					>
 						{ this.props.translate( 'Get started' ) }
+					</WPButton>
+				) }
+				{ tryOption && (
+					<WPButton
+						__next40pxDefaultSize
+						variant="primary"
+						className="theme__overlay-button theme__overlay-button-try"
+						href={ tryOption.getUrl?.( theme.id ) }
+						onClick={ handleTryButtonClick }
+					>
+						{ tryOption.label }
 					</WPButton>
 				) }
 			</div>

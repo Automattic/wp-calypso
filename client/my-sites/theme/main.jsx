@@ -123,6 +123,7 @@ import {
 	isInstallingTheme as getIsInstallingTheme,
 	hasActivatedTheme as getHasActivatedTheme,
 	getActiveTheme,
+	isThemeTryable,
 } from 'calypso/state/themes/selectors';
 import { getIsLoadingCart } from 'calypso/state/themes/selectors/get-is-loading-cart';
 import { getBackPath } from 'calypso/state/themes/themes-ui/selectors';
@@ -1064,6 +1065,9 @@ class ThemeSheet extends Component {
 		return (
 			<Button
 				className="theme__sheet-try-new-site-button"
+				href={ option.getUrl( themeId, {
+					styleVariationSlug: this.getSelectedStyleVariation()?.slug,
+				} ) }
 				onClick={ () => {
 					this.onBeforeOptionAction();
 					option.action( themeId );
@@ -1511,6 +1515,9 @@ const ThemeSheetWithOptions = ( props ) => {
 	const activeThemeId = useSelector( ( state ) => getActiveTheme( state, siteId ) );
 	const siteIntent = useSiteOption( 'site_intent' );
 	const tryThisTheme = useTryThisThemeExperiment();
+	// Only for a theme WordPress.com can make a site on; any other keeps the sheet as it is.
+	const isTryable = useSelector( ( state ) => isThemeTryable( state, props.themeId ) );
+	const isTryThisThemeEnabled = tryThisTheme.isTreatment && isTryable;
 
 	if ( ! showTryAndCustomize ) {
 		secondaryOption = null;
@@ -1520,7 +1527,7 @@ const ThemeSheetWithOptions = ( props ) => {
 		// "Try this theme" for someone with no site to activate it on. A user with sites activates it
 		// on one of them (`signup` asks which), with "Try in a new site" beside it.
 		defaultOption =
-			tryThisTheme.isTreatment && ( ! isLoggedIn || ! siteCount ) ? 'tryTheme' : 'signup';
+			isTryThisThemeEnabled && ( ! isLoggedIn || ! siteCount ) ? 'tryTheme' : 'signup';
 		secondaryOption = null;
 	} else if ( isActive ) {
 		defaultOption = 'customize';
@@ -1566,7 +1573,7 @@ const ThemeSheetWithOptions = ( props ) => {
 			source="showcase-sheet"
 			activeThemeId={ activeThemeId }
 			siteIntent={ siteIntent }
-			isTryThisThemeEnabled={ tryThisTheme.isTreatment }
+			isTryThisThemeEnabled={ isTryThisThemeEnabled }
 			isTryThisThemeLoading={ tryThisTheme.isLoading }
 		/>,
 		{

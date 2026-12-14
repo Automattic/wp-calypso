@@ -199,7 +199,8 @@ class ThemesSelection extends Component {
 				options.preview.action = wrappedPreviewAction( options.preview.action );
 			}
 
-			// Records the card's style variation for the theme, which "Try this theme" makes the site with.
+			// Records the card's style variation for the theme, for the click's Tracks event (the link
+			// carries it to the site itself).
 			for ( const key of [ 'tryTheme', 'tryThemeNewSite' ] ) {
 				if ( options[ key ] ) {
 					options[ key ].action = wrappedActivateOrLivePreviewAction( options[ key ].action );

@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import {
+	getTryThemeUrl,
 	interlaceThemes,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
@@ -123,6 +124,20 @@ describe( 'helpers', () => {
 			).toBe( false );
 			expect( shouldSelectSite( { isLoggedIn: false, siteCount: 0, askWithOneSite } ) ).toBe(
 				false
+			);
+		} );
+	} );
+
+	describe( 'getTryThemeUrl', () => {
+		test( 'links to the try-theme flow for the theme', () => {
+			expect( getTryThemeUrl( 'twentytwentyfive' ) ).toBe(
+				'/setup/try-theme?theme=twentytwentyfive'
+			);
+		} );
+
+		test( 'carries the style variation picked for it', () => {
+			expect( getTryThemeUrl( 'twentytwentyfive', { styleVariationSlug: 'evening' } ) ).toBe(
+				'/setup/try-theme?theme=twentytwentyfive&style_variation=evening'
 			);
 		} );
 	} );

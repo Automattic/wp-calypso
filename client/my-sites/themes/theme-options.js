@@ -16,7 +16,11 @@ import { connect } from 'react-redux';
 import { compose, bindActionCreators } from 'redux';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import withIsFSEActive from 'calypso/data/themes/with-is-fse-active';
-import { localizeThemesPath, shouldSelectSite } from 'calypso/my-sites/themes/helpers';
+import {
+	getTryThemeUrl,
+	localizeThemesPath,
+	shouldSelectSite,
+} from 'calypso/my-sites/themes/helpers';
 import { getThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -35,7 +39,7 @@ import {
 	tryAndCustomize as tryAndCustomizeAction,
 	confirmDelete,
 	showThemePreview as themePreview,
-	openTryTheme,
+	recordTryThemeClick,
 	addExternalManagedThemeToCart,
 	livePreview as livePreviewAction,
 } from 'calypso/state/themes/actions';
@@ -55,6 +59,7 @@ import {
 	isWpcomTheme,
 	getIsLivePreviewSupported,
 	isWporgTheme,
+	isThemeTryable,
 } from 'calypso/state/themes/selectors';
 import { isMarketplaceThemeSubscribed } from 'calypso/state/themes/selectors/is-marketplace-theme-subscribed';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
@@ -389,13 +394,16 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 
-	// "Try this theme": makes the visitor a new site with the theme active, to look around before
-	// buying. Offered in place of `signup` and `preview` to visitors in the try-this-theme experiment;
-	// the showcase and the sheet choose between them (useTryThisThemeExperiment()).
+	// "Try this theme": a link to the try-theme flow, which makes the visitor a new site with the
+	// theme active to look around before buying. Offered in place of `signup` and `preview` to
+	// visitors in the try-this-theme experiment, for themes that can be tried; the showcase and the
+	// sheet choose between them (useTryThisThemeExperiment(), isThemeTryable()).
 	// `tryTheme` is the whole offer for someone with no site: a logged-out visitor, or a user without
 	// one. `tryThemeNewSite` sits beside Activate for a user with sites, so they can keep the sites
 	// they have and still try the theme on a new one.
 	const hasSites = ( state ) => isUserLoggedIn( state ) && getCurrentUserSiteCount( state ) > 0;
+	const getTryUrl = ( state, themeId, siteId, options ) =>
+		getTryThemeUrl( themeId, { styleVariationSlug: options?.styleVariationSlug } );
 
 	const tryTheme = {
 		label: translate( 'Try this theme', {
@@ -404,8 +412,9 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		extendedLabel: translate( 'Try this theme', {
 			comment: 'label for creating a site with this theme active to try it out',
 		} ),
-		action: openTryTheme,
-		hideForTheme: ( state ) => hasSites( state ),
+		getUrl: getTryUrl,
+		action: recordTryThemeClick,
+		hideForTheme: ( state, themeId ) => hasSites( state ) || ! isThemeTryable( state, themeId ),
 	};
 
 	const tryThemeNewSite = {
@@ -415,8 +424,9 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 		extendedLabel: translate( 'Try in a new site', {
 			comment: 'label for creating a new site with this theme active to try it out',
 		} ),
-		action: openTryTheme,
-		hideForTheme: ( state ) => ! hasSites( state ),
+		getUrl: getTryUrl,
+		action: recordTryThemeClick,
+		hideForTheme: ( state, themeId ) => ! hasSites( state ) || ! isThemeTryable( state, themeId ),
 	};
 
 	const separator = {

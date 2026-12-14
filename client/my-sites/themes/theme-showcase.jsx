@@ -629,16 +629,20 @@ class ThemeShowcase extends Component {
 
 	getActionLabel = ( theme ) => this.props.getScreenshotOption( theme ).label;
 	getThemeOptions = ( theme ) => {
-		// "Try this theme" stands in for the demo and Get started, for the visitors who get it.
-		const hiddenOptions = this.props.isTryThisThemeEnabled
-			? [ 'preview', 'signup' ]
-			: [ 'tryTheme', 'tryThemeNewSite' ];
+		const isShown = ( option ) =>
+			option && ! ( option.hideForTheme && option.hideForTheme( theme, this.props.siteId ) );
+
+		// "Try this theme" (or "Try in a new site") stands in for the demo and Get started, for the
+		// visitors who get it and the themes that can be tried.
+		const { tryTheme, tryThemeNewSite } = this.props.options;
+		const hiddenOptions =
+			this.props.isTryThisThemeEnabled && ( isShown( tryTheme ) || isShown( tryThemeNewSite ) )
+				? [ 'preview', 'signup' ]
+				: [ 'tryTheme', 'tryThemeNewSite' ];
 
 		return pickBy(
 			addTracking( this.props.options ),
-			( option, key ) =>
-				! hiddenOptions.includes( key ) &&
-				! ( option.hideForTheme && option.hideForTheme( theme, this.props.siteId ) )
+			( option, key ) => ! hiddenOptions.includes( key ) && isShown( option )
 		);
 	};
 

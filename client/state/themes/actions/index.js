@@ -21,7 +21,7 @@ export { requestThemes } from 'calypso/state/themes/actions/request-themes';
 export { setBackPath } from 'calypso/state/themes/actions/set-back-path';
 export { setThemePreviewOptions } from 'calypso/state/themes/actions/set-theme-preview-options';
 export { showThemePreview } from 'calypso/state/themes/actions/show-theme-preview';
-export { openTryTheme, closeTryTheme } from 'calypso/state/themes/actions/try-theme';
+export { recordTryThemeClick } from 'calypso/state/themes/actions/record-try-theme-click';
 export { themeStartActivationSync } from 'calypso/state/themes/actions/theme-start-activation-sync';
 export { initiateThemeTransfer } from 'calypso/state/themes/actions/theme-transfer';
 export { tryAndCustomize } from 'calypso/state/themes/actions/try-and-customize';
