@@ -163,7 +163,9 @@ export default function DomainContactInfoScreen() {
 		<DomainContactDetailsLayout>
 			<ContactForm
 				domainNames={ [ domainName ] }
-				agreements={ getContactFormAgreements( [ domain ] ) }
+				agreements={ getContactFormAgreements( [
+					{ ...domain, legal_agreements: registrantWhoisData?.legal_agreements },
+				] ) }
 				isSubmitting={ isSubmitting }
 				onSubmit={ handleSubmit }
 				title={ __( 'Contact details' ) }

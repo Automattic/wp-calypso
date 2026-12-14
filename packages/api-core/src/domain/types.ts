@@ -115,7 +115,6 @@ export interface Domain extends DomainSummary {
 	titan_mail_subscription?: TitanEmailSubscription | null;
 	transfer_start_date?: string;
 	last_transfer_error: string;
-	legal_agreements?: DomainLegalAgreement[];
 	current_user_can_add_email: boolean;
 	tld_maintenance_end_time: number;
 }

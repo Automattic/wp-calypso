@@ -35,6 +35,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import { mostCommonValueInArray } from '../../../../utils/collection';
+import { findRegistrantWhois } from '../../../../utils/domain';
 import { domainsIndexRoute } from '../route';
 import { domainsContactInfoRoute } from './route';
 
@@ -233,7 +234,12 @@ export default function DomainsContactInfoScreen() {
 			<ContactForm
 				key={ key }
 				domainNames={ selectedDomains }
-				agreements={ getContactFormAgreements( domainDetails ) }
+				agreements={ getContactFormAgreements(
+					domainDetails.map( ( domain, index ) => ( {
+						...domain,
+						legal_agreements: findRegistrantWhois( whoisData?.[ index ] )?.legal_agreements,
+					} ) )
+				) }
 				initialData={ initialData }
 				beforeForm={
 					<Notice

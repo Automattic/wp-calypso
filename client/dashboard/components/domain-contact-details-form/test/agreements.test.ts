@@ -1,5 +1,4 @@
-import { getContactFormAgreements } from '../agreements';
-import type { Domain } from '@automattic/api-core';
+import { getContactFormAgreements, type AgreementSource } from '../agreements';
 
 const AUTOMATTIC_AGREEMENT_URL =
 	'https://wordpress.com/automattic-domain-name-registration-agreement/';
@@ -20,13 +19,13 @@ const deLegalAgreements = [
 	},
 ];
 
-const createDomain = ( overrides: Partial< Domain > = {} ): Domain =>
+const createDomain = ( overrides: Partial< AgreementSource > = {} ): AgreementSource =>
 	( {
 		domain: 'example.com',
 		domain_registration_agreement_url: AUTOMATTIC_AGREEMENT_URL,
 		legal_agreements: [],
 		...overrides,
-	} ) as Domain;
+	} );
 
 const deDomain = createDomain( {
 	domain: 'example.de',

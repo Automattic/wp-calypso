@@ -1,13 +1,20 @@
 import { getTld } from '@automattic/domain-search';
 import { __, sprintf } from '@wordpress/i18n';
-import type { Domain, DomainLegalAgreement } from '@automattic/api-core';
+import type { DomainLegalAgreement } from '@automattic/api-core';
+
+// `legal_agreements` comes from the registrant WHOIS entry, the other two fields from the domain details.
+export interface AgreementSource {
+	domain: string;
+	domain_registration_agreement_url?: string;
+	legal_agreements?: DomainLegalAgreement[];
+}
 
 const FALLBACK_AGREEMENT_URL =
 	'https://wordpress.com/automattic-domain-name-registration-agreement/';
 
 // In a bulk edit, a domain with no agreement data must still get an agreement
 // to consent to, even when the other selected domains have theirs.
-function getStandardAgreementUrl( domain: Domain ): string | undefined {
+function getStandardAgreementUrl( domain: AgreementSource ): string | undefined {
 	if ( domain.domain_registration_agreement_url ) {
 		return domain.domain_registration_agreement_url;
 	}
@@ -18,7 +25,7 @@ function getTlds( domainNames: string[] ): string[] {
 	return Array.from( new Set( domainNames.map( ( domainName ) => `.${ getTld( domainName ) }` ) ) );
 }
 
-export function getContactFormAgreements( domains: Domain[] ): DomainLegalAgreement[] {
+export function getContactFormAgreements( domains: AgreementSource[] ): DomainLegalAgreement[] {
 	const legalAgreements = domains.flatMap( ( domain ) => domain.legal_agreements ?? [] );
 	const legalAgreementUrls = new Set( legalAgreements.map( ( agreement ) => agreement.url ) );
 
