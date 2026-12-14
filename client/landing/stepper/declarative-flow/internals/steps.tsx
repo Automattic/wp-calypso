@@ -294,6 +294,16 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/post-checkout/post-checkout-onboarding' ),
 	},
 
+	ANONYMOUS_PREVIEW_PROMPT: {
+		slug: 'describe',
+		asyncComponent: () => import( './steps-repository/anonymous-preview-prompt' ),
+	},
+
+	ANONYMOUS_PREVIEW: {
+		slug: 'preview',
+		asyncComponent: () => import( './steps-repository/anonymous-preview' ),
+	},
+
 	WOW_FUNNEL_HANDOFF: {
 		slug: 'wow-funnel-handoff',
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),

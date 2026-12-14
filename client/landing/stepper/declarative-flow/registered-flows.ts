@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import {
+	ANONYMOUS_PREVIEW_FLOW,
 	DOMAIN_FLOW,
 	NEW_HOSTED_SITE_FLOW,
 	TRANSFERRING_HOSTED_SITE_FLOW,
@@ -163,6 +164,16 @@ const aiSiteBuilderOnboardingFlows: Record< string, () => Promise< { default: Fl
 			),
 	};
 
+const anonymousPreviewFlow: Record< string, () => Promise< { default: FlowV2< any > } > > =
+	config.isEnabled( 'onboarding/anonymous-preview' )
+		? {
+				[ ANONYMOUS_PREVIEW_FLOW ]: () =>
+					import(
+						/* webpackChunkName: "anonymous-preview-flow" */ './flows/anonymous-preview/anonymous-preview'
+					),
+			}
+		: {};
+
 const hundredYearDomainFlow: Record< string, () => Promise< { default: Flow } > > = {
 	[ HUNDRED_YEAR_DOMAIN_FLOW ]: () =>
 		import(
@@ -181,4 +192,5 @@ export default {
 	...aiSiteBuilderFlows,
 	...aiSiteBuilderOnboardingFlows,
 	...staticSiteImportFlow,
+	...anonymousPreviewFlow,
 };

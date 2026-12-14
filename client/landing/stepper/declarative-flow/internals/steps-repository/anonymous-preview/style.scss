@@ -1,0 +1,99 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+.anonymous-preview__split {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+
+	@include break-large {
+		flex-direction: row;
+		align-items: stretch;
+	}
+}
+
+.anonymous-preview__aside {
+	@include break-large {
+		flex: 0 0 320px;
+	}
+}
+
+.anonymous-preview__label {
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var( --color-text-subtle );
+}
+
+.anonymous-preview__badge {
+	padding: 4px 10px;
+	border-radius: 16px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+	color: var( --color-primary-dark );
+	background-color: color-mix( in srgb, var( --wp-admin-theme-color ) 8%, transparent );
+	border: 1px solid color-mix( in srgb, var( --wp-admin-theme-color ) 40%, transparent );
+}
+
+// The top bar has no room for the date on small screens, so the card beside the site says it.
+.anonymous-preview__removal {
+	display: none;
+
+	@include break-medium {
+		display: inline;
+	}
+}
+
+.anonymous-preview__removal-inline {
+	@include break-medium {
+		display: none;
+	}
+}
+
+.anonymous-preview__window {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 8px;
+	overflow: hidden;
+	background-color: var( --color-surface );
+}
+
+.anonymous-preview__window-bar {
+	padding: 10px 14px;
+	border-block-end: 1px solid var( --color-border-subtle );
+	background-color: var( --color-surface-backdrop );
+}
+
+.anonymous-preview__window-dots {
+	display: inline-flex;
+	gap: 6px;
+
+	span {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background-color: var( --color-neutral-10 );
+	}
+}
+
+.anonymous-preview__window-address {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.75rem;
+	color: var( --color-text-subtle );
+}
+
+.anonymous-preview__window-frame {
+	width: 100%;
+	min-height: 70vh;
+	border: 0;
+}
