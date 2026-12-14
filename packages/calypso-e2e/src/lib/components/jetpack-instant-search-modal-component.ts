@@ -70,8 +70,9 @@ export class JetpackInstantSearchModalComponent {
 		} );
 
 		// There are two different headers based on whether results were found or not.
+		// The one with results depends on the sort and result format, e.g. "Showing recent posts".
 		const withResultsLocator = this.modalLocator.getByRole( 'heading', {
-			name: 'Showing popular results',
+			name: /^Showing /,
 		} );
 		const withoutResultsLocator = this.modalLocator.getByRole( 'heading', {
 			name: 'No results found',
