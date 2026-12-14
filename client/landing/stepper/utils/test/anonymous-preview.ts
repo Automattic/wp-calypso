@@ -71,10 +71,25 @@ describe( 'createAnonymousPreview', () => {
 	it.each( [
 		[ 'rate_limited', { statusCode: 429, error: 'preview_site_rate_limited' } ],
 		[ 'unavailable', { statusCode: 404, error: 'rest_no_route' } ],
+		[ 'unavailable', { statusCode: 503, error: 'preview_site_app_unavailable' } ],
 		[ 'failed', { statusCode: 500, error: 'internal_server_error' } ],
 	] )( 'explains a refusal as %s', async ( reason, error ) => {
 		refuse( error );
 		await expect( reasonFor() ).resolves.toBe( reason );
+	} );
+
+	it( 'takes a preview still setting up, before it has a share link', async () => {
+		vi.mocked( wpcom.req.post ).mockResolvedValueOnce( {
+			...REPLY,
+			preview_url: null,
+			expires_at: null,
+		} );
+
+		await expect( createAnonymousPreview( 'A bakery' ) ).resolves.toMatchObject( {
+			status: 'setting_up',
+			previewUrl: null,
+			expiresAt: null,
+		} );
 	} );
 
 	it( 'refuses a reply without a claim link', async () => {

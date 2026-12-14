@@ -11,7 +11,7 @@ import {
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { addQueryArgs } from '@wordpress/url';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { getAnonymousPreview } from 'calypso/landing/stepper/utils/anonymous-preview';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -26,9 +26,6 @@ export type AnonymousPreviewSubmits =
 	/** This tab has no preview, such as after a reload, which forgets it: start again. */
 	| { action: 'restart' };
 
-/** How long a preview that's still being set up waits before the frame loads it again. */
-const SETTING_UP_RELOAD_MS = 15000;
-
 const hostOf = ( url: string ) => {
 	try {
 		return new URL( url ).host;
@@ -37,8 +34,11 @@ const hostOf = ( url: string ) => {
 	}
 };
 
-function useRemovalDate( expiresAt: string ) {
+function useRemovalDate( expiresAt: string | null | undefined ) {
 	const locale = useLocale();
+	if ( ! expiresAt ) {
+		return null;
+	}
 	const date = new Date( expiresAt );
 	if ( Number.isNaN( date.getTime() ) ) {
 		return null;
@@ -50,25 +50,13 @@ function useRemovalDate( expiresAt: string ) {
 	}
 }
 
-/** The share link, framed: it shows the unlaunched site without signing in. */
+/**
+ * The share link, framed: it shows the unlaunched site without signing in. A preview that's still
+ * setting up has no share link yet, and this page has nothing to ask for one, so it says so.
+ */
 function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 	const { __ } = useI18n();
-	const [ reloads, setReloads ] = useState( 0 );
-
-	// A preview that's still setting up can show a placeholder at first; load it again once.
-	useEffect( () => {
-		if ( preview.status !== 'setting_up' || reloads > 0 ) {
-			return;
-		}
-		const timer = setTimeout( () => setReloads( 1 ), SETTING_UP_RELOAD_MS );
-		return () => clearTimeout( timer );
-	}, [ preview.status, reloads ] );
-
-	const src = addQueryArgs( preview.previewUrl, {
-		iframe: true,
-		hide_banners: true,
-		preview: true,
-	} );
+	const { previewUrl } = preview;
 
 	return (
 		<figure className="anonymous-preview__window">
@@ -79,16 +67,23 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 					<span />
 				</span>
 				<span className="anonymous-preview__window-address">
-					{ hostOf( preview.siteUrl || preview.previewUrl ) }
+					{ hostOf( preview.siteUrl || previewUrl || '' ) }
 				</span>
-				<ExternalLink href={ preview.previewUrl }>{ __( 'Open' ) }</ExternalLink>
+				{ previewUrl && <ExternalLink href={ previewUrl }>{ __( 'Open' ) }</ExternalLink> }
 			</HStack>
-			<iframe
-				key={ reloads }
-				className="anonymous-preview__window-frame"
-				title={ __( 'Your site preview' ) }
-				src={ src }
-			/>
+			{ previewUrl ? (
+				<iframe
+					className="anonymous-preview__window-frame"
+					title={ __( 'Your site preview' ) }
+					src={ addQueryArgs( previewUrl, { iframe: true, hide_banners: true, preview: true } ) }
+				/>
+			) : (
+				<VStack alignment="center" justify="center" className="anonymous-preview__window-frame">
+					<Text variant="muted">
+						{ __( 'Your site is being set up. You can keep it now, and see it once it’s ready.' ) }
+					</Text>
+				</VStack>
+			) }
 		</figure>
 	);
 }
@@ -102,7 +97,7 @@ const AnonymousPreviewStep: StepType< {
 } > = function AnonymousPreviewStep( { navigation } ) {
 	const { __ } = useI18n();
 	const remembered = getAnonymousPreview();
-	const removalDate = useRemovalDate( remembered?.preview.expiresAt ?? '' );
+	const removalDate = useRemovalDate( remembered?.preview.expiresAt );
 
 	useEffect( () => {
 		if ( ! remembered ) {
@@ -131,7 +126,7 @@ const AnonymousPreviewStep: StepType< {
 				__( 'Taken down on %s unless you keep it' ),
 				removalDate
 			)
-		: __( 'Taken down soon unless you keep it' );
+		: __( 'Taken down in 30 days unless you keep it' );
 
 	return (
 		<>

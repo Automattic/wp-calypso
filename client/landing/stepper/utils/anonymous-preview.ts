@@ -8,10 +8,10 @@ export type AnonymousPreview = {
 	blogId: number;
 	siteUrl: string;
 	status: 'ready' | 'setting_up';
-	/** The share link, which shows the unlaunched site to anyone who has it. */
-	previewUrl: string;
-	/** When the preview is taken down unless someone claims it. */
-	expiresAt: string;
+	/** The share link, which shows the unlaunched site to anyone who has it. Null while setting up. */
+	previewUrl: string | null;
+	/** When the preview is taken down unless someone claims it. Null while setting up. */
+	expiresAt: string | null;
 	/** Opens the claim flow. Its fragment holds the claim secret, so it never leaves this tab's memory. */
 	claimUrl: string;
 };
@@ -35,8 +35,8 @@ type AnonymousPreviewResponse = {
 	blog_id?: number;
 	site_url?: string;
 	status?: string;
-	preview_url?: string;
-	expires_at?: string;
+	preview_url?: string | null;
+	expires_at?: string | null;
 	claim_url?: string;
 };
 
@@ -86,12 +86,7 @@ export async function createAnonymousPreview( prompt: string ): Promise< Anonymo
 		throw new AnonymousPreviewRequestError( 'failed' );
 	}
 
-	if (
-		! response?.blog_id ||
-		! response.preview_url ||
-		! response.claim_url ||
-		! response.expires_at
-	) {
+	if ( ! response?.blog_id || ! response.claim_url ) {
 		throw new AnonymousPreviewRequestError( 'failed' );
 	}
 
@@ -99,8 +94,8 @@ export async function createAnonymousPreview( prompt: string ): Promise< Anonymo
 		blogId: Number( response.blog_id ),
 		siteUrl: String( response.site_url ?? '' ),
 		status: response.status === 'ready' ? 'ready' : 'setting_up',
-		previewUrl: String( response.preview_url ),
-		expiresAt: String( response.expires_at ),
+		previewUrl: response.preview_url ? String( response.preview_url ) : null,
+		expiresAt: response.expires_at ? String( response.expires_at ) : null,
 		claimUrl: toLocalClaimUrl( String( response.claim_url ) ),
 	};
 }
