@@ -138,6 +138,7 @@ export const CategoryPillNavigation = ( {
 							key={ button.label }
 							href={ button.link }
 							onClick={ () => onSelect( button.id ) }
+							aria-current={ button.isActive ? 'page' : undefined }
 							className={ clsx( 'category-pill-navigation__button', {
 								'is-active': button.isActive,
 							} ) }
@@ -179,6 +180,7 @@ export const CategoryPillNavigation = ( {
 							key={ category.id }
 							href={ category.link }
 							onClick={ () => onSelect( category.id ) }
+							aria-current={ category.id === selectedCategoryId ? 'page' : undefined }
 							className={ clsx( 'category-pill-navigation__button', {
 								'is-active': category.id === selectedCategoryId,
 							} ) }

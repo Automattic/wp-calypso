@@ -18,6 +18,14 @@ import type { RouterContext, RouterNext } from 'calypso/site-starters/types';
 
 type Middleware = ( context: RouterContext, next: RouterNext ) => void;
 
+// A failed list still renders the directory, as on the server.
+function loadDirectory( context: RouterContext, next: RouterNext ) {
+	context.queryClient
+		.fetchQuery( siteStartersQuery( getLocale( context ) ) )
+		.catch( () => {} )
+		.then( () => renderDirectory( context, next ) );
+}
+
 function checkCategory( context: RouterContext, next: RouterNext ) {
 	context.queryClient
 		.fetchQuery( siteStartersQuery( getLocale( context ), context.params.category ) )
@@ -53,7 +61,7 @@ export default function ( router: typeof clientRouter ) {
 		router( path, middleware, makeLayout, clientRender );
 	};
 
-	register( '/starters', renderDirectory );
+	register( '/starters', loadDirectory );
 	// Registered before the starter route, which would otherwise match `category` as a slug.
 	register( '/starters/category/:category', checkCategory );
 	register( '/starters/:slug', checkStarter );

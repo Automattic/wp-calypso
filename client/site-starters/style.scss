@@ -1,0 +1,52 @@
+@import 'calypso/assets/stylesheets/shared/functions/z-index';
+@import '@wordpress/base-styles/breakpoints';
+
+// Mirrors the Pattern Library's layout in `client/my-sites/patterns/style.scss`: a dark hero under
+// the 2026 navigation.
+.is-section-site-starters {
+	.layout__content {
+		padding: 0;
+
+		.masterbar {
+			z-index: z-index( 'root', '.main' ) - 1;
+		}
+
+		a {
+			text-decoration: none;
+		}
+	}
+
+	.layout__primary .main {
+		padding-block-end: 0;
+	}
+
+	// Closed over the dark hero: white nav ink, white-filled CTA with blue label.
+	.lpc-header-nav-container:not(
+			:has( .x-dropdown--2026.x-dropdown-content[aria-hidden='false'] )
+		):not( .is-scrolled )
+		.x-nav--2026-redesign
+		.x-nav-item {
+		--x-nav-2026-cta-fill: var( --studio-white );
+		--x-nav-2026-cta-ink: var( --studio-wordpress-blue-50 );
+
+		color: var( --studio-white ) !important;
+
+		.x-nav-link-chevron::before {
+			border-color: var( --studio-white );
+		}
+	}
+
+	&:has( .x-nav--2026-redesign ) {
+		.layout__content {
+			padding-block-start: 0;
+		}
+
+		.site-starters-directory__header-inner {
+			padding-block-start: calc( 105px + var( --nav-2026-height ) );
+
+			@media ( max-width: $break-xlarge ) {
+				padding-block-start: calc( 90px + var( --nav-2026-height ) );
+			}
+		}
+	}
+}
