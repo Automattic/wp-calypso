@@ -1,0 +1,94 @@
+import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
+import { getLanguageRouteParam } from '@automattic/i18n-utils';
+import { makeLayout, ssrSetupLocale } from 'calypso/controller';
+import { setHrefLangLinks, setLocalizedCanonicalUrl } from 'calypso/controller/localized-links';
+import { serverRouter } from 'calypso/server/isomorphic-routing';
+import performanceMark from 'calypso/server/lib/performance-mark';
+import {
+	createNotFoundError,
+	getLocale,
+	isNotFoundError,
+	renderDirectory,
+	renderStarter,
+} from 'calypso/site-starters/controller';
+import type { RouterContext, RouterNext } from 'calypso/site-starters/types';
+
+// The query options retry failed requests for the client; the server answers without waiting.
+
+/**
+ * Loads the list on the server. A failed request renders an empty directory, so the page still
+ * works while the endpoint is unavailable; only an unknown category is a 404.
+ */
+function fetchStarters( context: RouterContext, next: RouterNext ) {
+	performanceMark( context, 'fetchSiteStarters' );
+
+	const { cachedMarkup, queryClient, params } = context;
+
+	if ( cachedMarkup ) {
+		next();
+		return;
+	}
+
+	queryClient
+		.fetchQuery( { ...siteStartersQuery( getLocale( context ), params.category ), retry: false } )
+		.then( () => next() )
+		.catch( ( error ) => {
+			if ( params.category && isNotFoundError( error ) ) {
+				next( createNotFoundError() );
+				return;
+			}
+
+			next();
+		} );
+}
+
+function fetchStarter( context: RouterContext, next: RouterNext ) {
+	performanceMark( context, 'fetchSiteStarter' );
+
+	const { cachedMarkup, queryClient, params } = context;
+
+	if ( cachedMarkup ) {
+		next();
+		return;
+	}
+
+	queryClient
+		.fetchQuery( { ...siteStarterQuery( getLocale( context ), params.slug ), retry: false } )
+		.then( () => next() )
+		.catch( ( error ) => next( isNotFoundError( error ) ? createNotFoundError() : error ) );
+}
+
+export default function ( router: ReturnType< typeof serverRouter > ) {
+	if ( ! isEnabled( 'site-starters/directory' ) ) {
+		return;
+	}
+
+	const langParam = getLanguageRouteParam();
+	const head = [ ssrSetupLocale, setHrefLangLinks, setLocalizedCanonicalUrl ];
+
+	router(
+		[ `/${ langParam }/starters`, '/starters' ],
+		...head,
+		fetchStarters,
+		renderDirectory,
+		makeLayout
+	);
+
+	// Registered before the starter route, which would otherwise match `category` as a slug.
+	router(
+		[ `/${ langParam }/starters/category/:category`, '/starters/category/:category' ],
+		...head,
+		fetchStarters,
+		renderDirectory,
+		makeLayout
+	);
+
+	router(
+		[ `/${ langParam }/starters/:slug`, '/starters/:slug' ],
+		...head,
+		fetchStarter,
+		renderStarter,
+		makeLayout
+	);
+}
