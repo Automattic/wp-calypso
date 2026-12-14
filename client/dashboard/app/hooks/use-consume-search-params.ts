@@ -90,6 +90,12 @@ function readSearchParams< K extends string >(
  * found leave the URL together. Params that arrive while the component stays mounted, like an
  * in-app redirect into a layout, are consumed too. Never consume a key that a matched route reads
  * in `loaderDeps`: removing it puts that page back into its pending state.
+ *
+ * In a test, `render()` mounts a component while the router is `idle`, but a real route mounts
+ * while its navigation is still `pending`, unless it suspends first. To test that, seed the query
+ * cache so the component doesn't suspend, show it once `state.location.pathname` changes, and
+ * navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list
+ * also needs `rawUserPreferencesQuery()` seeded.
  * @param keys    The params to read and remove.
  * @param options When to consume, and what to do once.
  * @returns The values of the latest consumption, or `{}`. Params in the URL on mount are there
