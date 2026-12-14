@@ -56,7 +56,7 @@ vi.mock( 'calypso/lib/wp', () => ( {
 } ) );
 
 const CONNECTOR_REDIRECT =
-	'https://public-api.wordpress.com/oauth2-1/authorize?client_id=99&idp_hint=claude&response_type=code&state=oauth-state';
+	'https://public-api.wordpress.com/oauth2-1/authorize?client_id=99&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&response_type=code&state=oauth-state';
 const CLAUDE_START =
 	'https://public-api.wordpress.com/wpcom/v2/social-oidc/claude/app-authorize?redirect_uri=https%3A%2F%2Fwordpress.com%2Flog-in%2Fclaude%2Fcallback&ux_mode=redirect';
 const CLAUDE_EMAIL = 'claude-email@example.com';

@@ -71,9 +71,9 @@ vi.mock( 'wpcom-proxy-request', () => ( {
 } ) );
 
 const CONNECTOR_REDIRECT =
-	'https://public-api.wordpress.com/oauth2-1/authorize?client_id=99&idp_hint=claude&response_type=code&state=oauth-state';
+	'https://public-api.wordpress.com/oauth2-1/authorize?client_id=99&idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&response_type=code&state=oauth-state';
 const LOOKALIKE_REDIRECT =
-	'https://public-api.wordpress.com.evil.test/oauth2-1/authorize?idp_hint=claude';
+	'https://public-api.wordpress.com.evil.test/oauth2-1/authorize?idp_hint=claude&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback';
 const GRANT = 'SECRET-CLAUDE-GRANT-MARKER';
 
 function stubTrackedLocation( initialHref = 'https://wordpress.com/log-in' ) {

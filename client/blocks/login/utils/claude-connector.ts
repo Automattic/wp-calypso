@@ -4,6 +4,7 @@ export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
 
 const CLAUDE_CONNECTOR_ORIGIN = 'https://public-api.wordpress.com';
 const CLAUDE_CONNECTOR_PATHS = [ '/oauth2-1/authorize', '/oauth2-1/authorize/' ];
+const CLAUDE_REDIRECT_ORIGIN = 'https://claude.ai';
 
 let hasAutoStartedClaudeConnector = false;
 let hasRegisteredPageShowListener = false;
@@ -22,6 +23,25 @@ function hasControlOrSpace( value: string ): boolean {
 		}
 	}
 	return false;
+}
+
+/**
+ * Whether the authorize request answers to Claude. Anyone can write a login URL with the Claude
+ * hint in it, so the hint alone must not start Claude for another app's request. The server sends
+ * the answer only to a redirect URI registered for the client.
+ */
+function redirectsToClaude( params: URLSearchParams ): boolean {
+	// PHP reads names such as `redirect.uri` and `redirect_uri[]` as redirect_uri too, and the last one wins.
+	const names = [ ...params.keys() ].filter( ( name ) => /^\s*redirect.uri/is.test( name ) );
+	if ( names.length !== 1 || names[ 0 ] !== 'redirect_uri' ) {
+		return false;
+	}
+
+	try {
+		return new URL( params.get( 'redirect_uri' ) ?? '' ).origin === CLAUDE_REDIRECT_ORIGIN;
+	} catch {
+		return false;
+	}
 }
 
 export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
@@ -58,7 +78,7 @@ export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
 	}
 
 	const hints = parsed.searchParams.getAll( 'idp_hint' );
-	return hints.length === 1 && hints[ 0 ] === 'claude';
+	return hints.length === 1 && hints[ 0 ] === 'claude' && redirectsToClaude( parsed.searchParams );
 }
 
 export function saveClaudeConnectorRedirect( redirectTo: unknown ): boolean {
