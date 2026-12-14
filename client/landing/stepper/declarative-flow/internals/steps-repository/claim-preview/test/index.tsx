@@ -58,6 +58,9 @@ vi.mock( '@wordpress/components', () => ( {
 } ) );
 
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	getTracksAnonymousUserId: () => 'anon-123',
+} ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 let mockEmailVerified = true;
@@ -113,7 +116,7 @@ describe( 'ClaimPreview', () => {
 				launchUrl: 'https://wordpress.com/setup/launch-site?siteSlug=example.wpcomstaging.com',
 			} )
 		);
-		expect( claim ).toHaveBeenCalledWith( 123, 'secret' );
+		expect( claim ).toHaveBeenCalledWith( 123, 'secret', 'anon-123' );
 		expect( window.sessionStorage.getItem( 'claim-preview-secret:123' ) ).toBeNull();
 	} );
 
@@ -132,7 +135,7 @@ describe( 'ClaimPreview', () => {
 				launchUrl: '/setup/launch-site?siteSlug=example.wpcomstaging.com',
 			} )
 		);
-		expect( claim ).toHaveBeenCalledWith( 123, null );
+		expect( claim ).toHaveBeenCalledWith( 123, null, 'anon-123' );
 	} );
 
 	it( 'asks for the link again when neither the link nor a cookie has a secret', async () => {

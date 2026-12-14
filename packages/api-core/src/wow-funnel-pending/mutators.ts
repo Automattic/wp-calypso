@@ -20,17 +20,22 @@ export async function discardPreviewSite( blogId: number ): Promise< { discarded
  * Keeps a preview site that an app made for a visitor who wasn't signed in, using the claim secret
  * from its claim link. The preview moves to the signed-in user, unlaunched and private.
  * @param blogId The preview site, from the claim link.
- * @param claimSecret The claim secret, from the claim link.
+ * @param claimSecret The claim secret, from the claim link. Without it, WordPress.com reads the one it saved in a cookie when this browser made the preview.
+ * @param anonId The visitor's signed-out Tracks ID, so the claim links that visit to the account.
  */
 export async function claimPreviewSiteWithSession(
 	blogId: number,
-	claimSecret?: string | null
+	claimSecret?: string | null,
+	anonId?: string | null
 ): Promise< PreviewSiteClaim > {
 	return wpcom.req.post(
 		{
 			path: `/wow-funnel/preview-sites/${ blogId }/claim-session`,
 			apiNamespace: 'wpcom/v2',
 		},
-		claimSecret ? { claim_secret: claimSecret } : {}
+		{
+			...( claimSecret && { claim_secret: claimSecret } ),
+			...( anonId && { anon_id: anonId } ),
+		}
 	);
 }

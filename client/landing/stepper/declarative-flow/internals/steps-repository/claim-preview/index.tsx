@@ -1,4 +1,5 @@
 import { claimPreviewSiteWithSession, type PreviewSiteClaim } from '@automattic/api-core';
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
@@ -50,7 +51,9 @@ async function requestClaim(
 	claimSecret: string | null
 ): Promise< ClaimOutcome | undefined > {
 	try {
-		return { claim: await claimPreviewSiteWithSession( blogId, claimSecret ) };
+		return {
+			claim: await claimPreviewSiteWithSession( blogId, claimSecret, getTracksAnonymousUserId() ),
+		};
 	} catch ( error ) {
 		const code = ( error as { error?: string } | null )?.error;
 
