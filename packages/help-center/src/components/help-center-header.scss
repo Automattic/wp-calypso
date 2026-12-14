@@ -16,6 +16,11 @@
 		}
 	}
 
+	// A window has nothing to drag.
+	&.is-window .help-center__container-header .help-center-header__text {
+		cursor: default;
+	}
+
 	&.is-minimized {
 		.help-center__container-header {
 			.help-center-header__text {
