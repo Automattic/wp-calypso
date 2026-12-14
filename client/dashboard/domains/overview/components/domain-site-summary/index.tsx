@@ -3,7 +3,6 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SiteIcon from '../../../../components/site-icon';
 import SummaryItem from '../../../../components/summary-item';
@@ -50,8 +49,7 @@ export default function DomainSiteSettingsSummary( {
 
 	return (
 		<RouterLinkSummaryButton
-			to={ siteRoute.fullPath }
-			params={ { siteSlug: domain.site_slug } }
+			to={ `/sites/${ domain.site_slug }` }
 			title={ __( 'Site' ) }
 			suffix={ siteSummary }
 			density="medium"
