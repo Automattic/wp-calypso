@@ -553,11 +553,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 				case STEPS.UNIFIED_PLANS.slug: {
 					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
-					// Overview until its first build gives it a share link.
+					// Overview until its first build gives it a share link. A preview just kept is the user's
+					// own site now, so they go to its Overview.
 					if ( providedDependencies?.action === 'skip_plan' ) {
+						const overviewUrl = buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` );
+
 						return browserLocation.assign(
-							previewSite?.share_url ||
-								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
+							launchParams.isJustClaimed ? overviewUrl : previewSite?.share_url || overviewUrl
 						);
 					}
 

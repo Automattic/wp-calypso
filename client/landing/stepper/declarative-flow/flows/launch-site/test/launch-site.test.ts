@@ -538,6 +538,22 @@ describe( 'launch-site flow', () => {
 			expect( assigned() ).toBe( buildDashboardLink( 'dotcom', '/sites/example.wordpress.com' ) );
 		} );
 
+		it( 'opens the site’s Overview when a just-kept preview skips the plans', () => {
+			mockSite = freeSite;
+			mockPending = {
+				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
+			};
+			mockQuery.claimed = '1';
+
+			submit( STEPS.UNIFIED_PLANS.slug, {
+				stepName: 'plans',
+				cartItems: null,
+				action: 'skip_plan',
+			} );
+
+			expect( assigned() ).toBe( buildDashboardLink( 'dotcom', '/sites/example.wordpress.com' ) );
+		} );
+
 		it( 'returns to where the user came from on Back when plans is the first step', () => {
 			setFlowSteps( [ STEPS.UNIFIED_PLANS, STEPS.PROCESSING, STEPS.ERROR ] );
 			mockQuery.back_to = '/sites';
