@@ -77,6 +77,25 @@ describe( '<InaccessibleJetpackNotice>', () => {
 		);
 	} );
 
+	test( 'does not link to the SFTP/SSH settings in the critical error state', async () => {
+		nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
+		const criticalErrorSite = {
+			...site,
+			__inaccessible_jetpack_error: new Error(),
+			options: { jetpack_recovery_mode_status: { recovery_mode_email_last_sent: 100 } },
+		} as Site;
+
+		render( <InaccessibleJetpackNotice error={ new Error() } site={ criticalErrorSite } /> );
+
+		expect( await screen.findByRole( 'link', { name: 'See what happened' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'link', { name: /Troubleshoot your Jetpack connection/ } )
+		).toBeVisible();
+		expect(
+			screen.queryByRole( 'link', { name: 'Connect over SFTP/SSH' } )
+		).not.toBeInTheDocument();
+	} );
+
 	test( 'does not link to the critical error page for other errors', async () => {
 		nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
 

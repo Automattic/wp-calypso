@@ -84,7 +84,7 @@ describe( '<SiteCriticalError>', () => {
 			createSite( { capabilities: { manage_options: false } } as Partial< Site > )
 		);
 
-		expect( await screen.findByText( 'What you can try next' ) ).toBeVisible();
+		expect( await screen.findByText( 'Get your site back online' ) ).toBeVisible();
 		expect(
 			screen.queryByRole( 'link', { name: 'Connect over SFTP/SSH' } )
 		).not.toBeInTheDocument();
@@ -106,7 +106,7 @@ describe( '<SiteCriticalError>', () => {
 			} as Partial< Site > )
 		);
 
-		expect( await screen.findByText( 'What you can try next' ) ).toBeVisible();
+		expect( await screen.findByText( 'Get your site back online' ) ).toBeVisible();
 		expect(
 			screen.queryByRole( 'link', { name: 'Restore from a backup' } )
 		).not.toBeInTheDocument();
@@ -135,6 +135,10 @@ describe( '<SiteCriticalError>', () => {
 			} as Partial< Site > )
 		);
 
+		expect( await screen.findByText( 'Suspected plugin: broken-plugin' ) ).toBeVisible();
+		expect(
+			screen.getByText( 'broken-plugin', { selector: 'strong' } ).parentElement
+		).toHaveTextContent( 'A critical error in the broken-plugin plugin is stopping your site' );
 		expect(
 			await screen.findByText( 'Uncaught Error: Call to undefined function foo()' )
 		).toBeVisible();

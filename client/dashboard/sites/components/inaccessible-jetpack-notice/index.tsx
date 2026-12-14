@@ -2,7 +2,12 @@ import { JETPACK_SUPPORT_CONNECTION_ISSUES } from '@automattic/urls';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
-import { Notice, NoticeActionLink, RouterNoticeActionLink } from '../../../components/notice';
+import {
+	Notice,
+	NoticeActionLink,
+	RouterNoticeActionLink,
+	RouterNoticeActionLinkButton,
+} from '../../../components/notice';
 import { isInJetpackCriticalErrorState } from '../../jetpack-critical-error/utils';
 import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
 import type { Site } from '@automattic/api-core';
@@ -20,8 +25,12 @@ export function InaccessibleJetpackNotice( { error, site }: { error: Error; site
 	}, [ error.message ] );
 
 	// Deliberately ignores the plan: the SFTP/SSH settings page upsells sites that lack the feature.
+	const hasCriticalError = !! site && isInJetpackCriticalErrorState( site );
+	// The critical-error page already offers SFTP/SSH, so the notice drops it there.
 	const canViewSftpSshSettingsRoute =
-		!! site?.capabilities?.manage_options && siteTypeSupportsFeature( site, 'settingsServer' );
+		! hasCriticalError &&
+		!! site?.capabilities?.manage_options &&
+		siteTypeSupportsFeature( site, 'settingsServer' );
 
 	return (
 		<Notice
@@ -29,10 +38,13 @@ export function InaccessibleJetpackNotice( { error, site }: { error: Error; site
 			title={ __( 'Your site isn’t responding' ) }
 			actions={
 				<>
-					{ site && isInJetpackCriticalErrorState( site ) && (
-						<RouterNoticeActionLink to={ `/sites/${ site.slug }/critical-error` }>
+					{ site && hasCriticalError && (
+						<RouterNoticeActionLinkButton
+							to={ `/sites/${ site.slug }/critical-error` }
+							variant="solid"
+						>
 							{ __( 'See what happened' ) }
-						</RouterNoticeActionLink>
+						</RouterNoticeActionLinkButton>
 					) }
 					<NoticeActionLink
 						href={ JETPACK_SUPPORT_CONNECTION_ISSUES }
