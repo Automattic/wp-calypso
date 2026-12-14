@@ -2,7 +2,12 @@
  * @vitest-environment jsdom
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
-import { queryClient, rawUserPreferencesQuery, sslDetailsQuery } from '@automattic/api-queries';
+import {
+	domainQuery,
+	queryClient,
+	rawUserPreferencesQuery,
+	sslDetailsQuery,
+} from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -32,6 +37,12 @@ const interceptAutoProvision = ( name = domainName ) =>
 	nock( 'https://public-api.wordpress.com' ).post(
 		`/wpcom/v2/domains/ssl/${ name }/auto-provision`
 	);
+
+// The notice sends the retry only after it fetches the domain during the visit.
+const interceptDomain = ( domain: Domain = getMockedDomainData() ) =>
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
+		.reply( 200, domain );
 
 const interceptSslDetails = ( details: object = {} ) =>
 	nock( 'https://public-api.wordpress.com' )
@@ -79,10 +90,10 @@ describe( '<SslAutoProvisionNotice>', () => {
 		async ( sslStatus ) => {
 			// The interceptor replies once, so a second request would fail the test as unmocked.
 			const scope = interceptAutoProvision().reply( 200, { status: 'throttled' } );
+			const domain = getMockedDomainData( { ssl_status: sslStatus } );
+			interceptDomain( domain );
 
-			const { recordTracksEvent } = renderNotice(
-				getMockedDomainData( { ssl_status: sslStatus } )
-			);
+			const { recordTracksEvent } = renderNotice( domain );
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -104,6 +115,8 @@ describe( '<SslAutoProvisionNotice>', () => {
 		const secondScope = interceptAutoProvision( otherDomainName ).reply( 200, {
 			status: 'throttled',
 		} );
+		interceptDomain();
+		interceptDomain( getMockedDomainData( { domain: otherDomainName } ) );
 
 		render( <DomainSwitcher />, { queryClient } );
 
@@ -140,6 +153,21 @@ describe( '<SslAutoProvisionNotice>', () => {
 		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'sends no retry when the certificate was issued after the domain was cached', async () => {
+		interceptDomain( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'pending' } ) );
+
+		await waitFor( () => {
+			expect( queryClient.getQueryState( domainQuery( domainName ).queryKey )?.status ).toBe(
+				'success'
+			);
+		} );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+		expect( queryClient.getMutationCache().getAll() ).toHaveLength( 0 );
+		expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+	} );
+
 	test.each< [ string, Partial< Domain > ] >( [
 		[ 'a pending registration', { pending_registration: true } ],
 		[ 'a transfer', { subtype: { id: DomainSubtype.DOMAIN_TRANSFER, label: 'Domain Transfer' } } ],
@@ -171,6 +199,8 @@ describe( '<SslAutoProvisionNotice>', () => {
 			];
 		} );
 		interceptPreferences();
+		// The mutation refetches the domain when it settles.
+		interceptDomain().persist();
 
 		const { recordTracksEvent } = renderNotice( getMockedDomainData() );
 
@@ -192,7 +222,10 @@ describe( '<SslAutoProvisionNotice>', () => {
 			data: { certificate_provisioned: false, failure_reasons: [] },
 		} );
 
-		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'failed' } ) );
+		const domain = getMockedDomainData( { ssl_status: 'failed' } );
+		interceptDomain( domain );
+
+		const { recordTracksEvent } = renderNotice( domain );
 
 		await waitFor( () => {
 			expect( scope.isDone() ).toBe( true );

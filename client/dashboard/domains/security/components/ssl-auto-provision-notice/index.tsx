@@ -1,6 +1,7 @@
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import {
 	autoProvisionSslCertificateMutation,
+	domainQuery,
 	sslDetailsQuery,
 	userPreferenceMutation,
 	userPreferenceQuery,
@@ -26,11 +27,15 @@ function isEligible( domain: Domain ) {
 	);
 }
 
+function needsCertificate( domain: Domain ) {
+	return (
+		isEligible( domain ) && ( domain.ssl_status === 'pending' || domain.ssl_status === 'failed' )
+	);
+}
+
 export default function SslAutoProvisionNotice( { domain }: { domain: Domain } ) {
 	const { domain: domainName, ssl_status: sslStatus } = domain;
 	const isDomainEligible = isEligible( domain );
-	const needsCertificate =
-		isDomainEligible && ( sslStatus === 'pending' || sslStatus === 'failed' );
 	const preferenceName =
 		`hosting-dashboard-ssl-auto-provision-notice-dismissed-${ domainName }` as const;
 
@@ -52,6 +57,17 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 	} );
 	const { mutate: autoProvisionMutate } = autoProvision;
 	const hasTriggered = useRef( false );
+
+	// The `domain` prop can come from the persisted query cache, which is up to a day old. Only a
+	// status fetched during this visit says whether the certificate still needs a retry.
+	const {
+		data: fetchedDomain,
+		isSuccess: isDomainFetched,
+		isFetchedAfterMount: isDomainFetchedAfterMount,
+	} = useQuery( { ...domainQuery( domainName ), enabled: needsCertificate( domain ) } );
+	const freshDomain = isDomainFetched && isDomainFetchedAfterMount ? fetchedDomain : undefined;
+	const retryStatus =
+		freshDomain && needsCertificate( freshDomain ) ? freshDomain.ssl_status : undefined;
 	const [ isDismissed, setIsDismissed ] = useState( false );
 
 	// Once the certificate is issued the domain reports `active`, and only the SSL details say
@@ -73,17 +89,17 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 	const { mutate: updateDismissedAt } = useMutation( userPreferenceMutation( preferenceName ) );
 
 	useEffect( () => {
-		if ( ! needsCertificate || hasTriggered.current ) {
+		if ( ! retryStatus || hasTriggered.current ) {
 			return;
 		}
 		hasTriggered.current = true;
 
 		recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_trigger', {
 			domain_name: domainName,
-			ssl_status: sslStatus,
+			ssl_status: retryStatus,
 		} );
 		autoProvisionMutate();
-	}, [ needsCertificate, domainName, sslStatus, autoProvisionMutate, recordTracksEvent ] );
+	}, [ retryStatus, domainName, autoProvisionMutate, recordTracksEvent ] );
 
 	if ( autoProvision.isPending ) {
 		return (
