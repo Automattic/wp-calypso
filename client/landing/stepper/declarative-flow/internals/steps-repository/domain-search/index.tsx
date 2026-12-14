@@ -62,6 +62,7 @@ import { useShowOnboardingProgress } from '../components/onboarding-progress/use
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
 import { useDomainSearchResultsExperiment } from './results-experiment';
+import { useDomainSearchSkipStepExperiment } from './skip-step-experiment';
 import type { Step as StepType } from '../../types';
 import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
 import type { HelpCenterSelect, OnboardSelect } from '@automattic/data-stores';
@@ -164,6 +165,7 @@ const DomainSearchStep: StepType< {
 	const stepCounter = useOnboardingStepCounter( flow, 'domains' );
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
+	const isSkipStepVariation = useDomainSearchSkipStepExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
 	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
 	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
@@ -734,7 +736,10 @@ const DomainSearchStep: StepType< {
 			const showUseMyDomain =
 				! hideUseMyDomainLink && ( !! query || isMobileViewport ) && config.allowsUsingOwnDomain;
 
-			if ( ! stepCounter && ! showUseMyDomain && ! showHelpCenter ) {
+			// Before the user searches, the skip-step experiment offers to choose a domain later.
+			const showSkip = isSkipStepVariation && ! query && config.skippable;
+
+			if ( ! stepCounter && ! showUseMyDomain && ! showHelpCenter && ! showSkip ) {
 				return;
 			}
 
@@ -771,6 +776,16 @@ const DomainSearchStep: StepType< {
 							<Step.LinkButton icon={ help } iconSize={ 20 } onClick={ toggleHelpCenter }>
 								{ isMobileViewport ? __( 'Help' ) : __( 'Need help?' ) }
 							</Step.LinkButton>
+						</>
+					) }
+					{ showSkip && (
+						<>
+							{ ( showUseMyDomain || showHelpCenter ) && (
+								<span className="domain-search--top-bar-divider" aria-hidden="true" />
+							) }
+							<Step.SkipButton onClick={ () => events.onSkip() }>
+								{ isMobileViewport ? __( 'Skip' ) : __( 'Skip this step' ) }
+							</Step.SkipButton>
 						</>
 					) }
 				</>

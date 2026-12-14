@@ -13,10 +13,12 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
+import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
 import { renderStep } from '../../test/helpers';
 import DomainSearchStep from '../index';
+import { useDomainSearchSkipStepExperiment } from '../skip-step-experiment';
 import type { ReactNode } from 'react';
 
 vi.mock( '../../../../../hooks/use-site', () => ( { useSite: vi.fn() } ) );
@@ -32,6 +34,10 @@ vi.mock( '@automattic/calypso-config', async () => {
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../results-experiment', () => ( {
 	useDomainSearchResultsExperiment: () => ( { isLoading: false, variation: 'control' } ),
+} ) );
+
+vi.mock( '../skip-step-experiment', () => ( {
+	useDomainSearchSkipStepExperiment: vi.fn( () => false ),
 } ) );
 
 vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
@@ -250,4 +256,59 @@ describe( 'DomainSearchStep notice skip link', () => {
 			expect( screen.queryByRole( 'button', { name: 'notice skip' } ) ).not.toBeInTheDocument();
 		}
 	);
+} );
+
+describe( 'DomainSearchStep skip-step experiment', () => {
+	const renderOnboarding = ( query = '' ) => {
+		const submit = vi.fn();
+		renderStep(
+			<DomainSearchStep
+				flow={ ONBOARDING_FLOW }
+				stepName="domains"
+				navigation={ { submit, goBack: vi.fn() } }
+			/>,
+			{
+				initialEntry: `/domains${ query }`,
+				initialState: { currentUser: { id: 1, user: { ID: 1, site_count: 3 } } },
+			}
+		);
+		return submit;
+	};
+
+	beforeEach( () => {
+		window.sessionStorage.clear();
+		vi.mocked( useSite ).mockReturnValue( undefined as ReturnType< typeof useSite > );
+	} );
+
+	afterEach( () => {
+		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( false );
+	} );
+
+	it( 'skips to choosing a domain later from the empty state in the treatment', async () => {
+		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( true );
+		const submit = renderOnboarding();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Skip this step' } ) );
+
+		expect( submit ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				domainCart: [],
+				suggestion: undefined,
+				signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.CHOOSE_LATER,
+			} )
+		);
+	} );
+
+	it( 'hides the skip button once there is a search query', () => {
+		vi.mocked( useDomainSearchSkipStepExperiment ).mockReturnValue( true );
+		renderOnboarding( '?new=example' );
+
+		expect( screen.queryByRole( 'button', { name: 'Skip this step' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not offer the skip button in control', () => {
+		renderOnboarding();
+
+		expect( screen.queryByRole( 'button', { name: 'Skip this step' } ) ).not.toBeInTheDocument();
+	} );
 } );
