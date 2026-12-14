@@ -107,16 +107,13 @@ class MediaSettingsPerformance extends Component {
 	}
 
 	renderVideoUpgradeNudge() {
-		const { hasVideoPress, mediaStorageUsed, siteSlug, translate } = this.props;
+		const { hasVideoPress, siteSlug, translate } = this.props;
 
-		const upsellMessage =
-			0 === mediaStorageUsed
-				? translate(
-						'1 free video available. Upgrade now to unlock more videos and 1TB of storage.'
-					)
-				: translate(
-						'You have used your free video. Upgrade now to unlock more videos and 1TB of storage.'
-					);
+		// The free plan hosts 5 videos. The storage used can't tell how many of them are left, so
+		// the nudge names the plan rather than a count.
+		const upsellMessage = translate(
+			'The free plan includes 5 videos. Delete one to open a slot, or upgrade now to unlock more videos and 1TB of storage.'
+		);
 		return (
 			! hasVideoPress && (
 				<UpsellNudge
