@@ -1172,6 +1172,7 @@ object PlaywrightTestA4APRMatrix : BuildType({
 			triggerRules = """
 				-:**.md
 				+:client/a8c-for-agencies/**
+				+:client/dashboard/**
 				+:test/e2e/specs/a8c-for-agencies/**
 			""".trimIndent()
 		}
