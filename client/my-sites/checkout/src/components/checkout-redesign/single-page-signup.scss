@@ -44,6 +44,50 @@
 		width: 100%;
 	}
 
+	// The plan's row in the summary, where it's changed and removed: the size of
+	// the rows under it, without the cart cards' box.
+	.checkout-redesign-cart-cards__card.is-in-summary {
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+
+		.checkout-redesign-cart-cards__item-text {
+			gap: 0;
+			min-height: 0;
+		}
+
+		.checkout-redesign-cart-cards__item-name,
+		.checkout-redesign-cart-cards__item-price {
+			font-size: 0.875rem;
+		}
+
+		.checkout-redesign-cart-cards__item-price {
+			gap: 8px;
+		}
+
+		.checkout-redesign-cart-cards__item-line,
+		.checkout-redesign-cart-cards__remove {
+			font-size: $font-size-small;
+			line-height: 16px;
+		}
+	}
+
+	// The rule between the plan and the first row under it, as between rows.
+	.checkout-redesign-summary-rows__plan:not( :empty )
+		+ .checkout-redesign-order-items
+		.checkout-redesign-order-items__item {
+		padding-block-start: 25px;
+
+		&::before {
+			border-block-start: 1px solid rgba( $black, 0.08 );
+			content: '';
+			inset-block-start: 12px;
+			inset-inline: 0;
+			position: absolute;
+		}
+	}
+
 	// The plan's term menu, as far under its item as a domain's: 12px, where the
 	// card's own gap is 16.
 	.checkout-redesign-cart-cards__card > .checkout-redesign-cart-cards__item-choice {

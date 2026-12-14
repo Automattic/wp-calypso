@@ -7,7 +7,7 @@ import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-chec
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { getProductIcon } from './cart-cards';
+import { getProductIcon, isNewPlan } from './cart-cards';
 import { getDomainDeal } from './cart-cards/domain-deal';
 import { useFreeYearNote } from './cart-cards/free-year-note';
 import { ProductTile } from './cart-cards/item';
@@ -43,13 +43,19 @@ export function OrderReceipt() {
 export function OrderItems( {
 	isAnimated = false,
 	hasIcons = false,
+	hasPlans = true,
 }: {
 	isAnimated?: boolean;
+	/** Off when the plan has its own row, with its choices, above these. */
+	hasPlans?: boolean;
 	/** Each row with its product's tile (Variant 2 on a phone, where the cards aren't beside it). */
 	hasIcons?: boolean;
 } ) {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const products = hasPlans
+		? responseCart.products
+		: responseCart.products.filter( ( product ) => ! isNewPlan( product ) );
 	const monthlyPrices = useEquivalentMonthlyTotals( responseCart.products );
 	const getBefore = ( product: ResponseCartProduct ) =>
 		Math.max(
@@ -59,17 +65,13 @@ export function OrderItems( {
 
 	if ( isAnimated ) {
 		return (
-			<AnimatedOrderItems
-				products={ responseCart.products }
-				getBefore={ getBefore }
-				hasIcons={ hasIcons }
-			/>
+			<AnimatedOrderItems products={ products } getBefore={ getBefore } hasIcons={ hasIcons } />
 		);
 	}
 
 	return (
 		<ul className="checkout-redesign-order-items">
-			{ responseCart.products.map( ( product ) => (
+			{ products.map( ( product ) => (
 				<ReceiptItem key={ product.uuid } product={ product } before={ getBefore( product ) } />
 			) ) }
 		</ul>

@@ -7,6 +7,7 @@ import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/produ
 import { termPickPendingStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { Reveal } from '../reveal';
+import { Tick } from '../tick';
 import { CartCard, ProductTile } from './item';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
 import { TermSelect } from './term-select';
@@ -18,7 +19,8 @@ import type { ReactNode } from 'react';
  * A new plan: its name and what it costs today, what it renews at, every term
  * as a radio with its price by the month and saving, and today's two-year
  * offer under them. With `hasPlanTermMenu`, the terms are a menu like a domain's,
- * with the chosen one's saving beside it.
+ * with the chosen one's saving beside it. With `isInSummary`, it's a row of the
+ * summary's own card: no box or tile.
  */
 export function PlanCard( {
 	product,
@@ -26,12 +28,14 @@ export function PlanCard( {
 	onChangeSelection,
 	remove,
 	isDisabled,
+	isInSummary = false,
 }: {
 	product: ResponseCartProduct;
 	hasDomainInCart: boolean;
 	onChangeSelection?: OnChangeItemVariant;
 	remove?: ReactNode;
 	isDisabled: boolean;
+	isInSummary?: boolean;
 } ) {
 	const translate = useTranslate();
 	const { hasPlanTermMenu } = useCheckoutRedesignIdeas();
@@ -99,9 +103,9 @@ export function PlanCard( {
 			: product.item_original_cost_integer;
 
 	return (
-		<CartCard>
+		<CartCard className={ isInSummary ? 'is-in-summary' : undefined }>
 			<div className="checkout-redesign-cart-cards__item-head">
-				<ProductTile icon={ wordpress } />
+				{ ! isInSummary && <ProductTile icon={ wordpress } /> }
 				<div className="checkout-redesign-cart-cards__item-text">
 					<div className="checkout-redesign-cart-cards__item-title">
 						<span className="checkout-redesign-cart-cards__item-name">
@@ -113,7 +117,11 @@ export function PlanCard( {
 									{ formatPrice( wasPrice, currency ) }
 								</s>
 							) }
-							<span>{ formatPrice( billedPrice, currency ) }</span>
+							{ isInSummary ? (
+								<Tick value={ formatPrice( billedPrice, currency ) } />
+							) : (
+								<span>{ formatPrice( billedPrice, currency ) }</span>
+							) }
 						</span>
 					</div>
 					<div className="checkout-redesign-cart-cards__item-line">

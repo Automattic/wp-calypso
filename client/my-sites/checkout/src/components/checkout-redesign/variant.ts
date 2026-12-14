@@ -208,6 +208,8 @@ export interface CheckoutRedesignIdeas {
 	hasSummaryRows: boolean;
 	/** On wide screens, the cart cards above the form instead of in the summary. */
 	hasCardsInForm: boolean;
+	/** On wide screens, the plan is changed and removed in the summary, and the cards above the form leave it out. */
+	hasPlanInSummary: boolean;
 	/** The plan's terms as the domains' menu, with the saving beside it, in place of a list of radios. */
 	hasPlanTermMenu: boolean;
 	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
@@ -236,6 +238,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		hasCardsInForm: false,
+		hasPlanInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -258,6 +261,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		hasCardsInForm: false,
+		hasPlanInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -280,6 +284,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: true,
 		hasSummaryRows: true,
 		hasCardsInForm: false,
+		hasPlanInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -295,6 +300,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		...EXPERIMENT_IDEAS.faster_to_pay,
 		hasSummaryRows: true,
 		hasCardsInForm: true,
+		hasPlanInSummary: true,
 		hasPlanTermMenu: true,
 		hasOnePaymentList: true,
 		hasLongerTermDefaults: true,

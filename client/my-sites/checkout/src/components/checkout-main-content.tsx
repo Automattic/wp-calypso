@@ -984,6 +984,15 @@ export default function CheckoutMainContent( {
 										// On a phone the order step's cards are right above, so its summary is the totals alone.
 										hasItems={ isLargeViewport || stepScreens.activeStepId !== ORDER_STEP_ID }
 										hasIcons={ ! isLargeViewport }
+										plan={
+											redesignIdeas.hasPlanInSummary && (
+												<CartCards
+													show="plans-in-summary"
+													removeProductFromCart={ removeProductFromCart }
+													onChangeSelection={ changeSelection }
+												/>
+											)
+										}
 										coupon={
 											<SummaryCoupon
 												isCouponFieldVisible={ isCouponFieldVisible }
@@ -1127,6 +1136,7 @@ export default function CheckoutMainContent( {
 					{ redesignIdeas.hasCardsInForm && isLargeViewport && (
 						<div className="checkout-redesign-form-cards">
 							<CartCards
+								show={ redesignIdeas.hasPlanInSummary ? 'all-but-plans' : 'all' }
 								removeProductFromCart={ removeProductFromCart }
 								onChangeSelection={ changeSelection }
 							/>

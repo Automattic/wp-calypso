@@ -1,5 +1,6 @@
 import { CheckoutModal } from '@automattic/composite-checkout';
 import { Icon } from '@wordpress/components';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,8 +16,10 @@ export function ProductTile( { icon }: { icon: ReactElement } ) {
 }
 
 /** A card of items, with a rule between them. */
-export function CartCard( { children }: { children: ReactNode } ) {
-	return <div className="checkout-redesign-cart-cards__card">{ children }</div>;
+export function CartCard( { className, children }: { className?: string; children: ReactNode } ) {
+	return (
+		<div className={ clsx( 'checkout-redesign-cart-cards__card', className ) }>{ children }</div>
+	);
 }
 
 /**

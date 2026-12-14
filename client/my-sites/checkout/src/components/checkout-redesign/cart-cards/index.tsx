@@ -44,16 +44,34 @@ import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/sho
 import type { ReactNode } from 'react';
 
 /**
+ * A plan with terms to pick. A gift is bought outright for someone else: a
+ * one-time item, no term to pick.
+ */
+export function isNewPlan( product: ResponseCartProduct ) {
+	return (
+		isWpComPlan( product.product_slug ) &&
+		! isWpComProductRenewal( product ) &&
+		! product.is_gift_purchase &&
+		! is100Year( product )
+	);
+}
+
+/**
  * The cart as cards, in one order: plans, then every domain in one card, then
  * everything else. Each card uses the cart's own data and today's actions for
  * changing a term or a registration length and for removing an item.
+ *
+ * `show` splits them in two places (`hasPlanInSummary`): the plans as rows for
+ * the summary's card, and the cards for everything else.
  */
 export function CartCards( {
 	removeProductFromCart,
 	onChangeSelection,
+	show = 'all',
 }: {
 	removeProductFromCart: RemoveProductFromCart;
 	onChangeSelection?: OnChangeItemVariant;
+	show?: 'all' | 'plans-in-summary' | 'all-but-plans';
 } ) {
 	const translate = useTranslate();
 	const cartKey = useCheckoutCartKey();
@@ -73,12 +91,6 @@ export function CartCards( {
 	const { isSignup } = useCheckoutRedesignIdeas();
 	const hasDomainSearch = !! siteId || isSignup;
 
-	// A gift is bought outright for someone else: a one-time item, no term to pick.
-	const isNewPlan = ( product: ResponseCartProduct ) =>
-		isWpComPlan( product.product_slug ) &&
-		! isWpComProductRenewal( product ) &&
-		! product.is_gift_purchase &&
-		! is100Year( product );
 	const isDomain = ( product: ResponseCartProduct ) =>
 		isDomainProduct( product ) || isDomainTransfer( product );
 	const plans = products.filter( isNewPlan );
@@ -176,21 +188,27 @@ export function CartCards( {
 		);
 	};
 
+	const planCards = plans.map( ( product, index ) => (
+		<PlanCard
+			// Changing the term replaces the product (a new uuid); keeping the
+			// card mounted keeps focus on the term the shopper just picked.
+			// eslint-disable-next-line react/no-array-index-key
+			key={ `plan-${ index }` }
+			product={ product }
+			hasDomainInCart={ domains.length > 0 }
+			onChangeSelection={ termChangeFor( product ) }
+			remove={ getRemove( product ) }
+			isDisabled={ isDisabled }
+			isInSummary={ show === 'plans-in-summary' }
+		/>
+	) );
+	if ( show === 'plans-in-summary' ) {
+		return <>{ planCards }</>;
+	}
+
 	return (
 		<div className="checkout-redesign-cart-cards">
-			{ plans.map( ( product, index ) => (
-				<PlanCard
-					// Changing the term replaces the product (a new uuid); keeping the
-					// card mounted keeps focus on the term the shopper just picked.
-					// eslint-disable-next-line react/no-array-index-key
-					key={ `plan-${ index }` }
-					product={ product }
-					hasDomainInCart={ domains.length > 0 }
-					onChangeSelection={ termChangeFor( product ) }
-					remove={ getRemove( product ) }
-					isDisabled={ isDisabled }
-				/>
-			) ) }
+			{ show === 'all' && planCards }
 			{ ( domains.length > 0 || ( plans.length > 0 && hasDomainSearch ) ) && (
 				<DomainsCard
 					siteId={ siteId }
