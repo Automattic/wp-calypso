@@ -3,7 +3,7 @@
  */
 
 import { queryClient } from '@automattic/api-queries';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import AddEdgeRule from '..';
@@ -197,6 +197,9 @@ describe( '<AddEdgeRule>', () => {
 	} );
 
 	afterEach( () => {
+		// Unmount first: a page that re-renders after the shared client is cleared fetches its
+		// data again, with no mocks left to answer it.
+		cleanup();
 		queryClient.clear();
 		vi.restoreAllMocks();
 		delete window.app;
