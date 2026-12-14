@@ -23,7 +23,8 @@ const noop = () => undefined;
  * phones, the field opens the search in a sheet instead.
  *
  * With no domain in the cart yet (`isFirst`), it's the card's only row, as
- * The design's: "Add a domain", what's on offer, then "Search domains".
+ * The design's: "Add a domain", what's on offer, then "Search domains". In
+ * single-page signup the section's heading says the first of these.
  */
 export function DomainSearchRow( {
 	siteId,
@@ -87,9 +88,11 @@ export function DomainSearchRow( {
 		<div className="checkout-redesign-cart-cards__domain-search">
 			{ isFirst && (
 				<div className="checkout-redesign-cart-cards__item-text">
-					<div className="checkout-redesign-cart-cards__item-title">
-						<span className="checkout-redesign-cart-cards__item-name">{ label }</span>
-					</div>
+					{ ! isSignup && (
+						<div className="checkout-redesign-cart-cards__item-title">
+							<span className="checkout-redesign-cart-cards__item-name">{ label }</span>
+						</div>
+					) }
 					<div className="checkout-redesign-cart-cards__item-line">
 						{ hasFreeFirstYear
 							? translate( 'Search .com, .blog and 350+ other endings. First year is free.' )

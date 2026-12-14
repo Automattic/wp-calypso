@@ -5,23 +5,9 @@
 // Single-page signup's own styles, on top of Variant 1's. Every rule stays
 // inside `is-single-page-signup`, so the experiment's arms never get them.
 .checkout-wrapper.checkout-redesign.is-single-page-signup {
-	// The page title as the section headings: same font, size and weight.
-	.checkout__main-title {
-		color: $gray-900;
-		font-family: inherit;
-		font-size: $font-size-x-large;
-		font-weight: 500;
-		line-height: 30px;
-	}
-
-	// The first card 16px under the title, less the cards' own 32px. The
-	// summary's first card starts level with the top of the title's letters,
-	// 8px into its line.
+	// The summary's first card starts level with the top of the letters of the
+	// form's first heading.
 	@media (min-width: #{ $break-large }) {
-		.checkout__main-title {
-			margin-block-end: -16px;
-		}
-
 		.checkout-sidebar-content {
 			padding-block-start: calc( var( --masterbar-checkout-height, 72px ) + 52px );
 		}
@@ -37,11 +23,70 @@
 		width: 1px;
 	}
 
-	// The cart cards above the form, as wide as it.
-	// The space is a step's own, so the cards sit where the first step would.
+	// The cart cards above the form, as wide as it. Every section is 32px from
+	// the next one: the steps bring that space, so nothing else adds to it.
 	.checkout-redesign-form-cards {
-		padding-block-start: 32px;
+		padding-block-start: 23px;
 		width: 100%;
+
+		.checkout-redesign-cart-cards {
+			margin-block-end: 0;
+		}
+	}
+
+	.checkout-contact-form-step .checkout-steps__step-content > :last-child {
+		margin-block-end: 0;
+	}
+
+	// The domains as a section: the steps' heading and the line under it, with
+	// no box until there's a domain to put in it.
+	.checkout-redesign-cart-cards__section-title {
+		color: $gray-900;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 24px;
+		margin: 0 0 16px;
+
+		&:has( + .is-bare ) {
+			margin-block-end: 8px;
+		}
+	}
+
+	.checkout-redesign-cart-cards__card.is-bare {
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+
+		.checkout-redesign-cart-cards__domain-search {
+			margin: 0;
+			padding: 0;
+		}
+
+		.checkout-redesign-cart-cards__item-text {
+			margin-block-end: 16px;
+			min-height: 0;
+		}
+
+		.checkout-redesign-cart-cards__item-line {
+			color: var( --studio-gray-60 );
+			font-size: 0.875rem;
+		}
+	}
+
+	// Phones: the steps' 18px headings, and 32px under the plan's card too.
+	@media (max-width: #{ $break-large - 1 }) {
+		.checkout-redesign-cart-cards__section {
+			margin-block-start: 16px;
+
+			&:first-child {
+				margin-block-start: 0;
+			}
+		}
+
+		.checkout-redesign-cart-cards__section-title {
+			font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
+		}
 	}
 
 	// The plan's row in the summary, where it's changed and removed: the size of

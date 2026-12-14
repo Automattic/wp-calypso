@@ -4,6 +4,7 @@ import { LineItemExpiryDates } from '@automattic/wpcom-checkout';
 import { globe } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
+import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { InfoTip } from '../info-tip';
 import { Reveal } from '../reveal';
 import { useRowsWithLeaving } from '../rows-with-leaving';
@@ -18,7 +19,11 @@ import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-/** Every domain in the cart as a row in one card. */
+/**
+ * Every domain in the cart as a row in one card. In single-page signup it's a
+ * section of the page, with a heading like the steps'; the box around it comes
+ * with the first domain.
+ */
 export function DomainsCard( {
 	products,
 	onChangeSelection,
@@ -44,6 +49,8 @@ export function DomainsCard( {
 	getRemove: ( product: ResponseCartProduct ) => ReactNode;
 	isDisabled: boolean;
 } ) {
+	const translate = useTranslate();
+	const { isSignup } = useCheckoutRedesignIdeas();
 	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
 	// With more than one domain the plan's free year could go to, the cart
 	// decides after a change which one gets it (the dearest, sales included),
@@ -55,8 +62,9 @@ export function DomainsCard( {
 		! product.is_gift_purchase;
 	const isFreeYearUnsettled = products.filter( canTakeFreeYear ).length > 1;
 
-	return (
-		<CartCard>
+	const card = (
+		// The same card with and without domains, so the search keeps its place.
+		<CartCard className={ isSignup && rows.length === 0 ? 'is-bare' : undefined }>
 			{ rows.map( ( { product, isLeaving, isNew } ) => (
 				// Added rows grow in and removed ones fold away.
 				<Reveal key={ product.meta } show={ ! isLeaving } appear={ isNew }>
@@ -79,6 +87,19 @@ export function DomainsCard( {
 				/>
 			) }
 		</CartCard>
+	);
+	if ( ! isSignup ) {
+		return card;
+	}
+	return (
+		<section className="checkout-redesign-cart-cards__section">
+			<h2 className="checkout-redesign-cart-cards__section-title">
+				{ rows.length === 0
+					? translate( 'Add a domain (optional)' )
+					: translate( 'Your domain', 'Your domains', { count: rows.length } ) }
+			</h2>
+			{ card }
+		</section>
 	);
 }
 
