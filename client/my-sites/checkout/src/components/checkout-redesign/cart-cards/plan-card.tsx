@@ -5,9 +5,11 @@ import { useTranslate } from 'i18n-calypso';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import { termPickPendingStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
+import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { Reveal } from '../reveal';
 import { CartCard, ProductTile } from './item';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
+import { TermSelect } from './term-select';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
@@ -15,7 +17,8 @@ import type { ReactNode } from 'react';
 /**
  * A new plan: its name and what it costs today, what it renews at, every term
  * as a radio with its price by the month and saving, and today's two-year
- * offer under them.
+ * offer under them. With `hasPlanTermMenu`, the terms are a menu like a domain's,
+ * with the chosen one's saving beside it.
  */
 export function PlanCard( {
 	product,
@@ -31,6 +34,7 @@ export function PlanCard( {
 	isDisabled: boolean;
 } ) {
 	const translate = useTranslate();
+	const { hasPlanTermMenu } = useCheckoutRedesignIdeas();
 	const variants = useGetProductVariants( product );
 	const current = variants.find( ( variant ) => variant.productId === product.product_id );
 	const monthly = variants.find( ( variant ) => variant.termIntervalInMonths === 1 );
@@ -82,6 +86,8 @@ export function PlanCard( {
 	}, [ chosen, product.product_id ] );
 	useLayoutEffect( () => () => termPickPendingStore.set( false ), [] );
 
+	const shown = chosen ?? current;
+	const shownSaving = shown ? getSavingPercent( shown, variants[ 0 ] ) : 0;
 	const twoYearSaving = current && twoYears ? getSavingPercent( twoYears, current ) : 0;
 	// The title's price is what this term costs today, as the cart charges it,
 	// so the cards add up to the subtotal; the terms below give it by the month.
@@ -123,7 +129,46 @@ export function PlanCard( {
 				</div>
 			</div>
 
-			{ variants.length > 1 && onChangeSelection && (
+			{ hasPlanTermMenu && variants.length > 1 && onChangeSelection && (
+				<div className="checkout-redesign-cart-cards__item-choice">
+					<TermSelect
+						product={ product }
+						variants={ variants }
+						selected={ shown }
+						label={ String(
+							translate( 'Billing term for %(product)s', {
+								args: { product: product.product_name },
+							} )
+						) }
+						optionLabel={ ( variant ) =>
+							translate( '%(length)s, %(price)s/mo', {
+								args: {
+									length: variant.variantLabel.noun,
+									price: formatPrice( getMonthlyPrice( variant ), currency ),
+								},
+								comment:
+									'A billing term in a menu and its price per month, e.g. "Two years, $3.25/mo"',
+							} )
+						}
+						onChangeSelection={ ( uuid, productSlug, productId ) => {
+							const variant = variants.find( ( option ) => option.productId === productId );
+							if ( variant ) {
+								choose( variant );
+							}
+						} }
+						// Open while the cart updates, as the radios are: a pick in that
+						// moment waits for it (`choose`).
+						isDisabled={ false }
+					/>
+					{ shownSaving > 0 && (
+						<span className="checkout-redesign-cart-cards__deal">
+							{ translate( 'Save %(percent)s%%', { args: { percent: shownSaving } } ) }
+						</span>
+					) }
+				</div>
+			) }
+
+			{ ! hasPlanTermMenu && variants.length > 1 && onChangeSelection && (
 				<div
 					className="checkout-redesign-cart-cards__terms"
 					role="radiogroup"

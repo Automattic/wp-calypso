@@ -208,6 +208,8 @@ export interface CheckoutRedesignIdeas {
 	hasSummaryRows: boolean;
 	/** On wide screens, the cart cards above the form instead of in the summary. */
 	hasCardsInForm: boolean;
+	/** The plan's terms as the domains' menu, with the saving beside it, in place of a list of radios. */
+	hasPlanTermMenu: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
 }
@@ -230,6 +232,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		hasCardsInForm: false,
+		hasPlanTermMenu: false,
 		isSignup: false,
 	},
 	faster_to_pay: {
@@ -249,6 +252,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: false,
 		hasSummaryRows: false,
 		hasCardsInForm: false,
+		hasPlanTermMenu: false,
 		isSignup: false,
 	},
 	price_clarity: {
@@ -268,6 +272,7 @@ const EXPERIMENT_IDEAS = {
 		hasStepScreens: true,
 		hasSummaryRows: true,
 		hasCardsInForm: false,
+		hasPlanTermMenu: false,
 		isSignup: false,
 	},
 };
@@ -280,6 +285,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		...EXPERIMENT_IDEAS.faster_to_pay,
 		hasSummaryRows: true,
 		hasCardsInForm: true,
+		hasPlanTermMenu: true,
 		isSignup: true,
 	},
 };

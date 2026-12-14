@@ -222,6 +222,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: false,
 			hasSummaryRows: false,
 			hasCardsInForm: false,
+			hasPlanTermMenu: false,
 			isSignup: false,
 		} );
 	} );
@@ -244,6 +245,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasStepScreens: true,
 			hasSummaryRows: true,
 			hasCardsInForm: false,
+			hasPlanTermMenu: false,
 			isSignup: false,
 		} );
 	} );
@@ -253,6 +255,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			...getCheckoutRedesignIdeas( 'faster_to_pay' ),
 			hasSummaryRows: true,
 			hasCardsInForm: true,
+			hasPlanTermMenu: true,
 			isSignup: true,
 		} );
 	} );

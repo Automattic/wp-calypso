@@ -82,6 +82,7 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 It's Variant 1 with these differences:
 
 - **The cart on the left (`hasCardsInForm`).** On wide screens the cart cards sit above the contact details, and the summary lists the items as short rows, then the totals and the coupon (`SummaryRows`, from Variant 2). Phones are as Variant 1, which already has the cards above the form.
+- **One way to pick a length (`hasPlanTermMenu`).** The plan's terms are the menu domains use (`TermSelect`), each with its price by the month, and the chosen term's saving beside it, in place of the list of radios. The two-year offer under it stays.
 - **Signing up (`isSignup`).** The domain search shows before there's a site, adding to the logged-out cart. The legal line says that buying creates an account.
 
 Its wrapper has Variant 1's class and its own, `is-single-page-signup`, so it follows Variant 1's styles. **To change only this option, put behaviour behind an idea that's off for the arms, and styles in `single-page-signup.scss`.** `test/cart-cards-placement.tsx` and `test/variant.ts` hold the arms to what they were.
