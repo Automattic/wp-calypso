@@ -2,7 +2,7 @@
 @import '@wordpress/base-styles/variables';
 @import '@wordpress/base-styles/breakpoints';
 
-.offer-card.offer-card {
+.offer-card {
 	background-color: color-mix(
 		in srgb,
 		var( --wpds-color-foreground-content-neutral ) 5%,
