@@ -105,6 +105,24 @@ describe( 'Where the cart cards go', () => {
 	} );
 
 	it.each( [
+		[ 'faster_to_pay', undefined, '.checkout-main-content', '.checkout-sidebar-content' ],
+		[ 'single_page_signup', 'unified', '.checkout-sidebar-content', '.checkout-main-content' ],
+	] as const )(
+		'has Pay and the legal text once in %s, in its own column',
+		async ( variant, sitelessCheckoutType, column, otherColumn ) => {
+			const { container } = await renderArm( variant, 1280, sitelessCheckoutType );
+			const pay = '.checkout-steps__submit-button-wrapper';
+			const legal = '.checkout-pay-button-footer';
+			await waitFor( () =>
+				expect( container.querySelectorAll( `${ column } ${ pay }` ) ).toHaveLength( 1 )
+			);
+			expect( container.querySelectorAll( `${ column } ${ legal }` ) ).toHaveLength( 1 );
+			expect( container.querySelector( `${ otherColumn } ${ pay }` ) ).toBeNull();
+			expect( container.querySelector( `${ otherColumn } ${ legal }` ) ).toBeNull();
+		}
+	);
+
+	it.each( [
 		[ 'faster_to_pay', undefined ],
 		[ 'single_page_signup', 'unified' ],
 	] as const )(

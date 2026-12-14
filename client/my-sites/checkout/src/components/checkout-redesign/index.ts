@@ -10,6 +10,7 @@ export { PaymentTabs } from './payment-tabs';
 export { OrderItems, OrderReceipt } from './order-receipt';
 export { PinnedTotals } from './pinned-totals';
 export { SummaryCoupon } from './coupon-field';
+export { PayInSummary, SummaryPay } from './summary-pay';
 export { SummaryRows } from './summary-rows';
 export { ORDER_STEP_ID, StepScreenAction, StepTracker, useStepScreens } from './step-screens';
 export type { StepScreens } from './step-screens';

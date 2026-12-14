@@ -131,6 +131,7 @@ import {
 	PaymentErrorRecovery,
 	OrderOneLine,
 	PayBarTotal,
+	PayInSummary,
 	PaymentTabs,
 	OrderReceipt,
 	ORDER_STEP_ID,
@@ -138,6 +139,7 @@ import {
 	StepScreenAction,
 	StepTracker,
 	SummaryCoupon,
+	SummaryPay,
 	SummaryRows,
 	SummaryTotals,
 	useCheckoutRedesignIdeas,
@@ -780,20 +782,28 @@ export default function CheckoutMainContent( {
 	// Phones, Variant 1: a slim summary card under the title, the cart cards in
 	// the page, and the totals just before Pay (order summary at the top).
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
+	const hasPayInSummary = redesignIdeas.hasPayInSummary && isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
 	useCartLocationFromForm( redesignIdeas.isOnePage );
 	// One page (Variant 1): wallets wait for the details first, and Pay says when
 	// checking them changed the total. Elsewhere Pay is as it is.
-	const wrapPay = ( submit: ReactNode ) =>
-		redesignIdeas.isOnePage ? (
+	const wrapPay = ( submit: ReactNode ) => {
+		if ( ! redesignIdeas.isOnePage ) {
+			return submit;
+		}
+		const pay = (
 			<>
 				<TotalChangedNotice />
 				<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
 			</>
-		) : (
-			submit
 		);
+		return hasPayInSummary ? (
+			<PayInSummary slotEl={ submitButtonSlotEl }>{ pay }</PayInSummary>
+		) : (
+			pay
+		);
+	};
 
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
 		isCheckout: true,
@@ -980,7 +990,7 @@ export default function CheckoutMainContent( {
 								) }
 								{ redesignIdeas.hasSummaryRows && ! isPhoneSummaryCard && (
 									<SummaryRows
-										setSlotEl={ setSubmitButtonSlotEl }
+										setSlotEl={ hasPayInSummary ? undefined : setSubmitButtonSlotEl }
 										// On a phone the order step's cards are right above, so its summary is the totals alone.
 										hasItems={ isLargeViewport || stepScreens.activeStepId !== ORDER_STEP_ID }
 										hasIcons={ ! isLargeViewport }
@@ -1032,6 +1042,11 @@ export default function CheckoutMainContent( {
 											couponFieldStateProps={ couponFieldStateProps }
 										/>
 									) }
+								{ hasPayInSummary && (
+									<SummaryPay setSlotEl={ setSubmitButtonSlotEl }>
+										<CheckoutPayButtonFooter cart={ responseCart } />
+									</SummaryPay>
+								) }
 								{ redesignIdeas.hasPinnedTotals && isLargeViewport && <PinnedTotals /> }
 								{ ! redesignIdeas.hasCartCards && (
 									<CheckoutSidebarNudge
@@ -1507,9 +1522,8 @@ export default function CheckoutMainContent( {
 								}
 								submitButtonFooter={
 									redesignIdeas.hasPayInForm
-										? ( isLargeViewport || isPhoneSummaryCard ) && (
-												<CheckoutPayButtonFooter cart={ responseCart } />
-											)
+										? ( isLargeViewport || isPhoneSummaryCard ) &&
+											! hasPayInSummary && <CheckoutPayButtonFooter cart={ responseCart } />
 										: mobileSubmitButtonFooter
 								}
 								disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }

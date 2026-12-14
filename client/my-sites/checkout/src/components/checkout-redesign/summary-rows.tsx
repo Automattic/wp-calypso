@@ -17,7 +17,8 @@ export function SummaryRows( {
 	hasIcons = false,
 	plan,
 }: {
-	setSlotEl: ( element: HTMLElement | null ) => void;
+	/** Left out when the button isn't in the totals card. */
+	setSlotEl?: ( element: HTMLElement | null ) => void;
 	coupon: ReactNode;
 	hasItems?: boolean;
 	hasIcons?: boolean;
@@ -37,7 +38,9 @@ export function SummaryRows( {
 			) }
 			<div className="checkout-redesign-summary-rows__card is-totals">
 				<SummaryTotals />
-				<div ref={ setSlotEl } className="checkout-redesign-summary-rows__action" />
+				{ setSlotEl && (
+					<div ref={ setSlotEl } className="checkout-redesign-summary-rows__action" />
+				) }
 				{ coupon }
 			</div>
 		</div>

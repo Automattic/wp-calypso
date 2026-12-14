@@ -73,6 +73,56 @@
 		}
 	}
 
+	// Pay at the end of the summary (SummaryPay). In its tray at the window's
+	// foot it has the pane's colour behind it and a rule over it; in its own
+	// place, 24px under the totals, neither. Its size is the same in both, so
+	// nothing moves as the tray comes and goes.
+	.checkout-redesign-summary-pay {
+		bottom: 0;
+		margin-block-start: 8px;
+		padding-block: 16px;
+		position: sticky;
+		z-index: 3;
+
+		&::before {
+			backdrop-filter: blur( 12px );
+			background: color-mix( in srgb, var( --checkout-redesign-pane ) 82%, transparent );
+			border-block-start: 1px solid rgba( $black, 0.08 );
+			content: '';
+			inset-block: 0;
+			inset-inline: -16px;
+			opacity: 0;
+			pointer-events: none;
+			position: absolute;
+			transition: opacity 150ms ease-out;
+			z-index: -1;
+		}
+
+		&[data-in-tray]::before {
+			opacity: 1;
+		}
+
+		.checkout-steps__submit-button-wrapper {
+			padding: 0;
+		}
+
+		> .components-notice {
+			margin: 0 0 12px;
+		}
+	}
+
+	.checkout__summary-body > .checkout-pay-button-footer {
+		margin-block-start: 8px;
+	}
+
+	// The summary stays put 32px from the window's top, or, when it's taller than
+	// the window, once its end is 32px from the bottom.
+	@media (min-width: #{ $break-large }) {
+		.checkout__summary-area {
+			top: min( 32px, calc( 100vh - var( --checkout-redesign-summary-height, 0px ) - 32px ) );
+		}
+	}
+
 	// The rule between the plan and the first row under it, as between rows.
 	.checkout-redesign-summary-rows__plan:not( :empty )
 		+ .checkout-redesign-order-items
@@ -152,6 +202,12 @@
 	@media (min-width: #{ $break-large }) and (max-width: 1024px) {
 		.checkout-main-content {
 			padding-inline-end: 24px;
+		}
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		.checkout-redesign-summary-pay::before {
+			transition: none;
 		}
 	}
 }

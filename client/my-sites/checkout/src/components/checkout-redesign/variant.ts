@@ -210,6 +210,8 @@ export interface CheckoutRedesignIdeas {
 	hasCardsInForm: boolean;
 	/** On wide screens, the plan is changed and removed in the summary, and the cards above the form leave it out. */
 	hasPlanInSummary: boolean;
+	/** On wide screens, Pay and the lines under it end the summary, and Pay is always in view. */
+	hasPayInSummary: boolean;
 	/** The plan's terms as the domains' menu, with the saving beside it, in place of a list of radios. */
 	hasPlanTermMenu: boolean;
 	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
@@ -239,6 +241,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: false,
 		hasCardsInForm: false,
 		hasPlanInSummary: false,
+		hasPayInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -262,6 +265,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: false,
 		hasCardsInForm: false,
 		hasPlanInSummary: false,
+		hasPayInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -285,6 +289,7 @@ const EXPERIMENT_IDEAS = {
 		hasSummaryRows: true,
 		hasCardsInForm: false,
 		hasPlanInSummary: false,
+		hasPayInSummary: false,
 		hasPlanTermMenu: false,
 		hasOnePaymentList: false,
 		hasLongerTermDefaults: false,
@@ -301,6 +306,9 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasSummaryRows: true,
 		hasCardsInForm: true,
 		hasPlanInSummary: true,
+		hasPayInSummary: true,
+		// Pay is there in its place, with the total on it.
+		hasPinnedTotals: false,
 		hasPlanTermMenu: true,
 		hasOnePaymentList: true,
 		hasLongerTermDefaults: true,
