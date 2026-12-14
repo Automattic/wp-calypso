@@ -1,10 +1,6 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Icon,
-} from '@wordpress/components';
+import { __experimentalText as Text, Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
+import { Stack } from '@wordpress/ui';
 import { forwardRef } from 'react';
 import { Card } from '../card';
 import type { CalloutProps } from './types';
@@ -31,30 +27,31 @@ function UnforwardedCallout(
 			role="article"
 			className={ `dashboard-callout is-${ variant } is-image-${ imageVariant }` }
 		>
-			<HStack
-				className="dashboard-callout__h-container"
-				spacing="6"
-				alignment="stretch"
-				justify="stretch"
-				expanded={ false }
-			>
-				<VStack
-					className="dashboard-callout__content"
+			<Stack gap="xl" align="stretch" justify="stretch" className="dashboard-callout__h-container">
+				<Stack
+					direction="column"
+					gap="lg"
+					align="flex-start"
 					justify="flex-start"
-					alignment="flex-start"
-					spacing="4"
+					className="dashboard-callout__content"
 				>
 					{ icon && <Icon icon={ icon } /> }
 					<TitleComponent className="dashboard-callout__title">{ title }</TitleComponent>
 					{ description }
 					{ actions }
-				</VStack>
+				</Stack>
 				{ image && ! isMobileViewport && (
-					<VStack justify="stretch" alignment="stretch" className="dashboard-callout__image">
+					<Stack
+						direction="column"
+						gap="sm"
+						align="stretch"
+						justify="stretch"
+						className="dashboard-callout__image"
+					>
 						{ typeof image === 'string' ? <img src={ image } alt={ imageAlt } /> : image }
-					</VStack>
+					</Stack>
 				) }
-			</HStack>
+			</Stack>
 		</Card>
 	);
 }

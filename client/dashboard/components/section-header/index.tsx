@@ -1,8 +1,5 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { ButtonStack } from '../button-stack';
 import type { SectionHeaderProps } from './types';
@@ -27,18 +24,23 @@ export const SectionHeader = ( {
 }: SectionHeaderProps ) => {
 	const HeadingTag = `h${ level }` as keyof JSX.IntrinsicElements;
 	return (
-		<VStack className={ clsx( 'dashboard-section-header', `is-level-${ level }`, className ) }>
+		<Stack
+			direction="column"
+			gap="sm"
+			className={ clsx( 'dashboard-section-header', `is-level-${ level }`, className ) }
+		>
 			{ prefix && <div className="dashboard-section-header__prefix">{ prefix }</div> }
-			<HStack
+			<Stack
+				gap="sm"
+				align="center"
 				justify="flex-start"
-				alignment="center"
 				className="dashboard-section-header__heading-row"
 			>
 				{ decoration && (
 					<span className="dashboard-section-header__decoration">{ decoration }</span>
 				) }
-				<HStack justify="space-between" alignment="center" spacing={ 6 } wrap>
-					<VStack style={ { flex: '1000 1 auto' } }>
+				<Stack gap="xl" align="center" justify="space-between" wrap="wrap">
+					<Stack direction="column" gap="sm" style={ { flex: '1000 1 auto' } }>
 						<HeadingTag className="dashboard-section-header__heading" id={ headingId }>
 							{ title }
 						</HeadingTag>
@@ -47,7 +49,7 @@ export const SectionHeader = ( {
 								{ description }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 
 					{ !! actions && (
 						<ButtonStack
@@ -61,8 +63,8 @@ export const SectionHeader = ( {
 							{ actions }
 						</ButtonStack>
 					) }
-				</HStack>
-			</HStack>
-		</VStack>
+				</Stack>
+			</Stack>
+		</Stack>
 	);
 };
