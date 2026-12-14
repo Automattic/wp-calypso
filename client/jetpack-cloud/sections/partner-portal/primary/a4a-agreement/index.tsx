@@ -69,7 +69,7 @@ export default function A4AAgreement() {
 						</p>
 						<p>
 							{ translate(
-								'If you don’t accept it, we can’t move your account. Your Jetpack Manage agreement will end on [date], and your Jetpack Manage licenses will end with it.'
+								'If you don’t accept it, we can’t move your account to Automattic for Agencies. We may then close your Jetpack Manage account and revoke your licenses.'
 							) }
 						</p>
 					</section>
