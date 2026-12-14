@@ -75,7 +75,14 @@ function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 				<iframe
 					className="anonymous-preview__window-frame"
 					title={ __( 'Your site preview' ) }
-					src={ addQueryArgs( previewUrl, { iframe: true, hide_banners: true, preview: true } ) }
+					src={ addQueryArgs( previewUrl, {
+						iframe: true,
+						hide_banners: true,
+						preview: true,
+						// Only the page the share link names skips "Coming soon" for certain: other pages
+						// rely on a share cookie that browsers can drop in a frame, so keep clicks out.
+						do_preview_no_interactions: true,
+					} ) }
 				/>
 			) : (
 				<VStack
