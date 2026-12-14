@@ -213,6 +213,10 @@ export function CartCards( {
 				<DomainsCard
 					siteId={ siteId }
 					hasSearch={ hasDomainSearch }
+					// A monthly plan has no free domain.
+					hasFreeFirstYear={
+						isSignup && plans.some( ( plan ) => Number( plan.months_per_bill_period ) >= 12 )
+					}
 					products={ domains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }

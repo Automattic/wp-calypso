@@ -28,10 +28,13 @@ const noop = () => undefined;
 export function DomainSearchRow( {
 	siteId,
 	isFirst = false,
+	hasFreeFirstYear = false,
 }: {
 	/** None in a siteless cart: the search then adds to the logged-out (or no-site) cart. */
 	siteId?: number;
 	isFirst?: boolean;
+	/** The plan gives a domain its first year free, and the line under "Add a domain" says so. */
+	hasFreeFirstYear?: boolean;
 } ) {
 	const translate = useTranslate();
 	const label = String( isFirst ? translate( 'Add a domain' ) : translate( 'Add another domain' ) );
@@ -88,7 +91,9 @@ export function DomainSearchRow( {
 						<span className="checkout-redesign-cart-cards__item-name">{ label }</span>
 					</div>
 					<div className="checkout-redesign-cart-cards__item-line">
-						{ translate( 'Search .com, .blog and 350+ other endings' ) }
+						{ hasFreeFirstYear
+							? translate( 'Search .com, .blog and 350+ other endings. First year is free.' )
+							: translate( 'Search .com, .blog and 350+ other endings' ) }
 					</div>
 				</div>
 			) }
