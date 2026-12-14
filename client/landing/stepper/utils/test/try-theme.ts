@@ -10,10 +10,16 @@ import {
 	getTryThemeFallbackUrl,
 	getTryThemeFunnelArgs,
 	getTryThemeRequest,
+	getTryThemeStylesheet,
 } from '../try-theme';
 import { createWowFunnelSite } from '../wow-funnel-site';
 
 vi.mock( '../wow-funnel-site', () => ( { createWowFunnelSite: vi.fn() } ) );
+
+const mockGet = vi.fn();
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: { req: { get: ( ...args: unknown[] ) => mockGet( ...args ) } },
+} ) );
 
 const query = ( search: string ) => new URLSearchParams( search );
 
@@ -21,6 +27,7 @@ describe( 'try-theme', () => {
 	beforeEach( () => {
 		window.sessionStorage.clear();
 		( createWowFunnelSite as Mock ).mockReset();
+		mockGet.mockReset().mockResolvedValue( { id: 'assembler', stylesheet: 'pub/assembler' } );
 	} );
 
 	describe( 'getTryThemeRequest', () => {
@@ -43,16 +50,28 @@ describe( 'try-theme', () => {
 	} );
 
 	describe( 'getTryThemeFunnelArgs', () => {
-		it( 'asks for a blank preview on the theme', () => {
-			expect( getTryThemeFunnelArgs( { theme: 'assembler' } ) ).toEqual( {
+		it( 'asks for a blank preview switched to the theme', () => {
+			expect( getTryThemeFunnelArgs( 'premium/lather' ) ).toEqual( {
 				source: 'blank',
-				theme: 'assembler',
+				themes: [ 'premium/lather' ],
 			} );
-			// The server takes no style variation.
-			expect( getTryThemeFunnelArgs( { theme: 'assembler', styleVariation: 'dark' } ) ).toEqual( {
-				source: 'blank',
-				theme: 'assembler',
-			} );
+		} );
+	} );
+
+	describe( 'getTryThemeStylesheet', () => {
+		it( "reads the theme's stylesheet", async () => {
+			mockGet.mockResolvedValue( { id: 'lather', stylesheet: 'premium/lather' } );
+
+			expect( await getTryThemeStylesheet( 'lather' ) ).toBe( 'premium/lather' );
+			expect( mockGet ).toHaveBeenCalledWith( '/themes/lather', { apiVersion: '1.2' } );
+		} );
+
+		it( 'takes a theme it cannot read, or not on WordPress.com, to be a free one', async () => {
+			mockGet.mockRejectedValueOnce( new Error( 'offline' ) );
+			expect( await getTryThemeStylesheet( 'assembler' ) ).toBe( 'pub/assembler' );
+
+			mockGet.mockResolvedValueOnce( { stylesheet: 'astra' } );
+			expect( await getTryThemeStylesheet( 'astra' ) ).toBe( 'pub/astra' );
 		} );
 	} );
 
@@ -63,11 +82,14 @@ describe( 'try-theme', () => {
 				siteSlug: 'try.wpcomstaging.com',
 			} );
 
+			// The server takes no style variation.
+			await createTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } );
+			forgetTryThemeSite();
 			await createTryThemeSite( { theme: 'assembler' } );
 
-			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
+			expect( createWowFunnelSite ).toHaveBeenLastCalledWith( {
 				funnelSlug: 'preview',
-				funnelArgs: { source: 'blank', theme: 'assembler' },
+				funnelArgs: { source: 'blank', themes: [ 'pub/assembler' ] },
 				fromWfm: true,
 				aiLaunchpadEnabled: false,
 			} );
@@ -114,6 +136,9 @@ describe( 'try-theme', () => {
 
 		it( 'treats a refused theme or account as unavailable, and anything else as failed', () => {
 			expect( getTryThemeFailure( { error: 'invalid_preview_site_theme' } ) ).toBe( 'unavailable' );
+			expect( getTryThemeFailure( { error: 'too_many_preview_site_themes' } ) ).toBe(
+				'unavailable'
+			);
 			expect( getTryThemeFailure( { error: 'preview_site_blocked' } ) ).toBe( 'unavailable' );
 			expect( getTryThemeFailure( new Error( 'offline' ) ) ).toBe( 'failed' );
 			expect( getTryThemeFailure( undefined ) ).toBe( 'failed' );
