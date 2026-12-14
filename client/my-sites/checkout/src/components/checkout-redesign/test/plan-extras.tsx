@@ -63,10 +63,10 @@ describe( 'getPlanExtras', () => {
 } );
 
 describe( 'PlanExtras', () => {
-	it( 'shows each price by the month, as Jetpack.com does, and their total for the year', () => {
+	it( 'shows each price by the year, and their total', () => {
 		renderExtras( getProducts() );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
-		expect( screen.getAllByText( '$9.95/mo' ) ).toHaveLength( 2 );
+		expect( screen.getAllByText( '$119.40/yr' ) ).toHaveLength( 2 );
 		expect( screen.getByText( 'You save $238.80' ) ).toBeInTheDocument();
 	} );
 
@@ -79,12 +79,17 @@ describe( 'PlanExtras', () => {
 		expect( screen.getByText( `You save ${ total }` ) ).toBeInTheDocument();
 	} );
 
+	it( 'shows each price by the month for a monthly plan', () => {
+		renderExtras( getProducts(), { months_per_bill_period: 1 } );
+		expect( screen.getAllByText( '$9.95/mo' ) ).toHaveLength( 2 );
+	} );
+
 	it( 'lists premium support as included, worth nothing in the total', () => {
 		renderExtras( getProducts(), { product_slug: 'value_bundle' } );
 		expect( screen.getByText( 'Premium support' ).closest( 'li' ) ).toHaveTextContent(
 			/^Premium supportIncluded$/
 		);
-		expect( screen.getByText( '$8.33/mo' ) ).toBeInTheDocument();
+		expect( screen.getByText( '$100/yr' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'You save $338.80' ) ).toBeInTheDocument();
 	} );
 

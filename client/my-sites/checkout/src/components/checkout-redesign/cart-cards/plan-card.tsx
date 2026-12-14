@@ -151,13 +151,12 @@ export function PlanCard( {
 							} )
 						) }
 						optionLabel={ ( variant ) =>
-							translate( '%(length)s, %(price)s/mo', {
+							translate( '%(length)s, %(price)s', {
 								args: {
 									length: variant.variantLabel.noun,
-									price: formatPrice( getMonthlyPrice( variant ), currency ),
+									price: formatPrice( variant.priceInteger, currency ),
 								},
-								comment:
-									'A billing term in a menu and its price per month, e.g. "Two years, $3.25/mo"',
+								comment: 'A billing term in a menu and what it costs in all, e.g. "Two years, $78"',
 							} )
 						}
 						onChangeSelection={ ( uuid, productSlug, productId ) => {

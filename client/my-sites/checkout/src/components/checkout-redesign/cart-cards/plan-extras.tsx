@@ -65,8 +65,9 @@ export function getYearlyPrice(
 }
 
 /**
- * The plan's extras with what each costs on Jetpack.com by the month, as it's
- * shown there, and what they come to over the plan's term. Null until every
+ * The plan's extras with what each costs on Jetpack.com, by the year as it's
+ * billed there (by the month for a monthly plan), and what they come to over the
+ * plan's term. Null until every
  * price is there. Premium support isn't sold on its own, so it has no price.
  */
 export function usePlanExtras( product?: ResponseCartProduct ) {
@@ -79,21 +80,22 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 	if ( ! product || ! products || ! months || ! extras.length ) {
 		return null;
 	}
-	const rows: { id: PlanExtraId; monthlyPrice: number | null }[] = [];
+	const isMonthly = months < 12;
+	const rows: { id: PlanExtraId; price: number | null }[] = [];
 	let yearlyTotal = 0;
 	for ( const id of extras ) {
 		if ( id === 'support' ) {
-			rows.push( { id, monthlyPrice: null } );
+			rows.push( { id, price: null } );
 			continue;
 		}
 		const yearlyPrice = getYearlyPrice( id, product.currency, products );
 		if ( yearlyPrice === null ) {
 			return null;
 		}
-		rows.push( { id, monthlyPrice: Math.round( yearlyPrice / 12 ) } );
+		rows.push( { id, price: isMonthly ? Math.round( yearlyPrice / 12 ) : yearlyPrice } );
 		yearlyTotal += yearlyPrice;
 	}
-	return { rows, total: Math.round( ( yearlyTotal * months ) / 12 ) };
+	return { rows, isMonthly, total: Math.round( ( yearlyTotal * months ) / 12 ) };
 }
 
 /**
@@ -125,19 +127,24 @@ export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 				</InfoTip>
 			</h3>
 			<ul className="checkout-redesign-plan-extras__list">
-				{ extras.rows.map( ( { id, monthlyPrice } ) => (
+				{ extras.rows.map( ( { id, price } ) => (
 					<li key={ id }>
 						<span>{ labels[ id ] }</span>
 						<span className="checkout-redesign-plan-extras__price">
-							{ monthlyPrice === null ? (
+							{ price === null ? (
 								translate( 'Included' )
 							) : (
 								<>
 									<s>
-										{ translate( '%(price)s/mo', {
-											args: { price: formatPrice( monthlyPrice, product.currency ) },
-											comment: 'A price per month, e.g. "$9.95/mo"',
-										} ) }
+										{ extras.isMonthly
+											? translate( '%(price)s/mo', {
+													args: { price: formatPrice( price, product.currency ) },
+													comment: 'A price per month, e.g. "$9.95/mo"',
+												} )
+											: translate( '%(price)s/yr', {
+													args: { price: formatPrice( price, product.currency ) },
+													comment: 'A price per year, e.g. "$119.40/yr"',
+												} ) }
 									</s>
 									<span>{ formatPrice( 0, product.currency ) }</span>
 								</>

@@ -102,12 +102,12 @@ describe( 'PlanCard terms as a menu', () => {
 	const menu = () => screen.getByRole( 'combobox' ) as HTMLSelectElement;
 	const shownTerm = () => menu().selectedOptions[ 0 ].textContent;
 
-	it( 'replaces the radios, with each term’s price by the month', () => {
+	it( 'replaces the radios, with what each term costs in all', () => {
 		renderMenu();
 		expect( screen.queryByRole( 'radio' ) ).not.toBeInTheDocument();
 		expect( [ ...menu().options ].map( ( option ) => option.textContent ) ).toEqual( [
-			expect.stringMatching( /^One year, .*4\/mo$/ ),
-			expect.stringMatching( /^Two years, .*3\.25\/mo$/ ),
+			expect.stringMatching( /^One year, .*48$/ ),
+			expect.stringMatching( /^Two years, .*78$/ ),
 		] );
 	} );
 
