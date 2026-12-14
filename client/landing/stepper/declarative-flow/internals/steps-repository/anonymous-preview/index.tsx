@@ -54,23 +54,22 @@ function SectionLabel( { children }: { children: string } ) {
 }
 
 /**
- * The preview, framed through a single-use guest link, which shows the unlaunched site instead of
- * "Coming soon". While the preview sets up, the server answers "not ready" and the link is asked
- * for again until it is. Without a guest link, the share link is the fallback.
+ * The preview, framed through its share link until a single-use guest link is ready, then through
+ * the guest link, which shows the unlaunched site instead of "Coming soon" whatever the share link
+ * does. While the preview sets up, the server answers "not ready" and the guest link is asked for
+ * again until it is.
  */
 function PreviewFrame( { preview }: { preview: AnonymousPreview } ) {
 	const { __ } = useI18n();
 	const { previewUrl } = preview;
 	const guestLink = useQuery( anonymousPreviewGuestLinkQuery( preview.blogId ) );
-	const frameUrl = guestLink.isError ? previewUrl : toHttpsUrl( guestLink.data?.guest_url );
+	const frameUrl = toHttpsUrl( guestLink.data?.guest_url ) ?? previewUrl;
 
 	let placeholderText: string = __(
 		'Your site is being set up. You can keep it now, and see it once it’s ready.'
 	);
 	if ( guestLink.isError ) {
 		placeholderText = __( 'We couldn’t show your preview here. Please try again later.' );
-	} else if ( preview.status === 'ready' ) {
-		placeholderText = __( 'Opening your preview…' );
 	}
 
 	return (
