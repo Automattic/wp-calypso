@@ -1,4 +1,8 @@
-import { getSignupProductAlias, withTwoYearRegistration } from '../signup-defaults';
+import {
+	getSignupProductAlias,
+	withSignupMarker,
+	withTwoYearRegistration,
+} from '../signup-defaults';
 
 describe( 'getSignupProductAlias', () => {
 	it.each( [
@@ -38,5 +42,15 @@ describe( 'withTwoYearRegistration', () => {
 	it( 'adds the domain for two years and keeps the rest', () => {
 		const product = { product_slug: 'domain_reg', meta: 'example.com', extra: { privacy: true } };
 		expect( withTwoYearRegistration( product ) ).toEqual( { ...product, volume: 2 } );
+	} );
+} );
+
+describe( 'withSignupMarker', () => {
+	it( 'marks the domain as the plan is marked and keeps the rest', () => {
+		const product = { product_slug: 'domain_reg', meta: 'example.com', extra: { privacy: true } };
+		expect( withSignupMarker( product ) ).toEqual( {
+			...product,
+			extra: { privacy: true, sitelessCheckoutType: 'unified', isUnifiedSitelessCheckout: true },
+		} );
 	} );
 } );

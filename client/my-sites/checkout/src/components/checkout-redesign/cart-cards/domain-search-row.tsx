@@ -8,7 +8,8 @@ import { useQueryHandler } from 'calypso/components/domains/wpcom-domain-search/
 import { getSuggestionsVendor } from 'calypso/lib/domains/suggestions';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
-import { withTwoYearRegistration } from '../signup-defaults';
+import { withSignupMarker, withTwoYearRegistration } from '../signup-defaults';
+import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
 const FLOW_NAME = 'checkout';
@@ -37,7 +38,7 @@ export function DomainSearchRow( {
 	const placeholder = String(
 		isFirst ? translate( 'Search domains' ) : translate( 'Search for another domain' )
 	);
-	const { hasDomainSearchSheet, hasLongerTermDefaults } = useCheckoutRedesignIdeas();
+	const { hasDomainSearchSheet, hasLongerTermDefaults, isSignup } = useCheckoutRedesignIdeas();
 	const isPhone = useViewportMatch( 'large', '<' );
 	const { query, setQuery, clearQuery } = useQueryHandler( { persistQuery: false } );
 
@@ -57,9 +58,12 @@ export function DomainSearchRow( {
 			onQueryClear: clearQuery,
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
-			...( hasLongerTermDefaults && { beforeAddDomainToCart: withTwoYearRegistration } ),
+			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) => {
+				const domain = hasLongerTermDefaults ? withTwoYearRegistration( product ) : product;
+				return isSignup ? withSignupMarker( domain ) : domain;
+			},
 		} ),
-		[ setQuery, clearQuery, hasLongerTermDefaults ]
+		[ setQuery, clearQuery, hasLongerTermDefaults, isSignup ]
 	);
 
 	const field = (

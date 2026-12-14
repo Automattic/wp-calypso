@@ -49,3 +49,19 @@ export function withTwoYearRegistration(
 ): MinimalRequestCartProduct {
 	return { ...product, volume: 2 };
 }
+
+/**
+ * A domain picked in the search, marked as this checkout marks its plan. The
+ * server goes by the newest item in a cart without a site: with an unmarked
+ * domain there, it can't tell that the purchase needs a site, and turns it down.
+ */
+export function withSignupMarker( product: MinimalRequestCartProduct ): MinimalRequestCartProduct {
+	return {
+		...product,
+		extra: {
+			...product.extra,
+			sitelessCheckoutType: 'unified',
+			isUnifiedSitelessCheckout: true,
+		},
+	};
+}
