@@ -1,10 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
+import { isEnabled } from '@automattic/calypso-config';
 import { renderHook } from '@testing-library/react';
 import { type MockedFunction, vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import { useDomainSearchSkipStepExperiment } from '../skip-step-experiment';
+
+vi.mock( '@automattic/calypso-config', () => ( {
+	isEnabled: vi.fn( () => false ),
+} ) );
 
 vi.mock( 'calypso/lib/explat', () => ( {
 	useExperiment: vi.fn(),
@@ -22,6 +27,7 @@ const assignedTo = ( variationName: string | null, isLoading = false ) =>
 describe( 'useDomainSearchSkipStepExperiment', () => {
 	beforeEach( () => {
 		mockUseExperiment.mockReset();
+		vi.mocked( isEnabled ).mockReturnValue( false );
 	} );
 
 	it( 'only makes the onboarding flow eligible', () => {
@@ -49,5 +55,20 @@ describe( 'useDomainSearchSkipStepExperiment', () => {
 
 		assignedTo( null );
 		expect( isOn() ).toBe( false );
+	} );
+
+	it( 'turns on in onboarding with the preview flag, whatever the assignment', () => {
+		vi.mocked( isEnabled ).mockImplementation(
+			( name ) => name === 'domain-search/onboarding-skip-step'
+		);
+		assignedTo( 'control' );
+
+		expect(
+			renderHook( () => useDomainSearchSkipStepExperiment( 'onboarding' ) ).result.current
+		).toBe( true );
+		expect(
+			renderHook( () => useDomainSearchSkipStepExperiment( 'ai-site-builder-onboarding' ) ).result
+				.current
+		).toBe( false );
 	} );
 } );
