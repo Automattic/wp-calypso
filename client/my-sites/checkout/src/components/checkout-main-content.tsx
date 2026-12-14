@@ -769,6 +769,8 @@ export default function CheckoutMainContent( {
 	// Variant 1 on a phone: "Checkout" above the folded summary.
 	const isPhoneTitleInSummary =
 		redesignIdeas.hasRedesignCopy && ! redesignIdeas.hasStepScreens && ! isLargeViewport;
+	// Single-page signup is for someone new, who hasn't seen a cart before this.
+	const pageTitle = redesignIdeas.isSignup ? translate( 'Get started' ) : translate( 'Checkout' );
 	// Variant 2 names its second step as the form in it is named.
 	const contactStepLabel = String(
 		contactDetailsType === 'domain'
@@ -879,9 +881,7 @@ export default function CheckoutMainContent( {
 				<WPCheckoutSidebarContent></WPCheckoutSidebarContent>
 				<WPCheckoutMainContent>
 					<PerformanceTrackerStop />
-					<WPCheckoutTitle className="checkout__main-title">
-						{ translate( 'Checkout' ) }
-					</WPCheckoutTitle>
+					<WPCheckoutTitle className="checkout__main-title">{ pageTitle }</WPCheckoutTitle>
 					<EmptyCart />
 					<CheckoutFormSubmit
 						submitButton={
@@ -916,7 +916,7 @@ export default function CheckoutMainContent( {
 				<>
 					{ isPhoneTitleInSummary && (
 						<WPCheckoutTitle className="checkout__main-title checkout-redesign-phone-title">
-							{ translate( 'Checkout' ) }
+							{ pageTitle }
 						</WPCheckoutTitle>
 					) }
 					<CheckoutSummaryArea
@@ -1094,9 +1094,7 @@ export default function CheckoutMainContent( {
 					! isPhoneTitleInSummary && (
 						<>
 							<WPCheckoutTitle className="checkout__main-title">
-								{ redesignIdeas.hasStepScreens
-									? translate( 'Your cart' )
-									: translate( 'Checkout' ) }
+								{ redesignIdeas.hasStepScreens ? translate( 'Your cart' ) : pageTitle }
 							</WPCheckoutTitle>
 							{ giftSubtitle && (
 								<WPCheckoutSubtitle className="checkout__main-subtitle">

@@ -4,6 +4,27 @@
 // Single-page signup's own styles, on top of Variant 1's. Every rule stays
 // inside `is-single-page-signup`, so the experiment's arms never get them.
 .checkout-wrapper.checkout-redesign.is-single-page-signup {
+	// The page title as the summary's: same font, size and weight.
+	.checkout__main-title {
+		color: $gray-900;
+		font-family: inherit;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 30px;
+	}
+
+	// The two titles level, and the first cards under them level too: 16px
+	// under the title, as in the summary, less the cards' own 32px.
+	@media (min-width: #{ $break-large }) {
+		.checkout__main-title {
+			margin-block-end: -16px;
+		}
+
+		.checkout-sidebar-content {
+			padding-block-start: calc( var( --masterbar-checkout-height, 72px ) + 44px );
+		}
+	}
+
 	// The cart cards above the form, as wide as it, and level with the summary.
 	// The space is a step's own, so the cards sit where the first step would.
 	.checkout-redesign-form-cards {
