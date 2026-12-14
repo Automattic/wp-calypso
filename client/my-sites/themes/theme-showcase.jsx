@@ -109,7 +109,7 @@ class ThemeShowcase extends Component {
 		siteSlug: PropTypes.string,
 		upsellBanner: PropTypes.any,
 		loggedOutComponent: PropTypes.bool,
-		// Whether the visitor gets "Try this theme" in place of the demo and Get started.
+		// Whether the visitor gets "Try this theme" in place of Get started.
 		isTryThisThemeEnabled: PropTypes.bool,
 		isSiteRoute: PropTypes.bool,
 		isAtomicSite: PropTypes.bool,
@@ -632,12 +632,12 @@ class ThemeShowcase extends Component {
 		const isShown = ( option ) =>
 			option && ! ( option.hideForTheme && option.hideForTheme( theme, this.props.siteId ) );
 
-		// "Try this theme" (or "Try in a new site") stands in for the demo and Get started, for the
-		// visitors who get it and the themes that can be tried.
+		// "Try this theme" (or "Try in a new site") stands in for Get started, for the visitors who get
+		// it and the themes that can be tried. The demo stays, for visitors who only want to look.
 		const { tryTheme, tryThemeNewSite } = this.props.options;
 		const hiddenOptions =
 			this.props.isTryThisThemeEnabled && ( isShown( tryTheme ) || isShown( tryThemeNewSite ) )
-				? [ 'preview', 'signup' ]
+				? [ 'signup' ]
 				: [ 'tryTheme', 'tryThemeNewSite' ];
 
 		return pickBy(

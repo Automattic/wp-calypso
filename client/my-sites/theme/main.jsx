@@ -244,7 +244,7 @@ class ThemeSheet extends Component {
 		retired: PropTypes.bool,
 		// Connected props
 		isLoggedIn: PropTypes.bool,
-		// Whether the visitor gets "Try this theme" in place of the demo and Get started.
+		// Whether the visitor gets "Try this theme" in place of Get started.
 		isTryThisThemeEnabled: PropTypes.bool,
 		// Whether that is still being decided.
 		isTryThisThemeLoading: PropTypes.bool,
@@ -1143,21 +1143,6 @@ class ThemeSheet extends Component {
 
 		if ( ! this.shouldRenderPreviewButton() ) {
 			return null;
-		}
-
-		// "Try this theme" stands in for the demo, for the visitors who get it. A user previewing the
-		// theme on their own site keeps that.
-		if ( this.props.isTryThisThemeEnabled ) {
-			return hasEditorWebPreview ? (
-				<Button
-					className="theme__sheet-demo-button"
-					onClick={ this.handleEditorWebPreview }
-					busy={ this.state.isRedirectingToEditorWebPreview }
-					disabled={ this.isLoading() }
-				>
-					{ translate( 'Preview with your content' ) }
-				</Button>
-			) : null;
 		}
 
 		if ( hasEditorWebPreview ) {
