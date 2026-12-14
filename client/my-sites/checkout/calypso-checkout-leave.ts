@@ -106,7 +106,7 @@ export const leaveCheckout = ( {
 	const goTo = ( url: string ) =>
 		isNewSiteMigrationFlow( getQueryArg( window.location.href, 'flow' )?.toString() ?? null )
 			? browserLocation.replace( url )
-			: ( window.location.href = url );
+			: browserLocation.assign( url );
 
 	if ( forceCheckoutBackUrl ) {
 		goTo( forceCheckoutBackUrl );
@@ -137,7 +137,7 @@ export const leaveCheckout = ( {
 		if ( searchParams.has( 'cancel_to' ) ) {
 			const allowedUrl = getAllowedCancelToUrl( searchParams.get( 'cancel_to' ) ?? '' );
 			if ( allowedUrl ) {
-				// We use window.location.href instead of navigate() because navigate() uses page.show()
+				// We use a full page load instead of navigate() because navigate() uses page.show()
 				// which silently fails for /setup/ Stepper routes. Since we're leaving checkout entirely,
 				// the SPA optimization from navigate() provides no meaningful benefit.
 				goTo( allowedUrl );
@@ -152,10 +152,10 @@ export const leaveCheckout = ( {
 	}
 
 	if ( createUserAndSiteBeforeTransaction ) {
-		// We use window.location instead of page.redirect() so that if the user already has an account and site at
-		// this point, then window.location will reload with the cookies applied and takes to the /plans page.
+		// We use a full page load instead of page.redirect() so that if the user already has an account and site at
+		// this point, the page reloads with the cookies applied and takes them to the /plans page.
 		// (page.redirect() will take to the log in page instead).
-		window.location.href = closeUrl;
+		browserLocation.assign( closeUrl );
 		return;
 	}
 
