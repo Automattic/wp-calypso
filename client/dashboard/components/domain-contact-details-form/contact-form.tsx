@@ -7,7 +7,7 @@ import {
 	Button,
 } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
-import { DataForm, Field, useFormValidity, FormField } from '@wordpress/dataviews';
+import { DataForm, Field, useFormValidity, FormField, FormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
@@ -34,6 +34,54 @@ import {
 	hasUkDomain,
 } from './uk-contact-fields';
 import type { UseMutateAsyncFunction } from '@tanstack/react-query';
+
+function getParentFormFieldId(
+	formFields: Array< FormField | string >,
+	fieldId: string
+): string | undefined {
+	for ( const formField of formFields ) {
+		if (
+			typeof formField !== 'string' &&
+			formField.children?.some(
+				( child ) => ( typeof child === 'string' ? child : child.id ) === fieldId
+			)
+		) {
+			return formField.id;
+		}
+	}
+	return undefined;
+}
+
+function withFieldErrors(
+	validity: FormValidity,
+	fieldErrors: Record< string, string >,
+	formFields: Array< FormField | string >,
+	isDirty: boolean
+): FormValidity {
+	const errors = Object.entries( fieldErrors );
+	if ( ! isDirty || errors.length === 0 ) {
+		return validity;
+	}
+	const merged: NonNullable< FormValidity > = { ...validity };
+	for ( const [ fieldId, message ] of errors ) {
+		// Replace, not merge: a message-less `required` validity (empty required
+		// field) would otherwise take precedence over and hide this message.
+		const fieldValidity = { custom: { type: 'invalid' as const, message } };
+		const parentId = getParentFormFieldId( formFields, fieldId );
+		if ( ! parentId ) {
+			merged[ fieldId ] = fieldValidity;
+			continue;
+		}
+		// DataForm reads the validity of a combined field's child from the
+		// combined field's `children`, never from the top level.
+		merged[ parentId ] = {
+			...merged[ parentId ],
+			children: { ...merged[ parentId ]?.children, [ fieldId ]: fieldValidity },
+		};
+	}
+	return merged;
+}
+
 interface ContactFormProps {
 	initialData?: DomainContactDetails;
 	title?: string;
@@ -229,19 +277,9 @@ export default function ContactForm( {
 		[ serverFieldErrors, crossFieldErrors ]
 	);
 
-	const validityWithFieldErrors = useMemo( () => {
-		const errors = Object.entries( fieldErrors );
-		if ( ! isDirty || errors.length === 0 ) {
-			return validity;
-		}
-		const merged: NonNullable< typeof validity > = { ...validity };
-		for ( const [ fieldId, message ] of errors ) {
-			// Replace, not merge: a message-less `required` validity (empty required
-			// field) would otherwise take precedence over and hide this message.
-			merged[ fieldId ] = { custom: { type: 'invalid', message } };
-		}
-		return merged;
-	}, [ validity, fieldErrors, isDirty ] );
+	// Not memoized: `form` is rebuilt on every render, so a memo keyed on its
+	// fields would never hit.
+	const validityWithFieldErrors = withFieldErrors( validity, fieldErrors, form.fields, isDirty );
 
 	const canSave = isFormValid && Object.keys( fieldErrors ).length === 0;
 
