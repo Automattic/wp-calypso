@@ -18,7 +18,7 @@ export function getClaimedLaunchUrl( launchUrl: string ): string {
 }
 
 function initialize() {
-	// Before the login check, which reloads the page without the fragment.
+	// Before the redirect to `/start`, which drops the fragment.
 	stashClaimSecretFromUrl();
 
 	return stepsWithRequiredLogin( [ STEPS.CLAIM_PREVIEW ] );
@@ -28,19 +28,7 @@ const claimPreviewFlow: FlowV2< typeof initialize > = {
 	name: CLAIM_PREVIEW_FLOW,
 	title: __( 'Keep your site' ),
 	isSignupFlow: true,
-	__experimentalUseBuiltinAuth: true,
 	initialize,
-
-	useStepsProps() {
-		return {
-			user: {
-				headerText: __( 'Keep your site' ),
-				subHeaderText: __(
-					'Create a free WordPress.com account, or log in, and this site becomes yours.'
-				),
-			},
-		};
-	},
 
 	useStepNavigation() {
 		const submit: SubmitHandler< typeof initialize > = ( { slug, providedDependencies } ) => {

@@ -10,7 +10,7 @@ The claim needs a sandbox with the `claim-session` route and a preview made by a
 
 1. Make a preview with the app and note its blog ID and claim secret.
 2. In a logged-out browser, open `/setup/claim-preview?site=<blog_id>#claim=<claim_secret>`.
-3. Verify: the address no longer shows `#claim=…`, and the account step reads "Keep your site".
+3. Verify: the address no longer shows `#claim=…`, and you land on the `/start` sign-up page.
 4. Sign up with a new email.
 5. Verify: a moment of "Adding the site to your account…", then the launch flow for that site, with the notice "… is now in your account. It stays private until you launch." On the plans step, the skip button reads "I'll launch later".
 6. Open the same claim link again. Verify: "This link can't be used".
