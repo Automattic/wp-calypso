@@ -209,17 +209,8 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 							<ActionList.ActionItem
 								decoration={ <Icon icon={ wordpress } size={ 24 } /> }
 								title={ isTheme ? __( 'Switch the theme' ) : __( 'Deactivate the plugin' ) }
-								description={ createInterpolateElement(
-									isTheme
-										? // translators: <strong> wraps the sentence about the emailed recovery link.
-											__(
-												'Log in to WP Admin and switch to a different theme. Can’t log in? <strong>Use the recovery link we emailed to your site’s admin address; it opens WP Admin with the theme paused.</strong>'
-											)
-										: // translators: <strong> wraps the sentence about the emailed recovery link.
-											__(
-												'Log in to WP Admin and deactivate it. Can’t log in? <strong>Use the recovery link we emailed to your site’s admin address; it opens WP Admin with the plugin paused.</strong>'
-											),
-									{ strong: <strong /> }
+								description={ __(
+									'Use the recovery link we emailed to your site’s admin address, or log in.'
 								) }
 								actions={
 									site.options?.admin_url ? (
