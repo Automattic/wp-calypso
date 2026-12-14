@@ -9,11 +9,11 @@
 
 ## Accounts
 
-- **E2E test accounts (default).** Shared accounts from the E2E secrets, e.g. `defaultUser`, `simpleSiteFreePlanUser`, `atomicUser`. Pick one with `--as <name>`.
+- **E2E test accounts (default).** Shared accounts from the E2E secrets, e.g. `defaultUser`, `simpleSiteFreePlanUser`, `atomicUser`, or `automatticForAgenciesUser` for [A4A](#automattic-for-agencies). Pick one with `--as <name>`.
 - **The user's own account** (`--as me`, or their Chrome). Only when the user asks for it, or for a check that changes anything (below). Never take PR screenshots with it.
 
 > [!CAUTION]
-> **CRITICAL: the E2E test accounts are shared with CI and other developers. Use them for read-only checks only, with no exceptions, even when the user asks.** Don't save, publish, install, delete or buy anything, submit a form, or send a `POST`, `PUT` or `DELETE` request, in any browser or `--eval`.
+> **CRITICAL: the E2E test accounts are shared with CI and other developers. Use them for read-only checks only, even when the user asks. The only exception is the [A4A sign-in](#automattic-for-agencies) that `browse.cjs` does itself.** Don't save, publish, install, delete or buy anything, submit a form, or send a `POST`, `PUT` or `DELETE` request, in any browser or `--eval`.
 >
 > When a check needs a change, ask the user to sign in with their own account instead (options 2 and 3 in [Setup](#setup)), then run it there:
 >
@@ -29,6 +29,21 @@
 | Simple              | `defaultUser`           |
 | Atomic              | `atomicUser`            |
 | Self-hosted Jetpack | `jetpackRemoteSiteUser` |
+
+## Automattic for Agencies
+
+The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, so on A4A URLs `browse.cjs` uses `automatticForAgenciesUser` unless you pass `--as`. Other test accounts get sent to signup or stopped at an approval screen.
+
+- **Locally**, run `yarn start-dashboard` and pass the full URL, since a bare path opens the WordPress.com Dashboard. `yarn start` doesn't serve A4A.
+
+  ```bash
+  node .agents/skills/verify/scripts/browse.cjs 'http://my.a4a.localhost/sites/{site}'
+  ```
+
+- **On Calypso Live**, use the bot's “Automattic for Agencies Dashboard” link.
+- **Check A4A too when you change something it shares with the WordPress.com Dashboard**, such as a site screen, `client/dashboard/components` or the app shell.
+- **WordPress.com asks to approve A4A in every new browser.** `browse.cjs` approves it for `automatticForAgenciesUser` and saves the token with the session. This sign-in step is the only exception to the read-only rule: never approve an app yourself, or for another account. `--as me` can't get past this screen locally, so use Claude in Chrome for the user's own account.
+- **For a state the account isn't in**, such as an agency that is in review or was rejected, stub the response with `context.route()`.
 
 ## Setup
 
@@ -75,7 +90,7 @@ The script targets the dev server port of the checkout it runs from (3000 in the
 
 | Option                                 | Purpose                                                                                                              |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`.                                               |
+| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`, or `automatticForAgenciesUser` on A4A URLs.   |
 | `--wait-for <selector>`                | Wait for a Playwright selector, e.g. `'text=Latest activity'`.                                                       |
 | `--eval <code>` / `--eval-file <path>` | Async Playwright code with `page`, `context`, `screenshot()` and `loaded()` in scope; its `return` value is printed. |
 | `--screenshot <path>`                  | Save a screenshot outside the repo; add `--full-page` for the whole page.                                            |
