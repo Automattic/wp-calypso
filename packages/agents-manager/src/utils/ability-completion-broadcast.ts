@@ -49,16 +49,17 @@ function announce( name: string, ok: boolean ): void {
 /**
  * Run one ability and report whether it did what it was asked, however it ends.
  * @param dispatch Runs the ability itself.
- * @param report   Receives false when the ability throws or reports failure.
+ * @param report   Receives false when the ability throws or reports failure, then what it threw or
+ *                 answered.
  * @returns Whatever the ability answered.
  */
 export async function runAndReportOutcome(
 	dispatch: () => Promise< unknown >,
-	report: ( succeeded: boolean ) => void
+	report: ( succeeded: boolean, answer: unknown ) => void
 ): Promise< unknown > {
-	const reportWithoutThrowing = ( succeeded: boolean ) => {
+	const reportWithoutThrowing = ( succeeded: boolean, answer: unknown ) => {
 		try {
-			report( succeeded );
+			report( succeeded, answer );
 		} catch ( error ) {
 			// Tracks runs other code's listeners synchronously; their errors mustn't change the answer.
 			// eslint-disable-next-line no-console
@@ -71,11 +72,11 @@ export async function runAndReportOutcome(
 		result = await dispatch();
 	} catch ( error ) {
 		// Reported, not swallowed: the caller still sees the failure.
-		reportWithoutThrowing( false );
+		reportWithoutThrowing( false, error );
 		throw error;
 	}
 
-	reportWithoutThrowing( ! reportsFailure( result ) );
+	reportWithoutThrowing( ! reportsFailure( result ), result );
 
 	return result;
 }

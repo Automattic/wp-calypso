@@ -1,11 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/react';
 import { dispatch, select } from '@wordpress/data';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { type Mock, vi } from 'vitest';
+import { vi } from 'vitest';
 import DocumentHead from 'calypso/components/data/document-head';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
@@ -29,33 +30,16 @@ const setSiteCount = ( siteCount: number ) =>
 	} as Parameters< UserActions[ 'receiveCurrentUser' ] >[ 0 ] );
 
 describe( 'Student Flow', () => {
-	const originalLocation = window.location;
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				...originalLocation,
-				assign: vi.fn(),
-				replace: vi.fn(),
-				href: 'https://wordpress.com/setup/student',
-			},
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( dispatch( ONBOARD_STORE ) as OnboardActions ).resetOnboardStore();
 		setSiteCount( 0 );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'starts with the eligibility step and requires login on every step', () => {
@@ -98,7 +82,7 @@ describe( 'Student Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
@@ -133,7 +117,7 @@ describe( 'Student Flow', () => {
 			'back'
 		);
 
-		expect( window.location.assign ).toHaveBeenCalledWith( 'https://wordpress.com/education/' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://wordpress.com/education/' );
 	} );
 	it( 'continues from an eligible account to domains with the Student plan in the cart', () => {
 		const destination = runNavigation( {
@@ -202,7 +186,7 @@ describe( 'Student Flow', () => {
 		} );
 
 		const checkoutUrl = new URL(
-			( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 

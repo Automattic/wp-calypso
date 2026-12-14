@@ -8,9 +8,6 @@ export const LOCAL_TOOL_RUNNING_MESSAGE = 'local_tool_running';
 /** Route-state origin marker for views opened from the chat (e.g. the post view). */
 export const FROM_CHAT = 'chat';
 
-/** `?ai-open=true` opens the chat when the page loads (`useOpenChatUrlParam()`). */
-export const OPEN_CHAT_URL_PARAM = 'ai-open';
-
 /** The file types the chat composer accepts. */
 export const DEFAULT_ACCEPTED_UPLOAD_TYPES = [
 	'image/jpeg',

@@ -1,12 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import WelcomeBand, {
 	WELCOME_BAND_DISMISSED_PREFERENCE,
 	useWelcomeBandVisibility,
@@ -62,10 +61,6 @@ function renderBand( props: AgencyProps = NEW_EMERGING_PARTNER ) {
 }
 
 describe( '<WelcomeBand>', () => {
-	afterEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'shows the three first steps until it is closed, then stays closed', async () => {
 		mockPreferences();
 		let savedDismissed: unknown;

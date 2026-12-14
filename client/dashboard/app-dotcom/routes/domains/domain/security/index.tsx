@@ -1,4 +1,4 @@
-import { domainQuery, sslDetailsQuery } from '@automattic/api-queries';
+import { domainQuery, sslDetailsOrNullQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -11,11 +11,18 @@ import { DnsSecNameserversNotice } from '../../../../../domains/security/compone
 import SslCertificate from '../../../../../domains/security/components/ssl-certificate';
 import { isTldInMaintenance } from '../../../../../utils/domain';
 import { domainRoute } from '../route';
+import type { SslDetails } from '@automattic/api-core';
+
+const NO_SSL_DETAILS: SslDetails = {
+	certificate_provisioned: false,
+	is_newly_registered: false,
+	is_expired: false,
+};
 
 export default function DomainSecurity() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
-	const { data: sslDetails } = useSuspenseQuery( sslDetailsQuery( domainName ) );
+	const { data: sslDetails } = useSuspenseQuery( sslDetailsOrNullQuery( domainName ) );
 
 	const isInMaintenance = isTldInMaintenance( domain );
 
@@ -35,7 +42,16 @@ export default function DomainSecurity() {
 			{ ! isInMaintenance && (
 				<>
 					<DnsSecNameserversNotice domainName={ domainName } domain={ domain } />
-					<SslCertificate domainName={ domainName } domain={ domain } sslDetails={ sslDetails } />
+					<SslCertificate
+						domainName={ domainName }
+						domain={ domain }
+						sslDetails={
+							sslDetails ?? {
+								...NO_SSL_DETAILS,
+								is_newly_registered: domain.ssl_status === 'newly_registered',
+							}
+						}
+					/>
 					<DnsSec domainName={ domainName } domain={ domain } />
 				</>
 			) }

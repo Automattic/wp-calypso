@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	isNewSiteMigrationFlow,
 	isTailoredSignupFlow,
@@ -91,21 +92,21 @@ export const leaveCheckout = ( {
 	if ( isTailoredSignupFlow( signupFlowName ) ) {
 		const urlFromCookie = addQueryArgs( retrieveSignupDestination(), { skippedCheckout: 1 } );
 		if ( urlFromCookie ) {
-			window.location.assign( urlFromCookie );
+			browserLocation.assign( urlFromCookie );
 		}
 	}
 
 	if ( redirectToParam && launchpadURLRegexMatch ) {
 		const launchpadUrl = addQueryArgs( redirectToParam?.toString(), { skippedCheckout: 1 } );
-		window.location.assign( launchpadUrl );
+		browserLocation.assign( launchpadUrl );
 		return;
 	}
 
 	// A site move's checkout gives way to the step it came from, so that step's Back doesn't return here.
 	const goTo = ( url: string ) =>
 		isNewSiteMigrationFlow( getQueryArg( window.location.href, 'flow' )?.toString() ?? null )
-			? window.location.replace( url )
-			: ( window.location.href = url );
+			? browserLocation.replace( url )
+			: browserLocation.assign( url );
 
 	if ( forceCheckoutBackUrl ) {
 		goTo( forceCheckoutBackUrl );
@@ -136,7 +137,7 @@ export const leaveCheckout = ( {
 		if ( searchParams.has( 'cancel_to' ) ) {
 			const allowedUrl = getAllowedCancelToUrl( searchParams.get( 'cancel_to' ) ?? '' );
 			if ( allowedUrl ) {
-				// We use window.location.href instead of navigate() because navigate() uses page.show()
+				// We use a full page load instead of navigate() because navigate() uses page.show()
 				// which silently fails for /setup/ Stepper routes. Since we're leaving checkout entirely,
 				// the SPA optimization from navigate() provides no meaningful benefit.
 				goTo( allowedUrl );
@@ -151,10 +152,10 @@ export const leaveCheckout = ( {
 	}
 
 	if ( createUserAndSiteBeforeTransaction ) {
-		// We use window.location instead of page.redirect() so that if the user already has an account and site at
-		// this point, then window.location will reload with the cookies applied and takes to the /plans page.
+		// We use a full page load instead of page.redirect() so that if the user already has an account and site at
+		// this point, the page reloads with the cookies applied and takes them to the /plans page.
 		// (page.redirect() will take to the log in page instead).
-		window.location.href = closeUrl;
+		browserLocation.assign( closeUrl );
 		return;
 	}
 

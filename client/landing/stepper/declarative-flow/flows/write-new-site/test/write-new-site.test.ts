@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
@@ -42,24 +43,14 @@ const submitFor = ( step: 'create-site' | 'processing', providedDependencies: ob
 };
 
 describe( 'write-new-site flow', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockSearch = '';
-		Object.defineProperty( window, 'location', {
-			value: { assign: vi.fn(), replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'is registered as a signup flow with built-in auth', () => {
@@ -88,7 +79,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write'
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_write_new_site_flow_site_created', {
@@ -107,7 +98,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).toHaveBeenCalledWith(
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/admin.php?page=write&source=write_editor'
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_write_new_site_flow_site_created', {
@@ -122,7 +113,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 
@@ -133,7 +124,7 @@ describe( 'write-new-site flow', () => {
 		} );
 		await result;
 
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
 	} );
 } );

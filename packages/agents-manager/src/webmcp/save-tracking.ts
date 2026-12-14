@@ -16,12 +16,14 @@ type CoreSelectors = {
 	isSavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
 };
 
-type EditStatus = 'unsaved' | 'saving' | 'autosaved' | 'saved' | 'discarded';
+type EditStatus = 'unsaved' | 'replaced' | 'saving' | 'autosaved' | 'saved' | 'discarded';
 
 type EditedField = {
 	recordRef: RecordRef;
 	field: string;
 	valueBefore: unknown;
+	// Empty for a field outside `SINGLE_VALUE_FIELDS`.
+	toolValues: unknown[];
 	abilityName: string;
 	status: EditStatus;
 };
@@ -29,6 +31,13 @@ type EditedField = {
 // Keyed by record and field. Lives for the page load, because unsaved edits outlive the adapter.
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
+
+// Any other field, such as the content or the tags, holds many edits, so changing it doesn't mean the
+// tool's edit is gone.
+const SINGLE_VALUE_FIELDS = [ 'title', 'excerpt', 'featured_media', 'site_logo' ];
+
+// A site rename also writes its `title` here, which stays when the user replaces the title.
+const SITE_TITLE_COPY_FIELD = 'big_sky_site_metadata';
 
 // By name: importing the store would bundle core-data (3 MB) into Calypso's chunk.
 const CORE_STORE = 'core';
@@ -43,6 +52,10 @@ const isSameValue = ( a: unknown, b: unknown ) =>
 		Array.isArray( b ) &&
 		a.length === b.length &&
 		a.every( ( item, index ) => item === b[ index ] ) );
+
+// As text: the logo tool sets the attachment ID as a string, and the Site Logo block as a number.
+const isToolValue = ( value: unknown, toolValues: unknown[] ) =>
+	toolValues.some( ( toolValue ) => String( toolValue ) === String( value ) );
 
 function getUnsavedRecords() {
 	const core = selectCore();
@@ -66,10 +79,20 @@ function isPreviewingPost(): boolean {
 	return editor?.isPreviewingPost?.() === true;
 }
 
-function getNextStatus( { recordRef, field, valueBefore, status }: EditedField ): EditStatus {
+function getNextStatus( {
+	recordRef,
+	field,
+	valueBefore,
+	toolValues,
+	status,
+}: EditedField ): EditStatus {
 	const core = selectCore();
 
 	if ( core.isSavingEntityRecord( ...recordRef ) ) {
+		if ( status === 'replaced' ) {
+			return 'replaced';
+		}
+
 		return core.isAutosavingEntityRecord( ...recordRef ) || isPreviewingPost()
 			? 'autosaved'
 			: 'saving';
@@ -79,7 +102,13 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 
 	if ( field in edits ) {
 		// The value from before the tool is back, so its edit was undone.
-		return isSameValue( edits[ field ], valueBefore ) ? 'discarded' : 'unsaved';
+		if ( isSameValue( edits[ field ], valueBefore ) ) {
+			return 'discarded';
+		}
+
+		return toolValues.length && ! isToolValue( edits[ field ], toolValues )
+			? 'replaced'
+			: 'unsaved';
 	}
 
 	switch ( status ) {
@@ -145,17 +174,22 @@ function trackEdits(
 			...recordsBefore.get( recordId )?.edits,
 		};
 		const changedFields = Object.keys( edits ).filter(
-			( field ) => ! isSameValue( edits[ field ], valuesBefore[ field ] )
+			( field ) =>
+				field !== SITE_TITLE_COPY_FIELD && ! isSameValue( edits[ field ], valuesBefore[ field ] )
 		);
 
 		for ( const field of changedFields ) {
 			const id = `${ recordId }:${ field }`;
-			const { valueBefore } = editedFields.get( id ) ?? { valueBefore: valuesBefore[ field ] };
+			const { valueBefore, toolValues } = editedFields.get( id ) ?? {
+				valueBefore: valuesBefore[ field ],
+				toolValues: [],
+			};
 
 			editedFields.set( id, {
 				recordRef,
 				field,
 				valueBefore,
+				toolValues: SINGLE_VALUE_FIELDS.includes( field ) ? [ ...toolValues, edits[ field ] ] : [],
 				abilityName,
 				status: 'unsaved',
 			} );

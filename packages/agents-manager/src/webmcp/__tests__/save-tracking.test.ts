@@ -156,15 +156,52 @@ describe( 'runWithSaveTracking', () => {
 		] );
 	} );
 
-	it( "counts a tool's first edit when only its second was undone", async () => {
+	it( 'leaves out a tool whose title the user replaced', async () => {
 		await runTool( editBlocks );
-		await runTool( editBlocks );
-		core.undo();
+		await runTool( () => edit( { title: 'From the tool' } ), {
+			name: 'big-sky/edit-entity-record',
+		} );
+		edit( { title: 'From the user' } );
+
+		await save();
+
+		expect( vi.mocked( recordAgentsManagerTracksEvent ).mock.calls ).toEqual( [
+			[ EVENT_NAME, { ability_names: 'big-sky/apply-block-edits', record_type: 'page' } ],
+		] );
+	} );
+
+	it.each< [ string, object, object[] ] >( [
+		[
+			'puts a replaced title back',
+			{ title: 'From the tool' },
+			[ { title: 'From the user' }, { title: 'From the tool' } ],
+		],
+		[ 'picks the same logo again', { site_logo: '2' }, [ { site_logo: 2 } ] ],
+		[ "adds to the tool's list", { tags: [ 3 ] }, [ { tags: [ 3, 5 ] } ] ],
+	] )( 'still counts the save when the user %s', async ( _case, toolEdits, userEdits ) => {
+		await runTool( () => edit( toolEdits ) );
+		userEdits.forEach( ( userEdit ) => edit( userEdit ) );
 
 		await save();
 
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
 	} );
+
+	it.each< [ string, () => void, () => void ] >( [
+		[ 'block', editBlocks, editBlocks ],
+		[ 'title', () => edit( { title: 'First' } ), () => edit( { title: 'Second' } ) ],
+	] )(
+		"counts a tool's first %s edit when only its second was undone",
+		async ( _case, makeFirstEdit, makeSecondEdit ) => {
+			await runTool( makeFirstEdit );
+			await runTool( makeSecondEdit );
+			core.undo();
+
+			await save();
+
+			expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
+		}
+	);
 
 	it( 'counts the saved field when the rest of the edit is discarded', async () => {
 		await runTool( () => edit( { title: 'New', excerpt: 'New' } ) );
@@ -219,6 +256,21 @@ describe( 'runWithSaveTracking', () => {
 			},
 		],
 		[
+			'a draft whose WebMCP title was replaced before an autosave',
+			async () => {
+				await runTool( () => edit( { title: 'New' } ) );
+				edit( { title: 'From the user' } );
+				await autosave();
+			},
+		],
+		[
+			'a site whose WebMCP title was replaced, but not its copy',
+			async () => {
+				await runTool( () => edit( { title: 'New', big_sky_site_metadata: 'New' } ) );
+				edit( { title: 'From the user' } );
+			},
+		],
+		[
 			"a record whose WebMCP edit was undone back to the user's own",
 			async () => {
 				editBlocks();
@@ -229,7 +281,7 @@ describe( 'runWithSaveTracking', () => {
 	] )( "doesn't count a save of %s", async ( _case, change ) => {
 		await change();
 
-		edit( { title: 'From the user' } );
+		edit( { excerpt: 'From the user' } );
 		await save();
 
 		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();

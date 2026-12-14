@@ -111,6 +111,7 @@
 		"migration/non-wordpress-source": true,
 		"notifications/full-view": false,
 		"notifications/no-cookie-full-page": false,
+		"notifications/redesign": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,
 		"onboarding/create-course": false,

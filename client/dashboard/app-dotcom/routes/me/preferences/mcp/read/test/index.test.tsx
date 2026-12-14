@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { isAutomatticianQuery, queryClient, userSettingsQuery } from '@automattic/api-queries';
+import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import McpRead from '..';
-import { render } from '../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
 function seed() {
@@ -83,7 +83,6 @@ afterEach( () => {
 
 beforeEach( () => {
 	window.location.hash = '';
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

@@ -40,7 +40,6 @@ describe( 'getSidebarType', () => {
 
 	it.each( [
 		[ null, '/sites', SidebarType.Global ],
-		[ null, '/p2s', SidebarType.Global ],
 		[ null, '/domains/manage', SidebarType.Global ],
 		[ null, '/themes', SidebarType.Global ],
 		[ null, '/plugins', SidebarType.Global ],

@@ -7,6 +7,7 @@ import {
 	createMeRoutes,
 	createNotificationsRoutes,
 	createPluginsRoutes,
+	createSitesRoutes,
 } from '../../app-dotcom/routes/tree';
 import NotFound from '../404';
 import UnknownError from '../500';
@@ -18,7 +19,6 @@ import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
-import { createSitesRoutes } from './sites';
 import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';

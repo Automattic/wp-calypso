@@ -1,13 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type MockInstance, vi } from 'vitest';
 import CrossoverModalHost from '../';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import { getCrossoverDestination } from '../destinations';
 import { leaveDashboard } from '../store';
 
@@ -41,7 +41,6 @@ describe( '<CrossoverModalHost>', () => {
 
 	afterEach( () => {
 		open.mockRestore();
-		queryClient.clear();
 	} );
 
 	test( 'opens the destination after the modal and remembers “Don’t show this again”', async () => {

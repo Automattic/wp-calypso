@@ -1,29 +1,22 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import store from 'store';
 import { vi } from 'vitest';
 import { handleOAuthCallback } from '../oauth-callback';
 
 describe( 'handleOAuthCallback', () => {
-	const replace = vi.fn();
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
 
 	function visit( {
 		pathname = '/oauth/token',
 		search = '?next=%2Foverview',
 		hash = '#access_token=token&expires_in=3600&state=abc',
 	}: { pathname?: string; search?: string; hash?: string } = {} ) {
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: {
-				origin: 'https://my.wordpress.com',
-				href: `https://my.wordpress.com${ pathname }${ search }${ hash }`,
-				pathname,
-				search,
-				hash,
-				replace,
-			},
-		} );
+		window.history.replaceState( null, '', `${ pathname }${ search }${ hash }` );
 	}
 
 	afterEach( () => {
@@ -31,14 +24,15 @@ describe( 'handleOAuthCallback', () => {
 		store.remove( 'wpcom_token' );
 		store.remove( 'wpcom_token_expires_in' );
 		window.sessionStorage.clear();
-		replace.mockClear();
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'leaves other pages alone', () => {
 		visit( { pathname: '/overview' } );
 
 		expect( handleOAuthCallback() ).toBe( false );
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 
 	test( 'rejects a state that does not match the one the flow stored', () => {
@@ -47,7 +41,7 @@ describe( 'handleOAuthCallback', () => {
 
 		expect( handleOAuthCallback() ).toBe( true );
 		expect( store.get( 'wpcom_token' ) ).toBeUndefined();
-		expect( replace ).toHaveBeenCalledWith( '/' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/' );
 	} );
 
 	test( 'saves the token and continues to the next page', () => {
@@ -58,7 +52,7 @@ describe( 'handleOAuthCallback', () => {
 		expect( store.get( 'wpcom_token' ) ).toBe( 'token' );
 		expect( store.get( 'wpcom_token_expires_in' ) ).toBe( '3600' );
 		expect( window.sessionStorage.getItem( 'wpcom_oauth_state' ) ).toBeNull();
-		expect( replace ).toHaveBeenCalledWith( 'https://my.wordpress.com/overview' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://example.com/overview' );
 	} );
 
 	test( 'keeps a token obtained in a support session in the tab', () => {
@@ -86,7 +80,7 @@ describe( 'handleOAuthCallback', () => {
 		visit( { search: '?next=https%3A%2F%2Fevil.example' } );
 
 		expect( handleOAuthCallback() ).toBe( true );
-		expect( replace ).toHaveBeenCalledWith( '/' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/' );
 	} );
 
 	test( 'keeps a next page whose path starts with two slashes on this site', () => {
@@ -94,6 +88,6 @@ describe( 'handleOAuthCallback', () => {
 		visit( { search: '?next=%2F.%2F%2Fevil.example' } );
 
 		expect( handleOAuthCallback() ).toBe( true );
-		expect( replace ).toHaveBeenCalledWith( 'https://my.wordpress.com//evil.example' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://example.com//evil.example' );
 	} );
 } );

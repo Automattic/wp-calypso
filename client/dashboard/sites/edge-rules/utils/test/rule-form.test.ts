@@ -27,6 +27,7 @@ describe( 'getWizardCatalogEntries', () => {
 		const catalog = [
 			entry( 'managed.cache_bypass' ),
 			entry( 'managed.security_fence' ),
+			entry( 'managed.block_bad_asns' ),
 			entry( 'managed.redirect' ),
 			entry( 'managed.redirect' ),
 		];
@@ -34,6 +35,7 @@ describe( 'getWizardCatalogEntries', () => {
 		expect( getWizardCatalogEntries( catalog ).map( ( e ) => e.rule_key ) ).toEqual( [
 			'managed.redirect',
 			'managed.cache_bypass',
+			'managed.security_fence',
 		] );
 	} );
 } );
@@ -104,7 +106,97 @@ describe( 'buildRuleDefinition', () => {
 	} );
 } );
 
+describe( 'buildRuleDefinition for access rules', () => {
+	test( 'builds an allowlist without conditions when none are given', () => {
+		const data = {
+			...getDefaultFormData( 'managed.ip_allowlist' ),
+			ips: '203.0.113.10,\n198.51.100.0/24',
+		};
+
+		expect( data.conditions ).toEqual( [] );
+		expect( buildRuleDefinition( data, { version: 1 } ) ).toEqual( {
+			version: 1,
+			input: { action: 'allow', ips: [ '203.0.113.10', '198.51.100.0/24' ] },
+		} );
+	} );
+
+	test( 'builds an allowlist with conditions that narrow it', () => {
+		const data = {
+			...getDefaultFormData( 'managed.ip_allowlist' ),
+			action: 'skip_challenge',
+			ips: '203.0.113.10',
+			conditions: [
+				createCondition( { field: 'http.path', op: 'starts_with', value: '/wp-admin' } ),
+			],
+		};
+
+		expect( buildRuleDefinition( data, { version: 1 } ).input ).toEqual( {
+			action: 'skip_challenge',
+			ips: [ '203.0.113.10' ],
+			conditions: [ { field: 'http.path', op: 'starts_with', value: '/wp-admin' } ],
+		} );
+	} );
+
+	test( 'builds a security fence, keeping the status code of a block rule', () => {
+		const data = {
+			...getDefaultFormData( 'managed.security_fence' ),
+			blockStatusCode: 451,
+			conditions: [ createCondition( { field: 'geo.country', op: 'in', value: 'CN, RU' } ) ],
+		};
+
+		expect( buildRuleDefinition( data, { version: 1 } ).input ).toEqual( {
+			action: 'block',
+			status_code: 451,
+			conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN', 'RU' ] } ],
+		} );
+		expect(
+			buildRuleDefinition( { ...data, action: 'challenge' }, { version: 1 } ).input
+		).not.toHaveProperty( 'status_code' );
+	} );
+
+	test.each( [ 'managed.block_ai_crawlers', 'managed.challenge_ai_crawlers' ] )(
+		'sends no input for %s',
+		( ruleKey ) => {
+			const data = getDefaultFormData( ruleKey );
+
+			expect( data.conditions ).toEqual( [] );
+			expect( buildRuleDefinition( data, { version: 2 } ) ).toEqual( { version: 2, input: {} } );
+			expect( getRequiredFieldErrors( data ).fields ).toEqual( {} );
+		}
+	);
+} );
+
 describe( 'getFormDataFromRule', () => {
+	test( 'reads an allowlist and a block rule’s status code back into the form', () => {
+		const allowlist = getFormDataFromRule( {
+			rule_key: 'managed.ip_allowlist',
+			scope: 'site',
+			rule_definition: {
+				version: 1,
+				input: { action: 'skip_challenge', ips: [ '203.0.113.10/32', '2001:db8::/48' ] },
+			},
+		} as unknown as EdgeRule );
+		const fence = getFormDataFromRule( {
+			rule_key: 'managed.security_fence',
+			scope: 'site',
+			rule_definition: {
+				version: 1,
+				input: {
+					action: 'block',
+					status_code: 451,
+					conditions: [ { field: 'ip.src', op: 'in_cidr', values: [ '192.0.2.0/24' ] } ],
+				},
+			},
+		} as unknown as EdgeRule );
+
+		expect( allowlist ).toMatchObject( {
+			action: 'skip_challenge',
+			ips: '203.0.113.10/32, 2001:db8::/48',
+			conditions: [],
+		} );
+		expect( fence ).toMatchObject( { action: 'block', blockStatusCode: 451 } );
+	} );
+
 	test( 'reads a rule back into the form, turning neq into Not', () => {
 		const rule = {
 			rule_key: 'managed.redirect',
@@ -188,7 +280,13 @@ describe( 'canEditInWizard', () => {
 			} ),
 			false,
 		],
-		[ 'a type the wizard doesn’t offer', rule( 'managed.security_fence', { conditions } ), false ],
+		[
+			'a security fence with all-matching conditions',
+			rule( 'managed.security_fence', { action: 'block', conditions } ),
+			true,
+		],
+		[ 'an AI crawler block', rule( 'managed.block_ai_crawlers', {} ), true ],
+		[ 'a type the wizard doesn’t offer', rule( 'managed.block_bad_asns', {} ), false ],
 	] )( '%s → %s', ( _, value, expected ) => {
 		expect( canEditInWizard( value ) ).toBe( expected );
 	} );
@@ -211,6 +309,8 @@ describe( 'getFormFieldKey', () => {
 		[ 'input.conditions[0].values', 'conditions.0.value' ],
 		[ 'input.conditions[0].values[2]', 'conditions.0.value' ],
 		[ 'input.args[3]', 'args' ],
+		[ 'input.ips[1]', 'ips' ],
+		[ 'input.action', 'action' ],
 		[ 'input.conditions[2]', 'conditions.2' ],
 		[ 'input.conditions', 'conditions' ],
 		[ 'domain_name', 'domain_name' ],
@@ -288,6 +388,26 @@ describe( 'getRequiredFieldErrors', () => {
 
 		expect( getRequiredFieldErrors( data ).fields ).toEqual( {
 			args: 'Enter at least one query parameter.',
+		} );
+	} );
+
+	test( 'asks for IP addresses on an allowlist, and no more than 100', () => {
+		const data = getDefaultFormData( 'managed.ip_allowlist' );
+		const tooMany = Array.from( { length: 101 }, ( _, i ) => `198.51.100.${ i }` ).join( ',' );
+
+		expect( getRequiredFieldErrors( data ).fields ).toEqual( {
+			ips: 'Enter at least one IP address.',
+		} );
+		expect( getRequiredFieldErrors( { ...data, ips: tooMany } ).fields ).toEqual( {
+			ips: 'Enter at most 100 IP addresses.',
+		} );
+	} );
+
+	test( 'asks for a condition on a security fence', () => {
+		const data = { ...getDefaultFormData( 'managed.security_fence' ), conditions: [] };
+
+		expect( getRequiredFieldErrors( data ).fields ).toEqual( {
+			conditions: 'Add at least one condition.',
 		} );
 	} );
 } );

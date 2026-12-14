@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
@@ -10,7 +10,7 @@ import { vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import PreferencesAppearance from '..';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import { isDashboardBackport } from '../../../../../utils/is-dashboard-backport';
 
 vi.mock( '@automattic/calypso-config', async () => {
@@ -77,7 +77,6 @@ function renderPreferencesAppearance( {
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: { retry: false, staleTime: Infinity },
 	} );

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -69,6 +70,11 @@ describe( 'useAgencyCart', () => {
 	beforeEach( () => {
 		replaceProductsInCart.mockReset().mockResolvedValue( {} );
 		( useShoppingCart as Mock ).mockReturnValue( { replaceProductsInCart } );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'adds one line per unit, each with its own index, for the agency of the user', async () => {
@@ -154,23 +160,12 @@ describe( 'useAgencyCart', () => {
 	} );
 
 	it( 'sends an agency that is not approved back to the dashboard without filling the cart', async () => {
-		const { location } = window;
-		const replace = vi.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...location, replace },
+		renderCart( [ { slug: 'jetpack-backup-t1', quantity: 1 } ], {
+			agency: { id: AGENCY_ID, approval_status: 'pending' } as Agency,
 		} );
 
-		try {
-			renderCart( [ { slug: 'jetpack-backup-t1', quantity: 1 } ], {
-				agency: { id: AGENCY_ID, approval_status: 'pending' } as Agency,
-			} );
-
-			await waitFor( () => expect( replace ).toHaveBeenCalledWith( EXIT_URL ) );
-			expect( replaceProductsInCart ).not.toHaveBeenCalled();
-		} finally {
-			Object.defineProperty( window, 'location', { configurable: true, value: location } );
-		}
+		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalledWith( EXIT_URL ) );
+		expect( replaceProductsInCart ).not.toHaveBeenCalled();
 	} );
 
 	it( 'reports a cart that could not be filled', async () => {

@@ -63,16 +63,25 @@ function FollowingStream( {
 	// on the "all subscriptions" feed, never on a single site's feed, and not
 	// mounted at all while loading, for cold-start users, or once hidden —
 	// all of which leave `recs` empty.
-	const { recs, isHidden, dismissBlog, hide } = useNewBlogs();
+	const isNewBlogsView = currentView !== 'recent' && ! props.feedId;
+	const { recs, isHidden, dismissBlog, hide, markSeen, markOpened, markFollowToggled } =
+		useNewBlogs( { isActive: isNewBlogsView } );
 	const showNewBlogs =
-		isEnabled( 'reader/discover-new-blogs' ) && ! props.feedId && ! isHidden && recs.length > 0;
+		isEnabled( 'reader/discover-new-blogs' ) && isNewBlogsView && ! isHidden && recs.length > 0;
 	// Memoised so the stream only rebuilds its item list when the recs change.
 	const newBlogsBlock = useMemo(
 		() =>
 			showNewBlogs ? (
-				<DiscoverNewBlogs recs={ recs } dismissBlog={ dismissBlog } hide={ hide } />
+				<DiscoverNewBlogs
+					recs={ recs }
+					dismissBlog={ dismissBlog }
+					hide={ hide }
+					markSeen={ markSeen }
+					markOpened={ markOpened }
+					markFollowToggled={ markFollowToggled }
+				/>
 			) : null,
-		[ showNewBlogs, recs, dismissBlog, hide ]
+		[ showNewBlogs, recs, dismissBlog, hide, markSeen, markOpened, markFollowToggled ]
 	);
 
 	// Set the selected feed based on route param.

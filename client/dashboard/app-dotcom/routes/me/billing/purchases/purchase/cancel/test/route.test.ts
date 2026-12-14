@@ -17,7 +17,6 @@ import '..';
 describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 	beforeEach( () => {
 		mockUserSettings();
-		mockPurchase();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/products/' )
 			.query( true )
@@ -31,7 +30,6 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.get( `/wpcom/v2/upgrades/${ testPurchase.ID }/cancel-features` )
 			.query( true )
 			.reply( 200, [] );
-		mockSite();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.2/sites/${ testSite.ID }/domains` )
 			.query( true )
@@ -52,14 +50,43 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.get( '/wpcom/v2/upgrades/123/has-extended' )
 			.query( true )
 			.reply( 200, { has_extended: false } );
+	} );
+
+	test( 'renders', async () => {
+		mockPurchase();
+		mockSite();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/rest/v1.1/sites/${ testSite.ID }/features` )
 			.query( true )
 			.reply( 200, { active: [], available: {} } );
+
+		renderRoute( '/me/billing/purchases/123/cancel' );
+
+		expect( await screen.findByRole( 'heading', { name: 'Cancel subscription' } ) ).toBeVisible();
 	} );
 
-	test( 'renders', async () => {
+	// A disconnected Jetpack site, or a deleted one, still has an owner who pays for its purchases.
+	test( 'renders when the owner was removed from the site', async () => {
+		mockPurchase( {
+			...testPurchase,
+			product_name: 'Jetpack Scan',
+			product_slug: 'jetpack_scan',
+			product_type: 'jetpack',
+			is_plan: false,
+		} );
+		const unauthorized = { error: 'unauthorized', message: 'User cannot access this site.' };
+		const site = nock( 'https://public-api.wordpress.com' ).persist();
+		site.get( `/rest/v1.1/sites/${ testSite.ID }` ).query( true ).reply( 403, unauthorized );
+		site
+			.get( `/rest/v1.1/sites/${ testSite.ID }/features` )
+			.query( true )
+			.reply( 403, unauthorized );
+		site
+			.get( '/rest/v1.2/upgrades' )
+			.query( ( query ) => 'site' in query )
+			.reply( 403, unauthorized );
+
 		renderRoute( '/me/billing/purchases/123/cancel' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Cancel subscription' } ) ).toBeVisible();

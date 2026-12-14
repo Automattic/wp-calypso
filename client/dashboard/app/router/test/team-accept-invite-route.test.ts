@@ -2,14 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import {
-	agencyQuery,
-	agencyTeamActivateMemberMutation,
-	queryClient,
-} from '@automattic/api-queries';
+import { agencyQuery, agencyTeamActivateMemberMutation } from '@automattic/api-queries';
 import { MutationObserver } from '@tanstack/react-query';
 import { createRouter } from '@tanstack/react-router';
 import nock from 'nock';
+import { queryClient } from '../../../test-utils';
 import { a4aLink } from '../../../utils/link';
 import { agencyTeamAcceptInviteRoute, createAgencyRoutes } from '../agency';
 import { rootRoute } from '../root';
@@ -52,10 +49,6 @@ function runRootGuard( pathname: string ) {
 }
 
 describe( 'agencyTeamAcceptInviteRoute', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'matches the address the invitation email links to', () => {
 		const matches = matchInviteUrl( '/team/invite/accept', {
 			agency_id: '5',

@@ -4,6 +4,7 @@
 import { randomUUID } from 'crypto';
 import config from '@automattic/calypso-config';
 import { captureException } from '@automattic/calypso-sentry';
+import { browserLocation } from '@automattic/calypso-url';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
@@ -43,6 +44,16 @@ vi.mock( '@automattic/calypso-sentry', async ( importOriginal ) => ( {
 vi.mock( 'calypso/lib/user/store', async ( importOriginal ) => {
 	const actual = await importOriginal< typeof import( 'calypso/lib/user/store' ) >();
 	return { ...actual, clearStore: vi.fn( actual.clearStore ) };
+} );
+
+beforeEach( () => {
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
 } );
 
 const testUser = { ID: 1, username: 'testuser', language: 'en' } as User;
@@ -90,10 +101,7 @@ describe( 'authQueryFn', () => {
 
 describe( '<AuthProvider> stats', () => {
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: { href: 'https://example.com/sites', pathname: '/sites', search: '' },
-		} );
+		window.history.replaceState( null, '', '/sites' );
 	} );
 
 	afterEach( () => {
@@ -120,7 +128,9 @@ describe( '<AuthProvider> stats', () => {
 		await waitFor( () =>
 			expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', 'bounce:bootstrap' )
 		);
-		expect( window.location.href ).toContain( '/log-in?redirect_to=' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			expect.stringContaining( '/log-in?redirect_to=' )
+		);
 		expect( screen.queryByText( 'signed in' ) ).not.toBeInTheDocument();
 	} );
 
@@ -147,7 +157,9 @@ describe( '<AuthProvider> stats', () => {
 		await waitFor( () =>
 			expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', 'bounce:unauthorized' )
 		);
-		expect( window.location.href ).toContain( '/log-in?redirect_to=' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			expect.stringContaining( '/log-in?redirect_to=' )
+		);
 	} );
 
 	test( 'does not bump a loop stat on the first bounce', async () => {
@@ -227,29 +239,18 @@ describe( '<AuthProvider> stats', () => {
 } );
 
 describe( 'requestOAuthToken', () => {
-	const replace = vi.fn();
-
 	beforeEach( () => {
 		// jsdom has no `crypto.randomUUID`.
 		Object.defineProperty( window.crypto, 'randomUUID', {
 			configurable: true,
 			value: randomUUID,
 		} );
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: {
-				origin: 'https://example.com',
-				pathname: '/overview',
-				search: '?tab=sites',
-				replace,
-			},
-		} );
+		window.history.replaceState( null, '', '/overview?tab=sites' );
 	} );
 
 	afterEach( () => {
 		config.disable( 'oauth' );
 		window.sessionStorage.clear();
-		replace.mockClear();
 		delete window.isSupportSession;
 	} );
 
@@ -258,7 +259,7 @@ describe( 'requestOAuthToken', () => {
 
 		expect( requestOAuthToken() ).toBe( true );
 
-		const authorizeUrl = new URL( replace.mock.calls[ 0 ][ 0 ] );
+		const authorizeUrl = new URL( vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ] );
 		expect( authorizeUrl.origin + authorizeUrl.pathname ).toBe(
 			'https://public-api.wordpress.com/oauth2/authorize'
 		);
@@ -298,7 +299,7 @@ describe( 'requestOAuthToken', () => {
 		);
 
 		expect( requestOAuthToken() ).toBe( false );
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( mockedBumpStat ).not.toHaveBeenCalledWith( 'dashboard-auth', 'bounce:no-token' );
 	} );
 
@@ -317,7 +318,7 @@ describe( 'requestOAuthToken', () => {
 
 	test( 'does nothing on a dashboard that does not use OAuth', () => {
 		expect( requestOAuthToken() ).toBe( false );
-		expect( replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 	} );
 } );
 
@@ -399,13 +400,8 @@ describe( '<AuthProvider> user fetch errors', () => {
 		],
 	];
 
-	const PAGE_URL = 'https://example.com/sites';
-
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: { href: PAGE_URL, pathname: '/sites', search: '' },
-		} );
+		window.history.replaceState( null, '', '/sites' );
 	} );
 
 	afterEach( () => {
@@ -426,7 +422,9 @@ describe( '<AuthProvider> user fetch errors', () => {
 				await waitFor( () =>
 					expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', `bounce:${ reason }` )
 				);
-				expect( window.location.href ).toContain( '/log-in?redirect_to=' );
+				expect( browserLocation.assign ).toHaveBeenCalledWith(
+					expect.stringContaining( '/log-in?redirect_to=' )
+				);
 				expect( screen.queryByText( 'signed in' ) ).not.toBeInTheDocument();
 			}
 		);
@@ -455,7 +453,7 @@ describe( '<AuthProvider> user fetch errors', () => {
 				expect( queryClient.getQueryState( AUTH_QUERY_KEY )?.status ).toBe( 'error' )
 			);
 			expect( screen.getByText( 'signed in' ) ).toBeVisible();
-			expect( window.location.href ).toBe( PAGE_URL );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( mockedBumpStat ).not.toHaveBeenCalledWith(
 				'dashboard-auth',
 				expect.stringMatching( /^bounce:/ )
@@ -485,7 +483,7 @@ describe( '<AuthProvider> user fetch errors', () => {
 				act( () => focusManager.setFocused( true ) );
 
 				expect( await screen.findByText( 'username: confirmed' ) ).toBeVisible();
-				expect( window.location.href ).toBe( PAGE_URL );
+				expect( browserLocation.assign ).not.toHaveBeenCalled();
 			}
 		);
 
@@ -501,7 +499,9 @@ describe( '<AuthProvider> user fetch errors', () => {
 			await waitFor( () =>
 				expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', 'bounce:unauthorized' )
 			);
-			expect( window.location.href ).toContain( '/log-in?redirect_to=' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				expect.stringContaining( '/log-in?redirect_to=' )
+			);
 			expect( screen.queryByText( 'signed in' ) ).not.toBeInTheDocument();
 		} );
 	} );
@@ -580,17 +580,6 @@ describe( 'logout', () => {
 		logout_URL: 'https://wordpress.com/wp-login.php?action=logout&_wpnonce=abc123',
 	};
 
-	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: { href: 'https://my.wordpress.com/sites', origin: 'https://my.wordpress.com' },
-		} );
-	} );
-
-	afterEach( () => {
-		vi.restoreAllMocks();
-	} );
-
 	test( 'ends the WordPress.com session through the logout endpoint', async () => {
 		let body: unknown;
 		const scope = nock( 'https://wordpress.com' )
@@ -605,7 +594,7 @@ describe( 'logout', () => {
 
 		expect( scope.isDone() ).toBe( true );
 		expect( body ).toMatchObject( { logout_nonce: 'abc123' } );
-		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://wordpress.com/?apppromo' );
 	} );
 
 	test( 'still leaves when the local cleanup fails', async () => {
@@ -623,7 +612,7 @@ describe( 'logout', () => {
 			removeItem.mockRestore();
 		}
 
-		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://wordpress.com/?apppromo' );
 	} );
 
 	test( 'keeps the session when the user stays to keep unsaved changes', async () => {
@@ -638,7 +627,7 @@ describe( 'logout', () => {
 
 		expect( confirm ).toHaveBeenCalledWith( 'Discard your changes?' );
 		expect( scope.isDone() ).toBe( false );
-		expect( window.location.href ).toBe( 'https://my.wordpress.com/sites' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	test( 'ends the session once the user agrees to discard unsaved changes', async () => {
@@ -653,7 +642,7 @@ describe( 'logout', () => {
 
 		expect( scope.isDone() ).toBe( true );
 		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
-		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://wordpress.com/?apppromo' );
 	} );
 
 	test( 'falls back to logout_URL when the logout endpoint fails', async () => {
@@ -665,18 +654,11 @@ describe( 'logout', () => {
 		await logout( user );
 
 		expect( scope.isDone() ).toBe( true );
-		expect( window.location.href ).toBe( user.logout_URL );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( user.logout_URL );
 	} );
 } );
 
 describe( 'redirectAfterSessionEnd', () => {
-	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: { href: 'https://my.wordpress.com/me/account', origin: 'https://my.wordpress.com' },
-		} );
-	} );
-
 	afterEach( () => {
 		vi.useRealTimers();
 	} );
@@ -694,7 +676,9 @@ describe( 'redirectAfterSessionEnd', () => {
 		}
 
 		expect( store.get( 'wpcom_user_id' ) ).toBeUndefined();
-		expect( window.location.href ).toBe( 'https://wordpress.com/me/account/closed' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://wordpress.com/me/account/closed'
+		);
 		expect( captureException ).toHaveBeenCalledWith( new Error( 'storage is unavailable' ) );
 	} );
 
@@ -705,11 +689,13 @@ describe( 'redirectAfterSessionEnd', () => {
 
 		const done = redirectAfterSessionEnd( 'https://wordpress.com/me/account/closed' );
 		await vi.advanceTimersByTimeAsync( 2900 );
-		expect( window.location.href ).toBe( 'https://my.wordpress.com/me/account' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 		await vi.advanceTimersByTimeAsync( 100 );
 		await done;
-		expect( window.location.href ).toBe( 'https://wordpress.com/me/account/closed' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://wordpress.com/me/account/closed'
+		);
 	} );
 
 	test( 'leaves the way the caller asks', async () => {
@@ -718,6 +704,6 @@ describe( 'redirectAfterSessionEnd', () => {
 		await redirectAfterSessionEnd( 'https://wordpress.com/me/account/closed', leave );
 
 		expect( leave ).toHaveBeenCalledWith( 'https://wordpress.com/me/account/closed' );
-		expect( window.location.href ).toBe( 'https://my.wordpress.com/me/account' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );

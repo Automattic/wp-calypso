@@ -8,7 +8,6 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { closeSmall } from '@wordpress/icons';
 import { type TranslateResult, useTranslate } from 'i18n-calypso';
 import { useEffect, useState, useRef } from 'react';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
@@ -87,13 +86,7 @@ function getBannerCopy(
 	};
 }
 
-export default function HostingDashboardOptInBanner( {
-	isMobile = false,
-	onDismiss,
-}: {
-	isMobile?: boolean;
-	onDismiss?: () => void;
-} ) {
+export default function HostingDashboardOptInBanner() {
 	const translate = useTranslate();
 	const hasEnTranslation = useHasEnTranslation();
 	const dispatch = useDispatch();
@@ -171,13 +164,13 @@ export default function HostingDashboardOptInBanner( {
 	const copy = getBannerCopy( isOptedInCopy, hasEnTranslation, translate );
 
 	const heading = (
-		<Text as="p" weight={ 500 } size={ isMobile ? 14 : 15 }>
+		<Text as="p" weight={ 500 } size={ 15 }>
 			{ copy.heading }
 		</Text>
 	);
 
 	const description = (
-		<Text as="p" variant="muted" size={ isMobile ? 12 : 13 }>
+		<Text as="p" variant="muted" size={ 13 }>
 			{ copy.description }
 		</Text>
 	);
@@ -185,7 +178,6 @@ export default function HostingDashboardOptInBanner( {
 	const button = (
 		<Button
 			variant="secondary"
-			size={ isMobile ? 'compact' : undefined }
 			isBusy={ isSubmitting }
 			href={ dashboardLink() }
 			onClick={ handleClick }
@@ -194,34 +186,17 @@ export default function HostingDashboardOptInBanner( {
 		</Button>
 	);
 
-	const dismissButton = onDismiss && (
-		<Button icon={ closeSmall } aria-label={ translate( 'Dismiss' ) } onClick={ onDismiss } />
-	);
-
 	return (
 		<Card style={ { width: '100%' } }>
 			<CardBody style={ { padding: '12px' } }>
-				{ isMobile ? (
-					<VStack spacing={ 2 } alignment="flex-start">
-						<HStack spacing={ 2 } alignment="flex-start" justify="space-between">
-							<VStack spacing={ 0 }>
-								{ heading }
-								{ description }
-							</VStack>
-							{ dismissButton }
-						</HStack>
-						{ button }
+				<VStack spacing={ 3 }>
+					<img src={ illustratioUrl } alt="illustration" />
+					<VStack spacing={ 1 }>
+						{ heading }
+						{ description }
 					</VStack>
-				) : (
-					<VStack spacing={ 3 }>
-						<img src={ illustratioUrl } alt="illustration" />
-						<VStack spacing={ 1 }>
-							{ heading }
-							{ description }
-						</VStack>
-						<HStack expanded={ false }>{ button }</HStack>
-					</VStack>
-				) }
+					<HStack expanded={ false }>{ button }</HStack>
+				</VStack>
 			</CardBody>
 		</Card>
 	);

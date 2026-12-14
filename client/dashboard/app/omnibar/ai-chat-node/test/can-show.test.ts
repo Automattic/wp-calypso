@@ -4,11 +4,11 @@
 import {
 	dashboardAdminBarQuery,
 	omnibarSiteIdQuery,
-	queryClient,
 	siteAdminBarQuery,
 } from '@automattic/api-queries';
 import { renderHook } from '@testing-library/react';
 import nock from 'nock';
+import { queryClient } from '../../../../test-utils';
 import { useCanShowAiChatNode } from '../can-show';
 
 const siteId = 123;

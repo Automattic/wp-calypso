@@ -38,7 +38,7 @@ const ClientReferralsMobile = ( {
 						/>
 					</ListItemCardContent>
 					<ListItemCardContent title={ translate( 'Status' ) }>
-						<ReferralStatus status={ referral.status } />
+						<ReferralStatus referral={ referral } />
 					</ListItemCardContent>
 				</ListItemCard>
 			) ) }

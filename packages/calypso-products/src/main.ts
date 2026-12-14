@@ -595,8 +595,7 @@ export function findSimilarPlansKeys(
  * [PLAN_PERSONAL_2_YEARS, PLAN_PREMIUM_2_YEARS, PLAN_BUSINESS_2_YEARS]
  */
 export function findPlansKeys( query: PlanMatchesQuery = {} ): string[] {
-	const plans = getPlans();
-	return Object.keys( plans ).filter( ( k ) => planMatches( plans[ k ], query ) );
+	return Object.keys( getPlans() ).filter( ( planKey ) => planMatches( planKey, query ) );
 }
 
 /**

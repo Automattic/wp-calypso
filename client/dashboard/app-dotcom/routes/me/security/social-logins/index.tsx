@@ -77,7 +77,7 @@ const SocialLoginItem = ( {
 				__( '%s login disconnected.' ),
 				service
 			),
-			error: __( 'Failed to disconnect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
 	const { mutate: connectSocialUser, isPending: isConnectingSocialUser } = useMutation(
@@ -87,7 +87,7 @@ const SocialLoginItem = ( {
 				__( '%s login connected.' ),
 				service
 			),
-			error: __( 'Failed to connect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
 

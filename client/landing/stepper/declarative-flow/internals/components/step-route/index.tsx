@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useSelect } from '@wordpress/data';
 import clsx from 'clsx';
 import { useEffect, useState, type JSX } from 'react';
@@ -64,7 +65,7 @@ const StepRoute = ( { step, flow, isResolving = false, renderStep, navigate }: S
 
 	useEffect( () => {
 		if ( shouldAuthUser && ! useBuiltItInAuth ) {
-			window.location.assign( loginUrl );
+			browserLocation.assign( loginUrl );
 		}
 	}, [ loginUrl, shouldAuthUser, useBuiltItInAuth ] );
 

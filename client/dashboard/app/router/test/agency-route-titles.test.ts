@@ -5,12 +5,12 @@
 import {
 	activeAgencyQuery,
 	agencyProductsQuery,
-	queryClient,
 	referralsQuery,
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { queryClient } from '../../../test-utils';
 import { agencySiteRoute, earnReferralRoute } from '../agency';
 import type { Agency, Referral, Site } from '@automattic/api-core';
 
@@ -20,10 +20,6 @@ const titleOf = ( route: { options: { head?: unknown } }, context: unknown ) =>
 	( route.options.head as Head )( context ).meta[ 0 ].title;
 
 describe( 'agency route titles', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'titles a site page with the site name', () => {
 		queryClient.setQueryData( siteBySlugQuery( 'example.wpcomstaging.com' ).queryKey, {
 			ID: 1,

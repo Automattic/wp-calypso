@@ -34,6 +34,7 @@ const SOLUTION_IDS = {
 	USE_DOMAIN_GUIDE: 'use-domain-guide',
 	EXPLORE_DOMAIN_OPTIONS: 'explore-domain-options',
 	BOOK_EXPERT_SESSION: 'book-expert-session',
+	CONNECT_AI_ASSISTANT: 'connect-ai-assistant',
 } as const;
 
 /** Too expensive: Expensive for the features offered */
@@ -210,6 +211,7 @@ const SOLUTIONS_AI_INSUFFICIENT: SolutionCardConfig[] = [
 const SOLUTIONS_PROJECT_CHANGED: SolutionCardConfig[] = [
 	{ id: SOLUTION_IDS.CHANGE_PLAN },
 	{ id: SOLUTION_IDS.ASK_AI_ASSISTANT },
+	{ id: SOLUTION_IDS.CONNECT_AI_ASSISTANT },
 	{ id: SOLUTION_IDS.SPEAK_WITH_SUPPORT },
 ];
 
@@ -217,6 +219,7 @@ const SOLUTIONS_PROJECT_CHANGED: SolutionCardConfig[] = [
 const SOLUTIONS_JUST_EXPLORING: SolutionCardConfig[] = [
 	{ id: SOLUTION_IDS.CHANGE_PLAN },
 	{ id: SOLUTION_IDS.ASK_AI_ASSISTANT },
+	{ id: SOLUTION_IDS.CONNECT_AI_ASSISTANT },
 	{ id: SOLUTION_IDS.SPEAK_WITH_SUPPORT },
 ];
 

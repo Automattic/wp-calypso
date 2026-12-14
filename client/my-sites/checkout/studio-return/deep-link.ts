@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs } from '@wordpress/url';
 
 // The Studio desktop app registers this scheme with the OS. Navigating to it prompts the browser
@@ -42,5 +43,5 @@ export function buildStudioCheckoutReturnUrl( {
  * only cost a second browser dialog for users without Studio installed.
  */
 export function openStudioCheckoutReturn( params: StudioCheckoutReturnParams ): void {
-	window.location.href = buildStudioCheckoutReturnUrl( params );
+	browserLocation.assign( buildStudioCheckoutReturnUrl( params ) );
 }
