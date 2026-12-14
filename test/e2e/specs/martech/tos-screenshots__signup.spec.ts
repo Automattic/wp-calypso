@@ -1,4 +1,4 @@
-import { DataHelper } from '@automattic/calypso-e2e';
+import { DataHelper, UserSignupPage } from '@automattic/calypso-e2e';
 import uploadScreenshotsToBlog from '../../lib/martech-tos-helper';
 import { expect, tags, test } from '../../lib/pw-base';
 
@@ -10,34 +10,47 @@ test.describe(
 
 		test( 'Screenshot white background signup page in en and Mag-16 locales', async ( {
 			page,
+			browser,
 		} ) => {
 			await test.step( 'Capture signup screenshots', async () => {
 				for ( const locale of DataHelper.getMag16Locales() ) {
-					await page.setViewportSize( { width: 1280, height: 720 } );
-					await page.goto( DataHelper.getCalypsoURL( `start/${ locale }` ), {
-						waitUntil: 'domcontentloaded',
+					// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
+					// (`curl --http2` over one connection opens a new one at the 1,001st),
+					// and crossing that while signup loads fails its chunk requests. A
+					// context per locale opens new connections, each well under the cap.
+					const context = await browser.newContext( {
+						storageState: await page.context().storageState(),
 					} );
-					await page.locator( 'body.is-section-stepper' ).waitFor();
-					await page.screenshot( {
-						path: `tos_white_signup_desktop_${ locale }.png`,
-						fullPage: true,
-						type: 'jpeg',
-						quality: 20,
-					} );
-					await page.setViewportSize( { width: 410, height: 820 } );
-					await page.screenshot( {
-						path: `tos_white_signup_mobile_${ locale }.png`,
-						fullPage: true,
-						type: 'jpeg',
-						quality: 20,
-					} );
-					await page.setViewportSize( { width: 1024, height: 1366 } );
-					await page.screenshot( {
-						path: `tos_white_signup_tablet_${ locale }.png`,
-						fullPage: true,
-						type: 'jpeg',
-						quality: 20,
-					} );
+					try {
+						const localePage = await context.newPage();
+						await localePage.setViewportSize( { width: 1280, height: 720 } );
+						await localePage.goto( DataHelper.getCalypsoURL( `start/${ locale }` ), {
+							waitUntil: 'domcontentloaded',
+						} );
+						await new UserSignupPage( localePage ).emailInput.waitFor();
+						await localePage.screenshot( {
+							path: `tos_white_signup_desktop_${ locale }.png`,
+							fullPage: true,
+							type: 'jpeg',
+							quality: 20,
+						} );
+						await localePage.setViewportSize( { width: 410, height: 820 } );
+						await localePage.screenshot( {
+							path: `tos_white_signup_mobile_${ locale }.png`,
+							fullPage: true,
+							type: 'jpeg',
+							quality: 20,
+						} );
+						await localePage.setViewportSize( { width: 1024, height: 1366 } );
+						await localePage.screenshot( {
+							path: `tos_white_signup_tablet_${ locale }.png`,
+							fullPage: true,
+							type: 'jpeg',
+							quality: 20,
+						} );
+					} finally {
+						await context.close();
+					}
 				}
 			} );
 
