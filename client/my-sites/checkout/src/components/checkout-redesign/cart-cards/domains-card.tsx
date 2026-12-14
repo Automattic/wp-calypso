@@ -2,6 +2,7 @@ import { isDomainTransfer } from '@automattic/calypso-products';
 import { useLocale } from '@automattic/i18n-utils';
 import { LineItemExpiryDates } from '@automattic/wpcom-checkout';
 import { globe } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
@@ -21,8 +22,7 @@ import type { ReactNode } from 'react';
 
 /**
  * Every domain in the cart as a row in one card. In single-page signup it's a
- * section of the page, with a heading like the steps'; the box around it comes
- * with the first domain.
+ * section of the page, with a heading like the steps' and no box or tiles.
  */
 export function DomainsCard( {
 	products,
@@ -64,7 +64,9 @@ export function DomainsCard( {
 
 	const card = (
 		// The same card with and without domains, so the search keeps its place.
-		<CartCard className={ isSignup && rows.length === 0 ? 'is-bare' : undefined }>
+		<CartCard
+			className={ isSignup ? clsx( 'is-bare', rows.length === 0 && 'is-empty' ) : undefined }
+		>
 			{ rows.map( ( { product, isLeaving, isNew } ) => (
 				// Added rows grow in and removed ones fold away.
 				<Reveal key={ product.meta } show={ ! isLeaving } appear={ isNew }>
@@ -122,6 +124,7 @@ function DomainRow( {
 	planName?: string;
 } ) {
 	const translate = useTranslate();
+	const { isSignup } = useCheckoutRedesignIdeas();
 	const getFreeYearNote = useFreeYearNote();
 	const variants = useGetProductVariants( product );
 	const currency = product.currency;
@@ -212,7 +215,7 @@ function DomainRow( {
 
 	return (
 		<CartItem
-			icon={ globe }
+			icon={ isSignup ? undefined : globe }
 			name={ <BreakAtDots text={ product.meta } /> }
 			was={ regular > price ? formatPrice( regular, currency ) : undefined }
 			price={ formatPrice( price, currency ) }

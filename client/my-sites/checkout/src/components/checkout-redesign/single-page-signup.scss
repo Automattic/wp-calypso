@@ -38,8 +38,8 @@
 		margin-block-end: 0;
 	}
 
-	// The domains as a section: the steps' heading and the line under it, with
-	// no box until there's a domain to put in it.
+	// The domains as a section: the steps' heading, then the domains and the
+	// search with no box around them.
 	.checkout-redesign-cart-cards__section-title {
 		color: $gray-900;
 		font-size: $font-size-x-large;
@@ -47,7 +47,7 @@
 		line-height: 24px;
 		margin: 0 0 16px;
 
-		&:has( + .is-bare ) {
+		&:has( + .is-empty ) {
 			margin-block-end: 8px;
 		}
 	}
@@ -59,13 +59,21 @@
 		padding: 0;
 
 		.checkout-redesign-cart-cards__domain-search {
+			background: none;
+			border: 0;
+			border-radius: 0;
 			margin: 0;
 			padding: 0;
 		}
 
 		.checkout-redesign-cart-cards__item-text {
-			margin-block-end: 16px;
 			min-height: 0;
+		}
+	}
+
+	.checkout-redesign-cart-cards__card.is-empty {
+		.checkout-redesign-cart-cards__item-text {
+			margin-block-end: 16px;
 		}
 
 		.checkout-redesign-cart-cards__item-line {

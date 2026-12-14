@@ -39,7 +39,8 @@ export function CartItem( {
 	note,
 	children,
 }: {
-	icon: ReactElement;
+	/** Left out, the item has no tile. */
+	icon?: ReactElement;
 	name: ReactNode;
 	price: ReactNode;
 	was?: ReactNode;
@@ -52,7 +53,7 @@ export function CartItem( {
 	return (
 		<div className="checkout-redesign-cart-cards__item">
 			<div className="checkout-redesign-cart-cards__item-head">
-				<ProductTile icon={ icon } />
+				{ icon && <ProductTile icon={ icon } /> }
 				<div className="checkout-redesign-cart-cards__item-text">
 					<div className="checkout-redesign-cart-cards__item-title">
 						<span className="checkout-redesign-cart-cards__item-name">{ name }</span>
