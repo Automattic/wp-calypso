@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
+import { recordFollow, recordUnfollow } from 'calypso/reader/stats';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RecommendedBlogGroups } from '../index';
 import type { SiteSubscriptionItem } from '@automattic/api-core';
@@ -18,6 +19,7 @@ import type { RecommendedBlog } from 'calypso/reader/onboarding-rsm/recommended-
 vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
 	useLatestPostDate: () => null,
 } ) );
+vi.mock( 'calypso/reader/stats', () => ( { recordFollow: vi.fn(), recordUnfollow: vi.fn() } ) );
 
 const API = 'https://public-api.wordpress.com';
 const blog = ( id: number ): RecommendedBlog => ( {
@@ -82,7 +84,10 @@ function renderGroups( subscriptions: SiteSubscriptionItem[] = [] ) {
 	};
 }
 
-afterEach( () => nock.cleanAll() );
+afterEach( () => {
+	nock.cleanAll();
+	vi.clearAllMocks();
+} );
 
 describe( 'Recommended blog follow actions', () => {
 	it( 'locks every duplicate until a single follow settles and shares the followed state', async () => {
@@ -177,6 +182,31 @@ describe( 'Recommended blog follow actions', () => {
 			);
 		}
 	);
+
+	it( 'records a Tracks follow and unfollow with the reader-search follow source', async () => {
+		const follow = followRequest( 2 ).reply( 200, followResponse( 2 ) );
+		const unfollow = nock( API )
+			.post( '/rest/v1.1/read/following/mine/delete', {
+				url: blog( 1 ).feed_URL,
+				source: 'reader-search',
+			} )
+			.reply( 200, { subscribed: false } );
+		renderGroups( [ subscription( 1 ) ] );
+		const user = userEvent.setup();
+		await user.click( pills( 2 )[ 0 ] );
+		await waitFor( () => expect( pills( 2 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
+		await user.click( pills( 1 )[ 0 ] );
+		await waitFor( () => expect( pills( 1 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
+		expect( follow.isDone() && unfollow.isDone() ).toBe( true );
+		expect( recordFollow ).toHaveBeenCalledTimes( 1 );
+		expect( recordFollow ).toHaveBeenCalledWith( blog( 2 ).feed_URL, undefined, {
+			follow_source: 'reader-search',
+		} );
+		expect( recordUnfollow ).toHaveBeenCalledTimes( 1 );
+		expect( recordUnfollow ).toHaveBeenCalledWith( blog( 1 ).feed_URL, undefined, {
+			follow_source: 'reader-search',
+		} );
+	} );
 
 	it( 'keeps running and queued blogs busy after remounting, until each one settles', async () => {
 		const response = Promise.withResolvers< void >();

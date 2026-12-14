@@ -1,6 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { useFollowSite, useUnfollowSite } from 'calypso/reader/data/site-subscriptions';
+import { recordFollow, recordUnfollow } from 'calypso/reader/stats';
 import type { RecommendedBlog } from 'calypso/reader/onboarding-rsm/recommended-blogs';
 
 function createFollowQueue() {
@@ -62,7 +63,12 @@ export function useRecommendedBlogFollow( blog: RecommendedBlog, source?: string
 		// subscriptions cache, even when a TanStack mutation scope pauses its request.
 		queue.add( blog.feed_ID, () => {
 			const params = { feedUrl: blog.feed_URL, source };
-			return isFollowing ? unfollow( params ) : follow( params );
+			if ( isFollowing ) {
+				recordUnfollow( blog.feed_URL, undefined, { follow_source: source } );
+				return unfollow( params );
+			}
+			recordFollow( blog.feed_URL, undefined, { follow_source: source } );
+			return follow( params );
 		} );
 	};
 
