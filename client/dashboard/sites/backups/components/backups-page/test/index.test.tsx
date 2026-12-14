@@ -268,7 +268,6 @@ function renderPage( {
 }
 
 afterEach( () => {
-	nock.cleanAll();
 	mockSelectedFilesCount = 0;
 } );
 

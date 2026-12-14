@@ -62,7 +62,6 @@ const devSiteButton = () => screen.getByRole( 'button', { name: 'Create a develo
 
 describe( '<WpcomSection>', () => {
 	afterEach( () => {
-		nock.cleanAll();
 		sessionStorage.clear();
 	} );
 

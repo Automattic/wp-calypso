@@ -1,9 +1,8 @@
 /** @vitest-environment jsdom */
-import { queryClient } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import SecurityLegacyContactPrint from '..';
-import { render } from '../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../test-utils';
 
 const API = 'https://public-api.wordpress.com';
 const CONTACT = {
@@ -28,10 +27,6 @@ const interceptContact = ( contact: typeof CONTACT_WITH_KEY ) =>
 const renderScreen = () => render( <SecurityLegacyContactPrint />, { queryClient } );
 
 describe( '<SecurityLegacyContactPrint />', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'shows the contact details and how to claim access', async () => {
 		interceptContacts( [ CONTACT ] );
 		interceptContact( CONTACT_WITH_KEY );

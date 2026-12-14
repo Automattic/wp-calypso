@@ -1,4 +1,3 @@
-import { queryClient } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
@@ -9,7 +8,7 @@ import { AnalyticsProvider } from '../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../app/context';
 import { createRouteTree } from '../app/router';
-import { defaultUser } from '.';
+import { defaultUser, queryClient } from '.';
 import type { AppConfig } from '../app/context';
 import type {
 	Domain,
@@ -51,7 +50,6 @@ queryClient.setDefaultOptions( {
 
 beforeEach( () => {
 	window.localStorage.clear();
-	queryClient.clear();
 } );
 
 /**

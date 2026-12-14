@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { omnibarSiteIdQuery, queryClient } from '@automattic/api-queries';
+import { omnibarSiteIdQuery } from '@automattic/api-queries';
 import {
 	Outlet,
 	RouterProvider,
@@ -10,6 +10,7 @@ import {
 	createRouter,
 } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
+import { queryClient } from '../../../test-utils';
 import { useSyncOmnibarSite } from '../site';
 import type { Site } from '@automattic/api-core';
 
@@ -39,10 +40,6 @@ function renderRouterWithSiteRoute( site: Site ) {
 }
 
 describe( 'useSyncOmnibarSite', () => {
-	afterEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'publishes the route site, and clears it on pages that are not site-specific', async () => {
 		const router = renderRouterWithSiteRoute( { ID: 456, capabilities: {} } as Site );
 		await screen.findByText( 'home' );

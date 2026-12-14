@@ -3,7 +3,7 @@
  */
 
 import '@testing-library/jest-dom';
-import { queryClient, userSettingsQuery } from '@automattic/api-queries';
+import { userSettingsQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
@@ -11,7 +11,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import EmailVerificationBanner from '..';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
 const settings = {

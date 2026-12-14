@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 import {
 	bigSkyPluginQuery,
-	queryClient,
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
@@ -15,7 +14,7 @@ import WordPressAgentEmail from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
 import { createSitesRoutes } from '../../../../../app-dotcom/routes/tree';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -90,7 +89,6 @@ beforeAll( () => {
 
 beforeEach( () => {
 	vi.mocked( isEnabled ).mockReturnValue( false );
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

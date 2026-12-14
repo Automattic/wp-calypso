@@ -1,17 +1,16 @@
 /** @vitest-environment jsdom */
-import { isAutomatticianQuery, queryClient } from '@automattic/api-queries';
+import { isAutomatticianQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
 import McpConnectCard from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import { MCP_SERVER_NAME, MCP_SERVER_URL, HELPER_PROMPT } from '../../../utils/connect-agents';
 
 let writeText: Mock;
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setQueryData( isAutomatticianQuery().queryKey, false );
 	writeText = vi.fn().mockResolvedValue( undefined );
 	Object.defineProperty( navigator, 'clipboard', { value: { writeText }, configurable: true } );

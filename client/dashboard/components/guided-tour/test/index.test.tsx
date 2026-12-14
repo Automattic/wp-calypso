@@ -1,12 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { GuidedTourContextProvider, GuidedTourStep } from '..';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import type { TourStep } from '..';
 
 const TOUR_ID = 'hosting-dashboard-tours-sites' as const;
@@ -72,13 +71,6 @@ function renderTour( tours: TourStep[], { isSkippable }: { isSkippable?: boolean
 }
 
 describe( '<GuidedTourContextProvider>', () => {
-	afterEach( () => {
-		// The shared query client is a module singleton; clear it so a completed tour
-		// cached by one test doesn't suppress the tour in the next. (nock cleanup and
-		// DOM teardown are handled by the standard test setup.)
-		queryClient.clear();
-	} );
-
 	test( 'completing a one-step tour writes once when the write succeeds', async () => {
 		mockPreferencesRead();
 		const write = mockSucceedingPreferencesWrite();
