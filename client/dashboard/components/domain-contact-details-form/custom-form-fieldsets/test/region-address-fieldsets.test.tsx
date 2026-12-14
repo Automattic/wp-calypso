@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen } from '@testing-library/react';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
 import { RegionAddressFieldsets, RegionAddressFieldsLayout } from '../../region-address-fieldsets';
@@ -10,79 +9,11 @@ import {
 	CHECKOUT_UK_ADDRESS_FORMAT_COUNTRY_CODES,
 } from '../constants';
 import type { CountryListItem } from '../types';
-import type { DomainContactDetails, DomainContactValidationResponse } from '@automattic/api-core';
-import type { DataFormControlProps, Field } from '@wordpress/dataviews';
-import type { ComponentType } from 'react';
+import type { DomainContactValidationResponse } from '@automattic/api-core';
 
 vi.mock( '@wordpress/compose', () => ( {
 	useViewportMatch: vi.fn( () => false ), // Default to desktop view
 } ) );
-
-vi.mock( '@wordpress/components', () => ( {
-	__experimentalInputControl: ( {
-		label,
-		value,
-		onChange,
-		placeholder,
-	}: {
-		label: string;
-		value: string;
-		onChange: ( value: string ) => void;
-		placeholder?: string;
-	} ) => (
-		<input
-			aria-label={ label }
-			placeholder={ placeholder }
-			value={ value }
-			onChange={ ( e ) => onChange( e.target.value ) }
-		/>
-	),
-	SelectControl: ( {
-		label,
-		value,
-		onChange,
-		options,
-	}: {
-		label: string;
-		value: string;
-		onChange: ( value: string ) => void;
-		options: { label: string; value: string }[];
-	} ) => (
-		<select aria-label={ label } value={ value } onChange={ ( e ) => onChange( e.target.value ) }>
-			{ options.map( ( option ) => (
-				<option key={ option.value } value={ option.value }>
-					{ option.label }
-				</option>
-			) ) }
-		</select>
-	),
-} ) );
-
-// Test component that renders a specific field's Edit component
-const TestFieldEdit = ( {
-	field,
-	data = {},
-	onChange = () => {},
-}: {
-	field: Field< DomainContactDetails >;
-	data?: Partial< DomainContactDetails >;
-	onChange?: () => void;
-} ) => {
-	const Edit = field.Edit as
-		ComponentType< DataFormControlProps< DomainContactDetails > > | undefined;
-	if ( ! Edit ) {
-		return <div data-testid="no-edit-component">No Edit component</div>;
-	}
-
-	return (
-		<Edit
-			field={ field as DataFormControlProps< DomainContactDetails >[ 'field' ] }
-			data={ data as DomainContactDetails }
-			onChange={ onChange }
-			hideLabelFromVision={ false }
-		/>
-	);
-};
 
 const asyncValidator = () => Promise.resolve( {} as DomainContactValidationResponse );
 
@@ -127,12 +58,12 @@ describe( 'Region Address Fieldsets', () => {
 			expect( fields.find( ( f ) => f.id === 'postalCode' ) ).toBeDefined();
 		} );
 
-		test( 'should return fields with custom state component when states list is provided', () => {
+		test( 'should render the state field as a combobox when states list is provided', () => {
 			const fields = RegionAddressFieldsets( mockStatesListUS, 'US', asyncValidator );
 			const stateField = fields.find( ( f ) => f.id === 'state' );
 
 			expect( stateField ).toBeDefined();
-			expect( stateField!.Edit ).toBeDefined();
+			expect( stateField!.Edit ).toBe( 'combobox' );
 		} );
 
 		test( 'should use ZIP code label for US postal code', () => {
@@ -339,56 +270,35 @@ describe( 'Region Address Fieldsets', () => {
 	} );
 
 	describe( 'State field behavior', () => {
-		test( 'should render input control when no states list provided', () => {
+		test( 'should be an optional free-text field when no states list is provided', () => {
 			const fields = RegionAddressFieldsets( undefined, 'US', asyncValidator );
-			const stateField = fields.find( ( f ) => f.id === 'state' );
+			const stateField = fields.find( ( f ) => f.id === 'state' )!;
 
-			render( <TestFieldEdit field={ stateField! } data={ { state: '' } } /> );
-
-			const stateInput = screen.getByLabelText( 'State' );
-			expect( stateInput ).toBeInTheDocument();
-			expect( stateInput.tagName ).toBe( 'INPUT' );
+			expect( stateField.label ).toBe( 'State' );
+			expect( stateField.Edit ).toBeUndefined();
+			expect( stateField.elements ).toBeUndefined();
+			expect( stateField.isValid?.required ).toBeUndefined();
 		} );
 
-		test( 'should render select control when states list provided', () => {
+		test( 'should offer the states list as required elements when one is provided', () => {
 			const fields = RegionAddressFieldsets( mockStatesListUS, 'US', asyncValidator );
-			const stateField = fields.find( ( f ) => f.id === 'state' );
+			const stateField = fields.find( ( f ) => f.id === 'state' )!;
 
-			render( <TestFieldEdit field={ stateField! } data={ { state: 'CA' } } /> );
-
-			const stateSelect = screen.getByLabelText( 'Select State' );
-			expect( stateSelect ).toBeInTheDocument();
-			expect( stateSelect.tagName ).toBe( 'SELECT' );
+			expect( stateField.label ).toBe( 'Select State' );
+			expect( stateField.placeholder ).toBe( 'Select State' );
+			expect( stateField.elements ).toEqual( [
+				{ label: 'California', value: 'CA' },
+				{ label: 'New York', value: 'NY' },
+			] );
+			expect( stateField.isValid?.required ).toBe( true );
 		} );
 
 		test( 'should use correct state label for Canada', () => {
 			const fields = RegionAddressFieldsets( mockStatesListCA, 'CA', asyncValidator );
-			const stateField = fields.find( ( f ) => f.id === 'state' );
+			const stateField = fields.find( ( f ) => f.id === 'state' )!;
 
-			render( <TestFieldEdit field={ stateField! } data={ { state: 'ON' } } /> );
-
-			const stateSelect = screen.getByLabelText( 'Select Province' );
-			expect( stateSelect ).toBeInTheDocument();
-		} );
-
-		test( 'should leave the select unselected until a state is chosen', () => {
-			const fields = RegionAddressFieldsets( mockStatesListCA, 'CA', asyncValidator );
-			const stateField = fields.find( ( f ) => f.id === 'state' );
-
-			render( <TestFieldEdit field={ stateField! } data={ { state: '' } } /> );
-
-			expect( screen.getByLabelText( 'Select Province' ) ).toHaveValue( '' );
-			expect( screen.getByRole( 'option', { name: 'Select Province' } ) ).toHaveValue( '' );
-		} );
-
-		test( 'should populate select options from states list', () => {
-			const fields = RegionAddressFieldsets( mockStatesListUS, 'US', asyncValidator );
-			const stateField = fields.find( ( f ) => f.id === 'state' );
-
-			render( <TestFieldEdit field={ stateField! } data={ { state: 'CA' } } /> );
-
-			expect( screen.getByText( 'California' ) ).toBeInTheDocument();
-			expect( screen.getByText( 'New York' ) ).toBeInTheDocument();
+			expect( stateField.label ).toBe( 'Select Province' );
+			expect( stateField.placeholder ).toBe( 'Select Province' );
 		} );
 	} );
 

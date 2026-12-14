@@ -1,7 +1,6 @@
 import { type DomainContactDetails, type StatesListItem } from '@automattic/api-core';
-import { __experimentalInputControl as InputControl, SelectControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { type DataFormControlProps, type Field, type FormField } from '@wordpress/dataviews';
+import { type Field, type FormField } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { createFieldAsyncValidator, type AsyncValidator } from './contact-validation-utils';
 import {
@@ -37,56 +36,15 @@ const getStateSelectLabel = (
 	}
 };
 
-const createStateFieldEdit = ( statesList: StatesListItem[] | undefined, countryCode: string ) => {
-	const StateFieldEdit = ( {
-		field,
-		onChange,
-		data,
-		hideLabelFromVision,
-	}: DataFormControlProps< DomainContactDetails > ) => {
-		const { id, getValue } = field;
-		const currentValue = getValue?.( { item: data } );
-
-		const stateLabel = getStateSelectLabel( countryCode, statesList );
-
-		if ( ! statesList || statesList.length === 0 ) {
-			return (
-				<InputControl
-					__next40pxDefaultSize
-					label={ hideLabelFromVision ? '' : stateLabel }
-					value={ currentValue }
-					onChange={ ( value ) => onChange( { [ id ]: value } ) }
-				/>
-			);
-		}
-
-		return (
-			<SelectControl
-				__next40pxDefaultSize
-				__nextHasNoMarginBottom
-				label={ hideLabelFromVision ? '' : stateLabel }
-				value={ currentValue }
-				options={ [
-					{ label: stateLabel, value: '' },
-					...statesList.map( ( state ) => ( {
-						label: state.name,
-						value: state.code,
-					} ) ),
-				] }
-				onChange={ ( value ) => onChange( { [ id ]: value } ) }
-			/>
-		);
-	};
-
-	return StateFieldEdit;
-};
-
 export function RegionAddressFieldsets(
 	statesList: StatesListItem[] | undefined,
 	countryCode: string,
 	asyncValidator: AsyncValidator
 ): Field< DomainContactDetails >[] {
-	const StateFieldEdit = createStateFieldEdit( statesList, countryCode );
+	const stateLabel = getStateSelectLabel( countryCode, statesList );
+	const stateElements =
+		statesList?.map( ( state ) => ( { label: state.name, value: state.code } ) ) ?? [];
+	const hasStates = stateElements.length > 0;
 
 	const fields: Field< DomainContactDetails >[] = [
 		{
@@ -119,10 +77,17 @@ export function RegionAddressFieldsets(
 		},
 		{
 			id: 'state',
+			label: stateLabel,
 			type: 'text',
 			getValue: ( { item }: { item: DomainContactDetails } ) => item.state ?? '',
-			Edit: StateFieldEdit,
+			// Without a forced combobox, DataForm renders a select below 10 elements,
+			// and that select has no empty option: it shows the first state while
+			// the value is still empty.
+			...( hasStates
+				? { Edit: 'combobox', elements: stateElements, placeholder: stateLabel }
+				: {} ),
 			isValid: {
+				...( hasStates ? { required: true } : {} ),
 				custom: createFieldAsyncValidator( 'state', asyncValidator ),
 			},
 		},

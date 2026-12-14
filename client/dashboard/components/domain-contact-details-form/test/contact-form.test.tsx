@@ -32,6 +32,58 @@ const alwaysValid = vi.fn( () =>
 	Promise.resolve( { success: true } )
 ) as unknown as ContactFormProps[ 'validate' ];
 
+const caContact: DomainContactDetails = {
+	...frIndividualContact,
+	phone: '+1.7805550123',
+	countryCode: 'CA',
+	city: 'Grande Prairie',
+	state: 'AB',
+	postalCode: 'T8V 7S1',
+	extra: {},
+};
+
+// Canada has 13 provinces and territories, so DataForm renders the State field
+// as a combobox, as it does in production.
+const caProvinces = [
+	{ code: 'AB', name: 'Alberta' },
+	{ code: 'BC', name: 'British Columbia' },
+	{ code: 'MB', name: 'Manitoba' },
+	{ code: 'NB', name: 'New Brunswick' },
+	{ code: 'NL', name: 'Newfoundland and Labrador' },
+	{ code: 'NT', name: 'Northwest Territories' },
+	{ code: 'NS', name: 'Nova Scotia' },
+	{ code: 'NU', name: 'Nunavut' },
+	{ code: 'ON', name: 'Ontario' },
+	{ code: 'PE', name: 'Prince Edward Island' },
+	{ code: 'QC', name: 'Quebec' },
+	{ code: 'SK', name: 'Saskatchewan' },
+	{ code: 'YT', name: 'Yukon' },
+];
+
+// Fewer than 10 entries, which DataForm would render as a select by default.
+const auStates = [
+	{ code: 'ACT', name: 'Australian Capital Territory' },
+	{ code: 'NSW', name: 'New South Wales' },
+	{ code: 'NT', name: 'Northern Territory' },
+	{ code: 'QLD', name: 'Queensland' },
+	{ code: 'SA', name: 'South Australia' },
+	{ code: 'TAS', name: 'Tasmania' },
+	{ code: 'VIC', name: 'Victoria' },
+	{ code: 'WA', name: 'Western Australia' },
+];
+
+function validateWith(
+	getMessages: ( item: DomainContactDetails ) => Record< string, string[] > | null
+) {
+	return vi.fn( ( item: DomainContactDetails ) => {
+		const messages = getMessages( item );
+		return Promise.resolve( messages ? { success: false, messages } : { success: true } );
+	} ) as unknown as ContactFormProps[ 'validate' ];
+}
+
+// ComboboxControl scrolls the highlighted option into view; jsdom doesn't implement it.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe( '<ContactForm>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com:443' )
@@ -41,12 +93,13 @@ describe( '<ContactForm>', () => {
 				{ code: 'FR', name: 'France' },
 				{ code: 'CA', name: 'Canada' },
 				{ code: 'IE', name: 'Ireland' },
+				{ code: 'NZ', name: 'New Zealand' },
+				{ code: 'AU', name: 'Australia' },
 			] )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/CA' ) )
-			.reply( 200, [
-				{ code: 'AB', name: 'Alberta' },
-				{ code: 'BC', name: 'British Columbia' },
-			] )
+			.reply( 200, caProvinces )
+			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/AU' ) )
+			.reply( 200, auStates )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/' ) )
 			.reply( 200, [] )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/meta/sms-country-codes/' ) )
@@ -56,6 +109,7 @@ describe( '<ContactForm>', () => {
 	} );
 
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
+		const user = userEvent.setup();
 		render(
 			<ContactForm
 				initialData={ {
@@ -74,8 +128,10 @@ describe( '<ContactForm>', () => {
 		);
 
 		const provinceSelect = await screen.findByRole( 'combobox', { name: 'Select Province' } );
-		expect( await screen.findByRole( 'option', { name: 'Alberta' } ) ).toBeVisible();
 		expect( provinceSelect ).toHaveValue( '' );
+
+		await user.click( provinceSelect );
+		expect( await screen.findByRole( 'option', { name: 'Alberta' } ) ).toBeVisible();
 	} );
 
 	test( 'does not submit a stored state for a country whose form hides the state field', async () => {
@@ -308,5 +364,162 @@ describe( '<ContactForm>', () => {
 			},
 			{ timeout: 3000 }
 		);
+	} );
+
+	// Regression tests for DOMENG-1463: an error the validation response reports
+	// for a field inside a row must reach that field's control, even when the
+	// user changed a different field.
+	test( 'shows a server error for the State field after another field changes', async () => {
+		const user = userEvent.setup();
+		const validate = validateWith( ( item ) =>
+			item.address1 === caContact.address1 ? null : { state: [ 'Bad state' ] }
+		);
+
+		render(
+			<ContactForm
+				initialData={ caContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		// Let the initial validation finish first. Otherwise the State field's own
+		// validator receives the error and the test does not reach the merge.
+		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
+		await user.type( await screen.findByRole( 'textbox', { name: 'Address' } ), 'x' );
+
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+		expect( save ).toBeDisabled();
+	} );
+
+	test( 'shows a server error for the first name after another field changes', async () => {
+		const user = userEvent.setup();
+		const validate = validateWith( ( item ) =>
+			item.address1 === caContact.address1 ? null : { first_name: [ 'Bad name' ] }
+		);
+
+		render(
+			<ContactForm
+				initialData={ caContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		await screen.findByRole( 'button', { name: 'Save' } );
+		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
+		await user.type( await screen.findByRole( 'textbox', { name: 'Address' } ), 'x' );
+
+		expect( await screen.findByText( 'Bad name', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+	} );
+
+	test( 'shows a server error for the State field after the State changes', async () => {
+		const user = userEvent.setup();
+		const validate = validateWith( ( item ) =>
+			item.state === 'BC' ? { state: [ 'Bad state' ] } : null
+		);
+
+		render(
+			<ContactForm
+				initialData={ caContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		await user.click( await screen.findByRole( 'combobox', { name: 'Select Province' } ) );
+		await user.click( await screen.findByRole( 'option', { name: 'British Columbia' } ) );
+		await user.tab();
+
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+	} );
+
+	test( 'requires a State when the country has a states list', async () => {
+		const user = userEvent.setup();
+		const validate = validateWith( () => null );
+
+		render(
+			<ContactForm
+				initialData={ { ...caContact, state: '' } }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const province = await screen.findByRole( 'combobox', { name: 'Select Province' } );
+		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'x' );
+		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
+
+		expect( province ).toBeRequired();
+		expect( save ).toBeDisabled();
+
+		// Picking a province is the only change that unblocks Save.
+		await user.click( province );
+		await user.click( await screen.findByRole( 'option', { name: 'Alberta' } ) );
+		await waitFor( () => expect( save ).toBeEnabled(), { timeout: 3000 } );
+	} );
+
+	test( 'shows a server error for a free-text State', async () => {
+		const user = userEvent.setup();
+		const validate = validateWith( ( item ) =>
+			item.state ? { state: [ 'Bad state' ] } : null
+		);
+
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					phone: '+64.211234567',
+					countryCode: 'NZ',
+					city: 'Wellington',
+					state: '',
+					postalCode: '6011',
+					extra: {},
+				} }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		await user.type( await screen.findByRole( 'textbox', { name: /^State/ } ), 'Nowhere' );
+		await user.tab();
+
+		expect( await screen.findByText( 'Bad state', {}, { timeout: 3000 } ) ).toBeInTheDocument();
+	} );
+
+	test( 'shows no state as selected for a short states list and an empty state', async () => {
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					phone: '+61.212345678',
+					countryCode: 'AU',
+					city: 'Sydney',
+					state: '',
+					postalCode: '2000',
+					extra: {},
+				} }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const stateControl = await screen.findByRole( 'combobox', { name: 'Select State' } );
+		expect( stateControl.tagName ).toBe( 'INPUT' );
+		expect( stateControl ).toHaveValue( '' );
 	} );
 } );
