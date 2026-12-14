@@ -455,7 +455,13 @@ function build( rootDir ) {
 			},
 		},
 		{
-			files: [ '**/test/**', '**/__tests__/**', '**/*.test.*', '**/*.spec.*' ],
+			files: [
+				'**/test/**',
+				'**/__tests__/**',
+				'**/test-utils/**',
+				'**/test-helpers/**',
+				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
+			],
 			// E2E tests run in a real browser, where navigating is fine.
 			ignores: [ 'test/e2e/**', 'packages/calypso-e2e/**', ...windowLocationFakes ],
 			rules: {

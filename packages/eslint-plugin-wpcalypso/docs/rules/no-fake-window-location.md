@@ -7,8 +7,13 @@ being added while wp-calypso moves to a newer jsdom.
 
 To check a navigation, spy on `browserLocation` from `@automattic/calypso-url`,
 which the code under test calls instead of `window.location`. To set the page's
-URL, call `window.history.replaceState()`. Writing `window.location.hash` is
-allowed, since jsdom handles hash changes.
+URL, call `window.history.replaceState()`. It can't change the origin: for
+another origin, call `jsdom.reconfigure( { url } )`, or set the URL for the
+whole file with a `@vitest-environment-options { "url": "…" }` comment. Writing
+`window.location.hash` is allowed, since jsdom handles hash changes.
+
+A test that runs in Node rather than jsdom has no `window` of its own: give its
+fake `window` a `location`, as in `global.window = { location: { href: '…' } }`.
 
 This rule is not part of the `recommended` preset; it encodes a
 wp-calypso-specific policy and is enabled for test files in the repository's

@@ -118,6 +118,6 @@ const rule = ( module.exports = function ( context ) {
 rule.ERROR_MESSAGE =
 	"Don't replace `window.location` or write its URL in tests: jsdom 21 and later don't allow it. " +
 	'Spy on `browserLocation` from `@automattic/calypso-url` to check a navigation, and set the ' +
-	'page URL with `window.history.replaceState()`.';
+	'page URL with `window.history.replaceState()`, or with `jsdom.reconfigure( { url } )` for another origin.';
 
 rule.schema = [];
