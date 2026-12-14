@@ -15,7 +15,7 @@ import { isJetpackModuleActivated } from '../../../utils/jetpack-modules';
 const fields = [
 	{
 		id: 'protect',
-		label: __( 'Enable brute force login protection' ),
+		label: __( 'Enable login protection' ),
 		Edit: 'checkbox',
 	},
 ];
@@ -35,13 +35,11 @@ export default function ProtectForm( {
 	const mutation = useMutation(
 		withSnackbar( siteJetpackModulesMutation( site.ID ), {
 			success: ( _data, { value } ) =>
-				value
-					? __( 'Brute force login protection enabled.' )
-					: __( 'Brute force login protection disabled.' ),
+				value ? __( 'Login protection enabled.' ) : __( 'Login protection disabled.' ),
 			error: ( _error, { value } ) =>
 				value
-					? __( 'Failed to enable brute force login protection.' )
-					: __( 'Failed to disable brute force login protection.' ),
+					? __( 'Failed to enable login protection.' )
+					: __( 'Failed to disable login protection.' ),
 		} )
 	);
 
@@ -65,7 +63,7 @@ export default function ProtectForm( {
 				<form onSubmit={ handleSubmit }>
 					<VStack spacing={ 4 }>
 						<SectionHeader
-							title={ __( 'Brute force login protection' ) }
+							title={ __( 'Login protection' ) }
 							description={ __(
 								'Prevent and block unwanted login attempts from bots and hackers attempting to log in to your website with common username and password combinations.'
 							) }
