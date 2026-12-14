@@ -5,11 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
-import {
-	mockLocationReplace,
-	mockUserSettings,
-	renderRoute,
-} from '../../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
 import '../notifications';
 
 const unauthenticated = {
@@ -25,12 +21,18 @@ describe( '/me', () => {
 	test( 'sends the user to reauthorize when their two-step session has expired', async () => {
 		mockUserSettings();
 		mockTwoStep().reply( 200, { two_step_reauthorization_required: true } );
-		const replace = mockLocationReplace();
 
-		renderRoute( '/me/notifications' );
+		const { router } = renderRoute( '/me/notifications' );
+		vi.spyOn( router, 'navigate' ).mockResolvedValue();
 
 		await waitFor( () =>
-			expect( replace ).toHaveBeenCalledWith( expect.stringContaining( '/me/reauth-required' ) )
+			expect( router.navigate ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					href: expect.stringContaining( '/me/reauth-required' ),
+					reloadDocument: true,
+					replace: true,
+				} )
+			)
 		);
 	} );
 

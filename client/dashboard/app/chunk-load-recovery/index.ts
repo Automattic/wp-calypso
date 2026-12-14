@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { bumpStat } from '../analytics';
 
 // Marks a page load as a chunk-load retry. Mirrors the classic Calypso
@@ -52,6 +53,6 @@ export function maybeReloadForChunkError( error: Error ): boolean {
 	// Reload with the retry flag set so the fresh load serves the current chunks.
 	const url = new URL( window.location.href );
 	url.searchParams.set( RETRY_PARAM, '1' );
-	window.location.replace( url.toString() );
+	browserLocation.replace( url.toString() );
 	return true;
 }

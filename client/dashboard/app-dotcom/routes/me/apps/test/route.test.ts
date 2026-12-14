@@ -3,19 +3,23 @@
  */
 
 import { waitFor } from '@testing-library/react';
-import {
-	mockLocationReplace,
-	mockUserSettings,
-	renderRoute,
-} from '../../../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 
 describe( '/me/apps', () => {
 	test( 'redirects to the apps landing page', async () => {
 		mockUserSettings();
-		const replace = mockLocationReplace();
 
-		renderRoute( '/me/apps' );
+		const { router } = renderRoute( '/me/apps' );
+		vi.spyOn( router, 'navigate' ).mockResolvedValue();
 
-		await waitFor( () => expect( replace ).toHaveBeenCalledWith( 'https://apps.wordpress.com/' ) );
+		await waitFor( () =>
+			expect( router.navigate ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					href: 'https://apps.wordpress.com/',
+					reloadDocument: true,
+					replace: true,
+				} )
+			)
+		);
 	} );
 } );

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useEffect, useState } from 'react';
 import type { StaticSiteImport } from '@automattic/api-queries';
 
@@ -19,7 +20,7 @@ export function useOpenPreviewWhenReady( siteImport: StaticSiteImport | null ) {
 	const willOpen = isFinishedHere && ( Boolean( previewUrl ) || !! siteImport?.isLookingUpPreview );
 	useEffect( () => {
 		if ( isFinishedHere && previewUrl ) {
-			window.location.assign( previewUrl );
+			browserLocation.assign( previewUrl );
 		}
 	}, [ isFinishedHere, previewUrl ] );
 	return willOpen;

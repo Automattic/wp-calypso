@@ -1,12 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import { vi } from 'vitest';
 import DomainUpsellCard from '..';
 import { render } from '../../../../../test-utils';
 import type { DomainSuggestion, Site } from '@automattic/api-core';
@@ -61,17 +63,12 @@ function waitForDescription( text: string ) {
 	return waitFor( () => expect( screen.getByRole( 'article' ) ).toHaveTextContent( text ) );
 }
 
-const originalLocation = window.location;
-
 beforeEach( () => {
-	Object.defineProperty( window, 'location', {
-		value: { href: '' },
-		writable: true,
-	} );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 } );
 
 afterEach( () => {
-	Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+	vi.restoreAllMocks();
 } );
 
 describe( '<DomainUpsellCard>', () => {
@@ -167,7 +164,11 @@ describe( '<DomainUpsellCard>', () => {
 		await waitForDescription( 'example.com is included' );
 		await user.click( button );
 
-		await waitFor( () => expect( window.location.href ).toContain( '/checkout/' ) );
+		await waitFor( () =>
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				expect.stringContaining( '/checkout/' )
+			)
+		);
 		expect( cartUpdate.isDone() ).toBe( true );
 	} );
 
@@ -186,7 +187,7 @@ describe( '<DomainUpsellCard>', () => {
 		await user.click( button );
 
 		await waitFor( () =>
-			expect( window.location.href ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				screen.getByRole( 'link', { name: 'choose your own' } ).getAttribute( 'href' )
 			)
 		);

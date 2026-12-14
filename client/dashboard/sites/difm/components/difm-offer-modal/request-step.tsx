@@ -1,4 +1,5 @@
 import { difmOfferBuildRequestMutation } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useMutation } from '@tanstack/react-query';
 import { Button, TextareaControl, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -103,15 +104,17 @@ export function RequestStep( {
 		}
 
 		// isAddingToCart stays true so the button stays busy until the page unloads.
-		window.location.href = addQueryArgs( wpcomLink( `/checkout/${ site.slug }` ), {
-			cancel_to: cancelTo ?? redirectToDashboardLink( { supportBackport: true } ),
-			// Every entry point returns to the site overview, which thanks the user.
-			redirect_to: addQueryArgs(
-				dashboardLink( `/sites/${ site.slug }` ),
-				DIFM_OFFER_PURCHASED_SEARCH
-			),
-			dashboard: getCurrentDashboard(),
-		} );
+		browserLocation.assign(
+			addQueryArgs( wpcomLink( `/checkout/${ site.slug }` ), {
+				cancel_to: cancelTo ?? redirectToDashboardLink( { supportBackport: true } ),
+				// Every entry point returns to the site overview, which thanks the user.
+				redirect_to: addQueryArgs(
+					dashboardLink( `/sites/${ site.slug }` ),
+					DIFM_OFFER_PURCHASED_SEARCH
+				),
+				dashboard: getCurrentDashboard(),
+			} )
+		);
 	};
 
 	const handleSubmit = ( event: React.FormEvent ) => {

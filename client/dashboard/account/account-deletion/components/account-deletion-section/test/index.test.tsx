@@ -19,8 +19,6 @@ function mockPurchases( purchases: object[] = [], monetizeSubscriptions: object[
 		.reply( 200, { subscriptions: monetizeSubscriptions } );
 }
 
-const DASHBOARD_URL = 'https://my.wordpress.com/me/account';
-
 async function openConfirmation( user: UserEvent ) {
 	mockPurchases();
 
@@ -72,24 +70,8 @@ describe( '<AccountDeletionSection>', () => {
 	} );
 
 	describe( 'confirmation screen', () => {
-		const originalLocation = window.location;
-
-		// The router reads the path, search and hash when it is created.
-		beforeEach( () => {
-			Object.defineProperty( window, 'location', {
-				writable: true,
-				value: {
-					href: DASHBOARD_URL,
-					origin: 'https://my.wordpress.com',
-					pathname: '/me/account',
-					search: '',
-					hash: '',
-				},
-			} );
-		} );
-
 		afterEach( () => {
-			Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+			vi.restoreAllMocks();
 		} );
 
 		test( 'requires the username before the account can be deleted', async () => {
@@ -107,7 +89,8 @@ describe( '<AccountDeletionSection>', () => {
 
 		test( 'leaves for the account-closed page with the restore token', async () => {
 			const user = userEvent.setup();
-			render( <AccountDeletionSection /> );
+			const { router } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/account/close' )
 				.reply( 200, { success: true, token: 'restore-token' } );
@@ -115,15 +98,18 @@ describe( '<AccountDeletionSection>', () => {
 			await confirmDeletion( user );
 
 			await waitFor( () =>
-				expect( window.location.href ).toBe(
-					'https://wordpress.com/me/account/closed?token=restore-token'
+				expect( router.navigate ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						href: 'https://wordpress.com/me/account/closed?token=restore-token',
+					} )
 				)
 			);
 		} );
 
 		test( 'leaves for the account-closed page when no restore token comes back', async () => {
 			const user = userEvent.setup();
-			render( <AccountDeletionSection /> );
+			const { router } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/account/close' )
 				.reply( 200, { success: true } );
@@ -131,13 +117,16 @@ describe( '<AccountDeletionSection>', () => {
 			await confirmDeletion( user );
 
 			await waitFor( () =>
-				expect( window.location.href ).toBe( 'https://wordpress.com/me/account/closed' )
+				expect( router.navigate ).toHaveBeenCalledWith(
+					expect.objectContaining( { href: 'https://wordpress.com/me/account/closed' } )
+				)
 			);
 		} );
 
 		test( 'still leaves when the section is gone before the account is closed', async () => {
 			const user = userEvent.setup();
-			const { unmount } = render( <AccountDeletionSection /> );
+			const { router, unmount } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			let respond = () => {};
 			const unmounted = new Promise< void >( ( resolve ) => {
 				respond = resolve;
@@ -154,8 +143,10 @@ describe( '<AccountDeletionSection>', () => {
 			respond();
 
 			await waitFor( () =>
-				expect( window.location.href ).toBe(
-					'https://wordpress.com/me/account/closed?token=restore-token'
+				expect( router.navigate ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						href: 'https://wordpress.com/me/account/closed?token=restore-token',
+					} )
 				)
 			);
 		} );
@@ -163,6 +154,7 @@ describe( '<AccountDeletionSection>', () => {
 		test( 'skips the unsaved-changes prompt once the account is closed', async () => {
 			const user = userEvent.setup();
 			const { router } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' );
 			// What the profile form registers while it has unsaved edits.
 			const unblock = router.history.block( {
 				blockerFn: () => true,
@@ -176,8 +168,10 @@ describe( '<AccountDeletionSection>', () => {
 				await confirmDeletion( user );
 
 				await waitFor( () =>
-					expect( window.location.href ).toBe(
-						'https://wordpress.com/me/account/closed?token=restore-token'
+					expect( router.navigate ).toHaveBeenCalledWith(
+						expect.objectContaining( {
+							href: 'https://wordpress.com/me/account/closed?token=restore-token',
+						} )
 					)
 				);
 				const unload = new Event( 'beforeunload', { cancelable: true } );
@@ -190,7 +184,8 @@ describe( '<AccountDeletionSection>', () => {
 
 		test( 'sends the request right away when the browser is offline', async () => {
 			const user = userEvent.setup();
-			const { unmount } = render( <AccountDeletionSection /> );
+			const { router, unmount } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/account/close' )
 				.replyWithError( 'Failed to fetch' );
@@ -206,7 +201,7 @@ describe( '<AccountDeletionSection>', () => {
 				await waitFor( () =>
 					expect( screen.getByRole( 'button', { name: 'Delete account' } ) ).toBeEnabled()
 				);
-				expect( window.location.href ).toBe( DASHBOARD_URL );
+				expect( router.navigate ).not.toHaveBeenCalled();
 			} finally {
 				// Unmount first: coming back online refetches mounted queries, which would
 				// take the next test's responses.
@@ -217,7 +212,8 @@ describe( '<AccountDeletionSection>', () => {
 
 		test( 'stays on the page and lets the user retry when the account cannot be closed', async () => {
 			const user = userEvent.setup();
-			render( <AccountDeletionSection /> );
+			const { router } = render( <AccountDeletionSection /> );
+			vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/account/close' )
 				.reply( 403, { error: 'atomic-site', message: 'Cannot close this account.' } )
@@ -229,13 +225,15 @@ describe( '<AccountDeletionSection>', () => {
 			await waitFor( () =>
 				expect( screen.getByRole( 'button', { name: 'Delete account' } ) ).toBeEnabled()
 			);
-			expect( window.location.href ).toBe( DASHBOARD_URL );
+			expect( router.navigate ).not.toHaveBeenCalled();
 
 			await user.click( screen.getByRole( 'button', { name: 'Delete account' } ) );
 
 			await waitFor( () =>
-				expect( window.location.href ).toBe(
-					'https://wordpress.com/me/account/closed?token=restore-token'
+				expect( router.navigate ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						href: 'https://wordpress.com/me/account/closed?token=restore-token',
+					} )
 				)
 			);
 		} );
