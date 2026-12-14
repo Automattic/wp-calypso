@@ -182,24 +182,18 @@ const NotificationApp = ( {
 	actionHandlers?: any;
 	wpcom: any;
 } ) => {
-	const {
-		viewSettings: isViewSettingsEnabled = false,
-		markAsUnread: isMarkAsUnreadEnabled = false,
-		markAllAsRead: isMarkAllAsReadEnabled = false,
-		fullView: isFullViewEnabled = false,
-	} = features;
 	const [ isReady, setIsReady ] = useState( !! getClient() );
 
 	useTracksSurface( tracksSurface );
 
 	useEffect( () => {
-		initClient( wpcom, { includeNoteContext: isViewSettingsEnabled } );
+		initClient( wpcom, { includeNoteContext: features.viewSettings } );
 		setIsReady( true );
 
 		store.dispatch( { type: 'APP_IS_READY' } );
 
 		return showNotes();
-	}, [ wpcom, isViewSettingsEnabled ] );
+	}, [ wpcom, features.viewSettings ] );
 
 	useEffect( () => {
 		getClient()?.setLocale( locale );
@@ -278,14 +272,14 @@ const NotificationApp = ( {
 				<AppProvider
 					client={ getClient() }
 					locale={ locale }
-					isViewSettingsEnabled={ isViewSettingsEnabled }
-					isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-					onOpenFullView={ isFullViewEnabled ? onOpenFullView : undefined }
+					isViewSettingsEnabled={ features.viewSettings }
+					isMarkAsUnreadEnabled={ features.markAsUnread }
+					onOpenFullView={ features.fullView ? onOpenFullView : undefined }
 				>
 					<NotificationContent
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
-						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+						isMarkAllAsReadEnabled={ features.markAllAsRead ?? false }
 					/>
 				</AppProvider>
 			</Provider>
