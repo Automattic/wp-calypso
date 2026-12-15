@@ -13,7 +13,7 @@ export const CARD_IMAGE_WIDTHS = [ 400, 800, 1200 ];
 
 // Matches the grid columns in the directory's style.scss.
 const CARD_IMAGE_SIZES =
-	'(min-width: 1440px) 310px, (min-width: 960px) 26vw, (min-width: 782px) 36vw, (min-width: 600px) 45vw, 100vw';
+	'(min-width: 1480px) 380px, (min-width: 960px) 28vw, (min-width: 782px) 36vw, (min-width: 600px) 45vw, 100vw';
 
 type StarterCardProps = {
 	starter: SiteStarterSummary;
@@ -46,8 +46,10 @@ export function StarterCard( { starter, isAboveTheFold = false }: StarterCardPro
 					/>
 				) }
 			</div>
-			<h3 className="site-starters-card__title">{ title }</h3>
-			{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
+			<div className="site-starters-card__meta">
+				<h3 className="site-starters-card__title">{ title }</h3>
+				{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
+			</div>
 		</LocalizedLink>
 	);
 }
