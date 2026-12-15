@@ -27,6 +27,8 @@ import {
 import { circularReferenceSafeJSONStringify } from './debug';
 import { setup } from './setup';
 
+let trackingScriptsInitialized = false;
+
 export const loadTrackingScripts = attemptLoad( async () => {
 	setup();
 
@@ -45,13 +47,17 @@ export const loadTrackingScripts = attemptLoad( async () => {
 		debug( 'loadTrackingScripts: [Loaded]', src );
 	}
 
+	// Initialize before reporting load errors so callers waiting on settled() can track.
+	if ( ! trackingScriptsInitialized ) {
+		trackingScriptsInitialized = true;
+		initLoadedTrackingScripts();
+	}
+
 	if ( hasError ) {
 		throw new Error( 'One or more tracking scripts failed to load' );
 	}
 
 	debug( 'loadTrackingScripts: load done' );
-
-	initLoadedTrackingScripts();
 
 	// uses JSON.stringify for consistency with recordOrder()
 	debug(
