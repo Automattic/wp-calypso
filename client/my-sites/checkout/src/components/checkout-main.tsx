@@ -88,7 +88,7 @@ import {
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
 	useSignupCartMemory,
-	useSignupLeave,
+	useMarkSignupCheckout,
 } from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
@@ -494,10 +494,11 @@ export default function CheckoutMain( {
 		[ ...responseCartErrors, cartLoadingError, cartProductPrepError ].filter( isValueTruthy )
 			.length > 0;
 
-	// Single-page signup goes back to the pricing page once its cart is empty.
-	const onLeaveAfterRemoving = useSignupLeave( onLeave, !! signupPlan );
+	// Leaving single-page signup, by Back or by emptying the cart, goes to the
+	// pricing page. Set from the address, not the arm, which an empty cart ends.
+	useMarkSignupCheckout( !! signupPlan );
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
-		useRemoveFromCartAndRedirect( cartKey, onLeaveAfterRemoving );
+		useRemoveFromCartAndRedirect( cartKey, onLeave );
 
 	const isForBusiness = responseCart?.tax?.location?.is_for_business ?? false;
 

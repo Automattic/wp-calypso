@@ -19,6 +19,7 @@ import {
 import { useSelector } from 'calypso/state';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
 import { getGiftCheckoutBackUrl } from './get-gift-checkout-back-url';
+import { useSignupLeaveUrl } from './src/components/checkout-redesign';
 import { sendMessageToOpener } from './src/lib/popup';
 import useValidCheckoutBackUrl, { getAllowedCancelToUrl } from './use-valid-checkout-back-url';
 import type { CheckoutLeaveRequest } from './src/hooks/use-checkout-host';
@@ -60,8 +61,11 @@ export const leaveCheckout = ( {
 	previousPath,
 	createUserAndSiteBeforeTransaction,
 	userHasClearedCart = false,
+	signupLeaveUrl,
 }: {
 	siteSlug?: string;
+	/** Single-page signup's way out, the pricing page: it wins over everything else. */
+	signupLeaveUrl?: string;
 	forceCheckoutBackUrl?: string;
 	previousPath?: string;
 	createUserAndSiteBeforeTransaction?: boolean;
@@ -73,6 +77,18 @@ export const leaveCheckout = ( {
 		previousPath,
 		createUserAndSiteBeforeTransaction,
 	} );
+
+	// Single-page signup starts on the pricing page and never falls back to onboarding.
+	if ( signupLeaveUrl ) {
+		if ( createUserAndSiteBeforeTransaction ) {
+			try {
+				window.localStorage.removeItem( 'shoppingCart' );
+				window.localStorage.removeItem( 'siteParams' );
+			} catch ( err ) {}
+		}
+		browserLocation.assign( signupLeaveUrl );
+		return;
+	}
 
 	const signupFlowName = getSignupCompleteFlowName();
 	const redirectToParam = getQueryArg( window.location.href, 'redirect_to' );
@@ -203,6 +219,7 @@ export function useCalypsoCheckoutLeave( {
 	// its account and site are created. Forget it only once the buyer empties
 	// the cart.
 	const isLoggedOutSitelessCheckout = Boolean( sitelessCheckoutType ) && cartKey === 'no-user';
+	const getSignupLeaveUrl = useSignupLeaveUrl();
 
 	return useCallback(
 		( { step, hasClearedCart }: CheckoutLeaveRequest ) => {
@@ -218,9 +235,11 @@ export function useCalypsoCheckoutLeave( {
 				previousPath: previousPathFromHost || previousRoute,
 				createUserAndSiteBeforeTransaction: isLoggedOutSitelessCheckout && hasClearedCart,
 				userHasClearedCart: hasClearedCart,
+				signupLeaveUrl: getSignupLeaveUrl(),
 			} );
 		},
 		[
+			getSignupLeaveUrl,
 			siteSlug,
 			checkoutBackUrl,
 			checkoutBackUrlDomains,

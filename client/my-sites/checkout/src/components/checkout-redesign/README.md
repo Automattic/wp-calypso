@@ -84,7 +84,7 @@ The `isSignup` setting builds on Variant 1. Desktop shows domain search and cont
 - `signup-plans.ts` maps yearly plans to three years and accepts short names like `premium-2y`. Domains start at two years, or three for a three-year plan. Changing the plan later leaves domain terms alone.
 - `cart-cards/plan-extras.tsx` shows the standalone value of included extras over the plan term when prices are available in the cart currency. The crossed-out prices still need legal review.
 - `signup-defaults.ts` marks added domains for unified checkout and supplies Coming Soon settings for the new site. Payment retries reuse the created site.
-- `use-signup-cart-memory.ts` restores products and the coupon in the same tab for the same plan URL. `use-signup-leave.ts` sends an emptied cart back to wordpress.com/pricing in the visitor's language, not to onboarding. `use-renewal-cost.ts` reads regular plan prices from the cart's variants.
+- `use-signup-cart-memory.ts` restores products and the coupon in the same tab for the same plan URL. `use-signup-leave.ts` sends every way out (Back, the masterbar's Back, an emptied cart) to wordpress.com/pricing in the visitor's language, never to onboarding or `cancel_to`. Checkout sets `signupCheckoutStore` and Calypso's `leaveCheckout()` reads it. `use-renewal-cost.ts` reads regular plan prices from the cart's variants.
 
 Scope signup styles to `.is-single-page-signup` in `single-page-signup.scss`. Keep the experiment's settings unchanged.
 

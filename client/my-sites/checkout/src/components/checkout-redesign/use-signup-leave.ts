@@ -1,30 +1,27 @@
-import { browserLocation } from '@automattic/calypso-url';
 import { useLocalizeUrl } from '@automattic/i18n-utils';
-import { useCallback } from 'react';
-import type { CheckoutLeaveRequest } from '../../hooks/use-checkout-host';
+import { useLayoutEffect } from 'react';
+import { signupCheckoutStore } from '../../lib/checkout-stores';
 
-/** Where single-page signup starts, and where emptying its cart goes back to. */
+/** Where single-page signup starts, and where leaving it goes back to. */
 export const SIGNUP_PRICING_URL = 'https://wordpress.com/pricing/';
 
 /**
- * Single-page signup's way out when the cart is emptied: back to the pricing
- * page, in the visitor's language. Checkout's own way would pick `cancel_to`,
- * the previous page or an onboarding flow, and someone who came straight from
- * the pricing page has only the last of those. Anything else leaves as usual.
+ * Tells the host while checkout shows single-page signup (see
+ * `signupCheckoutStore`). Off again when checkout goes.
  */
-export function useSignupLeave(
-	onLeave: ( request: CheckoutLeaveRequest ) => void,
-	isSignup: boolean
-) {
+export function useMarkSignupCheckout( isSignup: boolean ) {
+	useLayoutEffect( () => {
+		signupCheckoutStore.set( isSignup );
+		return () => signupCheckoutStore.set( false );
+	}, [ isSignup ] );
+}
+
+/**
+ * For the host: where leaving checkout goes while it shows single-page signup,
+ * the pricing page in the visitor's language, or undefined anywhere else.
+ * Called when leaving, so it reads the store as it is then.
+ */
+export function useSignupLeaveUrl(): () => string | undefined {
 	const localizeUrl = useLocalizeUrl();
-	return useCallback(
-		( request: CheckoutLeaveRequest ) => {
-			if ( isSignup && request.hasClearedCart ) {
-				browserLocation.assign( localizeUrl( SIGNUP_PRICING_URL ) );
-				return;
-			}
-			onLeave( request );
-		},
-		[ isSignup, localizeUrl, onLeave ]
-	);
+	return () => ( signupCheckoutStore.get() ? localizeUrl( SIGNUP_PRICING_URL ) : undefined );
 }

@@ -16,7 +16,7 @@ export { ORDER_STEP_ID, StepScreenAction, StepTracker, useStepScreens } from './
 export type { StepScreens } from './step-screens';
 export { getSignupSiteParams } from './signup-defaults';
 export { useSignupCartMemory } from './use-signup-cart-memory';
-export { useSignupLeave } from './use-signup-leave';
+export { SIGNUP_PRICING_URL, useMarkSignupCheckout, useSignupLeaveUrl } from './use-signup-leave';
 export { SummaryTotals } from './summary-totals';
 export { PaymentErrorRecovery, paymentErrorStore } from './payment-error-recovery';
 export { useCheckoutRedesignVariant } from './use-checkout-redesign-variant';
