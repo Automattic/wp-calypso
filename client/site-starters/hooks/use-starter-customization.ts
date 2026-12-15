@@ -1,13 +1,9 @@
 import { useState } from 'react';
-import type { StarterCustomizeOptions } from 'calypso/site-starters/lib/customize-options';
 
 export type StarterCustomization = {
 	siteTitle: string;
 	heading: string;
 	details: string;
-	contentPack?: string;
-	fontPair?: string;
-	palette?: string;
 };
 
 export type StarterCustomizationState = {
@@ -16,19 +12,14 @@ export type StarterCustomizationState = {
 };
 
 /**
- * What the visitor has set for their copy of a starter, starting from the first of each option.
+ * What the visitor has set for their copy of a starter.
  */
-export function useStarterCustomization(
-	options: StarterCustomizeOptions
-): StarterCustomizationState {
-	const [ values, setValues ] = useState< StarterCustomization >( () => ( {
+export function useStarterCustomization(): StarterCustomizationState {
+	const [ values, setValues ] = useState< StarterCustomization >( {
 		siteTitle: '',
 		heading: '',
 		details: '',
-		contentPack: options.contentPacks[ 0 ]?.slug,
-		fontPair: options.fontPairs[ 0 ]?.slug,
-		palette: options.palettes[ 0 ]?.slug,
-	} ) );
+	} );
 
 	return {
 		values,
@@ -41,9 +32,6 @@ export function useStarterCustomization(
 const QUERY_ARGS: Record< Exclude< keyof StarterCustomization, 'details' >, string > = {
 	siteTitle: 'site_title',
 	heading: 'heading',
-	contentPack: 'content',
-	fontPair: 'fonts',
-	palette: 'colors',
 };
 
 /**

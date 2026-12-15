@@ -1,7 +1,9 @@
-import { Button } from '@wordpress/components';
+import { Button, Dropdown, MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
-import { useEffect, useId, useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { check, chevronDown, copy } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
@@ -28,13 +30,12 @@ const AI_TOOLS = [
 ];
 
 /**
- * The starter's prompt, for people who build with their own AI: open it in one, or copy it.
+ * The starter's prompt, for people who build with their own AI: a button that opens it in one,
+ * or copies it.
  */
-export function StarterPrompt( { prompt }: { prompt: string } ) {
+export function StarterPrompt( { prompt, className }: { prompt: string; className?: string } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const [ isExpanded, setIsExpanded ] = useState( false );
 	const [ isCopied, setIsCopied ] = useState( false );
-	const promptId = useId();
 
 	const copyRef = useCopyToClipboard< HTMLButtonElement >( prompt, () => {
 		setIsCopied( true );
@@ -53,59 +54,53 @@ export function StarterPrompt( { prompt }: { prompt: string } ) {
 	}
 
 	return (
-		<section className="site-starter-prompt" aria-labelledby={ `${ promptId }-heading` }>
-			<div className="site-starter-prompt__header">
-				<h2 id={ `${ promptId }-heading` }>{ __( 'Ask your AI to build it' ) }</h2>
-				<div className="site-starter-prompt__actions">
-					{ AI_TOOLS.map( ( tool ) => (
-						<Button
-							key={ tool.key }
-							className="site-starter-prompt__tool"
-							href={ tool.getUrl( prompt ) }
-							target="_blank"
-							rel="noopener noreferrer"
-							label={ sprintf(
-								/* translators: %s: an AI tool's name, ChatGPT or Claude. */
-								__( 'Open in %s' ),
-								tool.name
-							) }
-							showTooltip
-							onClick={ () =>
-								recordSiteStartersEvent( 'calypso_site_starters_prompt_open', { tool: tool.key } )
-							}
-						>
-							<img src={ tool.logo } alt="" width={ 18 } height={ 18 } />
-						</Button>
-					) ) }
-					<Button
-						__next40pxDefaultSize
-						ref={ copyRef }
-						className="site-starter-prompt__copy"
-						variant="secondary"
-					>
-						{ isCopied ? __( 'Copied' ) : __( 'Copy' ) }
-					</Button>
-				</div>
-			</div>
-
-			<p
-				id={ promptId }
-				className={
-					isExpanded ? 'site-starter-prompt__text is-expanded' : 'site-starter-prompt__text'
-				}
-			>
-				{ prompt }
-			</p>
-
-			<Button
-				className="site-starter-prompt__toggle"
-				variant="link"
-				aria-expanded={ isExpanded }
-				aria-controls={ promptId }
-				onClick={ () => setIsExpanded( ! isExpanded ) }
-			>
-				{ isExpanded ? __( 'Show less' ) : __( 'Read all instructions' ) }
-			</Button>
-		</section>
+		<Dropdown
+			className={ clsx( 'site-starter-prompt', className ) }
+			contentClassName="site-starter-prompt__popover"
+			popoverProps={ { placement: 'bottom', resize: true } }
+			renderToggle={ ( { isOpen, onToggle } ) => (
+				<Button
+					__next40pxDefaultSize
+					className="site-starter-prompt__toggle"
+					variant="secondary"
+					icon={ chevronDown }
+					iconPosition="right"
+					aria-haspopup="menu"
+					aria-expanded={ isOpen }
+					onClick={ onToggle }
+				>
+					{ __( 'Ask your AI to build it' ) }
+				</Button>
+			) }
+			renderContent={ ( { onClose } ) => (
+				<NavigableMenu aria-label={ __( 'Ask your AI to build it' ) }>
+					<MenuGroup>
+						{ AI_TOOLS.map( ( tool ) => (
+							<MenuItem
+								key={ tool.key }
+								icon={ <img src={ tool.logo } alt="" width={ 20 } height={ 20 } /> }
+								iconPosition="left"
+								onClick={ () => {
+									window.open( tool.getUrl( prompt ), '_blank', 'noopener,noreferrer' );
+									recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
+										tool: tool.key,
+									} );
+									onClose();
+								} }
+							>
+								{ sprintf(
+									/* translators: %s: an AI tool's name, ChatGPT or Claude. */
+									__( 'Open in %s' ),
+									tool.name
+								) }
+							</MenuItem>
+						) ) }
+						<MenuItem ref={ copyRef } icon={ isCopied ? check : copy } iconPosition="left">
+							{ isCopied ? __( 'Copied' ) : __( 'Copy the prompt' ) }
+						</MenuItem>
+					</MenuGroup>
+				</NavigableMenu>
+			) }
+		/>
 	);
 }

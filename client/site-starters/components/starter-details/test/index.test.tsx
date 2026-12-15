@@ -126,23 +126,33 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
 	} );
 
-	it( 'shows the prompt for AI tools and opens it in Claude or ChatGPT', async () => {
+	it( 'opens the prompt in Claude or ChatGPT from the Ask your AI button', async () => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
 		renderDetails();
 
-		const section = screen.getByRole( 'region', { name: 'Ask your AI to build it' } );
-		expect( within( section ).getByText( 'Ask the owner for the bakery name.' ) ).toBeVisible();
+		const toggle = screen.getByRole( 'button', { name: 'Ask your AI to build it' } );
+		await userEvent.click( toggle );
 
-		const claude = within( section ).getByRole( 'link', { name: 'Open in Claude' } );
-		expect( claude ).toHaveAttribute(
-			'href',
-			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
-		);
-		expect( within( section ).getByRole( 'link', { name: 'Open in ChatGPT' } ) ).toHaveAttribute(
-			'href',
-			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		const menu = screen.getByRole( 'menu', { name: 'Ask your AI to build it' } );
+		expect(
+			within( menu ).getByRole( 'menuitem', { name: 'Copy the prompt' } )
+		).toBeInTheDocument();
+
+		await userEvent.click( within( menu ).getByRole( 'menuitem', { name: 'Open in ChatGPT' } ) );
+		expect( open ).toHaveBeenLastCalledWith(
+			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.',
+			'_blank',
+			'noopener,noreferrer'
 		);
 
-		await userEvent.click( claude );
+		await userEvent.click( toggle );
+		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Open in Claude' } ) );
+		expect( open ).toHaveBeenLastCalledWith(
+			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.',
+			'_blank',
+			'noopener,noreferrer'
+		);
+		open.mockRestore();
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
 			slug: 'neighbourhood-bakery',
@@ -152,11 +162,11 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
-	it( 'hides the prompt box when the starter has no prompt', () => {
+	it( 'hides the Ask your AI button when the starter has no prompt', () => {
 		renderDetails( { data: { ...starter, user_prompt: '' } } );
 
 		expect(
-			screen.queryByRole( 'region', { name: 'Ask your AI to build it' } )
+			screen.queryByRole( 'button', { name: 'Ask your AI to build it' } )
 		).not.toBeInTheDocument();
 	} );
 

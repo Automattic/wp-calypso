@@ -16,14 +16,13 @@ describe( 'addCustomizationToUrl', () => {
 		const url = new URL(
 			addCustomizationToUrl(
 				'https://wordpress.com/start?starter=bakery',
-				{ siteTitle: ' Crumb ', heading: '', palette: 'paper' },
+				{ siteTitle: ' Crumb ', heading: '' },
 				'starter_'
 			)
 		);
 
 		expect( url.searchParams.get( 'starter' ) ).toBe( 'bakery' );
 		expect( url.searchParams.get( 'starter_site_title' ) ).toBe( 'Crumb' );
-		expect( url.searchParams.get( 'starter_colors' ) ).toBe( 'paper' );
 		expect( url.searchParams.has( 'starter_heading' ) ).toBe( false );
 	} );
 

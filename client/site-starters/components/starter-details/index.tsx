@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { fullscreen, settings } from '@wordpress/icons';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
@@ -21,7 +21,6 @@ import {
 	getPreviewFrameUrl,
 	useStarterCustomization,
 } from 'calypso/site-starters/hooks/use-starter-customization';
-import { getStarterCustomizeOptions } from 'calypso/site-starters/lib/customize-options';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
 
@@ -57,8 +56,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, preview_url, user_prompt } = starter;
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const options = useMemo( () => getStarterCustomizeOptions(), [] );
-	const customization = useStarterCustomization( options );
+	const customization = useStarterCustomization();
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
@@ -119,7 +117,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						</div>
 						<StarterCustomize
 							className="site-starter-details__customize"
-							options={ options }
 							customization={ customization }
 						/>
 						<div className="site-starter-details__actions">
@@ -136,6 +133,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								{ __( 'Customize' ) }
 							</Button>
 							<StarterActions slug={ slug } customization={ customization.values } />
+							<StarterPrompt className="site-starter-details__prompt" prompt={ user_prompt } />
 						</div>
 					</aside>
 				</div>
@@ -154,7 +152,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								/>
 							</section>
 						) }
-						<StarterPrompt prompt={ user_prompt } />
 					</div>
 
 					{ categories.length > 0 && (
@@ -175,7 +172,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					options={ options }
 					customization={ customization }
 					onClose={ closeFullPreview }
 				/>
@@ -186,7 +182,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					previewSrc={ previewSrc }
-					options={ options }
 					customization={ customization }
 					onClose={ closeDrawer }
 				/>

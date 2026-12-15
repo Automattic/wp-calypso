@@ -151,14 +151,19 @@
 .site-starter-details__actions {
 	display: flex;
 	flex-direction: column;
+	gap: 8px;
 
 	@media ( max-width: $break-medium ) {
 		order: 3;
-		flex-direction: row;
-		gap: 8px;
+		flex-flow: row wrap;
 
 		.site-starter-actions__start {
 			flex: 1;
+		}
+
+		// On its own line under Customize and Start.
+		.site-starter-details__prompt {
+			flex-basis: 100%;
 		}
 	}
 }

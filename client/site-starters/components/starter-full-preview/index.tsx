@@ -5,7 +5,6 @@ import { arrowLeft, close, settings } from '@wordpress/icons';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
-import type { StarterCustomizeOptions } from 'calypso/site-starters/lib/customize-options';
 
 import './style.scss';
 
@@ -13,7 +12,6 @@ type StarterFullPreviewProps = {
 	slug: string;
 	title: string;
 	src: string;
-	options: StarterCustomizeOptions;
 	customization: StarterCustomizationState;
 	onClose: () => void;
 };
@@ -26,7 +24,6 @@ export function StarterFullPreview( {
 	slug,
 	title,
 	src,
-	options,
 	customization,
 	onClose,
 }: StarterFullPreviewProps ) {
@@ -76,7 +73,7 @@ export function StarterFullPreview( {
 								onClick={ () => setIsCustomizing( false ) }
 							/>
 						</div>
-						<StarterCustomize options={ options } customization={ customization } />
+						<StarterCustomize customization={ customization } />
 					</div>
 				) }
 

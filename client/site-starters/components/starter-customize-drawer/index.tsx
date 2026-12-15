@@ -5,7 +5,6 @@ import { StarterActions } from 'calypso/site-starters/components/starter-actions
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
-import type { StarterCustomizeOptions } from 'calypso/site-starters/lib/customize-options';
 
 import './style.scss';
 
@@ -13,7 +12,6 @@ type StarterCustomizeDrawerProps = {
 	slug: string;
 	title: string;
 	previewSrc?: string;
-	options: StarterCustomizeOptions;
 	customization: StarterCustomizationState;
 	onClose: () => void;
 };
@@ -26,7 +24,6 @@ export function StarterCustomizeDrawer( {
 	slug,
 	title,
 	previewSrc,
-	options,
 	customization,
 	onClose,
 }: StarterCustomizeDrawerProps ) {
@@ -57,7 +54,7 @@ export function StarterCustomizeDrawer( {
 					<Button icon={ close } label={ __( 'Close Customize' ) } onClick={ onClose } />
 				</div>
 				<div className="site-starter-customize-drawer__body">
-					<StarterCustomize options={ options } customization={ customization } />
+					<StarterCustomize customization={ customization } />
 				</div>
 				<div className="site-starter-customize-drawer__footer">
 					<StarterActions slug={ slug } customization={ customization.values } />

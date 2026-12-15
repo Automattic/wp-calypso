@@ -203,7 +203,6 @@
 		"site-spec/design-candidates": true,
 		"site-spec/preview-build": true,
 		"site-starters/demo-categories": true,
-		"site-starters/demo-customize": true,
 		"site-starters/directory": true,
 		"ssr/prefetch-timebox": false,
 		"stats/archive-breakdown": true,
