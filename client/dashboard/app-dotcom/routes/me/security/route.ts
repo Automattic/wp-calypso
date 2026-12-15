@@ -36,7 +36,7 @@ export const securityIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'security' )( {
+		createLazyRoute( 'security-index' )( {
 			component: d.default,
 		} )
 	)

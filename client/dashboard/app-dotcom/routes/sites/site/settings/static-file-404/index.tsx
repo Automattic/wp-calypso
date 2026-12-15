@@ -52,7 +52,7 @@ const form = {
 	fields: [ 'setting' ],
 };
 
-export default function SiteStaticFile404Settings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsStaticFile404Screen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: currentSetting } = useQuery( {
 		...siteStaticFile404SettingQuery( site.ID ),

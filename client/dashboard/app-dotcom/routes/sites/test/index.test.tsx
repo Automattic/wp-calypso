@@ -5,7 +5,7 @@
 import { startSiteCollisionListener } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import Sites from '..';
+import SitesScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../app/context';
 import { render } from '../../../../test-utils';
 import type { AppConfig } from '../../../../app/context';
@@ -61,7 +61,7 @@ function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.reply( 200, { calypso_preferences: preferences } );
 }
 
-describe( '<Sites>', () => {
+describe( '<SitesScreen>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/read/teams' )
@@ -85,7 +85,7 @@ describe( '<Sites>', () => {
 		test( 'shows the add new site button', async () => {
 			mockSites();
 
-			render( <Sites />, { user: { site_count: sites.length } as User } );
+			render( <SitesScreen />, { user: { site_count: sites.length } as User } );
 
 			expect( await screen.findByRole( 'button', { name: 'Add new site' } ) ).toBeVisible();
 		} );
@@ -107,7 +107,7 @@ describe( '<Sites>', () => {
 		test( 'shows the security key notice when the key needs to be re-registered', async () => {
 			mockPreferences( { two_step_security_key_reregister_required: true } );
 
-			render( <Sites />, {
+			render( <SitesScreen />, {
 				user: { site_count: sites.length } as User,
 				config: configWithMeSupport,
 			} );
@@ -118,7 +118,7 @@ describe( '<Sites>', () => {
 		test( 'shows the account email bouncing notice when the account email is bouncing', async () => {
 			mockPreferences();
 
-			render( <Sites />, {
+			render( <SitesScreen />, {
 				user: { site_count: sites.length, email_bouncing: true } as User,
 				config: configWithMeSupport,
 			} );
@@ -131,7 +131,7 @@ describe( '<Sites>', () => {
 		test( 'shows the recovery email notice when the recovery email matches the account email', async () => {
 			mockPreferences();
 
-			render( <Sites />, {
+			render( <SitesScreen />, {
 				user: { site_count: sites.length, recovery_email_matches_account_email: true } as User,
 				config: configWithMeSupport,
 			} );
@@ -150,7 +150,7 @@ describe( '<Sites>', () => {
 		test( 'lists sites', async () => {
 			mockSites();
 
-			render( <Sites />, { user: { site_count: 2 } as User } );
+			render( <SitesScreen />, { user: { site_count: 2 } as User } );
 
 			expect( await screen.findByText( 'My First Site' ) ).toBeVisible();
 			expect( screen.getByText( 'My Second Site' ) ).toBeVisible();
@@ -160,7 +160,9 @@ describe( '<Sites>', () => {
 			const deletedSite = { ...sites[ 1 ], ID: 3, name: 'My Deleted Site', is_deleted: true };
 			mockSites( [ sites[ 0 ], deletedSite ], ( query ) => query.site_visibility === 'all' );
 
-			render( <Sites search={ { is_deleted: true } } />, { user: { site_count: 2 } as User } );
+			render( <SitesScreen search={ { is_deleted: true } } />, {
+				user: { site_count: 2 } as User,
+			} );
 
 			expect( await screen.findByText( 'My Deleted Site' ) ).toBeVisible();
 			expect( screen.getByText( 'My First Site' ) ).toBeVisible();
@@ -170,7 +172,7 @@ describe( '<Sites>', () => {
 			const hiddenSite = { ...sites[ 1 ], ID: 3, name: 'My Hidden Site' };
 			mockSites( [ sites[ 0 ], hiddenSite ], ( query ) => query.site_visibility === 'all' );
 
-			render( <Sites search={ { restored: true } } />, { user: { site_count: 2 } as User } );
+			render( <SitesScreen search={ { restored: true } } />, { user: { site_count: 2 } as User } );
 
 			expect( await screen.findByText( 'My Hidden Site' ) ).toBeVisible();
 		} );
@@ -197,7 +199,7 @@ describe( '<Sites>', () => {
 				} as Site,
 			] );
 
-			const { queryClient } = render( <Sites />, {
+			const { queryClient } = render( <SitesScreen />, {
 				user: { site_count: 2 } as User,
 			} );
 
@@ -230,7 +232,7 @@ describe( '<Sites>', () => {
 		test( 'offers to restore a deleted site when the user has only deleted sites', async () => {
 			mockDeletedSitesCount( 1 );
 
-			render( <Sites />, { user: { site_count: 0 } as User } );
+			render( <SitesScreen />, { user: { site_count: 0 } as User } );
 
 			expect(
 				await screen.findByRole( 'heading', { name: 'You don’t have any active sites' } )
@@ -247,7 +249,7 @@ describe( '<Sites>', () => {
 		test( 'offers only to create a site when the user has no deleted sites', async () => {
 			mockDeletedSitesCount( 0 );
 
-			render( <Sites />, { user: { site_count: 0 } as User } );
+			render( <SitesScreen />, { user: { site_count: 0 } as User } );
 
 			expect(
 				await screen.findByRole( 'heading', { name: 'You don’t have any sites yet' } )

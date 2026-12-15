@@ -7,9 +7,9 @@ import '@testing-library/jest-dom';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import SiteAIToolsRead from '..';
+import SiteSettingsAIToolsReadScreen from '..';
 import { render, queryClient } from '../../../../../../../../test-utils';
-import SiteAIToolsWrite from '../../write';
+import SiteSettingsAIToolsWriteScreen from '../../write';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {
@@ -132,10 +132,10 @@ beforeEach( () => {
 		.reply( 200, { number: 0, teams: [] } );
 } );
 
-describe( '<SiteAIToolsRead>', () => {
+describe( '<SiteSettingsAIToolsReadScreen>', () => {
 	test( 'groups wpcom tools by the server group descriptors, like the account page', () => {
 		seed();
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'heading', { name: 'Content Authoring' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'heading', { name: 'Site' } ) ).not.toBeInTheDocument();
@@ -176,7 +176,7 @@ describe( '<SiteAIToolsRead>', () => {
 			},
 		] );
 
-		const { unmount } = render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, {
+		const { unmount } = render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, {
 			queryClient,
 		} );
 		const getGroupToggle = ( name: string ) => {
@@ -188,14 +188,14 @@ describe( '<SiteAIToolsRead>', () => {
 		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
 		unmount();
 
-		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
 	} );
 
 	test( 'a tool anchor in the URL opens its group and keeps the other tools visible', () => {
 		window.location.hash = '#wpcom-mcp/posts-list';
 		seed();
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
 		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeVisible();
@@ -205,7 +205,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'the page-level Enable all saves every tool and remote group on the page', async () => {
 		const user = userEvent.setup();
 		seed( {}, TOOLS_OFF );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = mockPageSave();
 		// The page-level toggle precedes the per-group intents in the document.
@@ -237,7 +237,7 @@ describe( '<SiteAIToolsRead>', () => {
 			siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey,
 			statsAbilities
 		);
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		for ( const expand of screen.getAllByRole( 'button', { name: 'Show operations' } ) ) {
 			await user.click( expand );
@@ -264,7 +264,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'shows which tools are skipped at page and group level and labels the opt-in tool in its group', async () => {
 		const user = userEvent.setup();
 		seed( OPT_IN_TOOL );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
 		const help =
@@ -295,7 +295,7 @@ describe( '<SiteAIToolsRead>', () => {
 				title: 'Export subscribers',
 			},
 		} );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
 		const pluralHelp =
@@ -306,7 +306,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'a group of only opt-in tools has no Enable all switch', () => {
 		seed();
-		const { unmount } = render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, {
+		const { unmount } = render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, {
 			queryClient,
 		} );
 		const togglesWithoutOptIn = screen.getAllByRole( 'checkbox', { name: 'Enable all' } ).length;
@@ -318,7 +318,7 @@ describe( '<SiteAIToolsRead>', () => {
 				group: null,
 			},
 		} );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'heading', { name: 'Other' } ) ).toBeVisible();
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } ) ).toHaveLength(
@@ -329,7 +329,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'the page-level Enable all leaves an opt-in tool off', async () => {
 		const user = userEvent.setup();
 		seed( OPT_IN_TOOL, TOOLS_OFF );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// Same body as without the opt-in tool: it gets no site value, so it keeps its account state.
 		const saveScope = mockPageSave();
@@ -349,7 +349,7 @@ describe( '<SiteAIToolsRead>', () => {
 				'wpcom-mcp/pages-list': ! enabled,
 				'wpcom-mcp/subscribers-list': ! enabled,
 			} );
-			render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+			render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 			const saveScope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/settings', {
@@ -371,7 +371,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'an opt-in tool that is off leaves unsaved site-published abilities on', () => {
 		seed( OPT_IN_TOOL, { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true } );
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// The page-level toggle is on only when the site's unsaved ability counts as on too.
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 0 ] ).toBeChecked();
@@ -380,7 +380,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'a site with MCP switched on shows read tools on even when the account has them off', async () => {
 		const user = userEvent.setup();
 		seed();
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
 		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeChecked();
@@ -403,7 +403,7 @@ describe( '<SiteAIToolsRead>', () => {
 					group_intents: readIntent === undefined ? {} : { read: readIntent },
 				},
 			} as unknown as UserSettings );
-			render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+			render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 			const group = screen.getByRole( 'group', { name: 'Jetpack Forms' } );
 			const toggle = within( group ).getByRole( 'checkbox', { name: 'Enable all' } );
@@ -413,7 +413,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	const firstSave = async ( expectedAbilities: Record< string, boolean > ) => {
 		const user = userEvent.setup();
-		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsReadScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 		const saveScope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/settings', {
 				mcp_abilities: { sites: [ { blog_id: JETPACK_SITE.ID, abilities: expectedAbilities } ] },

@@ -36,7 +36,7 @@ import { domainRoute } from './route';
 
 import './style.scss';
 
-export default function DomainOverview() {
+export default function DomainOverviewScreen() {
 	const locale = useLocale();
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );

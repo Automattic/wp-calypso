@@ -10,8 +10,8 @@ import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
 import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
-import { paymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
-import { purchaseSettingsRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPaymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
+import { billingPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import {
@@ -200,7 +200,7 @@ function BackupPaymentMethodNotice() {
 	const noticeText = createInterpolateElement(
 		__( 'If the renewal fails, a <link>backup payment method</link> may be used.' ),
 		{
-			link: <RouterLink to={ paymentMethodsRoute.fullPath } />,
+			link: <RouterLink to={ billingPaymentMethodsRoute.fullPath } />,
 		}
 	);
 	return <BillingPurchaseInfoPopover>{ noticeText }</BillingPurchaseInfoPopover>;
@@ -276,7 +276,7 @@ function PurchaseSettingLink( {
 	return (
 		<Link
 			{ ...props }
-			to={ purchaseSettingsRoute.fullPath }
+			to={ billingPurchaseRoute.fullPath }
 			params={ Object.assign( {}, props.params, { purchaseId: purchase.ID } ) }
 			title={ __( 'Manage purchase' ) }
 			disabled={ disabled }

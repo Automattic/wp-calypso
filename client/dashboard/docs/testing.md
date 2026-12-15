@@ -16,7 +16,7 @@ Prefer fewer tests. Add one only if breaking the behavior would stop someone fro
 Do:
 
 - Prove the test can fail: break the line of code it covers.
-- Name the top-level `describe()` after what the file tests: `<PHPVersionSettings>`, `usePersistentVisitCounter`, `/sites/$siteSlug/settings`.
+- Name the top-level `describe()` after what the file tests: `<SiteSettingsPhpScreen>`, `usePersistentVisitCounter`, `/sites/$siteSlug/settings`.
 - Name a test after what the user sees: `shows …`, `redirects to …`.
 - Keep fixtures to the fields the assertions need. Remove a field and run the file to check.
 

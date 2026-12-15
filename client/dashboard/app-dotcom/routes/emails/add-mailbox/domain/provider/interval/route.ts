@@ -11,10 +11,10 @@ import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../../../app/router/redirect';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../../../../emails/types';
 import { isTitanPlanTier } from '../../../../../../../emails/utils/titan-tiers';
-import { chooseEmailSolutionRoute } from '../../../../choose-email-solution/domain/route';
+import { emailsChooseEmailSolutionDomainRoute } from '../../../../choose-email-solution/domain/route';
 import { emailsRoute, redirectIfInvalidDomain } from '../../../../route';
 
-export const addMailboxRoute = createRoute( {
+export const emailsAddMailboxRoute = createRoute( {
 	head: ( { params } ) => ( {
 		meta: [
 			{
@@ -42,7 +42,7 @@ export const addMailboxRoute = createRoute( {
 			! Object.values( IntervalLength ).includes( interval )
 		) {
 			throw dashboardRedirect( {
-				to: chooseEmailSolutionRoute.to,
+				to: emailsChooseEmailSolutionDomainRoute.to,
 				params: { domain: domainName },
 			} );
 		}
@@ -65,7 +65,7 @@ export const addMailboxRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'add-mailbox' )( {
+		createLazyRoute( 'emails-add-mailbox' )( {
 			component: d.default,
 		} )
 	)

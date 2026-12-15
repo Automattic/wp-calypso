@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../../test-utils';
-import PreferencesDefaults from '../index';
+import PreferencesDefaultsScreen from '../index';
 import type { Site, User, UserPreferences } from '@automattic/api-core';
 
 // The suggestions list scrolls the highlighted option into view, which JSDOM lacks.
@@ -80,10 +80,10 @@ function saveButtonFor( formName: string ) {
 }
 
 function renderPage() {
-	return render( <PreferencesDefaults />, { user } );
+	return render( <PreferencesDefaultsScreen />, { user } );
 }
 
-describe( '<PreferencesDefaults>', () => {
+describe( '<PreferencesDefaultsScreen>', () => {
 	describe( 'landing page', () => {
 		test( 'save button is disabled until the selection changes', async () => {
 			const currentUser = userEvent.setup();
@@ -335,7 +335,7 @@ describe( '<PreferencesDefaults>', () => {
 			mockUserSettings( null );
 			mockSites( [] );
 
-			render( <PreferencesDefaults />, { user: { ID: 1, visible_site_count: 0 } as User } );
+			render( <PreferencesDefaultsScreen />, { user: { ID: 1, visible_site_count: 0 } as User } );
 
 			await screen.findByRole( 'form', { name: 'Primary site' } );
 			expect( screen.queryByLabelText( 'Site' ) ).not.toBeInTheDocument();

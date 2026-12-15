@@ -62,7 +62,7 @@ function ApmToggle( { site }: { site: Site } ) {
 	);
 }
 
-export default function ApmSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsApmScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

@@ -10,7 +10,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 
-export default function ReaderPreferences() {
+export default function PreferencesReaderScreen() {
 	const { data: isSeenPostsEnabled } = useSuspenseQuery(
 		userPreferenceQuery( 'reader-seen-posts' )
 	);

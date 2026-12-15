@@ -173,7 +173,7 @@ function SiteOverviewSecondaryCards( {
 	);
 }
 
-function SiteOverview( {
+export default function SiteOverviewScreen( {
 	siteSlug,
 	search = {},
 }: {
@@ -329,5 +329,3 @@ function SiteOverview( {
 		</PageLayout>
 	);
 }
-
-export default SiteOverview;

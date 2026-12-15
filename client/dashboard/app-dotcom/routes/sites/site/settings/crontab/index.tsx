@@ -101,7 +101,7 @@ const DEFAULT_VIEW: View = {
 	showDescription: true,
 };
 
-export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsCrontabScreen( { siteSlug }: { siteSlug: string } ) {
 	const router = useRouter();
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const locale = useLocale();

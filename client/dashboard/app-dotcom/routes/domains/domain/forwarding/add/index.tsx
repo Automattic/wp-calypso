@@ -18,7 +18,7 @@ import { domainForwardingRoute } from '../route';
 import type { FormData } from '../../../../../../domains/forwarding/components/domain-forwarding-form';
 import type { DomainForwardingSaveData } from '@automattic/api-core';
 
-export default function AddDomainForwarding() {
+export default function DomainForwardingAddScreen() {
 	const router = useRouter();
 	const { domainName } = domainRoute.useParams();
 	const saveMutation = useMutation(

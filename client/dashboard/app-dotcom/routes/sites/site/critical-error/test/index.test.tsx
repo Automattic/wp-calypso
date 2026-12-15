@@ -7,7 +7,7 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import SiteCriticalError from '..';
+import SiteCriticalErrorScreen from '..';
 import { render } from '../../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
@@ -41,10 +41,10 @@ function renderCriticalError( site: Site ) {
 	} );
 	queryClient.setQueryData( siteBySlugQuery( siteSlug ).queryKey, site );
 
-	return render( <SiteCriticalError siteSlug={ siteSlug } />, { queryClient } );
+	return render( <SiteCriticalErrorScreen siteSlug={ siteSlug } />, { queryClient } );
 }
 
-describe( '<SiteCriticalError>', () => {
+describe( '<SiteCriticalErrorScreen>', () => {
 	test( 'links to the SFTP/SSH settings when the plan includes SFTP', async () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = renderCriticalError( createSite() );

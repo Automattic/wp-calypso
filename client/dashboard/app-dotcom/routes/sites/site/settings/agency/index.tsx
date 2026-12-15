@@ -45,7 +45,7 @@ const form = {
 	fields: [ { id: 'is_fully_managed_agency_site' } as FormField ],
 };
 
-export default function SettingsAgency( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAgencyScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: siteSettings } = useQuery( siteSettingsQuery( site.ID ) );
 	const mutation = useMutation(

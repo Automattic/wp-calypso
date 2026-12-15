@@ -49,7 +49,7 @@ const getProduct = ( site: Site ) => {
 	};
 };
 
-const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
+export default function SiteTrialEndedScreen( { siteSlug }: { siteSlug: string } ) {
 	const [ isSiteDeleteModalOpen, setIsSiteDeleteModalOpen ] = useState( false );
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const product = getProduct( site );
@@ -135,6 +135,4 @@ const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
 			</VStack>
 		</PageLayout>
 	);
-};
-
-export default SiteTrialEnded;
+}

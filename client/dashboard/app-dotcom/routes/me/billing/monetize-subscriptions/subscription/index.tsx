@@ -25,8 +25,8 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { formatDate } from '../../../../../../utils/datetime';
 import { wpcomLink } from '../../../../../../utils/link';
-import { monetizeSubscriptionsRoute } from '../route';
-import { monetizeSubscriptionRoute } from './route';
+import { billingMonetizeSubscriptionsRoute } from '../route';
+import { billingMonetizeSubscriptionRoute } from './route';
 
 import './style.scss';
 
@@ -160,7 +160,7 @@ function CancelOrRemoveButton( {
 
 		stopSubscription( null, {
 			onSuccess: () => {
-				navigate( { to: monetizeSubscriptionsRoute.fullPath } );
+				navigate( { to: billingMonetizeSubscriptionsRoute.fullPath } );
 			},
 		} );
 	};
@@ -178,8 +178,8 @@ function CancelOrRemoveButton( {
 	);
 }
 
-export default function MonetizeSubscriptionDetails() {
-	const params = monetizeSubscriptionRoute.useParams();
+export default function BillingMonetizeSubscriptionScreen() {
+	const params = billingMonetizeSubscriptionRoute.useParams();
 	const subscriptionId: string = params.subscriptionId ?? '';
 	const { data: subscription } = useQuery( monetizeSubscriptionQuery( subscriptionId ) );
 

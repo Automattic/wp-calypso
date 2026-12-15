@@ -10,7 +10,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import BackupsListPage from '..';
+import SiteBackupsScreen from '..';
 import { BackupsPage } from '../../../../../../sites/backups/components/backups-page';
 import { render } from '../../../../../../test-utils';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -149,7 +149,7 @@ function renderBackupsListPage(
 		timezoneString?: string;
 		requests?: Record< string, unknown >[];
 	} = {},
-	page: ReactElement = <BackupsListPage siteSlug="test-site" />
+	page: ReactElement = <SiteBackupsScreen siteSlug="test-site" />
 ) {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
 
@@ -209,7 +209,7 @@ function renderBackupsListPage(
 test.each( summaryTestCases )(
 	'renders the details section correctly for rewindId %s',
 	async ( rewindId, summary ) => {
-		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
+		renderBackupsListPage( {}, <SiteBackupsScreen siteSlug="test-site" rewindId={ rewindId } /> );
 
 		await waitFor( () => {
 			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );

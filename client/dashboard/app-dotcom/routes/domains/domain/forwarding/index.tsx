@@ -50,7 +50,7 @@ const DEFAULT_LAYOUTS = {
 	list: {},
 };
 
-function DomainForwarding() {
+export default function DomainForwardingScreen() {
 	const router = useRouter();
 	const hasEnTranslation = useHasEnTranslation();
 
@@ -226,5 +226,3 @@ function DomainForwarding() {
 		</PageLayout>
 	);
 }
-
-export default DomainForwarding;

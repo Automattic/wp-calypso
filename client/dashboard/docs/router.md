@@ -35,7 +35,7 @@ If a loader throws, the route renders the error page instead of the screen. Only
 To add a new route to the dashboard:
 
 1. Create the screen as the default export of `index.tsx` in the `app-dotcom/routes/` folder that follows the route's URL, as [Directory Structure](./directory-structure.md#screens) describes.
-2. Create the route in `route.ts` next to the screen (`route.tsx` if it has JSX). Its `getParentRoute` returns the route from the parent folder's `route.ts`. Lazy-load the screen with `import( '.' )` and, for a site screen, pass it its params as in [Reading Params and Search Params](#reading-params-and-search-params).
+2. Create the route in `route.ts` next to the screen (`route.tsx` if it has JSX). Its `getParentRoute` returns the route from the parent folder's `route.ts`. Lazy-load the screen with `.lazy()`, `import( '.' )` and `createLazyRoute()`, as in [Reading Params and Search Params](#reading-params-and-search-params), and pass a site screen its params. Set an error component in `createRoute()` with `errorComponent: lazyRouteComponent( () => import( './error' ) )`, so that it can render when `beforeLoad` throws before the lazy route has loaded. Name all of these as [Directory Structure](./directory-structure.md#naming) describes.
 3. Add the route to its section's list in `app-dotcom/routes/tree.tsx`. Only `tree.tsx` calls `addChildren()`, so a parent route never imports its children, and route files never import each other in a cycle. The one exception is `sites/site/route.tsx`, whose `beforeLoad` reads the ids of the domains and site-building-in-progress routes through `getDifmLiteAllowedRoutes()`, a function so that the cycle is only followed when it runs.
 4. Define loaders for any data requirements.
 

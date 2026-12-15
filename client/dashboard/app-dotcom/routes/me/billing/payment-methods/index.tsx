@@ -29,7 +29,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 import { formatCreditCardExpiry } from '../../../../../utils/datetime';
-import { addPaymentMethodRoute } from './add/route';
+import { billingPaymentMethodsAddRoute } from './add/route';
 import type { StoredPaymentMethod } from '@automattic/api-core';
 import type { View, Fields, SortDirection, Action } from '@wordpress/dataviews';
 
@@ -72,7 +72,7 @@ function getItemId( item: StoredPaymentMethod ): string {
 	return item.stored_details_id;
 }
 
-export default function PaymentMethods() {
+export default function BillingPaymentMethodsScreen() {
 	const navigate = useNavigate();
 	const [ removeDialogPaymentMethod, setRemoveDialogPaymentMethod ] = useState<
 		StoredPaymentMethod | undefined
@@ -243,7 +243,7 @@ export default function PaymentMethods() {
 							variant="primary"
 							onClick={ () => {
 								recordTracksEvent( 'calypso_dashboard_payment_method_add_click' );
-								navigate( { to: addPaymentMethodRoute.to } );
+								navigate( { to: billingPaymentMethodsAddRoute.to } );
 							} }
 						>
 							{ __( 'Add payment method' ) }

@@ -64,7 +64,7 @@ const form = {
 	fields: [ 'user' ],
 };
 
-export default function TransferDomainToOtherUser() {
+export default function DomainTransferToOtherUserScreen() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: users } = useSuspenseQuery(

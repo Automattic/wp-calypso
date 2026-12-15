@@ -177,7 +177,7 @@ const SocialLoginItem = ( {
 	);
 };
 
-export default function SecuritySocialLogins() {
+export default function SecuritySocialLoginsScreen() {
 	const redirectUri =
 		typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
 	// Connecting clears the query, and the row has to stay to show the result.

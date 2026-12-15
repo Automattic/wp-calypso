@@ -110,7 +110,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 	);
 };
 
-const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
+export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( {
 		...siteBySlugQuery( siteSlug ),
 		refetchInterval: RECOVERY_POLL_INTERVAL_MS,
@@ -304,6 +304,4 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 			</VStack>
 		</PageLayout>
 	);
-};
-
-export default SiteCriticalError;
+}

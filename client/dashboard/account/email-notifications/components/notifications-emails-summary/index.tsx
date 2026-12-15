@@ -5,7 +5,7 @@ import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { envelope } from '@wordpress/icons';
 import { useMemo } from 'react';
-import { notificationsEmailsRoute } from '../../../../app-dotcom/routes/me/notifications/emails/route';
+import { meNotificationsEmailsRoute } from '../../../../app-dotcom/routes/me/notifications/emails/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 
 export const NotificationsEmailsSummary = ( { density }: { density?: Density } ) => {
@@ -21,7 +21,7 @@ export const NotificationsEmailsSummary = ( { density }: { density?: Density } )
 	return (
 		<RouterLinkSummaryButton
 			density={ density }
-			to={ notificationsEmailsRoute.fullPath }
+			to={ meNotificationsEmailsRoute.fullPath }
 			title={ __( 'Emails' ) }
 			description={ __(
 				'Manage how you receive emails. Set the frequency, choose a format, or pause all emails.'

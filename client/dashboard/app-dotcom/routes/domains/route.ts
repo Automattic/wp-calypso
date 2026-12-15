@@ -33,7 +33,7 @@ export const domainsIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domains' )( {
+		createLazyRoute( 'domains-index' )( {
 			component: d.default,
 		} )
 	)

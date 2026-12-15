@@ -10,7 +10,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../../app/snackbars';
 import { defaultUser, render } from '../../../../../../test-utils';
-import SecuritySocialLogins from '../index';
+import SecuritySocialLoginsScreen from '../index';
 import type { User } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', () => {
@@ -32,7 +32,7 @@ function renderPage( { query = '', connections = [] as object[] } = {} ) {
 	window.history.pushState( {}, '', PAGE + query );
 	return render(
 		<>
-			<SecuritySocialLogins />
+			<SecuritySocialLoginsScreen />
 			<Snackbars />
 		</>,
 		{ user: { ...defaultUser, social_login_connections: connections } as User }
@@ -78,7 +78,7 @@ const findSnackbarTexts = async () =>
 
 const settle = () => new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 
-describe( '<SecuritySocialLogins>', () => {
+describe( '<SecuritySocialLoginsScreen>', () => {
 	afterEach( () => {
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );

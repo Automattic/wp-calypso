@@ -13,7 +13,7 @@ const isMailboxProvider = ( value: unknown ): value is MailboxProvider =>
 const isIntervalLength = ( value: unknown ): value is IntervalLength =>
 	value === IntervalLength.Monthly || value === IntervalLength.Annually;
 
-export const chooseDomainRoute = createRoute( {
+export const emailsChooseDomainRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -49,7 +49,7 @@ export const chooseDomainRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'choose-domain' )( {
+		createLazyRoute( 'emails-choose-domain' )( {
 			component: d.default,
 		} )
 	)

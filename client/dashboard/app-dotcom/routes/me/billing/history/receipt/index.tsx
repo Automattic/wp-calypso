@@ -16,13 +16,13 @@ import { mergeTaxIsForBusiness } from '../../../../../../billing/receipts/utils'
 import { Card, CardBody } from '../../../../../../components/card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
-import { receiptRoute } from './route';
+import { billingHistoryReceiptRoute } from './route';
 import type { Receipt } from '@automattic/api-core';
 
 import './style.scss';
 
-export default function Receipt() {
-	const params = receiptRoute.useParams();
+export default function BillingHistoryReceiptScreen() {
+	const params = billingHistoryReceiptRoute.useParams();
 	const receiptId = parseInt( params.receiptId );
 	const { data: receipt } = useSuspenseQuery( receiptQuery( receiptId ) );
 	const { data: receipts = [] } = useQuery( userReceiptsQuery() );

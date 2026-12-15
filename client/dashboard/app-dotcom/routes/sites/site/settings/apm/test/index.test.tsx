@@ -5,7 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import ApmSettings from '..';
+import SiteSettingsApmScreen from '..';
 import { render } from '../../../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
@@ -51,11 +51,11 @@ function mockApmToggle( expectedActive: boolean ) {
 		.reply( 200, JSON.stringify( expectedActive ), { 'Content-Type': 'application/json' } );
 }
 
-describe( '<ApmSettings>', () => {
+describe( '<SiteSettingsApmScreen>', () => {
 	test( 'shows Enable affordance when APM is disabled', async () => {
 		mockSite( businessSite( false ) );
 
-		render( <ApmSettings siteSlug={ siteSlug } /> );
+		render( <SiteSettingsApmScreen siteSlug={ siteSlug } /> );
 
 		expect( await screen.findByText( 'APM is disabled' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Enable' } ) ).toBeVisible();
@@ -64,7 +64,7 @@ describe( '<ApmSettings>', () => {
 	test( 'shows Disable affordance when APM is enabled', async () => {
 		mockSite( businessSite( true ) );
 
-		render( <ApmSettings siteSlug={ siteSlug } /> );
+		render( <SiteSettingsApmScreen siteSlug={ siteSlug } /> );
 
 		expect( await screen.findByText( 'APM is enabled' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Disable' } ) ).toBeVisible();
@@ -74,7 +74,7 @@ describe( '<ApmSettings>', () => {
 		mockSite( businessSite( true ) );
 		const scope = mockApmToggle( false );
 
-		render( <ApmSettings siteSlug={ siteSlug } /> );
+		render( <SiteSettingsApmScreen siteSlug={ siteSlug } /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Disable' } ) );
 
@@ -86,7 +86,7 @@ describe( '<ApmSettings>', () => {
 	test( 'renders upsell on a plan below Business', async () => {
 		mockSite( personalSite );
 
-		render( <ApmSettings siteSlug={ siteSlug } /> );
+		render( <SiteSettingsApmScreen siteSlug={ siteSlug } /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Enable' } ) ).not.toBeInTheDocument();

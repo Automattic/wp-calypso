@@ -7,7 +7,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function NotificationsComments() {
+export default function MeNotificationsCommentsScreen() {
 	return (
 		<PageLayout
 			size="small"

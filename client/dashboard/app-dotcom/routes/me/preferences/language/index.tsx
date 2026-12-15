@@ -25,7 +25,7 @@ import PageLayout from '../../../../../components/page-layout';
 import type { UserSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
 
-export default function Language() {
+export default function PreferencesLanguageScreen() {
 	const { data: serverData } = useQuery( {
 		...userSettingsQuery(),
 		meta: { persist: false },

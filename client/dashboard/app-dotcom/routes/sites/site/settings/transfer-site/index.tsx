@@ -48,7 +48,7 @@ const SettingsTransferSitePageLayout = ( { children }: { children: React.ReactNo
 };
 
 // TODO: Use Stepper component when the design is ready.
-export default function SettingsTransferSite( {
+export default function SiteSettingsTransferSiteScreen( {
 	siteSlug,
 	context,
 }: {

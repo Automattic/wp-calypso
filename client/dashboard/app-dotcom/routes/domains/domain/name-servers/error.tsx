@@ -2,7 +2,7 @@ import { TLDMaintenanceNoticeLayout } from '../../../../../domains/components/ma
 import { toError } from '../../../../../utils/to-error';
 import { NameServersLayout } from './layout';
 
-export default function NameServersError( { error }: { error: unknown } ) {
+export default function DomainNameServersError( { error }: { error: unknown } ) {
 	return (
 		<TLDMaintenanceNoticeLayout error={ toError( error ) }>
 			{ ( { maintenanceNotice } ) => <NameServersLayout notices={ maintenanceNotice } /> }

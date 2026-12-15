@@ -8,7 +8,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo, type JSX } from 'react';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
-import { receiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
+import { billingHistoryReceiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
 import { isAkismetPro500Plan } from '../../../utils/akismet';
 import { getTaxName } from '../../tax-details/utils';
 import {
@@ -77,7 +77,7 @@ export function useActions() {
 				callback: ( items: Receipt[] ) => {
 					const item = items[ 0 ];
 					navigate( {
-						to: receiptRoute.fullPath,
+						to: billingHistoryReceiptRoute.fullPath,
 						params: { receiptId: item.id },
 					} );
 				},
@@ -200,7 +200,7 @@ export function getFields(
 				return (
 					<Stack direction="column" gap="xs" className="billing-history-service">
 						<Link
-							to={ receiptRoute.fullPath }
+							to={ billingHistoryReceiptRoute.fullPath }
 							params={ { receiptId: item.id } }
 							title={ __( 'View receipt' ) }
 							className="receipts-link-to-receipt"

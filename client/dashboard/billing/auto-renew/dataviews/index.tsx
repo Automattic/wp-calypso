@@ -4,7 +4,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useLocale } from '../../../app/locale';
-import { changePaymentMethodRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import { ActionList } from '../../../components/action-list';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { formatDate } from '../../../utils/datetime';
@@ -143,7 +143,7 @@ export function getFields( {
 										size="compact"
 										onClick={ () =>
 											navigate( {
-												to: changePaymentMethodRoute.fullPath,
+												to: billingPurchasePaymentMethodChangeRoute.fullPath,
 												params: { purchaseId: purchase.ID },
 											} )
 										}
@@ -184,7 +184,7 @@ export function getFields( {
 									__next40pxDefaultSize
 									onClick={ () =>
 										navigate( {
-											to: changePaymentMethodRoute.fullPath,
+											to: billingPurchasePaymentMethodChangeRoute.fullPath,
 											params: { purchaseId: purchase.ID },
 										} )
 									}

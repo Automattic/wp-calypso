@@ -13,7 +13,13 @@ import { isP2 } from '../../../../utils/site-types';
 import { toError } from '../../../../utils/to-error';
 import type { Site } from '@automattic/api-core';
 
-export default function Error( { error: thrown, siteSlug }: { error: unknown; siteSlug: string } ) {
+export default function SiteError( {
+	error: thrown,
+	siteSlug,
+}: {
+	error: unknown;
+	siteSlug: string;
+} ) {
 	const error = toError( thrown );
 	if ( isInaccessibleJetpackError( error ) ) {
 		return <InaccessibleJetpackError error={ error } siteSlug={ siteSlug } />;

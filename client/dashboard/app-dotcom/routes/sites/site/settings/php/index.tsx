@@ -22,7 +22,7 @@ import { hasHostingFeature, hasPlanFeature } from '../../../../../../utils/site-
 import { getSitePlanDisplayName } from '../../../../../../utils/site-plan';
 import type { Field } from '@wordpress/dataviews';
 
-export default function PHPVersionSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsPhpScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: currentVersion } = useQuery( {
 		...sitePHPVersionQuery( site.ID ),

@@ -16,7 +16,7 @@ vi.mock( '../../../../../../components/inline-support-link', () => ( {
 	default: () => <span>Learn more</span>,
 } ) );
 
-describe( 'NameServersLayout', () => {
+describe( '<NameServersLayout>', () => {
 	test( 'describes the page', () => {
 		render( <NameServersLayout /> );
 

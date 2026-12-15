@@ -12,8 +12,8 @@ import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -63,7 +63,7 @@ function PurchasesWarning( {
 		) : (
 			<RouterLinkButton
 				variant="link"
-				to={ purchaseSettingsRoute.fullPath }
+				to={ billingPurchaseRoute.fullPath }
 				params={ { purchaseId: String( activePurchaseIds[ 0 ] ) } }
 				onClick={ onLinkClick }
 			/>
@@ -78,7 +78,7 @@ function PurchasesWarning( {
 		) : (
 			<RouterLinkButton
 				variant="link"
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 				onClick={ onLinkClick }
 			/>

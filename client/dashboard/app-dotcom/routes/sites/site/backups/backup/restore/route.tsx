@@ -1,6 +1,6 @@
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteBackupDetailRoute } from '../route';
+import { siteBackupRoute } from '../route';
 
 export const siteBackupRestoreRoute = createRoute( {
 	head: () => ( {
@@ -10,7 +10,7 @@ export const siteBackupRestoreRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => siteBackupDetailRoute,
+	getParentRoute: () => siteBackupRoute,
 	path: 'restore',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>

@@ -25,7 +25,7 @@ import DomainRegistrarBanner from '../../../../../domains/connection-setup/compo
 import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
 import { shouldShowRemoveAction } from '../../../../../domains/overview/utils/domain-actions';
-import { purchaseSettingsRoute } from '../../../me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../me/billing/purchases/purchase/route';
 import { siteDomainsRoute } from '../../../sites/site/domains/route';
 import { domainTransferSetupRoute } from './route';
 
@@ -273,7 +273,7 @@ function DomainTransferSetup( { domainName }: { domainName: string } ) {
 								</InlineSupportLink>
 								{ purchase && shouldShowRemoveAction( domain, purchase ) && (
 									<RouterLink
-										to={ purchaseSettingsRoute.fullPath }
+										to={ billingPurchaseRoute.fullPath }
 										params={ { purchaseId: purchase.ID } }
 									>
 										{ __( 'Cancel transfer' ) }
