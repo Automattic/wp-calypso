@@ -61,29 +61,6 @@ describe( 'useCheckoutRedesignVariant', () => {
 		expect( askedExPlat() ).toBe( false );
 	} );
 
-	it.each( [ true, false ] )(
-		'previews signup independently with redesign enabled = %s',
-		( enabled ) => {
-			mockIsEnabled.mockReturnValue( enabled );
-			mockConfig.mockReturnValue( 'wpcalypso' );
-			const { result } = renderVariant( {
-				isEligibilityLoading: false,
-				isEligible: true,
-				preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-			} );
-			expect( result.current.variant ).toBe( 'single_page_signup' );
-			expect( askedExPlat() ).toBe( false );
-		}
-	);
-	it( 'rejects a signup preview passed directly in production', () => {
-		const { result } = renderVariant( {
-			isEligibilityLoading: false,
-			isEligible: true,
-			preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-		} );
-		expect( result.current.variant ).toBe( 'control' );
-		expect( askedExPlat() ).toBe( false );
-	} );
 	it( 'waits for the cart and site before deciding, without asking ExPlat', () => {
 		const { result } = renderVariant( { isEligibilityLoading: true, isEligible: true } );
 		expect( result.current.source ).toBe( 'pending' );

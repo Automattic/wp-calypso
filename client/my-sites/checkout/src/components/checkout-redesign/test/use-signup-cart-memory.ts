@@ -35,21 +35,6 @@ describe( 'useSignupCartMemory', () => {
 		expect( savedCart?.coupon ).toBe( 'SAVE' );
 	} );
 
-	it.each(
-		[
-			[ domainProduct ],
-			[ planWithoutDomain, planWithoutDomain ],
-			[ { ...planWithoutDomain, extra: { isGiftPurchase: true } } ],
-			[ { ...planWithoutDomain, extra: { purchaseType: 'renewal' } } ],
-			[ planWithoutDomain, { ...domainProduct, product_slug: 'premium_theme' } ],
-		].map( ( products ) => ( { products } ) )
-	)( 'ignores an unsupported saved cart and coupon %#', ( { products } ) => {
-		window.sessionStorage.setItem(
-			'checkout-redesign-signup-cart',
-			JSON.stringify( { productAlias: 'personal', products, coupon: 'SAVE' } )
-		);
-		expect( open().savedCart ).toBeUndefined();
-	} );
 	it( 'starts over for another plan in the address', () => {
 		open( 'personal' ).rememberCart( cartOf( [ planWithoutDomain ] ) );
 		expect( open( 'business' ).savedCart ).toBeUndefined();

@@ -14,8 +14,7 @@ export { PayInSummary, SummaryPay } from './summary-pay';
 export { SummaryRows } from './summary-rows';
 export { ORDER_STEP_ID, StepScreenAction, StepTracker, useStepScreens } from './step-screens';
 export type { StepScreens } from './step-screens';
-export { getSignupProductAlias } from './signup-plans';
-export { getSignupSiteParams } from './signup-defaults';
+export { getSignupProductAlias, getSignupSiteParams } from './signup-defaults';
 export { useRememberCart, useSignupCartMemory } from './use-signup-cart-memory';
 export { SummaryTotals } from './summary-totals';
 export { PaymentErrorRecovery, paymentErrorStore } from './payment-error-recovery';
@@ -25,7 +24,6 @@ export {
 	getCheckoutRedesignClassName,
 	getCheckoutRedesignIdeas,
 	isEligibleForCheckoutRedesign,
-	isSignupRequest,
 } from './variant';
 export type {
 	CheckoutRedesignIdeas,

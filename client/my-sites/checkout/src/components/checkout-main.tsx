@@ -85,7 +85,6 @@ import {
 	getSignupProductAlias,
 	getSignupSiteParams,
 	isEligibleForCheckoutRedesign,
-	isSignupRequest,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
 	useRememberCart,
@@ -280,29 +279,15 @@ export default function CheckoutMain( {
 
 	const countriesList = useCountryList();
 
-	const checkoutContext = {
-		isJetpackNotAtomic,
-		isGravatarDomain,
-		isWooMobileApp: isWcMobileApp(),
-		signupFlowName: signupFlow?.name,
-	};
-	const signupRequested = isSignupRequest( {
-		...checkoutContext,
-		preview: checkoutRedesignPreview,
-		cartKey,
-		isLoggedOutCart,
-		sitelessCheckoutType,
-		productAlias: productAliasFromUrl,
-		purchaseId,
-		isGiftPurchase,
-	} );
-	const preview =
-		checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupRequested
-			? null
-			: checkoutRedesignPreview;
+	// Set before the arm settles, since the arm waits for the cart: it goes by
+	// the preview, on the one checkout that preview covers.
+	const previewIdeas =
+		sitelessCheckoutType === 'unified' && checkoutRedesignPreview
+			? getCheckoutRedesignIdeas( checkoutRedesignPreview.variant )
+			: undefined;
 
 	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
-		isEnabled: signupRequested,
+		isEnabled: !! previewIdeas?.isSignup && cartKey === 'no-user',
 		productAlias: productAliasFromUrl,
 	} );
 
@@ -313,7 +298,7 @@ export default function CheckoutMain( {
 		addingRenewals,
 	} = usePrepareProductsForCart( {
 		cartKey,
-		productAliasFromUrl: signupRequested
+		productAliasFromUrl: previewIdeas?.hasLongerTermDefaults
 			? getSignupProductAlias( productAliasFromUrl )
 			: productAliasFromUrl,
 		purchaseId,
@@ -360,6 +345,13 @@ export default function CheckoutMain( {
 		applyCoupon,
 		addProductsToCart,
 		addingRenewals,
+	} );
+
+	useRememberCart( {
+		rememberCart,
+		responseCart,
+		isSettled:
+			! isInitialCartLoading && ! isLoadingCart && ! isCartPendingUpdate && ! cartLoadingError,
 	} );
 
 	// A renewal by subscription ID alone has no siteless type in its URL, so
@@ -529,31 +521,22 @@ export default function CheckoutMain( {
 	const checkoutRedesign = useCheckoutRedesignVariant( {
 		// Jetpack eligibility comes from the site, which loads separately.
 		isEligibilityLoading: isInitialCartLoading || isSiteLoading,
-		preview,
+		preview: checkoutRedesignPreview,
 		// An empty cart shows the empty cart page, not an arm.
 		isEligible:
 			responseCart.products.length > 0 &&
 			isEligibleForCheckoutRedesign( {
 				responseCart,
 				sitelessCheckoutType: resolvedSitelessCheckoutType,
-				...checkoutContext,
-				includeGiftsAndRenewals: !! preview?.includeGiftsAndRenewals,
-				previewVariant: preview?.variant,
+				isJetpackNotAtomic,
+				isGravatarDomain,
+				isWooMobileApp: isWcMobileApp(),
+				signupFlowName: signupFlow?.name,
+				includeGiftsAndRenewals: !! checkoutRedesignPreview?.includeGiftsAndRenewals,
+				previewVariant: checkoutRedesignPreview?.variant,
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
-	const isSignup = checkoutRedesignVariant === 'single_page_signup';
-	useRememberCart( {
-		rememberCart,
-		responseCart,
-		isSettled:
-			isSignup &&
-			! isInitialCartLoading &&
-			! isLoadingCart &&
-			! isCartPendingUpdate &&
-			! cartLoadingError,
-	} );
-
 	// A failed payment belongs to this visit: opening checkout again starts clean.
 	useEffect( () => () => paymentErrorStore.set( null ), [] );
 
@@ -645,7 +628,7 @@ export default function CheckoutMain( {
 	);
 	const includeDomainDetails = contactDetailsType === 'domain';
 	const includeGSuiteDetails = contactDetailsType === 'gsuite';
-
+	const isSignup = !! previewIdeas?.isSignup;
 	const dataForProcessor: PaymentProcessorOptions = useMemo(
 		() => ( {
 			contactDetails,
@@ -919,16 +902,14 @@ export default function CheckoutMain( {
 	// DO NOT PUT POST-CHECKOUT BEHAVIOR IN HERE! IT'S NOT WHAT YOU THINK!
 	const handlePaymentSubmitted = useCallback(
 		( args: PaymentEventCallbackArguments ) => {
-			if ( isSignup ) {
-				forgetCart();
-			}
+			forgetCart();
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 				step: 2,
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ isSignup, forgetCart, onPaymentSubmittedAndProcessing ]
+		[ forgetCart, onPaymentSubmittedAndProcessing ]
 	);
 
 	const handlePaymentError = useCallback(

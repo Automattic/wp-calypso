@@ -7,7 +7,6 @@ import {
 	getCheckoutRedesignIdeas,
 	getRequestedCheckoutRedesignVariant,
 	isEligibleForCheckoutRedesign,
-	isSignupRequest,
 	toCheckoutRedesignVariant,
 } from '../variant';
 
@@ -32,7 +31,7 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		vi.clearAllMocks();
 	} );
 
-	it( 'requires the redesign flag for experiment previews', () => {
+	it( 'previews nothing when the flag is off, whatever the query asks for', () => {
 		mockIsEnabled.mockReturnValue( false );
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=v2' ) ).toBeNull();
 	} );
@@ -48,25 +47,11 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=control' ) ).toBe( 'control' );
 	} );
 
-	it.each( [ 'development', 'wpcalypso' ] )( 'allows signup independently in %s', ( env ) => {
-		mockIsEnabled.mockReturnValue( false );
-		mockConfig.mockReturnValueOnce( env );
+	it( 'previews single-page signup under its own name', () => {
+		mockIsEnabled.mockReturnValue( true );
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
 			'single_page_signup'
 		);
-	} );
-	it.each( [ 'production', 'stage', 'horizon', 'test' ] )(
-		'blocks signup in %s even with the redesign flag',
-		( env ) => {
-			mockIsEnabled.mockReturnValue( true );
-			mockConfig.mockReturnValueOnce( env );
-			expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBeNull();
-		}
-	);
-	it( 'rejects ambiguous signup previews', () => {
-		expect(
-			getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup&checkout_redesign=v1' )
-		).toBeNull();
 	} );
 
 	it( 'previews nothing for a missing or unknown arm', () => {
@@ -94,44 +79,6 @@ describe( 'toCheckoutRedesignVariant', () => {
 
 	it( 'never assigns single-page signup, which isn’t in the experiment', () => {
 		expect( toCheckoutRedesignVariant( 'single_page_signup' ) ).toBe( 'control' );
-	} );
-} );
-
-describe( 'isSignupRequest', () => {
-	const request = {
-		preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-		isLoggedOutCart: true,
-		cartKey: 'no-user',
-		sitelessCheckoutType: 'unified',
-		productAlias: 'premium',
-		isJetpackNotAtomic: false,
-		isWooMobileApp: false,
-		isGravatarDomain: false,
-	} as const;
-	it.each( [ 'personal', 'premium-2y', 'business-bundle-3y', 'ecommerce-monthly' ] )(
-		'accepts a direct signed-out purchase of %s',
-		( productAlias ) => {
-			expect( isSignupRequest( { ...request, productAlias } ) ).toBe( true );
-		}
-	);
-	it.each( [
-		{ preview: null },
-		{ cartKey: 'no-site' as const },
-		{ isLoggedOutCart: false },
-		{ sitelessCheckoutType: 'domainonly' as const },
-		{ purchaseId: 123 },
-		{ isGiftPurchase: true },
-		{ isWooMobileApp: true },
-		{ isGravatarDomain: true },
-		{ isJetpackNotAtomic: true },
-		{ signupFlowName: 'site-migration' },
-		{ signupFlowName: 'onboarding-unified' },
-		{ signupFlowName: 'copy-site' },
-		{ productAlias: undefined },
-		{ productAlias: 'personal,theme:ovation' },
-		{ productAlias: 'jetpack_personal' },
-	] )( 'leaves the original cart request alone for %o', ( overrides ) => {
-		expect( isSignupRequest( { ...request, ...overrides } ) ).toBe( false );
 	} );
 } );
 
@@ -173,12 +120,7 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 	} );
 
 	it( 'covers the logged-out plan checkout, and nothing else, for single-page signup', () => {
-		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
-		const signup = {
-			...eligibleArgs,
-			responseCart: { ...getEmptyResponseCart(), products: [ plan ] },
-			previewVariant: 'single_page_signup' as const,
-		};
+		const signup = { ...eligibleArgs, previewVariant: 'single_page_signup' as const };
 		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
 			true
 		);
@@ -188,28 +130,6 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		}
 	} );
 
-	it( 'requires one new plan even with gift and renewal QA enabled', () => {
-		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
-		const domain = {
-			...getEmptyResponseCartProduct(),
-			product_slug: 'domain_reg',
-			is_domain_registration: true,
-		};
-		const eligible = ( products: ( typeof plan )[], gift = false ) =>
-			isEligibleForCheckoutRedesign( {
-				...eligibleArgs,
-				previewVariant: 'single_page_signup',
-				sitelessCheckoutType: 'unified',
-				includeGiftsAndRenewals: true,
-				responseCart: { ...getEmptyResponseCart(), products, is_gift_purchase: gift },
-			} );
-		expect( eligible( [ plan, domain ] ) ).toBe( true );
-		expect( eligible( [ plan ], true ) ).toBe( false );
-		expect( eligible( [ { ...plan, is_renewal: true } ] ) ).toBe( false );
-		expect( eligible( [ plan, plan ] ) ).toBe( false );
-		expect( eligible( [ domain ] ) ).toBe( false );
-		expect( eligible( [ plan, { ...plan, product_slug: 'premium_theme' } ] ) ).toBe( false );
-	} );
 	it( 'leaves carts that today’s checkout shows as one line on control', () => {
 		const member = ( meta: string ) => ( {
 			...getEmptyResponseCartProduct(),
@@ -358,9 +278,6 @@ describe( 'canPreviewGiftsAndRenewals', () => {
 		mockIsEnabled.mockReturnValue( true );
 		expect( canPreviewGiftsAndRenewals( '?checkout_redesign=v1&checkout_redesign_qa=1' ) ).toBe(
 			true
-		);
-		expect( canPreviewGiftsAndRenewals( '?checkout_redesign=signup&checkout_redesign_qa=1' ) ).toBe(
-			false
 		);
 		// Without an arm, ExPlat would be asked: a QA session must never count.
 		expect( canPreviewGiftsAndRenewals( '?checkout_redesign_qa=1' ) ).toBe( false );

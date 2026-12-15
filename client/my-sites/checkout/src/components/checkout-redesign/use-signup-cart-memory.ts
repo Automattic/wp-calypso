@@ -1,6 +1,5 @@
 import { createRequestCartProduct } from '@automattic/shopping-cart';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { hasSignupProducts } from './signup-plans';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 
 const STORAGE_KEY = 'checkout-redesign-signup-cart';
@@ -23,22 +22,9 @@ function readSavedCart( productAlias: string ): SavedCart | undefined {
 			return undefined;
 		}
 		// This throws for a product without a slug, so a damaged cart is ignored whole.
-		const products: RequestCartProduct[] = saved.products.map( createRequestCartProduct );
-		if (
-			! hasSignupProducts( products ) ||
-			products.some(
-				( { extra } ) =>
-					extra.isGiftPurchase ||
-					extra.purchaseType === 'renewal' ||
-					extra.domain_bundle_group_id ||
-					extra.mergeIdenticalItems
-			)
-		) {
-			return undefined;
-		}
 		return {
 			productAlias,
-			products,
+			products: saved.products.map( createRequestCartProduct ),
 			coupon: typeof saved.coupon === 'string' ? saved.coupon : '',
 		};
 	} catch {
@@ -107,11 +93,7 @@ export function useSignupCartMemory( {
 		}
 	}, [ alias ] );
 
-	return {
-		savedCart: alias === savedCart?.productAlias ? savedCart : undefined,
-		rememberCart,
-		forgetCart,
-	};
+	return { savedCart, rememberCart, forgetCart };
 }
 
 /** Saves the cart whenever the server confirms a change to it. */

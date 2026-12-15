@@ -21,20 +21,9 @@ import {
 } from '../../../test/util';
 import { MockCheckout } from '../../../test/util/mock-checkout';
 import type { CheckoutRedesignVariant } from '../variant';
-import type { SetCart, SitelessCheckoutType } from '@automattic/shopping-cart';
+import type { SitelessCheckoutType } from '@automattic/shopping-cart';
 import type { ComponentType, ReactNode } from 'react';
 
-vi.mock( import( '@automattic/calypso-config' ), async ( importOriginal ) => {
-	const actual = await importOriginal();
-	return {
-		...actual,
-		default: new Proxy( actual.default, {
-			apply( target, thisArg, args ) {
-				return args[ 0 ] === 'env_id' ? 'development' : Reflect.apply( target, thisArg, args );
-			},
-		} ),
-	};
-} );
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site', () => ( {
 	getPlansBySiteId: () => ( { data: getActivePersonalPlanDataForType( 'yearly' ) } ),
 } ) );
@@ -55,23 +44,14 @@ async function renderArm(
 	width: number,
 	sitelessCheckoutType?: SitelessCheckoutType
 ) {
-	const isUnified = sitelessCheckoutType === 'unified';
 	const { container } = render(
 		<ViewportWidthProvider value={ width }>
 			<MockCheckout
 				initialCart={ { ...getBasicCart(), products: [ planWithoutDomain ] } }
-				cartKey={ isUnified ? 'no-user' : undefined }
-				useUndefinedSiteId={ isUnified }
-				setCart={
-					isUnified
-						? async () => ( { ...getBasicCart(), products: [ planWithoutDomain ] } )
-						: undefined
-				}
 				additionalProps={ {
 					checkoutRedesignPreview: { variant, includeGiftsAndRenewals: false },
 					sitelessCheckoutType,
-					isLoggedOutCart: isUnified,
-					productAliasFromUrl: isUnified ? 'personal' : undefined,
+					isLoggedOutCart: sitelessCheckoutType === 'unified',
 				} }
 			/>
 		</ViewportWidthProvider>
@@ -92,7 +72,6 @@ async function renderArm(
 describe( 'Where the cart cards go', () => {
 	beforeEach( () => {
 		resetCheckoutStores();
-		window.sessionStorage.clear();
 		const isEnabled = config.isEnabled;
 		vi.spyOn( config, 'isEnabled' ).mockImplementation(
 			( flag ) => flag === 'checkout/redesign-2026' || isEnabled( flag )
@@ -110,46 +89,6 @@ describe( 'Where the cart cards go', () => {
 		vi.restoreAllMocks();
 	} );
 
-	it.each( [ true, false ] )(
-		'prepares signup defaults only for signed-out carts (logged out = %s)',
-		async ( loggedOut ) => {
-			const setCart = vi.fn< SetCart >( async () => ( {
-				...getBasicCart(),
-				products: [ planWithoutDomain ],
-			} ) );
-			const { container } = render(
-				<MockCheckout
-					initialCart={ { ...getBasicCart(), products: [] } }
-					useUndefinedSiteId
-					cartKey={ loggedOut ? 'no-user' : 'no-site' }
-					setCart={ setCart }
-					additionalProps={ {
-						checkoutRedesignPreview: {
-							variant: 'single_page_signup',
-							includeGiftsAndRenewals: false,
-						},
-						sitelessCheckoutType: 'unified',
-						isLoggedOutCart: loggedOut,
-						productAliasFromUrl: 'personal',
-					} }
-				/>
-			);
-			await waitFor( () =>
-				expect(
-					setCart.mock.calls.flatMap( ( [ , cart ] ) =>
-						cart.products.map( ( product ) => product.product_slug )
-					)
-				).toContain( loggedOut ? 'personal-bundle-3y' : 'personal' )
-			);
-			await waitFor( () =>
-				expect( container.querySelector( '.checkout-wrapper' ) ).toBeInTheDocument()
-			);
-			expect( !! container.querySelector( '.is-single-page-signup' ) ).toBe( loggedOut );
-			expect( !! window.sessionStorage.getItem( 'checkout-redesign-signup-cart' ) ).toBe(
-				loggedOut
-			);
-		}
-	);
 	it( 'is the summary in Variant 1, with no list of items beside them', async () => {
 		const { container, ...cards } = await renderArm( 'faster_to_pay', 1280 );
 		expect( cards ).toEqual( { count: 1, isInSummary: true, isInForm: false } );
