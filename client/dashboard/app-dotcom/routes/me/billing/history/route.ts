@@ -1,6 +1,7 @@
 import { queryClient, sitesQuery, userReceiptsQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
+import { validateSortQueryParams } from '../../../../../app/hooks/use-persistent-view';
 import { billingRoute } from '../route';
 
 export const billingHistoryRoute = createRoute( {
@@ -27,11 +28,14 @@ export const billingHistoryIndexRoute = createRoute( {
 	): {
 		page?: number;
 		search?: string;
+		sort?: string;
+		order?: 'asc' | 'desc';
 		site?: number;
 	} => {
 		return {
 			page: typeof search.page === 'number' ? search.page : undefined,
 			search: typeof search.search === 'string' ? search.search : undefined,
+			...validateSortQueryParams( search ),
 			site: typeof search.site === 'number' ? search.site : undefined,
 		};
 	},

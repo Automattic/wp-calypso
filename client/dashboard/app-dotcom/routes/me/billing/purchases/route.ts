@@ -7,6 +7,7 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
+import { validateSortQueryParams } from '../../../../../app/hooks/use-persistent-view';
 import { billingRoute } from '../route';
 
 export const billingPurchasesRoute = createRoute( {
@@ -35,6 +36,8 @@ export const billingPurchasesIndexRoute = createRoute( {
 	): {
 		page?: number;
 		search?: string;
+		sort?: string;
+		order?: 'asc' | 'desc';
 		site?: number;
 		renewalPayment?: 'failed';
 		removed?: string;
@@ -44,6 +47,7 @@ export const billingPurchasesIndexRoute = createRoute( {
 		return {
 			page: typeof search.page === 'number' ? search.page : undefined,
 			search: typeof search.search === 'string' ? search.search : undefined,
+			...validateSortQueryParams( search ),
 			site: typeof search.site === 'number' ? search.site : undefined,
 			renewalPayment: search.renewalPayment === 'failed' ? 'failed' : undefined,
 			removed: typeof search.removed === 'string' ? search.removed : undefined,

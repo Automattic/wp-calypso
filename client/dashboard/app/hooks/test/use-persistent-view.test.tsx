@@ -7,7 +7,7 @@ import { createRouter, RouterProvider, createRootRoute, createRoute } from '@tan
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createContext, Suspense, useContext } from 'react';
-import { usePersistentView } from '../use-persistent-view';
+import { usePersistentView, validateSortQueryParams } from '../use-persistent-view';
 import type { QueryParamFilterField } from '../use-persistent-view';
 import type { View } from '@wordpress/dataviews';
 
@@ -630,6 +630,133 @@ describe( 'usePersistentView', () => {
 					'current-param': 'current-value',
 				} );
 			} );
+		} );
+	} );
+
+	describe( 'syncSortToQueryParams', () => {
+		const persistedView = {
+			type: 'grid',
+			layout: { previewSize: 120 },
+			sort: { field: 'name', direction: 'desc' },
+		};
+
+		test( 'should apply the sort from the URL query params over the persisted sort', async () => {
+			mockGetCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': persistedView,
+			} );
+
+			const { Wrapper } = createTestWrapper();
+
+			const queryParams = { sort: 'status', order: 'desc' };
+			const { result } = renderHook(
+				() => usePersistentView( { slug, defaultView, queryParams, syncSortToQueryParams: true } ),
+				{ wrapper: Wrapper }
+			);
+
+			await waitFor( () => {
+				expect( result.current.view.sort ).toEqual( { field: 'status', direction: 'desc' } );
+			} );
+		} );
+
+		test( 'should ignore the sort in the URL query params unless opted in', async () => {
+			mockGetCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': persistedView,
+			} );
+
+			const { Wrapper } = createTestWrapper();
+
+			const queryParams = { sort: 'status', order: 'asc' };
+			const { result } = renderHook(
+				() => usePersistentView( { slug, defaultView, queryParams } ),
+				{ wrapper: Wrapper }
+			);
+
+			await waitFor( () => {
+				expect( result.current.view.sort ).toEqual( persistedView.sort );
+			} );
+		} );
+
+		test( 'should write a changed sort to the URL query params and persist it', async () => {
+			mockGetCalypsoPreferences( {} );
+			const expectedUpdatePreferences = mockUpdateCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': {
+					...defaultView,
+					sort: { field: 'status', direction: 'desc' },
+				},
+			} );
+
+			const { Wrapper, getRouter } = createTestWrapper();
+
+			const queryParams = { 'current-param': 'current-value' };
+			const { result } = renderHook(
+				() => usePersistentView( { slug, defaultView, queryParams, syncSortToQueryParams: true } ),
+				{ wrapper: Wrapper }
+			);
+
+			await waitFor( () => {
+				expect( result.current.updateView ).toBeTruthy();
+			} );
+
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					sort: { field: 'status', direction: 'desc' },
+				} );
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( {
+					'current-param': 'current-value',
+					sort: 'status',
+					order: 'desc',
+				} );
+			} );
+			await waitFor( () => {
+				expect( expectedUpdatePreferences.isDone() ).toBe( true );
+			} );
+		} );
+
+		test( 'should offer a reset that clears the sort from the URL query params', async () => {
+			mockGetCalypsoPreferences( {} );
+			mockUpdateCalypsoPreferences();
+
+			const { Wrapper, getRouter } = createTestWrapper();
+
+			const queryParams = { 'current-param': 'current-value', sort: 'status', order: 'desc' };
+			const { result } = renderHook(
+				() => usePersistentView( { slug, defaultView, queryParams, syncSortToQueryParams: true } ),
+				{ wrapper: Wrapper }
+			);
+
+			await waitFor( () => {
+				expect( result.current.resetView ).toBeTruthy();
+			} );
+
+			act( () => {
+				result.current.resetView?.();
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( {
+					'current-param': 'current-value',
+				} );
+			} );
+		} );
+	} );
+} );
+
+describe( 'validateSortQueryParams', () => {
+	test( 'should keep a sort field and a valid order', () => {
+		expect( validateSortQueryParams( { sort: 'status', order: 'desc', other: 'x' } ) ).toEqual( {
+			sort: 'status',
+			order: 'desc',
+		} );
+	} );
+
+	test( 'should drop an empty sort field and an unknown order', () => {
+		expect( validateSortQueryParams( { sort: '', order: 'sideways' } ) ).toEqual( {
+			sort: undefined,
+			order: undefined,
 		} );
 	} );
 } );

@@ -5,7 +5,7 @@ import fastDeepEqual from 'fast-deep-equal/es6';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { setTransientQueryParamsAtPathname } from '../transient-query-params';
 import type { AnyRouteMatch } from '@tanstack/react-router';
-import type { Filter, Operator, View } from '@wordpress/dataviews';
+import type { Filter, Operator, SortDirection, View } from '@wordpress/dataviews';
 
 /**
  * A field to build a transient filter for, optionally with the operator its
@@ -58,6 +58,14 @@ export interface UseViewOptions {
 	lockQueryParamFilters?: boolean;
 
 	/**
+	 * Also syncs the sort to the URL query params, as `sort` (the field) and
+	 * `order` (`asc` or `desc`), so a sorted list can be bookmarked or shared.
+	 * The sort is still persisted to Calypso preferences; a sort in the URL wins.
+	 * The route's `validateSearch` must keep both params; see `validateSortQueryParams`.
+	 */
+	syncSortToQueryParams?: boolean;
+
+	/**
 	 * Sanitize the field by removing any invalid or malformed entries and migrating deprecated fields.
 	 */
 	sanitizeFields?: ( fields: View[ 'fields' ] ) => View[ 'fields' ];
@@ -85,6 +93,7 @@ export function useBasePersistentView( {
 	queryParams,
 	queryParamFilterFields = [],
 	lockQueryParamFilters = false,
+	syncSortToQueryParams = false,
 	matches,
 	sanitizeFields,
 	navigate,
@@ -123,7 +132,20 @@ export function useBasePersistentView( {
 	const page = parseInt( queryParams?.page ) || baseView.page || 1;
 	const search = queryParams?.search || baseView.search || '';
 
-	const transientProperties = useMemo( () => ( { page, search } ), [ page, search ] );
+	const sortField: unknown = syncSortToQueryParams ? queryParams?.sort : undefined;
+	const sortDirection: unknown = queryParams?.order;
+	const urlSort = useMemo( () => {
+		if ( typeof sortField !== 'string' || sortField === '' ) {
+			return undefined;
+		}
+		return { field: sortField, direction: sortDirection === 'desc' ? 'desc' : 'asc' } as const;
+	}, [ sortField, sortDirection ] );
+	const sort = urlSort ?? baseView.sort;
+
+	const transientProperties: TransientProperties = useMemo(
+		() => ( { page, search, ...( syncSortToQueryParams && { sort } ) } ),
+		[ page, search, sort, syncSortToQueryParams ]
+	);
 
 	const transientQueryParamFilterFields = queryParamFilterFields.filter(
 		( filterField ) => queryParams && queryParams[ getFilterFieldName( filterField ) ] !== undefined
@@ -164,15 +186,22 @@ export function useBasePersistentView( {
 		transientFilters.forEach( ( { field } ) => {
 			transientQueryParams[ field ] = queryParams[ field ];
 		} );
-		transientQueryParams = mergeQueryParamsWithTransientProperties(
-			transientQueryParams,
-			transientProperties
-		);
+		transientQueryParams = mergeQueryParamsWithTransientProperties( transientQueryParams, {
+			...transientProperties,
+			...( syncSortToQueryParams && { sort: urlSort } ),
+		} );
 		setTransientQueryParamsAtPathname(
 			matches[ matches.length - 1 ].pathname.replace( /\/$/, '' ),
 			transientQueryParams
 		);
-	}, [ matches, transientProperties, transientFilters, queryParams ] );
+	}, [
+		matches,
+		transientProperties,
+		transientFilters,
+		queryParams,
+		syncSortToQueryParams,
+		urlSort,
+	] );
 
 	// Merge transient properties and filters from query params into the view.
 	const view: View = useMemo( () => {
@@ -213,9 +242,10 @@ export function useBasePersistentView( {
 				.map( getFilterFieldName );
 
 			if ( queryParams ) {
-				const newTransientProperties = {
+				const newTransientProperties: TransientProperties = {
 					page: newView.page,
 					search: newView.search,
+					...( syncSortToQueryParams && { sort: newView.sort } ),
 				};
 
 				if ( ! fastDeepEqual( newTransientFilterFields, transientFilterFields ) ) {
@@ -255,6 +285,7 @@ export function useBasePersistentView( {
 			transientFilterFields,
 			transientQueryParamFilterFields,
 			lockQueryParamFilters,
+			syncSortToQueryParams,
 			navigate,
 			baseView,
 			defaultView,
@@ -262,15 +293,19 @@ export function useBasePersistentView( {
 		]
 	);
 
-	const isViewModified = !! persistedView;
+	const isViewModified = !! persistedView || !! urlSort;
 
 	const resetView = useCallback( () => {
 		persistView( undefined );
 		navigate( {
-			search: mergeQueryParamsWithTransientProperties( queryParams, { page: 1, search: '' } ),
+			search: mergeQueryParamsWithTransientProperties( queryParams, {
+				page: 1,
+				search: '',
+				...( syncSortToQueryParams && { sort: undefined } ),
+			} ),
 			replace: true,
 		} );
-	}, [ persistView, navigate, queryParams ] );
+	}, [ persistView, navigate, queryParams, syncSortToQueryParams ] );
 
 	return { view, updateView, resetView: isViewModified ? resetView : undefined };
 }
@@ -346,10 +381,33 @@ function clearQueryParamsFromTransientFilters( queryParams: any, transientFilter
 	return newQueryParams;
 }
 
+/**
+ * Keeps the `sort` and `order` query params for a route whose list passes
+ * `syncSortToQueryParams` to `usePersistentView`. Spread it into the route's
+ * `validateSearch` result.
+ */
+export function validateSortQueryParams( search: Record< string, unknown > ): {
+	sort?: string;
+	order?: SortDirection;
+} {
+	return {
+		sort: typeof search.sort === 'string' && search.sort !== '' ? search.sort : undefined,
+		order: search.order === 'asc' || search.order === 'desc' ? search.order : undefined,
+	};
+}
+
+interface TransientProperties {
+	page?: number;
+	search?: string;
+	// Only present when the sort is synced to the URL.
+	sort?: View[ 'sort' ];
+}
+
 function mergeQueryParamsWithTransientProperties(
 	queryParams: any,
-	{ page, search }: { page?: number; search?: string }
+	transientProperties: TransientProperties
 ): any {
+	const { page, search } = transientProperties;
 	const newQueryParams = { ...queryParams };
 
 	if ( page === 1 ) {
@@ -362,6 +420,17 @@ function mergeQueryParamsWithTransientProperties(
 		delete newQueryParams.search;
 	} else {
 		newQueryParams.search = search;
+	}
+
+	if ( 'sort' in transientProperties ) {
+		const { sort } = transientProperties;
+		if ( sort?.field ) {
+			newQueryParams.sort = sort.field;
+			newQueryParams.order = sort.direction;
+		} else {
+			delete newQueryParams.sort;
+			delete newQueryParams.order;
+		}
 	}
 
 	return newQueryParams;
