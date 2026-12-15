@@ -36,6 +36,22 @@
 		}
 	}
 
+	.help-center-contact-form__language-note {
+		display: flex;
+		color: #757575;
+
+		svg {
+			align-self: center;
+			color: #f0b849;
+			flex-shrink: 0;
+			margin-right: 16px;
+		}
+
+		p {
+			margin: 0;
+		}
+	}
+
 	.help-center-contact-form__site-picker-hes-tray {
 		margin-top: 16px;
 		display: flex;
