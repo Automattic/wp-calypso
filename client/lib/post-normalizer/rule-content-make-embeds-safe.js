@@ -21,6 +21,8 @@ function doesNotNeedSandbox( iframe ) {
 	return trustedHosts.some( ( trustedHost ) => `.${ iframeHost }`.endsWith( '.' + trustedHost ) );
 }
 
+const withoutQuery = ( url ) => url.split( /[?#]/ )[ 0 ];
+
 export default function makeEmbedsSafe( post, dom ) {
 	if ( ! dom ) {
 		throw new Error( 'this transform must be used as part of withContentDOM' );
@@ -29,10 +31,14 @@ export default function makeEmbedsSafe( post, dom ) {
 	const iframes = dom.querySelectorAll( 'iframe' );
 
 	Array.from( iframes ).forEach( function ( iframe ) {
-		// A `src` that is empty or only a query or fragment resolves to the page's own URL, which
-		// would load the Reader inside the post. An `iframe` inside SVG has no `.src`.
-		const src = iframe.getAttribute( 'src' )?.trim() ?? '';
-		if ( ! src || /^[?#]/.test( src ) || ! ( iframe.src ?? '' ).startsWith( 'http' ) ) {
+		// A `src` that resolves to the page itself would load the Reader inside the post; however
+		// it's spelled (empty, a query or fragment, padded with control characters), compare the
+		// resolved URL. An `iframe` inside SVG has no `.src`.
+		const src = iframe.src ?? '';
+		if (
+			! src.startsWith( 'http' ) ||
+			withoutQuery( src ) === withoutQuery( iframe.ownerDocument.URL )
+		) {
 			iframe.parentNode.removeChild( iframe );
 			return;
 		}

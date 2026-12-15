@@ -972,7 +972,7 @@ describe( 'index', () => {
 		test( 'removes iframes whose src resolves to the page itself', () => {
 			const post = {
 				content:
-					'<iframe src=""></iframe><iframe src=" "></iframe><iframe src="#x"></iframe><iframe src="?a"></iframe>',
+					'<iframe src=""></iframe><iframe src=" "></iframe><iframe src="#x"></iframe><iframe src="?a"></iframe><iframe src="&#1;#x"></iframe>',
 			};
 			const normalized = withContentDOM( [ makeEmbedsSafe ] )( post );
 			expect( normalized.content ).toBe( '' );
