@@ -1,16 +1,178 @@
 @import '@wordpress/base-styles/breakpoints';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
 
-.site-starter-prompt {
-	display: block;
-}
-
-.site-starter-prompt .site-starter-prompt__toggle.components-button {
+// The same height as Start with this design beside it.
+.site-starter-prompt.components-button {
 	justify-content: center;
+	gap: 8px;
 	width: 100%;
+	min-height: 48px;
 	border-radius: 4px;
 }
 
-.site-starter-prompt__popover .components-popover__content {
-	min-width: var( --wp-components-popover-anchor-width, 240px );
-	padding: 8px;
+.site-starter-prompt__logos {
+	display: flex;
+
+	img {
+		display: block;
+		padding: 2px;
+		border-radius: 50%;
+		background: var( --studio-white );
+		box-shadow: 0 0 0 1px var( --studio-gray-5 );
+
+		& + img {
+			margin-inline-start: -6px;
+		}
+	}
+}
+
+.site-starter-prompt-modal {
+	width: 560px;
+	border-radius: 16px;
+	font-family: $font-sf-pro-text;
+
+	// On a phone, a sheet across the bottom of the screen.
+	@media ( max-width: $break-small ) {
+		width: 100%;
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.components-modal__content {
+		padding: 32px;
+
+		@media ( max-width: $break-small ) {
+			padding: 24px;
+		}
+	}
+}
+
+.site-starter-prompt-modal__header {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 16px;
+	margin-block-end: 24px;
+
+	h2 {
+		font-family: $font-recoleta;
+		font-size: rem( 32px );
+		font-weight: 400;
+		line-height: 1.15;
+		letter-spacing: -0.5px;
+		color: var( --studio-gray-100 );
+	}
+}
+
+.site-starter-prompt-modal__close.components-button {
+	flex: none;
+	border-radius: 50%;
+	background: var( --studio-gray-0 );
+}
+
+.site-starter-prompt-modal__steps {
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	margin: 0;
+	list-style: none;
+}
+
+.site-starter-prompt-modal__step {
+	display: flex;
+	gap: 16px;
+}
+
+.site-starter-prompt-modal__marker {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: var( --studio-gray-0 );
+	font-size: rem( 15px );
+	font-weight: 600;
+	color: var( --studio-gray-90 );
+
+	&.is-done {
+		background: var( --studio-green-5 );
+	}
+}
+
+.site-starter-prompt-modal__check svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+	fill: var( --studio-green-60 );
+}
+
+.site-starter-prompt-modal__step-body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	padding-block-start: 4px;
+
+	h3 {
+		font-size: rem( 18px );
+		font-weight: 600;
+		line-height: 1.3;
+		color: var( --studio-gray-100 );
+	}
+}
+
+.site-starter-prompt-modal__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+
+	.components-button.is-link {
+		font-size: rem( 15px );
+		font-weight: 500;
+		text-decoration: none;
+	}
+}
+
+.site-starter-prompt-modal__tool {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: rem( 15px );
+	font-weight: 500;
+	color: var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.site-starter-prompt-modal__prompt {
+	overflow-y: auto;
+	max-height: 200px;
+	padding: 12px;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-80 );
+	white-space: pre-line;
+}
+
+.site-starter-prompt-modal__note {
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-prompt-modal__footer {
+	margin-block-start: 28px;
+	padding-block-start: 20px;
+	border-block-start: 1px solid var( --studio-gray-5 );
+	font-size: rem( 15px );
+	line-height: 1.5;
+	color: var( --studio-gray-70 );
 }

@@ -126,33 +126,31 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
 	} );
 
-	it( 'opens the prompt in Claude or ChatGPT from the Ask your AI button', async () => {
-		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+	it( 'opens Build with your agent from Ask your AI, with the prompt in each agent link', async () => {
 		renderDetails();
 
-		const toggle = screen.getByRole( 'button', { name: 'Ask your AI to build it' } );
-		await userEvent.click( toggle );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Ask your AI' } ) );
 
-		const menu = screen.getByRole( 'menu', { name: 'Ask your AI to build it' } );
-		expect(
-			within( menu ).getByRole( 'menuitem', { name: 'Copy the prompt' } )
-		).toBeInTheDocument();
-
-		await userEvent.click( within( menu ).getByRole( 'menuitem', { name: 'Open in ChatGPT' } ) );
-		expect( open ).toHaveBeenLastCalledWith(
-			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.',
-			'_blank',
-			'noopener,noreferrer'
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with your agent' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveAttribute(
+			'href',
+			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		);
+		const claude = within( dialog ).getByRole( 'link', { name: 'Claude' } );
+		expect( claude ).toHaveAttribute(
+			'href',
+			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		);
+		expect( within( dialog ).getByRole( 'link', { name: 'setup guide' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/mcp/'
 		);
 
-		await userEvent.click( toggle );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: 'Open in Claude' } ) );
-		expect( open ).toHaveBeenLastCalledWith(
-			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.',
-			'_blank',
-			'noopener,noreferrer'
-		);
-		open.mockRestore();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'View prompt' } ) );
+		expect( within( dialog ).getByText( 'Ask the owner for the bakery name.' ) ).toBeVisible();
+
+		claude.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await userEvent.click( claude );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
 			slug: 'neighbourhood-bakery',
@@ -165,9 +163,7 @@ describe( 'SiteStarterDetails', () => {
 	it( 'hides the Ask your AI button when the starter has no prompt', () => {
 		renderDetails( { data: { ...starter, user_prompt: '' } } );
 
-		expect(
-			screen.queryByRole( 'button', { name: 'Ask your AI to build it' } )
-		).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Ask your AI' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'opens the full preview without the admin bar, banners or plan badge, and closes it', async () => {

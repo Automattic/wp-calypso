@@ -1,14 +1,13 @@
-import { Button, Dropdown, MenuGroup, MenuItem, NavigableMenu } from '@wordpress/components';
+import { localizeUrl, useLocale } from '@automattic/i18n-utils';
+import { Button, Modal } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
-import { useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { check, chevronDown, copy } from '@wordpress/icons';
+import { createInterpolateElement, useId, useState } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
+import { check, close } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
-
-const COPIED_DURATION_MS = 2000;
 
 // The same logos as the AI tools on the MCP settings page.
 const LOGO_BASE_URL = 'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/assets/home/agents/';
@@ -16,91 +15,185 @@ const LOGO_BASE_URL = 'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/asse
 // ChatGPT sends a `q` message as soon as the page loads. Claude types it in for the user to send.
 const AI_TOOLS = [
 	{
-		key: 'claude',
-		name: 'Claude',
-		logo: LOGO_BASE_URL + 'claude.svg',
-		getUrl: ( prompt: string ) => `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
-	},
-	{
 		key: 'chatgpt',
 		name: 'ChatGPT',
 		logo: LOGO_BASE_URL + 'chatgpt.svg',
 		getUrl: ( prompt: string ) => `https://chatgpt.com/?q=${ encodeURIComponent( prompt ) }`,
 	},
+	{
+		key: 'claude',
+		name: 'Claude',
+		logo: LOGO_BASE_URL + 'claude.svg',
+		getUrl: ( prompt: string ) => `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
+	},
 ];
 
+type PromptModalProps = {
+	prompt: string;
+	isCopied: boolean;
+	copyRef: React.Ref< HTMLButtonElement >;
+	onClose: () => void;
+};
+
 /**
- * The starter's prompt, for people who build with their own AI: a button that opens it in one,
- * or copies it.
+ * What to do with the copied prompt: open it in an agent, or paste it into another one.
+ */
+function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps ) {
+	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const locale = useLocale();
+	const [ isPromptShown, setIsPromptShown ] = useState( false );
+	const promptId = useId();
+
+	return (
+		<Modal
+			className="site-starter-prompt-modal"
+			__experimentalHideHeader
+			contentLabel={ __( 'Build with your agent' ) }
+			onRequestClose={ onClose }
+		>
+			<div className="site-starter-prompt-modal__header">
+				<h2>{ __( 'Build with your agent' ) }</h2>
+				<Button
+					className="site-starter-prompt-modal__close"
+					icon={ close }
+					label={ __( 'Close' ) }
+					onClick={ onClose }
+				/>
+			</div>
+
+			<ol className="site-starter-prompt-modal__steps">
+				<li className="site-starter-prompt-modal__step">
+					<span
+						className={ clsx( 'site-starter-prompt-modal__marker', { 'is-done': isCopied } ) }
+						aria-hidden="true"
+					>
+						{ isCopied ? <span className="site-starter-prompt-modal__check">{ check }</span> : '1' }
+					</span>
+					<div className="site-starter-prompt-modal__step-body">
+						<h3>{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }</h3>
+						<div className="site-starter-prompt-modal__links">
+							<Button ref={ copyRef } variant="link">
+								{ isCopied ? __( 'Copy again' ) : __( 'Copy prompt' ) }
+							</Button>
+							<Button
+								variant="link"
+								aria-expanded={ isPromptShown }
+								aria-controls={ promptId }
+								onClick={ () => setIsPromptShown( ! isPromptShown ) }
+							>
+								{ isPromptShown ? __( 'Hide prompt' ) : __( 'View prompt' ) }
+							</Button>
+						</div>
+						{ isPromptShown && (
+							<p id={ promptId } className="site-starter-prompt-modal__prompt">
+								{ prompt }
+							</p>
+						) }
+					</div>
+				</li>
+
+				<li className="site-starter-prompt-modal__step">
+					<span className="site-starter-prompt-modal__marker" aria-hidden="true">
+						2
+					</span>
+					<div className="site-starter-prompt-modal__step-body">
+						<h3>{ __( 'Continue with your agent' ) }</h3>
+						<div className="site-starter-prompt-modal__links">
+							{ AI_TOOLS.map( ( tool ) => (
+								<a
+									key={ tool.key }
+									className="site-starter-prompt-modal__tool"
+									href={ tool.getUrl( prompt ) }
+									target="_blank"
+									rel="noopener noreferrer"
+									onClick={ () =>
+										recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
+											tool: tool.key,
+										} )
+									}
+								>
+									<img src={ tool.logo } alt="" width={ 20 } height={ 20 } />
+									{ tool.name }
+								</a>
+							) ) }
+						</div>
+						<p className="site-starter-prompt-modal__note">
+							{ __(
+								'Each link includes your prompt. ChatGPT may send it right away. If you use another app, paste your prompt there.'
+							) }
+						</p>
+					</div>
+				</li>
+			</ol>
+
+			<p className="site-starter-prompt-modal__footer">
+				{ createInterpolateElement(
+					__(
+						'Your agent can help you connect WordPress.com. You can also use our <a>setup guide</a>.'
+					),
+					{
+						a: (
+							<a
+								href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }
+								target="_blank"
+								rel="noopener noreferrer"
+							/>
+						),
+					}
+				) }
+			</p>
+		</Modal>
+	);
+}
+
+/**
+ * For people who build with their own AI: copies the starter's prompt and shows where to take it.
  */
 export function StarterPrompt( { prompt, className }: { prompt: string; className?: string } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const [ isOpen, setIsOpen ] = useState( false );
 	const [ isCopied, setIsCopied ] = useState( false );
 
-	const copyRef = useCopyToClipboard< HTMLButtonElement >( prompt, () => {
+	const onCopied = () => {
 		setIsCopied( true );
 		recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
-	} );
-
-	useEffect( () => {
-		if ( isCopied ) {
-			const timeout = setTimeout( () => setIsCopied( false ), COPIED_DURATION_MS );
-			return () => clearTimeout( timeout );
-		}
-	}, [ isCopied ] );
+	};
+	// The button copies the prompt as it opens the modal, so step one is already done.
+	const buttonCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, onCopied );
+	const modalCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, onCopied );
 
 	if ( ! prompt ) {
 		return null;
 	}
 
 	return (
-		<Dropdown
-			className={ clsx( 'site-starter-prompt', className ) }
-			contentClassName="site-starter-prompt__popover"
-			popoverProps={ { placement: 'bottom', resize: true } }
-			renderToggle={ ( { isOpen, onToggle } ) => (
-				<Button
-					__next40pxDefaultSize
-					className="site-starter-prompt__toggle"
-					variant="secondary"
-					icon={ chevronDown }
-					iconPosition="right"
-					aria-haspopup="menu"
-					aria-expanded={ isOpen }
-					onClick={ onToggle }
-				>
-					{ __( 'Ask your AI to build it' ) }
-				</Button>
+		<>
+			<Button
+				__next40pxDefaultSize
+				ref={ buttonCopyRef }
+				className={ clsx( 'site-starter-prompt', className ) }
+				variant="secondary"
+				onClick={ () => {
+					setIsOpen( true );
+					recordSiteStartersEvent( 'calypso_site_starters_prompt_modal_open' );
+				} }
+			>
+				<span className="site-starter-prompt__logos" aria-hidden="true">
+					{ AI_TOOLS.map( ( tool ) => (
+						<img key={ tool.key } src={ tool.logo } alt="" width={ 20 } height={ 20 } />
+					) ) }
+				</span>
+				{ __( 'Ask your AI' ) }
+			</Button>
+
+			{ isOpen && (
+				<PromptModal
+					prompt={ prompt }
+					isCopied={ isCopied }
+					copyRef={ modalCopyRef }
+					onClose={ () => setIsOpen( false ) }
+				/>
 			) }
-			renderContent={ ( { onClose } ) => (
-				<NavigableMenu aria-label={ __( 'Ask your AI to build it' ) }>
-					<MenuGroup>
-						{ AI_TOOLS.map( ( tool ) => (
-							<MenuItem
-								key={ tool.key }
-								icon={ <img src={ tool.logo } alt="" width={ 20 } height={ 20 } /> }
-								iconPosition="left"
-								onClick={ () => {
-									window.open( tool.getUrl( prompt ), '_blank', 'noopener,noreferrer' );
-									recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
-										tool: tool.key,
-									} );
-									onClose();
-								} }
-							>
-								{ sprintf(
-									/* translators: %s: an AI tool's name, ChatGPT or Claude. */
-									__( 'Open in %s' ),
-									tool.name
-								) }
-							</MenuItem>
-						) ) }
-						<MenuItem ref={ copyRef } icon={ isCopied ? check : copy } iconPosition="left">
-							{ isCopied ? __( 'Copied' ) : __( 'Copy the prompt' ) }
-						</MenuItem>
-					</MenuGroup>
-				</NavigableMenu>
-			) }
-		/>
+		</>
 	);
 }

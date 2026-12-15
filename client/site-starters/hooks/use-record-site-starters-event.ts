@@ -10,6 +10,7 @@ type SiteStartersEventName =
 	| 'calypso_site_starters_customize_open'
 	| 'calypso_site_starters_start_click'
 	| 'calypso_site_starters_prompt_copy'
+	| 'calypso_site_starters_prompt_modal_open'
 	| 'calypso_site_starters_prompt_open';
 
 type SiteStartersEventProperties = {
