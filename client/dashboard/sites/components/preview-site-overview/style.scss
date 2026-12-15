@@ -193,6 +193,7 @@
 // Each logo on a white disc, overlapping the one before it.
 .preview-site-overview__ask-ai-logos {
 	display: inline-flex;
+	margin-inline-end: $grid-unit-05;
 
 	img {
 		box-sizing: border-box;
@@ -205,7 +206,7 @@
 		object-fit: contain;
 
 		& + img {
-			margin-inline-start: -4px;
+			margin-inline-start: -8px;
 		}
 	}
 }
