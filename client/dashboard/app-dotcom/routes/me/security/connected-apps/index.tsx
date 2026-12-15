@@ -11,6 +11,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { trash } from '@wordpress/icons';
 import { useState } from 'react';
 import ApplicationDetailsModal from '../../../../../account/connected-apps/components/application-details-modal';
+import AgentLogo from '../../../../../account/mcp/components/agent-logo';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlCollator } from '../../../../../app/locale';
@@ -84,13 +85,7 @@ export default function SecurityConnectedAppsScreen() {
 					{
 						id: 'icon',
 						render: ( { item }: { item: ConnectedApplication } ) => (
-							<img
-								className="icon"
-								src={ item.icon }
-								alt={ item.title }
-								loading="lazy"
-								style={ { width: 32, height: 32 } }
-							/>
+							<AgentLogo agent={ { name: item.title, logo: item.icon } } />
 						),
 					},
 				]
