@@ -1,22 +1,20 @@
 import page, { Context as PageJSContext } from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs } from '@wordpress/url';
 import {
 	makeLayout,
 	render as clientRender,
 	redirectIfP2,
 	redirectIfCurrentUserCannot,
-	maybeRedirectToMultiSiteDashboard,
 } from 'calypso/controller';
-import { setupPreferences } from 'calypso/controller/preferences';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
+import { bumpStat } from 'calypso/lib/analytics/mc';
 import { navigation, siteSelection, sites } from 'calypso/my-sites/controller';
-import { HOSTING_FEATURES } from 'calypso/sites/components/site-preview-pane/constants';
 import {
 	redirectToDashboardSiteSettings,
 	redirectToHostingFeaturesIfNotAtomic,
-	siteDashboard,
 } from 'calypso/sites/controller';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
-import { hostingFeatures } from './controller';
 
 const redirectForNonSimpleSite = ( context: PageJSContext, next: () => void ) => {
 	const state = context.store.getState();
@@ -27,6 +25,24 @@ const redirectForNonSimpleSite = ( context: PageJSContext, next: () => void ) =>
 		);
 	}
 	return next();
+};
+
+/**
+ * Hosting activation lives in the Dashboard's site overview; `/hosting-features/:site`
+ * only remains as a redirect so that old links keep working.
+ */
+const redirectToDashboardHostingActivation = ( context: PageJSContext ) => {
+	const { redirect_to: redirectTo } = context.query;
+
+	bumpStat( 'dashboard-redirect', 'hosting-features' );
+	browserLocation.replace(
+		dashboardLink(
+			addQueryArgs( `/sites/${ context.params.site }`, {
+				'activate-hosting': true,
+				...( typeof redirectTo === 'string' && { redirect_to: redirectTo } ),
+			} )
+		)
+	);
 };
 
 export default function () {
@@ -46,20 +62,8 @@ export default function () {
 	page(
 		'/hosting-features/:site',
 		siteSelection,
-		navigation,
 		redirectForNonSimpleSite,
 		redirectIfP2,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params: Record< string, string >, query: Record< string, string > ) =>
-				addQueryArgs( `/sites/${ params.site }`, {
-					'activate-hosting': true,
-					...( typeof query.redirect_to === 'string' && { redirect_to: query.redirect_to } ),
-				} )
-		),
-		hostingFeatures,
-		siteDashboard( HOSTING_FEATURES ),
-		makeLayout,
-		clientRender
+		redirectToDashboardHostingActivation
 	);
 }

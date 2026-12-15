@@ -9,17 +9,12 @@ import SitesDashboard from './components/sites-dashboard';
 import { areHostingFeaturesSupported } from './hosting/features';
 import type { Context, Context as PageJSContext } from '@automattic/calypso-router';
 
-export function siteDashboard( feature: string | undefined ) {
-	return ( context: Context, next: () => void ) => {
-		context.primary = (
-			<SitesDashboard
-				initialSiteFeature={ feature }
-				selectedSiteFeaturePreview={ context.primary }
-				isOnlyLayoutView={ context.inSiteContext }
-			/>
-		);
-		next();
-	};
+/**
+ * Renders the site list next to the domain management pages under `/overview/site-domain/*`.
+ */
+export function siteDashboard( context: Context, next: () => void ) {
+	context.primary = <SitesDashboard selectedSiteFeaturePreview={ context.primary } />;
+	next();
 }
 
 /**
@@ -58,6 +53,22 @@ export function redirectToDashboardSiteSettings( feature?: string ) {
 
 		bumpStat( 'dashboard-redirect', 'site-settings' );
 		window.location.replace( dashboardLink( `${ path }${ query }` ) );
+	};
+}
+
+/**
+ * The site's hosting screens (monitoring, logs, deployments, performance and staging site)
+ * live in the Dashboard; their classic URLs only remain as redirects so that old links keep working.
+ */
+export function redirectToDashboardSitePage(
+	stat: string,
+	getPath: ( params: Record< string, string > ) => string
+) {
+	return ( context: PageJSContext ) => {
+		const query = context.querystring ? `?${ context.querystring }` : '';
+
+		bumpStat( 'dashboard-redirect', stat );
+		window.location.replace( dashboardLink( `${ getPath( context.params ) }${ query }` ) );
 	};
 }
 
