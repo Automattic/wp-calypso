@@ -2,7 +2,6 @@ import pageRouter from '@automattic/calypso-router';
 import { browserLocation } from '@automattic/calypso-url';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { fetchPreferences } from 'calypso/state/preferences/actions';
 import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import getIsSubscriptionOnly from 'calypso/state/selectors/get-is-subscription-only';
@@ -47,25 +46,19 @@ const waitForPrefs = () => async ( dispatch, getState ) => {
 	}
 };
 
-const getSitesLink = ( isDashboardOptIn ) => {
+const getSitesLink = () => {
 	bumpStat( 'landing-page', 'sites' );
-
-	if ( isDashboardOptIn ) {
-		bumpStat( 'dashboard-redirect', 'landing-page' );
-		return dashboardLink( '/sites' );
-	}
-
-	return '/sites';
+	bumpStat( 'dashboard-redirect', 'landing-page' );
+	return dashboardLink( '/sites' );
 };
 
 // Resolves the account's normal landing destination. Needs a booted Calypso store.
 export async function getLoggedInLandingPage( { dispatch, getState } ) {
 	await dispatch( waitForPrefs() );
 	const useSitesAsLandingPage = hasSitesAsLandingPage( getState() );
-	const dashboardOptIn = hasDashboardOptIn( getState() );
 
 	if ( useSitesAsLandingPage ) {
-		return getSitesLink( dashboardOptIn );
+		return getSitesLink();
 	}
 
 	const useReaderAsLandingPage = hasReadersAsLandingPage( getState() );
@@ -88,7 +81,7 @@ export async function getLoggedInLandingPage( { dispatch, getState } ) {
 		}
 
 		// there is no primary site or the site info couldn't be fetched. Redirect to Sites Dashboard.
-		return getSitesLink( dashboardOptIn );
+		return getSitesLink();
 	}
 
 	const isCustomerHomeEnabled = canCurrentUserUseCustomerHome( getState(), primarySiteId );

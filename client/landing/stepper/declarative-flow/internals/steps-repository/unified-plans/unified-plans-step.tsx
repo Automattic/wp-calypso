@@ -47,7 +47,6 @@ import { getStepUrl } from 'calypso/signup/utils';
 import { getDomainFromUrl } from 'calypso/site-profiler/utils/get-valid-url';
 import { useDispatch as reduxUseDispatch, useSelector } from 'calypso/state';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import isDomainOnlySiteSelector from 'calypso/state/selectors/is-domain-only-site';
 import {
 	saveSignupStep as saveSignupStepAction,
@@ -302,7 +301,6 @@ function UnifiedPlansStep( {
 	const [ isDesktop, setIsDesktop ] = useState< boolean | undefined >( isDesktopViewport() );
 	const dispatch = reduxUseDispatch();
 	const translate = useTranslate();
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const isHelpCenterShown = useSelect(
@@ -334,7 +332,7 @@ function UnifiedPlansStep( {
 			return null;
 		}
 
-		return dashboardOptIn ? dashboardLink( '/sites' ) : '/sites/';
+		return dashboardLink( '/sites' );
 	} );
 
 	const customerType =
