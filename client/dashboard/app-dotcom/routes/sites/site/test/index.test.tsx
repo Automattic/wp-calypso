@@ -552,32 +552,60 @@ describe( '<SiteOverview>', () => {
 		describe( 'preview site', () => {
 			const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
 
-			test( 'offers to view and keep a finished preview instead of connecting a domain', async () => {
+			test( 'offers to keep a finished preview in place of the ready notice and the upgrade cards', async () => {
+				const previewSite = {
+					...site,
+					slug: 'preview-site.wordpress.com',
+					is_wpcom_atomic: true,
+					plan: { ...site.plan, is_free: true },
+				} as Site;
 				nock( 'https://public-api.wordpress.com' )
 					.get( '/wpcom/v2/static-site-import-session/abc123' )
 					.query( true )
 					.reply( 200, session( 'finished', { site_url: site.URL } ) );
 				nock( 'https://public-api.wordpress.com' )
+					.persist()
 					.get( '/wpcom/v2/wow-funnel/pending' )
 					.query( true )
 					.reply( 200, {
 						pending: false,
-						preview_sites: [ { blog_id: site.ID, site_slug: site.slug, share_url: shareUrl } ],
+						preview_sites: [
+							{
+								blog_id: site.ID,
+								site_slug: previewSite.slug,
+								share_url: shareUrl,
+								expires_at: Date.UTC( 2027, 0, 13, 12 ) / 1000,
+							},
+						],
 					} );
 
-				mockSiteOverview( site );
-				render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+				nock( 'https://public-api.wordpress.com' )
+					.persist()
+					.get( '/wpcom/v2/me/mcp-connections' )
+					.query( true )
+					.reply( 200, { connections: [], access_level: null, other_connections: 0 } );
 
-				expect( await screen.findByText( 'Your preview is ready' ) ).toBeVisible();
-				expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
-					'href',
-					shareUrl
-				);
-				expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
-					'href',
-					expect.stringContaining( `/setup/plan-upgrade/plans?siteSlug=${ site.slug }` )
-				);
-				expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
+				mockSite( previewSite );
+				mockSiteOverview( previewSite );
+				render( <SiteOverview siteSlug={ previewSite.slug } search={ search } /> );
+
+				await waitFor( () => {
+					expect(
+						screen.getByRole( 'heading', { name: 'Your site is ready when you are' } )
+					).toBeVisible();
+					expect( screen.getByText( /it is deleted on January 13, 2027/ ) ).toBeVisible();
+					expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
+						'href',
+						shareUrl
+					);
+					expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+						'href',
+						expect.stringContaining( `/setup/launch-site?siteSlug=${ previewSite.slug }` )
+					);
+					expect( screen.getByRole( 'link', { name: /Connect ChatGPT/ } ) ).toBeVisible();
+				} );
+				expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
+				expect( screen.queryByText( 'Latest activity' ) ).not.toBeInTheDocument();
 			} );
 		} );
 

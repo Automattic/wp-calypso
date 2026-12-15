@@ -26,6 +26,7 @@ import AgencySiteShareCard from '../../../../sites/components/agency-site-share-
 import { EmailBlockNotice, getEmailBlock } from '../../../../sites/components/email-block-notice';
 import { InaccessibleJetpackNotice } from '../../../../sites/components/inaccessible-jetpack-notice';
 import { SitesNoticeArbiter } from '../../../../sites/components/notice-arbiter';
+import PreviewSiteOverview from '../../../../sites/components/preview-site-overview';
 import SiteActionMenu from '../../../../sites/components/site-action-menu';
 import SiteOverviewFields from '../../../../sites/components/site-overview-fields';
 import SubscribersCard from '../../../../sites/components/subscribers-card';
@@ -35,6 +36,7 @@ import TwoStepRequiredNotice, {
 import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
+import { useSiteIsPreview } from '../../../../sites/hooks/use-site-is-preview';
 import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
@@ -209,6 +211,7 @@ function SiteOverview( {
 		launch: search.launch,
 	} );
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
+	const preview = useSiteIsPreview( site );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
@@ -261,7 +264,7 @@ function SiteOverview( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport && ! showImportProgress && ! showImportFailed && (
+					{ siteImport && ! showImportProgress && ! showImportFailed && ! preview.expiresAt && (
 						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
 					) }
 					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
@@ -291,19 +294,30 @@ function SiteOverview( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ ! showImportProgress && ! showImportFailed && (
-				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
-					<Grid { ...gridLayout } gap={ gap }>
-						<SiteOverviewPrimaryCards site={ site } gap={ gap } />
-					</Grid>
-					<SiteOverviewSecondaryCards
-						site={ site }
-						spacing={ spacing }
-						isLargeViewport={ isLargeViewport }
-						isSmallViewport={ isSmallViewport }
-					/>
-				</VStack>
+			{ ! showImportProgress && ! showImportFailed && preview.expiresAt && (
+				<PreviewSiteOverview
+					site={ site }
+					expiresAt={ preview.expiresAt }
+					shareUrl={ preview.shareUrl }
+					launchUrl={ preview.launchUrl }
+				/>
 			) }
+			{ ! showImportProgress &&
+				! showImportFailed &&
+				! preview.isLoading &&
+				! preview.isPreview && (
+					<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
+						<Grid { ...gridLayout } gap={ gap }>
+							<SiteOverviewPrimaryCards site={ site } gap={ gap } />
+						</Grid>
+						<SiteOverviewSecondaryCards
+							site={ site }
+							spacing={ spacing }
+							isLargeViewport={ isLargeViewport }
+							isSmallViewport={ isSmallViewport }
+						/>
+					</VStack>
+				) }
 			<GuidedTourContextProvider
 				tourId="hosting-dashboard-tours-site-overview"
 				guidedTours={ [

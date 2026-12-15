@@ -1,0 +1,56 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+
+.preview-site-overview__hero {
+	overflow: hidden;
+	background: color-mix( in srgb, var( --wp-admin-theme-color ) 4%, transparent );
+}
+
+.preview-site-overview__hero-content {
+	padding: $grid-unit-30;
+
+	@include break-medium {
+		padding: $grid-unit-60;
+	}
+}
+
+.preview-site-overview__hero-media {
+	min-width: 0;
+	padding-block-start: $grid-unit-50;
+	padding-inline-start: $grid-unit-30;
+}
+
+.preview-site-overview__screenshot {
+	position: relative;
+	aspect-ratio: 1200 / 750;
+	overflow: hidden;
+	border-start-start-radius: $radius-large;
+	box-shadow: $elevation-large;
+	background: var( --wpds-color-background-surface-neutral-strong );
+}
+
+.preview-site-overview__screenshot iframe {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+}
+
+.preview-site-overview__checklist {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.preview-site-overview__checklist .components-button.is-link {
+	font-size: inherit;
+}
+
+.preview-site-overview__checklist-icon {
+	box-sizing: content-box;
+	flex-shrink: 0;
+	padding: $grid-unit-05;
+	border-radius: $radius-round;
+	background: color-mix( in srgb, var( --wp-admin-theme-color ) 12%, transparent );
+	fill: var( --wp-admin-theme-color );
+}
