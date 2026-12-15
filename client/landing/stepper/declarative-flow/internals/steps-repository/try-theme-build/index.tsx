@@ -31,7 +31,7 @@ import {
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { TryThemePreview } from './preview';
+import { TryThemePreview, type TryThemeEventProps } from './preview';
 import type { Step as StepType } from '../../types';
 
 /**
@@ -44,7 +44,12 @@ type Outcome =
 	| { kind: 'slow' }
 	| { kind: 'failed'; failure: TryThemeFailure }
 	// `readyFrom`: when the visitor started on this preview, if it was made just now.
-	| { kind: 'preview'; preview: AnonymousTryThemePreview; readyFrom: number | null };
+	| {
+			kind: 'preview';
+			preview: AnonymousTryThemePreview;
+			readyFrom: number | null;
+			eventProps: TryThemeEventProps;
+	  };
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
@@ -69,6 +74,15 @@ const TryThemeBuild: StepType< {
 
 	// Strict mode mounts effects twice; one site per attempt.
 	const startedAttemptRef = useRef( -1 );
+	// Whether the step is still on screen. Set again on Strict Mode's second mount, which the attempt
+	// guard below keeps from starting another site, so the first run carries on.
+	const isMountedRef = useRef( false );
+	useEffect( () => {
+		isMountedRef.current = true;
+		return () => {
+			isMountedRef.current = false;
+		};
+	}, [] );
 
 	useEffect( () => {
 		if ( startedAttemptRef.current === attempt ) {
@@ -82,7 +96,11 @@ const TryThemeBuild: StepType< {
 		}
 		const tryRequest = { theme, styleVariation };
 		const startedAt = Date.now();
-		const eventProps = {
+		// A run the visitor has left, or that a retry replaced, stops at its next await: no outcome,
+		// no events, and no redirect away from wherever they went. A site it made stays remembered
+		// for this tab, so coming back waits on it.
+		const isCurrent = () => isMountedRef.current && startedAttemptRef.current === attempt;
+		const eventProps: TryThemeEventProps = {
 			theme,
 			// Left out without one: Tracks would record null as the string "null".
 			...( styleVariation ? { style_variation: styleVariation } : {} ),
@@ -100,6 +118,9 @@ const TryThemeBuild: StepType< {
 					try {
 						preview = await createAnonymousTryThemeSite( tryRequest );
 					} catch ( error ) {
+						if ( ! isCurrent() ) {
+							return;
+						}
 						const failure = getTryThemeFailure( error );
 						recordTracksEvent( 'calypso_theme_try_failed', {
 							...eventProps,
@@ -112,7 +133,10 @@ const TryThemeBuild: StepType< {
 					}
 					readyFrom = startedAt;
 				}
-				setOutcome( { kind: 'preview', preview, readyFrom } );
+				if ( ! isCurrent() ) {
+					return;
+				}
+				setOutcome( { kind: 'preview', preview, readyFrom, eventProps } );
 			} )();
 			return;
 		}
@@ -124,6 +148,9 @@ const TryThemeBuild: StepType< {
 				try {
 					site = await createTryThemeSite( tryRequest );
 				} catch ( error ) {
+					if ( ! isCurrent() ) {
+						return;
+					}
 					const failure = getTryThemeFailure( error );
 					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
@@ -141,6 +168,9 @@ const TryThemeBuild: StepType< {
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
 				// The theme goes on after the site is ready.
 				const install = await waitForTryThemeInstall( site );
+				if ( ! isCurrent() ) {
+					return;
+				}
 				if ( install === 'failed' ) {
 					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
@@ -154,6 +184,9 @@ const TryThemeBuild: StepType< {
 				}
 				// Resolved only now: the address changes when the site becomes Atomic.
 				const adminUrl = await getSiteAdminUrl( siteIdentifier );
+				if ( ! isCurrent() ) {
+					return;
+				}
 				// On a timeout the visitor goes in anyway: the theme switches once its install runs.
 				recordTracksEvent( 'calypso_theme_try_ready', {
 					...eventProps,
@@ -164,6 +197,9 @@ const TryThemeBuild: StepType< {
 				forgetTryThemeSite();
 				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );
 			} catch ( error ) {
+				if ( ! isCurrent() ) {
+					return;
+				}
 				const slow = isWowFunnelWaitTimeout( error );
 				recordTracksEvent( 'calypso_theme_try_failed', {
 					...eventProps,
@@ -194,6 +230,7 @@ const TryThemeBuild: StepType< {
 				preview={ outcome.preview }
 				theme={ request.theme }
 				readyFrom={ outcome.readyFrom }
+				eventProps={ outcome.eventProps }
 			/>
 		);
 	}

@@ -327,21 +327,22 @@ function parseHttpsUrl( value: string | null | undefined ): URL | null {
 /**
  * The claim link as this Calypso should open it, or null when it isn't one to open. The server
  * builds it on wordpress.com; that opens on the host serving this page instead, so a local or
- * Calypso Live build claims through its own /setup/claim-preview.
+ * Calypso Live build claims through its own /setup/claim-preview. Anything that doesn't resolve to
+ * wordpress.com over https, including a path a browser would read as another host (`/\\host`), is
+ * refused: "Keep this site" never leads off WordPress.com.
  * @param claimUrl The claim link from the server.
- * @returns The link to open.
+ * @returns The local path to open.
  */
 export function toLocalClaimUrl( claimUrl: string ): string | null {
-	if ( claimUrl.startsWith( '/' ) && ! claimUrl.startsWith( '//' ) ) {
-		return claimUrl;
-	}
-	const url = parseHttpsUrl( claimUrl );
-	if ( ! url ) {
+	try {
+		const url = new URL( claimUrl, 'https://wordpress.com' );
+		if ( url.protocol !== 'https:' || url.hostname !== 'wordpress.com' ) {
+			return null;
+		}
+		return `${ url.pathname }${ url.search }${ url.hash }`;
+	} catch {
 		return null;
 	}
-	return url.hostname === 'wordpress.com'
-		? `${ url.pathname }${ url.search }${ url.hash }`
-		: url.href;
 }
 
 /**
@@ -371,8 +372,8 @@ export function toAnonymousTryThemePreview(
 }
 
 /**
- * The anonymous preview this tab made for a request, if it made one: a reload shows it again
- * rather than making another.
+ * The anonymous preview this tab made for a request, if it made one and it hasn't expired: a reload
+ * shows it again rather than making another.
  * @param request What to try.
  * @returns The preview, or null.
  */
@@ -382,7 +383,14 @@ export function getRememberedAnonymousTryThemePreview(
 	try {
 		const stored = JSON.parse( window.sessionStorage.getItem( ANONYMOUS_SESSION_KEY ) ?? 'null' );
 		if ( stored?.key === getRequestKey( request ) && stored.preview ) {
-			return stored.preview as AnonymousTryThemePreview;
+			const preview = stored.preview as AnonymousTryThemePreview;
+			// An expired preview is gone from the server: make a new one.
+			const expiresAt = preview.expiresAt ? Date.parse( preview.expiresAt ) : NaN;
+			if ( ! Number.isNaN( expiresAt ) && expiresAt <= Date.now() ) {
+				window.sessionStorage.removeItem( ANONYMOUS_SESSION_KEY );
+				return null;
+			}
+			return preview;
 		}
 	} catch {
 		// Unreadable or unavailable storage: make a new preview.

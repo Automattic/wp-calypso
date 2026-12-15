@@ -96,8 +96,15 @@ describe( 'try-theme', () => {
 				siteSlug: 'try.wpcomstaging.com',
 			} );
 
-			// The server takes no style variation.
+			const expected = {
+				funnelSlug: 'preview',
+				funnelArgs: { source: 'blank', themes: [ 'pub/assembler' ] },
+				fromWfm: true,
+				aiLaunchpadEnabled: false,
+			};
+			// The server takes no style variation: none is sent even when the visitor picked one.
 			await createTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } );
+			expect( createWowFunnelSite ).toHaveBeenLastCalledWith( expected );
 			forgetTryThemeSite();
 			await createTryThemeSite( { theme: 'assembler' } );
 
@@ -247,6 +254,15 @@ describe( 'try-theme', () => {
 			expect( getRememberedAnonymousTryThemePreview( { theme: 'other' } ) ).toBeNull();
 		} );
 
+		it( 'forgets a remembered preview once it has expired', async () => {
+			mockPost.mockReset().mockResolvedValue( { ...reply, expires_at: '2000-01-01T00:00:00Z' } );
+			const request = { theme: 'assembler' };
+
+			await createAnonymousTryThemeSite( request );
+
+			expect( getRememberedAnonymousTryThemePreview( request ) ).toBeNull();
+		} );
+
 		it( 'refuses a reply without a claim link', async () => {
 			mockPost.mockReset().mockResolvedValue( { ...reply, claim_url: 'javascript:alert(1)' } );
 
@@ -282,7 +298,13 @@ describe( 'try-theme', () => {
 			expect( toLocalClaimUrl( 'https://wordpress.com/setup/claim-preview?site=9' ) ).toBe(
 				'/setup/claim-preview?site=9'
 			);
+			expect( toLocalClaimUrl( '/setup/claim-preview?site=9' ) ).toBe(
+				'/setup/claim-preview?site=9'
+			);
 			expect( toLocalClaimUrl( '//evil.test/x' ) ).toBeNull();
+			expect( toLocalClaimUrl( '/\\evil.test/x' ) ).toBeNull();
+			expect( toLocalClaimUrl( 'https://evil.test/setup/claim-preview?site=9' ) ).toBeNull();
+			expect( toLocalClaimUrl( 'http://wordpress.com/setup/claim-preview?site=9' ) ).toBeNull();
 			expect( toLocalClaimUrl( 'javascript:alert(1)' ) ).toBeNull();
 		} );
 	} );

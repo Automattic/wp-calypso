@@ -9,6 +9,14 @@ import type { AnonymousTryThemePreview } from 'calypso/landing/stepper/utils/try
 
 import './style.scss';
 
+/** What every try-theme event carries. */
+export interface TryThemeEventProps {
+	theme: string;
+	style_variation?: string;
+	attempt?: number;
+	logged_in: boolean;
+}
+
 /**
  * How long after the preview is made to frame it. WordPress.com puts the theme on a ready preview
  * a few seconds after making it, and a visitor who isn't signed in can't ask when that's done.
@@ -23,11 +31,14 @@ export function TryThemePreview( {
 	preview,
 	theme,
 	readyFrom = null,
+	eventProps = { theme, logged_in: false },
 }: {
 	preview: AnonymousTryThemePreview;
 	theme: string;
 	/** When the visitor started on this preview, if it was made just now: then it is recorded ready. */
 	readyFrom?: number | null;
+	/** The flow's props for every event: theme, style variation, attempt and logged_in. */
+	eventProps?: TryThemeEventProps;
 } ) {
 	const { __ } = useI18n();
 	const [ settled, setSettled ] = useState(
@@ -36,7 +47,7 @@ export function TryThemePreview( {
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_theme_try_preview_view', {
-			theme,
+			...eventProps,
 			blog_id: preview.blogId,
 			status: preview.status,
 		} );
@@ -58,9 +69,8 @@ export function TryThemePreview( {
 			return;
 		}
 		recordTracksEvent( 'calypso_theme_try_ready', {
-			theme,
+			...eventProps,
 			blog_id: preview.blogId,
-			logged_in: false,
 			ms_to_ready: Date.now() - readyFrom,
 		} );
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- Once per preview.
@@ -75,7 +85,10 @@ export function TryThemePreview( {
 			variant="primary"
 			href={ preview.claimUrl }
 			onClick={ () =>
-				recordTracksEvent( 'calypso_theme_try_keep_click', { theme, blog_id: preview.blogId } )
+				recordTracksEvent( 'calypso_theme_try_keep_click', {
+					...eventProps,
+					blog_id: preview.blogId,
+				} )
 			}
 		>
 			{ __( 'Keep this site' ) }

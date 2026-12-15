@@ -205,6 +205,35 @@ describe( 'TryThemeBuild', () => {
 		} );
 	} );
 
+	it( 'does not leave the page the visitor went to when the site is ready late', async () => {
+		let ready: () => void = () => {};
+		( waitForWowFunnelReady as Mock ).mockReturnValue(
+			new Promise< void >( ( resolve ) => {
+				ready = resolve;
+			} )
+		);
+
+		const { unmount } = render(
+			<TryThemeBuild
+				{ ...( {
+					navigation: { submit: vi.fn() },
+					flow: 'try-theme',
+					stepName: 'building',
+				} as unknown as Parameters< typeof TryThemeBuild >[ 0 ] ) }
+			/>
+		);
+		await waitFor( () => expect( waitForWowFunnelReady ).toHaveBeenCalled() );
+		unmount();
+		ready();
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_theme_try_ready',
+			expect.anything()
+		);
+	} );
+
 	it( 'submits without a theme to try', async () => {
 		mockQueryParams = new URLSearchParams();
 
@@ -316,9 +345,19 @@ describe( 'TryThemeBuild', () => {
 			} );
 			renderStep();
 
-			await waitFor( () => expect( createAnonymousTryThemeSite ).toHaveBeenCalled() );
+			// The preview is on screen (it records its view), still waiting for the theme.
+			await waitFor( () =>
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_theme_try_preview_view',
+					expect.objectContaining( { blog_id: 9, style_variation: 'dark', attempt: 0 } )
+				)
+			);
 			expect( screen.getByText( 'Setting up your site with this theme…' ) ).toBeVisible();
 			expect( screen.queryByTitle( 'Your site preview' ) ).toBeNull();
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_theme_try_ready',
+				expect.anything()
+			);
 		} );
 
 		it( 'shows the preview this tab already made instead of making another', async () => {
