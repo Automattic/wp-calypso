@@ -69,6 +69,7 @@ vi.mock( '../../../hooks', () => ( {
 		( { flags, ...request }: { flags: unknown; createdFrom: string } ) =>
 			mockCreateZendeskConversation( request ),
 	useZendeskMessageListener: () => {},
+	useMarkChatAsRead: () => {},
 	useUpdateDocumentTitle: () => {},
 } ) );
 

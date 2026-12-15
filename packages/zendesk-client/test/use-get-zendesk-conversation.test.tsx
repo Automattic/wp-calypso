@@ -8,12 +8,7 @@ vi.mock( 'smooch', () => ( {
 	default: {
 		getConversationById: vi.fn(),
 		loadConversation: vi.fn(),
-		markAllAsRead: vi.fn(),
 	},
-} ) );
-
-vi.mock( '../src/use-get-unread-conversations', () => ( {
-	useGetUnreadConversations: () => vi.fn(),
 } ) );
 
 const smooch = Smooch as unknown as {
