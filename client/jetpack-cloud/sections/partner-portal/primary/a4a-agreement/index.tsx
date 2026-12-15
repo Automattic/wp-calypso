@@ -82,11 +82,7 @@ export default function A4AAgreement() {
 									<h2 className="a4a-agreement__panel-title">
 										{ translate( 'You’ve accepted the agreement' ) }
 									</h2>
-									<p>
-										{ translate(
-											'We’ll move your account to Automattic for Agencies and email you when it’s done.'
-										) }
-									</p>
+									<p>{ translate( 'We’ll move your account to Automattic for Agencies.' ) }</p>
 								</>
 							) : (
 								<>
