@@ -9,6 +9,7 @@ import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { InView } from 'react-intersection-observer';
 import { connect } from 'react-redux';
+import FreePlanTrialOfferSlot from 'calypso/blocks/free-plan-trial-offer';
 import AsyncLoad from 'calypso/components/async-load';
 import QueryProductsList from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -867,7 +868,13 @@ class ThemeShowcase extends Component {
 					<div className="themes__showcase">
 						{ showThemeErrors && <ThemeErrors siteId={ siteId } /> }
 						{ siteId && <DifmOfferBanner siteId={ siteId } /> }
-						{ ! isSiteWooExpressOrEcomFreeTrial && this.renderBanner() }
+						{ ! isSiteWooExpressOrEcomFreeTrial && (
+							<FreePlanTrialOfferSlot
+								siteId={ siteId ?? null }
+								surface="themes"
+								fallback={ this.renderBanner() }
+							/>
+						) }
 						{ this.renderThemes( themeProps ) }
 					</div>
 					{ this.isThemeShowcaseModern() && <ThemesFAQ /> }
