@@ -6,7 +6,7 @@ import { getWorktreePort } from '../../client/server/config/default-port';
 
 const repoRoot = resolve( __dirname, '../..' );
 
-config( { path: resolve( repoRoot, '.env' ), quiet: true } );
+config( { path: resolve( repoRoot, '.env' ) } );
 
 // The local dev server of a linked git worktree listens on its own default port.
 const worktreePort = getWorktreePort( repoRoot );

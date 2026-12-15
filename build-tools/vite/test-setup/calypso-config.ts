@@ -8,13 +8,15 @@ const require = createRequire( import.meta.url );
 const repoRoot = path.resolve( import.meta.dirname, '../../..' );
 const serverConfigDir = path.join( repoRoot, 'client/server/config' );
 
-require( 'dotenv' ).config( { path: path.join( repoRoot, '.env' ), quiet: true } );
+require( 'dotenv' ).config( { path: path.join( repoRoot, '.env' ) } );
 const { getWorktreePort } = require( path.join( serverConfigDir, 'default-port.js' ) );
 const parser = require( path.join( serverConfigDir, 'parser.js' ) );
 
 const { serverData, clientData: rawClientData } = parser( path.join( repoRoot, 'config' ), {
 	env: process.env.CALYPSO_ENV || process.env.NODE_ENV || 'development',
-	enabledFeatures: process.env.ENABLE_FEATURES,
+	enabledFeatures: [ process.env.ENABLE_FEATURES, process.env.ACTIVE_FEATURE_FLAGS ]
+		.filter( Boolean )
+		.join( ',' ),
 	disabledFeatures: process.env.DISABLE_FEATURES,
 	defaultPort: getWorktreePort( repoRoot ),
 } );

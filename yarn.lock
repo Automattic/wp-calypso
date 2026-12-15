@@ -14061,8 +14061,7 @@ __metadata:
     deepmerge: "npm:^4.3.1"
     diff: "npm:^4.0.4"
     dompurify: "npm:3.5.1"
-    dotenv: "npm:^18.0.10"
-    dotenv-webpack: "npm:^10.0.0"
+    dotenv: "npm:^16.4.5"
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.16.0"
@@ -15880,15 +15879,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-defaults@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "dotenv-defaults@npm:7.0.0"
-  dependencies:
-    dotenv: "npm:^18.0.10"
-  checksum: 10c0/a24fe5a3379e594815a76eb505cd847ab74eb4f1ddc73a4c3de49797c50498e40a1dfc66cb02e135ae290fb04ddcc637cb80f4075edd4d57be11a6d39bb12b0b
-  languageName: node
-  linkType: hard
-
 "dotenv-expand@npm:^11.0.6":
   version: 11.0.7
   resolution: "dotenv-expand@npm:11.0.7"
@@ -15898,30 +15888,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv-webpack@npm:^10.0.0":
-  version: 10.0.0
-  resolution: "dotenv-webpack@npm:10.0.0"
-  dependencies:
-    dotenv-defaults: "npm:^7.0.0"
-  peerDependencies:
-    webpack: ^5
-  checksum: 10c0/9c1bea27fdc12d3c550aaae533673045f0f62204916e7704a98f607ff6ef5a83aab892a99f8bb4a80b887c260669eaf42717814eb095380e8fe3bb9cf60c8204
-  languageName: node
-  linkType: hard
-
 "dotenv@npm:^16.4.5":
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10c0/15ce56608326ea0d1d9414a5c8ee6dcf0fffc79d2c16422b4ac2268e7e2d76ff5a572d37ffe747c377de12005f14b3cc22361e79fc7f1061cce81f77d2c973dc
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:^18.0.10":
-  version: 18.0.10
-  resolution: "dotenv@npm:18.0.10"
-  bin:
-    dotenv: dist/cli.cjs
-  checksum: 10c0/f07945aeb35f78fe54495025fb10c155cbefa15bdd04a4063aba8519d2756c647ce43f3e0cacbab1e5a7200376f740cbe3e4e7432571ecf4d99eeade7c1dd3a7
   languageName: node
   linkType: hard
 
@@ -28290,8 +28260,7 @@ __metadata:
     chroma-js: "npm:^2.6.0"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
-    dotenv: "npm:^18.0.10"
-    dotenv-webpack: "npm:^10.0.0"
+    dotenv: "npm:^16.4.5"
     enhanced-resolve: "npm:^5.27.2"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.2.0"
@@ -28386,7 +28355,7 @@ __metadata:
     "@playwright/browser-chromium": "npm:1.57.0"
     "@playwright/test": "npm:1.57.0"
     "@zip.js/zip.js": "npm:2.8.17"
-    dotenv: "npm:^18.0.10"
+    dotenv: "npm:^16.4.5"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
     mailosaur: "npm:^8.4.0"
