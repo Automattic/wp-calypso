@@ -71,4 +71,28 @@ describe( 'pickBestSuggestion', () => {
 		const result = pickBestSuggestion( [ suggestion( 'm-y-s-i-t-e.com' ) ], 'my-site' );
 		expect( result ).toBeUndefined();
 	} );
+
+	test( 'matches a site title with accents and spaces to its plain domain', () => {
+		const result = pickBestSuggestion(
+			[ suggestion( 'bluefernbakerycafe.blog' ), suggestion( 'bluefernbakerycafe.com' ) ],
+			'Blue Fern Bakery Café'
+		);
+		expect( result?.domain_name ).toBe( 'bluefernbakerycafe.com' );
+	} );
+
+	test( 'accepts a hyphen where a site title has a space', () => {
+		const result = pickBestSuggestion( [ suggestion( 'blue-fern.com' ) ], 'Blue Fern' );
+		expect( result?.domain_name ).toBe( 'blue-fern.com' );
+	} );
+
+	test( 'counts punctuation between words as one gap', () => {
+		const result = pickBestSuggestion( [ suggestion( 'bl-ue-fern.com' ) ], 'Blue & Fern' );
+		expect( result ).toBeUndefined();
+	} );
+
+	test( 'counts no gap inside a word with an accent or an apostrophe', () => {
+		expect( pickBestSuggestion( [ suggestion( 'cr-eme.com' ) ], 'Crème' ) ).toBeUndefined();
+		expect( pickBestSuggestion( [ suggestion( 'jo-es.com' ) ], 'Joe’s' ) ).toBeUndefined();
+		expect( pickBestSuggestion( [ suggestion( 'jo-es.com' ) ], "Joe's" ) ).toBeUndefined();
+	} );
 } );

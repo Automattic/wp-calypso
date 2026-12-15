@@ -27,7 +27,16 @@ const requiresPlanUpgrade = ( site: Site ) => {
 };
 
 const useDomainSuggestion = ( site: Site ) => {
-	const search = site.slug.split( '.' )[ 0 ];
+	const address = site.slug.split( '.' )[ 0 ];
+	// Preview sites and many new sites have a random slug, so search for the title, unless it's the
+	// address, a placeholder, or has no Latin letters or digits, which the domain search rejects.
+	// A placeholder is stored in the creator's language, so check English and the viewer's.
+	const name = site.name?.trim() ?? '';
+	const placeholders = [ 'Site Title', 'My Site', __( 'Site Title' ), __( 'My Site' ) ];
+	const isSearchableName =
+		/[a-z0-9]/i.test( name.normalize( 'NFD' ) ) &&
+		! [ site.slug, ...placeholders ].includes( name );
+	const search = isSearchableName ? name : address;
 	const { data: allDomainSuggestions, isLoading } = useQuery(
 		domainSuggestionsQuery( search, {
 			vendor: 'domain-upsell',
@@ -36,6 +45,7 @@ const useDomainSuggestion = ( site: Site ) => {
 	);
 
 	return {
+		address,
 		search,
 		isLoading,
 		suggestedDomain: pickBestSuggestion( allDomainSuggestions, search ),
@@ -58,7 +68,7 @@ const DomainUpsellCardContent = ( {
 	upsellId: string;
 } ) => {
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
-	const { search, isLoading, suggestedDomain } = useDomainSuggestion( site );
+	const { address, search, isLoading, suggestedDomain } = useDomainSuggestion( site );
 	const { createErrorNotice } = useDispatch( noticesStore );
 
 	// Keep a single <domain /> node mounted and vary only its text (loading
@@ -154,7 +164,7 @@ const DomainUpsellCardContent = ( {
 				<DomainUpsellIllustraction
 					title={ __( 'Responsive website design' ) }
 					domain={ suggestedDomain?.domain_name }
-					search={ search }
+					search={ address }
 					isLoading={ isLoading }
 				/>
 			}

@@ -21,9 +21,11 @@ const site = {
 function mockDomainCreditAndSuggestions( {
 	hasDomainCredit = true,
 	suggestions = [ { domain_name: 'example.com', product_slug: 'domain_reg' } ],
+	search = 'example',
 }: {
 	hasDomainCredit?: boolean;
 	suggestions?: Partial< DomainSuggestion >[];
+	search?: string;
 } = {} ) {
 	nock( 'https://public-api.wordpress.com' )
 		.get( `/rest/v1.4/sites/${ site.ID }/plans` )
@@ -40,7 +42,7 @@ function mockDomainCreditAndSuggestions( {
 		} );
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/domains/suggestions' )
-		.query( true )
+		.query( ( query ) => query.query === search )
 		.reply( 200, suggestions );
 }
 
@@ -115,6 +117,32 @@ describe( '<DomainUpsellCard>', () => {
 
 		expect( await screen.findByRole( 'button', { name: 'Get this domain' } ) ).toBeVisible();
 	} );
+
+	test( 'suggests a domain from the site title', async () => {
+		mockDomainCreditAndSuggestions( {
+			search: 'blue fern bakery',
+			suggestions: [ { domain_name: 'bluefernbakery.com', product_slug: 'domain_reg' } ],
+		} );
+
+		render( <DomainUpsellCard site={ { ...site, name: ' Blue Fern Bakery ' } } /> );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'article' ) ).toHaveTextContent( 'bluefernbakery.com is included' )
+		);
+	} );
+
+	test.each( [ '   ', 'Site Title', 'My Site', '東京カフェ', 'example.wordpress.com' ] )(
+		'suggests a domain from the site address when the title is "%s"',
+		async ( name ) => {
+			mockDomainCreditAndSuggestions();
+
+			render( <DomainUpsellCard site={ { ...site, name } } /> );
+
+			await waitFor( () =>
+				expect( screen.getByRole( 'article' ) ).toHaveTextContent( 'example.com is included' )
+			);
+		}
+	);
 
 	test( 'shows generic copy when the vendor returns no trustworthy suggestion', async () => {
 		mockDomainCreditAndSuggestions( {
