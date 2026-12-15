@@ -31,7 +31,7 @@ export const NoteReply = ( { note }: { note: Note } ) => (
 export default function SimplifiedActions( { note, goBack }: { note: Note; goBack: () => void } ) {
 	const isApproved = useSelector( ( state ) => getIsNoteApproved( state, note ) );
 	const isLiked = useSelector( ( state ) => getIsNoteLiked( state, note ) );
-	const { hasExpandedActions } = useAppContext();
+	const { features } = useAppContext();
 	const isLargeScreen = useViewportMatch( 'large' );
 	const [ footerWidth, setFooterWidth ] = useState< number >();
 	// Committed before the browser paints, so a note too narrow for the buttons never shows them.
@@ -50,7 +50,7 @@ export default function SimplifiedActions( { note, goBack }: { note: Note; goBac
 	// With room for them, Unapprove and Spam join Like and Approve as buttons. Below the
 	// two-pane width, or in a note too narrow for them, they go back into the menu.
 	const isExpanded =
-		hasExpandedActions &&
+		features.expandedActions &&
 		isLargeScreen &&
 		( footerWidth === undefined || footerWidth >= EXPANDED_MIN_WIDTH );
 

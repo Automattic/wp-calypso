@@ -77,7 +77,7 @@ const renderInbox = (
 		setFilterName = () => {},
 		setSelectedNoteId = () => {},
 		onViewSettings,
-		isMarkAsUnreadEnabled,
+		features,
 		tracksSurface,
 		onFirstLoad,
 	}: Partial<
@@ -87,7 +87,7 @@ const renderInbox = (
 			| 'setFilterName'
 			| 'setSelectedNoteId'
 			| 'onViewSettings'
-			| 'isMarkAsUnreadEnabled'
+			| 'features'
 			| 'tracksSurface'
 			| 'onFirstLoad'
 		>
@@ -102,7 +102,7 @@ const renderInbox = (
 			selectedNoteId={ selectedNoteId }
 			setSelectedNoteId={ setSelectedNoteId }
 			onViewSettings={ onViewSettings }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+			features={ features }
 			tracksSurface={ tracksSurface }
 			onFirstLoad={ onFirstLoad }
 			renderLayout={ ( { list, detail } ) => (
@@ -145,7 +145,7 @@ describe( 'NotificationsInbox', () => {
 		expect( screen.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
 		unmount();
 
-		renderInbox( '801', { isMarkAsUnreadEnabled: true } );
+		renderInbox( '801', { features: { markAsUnread: true } } );
 		expect(
 			within( screen.getByRole( 'region', { name: 'Open note' } ) ).getByRole( 'button', {
 				name: 'Mark as unread',

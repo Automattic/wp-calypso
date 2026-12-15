@@ -127,9 +127,9 @@ export function useNoteListNavigationKeyboardShortcuts( {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 } ) {
-	const { hasNavigationShortcuts } = useAppContext();
+	const { features } = useAppContext();
 	const areKeyboardShortcutsEnabled =
-		useSelector( getKeyboardShortcutsEnabled ) && hasNavigationShortcuts;
+		useSelector( getKeyboardShortcutsEnabled ) && features.navigationShortcuts;
 
 	useEffect( () => {
 		const stopEvent = ( event: KeyboardEvent ) => {

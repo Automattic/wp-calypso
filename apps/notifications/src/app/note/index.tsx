@@ -99,7 +99,7 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 		( state ) => !! note && getIsNotePendingApproval( state, note )
 	);
 	const isRead = useSelector( ( state ) => note && getIsNoteRead( state, note ) );
-	const { isViewSettingsEnabled: isSimplified, locale } = useAppContext();
+	const { features, locale } = useAppContext();
 
 	useEffect( () => {
 		if ( note?.id ) {
@@ -111,8 +111,8 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 		return null;
 	}
 
-	const isSimplifiedNote = isSimplified && hasNoteContext( note );
-	const title = isSimplified
+	const isSimplifiedNote = features.viewSettings && hasNoteContext( note );
+	const title = features.viewSettings
 		? toSentenceCase( isSimplifiedNote ? getTemporaryNoteTitle( note ) : note.title, locale )
 		: note.title;
 
