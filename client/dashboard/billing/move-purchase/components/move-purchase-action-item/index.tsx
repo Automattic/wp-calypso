@@ -5,7 +5,7 @@ import { Button } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
-import { movePurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { billingPurchaseMoveRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/move/route';
 import { ActionList } from '../../../../components/action-list';
 import { isDotcomPlan } from '../../../../utils/purchase';
 import { canManageSite } from '../../../../utils/site-permissions';
@@ -60,7 +60,7 @@ export function MovePurchaseActionItem( { purchase }: { purchase: Purchase } ) {
 							product_slug: purchase.product_slug,
 						} );
 						navigate( {
-							to: movePurchaseRoute.fullPath,
+							to: billingPurchaseMoveRoute.fullPath,
 							params: { purchaseId: purchase.ID },
 						} );
 					} }

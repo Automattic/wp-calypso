@@ -169,7 +169,7 @@ export const defaultView: View = {
 	showMedia: true,
 };
 
-export default function PluginsScheduledUpdates() {
+export default function PluginsScheduledUpdatesScreen() {
 	const [ view, setView ] = useState( defaultView );
 	const [ scheduleToDelete, setScheduleToDelete ] = useState< ScheduledUpdateRow | null >( null );
 	const [ isDeletingSchedule, setIsDeletingSchedule ] = useState( false );

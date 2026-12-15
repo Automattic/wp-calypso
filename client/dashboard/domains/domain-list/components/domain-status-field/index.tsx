@@ -6,7 +6,7 @@ import { Stack } from '@wordpress/ui';
 import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domain/route';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { useDomainSslDetails } from '../../hooks/use-domain-ssl-details';
@@ -27,7 +27,7 @@ const getCtaLink = ( domain: DomainSummary ) => {
 			}
 			return (
 				<RouterLink
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: domain.subscription_id } }
 				>
 					{ __( 'Needs attention' ) }

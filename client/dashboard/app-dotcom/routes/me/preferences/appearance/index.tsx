@@ -15,7 +15,7 @@ import { SectionHeader } from '../../../../../components/section-header';
 const TRACKS_EVENT = 'calypso_dashboard_color_scheme_change';
 const TRACKS_SOURCE = 'preferences_appearance';
 
-export default function Appearance() {
+export default function PreferencesAppearanceScreen() {
 	const { colorScheme, setColorScheme } = useColorScheme();
 	const { recordTracksEvent } = useAnalytics();
 

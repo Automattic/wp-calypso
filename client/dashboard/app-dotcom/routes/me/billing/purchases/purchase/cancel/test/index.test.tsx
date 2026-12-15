@@ -22,7 +22,7 @@ import { vi } from 'vitest';
 import Snackbars from '../../../../../../../../app/snackbars';
 import KeepSubscriptionButton from '../../../../../../../../billing/purchase-cancellation/components/keep-subscription-button';
 import { render } from '../../../../../../../../test-utils';
-import CancelPurchase from '../index';
+import BillingPurchaseCancelScreen from '../index';
 import type { Domain, PlanProduct, Purchase } from '@automattic/api-core';
 
 vi.mock( '../../../../../../domains/domain/route', () => ( {
@@ -30,15 +30,15 @@ vi.mock( '../../../../../../domains/domain/route', () => ( {
 } ) );
 
 vi.mock( '../route', () => ( {
-	cancelPurchaseRoute: { fullPath: '__root__', useParams: () => ( { purchaseId: '123' } ) },
+	billingPurchaseCancelRoute: { fullPath: '__root__', useParams: () => ( { purchaseId: '123' } ) },
 } ) );
 
 vi.mock( '../../route', () => ( {
-	purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
+	billingPurchaseRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
 } ) );
 
 vi.mock( '../../../route', () => ( {
-	purchasesRoute: { to: '/me/billing/purchases' },
+	billingPurchasesRoute: { to: '/me/billing/purchases' },
 } ) );
 
 const purchase = {
@@ -130,7 +130,7 @@ function renderRemoveFlow( {
 
 	return render(
 		<>
-			<CancelPurchase />
+			<BillingPurchaseCancelScreen />
 			{ withSnackbars && <Snackbars /> }
 		</>,
 		{ queryClient }
@@ -221,7 +221,7 @@ const exposureCalls = (
 	recordTracksEvent: ( name: string, properties?: Record< string, unknown > ) => void
 ) => vi.mocked( recordTracksEvent ).mock.calls.filter( ( [ name ] ) => name === EXPOSURE );
 
-describe( '<CancelPurchase />', () => {
+describe( '<BillingPurchaseCancelScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
 		assignControl();

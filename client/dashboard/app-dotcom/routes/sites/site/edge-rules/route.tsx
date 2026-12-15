@@ -29,7 +29,7 @@ export const siteEdgeRulesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-edge-rules' )( {
+		createLazyRoute( 'site-edge-rules-index' )( {
 			component: function SiteEdgeRules() {
 				const { siteSlug } = siteRoute.useParams();
 				return <d.default siteSlug={ siteSlug } />;

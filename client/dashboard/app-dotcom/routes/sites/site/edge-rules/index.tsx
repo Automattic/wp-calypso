@@ -142,7 +142,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 	);
 }
 
-export default function EdgeRules( { siteSlug }: { siteSlug: string } ) {
+export default function SiteEdgeRulesScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

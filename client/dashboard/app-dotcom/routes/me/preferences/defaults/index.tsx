@@ -290,7 +290,7 @@ function PrimarySiteCard() {
 	);
 }
 
-export default function PreferencesDefaults() {
+export default function PreferencesDefaultsScreen() {
 	return (
 		<PageLayout
 			size="small"

@@ -11,7 +11,7 @@ import SecurityTwoStepAuthPageLayout from '../../../../../../account/two-step-au
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import { Notice } from '../../../../../../components/notice';
 
-export default function SecurityTwoStepAuthApp() {
+export default function SecurityTwoStepAuthAppScreen() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
 	const isTwoStepAppEnabled = userSettings.two_step_app_enabled;

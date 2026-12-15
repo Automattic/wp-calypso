@@ -23,14 +23,14 @@ import {
 } from '../../../../../utils/email-utils';
 import { wpcomLink } from '../../../../../utils/link';
 import { emailsRoute } from '../../route';
-import { mailboxesReadyRoute } from './route';
+import { emailsMailboxesReadyRoute } from './route';
 
 import './style.scss';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 
 const MailboxesReadyNotice = () => {
-	const { mailboxAccount, status } = mailboxesReadyRoute.useLoaderData();
+	const { mailboxAccount, status } = emailsMailboxesReadyRoute.useLoaderData();
 	const { user } = useAuth();
 
 	if ( status === 'google_pending_tos_acceptance' ) {
@@ -68,8 +68,8 @@ const MailboxesReadyNotice = () => {
 	return null;
 };
 
-export default function MailboxesReady() {
-	const { mailboxAccount, emails, status } = mailboxesReadyRoute.useLoaderData();
+export default function EmailsMailboxesReadyScreen() {
+	const { mailboxAccount, emails, status } = emailsMailboxesReadyRoute.useLoaderData();
 	const navigate = useNavigate();
 
 	useEffect( () => {

@@ -5,7 +5,7 @@ import { type DomainDiagnostics as DomainDiagnosticsData } from '@automattic/api
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainDiagnostics from '..';
+import DomainDiagnosticsScreen from '..';
 import { render } from '../../../../../../test-utils';
 
 const domainName = 'example.com';
@@ -22,7 +22,7 @@ const mockDiagnosticsApiRequest = ( data: DomainDiagnosticsData ) =>
 		.get( `/wpcom/v2/domains/diagnostics/${ domainName }/` )
 		.reply( 200, data );
 
-describe( '<DomainDiagnostics>', () => {
+describe( '<DomainDiagnosticsScreen>', () => {
 	test( 'renders the missing records when diagnostics report issues', async () => {
 		mockDiagnosticsApiRequest( {
 			email_dns_records: {
@@ -36,7 +36,7 @@ describe( '<DomainDiagnostics>', () => {
 			},
 		} );
 
-		render( <DomainDiagnostics /> );
+		render( <DomainDiagnosticsScreen /> );
 
 		expect( await screen.findByText( 'Missing or invalid DNS records' ) ).toBeVisible();
 		expect( screen.getByRole( 'list' ) ).toBeVisible();
@@ -51,7 +51,7 @@ describe( '<DomainDiagnostics>', () => {
 			email_dns_records: { code: 'domain_not_mapped_to_atomic_site' },
 		} as DomainDiagnosticsData );
 
-		render( <DomainDiagnostics /> );
+		render( <DomainDiagnosticsScreen /> );
 
 		expect(
 			await screen.findByText( 'We didn’t find any issues with your domain!' )

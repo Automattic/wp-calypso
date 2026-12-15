@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { canEnableAutoRenew, needsPaymentMethodToAutoRenew } from '../../../../utils/domain';
@@ -51,7 +51,7 @@ export const DomainExpiryField = ( {
 		? autoRenewOnLabel
 		: canEnableAutoRenew( domain ) && (
 				<RouterLink
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: domain.subscription_id } }
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_domains_turn_on_auto_renew_click', {

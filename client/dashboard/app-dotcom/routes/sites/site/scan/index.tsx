@@ -14,7 +14,13 @@ import { ScanContent } from '../../../../../sites/scan/components/scan-content';
 import illustrationDarkUrl from '../../../../../sites/scan/images/upsell-illustration-dark.svg';
 import illustrationUrl from '../../../../../sites/scan/images/upsell-illustration.svg';
 
-function SiteScan( { siteSlug, scanTab }: { siteSlug: string; scanTab: 'active' | 'history' } ) {
+export default function SiteScanScreen( {
+	siteSlug,
+	scanTab,
+}: {
+	siteSlug: string;
+	scanTab: 'active' | 'history';
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const settingsUrl = site.options?.admin_url
@@ -62,5 +68,3 @@ function SiteScan( { siteSlug, scanTab }: { siteSlug: string; scanTab: 'active' 
 		</HostingFeatureGatedWithCallout>
 	);
 }
-
-export default SiteScan;

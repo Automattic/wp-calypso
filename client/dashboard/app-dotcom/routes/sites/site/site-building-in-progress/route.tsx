@@ -11,7 +11,7 @@ import { dashboardRedirect } from '../../../../../app/router/redirect';
 import { siteRoute, siteOverviewRoute } from '../route';
 import type { DifmWebsiteContentResponse } from '@automattic/api-core';
 
-export const siteDifmLiteInProgressRoute = createRoute( {
+export const siteBuildingInProgressRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { websiteContent: DifmWebsiteContentResponse } } ) => ( {
 		meta: [
 			{
@@ -49,7 +49,7 @@ export const siteDifmLiteInProgressRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-difm-lite-in-progress' )( {
+		createLazyRoute( 'site-building-in-progress' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

@@ -43,7 +43,7 @@ export interface FormData {
 	forwardingAddresses: string[];
 }
 
-function AddEmailForwarder() {
+export default function EmailsAddForwarderScreen() {
 	const { basePath } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
 
@@ -443,5 +443,3 @@ function AddEmailForwarder() {
 		</PageLayout>
 	);
 }
-
-export default AddEmailForwarder;

@@ -8,7 +8,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { wpcomLink } from '../../../../../utils/link';
 
-export default function NotificationsEmails() {
+export default function MeNotificationsEmailsScreen() {
 	return (
 		<PageLayout
 			size="small"

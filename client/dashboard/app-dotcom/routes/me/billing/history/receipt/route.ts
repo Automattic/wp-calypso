@@ -11,7 +11,7 @@ import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../../app/router/redirect';
 import { billingHistoryRoute } from '../route';
 
-export const receiptRoute = createRoute( {
+export const billingHistoryReceiptRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{

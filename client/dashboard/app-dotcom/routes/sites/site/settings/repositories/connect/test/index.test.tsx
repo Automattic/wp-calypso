@@ -7,7 +7,7 @@ import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
-import ConnectRepository from '..';
+import SiteSettingsRepositoriesConnectScreen from '..';
 import Snackbars from '../../../../../../../../app/snackbars';
 import { render } from '../../../../../../../../test-utils';
 import type { AnalyticsClient } from '../../../../../../../../app/analytics';
@@ -78,7 +78,7 @@ async function selectRepositoryAndSubmit( user: ReturnType< typeof userEvent.set
 	await user.click( button );
 }
 
-describe( '<ConnectRepository>', () => {
+describe( '<SiteSettingsRepositoriesConnectScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		// A blocked popup: window.open returns null rather than throwing.
@@ -93,7 +93,7 @@ describe( '<ConnectRepository>', () => {
 		mockApis();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -108,7 +108,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -122,7 +122,7 @@ describe( '<ConnectRepository>', () => {
 		mockApis();
 		render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -135,7 +135,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -156,7 +156,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -184,7 +184,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -212,7 +212,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository siteSlug={ site.slug } />
+				<SiteSettingsRepositoriesConnectScreen siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);

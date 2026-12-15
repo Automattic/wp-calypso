@@ -13,7 +13,7 @@ import {
 import { PrivacyForm } from '../../../../../../sites/visibility/components/privacy-form';
 import { ShareSiteForm } from '../../../../../../sites/visibility/components/share-site-form';
 
-export default function SiteVisibilitySettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsSiteVisibilityScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: settings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 

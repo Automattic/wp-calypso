@@ -22,7 +22,7 @@ const FALLBACK_PARAM = 'notifications_fallback';
 
 const NotificationsInbox = lazy( () => import( '@automattic/notifications/src/inbox' ) );
 
-export default function Notifications() {
+export default function NotificationsScreen() {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();

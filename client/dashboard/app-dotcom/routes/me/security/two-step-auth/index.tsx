@@ -7,7 +7,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function SecurityTwoStepAuth() {
+export default function SecurityTwoStepAuthScreen() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
 	const { two_step_enabled, two_step_sms_enabled, two_step_enhanced_security_forced } =

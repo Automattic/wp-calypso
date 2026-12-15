@@ -23,7 +23,7 @@ export const domainDnsIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domain-dns' )( {
+		createLazyRoute( 'domain-dns-index' )( {
 			component: d.default,
 		} )
 	)

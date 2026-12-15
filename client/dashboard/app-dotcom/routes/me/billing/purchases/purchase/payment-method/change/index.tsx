@@ -17,13 +17,13 @@ import { PaymentMethodSelector } from '../../../../../../../../billing/payment-m
 import { useCreateAssignablePaymentMethods } from '../../../../../../../../billing/payment-methods/hooks/use-create-assignable-payment-methods';
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
-import { purchasesRoute } from '../../../route';
-import { purchaseSettingsRoute } from '../../route';
-import { changePaymentMethodRoute } from './route';
+import { billingPurchasesRoute } from '../../../route';
+import { billingPurchaseRoute } from '../../route';
+import { billingPurchasePaymentMethodChangeRoute } from './route';
 
 function ChangePaymentMethod() {
-	const { purchaseId } = changePaymentMethodRoute.useParams();
-	const { redirect_to } = changePaymentMethodRoute.useSearch();
+	const { purchaseId } = billingPurchasePaymentMethodChangeRoute.useParams();
+	const { redirect_to } = billingPurchasePaymentMethodChangeRoute.useSearch();
 	const navigate = useNavigate();
 
 	const numericId = parseInt( purchaseId );
@@ -50,7 +50,7 @@ function ChangePaymentMethod() {
 	useEffect( () => {
 		if ( ! isDataLoading && ! purchase ) {
 			// Redirect if the purchase does not exist
-			navigate( { to: purchasesRoute.fullPath } );
+			navigate( { to: billingPurchasesRoute.fullPath } );
 		}
 	}, [ isDataLoading, purchase, navigate ] );
 
@@ -67,7 +67,7 @@ function ChangePaymentMethod() {
 			window.location.href = redirect_to;
 			return;
 		}
-		navigate( { to: purchaseSettingsRoute.fullPath, params: { purchaseId: purchase.ID } } );
+		navigate( { to: billingPurchaseRoute.fullPath, params: { purchaseId: purchase.ID } } );
 	};
 
 	return (
@@ -96,7 +96,7 @@ function ChangePaymentMethod() {
 	);
 }
 
-export default function ChangePaymentMethodWrapper() {
+export default function BillingPurchasePaymentMethodChangeScreen() {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
 	const locale = userSettings?.language || 'en';
 

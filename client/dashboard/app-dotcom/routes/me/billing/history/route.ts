@@ -37,7 +37,7 @@ export const billingHistoryIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'billing-history' )( {
+		createLazyRoute( 'billing-history-index' )( {
 			component: d.default,
 		} )
 	)

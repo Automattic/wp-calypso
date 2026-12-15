@@ -20,7 +20,7 @@ import { Text } from '../../../../../components/text';
 
 import './style.scss';
 
-export default function SecurityLegacyContact() {
+export default function SecurityLegacyContactScreen() {
 	const { data: [ contact ] = [] } = useSuspenseQuery( legacyContactsQuery() );
 	const [ isRemoveDialogOpen, setIsRemoveDialogOpen ] = useState( false );
 

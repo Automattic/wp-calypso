@@ -15,13 +15,13 @@ import {
 	CANCEL_FLOW_TYPE,
 	type CancelIntent,
 } from '../../../../../../../utils/purchase';
-import { purchaseSettingsRoute } from '../route';
+import { billingPurchaseRoute } from '../route';
 import type { SnackbarBackTo } from '../../../../../../../app/snackbar-back-button';
 import type { Purchase } from '@automattic/api-core';
 
 type DomainBackTo = Extract< SnackbarBackTo, 'site-overview' | 'site-domains' >;
 
-export const cancelPurchaseRoute = createRoute( {
+export const billingPurchaseCancelRoute = createRoute( {
 	head: ( {
 		loaderData,
 	}: {
@@ -43,7 +43,7 @@ export const cancelPurchaseRoute = createRoute( {
 			meta: [ { title } ],
 		};
 	},
-	getParentRoute: () => purchaseSettingsRoute,
+	getParentRoute: () => billingPurchaseRoute,
 	path: 'cancel',
 	validateSearch: (
 		search
@@ -95,7 +95,7 @@ export const cancelPurchaseRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'cancel-purchase' )( {
+		createLazyRoute( 'billing-purchase-cancel' )( {
 			component: d.default,
 		} )
 	)

@@ -28,9 +28,9 @@ import { getMailboxCost } from '../../../../../../../emails/mailboxes/utils/get-
 import { MailboxForm as MailboxFormEntity } from '../../../../../../../emails/mailboxes/utils/mailbox-form';
 import { MailboxOperations } from '../../../../../../../emails/mailboxes/utils/mailbox-operations';
 import { MailboxProvider } from '../../../../../../../emails/types';
-import { addMailboxRoute } from './route';
+import { emailsAddMailboxRoute } from './route';
 
-const AddProfessionalEmail = () => {
+export default function EmailsAddMailboxScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const addToCart = useAddToCart();
 	const setUpMailbox = useSetUpMailbox();
@@ -39,7 +39,7 @@ const AddProfessionalEmail = () => {
 	const { isPending } = useMutation( createTitanMailboxMutation() );
 	const locale = useLocale();
 
-	const isAddMailboxRoute = match.routeId === addMailboxRoute.id;
+	const isAddMailboxRoute = match.routeId === emailsAddMailboxRoute.id;
 
 	const { provider, interval } = useParams( { shouldThrow: false, strict: false } );
 	const { tier } = useSearch( { strict: false } );
@@ -267,6 +267,4 @@ const AddProfessionalEmail = () => {
 			</form>
 		</PageLayout>
 	);
-};
-
-export default AddProfessionalEmail;
+}

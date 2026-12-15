@@ -1,8 +1,8 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { paymentMethodsRoute } from '../route';
+import { billingPaymentMethodsRoute } from '../route';
 
-export const addPaymentMethodRoute = createRoute( {
+export const billingPaymentMethodsAddRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -10,11 +10,11 @@ export const addPaymentMethodRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => paymentMethodsRoute,
+	getParentRoute: () => billingPaymentMethodsRoute,
 	path: 'add',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'purchases-purchase-settings-add-payment-method' )( {
+		createLazyRoute( 'billing-payment-methods-add' )( {
 			component: d.default,
 		} )
 	)

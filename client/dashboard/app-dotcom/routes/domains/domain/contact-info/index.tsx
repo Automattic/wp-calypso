@@ -34,7 +34,7 @@ import { domainRoute } from '../route';
 import { DomainContactDetailsLayout } from './layout';
 import type { DomainContactDetails, DomainContactDetailsExtra } from '@automattic/api-core';
 
-export default function DomainContactInfo() {
+export default function DomainContactInfoScreen() {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
 	const { domainName } = domainRoute.useParams();

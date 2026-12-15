@@ -19,7 +19,7 @@ export const billingIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'billing' )( {
+		createLazyRoute( 'billing-index' )( {
 			component: d.default,
 		} )
 	)

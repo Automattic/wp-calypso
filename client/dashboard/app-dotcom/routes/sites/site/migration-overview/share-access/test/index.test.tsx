@@ -13,7 +13,7 @@ import {
 	getMigrationAuthorizationUrl,
 } from '../../../../../../../sites/migration/utils';
 import { render } from '../../../../../../../test-utils';
-import AssistedIntro from '../../assisted';
+import SiteMigrationOverviewAssistedScreen from '../../assisted';
 import type { Site } from '@automattic/api-core';
 
 const siteSlug = 'destination.wordpress.com';
@@ -78,7 +78,7 @@ test( 'opens the same page after the customer starts an assisted handoff', async
 	} );
 	mockPendingSite();
 
-	const { router } = render( <AssistedIntro siteSlug={ siteSlug } /> );
+	const { router } = render( <SiteMigrationOverviewAssistedScreen siteSlug={ siteSlug } /> );
 	await userEvent.click( await screen.findByRole( 'button', { name: 'Have our team do it' } ) );
 
 	await waitFor( () => expect( router.state.location.pathname ).toBe( shareAccessPath ) );

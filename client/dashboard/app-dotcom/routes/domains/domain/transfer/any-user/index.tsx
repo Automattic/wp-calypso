@@ -45,7 +45,7 @@ const form = {
 	fields: [ 'email' ],
 };
 
-export default function TransferDomainToAnyUser() {
+export default function DomainTransferToAnyUserScreen() {
 	const { domainName } = domainRoute.useParams() as { domainName: string };
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: domainTransferRequest } = useSuspenseQuery(

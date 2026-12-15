@@ -162,7 +162,7 @@ function renderHandedOffNote( noteId: string ) {
 	return renderRouter( history );
 }
 
-describe( '<Notifications>', () => {
+describe( '<NotificationsScreen>', () => {
 	beforeAll( trackMediaQueryLists );
 
 	afterEach( () => {
