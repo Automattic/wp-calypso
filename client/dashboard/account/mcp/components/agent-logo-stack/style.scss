@@ -4,18 +4,18 @@
 	align-items: center;
 
 	.mcp-agent-logo {
-		width: 16px;
-		height: 16px;
+		width: 18px;
+		height: 18px;
 		border-radius: 50%;
-		font-size: 8px;
+		font-size: 9px;
 
 		& + .mcp-agent-logo {
-			margin-inline-start: -6px;
+			margin-inline-start: -7px;
 		}
 
 		img {
-			width: 10px;
-			height: 10px;
+			width: 11px;
+			height: 11px;
 		}
 	}
 }
