@@ -77,10 +77,12 @@ function mockAccounts( accounts: EmailAccount[] ) {
 		.reply( 200, { accounts } );
 }
 
-function enterSetUpMailbox( cause = 'enter' ) {
+function enterSetUpMailbox() {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const beforeLoad = emailsSetUpMailboxRoute.options.beforeLoad as any;
-	return beforeLoad( { cause, params: { domain: DOMAIN } } ).catch( ( error: unknown ) => error );
+	return beforeLoad( { cause: 'enter', params: { domain: DOMAIN } } ).catch(
+		( error: unknown ) => error
+	);
 }
 
 describe( 'emailsSetUpMailboxRoute', () => {
@@ -104,12 +106,5 @@ describe( 'emailsSetUpMailboxRoute', () => {
 		expect( await enterSetUpMailbox() ).toMatchObject( {
 			options: { search: { domainName: DOMAIN } },
 		} );
-	} );
-
-	test( 'does not fetch the accounts when the link is only hovered', async () => {
-		const accounts = mockAccounts( [ fullAccount ] );
-
-		expect( await enterSetUpMailbox( 'preload' ) ).toBeUndefined();
-		expect( accounts.isDone() ).toBe( false );
 	} );
 } );

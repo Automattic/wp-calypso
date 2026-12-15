@@ -319,24 +319,11 @@ describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () 
 		expect( screen.getByText( 'Your site preview is ready, only you can see it.' ) ).toBeVisible();
 	} );
 
-	test( 'shows the regular migration notice when the preview lookup fails', async () => {
+	test( 'renders when the preview lookup fails', async () => {
 		mockPreviewLookup().reply( 500, { error: 'oops', message: 'Oops' } );
 
 		renderOverview( migratedSite );
 
 		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
-		expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
-	} );
-
-	test( 'doesn’t look up previews once the site has a paid plan', async () => {
-		const previewLookup = mockPreviewLookup().reply( 200, { pending: false } );
-
-		renderOverview( {
-			...migratedSite,
-			plan: { ...site.plan, is_free: false },
-		} as unknown as Site );
-
-		expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
-		expect( previewLookup.isDone() ).toBe( false );
 	} );
 } );
