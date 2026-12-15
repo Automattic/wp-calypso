@@ -36,7 +36,8 @@ import './woo-human-support-routing-step.scss';
 
 const ANOTHER_SITE = 'another-site';
 // For a product that isn't in the merchant's list. It matches none of their products, so the request
-// is routed and filed as one without a product.
+// is filed as one without a product. It's routed like Presales, so a merchant who couldn't renew a
+// license, for example, gets a ticket rather than the forums.
 const ANOTHER_PRODUCT = 'another-product';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/';
 
@@ -261,12 +262,13 @@ export function WooHumanSupportRoutingStep( {
 		}
 
 		const product = showProduct ? productSlug : null;
+		const routingQuestion = product === ANOTHER_PRODUCT ? 'pre-sales' : question;
 		continueTo(
 			getWooHumanSupportRoute(
 				getWooRoutingInput( {
 					data: wooHandoff,
 					flags: request.flags,
-					answers: { question, productSlug: product, storeUrl },
+					answers: { question: routingQuestion, productSlug: product, storeUrl },
 				} )
 			),
 			{ question, product, hasStore: !! storeUrl }
