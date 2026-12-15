@@ -313,7 +313,7 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     copy-webpack-plugin: "npm:^14.0.0"
     lodash: "npm:^4.18.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-loader: "npm:^8.2.2"
     postcss-prefix-selector: "npm:^1.16.1"
     react: "npm:^18.3.1"
@@ -347,7 +347,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -398,7 +398,7 @@ __metadata:
     "@wordpress/api-fetch": "catalog:"
     autoprefixer: "npm:^10.4.0"
     marked: "npm:^16.4.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -465,7 +465,7 @@ __metadata:
     jsdom: "npm:^26.1.0"
     marked: "npm:^16.4.2"
     motion: "npm:^12.23.12"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-markdown: "npm:^10.1.0"
@@ -473,7 +473,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vite-plugin-lib-inject-css: "npm:^2.2.2"
     vitest: "npm:^5.1.2"
@@ -626,7 +626,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     moment: "npm:^2.31.0"
     path-browserify: "npm:^1.0.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -662,7 +662,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     debug: ^4.4.3
@@ -757,7 +757,7 @@ __metadata:
     css-minimizer-webpack-plugin: "npm:^8.0.0"
     gettext-parser: "npm:^6.0.0"
     mini-css-extract-plugin: "npm:^2.10.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     postcss-loader: "npm:^8.2.2"
     sass: "npm:1.77.8"
@@ -773,7 +773,7 @@ __metadata:
     webpack-cli: "npm:^7.3.3"
     yargs: "npm:^17.7.3"
   peerDependencies:
-    postcss: ^8.5.34
+    postcss: ^8.5.35
     webpack: ^5.101.0
   bin:
     build-app-languages: ./bin/build-app-languages.js
@@ -794,7 +794,7 @@ __metadata:
     "@types/node": "npm:^24.19.4"
     "@wordpress/base-styles": "catalog:"
     chroma-js: "npm:^2.6.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     sass: "npm:1.77.8"
     vite: "npm:^8.3.8"
@@ -1133,7 +1133,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/canvas-confetti": "npm:^1.6.0"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.3"
@@ -1160,7 +1160,7 @@ __metadata:
     gridicons: "npm:^3.4.3"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
@@ -1169,7 +1169,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1192,7 +1192,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1266,7 +1266,7 @@ __metadata:
     redux: "npm:^5.0.1"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -1311,7 +1311,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-intersection-observer: "npm:^9.16.0"
@@ -1320,7 +1320,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     tslib: "npm:^2.8.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1401,7 +1401,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -1453,7 +1453,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -1467,7 +1467,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
     moment: "npm:^2.31.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     qs: "npm:^6.17.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -1475,7 +1475,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^11.0.4"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -1619,7 +1619,7 @@ __metadata:
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.0.0 || ^19.0.0"
     react-dom: "npm:^18.0.0 || ^19.0.0"
     storybook: "npm:^11.0.4"
@@ -1710,7 +1710,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@types/smooch": "npm:^5.6.0"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1731,7 +1731,7 @@ __metadata:
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
     history: "npm:^5.3.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -1741,7 +1741,7 @@ __metadata:
     storybook: "npm:^11.0.4"
     striptags: "npm:^3.2.0"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -1795,7 +1795,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/react-dom": "npm:^18.3.7"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1874,7 +1874,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
@@ -1972,7 +1972,7 @@ __metadata:
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.0.2"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2004,7 +2004,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
@@ -2015,7 +2015,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     msw: "npm:^2.1.7"
     msw-storybook-addon: "npm:2.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     social-logos: "npm:^3.4.4"
@@ -2115,7 +2115,7 @@ __metadata:
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@wordpress/a11y": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2132,7 +2132,7 @@ __metadata:
     debug: "npm:^4.4.3"
     html-webpack-plugin: "npm:^5.6.8"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
@@ -2183,7 +2183,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     moment: "npm:^2.31.0"
     new-github-issue-url: "npm:^0.2.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2218,7 +2218,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^18.3.32"
     "@types/smooch": "npm:^5.6.0"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -2279,7 +2279,7 @@ __metadata:
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@visx/xychart": "npm:^4.0.0"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2299,7 +2299,7 @@ __metadata:
     moment-timezone: "npm:^0.6.6"
     moment-timezone-data-webpack-plugin: "npm:^1.5.1"
     path-browserify: "npm:^1.0.1"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-prefix-selector: "npm:^1.16.1"
     postcss-selector-parser: "npm:^7.2.1"
     prop-types: "npm:^15.8.1"
@@ -2361,7 +2361,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2421,7 +2421,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -2435,7 +2435,7 @@ __metadata:
     i18n-calypso: "workspace:^"
     msw: "npm:^2.2.14"
     msw-storybook-addon: "npm:^2.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-redux: "npm:^9.3.1"
@@ -2449,7 +2449,7 @@ __metadata:
     webpack: "npm:^5.113.0"
   peerDependencies:
     "@wordpress/i18n": ^7.3.0
-    postcss: ^8.5.34
+    postcss: ^8.5.35
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
   languageName: unknown
@@ -2483,7 +2483,7 @@ __metadata:
     "@wordpress/components": "catalog:"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-modal: "npm:^3.16.3"
@@ -2524,7 +2524,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
@@ -2537,7 +2537,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     fuse.js: "npm:^6.6.2"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -2585,7 +2585,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -2596,7 +2596,7 @@ __metadata:
     "@wordpress/icons": "catalog:"
     canvas-confetti: "npm:^1.6.0"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     storybook: "npm:^11.0.4"
@@ -2822,12 +2822,12 @@ __metadata:
     "@automattic/calypso-storybook": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@base-ui/react": "npm:^1.9.0"
-    "@microsoft/api-extractor": "npm:^7.60.2"
+    "@microsoft/api-extractor": "npm:^7.61.0"
     "@storybook/react": "npm:^11.0.4"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "npm:15.2.0"
     "@wordpress/element": "catalog:"
@@ -2840,7 +2840,7 @@ __metadata:
     esbuild: "npm:^0.28.2"
     esbuild-sass-plugin: "npm:^3.7.0"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-modules: "npm:^6.0.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-day-picker: "npm:^9.14.0"
@@ -2898,7 +2898,7 @@ __metadata:
     css-loader: "npm:^7.1.5"
     eslint: "npm:^10.16.0"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     sass-embedded: "npm:^1.109.0"
@@ -3028,7 +3028,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
     fast-deep-equal: "npm:^3.1.3"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
@@ -3064,7 +3064,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/prop-types": "npm:^15.7.15"
     "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
@@ -3073,7 +3073,7 @@ __metadata:
     "@wordpress/react-i18n": "catalog:"
     debug: "npm:^4.4.3"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
@@ -6222,37 +6222,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@microsoft/api-extractor-model@npm:7.33.17":
-  version: 7.33.17
-  resolution: "@microsoft/api-extractor-model@npm:7.33.17"
+"@microsoft/api-extractor-model@npm:7.33.18":
+  version: 7.33.18
+  resolution: "@microsoft/api-extractor-model@npm:7.33.18"
   dependencies:
     "@microsoft/tsdoc": "npm:~0.17.0"
     "@microsoft/tsdoc-config": "npm:~0.18.2"
-    "@rushstack/node-core-library": "npm:5.25.3"
-  checksum: 10c0/0f35f5ea8e9cbacc16dcd3067e61e21bae15c7df5c281c33e8ad19d91836deac59c3263ec449c62f90ec124715f8dc5ff1d38a480ddb4b4b92862e91fa26b93c
+    "@rushstack/node-core-library": "npm:5.25.4"
+  checksum: 10c0/bb7ae8c11916376e48e5db417de47320cee70b0abae8937d04007da54644f868776e00229f89bd650c53ea74aa66d3e277babbf95bfe218bbcfb15aac132ecc5
   languageName: node
   linkType: hard
 
-"@microsoft/api-extractor@npm:^7.60.2":
-  version: 7.60.2
-  resolution: "@microsoft/api-extractor@npm:7.60.2"
+"@microsoft/api-extractor@npm:^7.61.0":
+  version: 7.61.0
+  resolution: "@microsoft/api-extractor@npm:7.61.0"
   dependencies:
-    "@microsoft/api-extractor-model": "npm:7.33.17"
+    "@microsoft/api-extractor-model": "npm:7.33.18"
     "@microsoft/tsdoc": "npm:~0.17.0"
     "@microsoft/tsdoc-config": "npm:~0.18.2"
-    "@rushstack/node-core-library": "npm:5.25.3"
+    "@rushstack/node-core-library": "npm:5.25.4"
     "@rushstack/rig-package": "npm:0.7.4"
-    "@rushstack/terminal": "npm:0.24.9"
-    "@rushstack/ts-command-line": "npm:5.3.19"
+    "@rushstack/terminal": "npm:0.24.10"
+    "@rushstack/ts-command-line": "npm:5.3.20"
     diff: "npm:~8.0.2"
-    minimatch: "npm:10.2.3"
+    minimatch: "npm:~11.0.9"
     resolve: "npm:~1.22.1"
     semver: "npm:~7.7.4"
     source-map: "npm:~0.6.1"
     typescript: "npm:6.0.3"
   bin:
     api-extractor: bin/api-extractor
-  checksum: 10c0/270eaf08abbbb3a98507c2fe124bcf263640d4ebe200c057a1610a062ed7e2f58cb8dba4075797408f77e921d865d54ff298279a3bb4dd4f7b4f004f4863ce21
+  checksum: 10c0/1a30af82c7356c9825cd1a033ffa060073631053cf8ddf415ad81c5f237f454533c2884c75903cdf960c3c5139dbcf9137edd8560f3ec043683ca11323fcbc1a
   languageName: node
   linkType: hard
 
@@ -8326,9 +8326,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rushstack/node-core-library@npm:5.25.3":
-  version: 5.25.3
-  resolution: "@rushstack/node-core-library@npm:5.25.3"
+"@rushstack/node-core-library@npm:5.25.4":
+  version: 5.25.4
+  resolution: "@rushstack/node-core-library@npm:5.25.4"
   dependencies:
     ajv: "npm:~8.20.0"
     ajv-draft-04: "npm:~1.0.0"
@@ -8343,7 +8343,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/node":
       optional: true
-  checksum: 10c0/1c5d3aaf6bd32c7c5e6f9374cd7122479b2d05a60003734264778c8de660dd3733929b4f82da97580bcb3e84ccb3643ce45fe591e7ea353ffa430be372786310
+  checksum: 10c0/4c0b856e66c5dc8fd89aed98d7f18f7bdb28a7fa2321a6e03880273a1decfbdfbf4d903368adda3cb0b9712c007c545ca3383fb5233ed80647e84ce206ee1f36
   languageName: node
   linkType: hard
 
@@ -8369,11 +8369,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rushstack/terminal@npm:0.24.9":
-  version: 0.24.9
-  resolution: "@rushstack/terminal@npm:0.24.9"
+"@rushstack/terminal@npm:0.24.10":
+  version: 0.24.10
+  resolution: "@rushstack/terminal@npm:0.24.10"
   dependencies:
-    "@rushstack/node-core-library": "npm:5.25.3"
+    "@rushstack/node-core-library": "npm:5.25.4"
     "@rushstack/problem-matcher": "npm:0.2.1"
     supports-color: "npm:~8.1.1"
   peerDependencies:
@@ -8381,19 +8381,19 @@ __metadata:
   peerDependenciesMeta:
     "@types/node":
       optional: true
-  checksum: 10c0/7899322bdf8cc1b429288f389b6ae14a27b6756df0ad28adb108c8054d9f2847b0190bbeecc8a199e3fcd6bf55b0430a88582cf05334dc44ed841ee14fc34895
+  checksum: 10c0/289973059e21d952e791416ce776ca42b0e73d17db567ab366243f0e957231a84c134cd15d71c38e0483ed957a5d43ee3f67112e17e1dc17efa1a52b1cbec8ba
   languageName: node
   linkType: hard
 
-"@rushstack/ts-command-line@npm:5.3.19":
-  version: 5.3.19
-  resolution: "@rushstack/ts-command-line@npm:5.3.19"
+"@rushstack/ts-command-line@npm:5.3.20":
+  version: 5.3.20
+  resolution: "@rushstack/ts-command-line@npm:5.3.20"
   dependencies:
-    "@rushstack/terminal": "npm:0.24.9"
+    "@rushstack/terminal": "npm:0.24.10"
     "@types/argparse": "npm:1.0.38"
     argparse: "npm:~1.0.9"
     string-argv: "npm:~0.3.1"
-  checksum: 10c0/58c199f6bd89671bbfb4c4999feff7692d28b1870a9a08640c9bffb9cd547d042598b4e70df3e8c25a156d244e300f0ad0a79e3865d8a2f15b29cd2f80317317
+  checksum: 10c0/588d65a3201e2127b64b4005c15880f40c506fd822f41f489ec363ea1d214d9471492ae27800d54e833f0393ce3b6e20d9fa29af053b8fafdda5eb25fe654873
   languageName: node
   linkType: hard
 
@@ -9178,12 +9178,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/user-event@npm:^14.6.14":
-  version: 14.6.14
-  resolution: "@testing-library/user-event@npm:14.6.14"
+"@testing-library/user-event@npm:^14.6.15":
+  version: 14.6.15
+  resolution: "@testing-library/user-event@npm:14.6.15"
   peerDependencies:
     "@testing-library/dom": ">=7.21.4"
-  checksum: 10c0/98eb0926471aa6c5db751d7338aa5f64cd92281499be54fa7208a49a86c150f8c0fdf38112af9b3c05cc40d2e0f9eaa2f3351e6fef285b36d2cfd8ca24b01b57
+  checksum: 10c0/2575772f3a554c1e54dc1b4e5830d7798a7b755921b6f0fbf98b728bba9a00e37a99decd7ade0efc31311dd59a3ab9c028ddc70e538f77b2f0cea3c0212dc4cb
   languageName: node
   linkType: hard
 
@@ -12863,7 +12863,7 @@ __metadata:
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
     winston: "npm:^3.3.3"
-    ws: "npm:^8.23.1"
+    ws: "npm:^8.23.2"
   languageName: unknown
   linkType: soft
 
@@ -13997,7 +13997,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
-    "@testing-library/user-event": "npm:^14.6.14"
+    "@testing-library/user-event": "npm:^14.6.15"
     "@types/express": "npm:^4.17.25"
     "@types/prismjs": "npm:^1.26.6"
     "@types/react": "npm:19.3.3"
@@ -14093,7 +14093,7 @@ __metadata:
     path-browserify: "npm:^1.0.1"
     phone: "npm:^3.1.75"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-scss: "npm:^4.0.9"
     prismjs: "npm:^1.30.0"
     prop-types: "npm:^15.8.1"
@@ -14130,9 +14130,9 @@ __metadata:
     ua-parser-js: "npm:^0.7.42"
     uplot: "npm:^1.6.32"
     uplot-react: "npm:^1.1.4"
-    use-debounce: "npm:^10.0.6"
+    use-debounce: "npm:^10.1.1"
     util: "npm:^0.12.5"
-    utility-types: "npm:^3.10.0"
+    utility-types: "npm:^3.11.0"
     valid-url: "npm:^1.0.9"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -18227,7 +18227,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     copy-webpack-plugin: "npm:^14.0.0"
     i18n-calypso: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     webpack: "npm:^5.113.0"
@@ -21338,7 +21338,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8, minimatch@npm:~11.0.9":
   version: 11.0.13
   resolution: "minimatch@npm:11.0.13"
   dependencies:
@@ -23331,14 +23331,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.34":
-  version: 8.5.34
-  resolution: "postcss@npm:8.5.34"
+"postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.35":
+  version: 8.5.35
+  resolution: "postcss@npm:8.5.35"
   dependencies:
     nanoid: "npm:^3.3.20"
     picocolors: "npm:^1.1.1"
-    source-map-js: "npm:^1.2.4"
-  checksum: 10c0/8345019777ceeda8c4a9b8c3155840b591ebb63e1b659762f9ea88f897b3d29dd1d0915fca9359704a515b6d49c3a0761ec77a13d469090979c3b405699960d0
+    source-map-js: "npm:^1.3.0"
+  checksum: 10c0/18ccb23e09799740b784e8ed2d17c0a925f5f200b333da39527b6d97ffeac062eff782215c4421f38cfa7b9d1bc7fbe3e9a7a4f211429e62dd6b3b245d95f70a
   languageName: node
   linkType: hard
 
@@ -25601,7 +25601,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map-js@npm:>=0.6.2 <2.0.0, source-map-js@npm:^1.0.1, source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.2, source-map-js@npm:^1.2.4":
+"source-map-js@npm:>=0.6.2 <2.0.0, source-map-js@npm:^1.0.1, source-map-js@npm:^1.2.1, source-map-js@npm:^1.2.2, source-map-js@npm:^1.3.0":
   version: 1.3.0
   resolution: "source-map-js@npm:1.3.0"
   checksum: 10c0/c74634dba914a96d6da21a7adb0a9830f5c42d23e9f63ab7d07d13c1668ea152544ae5ea84de0b111e8c7f1830beb6293587c5649c7e896cb06743b23aba4545
@@ -27466,12 +27466,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"use-debounce@npm:^10.0.6":
-  version: 10.0.6
-  resolution: "use-debounce@npm:10.0.6"
+"use-debounce@npm:^10.1.1":
+  version: 10.1.1
+  resolution: "use-debounce@npm:10.1.1"
   peerDependencies:
     react: "*"
-  checksum: 10c0/f0745de48fc344e6f90ea24384f3c79bf0733d06649827241135847abd67ee8db32f523d490c3276bce9f5a6867194ab1c0187bf6b84cabe1dd679037f4a527e
+  checksum: 10c0/0d1b2ff16447651c92ef444be3b7e29608e229c169a90e7cbd1ef13775475734b0910eaf01f2f64dc9f2b1d5dd8cf03042c5a09e230c9bb2ee148a18b5bba074
   languageName: node
   linkType: hard
 
@@ -27534,10 +27534,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"utility-types@npm:^3.10.0":
-  version: 3.10.0
-  resolution: "utility-types@npm:3.10.0"
-  checksum: 10c0/79a6f7ea0cdd4fcafcec8c6e68e1e0cfa657e414b6f1696552d89ae70a3634b12ac6c16b7a0a3bfdb0a222ebc3d9a7649f2de434a78f2d65d318b50f314a85e4
+"utility-types@npm:^3.10.0, utility-types@npm:^3.11.0":
+  version: 3.11.0
+  resolution: "utility-types@npm:3.11.0"
+  checksum: 10c0/2f1580137b0c3e6cf5405f37aaa8f5249961a76d26f1ca8efc0ff49a2fc0e0b2db56de8e521a174d075758e0c7eb3e590edec0832eb44478b958f09914920f19
   languageName: node
   linkType: hard
 
@@ -28327,7 +28327,7 @@ __metadata:
     npm-run-all2: "npm:^9.1.0"
     oxc-parser: "npm:^0.152.0"
     photon: "workspace:^"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
     postcss-rtlcss: "npm:^6.0.0"
     postcss-scss: "npm:^4.0.9"
@@ -28421,7 +28421,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     jsdom: "npm:^26.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.113.0"
@@ -28438,7 +28438,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     nock: "npm:^15.0.7"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     superagent: "npm:^10.2.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -28457,7 +28457,7 @@ __metadata:
     "@babel/runtime": "npm:^8.1.5"
     debug: "npm:^4.4.3"
     npm-run-all2: "npm:^9.1.0"
-    postcss: "npm:^8.5.34"
+    postcss: "npm:^8.5.35"
     qs: "npm:^6.17.1"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.3"
@@ -28503,7 +28503,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.23.2, ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.1":
+"ws@npm:8.23.2, ws@npm:^8.18.0, ws@npm:^8.18.3, ws@npm:^8.19.0, ws@npm:^8.23.2":
   version: 8.23.2
   resolution: "ws@npm:8.23.2"
   peerDependencies:

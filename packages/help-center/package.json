@@ -86,7 +86,7 @@
 		"react-router-dom": "7.18.7",
 		"smooch": "^5.7.20",
 		"striptags": "^3.2.0",
-		"use-debounce": "^10.0.6",
+		"use-debounce": "^10.1.1",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"devDependencies": {
@@ -96,11 +96,11 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.14",
+		"@testing-library/user-event": "^14.6.15",
 		"@types/prop-types": "^15.7.15",
 		"@types/smooch": "^5.6.0",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"storybook": "^11.0.4",

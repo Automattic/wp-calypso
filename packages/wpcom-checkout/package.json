@@ -63,7 +63,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
 		"i18n-calypso": "workspace:^",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"prop-types": "^15.8.1"
 	},
 	"peerDependencies": {
@@ -78,7 +78,7 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.14",
+		"@testing-library/user-event": "^14.6.15",
 		"@types/prop-types": "^15.7.15",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"react": "^18.3.1 || ^19.0.0",
