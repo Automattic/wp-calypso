@@ -5,17 +5,8 @@ import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
 import { successNotice } from 'calypso/state/notices/actions';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
-import SitesDashboard from './components/sites-dashboard';
 import { areHostingFeaturesSupported } from './hosting/features';
-import type { Context, Context as PageJSContext } from '@automattic/calypso-router';
-
-/**
- * Renders the site list next to the domain management pages under `/overview/site-domain/*`.
- */
-export function siteDashboard( context: Context, next: () => void ) {
-	context.primary = <SitesDashboard selectedSiteFeaturePreview={ context.primary } />;
-	next();
-}
+import type { Context as PageJSContext } from '@automattic/calypso-router';
 
 /**
  * The site list lives in the Dashboard; `/sites` and `/p2s` only remain as redirects
