@@ -90,9 +90,11 @@ import SocialLinkConfirm from './social-link-confirm';
 import SocialNoAccount from './social-no-account';
 import {
 	clearStoredClaudeConnectorRedirect,
+	getClaudeConnectorAutoStartRedirect,
 	getClaudeConnectorFallbackRedirect,
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
+	isClaudeLoginReturn,
 	persistStoredClaudeConnectorRedirect,
 	redirectToClaudeConnectorAuthorize,
 	resetClaudeConnectorAutoStart,
@@ -102,7 +104,6 @@ import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
 import {
 	clearPendingClaudeConnect,
-	isClaudeConnectAwaitingLogin,
 	startPendingClaudeConnect,
 } from './utils/pending-claude-connect';
 import { clearPendingSocialLink } from './utils/pending-social-link';
@@ -162,6 +163,8 @@ export class LoginForm extends Component {
 		isClaudeConnectPending: PropTypes.bool,
 		// Called when the form gives way to the choice between a new and an existing account.
 		onNoAccountFound: PropTypes.func,
+		// Called when a return from Claude leaves the person on the login form.
+		onClaudeReturnSettled: PropTypes.func,
 	};
 
 	state = {
@@ -177,6 +180,8 @@ export class LoginForm extends Component {
 		claudeCreateError: null,
 		// The login for the account just created from it.
 		claudeNewAccountLogin: null,
+		// Whether a return from Claude ended without a login, so the form has to show.
+		isClaudeReturnSettled: false,
 		// The service whose focused account link the user turned down with "Use a different
 		// account", so a login with another account still returns to that service's connector.
 		cancelledLinkingService: null,
@@ -191,6 +196,10 @@ export class LoginForm extends Component {
 
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
+		}
+
+		if ( this.isClaudeReturnPending() ) {
+			this.addPageShowListener();
 		}
 
 		// A link already under way when the form mounts still needs the account type, which decides
@@ -227,8 +236,17 @@ export class LoginForm extends Component {
 		}
 	}
 
+	addPageShowListener() {
+		if ( ! this.hasPageShowListener && typeof window !== 'undefined' ) {
+			window.addEventListener( 'pageshow', this.handlePageShow );
+			this.hasPageShowListener = true;
+		}
+	}
+
 	handlePageShow = ( event ) => {
 		if ( event.persisted ) {
+			// Claude's code is already spent, so nothing would take the loader away.
+			this.settleClaudeReturn();
 			resetClaudeConnectorAutoStart();
 			this.maybeAutoStartClaudeConnector();
 		}
@@ -870,29 +888,34 @@ export class LoginForm extends Component {
 	}
 
 	getClaudeConnectorAutoStartRedirect() {
-		if ( ! config.isEnabled( 'sign-in-with-claude' ) ) {
+		if ( this.state.claudeNoAccount || this.state.claudeNewAccountLogin ) {
 			return null;
 		}
 
-		if (
-			this.props.isJetpack ||
-			this.props.oauth2Client ||
-			this.props.isWoo ||
-			this.props.socialAccountIsLinking ||
-			this.props.socialService === 'claude' ||
-			this.props.currentQuery?.service === 'claude' ||
-			this.props.initialQuery?.service === 'claude' ||
-			this.props.currentRoute?.startsWith( '/log-in/claude/callback' ) ||
-			this.state.claudeNoAccount ||
-			this.state.claudeNewAccountLogin ||
-			// They just said they have an account, so let them log in to it.
-			isClaudeConnectAwaitingLogin()
-		) {
-			return null;
+		return getClaudeConnectorAutoStartRedirect( this.props );
+	}
+
+	isClaudeReturnPending() {
+		const { claudeNoAccount, claudeNewAccountLogin, isClaudeReturnSettled } = this.state;
+
+		return (
+			! claudeNoAccount &&
+			! claudeNewAccountLogin &&
+			! isClaudeReturnSettled &&
+			isClaudeLoginReturn( this.props )
+		);
+	}
+
+	settleClaudeReturn() {
+		if ( ! this.isClaudeReturnPending() ) {
+			return;
 		}
 
-		const redirectTo = this.props.redirectTo || this.props.currentQuery?.redirect_to;
-		return isClaudeConnectorAuthorizeUrl( redirectTo ) ? redirectTo : null;
+		this.setState( { isClaudeReturnSettled: true }, () => {
+			! this.props.disableAutoFocus &&
+				setTimeout( () => this.usernameOrEmail && this.usernameOrEmail.focus(), 0 );
+		} );
+		this.props.onClaudeReturnSettled?.();
 	}
 
 	maybeAutoStartClaudeConnector() {
@@ -901,13 +924,8 @@ export class LoginForm extends Component {
 			return false;
 		}
 
-		if (
-			startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl ) &&
-			! this.hasPageShowListener &&
-			typeof window !== 'undefined'
-		) {
-			window.addEventListener( 'pageshow', this.handlePageShow );
-			this.hasPageShowListener = true;
+		if ( startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl ) ) {
+			this.addPageShowListener();
 		}
 		return true;
 	}
@@ -917,12 +935,12 @@ export class LoginForm extends Component {
 			return false;
 		}
 
-		const connectorRedirectTo = getStoredClaudeConnectorRedirect();
-		if ( ! connectorRedirectTo ) {
-			return false;
+		if ( redirectToClaudeConnectorAuthorize( getStoredClaudeConnectorRedirect() ) ) {
+			return true;
 		}
 
-		return redirectToClaudeConnectorAuthorize( connectorRedirectTo );
+		this.settleClaudeReturn();
+		return false;
 	};
 
 	handleCreateClaudeAccount = async () => {
@@ -1053,6 +1071,7 @@ export class LoginForm extends Component {
 				if ( error.code === 'user_exists' || error.code === 'unknown_user' ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.props.createSocialUserFailed( result, error, 'login' );
+					this.settleClaudeReturn();
 					return;
 				}
 
@@ -1061,8 +1080,8 @@ export class LoginForm extends Component {
 					error_message: error.message,
 				} );
 
-				if ( connectorRedirectTo ) {
-					redirectToClaudeConnectorAuthorize( connectorRedirectTo );
+				if ( ! redirectToClaudeConnectorAuthorize( connectorRedirectTo ) ) {
+					this.settleClaudeReturn();
 				}
 			}
 		);
@@ -1460,6 +1479,14 @@ export class LoginForm extends Component {
 		);
 	}
 
+	renderClaudeLoader() {
+		return (
+			<div className="login__claude-connector-loader" role="status" aria-live="polite">
+				<Spinner />
+			</div>
+		);
+	}
+
 	render() {
 		const {
 			currentQuery,
@@ -1498,9 +1525,7 @@ export class LoginForm extends Component {
 		if ( this.getClaudeConnectorAutoStartRedirect() ) {
 			return (
 				<Card className="login__form login__claude-connector">
-					<div className="login__claude-connector-loader" role="status" aria-live="polite">
-						<Spinner />
-					</div>
+					{ this.renderClaudeLoader() }
 					<p className="login__form-terms">{ this.renderTerms() }</p>
 				</Card>
 			);
@@ -1510,10 +1535,16 @@ export class LoginForm extends Component {
 			return this.renderSocialLinkConfirm();
 		}
 
+		const isClaudeReturnPending = this.isClaudeReturnPending();
+
 		return (
 			<>
 				{ isOneTapAuth && ! linkingSocialUser && <OneTapAuthLoaderOverlay /> }
+				{ isClaudeReturnPending && this.renderClaudeLoader() }
+				{ /* Hidden rather than left out: its Claude button exchanges the returned code when it
+				     mounts, and the code works once. */ }
 				<form
+					hidden={ isClaudeReturnPending }
 					className={ clsx( {
 						'is-social-first': isSocialFirst,
 						'is-woo-passwordless': isWoo,

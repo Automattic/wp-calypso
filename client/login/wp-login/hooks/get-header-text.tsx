@@ -28,6 +28,10 @@ interface Props {
 	 * Whether Claude gets connected to the account this login is for.
 	 */
 	isClaudeConnectPending?: boolean;
+	/**
+	 * Set while the page only passes the person on to Claude, or handles their return from it.
+	 */
+	claudeTransition?: 'starting' | 'returning' | null;
 	action: string;
 	oauth2Client: ReturnType< typeof getOAuth2Client >;
 	currentQuery: ReturnType< typeof getCurrentQueryArguments >;
@@ -113,6 +117,7 @@ export function getHeaderText( {
 	linkingSocialService,
 	focusedLinkingService,
 	isClaudeConnectPending,
+	claudeTransition,
 	action,
 	oauth2Client,
 	isWooJPC,
@@ -133,6 +138,13 @@ export function getHeaderText( {
 	twoStepNonce,
 	isUserLoggedIn,
 }: Props ): TranslateResult {
+	if ( claudeTransition ) {
+		const options = { args: { service: 'Claude' } };
+		return claudeTransition === 'starting'
+			? translate( 'Taking you to %(service)s…', options )
+			: translate( 'Continuing with %(service)s…', options );
+	}
+
 	if ( isUserLoggedIn ) {
 		const loggedInText = getLoggedInUserHeaderText( {
 			isSocialFirst,

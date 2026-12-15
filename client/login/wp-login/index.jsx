@@ -12,6 +12,10 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import {
+	getClaudeConnectorAutoStartRedirect,
+	isClaudeLoginReturn,
+} from 'calypso/blocks/login/utils/claude-connector';
 import { isFocusedSocialLinkingService } from 'calypso/blocks/login/utils/focused-social-linking';
 import { isClaudeConnectAwaitingLogin } from 'calypso/blocks/login/utils/pending-claude-connect';
 import AsyncLoad from 'calypso/components/async-load';
@@ -101,6 +105,7 @@ export class Login extends Component {
 
 	state = {
 		usernameOrEmail: '',
+		isClaudeReturnSettled: false,
 	};
 
 	constructor( props ) {
@@ -114,7 +119,7 @@ export class Login extends Component {
 		this.updateHeadingText();
 	}
 
-	componentDidUpdate( prevProps ) {
+	componentDidUpdate( prevProps, prevState ) {
 		// Record page view if relevant props changed
 		if ( this.props.twoFactorAuthType !== prevProps.twoFactorAuthType ) {
 			this.recordPageView();
@@ -132,6 +137,7 @@ export class Login extends Component {
 			'linkingSocialService',
 			'focusedLinkingService',
 			'focusedLinkingEmail',
+			'claudeTransition',
 			'action',
 			'oauth2Client',
 			'isWooJPC',
@@ -160,7 +166,7 @@ export class Login extends Component {
 			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
 		);
 
-		if ( headingChanged ) {
+		if ( headingChanged || this.state.isClaudeReturnSettled !== prevState.isClaudeReturnSettled ) {
 			this.updateHeadingText();
 		}
 	}
@@ -188,6 +194,12 @@ export class Login extends Component {
 
 	handleUsernameChange( usernameOrEmail ) {
 		this.setState( { usernameOrEmail } );
+	}
+
+	handleClaudeReturnSettled = () => this.setState( { isClaudeReturnSettled: true } );
+
+	getClaudeTransition() {
+		return this.state.isClaudeReturnSettled ? null : this.props.claudeTransition;
 	}
 
 	renderI18nSuggestions() {
@@ -358,6 +370,21 @@ export class Login extends Component {
 		const lostPasswordFormLink =
 			hasSignupLinkBelowButtons && ! this.props.isWoo ? this.getLostPasswordFormLink() : undefined;
 
+		const footer = isGravPoweredLoginPage ? (
+			<GravPoweredLoginBlockFooter />
+		) : (
+			<OneLoginFooter
+				isLoginView={ isLoginView }
+				signupUrl={ signupUrl }
+				showSignupPrompt={ hasSignupLinkBelowButtons }
+				isNewHereSignupPrompt={ isStackedLogin }
+				lostPasswordLink={ isStackedLogin ? undefined : this.getLostPasswordLink() }
+				lostPasswordLinkMobileOnly={ !! lostPasswordFormLink }
+				loginLink={ this.getLoginLink() }
+				supportLink={ this.getSupportLink() }
+			/>
+		);
+
 		return (
 			<LoginBlock
 				action={ action }
@@ -374,22 +401,8 @@ export class Login extends Component {
 				fromSite={ fromSite }
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
-				footer={
-					isGravPoweredLoginPage ? (
-						<GravPoweredLoginBlockFooter />
-					) : (
-						<OneLoginFooter
-							isLoginView={ isLoginView }
-							signupUrl={ signupUrl }
-							showSignupPrompt={ hasSignupLinkBelowButtons }
-							isNewHereSignupPrompt={ isStackedLogin }
-							lostPasswordLink={ isStackedLogin ? undefined : this.getLostPasswordLink() }
-							lostPasswordLinkMobileOnly={ !! lostPasswordFormLink }
-							loginLink={ this.getLoginLink() }
-							supportLink={ this.getSupportLink() }
-						/>
-					)
-				}
+				footer={ this.getClaudeTransition() ? null : footer }
+				onClaudeReturnSettled={ this.handleClaudeReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
 				signupUrl={ signupUrl }
@@ -401,7 +414,11 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
+			{
+				...this.props,
+				claudeTransition: this.getClaudeTransition(),
+				isClaudeConnectPending: isClaudeConnectAwaitingLogin(),
+			},
 			translate
 		);
 
@@ -519,6 +536,7 @@ export class Login extends Component {
 						isCentered={ ( isLoginFormView && ! isStackedLogin ) || undefined }
 						// The footer carries the route to signup on desktop instead.
 						signupLinkMobileOnly={ hasSignupLinkBelowButtons }
+						isSignupLinkHidden={ Boolean( this.getClaudeTransition() ) }
 						noThanksRedirectUrl={ this.getNoThanksRedirectUrl() }
 						notice={ notices }
 						linkLogoToHome
@@ -559,6 +577,7 @@ function getInitialHeadingState( props, translate ) {
 		focusedLinkingService,
 		focusedLinkingEmail,
 		isClaudeConnectPending,
+		claudeTransition: currentClaudeTransition,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
@@ -566,6 +585,7 @@ function getInitialHeadingState( props, translate ) {
 	// The focused "confirm it's you" link screen only replaces the login form itself.
 	const isFocusedLinkingView =
 		Boolean( focusedLinkingService ) && ! twoFactorAuthType && ! socialConnect && ! action;
+	const claudeTransition = isFocusedLinkingView ? null : currentClaudeTransition;
 
 	const headingText = getHeaderText( {
 		isSocialFirst,
@@ -576,6 +596,7 @@ function getInitialHeadingState( props, translate ) {
 		linkingSocialService: linkingSocialService ?? focusedLinkingService,
 		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
 		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
+		claudeTransition,
 		action,
 		oauth2Client,
 		isWooJPC,
@@ -595,6 +616,12 @@ function getInitialHeadingState( props, translate ) {
 		translate,
 		isUserLoggedIn: isLoggedIn,
 	} );
+
+	// No terms here: these screens offer nothing to choose, and the one that starts Claude shows them
+	// below its loader.
+	if ( claudeTransition ) {
+		return { headingText };
+	}
 
 	const headingSubText = getHeadingSubText( {
 		isSocialFirst,
@@ -633,6 +660,13 @@ function getInitialHeadingState( props, translate ) {
 	};
 }
 
+function getClaudeTransition( loginPage ) {
+	if ( getClaudeConnectorAutoStartRedirect( loginPage ) ) {
+		return 'starting';
+	}
+	return isClaudeLoginReturn( loginPage ) ? 'returning' : null;
+}
+
 const LoginWithContext = ( props ) => {
 	const { translate } = props;
 	const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
@@ -663,22 +697,41 @@ export default connect(
 		);
 
 		const linkService = getSocialAccountLinkService( state );
-		const hasFocusedLink =
-			getSocialAccountIsLinking( state ) && isFocusedSocialLinkingService( linkService );
+		const socialAccountIsLinking = getSocialAccountIsLinking( state );
+		const hasFocusedLink = socialAccountIsLinking && isFocusedSocialLinkingService( linkService );
+
+		const isLoginView =
+			! props.twoFactorAuthType &&
+			! props.socialConnect &&
+			// React lost password screen.
+			! currentRoute.includes( '/lostpassword' ) &&
+			// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
+			// So we need to check if the current route is not the signup route to avoid flickering
+			! currentRoute.includes( '/start' );
+
+		// Someone already logged in gets the choice to continue as that account instead.
+		const claudeTransition =
+			isLoginView && ! isUserLoggedIn( state )
+				? getClaudeTransition( {
+						currentQuery,
+						currentRoute,
+						initialQuery: getInitialQueryArguments( state ),
+						isJetpack: props.isJetpack,
+						isWoo: getIsWoo( state ),
+						oauth2Client,
+						redirectTo: getRedirectToOriginal( state ),
+						socialAccountIsLinking,
+						socialService: props.socialService,
+					} )
+				: null;
 
 		return {
+			claudeTransition,
 			focusedLinkingService: hasFocusedLink ? linkService : null,
 			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
 			locale: getCurrentLocaleSlug( state ),
 			oauth2Client,
-			isLoginView:
-				! props.twoFactorAuthType &&
-				! props.socialConnect &&
-				// React lost password screen.
-				! currentRoute.includes( '/lostpassword' ) &&
-				// When user clicks on the signup link, it changes the route but it doesn't immediately render the signup page
-				// So we need to check if the current route is not the signup route to avoid flickering
-				! currentRoute.includes( '/start' ),
+			isLoginView,
 			emailQueryParam:
 				currentQuery.email_address || getInitialQueryArguments( state ).email_address,
 			isFromAkismet: isAkismetRedirect(

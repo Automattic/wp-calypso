@@ -49,6 +49,10 @@ interface OneLoginLayoutProps {
 	 * this when its footer carries the route to signup on desktop.
 	 */
 	signupLinkMobileOnly?: boolean;
+	/**
+	 * Leaves out the "Create an account" link, for a screen that is about to move on by itself.
+	 */
+	isSignupLinkHidden?: boolean;
 	noThanksRedirectUrl?: string;
 	/**
 	 * Optional override for the content column width passed to `Step.CenteredColumnLayout`.
@@ -86,6 +90,7 @@ const OneLoginLayout = ( {
 	loginUrl,
 	isLostPasswordView,
 	signupLinkMobileOnly,
+	isSignupLinkHidden,
 	noThanksRedirectUrl,
 	columnWidth: columnWidthProp,
 	isCentered: isCenteredProp,
@@ -116,7 +121,7 @@ const OneLoginLayout = ( {
 	const isCentered = isCenteredProp ?? hasLogoAboveTitle;
 
 	const renderSignUpLink = () => {
-		if ( isLostPasswordView ) {
+		if ( isLostPasswordView || isSignupLinkHidden ) {
 			return null;
 		}
 
