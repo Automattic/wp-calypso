@@ -244,6 +244,7 @@ function ApplePayExpressButton( {
 				paymentMethodToken: paymentMethod.id,
 				name: event.billingDetails?.name ?? paymentMethod.billing_details.name ?? '',
 				stripeConfiguration,
+				applePayFlow: 'qr_code',
 			} );
 			// When checkout's own form checks fail (terms not accepted, say), it
 			// returns an error without showing it, and the sheet is gone by now.

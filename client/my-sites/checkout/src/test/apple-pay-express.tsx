@@ -323,6 +323,7 @@ describe( 'createApplePayExpressMethod', () => {
 			paymentMethodToken: 'pm_123',
 			name: 'Ada Lovelace',
 			stripeConfiguration,
+			applePayFlow: 'qr_code',
 		} );
 		expect( event.paymentFailed ).not.toHaveBeenCalled();
 	} );

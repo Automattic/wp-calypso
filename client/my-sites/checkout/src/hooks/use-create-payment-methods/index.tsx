@@ -19,6 +19,7 @@ import {
 } from '@automattic/wpcom-checkout';
 import { useMemo } from 'react';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
+import { shouldUseApplePayExpress } from '../../lib/apple-pay-flow';
 import { contactDetailsStore } from '../../lib/checkout-stores';
 import { createApplePayExpressMethod } from '../../payment-methods/apple-pay-express';
 import {
@@ -299,15 +300,6 @@ function useCreateEps( {
 
 function useCreateFree() {
 	return useMemo( createFreePaymentMethod, [] );
-}
-
-// Browsers with Apple's own payment API (Safari) keep the button that uses it.
-function shouldUseApplePayExpress(): boolean {
-	return (
-		isEnabled( 'checkout/apple-pay-all-browsers' ) &&
-		typeof window !== 'undefined' &&
-		! ( 'ApplePaySession' in window )
-	);
 }
 
 function useCreateApplePay( {

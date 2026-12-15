@@ -48,6 +48,7 @@ import useRecordCheckoutLoaded from '../hooks/use-record-checkout-loaded';
 import useRemoveFromCartAndRedirect from '../hooks/use-remove-from-cart-and-redirect';
 import { useStoredPaymentMethods } from '../hooks/use-stored-payment-methods';
 import { logStashLoadErrorEvent, logStashEvent, convertErrorToString } from '../lib/analytics';
+import { getApplePayFlowProps } from '../lib/apple-pay-flow';
 import blikProcessor from '../lib/blik-processor';
 import {
 	recaptchaClientIdStore,
@@ -856,7 +857,10 @@ export default function CheckoutMain( {
 		const legacyPaymentMethodSlug = translateCheckoutPaymentMethodToTracksPaymentMethod(
 			rawPaymentMethodSlug as CheckoutPaymentMethodSlug
 		);
-		recordTracksEvent( 'calypso_checkout_switch_to_' + legacyPaymentMethodSlug );
+		recordTracksEvent(
+			'calypso_checkout_switch_to_' + legacyPaymentMethodSlug,
+			getApplePayFlowProps( rawPaymentMethodSlug )
+		);
 	}, [] );
 
 	// IMPORTANT NOTE: This will not be called for redirect payment methods like
