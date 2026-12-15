@@ -17,7 +17,7 @@ export default function AgentsConnectScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'Connect your agent' ) }
+					title={ __( 'Connected agents' ) }
 					description={ __(
 						'Add WordPress.com to your agent, then sign in to approve the connection.'
 					) }

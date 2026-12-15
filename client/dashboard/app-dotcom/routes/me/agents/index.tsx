@@ -40,7 +40,12 @@ export default function AgentsScreen() {
 				/>
 				<RouterLinkSummaryButton
 					to="/me/agents/connect"
-					title={ __( 'Connect your agent' ) }
+					title={ __( 'Connected agents' ) }
+					badges={
+						isMcpEnabled
+							? undefined
+							: [ { text: __( 'Enable MCP settings' ), intent: 'medium' as const } ]
+					}
 					decoration={ <Icon icon={ plugins } size={ 24 } /> }
 				/>
 				<RouterLinkSummaryButton
