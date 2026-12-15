@@ -1,12 +1,10 @@
-import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { translate } from 'i18n-calypso';
 import {
 	makeLayout,
 	render as clientRender,
-	maybeRedirectToMultiSiteDashboard,
+	redirectToMultiSiteDashboard,
 } from 'calypso/controller';
-import { setupPreferences } from 'calypso/controller/preferences';
 import { GOOGLE_WORKSPACE_PRODUCT_TYPE, GSUITE_PRODUCT_TYPE } from 'calypso/lib/gsuite/constants';
 import {
 	navigation,
@@ -36,15 +34,7 @@ const emailMailboxesSiteSelectionHeader = ( context, next ) => {
 };
 
 export default function () {
-	page(
-		paths.getEmailManagementPath(),
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/emails' ),
-		sites,
-		makeLayout,
-		clientRender
-	);
+	page( paths.getEmailManagementPath(), redirectToMultiSiteDashboard( '/emails', 'email-list' ) );
 
 	page(
 		paths.getMailboxesPath(),
@@ -65,12 +55,7 @@ export default function () {
 
 	page(
 		paths.getEmailManagementPath( ':site' ),
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/emails' ),
-		...commonHandlers,
-		controller.emailManagement,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/emails', 'email-list' )
 	);
 
 	registerMultiPage( {
@@ -79,15 +64,10 @@ export default function () {
 			paths.getEmailManagementPath( ':site', ':domain' ),
 		],
 		handlers: [
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard(
+			redirectToMultiSiteDashboard(
 				( params ) => `/emails?domainName=${ params.domain }`,
-				() => isEnabled( 'emails/titan-tiers' )
+				'email-domain'
 			),
-			...commonHandlers,
-			controller.emailManagement,
-			makeLayout,
-			clientRender,
 		],
 	} );
 
@@ -170,15 +150,10 @@ export default function () {
 			paths.getPurchaseNewEmailAccountPath( ':site', ':domain' ),
 		],
 		handlers: [
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard(
+			redirectToMultiSiteDashboard(
 				( params ) => `/emails/choose-email-solution/${ params.domain }`,
-				() => isEnabled( 'emails/titan-tiers' )
+				'email-purchase'
 			),
-			...commonHandlers,
-			controller.emailManagementPurchaseNewEmailAccount,
-			makeLayout,
-			clientRender,
 		],
 	} );
 
