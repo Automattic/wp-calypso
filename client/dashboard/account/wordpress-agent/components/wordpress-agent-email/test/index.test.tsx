@@ -200,8 +200,9 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect( screen.getByText( 'Not turned on for this site.' ) ).toBeVisible();
-		await userEvent.click( screen.getByRole( 'button', { name: 'Enable email' } ) );
+		await userEvent.click(
+			screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent email address' } )
+		);
 
 		await waitFor( () => expect( createRequest.isDone() ).toBe( true ) );
 		expect( await screen.findByLabelText( 'Agent email' ) ).toHaveValue(
