@@ -1,29 +1,33 @@
-import { claimPreviewSite, openPreviewSite } from '@automattic/api-core';
+import { claimPreviewSite } from '@automattic/api-core';
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { Step } from '@automattic/onboarding';
-import { Button } from '@wordpress/components';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { pollUntil } from 'calypso/landing/stepper/utils/poll-until';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { Step as StepType } from '../../types';
 
-/** A new preview can need about a minute before it can be shown or claimed. */
-const POLL_OPTIONS = { maxAttempts: 40, intervalMs: 3000 };
+/** A preview can't be claimed until it is fully set up. */
+const POLL_OPTIONS = { maxAttempts: 20, intervalMs: 3000 };
 const NOT_READY_ERRORS = [ 'preview_site_not_ready', 'preview_site_busy' ];
 
-type Result = { url: string } | { error: string };
+type Result = { launchUrl: string } | { error: string };
 
-/**
- * Asks until WordPress.com answers with an address or with an error that waiting won't fix.
- */
-function waitForUrl( request: () => Promise< string | null > ): Promise< Result > {
+async function claim( blogId: number ): Promise< Result > {
+	if ( ! blogId ) {
+		return { error: 'preview_site_not_found' };
+	}
+
 	return pollUntil< Result >( async () => {
 		try {
-			const url = await request();
-			return url ? { url } : undefined;
+			const { launch_url: launchUrl } = await claimPreviewSite(
+				blogId,
+				getTracksAnonymousUserId()
+			);
+			return { launchUrl };
 		} catch ( error ) {
 			const code = ( error as { code?: string } | null )?.code ?? 'unknown';
 			return NOT_READY_ERRORS.includes( code ) ? undefined : { error: code };
@@ -32,62 +36,47 @@ function waitForUrl( request: () => Promise< string | null > ): Promise< Result 
 }
 
 /**
- * Both halves of keeping an anonymous preview: `open` saves the link's secret in a cookie and shows
- * the site, and `claim` moves the site to the signed-in user.
+ * Moves an anonymous preview site to the signed-in user. Clicking "Keep this site" on the preview was
+ * the confirmation, so it starts right away.
  */
 const ClaimPreview: StepType< {
-	submits: { url: string };
-	accepts: { claimSecret?: string | null };
-} > = function ClaimPreview( { navigation, stepName, claimSecret } ) {
+	submits: { launchUrl: string };
+} > = function ClaimPreview( { navigation } ) {
 	const { __ } = useI18n();
 	const { submit } = navigation;
 	const blogId = Number( useQuery().get( 'site' ) );
-	const isOpening = stepName === 'open';
 	const [ error, setError ] = useState< string | null >( null );
-	// Strict mode runs effects twice, and a claim works only once.
+	// A claim works only once, and `submit` can change between renders.
 	const hasStarted = useRef( false );
 
-	const run = useCallback( async () => {
-		setError( null );
-
-		const result = await waitForUrl( async () =>
-			isOpening
-				? ( await openPreviewSite( blogId, claimSecret ) ).preview_url
-				: ( await claimPreviewSite( blogId, getTracksAnonymousUserId() ) ).launch_url
-		);
-
-		recordTracksEvent( 'calypso_claim_preview_result', {
-			step: stepName,
-			result: 'error' in result ? result.error : 'success',
-		} );
-
-		if ( 'error' in result ) {
-			setError( result.error );
-		} else {
-			submit?.( result );
-		}
-	}, [ blogId, claimSecret, isOpening, stepName, submit ] );
-
 	useEffect( () => {
-		if ( ! hasStarted.current ) {
-			hasStarted.current = true;
-			run();
+		if ( hasStarted.current ) {
+			return;
 		}
-	}, [ run ] );
+		hasStarted.current = true;
+
+		claim( blogId ).then( ( result ) => {
+			recordTracksEvent( 'calypso_claim_preview_result', {
+				result: 'error' in result ? result.error : 'success',
+			} );
+
+			if ( 'error' in result ) {
+				setError( result.error );
+			} else {
+				submit?.( result );
+			}
+		} );
+	}, [ blogId, submit ] );
 
 	if ( ! error ) {
-		return (
-			<Step.Loading
-				title={ isOpening ? __( 'Opening your site…' ) : __( 'Adding the site to your account…' ) }
-			/>
-		);
+		return <Step.Loading title={ __( 'Adding the site to your account…' ) } />;
 	}
 
 	const messages: Record< string, { heading: string; subText: string } > = {
 		preview_site_not_found: {
-			heading: __( 'This link can’t be used' ),
+			heading: __( 'This site can’t be kept' ),
 			subText: __(
-				'If you already kept this site, it is in your account. If not, open the link you were given again, in this browser.'
+				'If you already kept it, it is in your account. If not, open the link you were given again, in this browser.'
 			),
 		},
 		preview_site_claim_forbidden: {
@@ -102,7 +91,7 @@ const ClaimPreview: StepType< {
 		},
 	};
 	const message = messages[ error ];
-	const heading = message?.heading ?? __( 'Your site isn’t ready yet' );
+	const heading = message?.heading ?? __( 'We couldn’t add the site yet' );
 
 	return (
 		<>
@@ -113,24 +102,26 @@ const ClaimPreview: StepType< {
 				heading={
 					<Step.Heading
 						text={ heading }
-						subText={
-							message?.subText ?? __( 'It is taking longer than usual. Try again in a moment.' )
-						}
+						subText={ message?.subText ?? __( 'Try again in a moment.' ) }
 						align="center"
 					/>
 				}
 			>
-				<div style={ { textAlign: 'center' } }>
+				<HStack justify="center">
 					{ message ? (
 						<Button __next40pxDefaultSize variant="primary" href="/sites">
 							{ __( 'Go to my sites' ) }
 						</Button>
 					) : (
-						<Button __next40pxDefaultSize variant="primary" onClick={ run }>
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							onClick={ () => window.location.reload() }
+						>
 							{ __( 'Try again' ) }
 						</Button>
 					) }
-				</div>
+				</HStack>
 			</Step.CenteredColumnLayout>
 		</>
 	);

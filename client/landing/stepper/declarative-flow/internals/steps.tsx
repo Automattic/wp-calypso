@@ -299,11 +299,6 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/wow-funnel-handoff' ),
 	},
 
-	OPEN_PREVIEW: {
-		slug: 'open',
-		asyncComponent: () => import( './steps-repository/claim-preview' ),
-	},
-
 	CLAIM_PREVIEW: {
 		slug: 'claim',
 		asyncComponent: () => import( './steps-repository/claim-preview' ),
