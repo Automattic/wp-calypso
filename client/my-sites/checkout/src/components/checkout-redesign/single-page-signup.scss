@@ -248,6 +248,13 @@
 		min-width: 200px;
 	}
 
+	// The card brands centred on the 40px card number field, not on the field
+	// and the error under it, which shares their box.
+	.checkout-redesign-card-brands {
+		block-size: 40px;
+		inset-block-end: auto;
+	}
+
 	// Checkout drops the space between the form and the grey pane at this width;
 	// the cards' edges need some.
 	@media (min-width: #{ $break-large }) and (max-width: 1024px) {
