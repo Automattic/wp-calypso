@@ -163,7 +163,7 @@ export class LoginForm extends Component {
 		isClaudeConnectPending: PropTypes.bool,
 		// Called when the form gives way to the choice between a new and an existing account.
 		onNoAccountFound: PropTypes.func,
-		// Called when a return from Claude leaves the person on the login form.
+		// Called when a return from Claude needs the person to do something on this page.
 		onClaudeReturnSettled: PropTypes.func,
 	};
 
@@ -1065,6 +1065,7 @@ export class LoginForm extends Component {
 						},
 					} );
 					this.props.onNoAccountFound?.();
+					this.props.onClaudeReturnSettled?.();
 					return;
 				}
 
@@ -1483,6 +1484,7 @@ export class LoginForm extends Component {
 		return (
 			<div className="login__claude-connector-loader" role="status" aria-live="polite">
 				<Spinner />
+				<ScreenReaderText>{ this.props.translate( 'Loading…' ) }</ScreenReaderText>
 			</div>
 		);
 	}
@@ -1523,12 +1525,7 @@ export class LoginForm extends Component {
 		}
 
 		if ( this.getClaudeConnectorAutoStartRedirect() ) {
-			return (
-				<Card className="login__form login__claude-connector">
-					{ this.renderClaudeLoader() }
-					<p className="login__form-terms">{ this.renderTerms() }</p>
-				</Card>
-			);
+			return this.renderClaudeLoader();
 		}
 
 		if ( this.isFocusedSocialLinking() ) {

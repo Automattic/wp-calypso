@@ -119,7 +119,7 @@ export class Login extends Component {
 		this.updateHeadingText();
 	}
 
-	componentDidUpdate( prevProps, prevState ) {
+	componentDidUpdate( prevProps ) {
 		// Record page view if relevant props changed
 		if ( this.props.twoFactorAuthType !== prevProps.twoFactorAuthType ) {
 			this.recordPageView();
@@ -137,7 +137,6 @@ export class Login extends Component {
 			'linkingSocialService',
 			'focusedLinkingService',
 			'focusedLinkingEmail',
-			'claudeTransition',
 			'action',
 			'oauth2Client',
 			'isWooJPC',
@@ -166,7 +165,7 @@ export class Login extends Component {
 			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
 		);
 
-		if ( headingChanged || this.state.isClaudeReturnSettled !== prevState.isClaudeReturnSettled ) {
+		if ( headingChanged ) {
 			this.updateHeadingText();
 		}
 	}
@@ -198,8 +197,8 @@ export class Login extends Component {
 
 	handleClaudeReturnSettled = () => this.setState( { isClaudeReturnSettled: true } );
 
-	getClaudeTransition() {
-		return this.state.isClaudeReturnSettled ? null : this.props.claudeTransition;
+	isPassingThrough() {
+		return this.props.isClaudeTransition && ! this.state.isClaudeReturnSettled;
 	}
 
 	renderI18nSuggestions() {
@@ -401,7 +400,7 @@ export class Login extends Component {
 				fromSite={ fromSite }
 				lostPasswordLink={ lostPasswordFormLink }
 				isSocialAboveForm={ isStackedLogin }
-				footer={ this.getClaudeTransition() ? null : footer }
+				footer={ this.isPassingThrough() ? null : footer }
 				onClaudeReturnSettled={ this.handleClaudeReturnSettled }
 				locale={ locale }
 				handleUsernameChange={ this.handleUsernameChange.bind( this ) }
@@ -414,11 +413,7 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			{
-				...this.props,
-				claudeTransition: this.getClaudeTransition(),
-				isClaudeConnectPending: isClaudeConnectAwaitingLogin(),
-			},
+			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
 			translate
 		);
 
@@ -536,7 +531,7 @@ export class Login extends Component {
 						isCentered={ ( isLoginFormView && ! isStackedLogin ) || undefined }
 						// The footer carries the route to signup on desktop instead.
 						signupLinkMobileOnly={ hasSignupLinkBelowButtons }
-						isSignupLinkHidden={ Boolean( this.getClaudeTransition() ) }
+						isPassingThrough={ this.isPassingThrough() }
 						noThanksRedirectUrl={ this.getNoThanksRedirectUrl() }
 						notice={ notices }
 						linkLogoToHome
@@ -577,7 +572,6 @@ function getInitialHeadingState( props, translate ) {
 		focusedLinkingService,
 		focusedLinkingEmail,
 		isClaudeConnectPending,
-		claudeTransition: currentClaudeTransition,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
@@ -585,7 +579,6 @@ function getInitialHeadingState( props, translate ) {
 	// The focused "confirm it's you" link screen only replaces the login form itself.
 	const isFocusedLinkingView =
 		Boolean( focusedLinkingService ) && ! twoFactorAuthType && ! socialConnect && ! action;
-	const claudeTransition = isFocusedLinkingView ? null : currentClaudeTransition;
 
 	const headingText = getHeaderText( {
 		isSocialFirst,
@@ -596,7 +589,6 @@ function getInitialHeadingState( props, translate ) {
 		linkingSocialService: linkingSocialService ?? focusedLinkingService,
 		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
 		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
-		claudeTransition,
 		action,
 		oauth2Client,
 		isWooJPC,
@@ -616,12 +608,6 @@ function getInitialHeadingState( props, translate ) {
 		translate,
 		isUserLoggedIn: isLoggedIn,
 	} );
-
-	// No terms here: these screens offer nothing to choose, and the one that starts Claude shows them
-	// below its loader.
-	if ( claudeTransition ) {
-		return { headingText };
-	}
 
 	const headingSubText = getHeadingSubText( {
 		isSocialFirst,
@@ -660,11 +646,10 @@ function getInitialHeadingState( props, translate ) {
 	};
 }
 
-function getClaudeTransition( loginPage ) {
-	if ( getClaudeConnectorAutoStartRedirect( loginPage ) ) {
-		return 'starting';
-	}
-	return isClaudeLoginReturn( loginPage ) ? 'returning' : null;
+function isOnWayToOrFromClaude( loginPage ) {
+	return Boolean(
+		getClaudeConnectorAutoStartRedirect( loginPage ) || isClaudeLoginReturn( loginPage )
+	);
 }
 
 const LoginWithContext = ( props ) => {
@@ -710,23 +695,23 @@ export default connect(
 			! currentRoute.includes( '/start' );
 
 		// Someone already logged in gets the choice to continue as that account instead.
-		const claudeTransition =
-			isLoginView && ! isUserLoggedIn( state )
-				? getClaudeTransition( {
-						currentQuery,
-						currentRoute,
-						initialQuery: getInitialQueryArguments( state ),
-						isJetpack: props.isJetpack,
-						isWoo: getIsWoo( state ),
-						oauth2Client,
-						redirectTo: getRedirectToOriginal( state ),
-						socialAccountIsLinking,
-						socialService: props.socialService,
-					} )
-				: null;
+		const isClaudeTransition =
+			isLoginView &&
+			! isUserLoggedIn( state ) &&
+			isOnWayToOrFromClaude( {
+				currentQuery,
+				currentRoute,
+				initialQuery: getInitialQueryArguments( state ),
+				isJetpack: props.isJetpack,
+				isWoo: getIsWoo( state ),
+				oauth2Client,
+				redirectTo: getRedirectToOriginal( state ),
+				socialAccountIsLinking,
+				socialService: props.socialService,
+			} );
 
 		return {
-			claudeTransition,
+			isClaudeTransition,
 			focusedLinkingService: hasFocusedLink ? linkService : null,
 			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
 			locale: getCurrentLocaleSlug( state ),

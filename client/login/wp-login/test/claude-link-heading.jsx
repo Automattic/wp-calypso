@@ -112,26 +112,32 @@ describe( 'Login page heading for a Claude account link', () => {
 			'claude'
 		);
 
-	// Catches the login page's heading, second copy of the terms and signup links around the loader.
-	test( 'only says it is going to Claude while a connector request starts it', () => {
+	function expectOnlySpinner() {
+		expect( screen.getByRole( 'status' ) ).toBeVisible();
+		expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: 'Create an account' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+	}
+
+	// Catches the login page's heading, terms and signup links showing around the spinner.
+	test( 'shows only a spinner while a connector request starts Claude', () => {
 		resetClaudeConnectorAutoStart();
 		const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 
 		renderPage( '/log-in', { redirect_to: CONNECTOR_REDIRECT } );
 
 		expect( replace ).toHaveBeenCalledTimes( 1 );
-		expect( screen.getByRole( 'heading', { name: 'Taking you to Claude…' } ) ).toBeVisible();
-		expect( screen.getByRole( 'status' ) ).toBeVisible();
-		expect( screen.getAllByText( /By continuing with any of the options/ ) ).toHaveLength( 1 );
-		expect( screen.queryByRole( 'link', { name: 'Create an account' } ) ).not.toBeInTheDocument();
+		expectOnlySpinner();
 
 		replace.mockRestore();
 		resetClaudeConnectorAutoStart();
 	} );
 
-	// Catches the whole login form flashing while Claude's code is exchanged, and a loader that
+	// Catches the whole login form flashing while Claude's code is exchanged, and a spinner that
 	// never gives way to the form when the exchange fails.
-	test( 'shows a loader until the exchange is over, then the form when it failed', async () => {
+	test( 'shows only a spinner until the exchange is over, then the form when it failed', async () => {
 		window.sessionStorage.clear();
 		let failExchange;
 		window.fetch = vi.fn(
@@ -146,11 +152,7 @@ describe( 'Login page heading for a Claude account link', () => {
 
 		renderCallback();
 
-		expect( screen.getByRole( 'heading', { name: 'Continuing with Claude…' } ) ).toBeVisible();
-		expect( screen.getByRole( 'status' ) ).toBeVisible();
-		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: 'Create an account' } ) ).not.toBeInTheDocument();
+		expectOnlySpinner();
 
 		await act( async () => failExchange() );
 
