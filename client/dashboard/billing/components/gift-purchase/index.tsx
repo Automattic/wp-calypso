@@ -1,13 +1,9 @@
 import { wpcomGiftQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { calendar, envelope, info, payment } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
@@ -75,15 +71,15 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
 					title={
-						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false } wrap>
+						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 							<span>{ getGiftTitleForDisplay( purchase, gift?.recipient_name ) }</span>
 							{ renderStatusBadge( gift?.is_claimed ) }
-						</HStack>
+						</Stack>
 					}
 				/>
 			}
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Grid columns={ isSmallViewport ? 1 : 2 } gap={ isSmallViewport ? 'lg' : 'xl' }>
 					{ gift?.recipient_email && (
 						<OverviewCard
@@ -104,7 +100,7 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 				{ gift?.claim_url && ! gift.is_claimed && (
 					<Card>
 						<CardBody>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<SectionHeader
 									level={ 3 }
 									title={ __( 'Share the gift link' ) }
@@ -125,11 +121,11 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 										gift.recipient_name
 									) }
 								/>
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

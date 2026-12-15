@@ -2,9 +2,10 @@ import { sendReceiptEmailMutation } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, type JSX } from 'react';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { receiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
@@ -197,7 +198,7 @@ export function getFields(
 			},
 			render: ( { item }: { item: Receipt } ) => {
 				return (
-					<VStack spacing={ 1 } className="billing-history-service">
+					<Stack direction="column" gap="xs" className="billing-history-service">
 						<Link
 							to={ receiptRoute.fullPath }
 							params={ { receiptId: item.id } }
@@ -207,7 +208,7 @@ export function getFields(
 							{ renderServiceNameDescription( item ) }
 						</Link>
 						{ renderInlineHiddenFields( item, visibleFields, locale ) }
-					</VStack>
+					</Stack>
 				);
 			},
 		},
@@ -397,7 +398,7 @@ function renderServiceNameDescription( receipt: Receipt ) {
 		: label;
 
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<Text isBlock weight={ 500 } size="13">
 				{ displayLabel }
 			</Text>
@@ -416,7 +417,7 @@ function renderServiceNameDescription( receipt: Receipt ) {
 					{ renderTransactionQuantitySummary( receiptItem ) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -472,11 +473,11 @@ function getReceiptItemTypeForDisplay( receipt: Receipt ): string {
 function renderReceiptAmount( receipt: Receipt, taxName?: string ) {
 	if ( ! transactionIncludesTax( receipt ) ) {
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<Text isBlock variant="muted" size="13">
 					{ formatReceiptAmount( receipt ) }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -494,13 +495,13 @@ function renderReceiptAmount( receipt: Receipt, taxName?: string ) {
 			);
 
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<Text isBlock variant="muted" size="13">
 				{ formatReceiptAmount( receipt ) }
 			</Text>
 			<Text isBlock variant="muted" size="13">
 				{ includesTaxString }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

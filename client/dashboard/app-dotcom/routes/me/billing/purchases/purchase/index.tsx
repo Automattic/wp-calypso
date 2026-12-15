@@ -8,14 +8,11 @@ import {
 } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { calendar, commentAuthorAvatar, layout, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useAppContext } from '../../../../../../app/context';
@@ -229,15 +226,15 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 		<PageLayout
 			size="small"
 			header={
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<PageHeader
 						prefix={ <Breadcrumbs length={ 3 } /> }
 						title={
 							isReceivedGiftPurchase( purchase ) ? (
-								<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false } wrap>
+								<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 									<span>{ title }</span>
 									<ReceivedGiftBadge purchase={ purchase } />
-								</HStack>
+								</Stack>
 							) : (
 								title
 							)
@@ -265,10 +262,10 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 						<DomainTransferInfo purchase={ purchase } />
 					) }
 					{ ! purchase.partner_name && <PluginList purchase={ purchase } /> }
-				</VStack>
+				</Stack>
 			}
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<PurchaseNotice purchase={ purchase } />
 				<Grid
 					columns={ columns }
@@ -365,7 +362,7 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 					<WPComResourceMeters purchase={ purchase } site={ site } features={ features } />
 				) }
 				<PurchaseSettingsActions purchase={ purchase } />
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import { DisplayVariant } from '../../../../utils/purchase';
 import CancelButton from '../cancel-button';
@@ -35,7 +35,7 @@ export default function PlanProductRevertContent( {
 	onCancelClick,
 }: PlanProductRevertContentProps ) {
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ ! state.surveyShown && (
 				<ConfirmCheckbox
 					purchase={ purchase }
@@ -66,6 +66,6 @@ export default function PlanProductRevertContent( {
 					onKeepSubscriptionClick={ onKeepSubscriptionClick }
 				/>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

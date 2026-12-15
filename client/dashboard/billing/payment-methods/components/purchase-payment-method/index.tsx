@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import RouterLink from '../../../../components/router-link';
 import {
@@ -76,12 +77,12 @@ export function PurchasePaymentMethod( {
 
 	if ( ! purchase.is_rechargeable ) {
 		return (
-			<HStack justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
 					{ __( 'Add payment method' ) }
 				</RouterLink>
 				{ mightStillAutoRenew( purchase ) && notice }
-			</HStack>
+			</Stack>
 		);
 	}
 
@@ -107,12 +108,17 @@ export function PurchasePaymentMethod( {
 				);
 
 		return (
-			<HStack className="purchase-payment-method__wrapper">
-				<HStack justify="flex-start">
+			<Stack
+				gap="sm"
+				align="center"
+				justify="space-between"
+				className="purchase-payment-method__wrapper"
+			>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ paymentMethodType } />
 					<span>{ maskedCardNumber }</span>
 					{ notice }
-				</HStack>
+				</Stack>
 				{ showUpdateButton && (
 					<Button
 						className="purchase-payment-method__update"
@@ -129,18 +135,23 @@ export function PurchasePaymentMethod( {
 						{ _x( 'Update', 'Change the payment method used for this purchase' ) }
 					</Button>
 				) }
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( purchase.payment_type === 'paypal' ) {
 		return (
-			<HStack className="purchase-payment-method__wrapper">
-				<HStack justify="flex-start">
+			<Stack
+				gap="sm"
+				align="center"
+				justify="space-between"
+				className="purchase-payment-method__wrapper"
+			>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
 					<span>PayPal { purchase.payment_name }</span>
 					{ notice }
-				</HStack>
+				</Stack>
 				{ showUpdateButton && (
 					<Button
 						className="purchase-payment-method__update"
@@ -157,16 +168,16 @@ export function PurchasePaymentMethod( {
 						{ _x( 'Update', 'Change the payment method used for this purchase' ) }
 					</Button>
 				) }
-			</HStack>
+			</Stack>
 		);
 	}
 
 	if ( purchase.payment_type === 'upi' ) {
 		return (
-			<HStack justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<PaymentMethodImage paymentMethodType={ purchase.payment_type } />
 				{ notice }
-			</HStack>
+			</Stack>
 		);
 	}
 

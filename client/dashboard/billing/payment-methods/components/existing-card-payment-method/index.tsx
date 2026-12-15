@@ -1,11 +1,7 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { formatCreditCardExpiry } from '../../../../utils/datetime';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { PaymentMethod, ProcessPayment } from '@automattic/composite-checkout';
@@ -80,18 +76,18 @@ function ExistingCardLabel( {
 	const maskedCardDetails = sprintf( _x( '**** %s', 'Masked credit card number' ), last4 );
 
 	return (
-		<HStack>
-			<VStack>
+		<Stack gap="sm" align="center" justify="space-between">
+			<Stack direction="column" gap="sm">
 				<Text>{ cardholderName }</Text>
-				<HStack>
+				<Stack gap="sm" align="center" justify="space-between">
 					<Text>{ maskedCardDetails }</Text>
 					<span>{ `${ __( 'Expiry:' ) } ${ formatCreditCardExpiry(
 						new Date( cardExpiry )
 					) }` }</span>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 			<PaymentMethodImage paymentMethodType={ brand } />
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -157,15 +153,15 @@ function ExistingCardSummary( {
 	const maskedCardDetails = sprintf( _x( '**** %s', 'Masked credit card number' ), last4 );
 
 	return (
-		<HStack>
+		<Stack gap="sm" align="center" justify="space-between">
 			<Text>{ cardholderName }</Text>
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<PaymentMethodImage paymentMethodType={ brand } />
 				<Text>{ maskedCardDetails }</Text>
 				<span>{ `${ __( 'Expiry:' ) } ${ formatCreditCardExpiry(
 					new Date( cardExpiry )
 				) }` }</span>
-			</HStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }

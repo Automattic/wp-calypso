@@ -31,10 +31,11 @@ import {
 	type QueryCacheNotifyEvent,
 } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Spinner, __experimentalVStack as VStack } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf, __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -1505,7 +1506,7 @@ function CancelPurchaseInner() {
 			) : (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							{ form }
 							{ atSurvey && cancelOptionsIsLoading && <Spinner /> }
 							{ ! atSurvey && (
@@ -1558,7 +1559,7 @@ function CancelPurchaseInner() {
 									} ) }
 								/>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }

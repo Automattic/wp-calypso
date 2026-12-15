@@ -2,8 +2,8 @@ import { userSettingsQuery, stripeConfigurationQuery, queryClient } from '@autom
 import { StripeHookProvider, useStripe } from '@automattic/calypso-stripe';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { PaymentMethodSelector } from '../../../../../../billing/payment-methods/components/payment-method-selector';
@@ -35,11 +35,11 @@ function AddPaymentMethod() {
 					/>
 				}
 			>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					{ __(
 						'Sorry, an error occurred while loading the payment method form. Please refresh the page and try again.'
 					) }
-				</VStack>
+				</Stack>
 			</PageLayout>
 		);
 	}
@@ -55,7 +55,9 @@ function AddPaymentMethod() {
 					/>
 				}
 			>
-				<VStack spacing={ 6 }>{ __( 'Loading…' ) }</VStack>
+				<Stack direction="column" gap="xl">
+					{ __( 'Loading…' ) }
+				</Stack>
 			</PageLayout>
 		);
 	}
@@ -71,12 +73,12 @@ function AddPaymentMethod() {
 				<PageHeader prefix={ <Breadcrumbs length={ 3 } /> } title={ __( 'Add payment method' ) } />
 			}
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<PaymentMethodSelector
 					paymentMethods={ [ creditCardMethod ] }
 					successCallback={ successCallback }
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

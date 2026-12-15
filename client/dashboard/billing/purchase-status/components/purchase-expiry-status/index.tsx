@@ -3,11 +3,11 @@ import './style.scss';
 import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowUpRight, error } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -332,7 +332,7 @@ export function PurchaseNextRenewal( {
 	const intent = isUrgentExpiry( status ) ? status.copy.intent : undefined;
 
 	return (
-		<VStack spacing={ 0 } className="purchase-next-renewal">
+		<Stack direction="column" className="purchase-next-renewal">
 			{ date && (
 				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
@@ -343,7 +343,7 @@ export function PurchaseNextRenewal( {
 				<PurchaseExpiryStatus purchase={ purchase } isSiteMissing={ isSiteMissing } omitDate />
 			</div>
 			{ isUrgentExpiry( status ) && status.note && <div>{ status.note }</div> }
-		</VStack>
+		</Stack>
 	);
 }
 

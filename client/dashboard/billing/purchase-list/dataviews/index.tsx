@@ -1,10 +1,10 @@
 import { JETPACK_CONTACT_SUPPORT } from '@automattic/urls';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, Icon, Popover, Button } from '@wordpress/components';
+import { Icon, Popover, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { brush, cloud, code, envelope, globe, info, plugins, wordpress } from '@wordpress/icons';
-import { Link as UILink } from '@wordpress/ui';
+import { Link as UILink, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
@@ -368,7 +368,7 @@ export function getFields( {
 			render: ( { item }: { item: Purchase } ) => {
 				const isTransferred = isTransferredOwnership( item.ID, transferredPurchases );
 				return (
-					<HStack justify="flex-start" spacing={ 1 }>
+					<Stack gap="xs" align="center" justify="flex-start">
 						<PurchaseSettingLink purchase={ item } disabled={ isTransferred }>
 							{ isGiftedPlanPurchase( item ) ? (
 								<GiftPurchaseTitle purchase={ item } />
@@ -378,7 +378,7 @@ export function getFields( {
 						</PurchaseSettingLink>
 						<ReceivedGiftBadge purchase={ item } />
 						<OwnerInfo purchase={ item } isTransferredOwnership={ isTransferred } />
-					</HStack>
+					</Stack>
 				);
 			},
 		},
