@@ -40,7 +40,7 @@ import {
 	SitePermissionError,
 } from '../../../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../../../utils/site-plan';
-import { isWordPressMigration, shouldShowMigrationOverview } from '../../../../utils/site-status';
+import { shouldShowMigrationOverview } from '../../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
 import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
@@ -245,11 +245,10 @@ export const siteOverviewRoute = createRoute( {
 
 			ensureSiteCopyCompletedNoticeData( site ),
 
-			// A migrated site may be an unpaid preview, which gets its own migration notice.
-			isWordPressMigration( site ) &&
-				couldBeUnpaidFunnelSite( site ) &&
-				queryClient.ensureQueryData( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
-					// Without the lookup, the regular migration notice shows. Not retried, so it can't hold up the page.
+			// An unpaid preview gets its own overview, and its own notice if it was migrated.
+			couldBeUnpaidFunnelSite( site ) &&
+				queryClient.fetchQuery( { ...wowFunnelPendingQuery(), retry: false } ).catch( () => {
+					// Without the lookup, the regular cards and notice show. Not retried, so it can't hold up the page.
 				} ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
