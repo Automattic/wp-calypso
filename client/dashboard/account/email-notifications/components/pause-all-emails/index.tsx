@@ -1,8 +1,9 @@
 import { type UserSettings } from '@automattic/api-core';
 import { userSettingsMutation, userSettingsQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { CheckboxControl, Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { CheckboxControl, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useEffect, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -84,7 +85,7 @@ export const PauseAllEmails = () => {
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 4 } alignment="start">
+						<Stack direction="column" gap="lg" align="start">
 							<CheckboxControl
 								__nextHasNoMarginBottom
 								help={ __(
@@ -103,7 +104,7 @@ export const PauseAllEmails = () => {
 							>
 								{ __( 'Save' ) }
 							</Button>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

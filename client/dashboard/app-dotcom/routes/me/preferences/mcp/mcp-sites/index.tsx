@@ -1,7 +1,8 @@
 import { sitesQuery, userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
@@ -184,10 +185,10 @@ export default function McpMcpSites() {
 				eventName="calypso_dashboard_mcp_mcp_sites_view"
 				properties={ tracksAudienceProps }
 			/>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								level={ 3 }
 								title={ addCardTitle }
@@ -200,12 +201,12 @@ export default function McpMcpSites() {
 								onChange={ handleSitePickerSelect }
 								hideLabelFromVision
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 
 				{ managedSites.length > 0 && (
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<SectionHeader
 							level={ 3 }
 							title={ managedSitesTitle }
@@ -234,9 +235,9 @@ export default function McpMcpSites() {
 								/>
 							) ) }
 						</ActionList>
-					</VStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

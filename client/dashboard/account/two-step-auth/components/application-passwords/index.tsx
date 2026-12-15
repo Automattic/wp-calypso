@@ -3,12 +3,9 @@ import {
 	deleteTwoStepAuthApplicationPasswordMutation,
 } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useIntlLocale } from '../../../../app/locale';
@@ -111,8 +108,8 @@ export default function ApplicationPasswords() {
 	return (
 		<>
 			<ActionList>
-				<VStack spacing={ 4 } style={ { paddingBlock: '16px' } }>
-					<HStack justify="space-between" alignment="top">
+				<Stack direction="column" gap="lg" style={ { paddingBlock: '16px' } }>
+					<Stack gap="sm" align="flex-start" justify="space-between">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Application passwords' ) }
@@ -120,7 +117,7 @@ export default function ApplicationPasswords() {
 								'Create a password for each third-party app connected to your WordPress.com account.'
 							) }
 						/>
-						<VStack style={ { flexShrink: 0 } }>
+						<Stack direction="column" gap="sm" style={ { flexShrink: 0 } }>
 							<Button
 								variant="secondary"
 								size="compact"
@@ -133,9 +130,9 @@ export default function ApplicationPasswords() {
 							>
 								{ __( 'Add application password' ) }
 							</Button>
-						</VStack>
-					</HStack>
-				</VStack>
+						</Stack>
+					</Stack>
+				</Stack>
 				{ applicationPasswords?.map( ( item ) => (
 					<ApplicationPasswordsList
 						key={ item.ID }

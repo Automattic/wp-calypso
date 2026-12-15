@@ -1,7 +1,8 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import { hasEnabledAccountTools } from '../../../../../../../me/mcp/utils';
 import McpSetupInstructions from '../../../../../../account/mcp/components/mcp-setup-instructions';
@@ -37,9 +38,9 @@ function McpSetupComponent() {
 				/>
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
 									{ __( 'No MCP access is currently enabled for your account.' ) }
 								</Text>
@@ -55,8 +56,8 @@ function McpSetupComponent() {
 								>
 									{ __( 'Go to MCP Settings' ) }
 								</RouterLinkButton>
-							</VStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>

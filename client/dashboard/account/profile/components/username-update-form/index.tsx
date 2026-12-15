@@ -1,9 +1,9 @@
 import { updateUsernameMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, RadioControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, RadioControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { InputLayout, ValidatedInputControl } from '@wordpress/ui';
+import { InputLayout, ValidatedInputControl, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import {
@@ -137,7 +137,7 @@ export default function UsernameUpdateForm( {
 	}
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<DataForm< UsernameConfirmFormData >
 				data={ formData }
 				fields={ fields }
@@ -147,7 +147,7 @@ export default function UsernameUpdateForm( {
 			/>
 
 			{ showRadioOptions && (
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<RadioControl
 						label={ __( 'Would you like a matching blog address too?' ) }
 						selected={ usernameAction }
@@ -157,7 +157,7 @@ export default function UsernameUpdateForm( {
 						} ) ) }
 						onChange={ ( value ) => onActionChange( value || 'none' ) }
 					/>
-				</VStack>
+				</Stack>
 			) }
 
 			<ButtonStack justify="flex-start">
@@ -168,6 +168,6 @@ export default function UsernameUpdateForm( {
 					{ __( 'Cancel' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

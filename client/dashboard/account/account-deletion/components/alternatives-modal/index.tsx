@@ -1,13 +1,8 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, help } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import ActionList from '../../../../components/action-list';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -70,7 +65,7 @@ export default function AlternativesModal( {
 
 	return (
 		<Modal title={ __( 'Are you sure?' ) } onRequestClose={ onClose }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>
 					{ __( 'Here’s a few options to try before you permanently delete your account.' ) }
 				</Text>
@@ -80,7 +75,7 @@ export default function AlternativesModal( {
 							key={ option.to }
 							title={ option.text }
 							actions={
-								<HStack spacing={ 0 } expanded={ false }>
+								<Stack align="center" justify="space-between">
 									{ option.supportLink && (
 										<Button
 											variant="tertiary"
@@ -112,7 +107,7 @@ export default function AlternativesModal( {
 											aria-label={ option.text }
 										/>
 									) }
-								</HStack>
+								</Stack>
 							}
 						/>
 					) ) }
@@ -125,7 +120,7 @@ export default function AlternativesModal( {
 						{ __( 'Continue' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

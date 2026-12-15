@@ -1,9 +1,9 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import PrintBackupCodes from '../../../../../../account/two-step-auth/components/print-backup-codes';
 import ScanQRCode from '../../../../../../account/two-step-auth/components/scan-qr-code';
@@ -23,7 +23,7 @@ export default function SecurityTwoStepAuthApp() {
 
 	return (
 		<SecurityTwoStepAuthPageLayout>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				{ ! isTwoStepAppEnabled && (
 					<Notice variant="info" title={ __( 'Before you continue' ) }>
 						{ createInterpolateElement(
@@ -52,7 +52,7 @@ export default function SecurityTwoStepAuthApp() {
 				) : (
 					<ScanQRCode />
 				) }
-			</VStack>
+			</Stack>
 		</SecurityTwoStepAuthPageLayout>
 	);
 }

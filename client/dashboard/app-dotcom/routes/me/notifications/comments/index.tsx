@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { DevicesSettings } from '../../../../../account/comment-notifications/components/device-settings';
 import { EmailSettings } from '../../../../../account/comment-notifications/components/email-settings';
 import { WebSettings } from '../../../../../account/comment-notifications/components/web-settings';
@@ -21,11 +21,11 @@ export default function NotificationsComments() {
 				/>
 			}
 		>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<WebSettings />
 				<EmailSettings />
 				<DevicesSettings />
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

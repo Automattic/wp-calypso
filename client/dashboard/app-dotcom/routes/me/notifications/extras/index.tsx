@@ -4,8 +4,8 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { AchievementsCard } from '../../../../../account/extra-notifications/components/achievements-card';
 import { ExtrasToggleCard } from '../../../../../account/extra-notifications/components/extras-toggle-card';
 import { OnThisDayCard } from '../../../../../account/extra-notifications/components/on-this-day-card';
@@ -93,7 +93,7 @@ export default function NotificationsExtras() {
 				/>
 			}
 		>
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<OnThisDayCard />
 
 				<AchievementsCard />
@@ -126,7 +126,7 @@ export default function NotificationsExtras() {
 						</Text>
 					}
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }
