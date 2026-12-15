@@ -75,12 +75,12 @@ export class SiteSettingsFormSEO extends Component {
 		if (
 			! dirtyFields.has( 'frontPageMetaDescription' ) &&
 			! isEqual(
-				props.selectedSite.options?.advanced_seo_front_page_description,
+				props.selectedSite?.options?.advanced_seo_front_page_description,
 				state.frontPageMetaDescription
 			)
 		) {
 			nextState.frontPageMetaDescription =
-				props.selectedSite.options?.advanced_seo_front_page_description;
+				props.selectedSite?.options?.advanced_seo_front_page_description;
 		}
 
 		if ( Object.keys( nextState ).length > 0 ) {
@@ -219,6 +219,12 @@ export class SiteSettingsFormSEO extends Component {
 			isFetchingSettings,
 			isSavingSettings,
 		} = this.props;
+
+		// The selected site can be missing while it loads.
+		if ( ! selectedSite ) {
+			return null;
+		}
+
 		const { slug = '', URL: siteUrl = '' } = selectedSite;
 		const {
 			frontPageMetaDescription,

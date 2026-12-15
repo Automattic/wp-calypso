@@ -48,6 +48,11 @@ describe( 'SeoForm basic tests', () => {
 		expect( screen.queryByRole( 'form', { name: /seo site settings/i } ) ).toBeVisible();
 	} );
 
+	test( 'should render nothing while the selected site is missing', () => {
+		const { container } = render( <SeoForm { ...props } selectedSite={ null } /> );
+		expect( container ).toBeEmptyDOMElement();
+	} );
+
 	test( 'should render conflicted SEO notice when conflictedSeoPlugin is set', () => {
 		render( <SeoForm { ...props } conflictedSeoPlugin={ { name: 'test' } } /> );
 		const notice = screen.queryByRole( 'status', { name: 'Notice' } );
