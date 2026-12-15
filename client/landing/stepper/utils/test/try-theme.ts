@@ -283,7 +283,7 @@ describe( 'try-theme', () => {
 						blog_id: 3,
 						status: 'setting_up',
 						preview_url: 'http://x.test',
-						claim_url: '/c?site=3',
+						claim_url: '/setup/claim-preview?site=3',
 					},
 					1
 				)
@@ -291,7 +291,7 @@ describe( 'try-theme', () => {
 				blogId: 3,
 				status: 'setting_up',
 				previewUrl: null,
-				claimUrl: '/c?site=3',
+				claimUrl: '/setup/claim-preview?site=3',
 			} );
 		} );
 	} );
@@ -318,6 +318,8 @@ describe( 'try-theme', () => {
 				'/setup/claim-preview?site=9'
 			);
 			expect( toLocalClaimUrl( '//evil.test/x' ) ).toBeNull();
+			expect( toLocalClaimUrl( 'https://wordpress.com//evil.test/x' ) ).toBeNull();
+			expect( toLocalClaimUrl( 'https://wordpress.com/home' ) ).toBeNull();
 			expect( toLocalClaimUrl( '/\\evil.test/x' ) ).toBeNull();
 			expect( toLocalClaimUrl( 'https://evil.test/setup/claim-preview?site=9' ) ).toBeNull();
 			expect( toLocalClaimUrl( 'http://wordpress.com/setup/claim-preview?site=9' ) ).toBeNull();

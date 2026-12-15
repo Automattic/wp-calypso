@@ -67,12 +67,14 @@ vi.mock( '@wordpress/components', () => ( {
 		children,
 		onClick,
 		href,
+		disabled,
 	}: {
 		children: ReactNode;
 		onClick?: () => void;
 		href?: string;
+		disabled?: boolean;
 	} ) =>
-		href ? (
+		href && ! disabled ? (
 			<a
 				href={ href }
 				onClick={ ( event ) => {
@@ -83,7 +85,9 @@ vi.mock( '@wordpress/components', () => ( {
 				{ children }
 			</a>
 		) : (
-			<button onClick={ onClick }>{ children }</button>
+			<button onClick={ onClick } disabled={ disabled }>
+				{ children }
+			</button>
 		),
 	__experimentalHStack: ( { children }: { children: ReactNode } ) => <div>{ children }</div>,
 } ) );
@@ -203,7 +207,9 @@ describe( 'TryThemeBuild', () => {
 
 		renderStep();
 
-		expect( await screen.findByText( 'Start a site with this theme' ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'link', { name: 'Start a site with this theme' } )
+		).toBeVisible();
 		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_theme_try_failed',
@@ -299,6 +305,26 @@ describe( 'TryThemeBuild', () => {
 			await screen.findByText( "You've reached the limit for sites you're trying" )
 		).toBeVisible();
 		expect( screen.getByText( 'Go to your sites' ) ).toHaveAttribute( 'href', '/sites' );
+	} );
+
+	it( "holds the signup link until it knows the theme's tier", async () => {
+		let details: ( value: object ) => void = () => {};
+		( getTryThemeDetails as Mock ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				details = resolve;
+			} )
+		);
+		( createTryThemeSite as Mock ).mockRejectedValue( { error: 'invalid_preview_site_theme' } );
+
+		renderStep();
+
+		expect(
+			await screen.findByRole( 'button', { name: 'Start a site with this theme' } )
+		).toBeDisabled();
+		act( () => details( { stylesheet: 'pub/assembler', tier: 'premium' } ) );
+		expect(
+			await screen.findByRole( 'link', { name: 'Start a site with this theme' } )
+		).toHaveAttribute( 'href', expect.stringContaining( 'premium=true' ) );
 	} );
 
 	it( 'offers signup with the theme when the site cannot be made', async () => {

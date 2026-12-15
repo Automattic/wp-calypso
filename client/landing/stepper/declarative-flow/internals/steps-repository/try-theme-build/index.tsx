@@ -226,19 +226,22 @@ const TryThemeBuild: StepType< {
 		} )();
 	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
 
-	// The theme's tier, for the signup link a visitor who can't try it is offered.
-	const [ fallbackTier, setFallbackTier ] = useState< string | undefined >();
+	// The theme's tier, for the signup link a visitor who can't try it is offered. The link waits for
+	// it, so a premium theme is never sent to signup as a free one; a lookup that fails settles
+	// without a tier (getTryThemeDetails()).
+	const [ fallback, setFallback ] = useState< { theme: string; tier?: string } | null >( null );
 	const isFailed = outcome.kind === 'failed';
 	useEffect( () => {
 		if ( ! isFailed || ! theme ) {
 			return;
 		}
 		let isLive = true;
-		getTryThemeDetails( theme ).then( ( { tier } ) => isLive && setFallbackTier( tier ) );
+		getTryThemeDetails( theme ).then( ( { tier } ) => isLive && setFallback( { theme, tier } ) );
 		return () => {
 			isLive = false;
 		};
 	}, [ isFailed, theme ] );
+	const isFallbackReady = !! theme && fallback?.theme === theme;
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
@@ -328,7 +331,12 @@ const TryThemeBuild: StepType< {
 				actions = (
 					<>
 						{ backToTheme }
-						<Button variant="primary" href={ getTryThemeFallbackUrl( request, fallbackTier ) }>
+						<Button
+							variant="primary"
+							href={ getTryThemeFallbackUrl( request, fallback?.tier ) }
+							disabled={ ! isFallbackReady }
+							isBusy={ ! isFallbackReady }
+						>
 							{ __( 'Start a site with this theme' ) }
 						</Button>
 					</>

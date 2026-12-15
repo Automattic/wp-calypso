@@ -380,19 +380,26 @@ export function toFramablePreviewUrl( previewUrl: string | null | undefined ): s
 	return isWpcom || isThisPage ? null : url.href;
 }
 
+/** Where a preview is claimed: the only place Keep this site goes. */
+const CLAIM_PATH = '/setup/claim-preview';
+
 /**
  * The claim link as this Calypso should open it, or null when it isn't one to open. The server
  * builds it on wordpress.com; that opens on the host serving this page instead, so a local or
- * Calypso Live build claims through its own /setup/claim-preview. Anything that doesn't resolve to
- * wordpress.com over https, including a path a browser would read as another host (`/\\host`), is
- * refused: "Keep this site" never leads off WordPress.com.
+ * Calypso Live build claims through its own /setup/claim-preview. Only that path, on wordpress.com
+ * over https, is taken: anything else, including a path a browser would read as another host
+ * (`//host`, `/\\host`), is refused, so "Keep this site" never leads off WordPress.com.
  * @param claimUrl The claim link from the server.
  * @returns The local path to open.
  */
 export function toLocalClaimUrl( claimUrl: string ): string | null {
 	try {
 		const url = new URL( claimUrl, 'https://wordpress.com' );
-		if ( url.protocol !== 'https:' || url.hostname !== 'wordpress.com' ) {
+		if (
+			url.protocol !== 'https:' ||
+			url.hostname !== 'wordpress.com' ||
+			url.pathname !== CLAIM_PATH
+		) {
 			return null;
 		}
 		return `${ url.pathname }${ url.search }${ url.hash }`;
