@@ -3,7 +3,7 @@ import { Button, Modal } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { createInterpolateElement, useEffect, useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { check, close } from '@wordpress/icons';
+import { check, close, copy } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
@@ -79,9 +79,6 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 						{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
 					</p>
 					<div className="site-starter-prompt-modal__links">
-						<Button ref={ copyRef } variant="link">
-							{ getCopyLabel() }
-						</Button>
 						<Button
 							variant="link"
 							aria-expanded={ isPromptShown }
@@ -90,6 +87,14 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 						>
 							{ isPromptShown ? __( 'Hide prompt' ) : __( 'View prompt' ) }
 						</Button>
+						<Button
+							ref={ copyRef }
+							className="site-starter-prompt-modal__copy"
+							size="compact"
+							icon={ justCopied ? check : copy }
+							label={ getCopyLabel() }
+							showTooltip
+						/>
 					</div>
 				</div>
 				{ isPromptShown && (

@@ -108,7 +108,7 @@
 	gap: 8px 16px;
 	// As tall as the buttons under it.
 	min-height: 48px;
-	padding-block: 8px;
+	padding-block: 2px;
 	padding-inline: 16px;
 }
 
@@ -140,7 +140,20 @@
 
 .site-starter-prompt-modal__links {
 	display: flex;
-	gap: 16px;
+	align-items: center;
+	gap: 8px;
+	// The copy button's edge lines up with the bar's padding, not its icon's.
+	margin-inline-end: -8px;
+
+	.site-starter-prompt-modal__copy {
+		color: var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+
+		@media ( max-width: $break-small ) {
+			justify-content: center;
+			width: 44px;
+			height: 44px;
+		}
+	}
 
 	// A little wider than their text, so the focus ring has room, without moving the text.
 	.components-button.is-link {
