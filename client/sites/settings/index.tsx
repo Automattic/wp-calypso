@@ -1,146 +1,21 @@
 import page from '@automattic/calypso-router';
-import {
-	makeLayout,
-	render as clientRender,
-	redirectIfCurrentUserCannot,
-} from 'calypso/controller';
-import { siteSelection, navigation, sites } from 'calypso/my-sites/controller';
-import {
-	SETTINGS_SITE,
-	SETTINGS_ADMINISTRATION_RESET_SITE,
-	SETTINGS_ADMINISTRATION_TRANSFER_SITE,
-	SETTINGS_ADMINISTRATION_DELETE_SITE,
-	SETTINGS_PERFORMANCE,
-	SETTINGS_SERVER,
-	SETTINGS_DATABASE,
-	SETTINGS_SFTP_SSH,
-} from 'calypso/sites/components/site-preview-pane/constants';
-import { siteDashboard } from 'calypso/sites/controller';
-import { redirectToHostingDashboardBackportIfEnabled } from '../v2/site-settings/controller';
-import {
-	redirectIfCantDeleteSite,
-	redirectIfCantStartSiteOwnerTransfer,
-} from './administration/controller';
-import {
-	siteSettings,
-	administrationToolDeleteSite,
-	administrationToolResetSite,
-	administrationToolTransferSite,
-	serverSettings,
-	sftpSshSettings,
-	databaseSettings,
-	performanceSettings,
-	redirectToSiteSettingsIfAdvancedHostingFeaturesNotSupported,
-	redirectToSiteSettingsIfHostingFeaturesNotSupported,
-	redirectToSiteSettingsNewUrl,
-} from './controller';
+import { makeLayout, render as clientRender } from 'calypso/controller';
+import { siteSelection, sites } from 'calypso/my-sites/controller';
+import { redirectToDashboardSiteSettings } from 'calypso/sites/controller';
 
 export default function () {
-	page( '/sites/settings/site', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/site/:site',
-		siteSelection,
-		navigation,
-		redirectIfCurrentUserCannot( 'manage_options' ),
-		redirectToHostingDashboardBackportIfEnabled,
-		siteSettings,
-		siteDashboard( SETTINGS_SITE ),
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		'/sites/settings/site/:site/reset-site',
-		siteSelection,
-		redirectIfCantDeleteSite,
-		navigation,
-		administrationToolResetSite,
-		siteDashboard( SETTINGS_ADMINISTRATION_RESET_SITE ),
-		makeLayout,
-		clientRender
-	);
+	page( '/sites/settings/site/:site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/site/:site/reset-site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/site/:site/delete-site', redirectToDashboardSiteSettings() );
 	page(
 		'/sites/settings/site/:site/transfer-site',
-		siteSelection,
-		redirectIfCantStartSiteOwnerTransfer,
-		navigation,
-		administrationToolTransferSite,
-		siteDashboard( SETTINGS_ADMINISTRATION_TRANSFER_SITE ),
-		makeLayout,
-		clientRender
+		redirectToDashboardSiteSettings( 'transfer-site' )
 	);
-	page(
-		'/sites/settings/site/:site/delete-site',
-		siteSelection,
-		redirectIfCantDeleteSite,
-		navigation,
-		administrationToolDeleteSite,
-		siteDashboard( SETTINGS_ADMINISTRATION_DELETE_SITE ),
-		makeLayout,
-		clientRender
-	);
+	page( '/sites/settings/server/:site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/sftp-ssh/:site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/database/:site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/performance/:site', redirectToDashboardSiteSettings() );
+	page( '/sites/settings/v2/:site/:feature?', redirectToDashboardSiteSettings() );
 
-	page( '/sites/settings/server', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/server/:site',
-		siteSelection,
-		redirectToHostingDashboardBackportIfEnabled,
-		redirectToSiteSettingsIfAdvancedHostingFeaturesNotSupported,
-		navigation,
-		serverSettings,
-		siteDashboard( SETTINGS_SERVER ),
-		makeLayout,
-		clientRender
-	);
-
-	page( '/sites/settings/sftp-ssh', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/sftp-ssh/:site',
-		siteSelection,
-		redirectToHostingDashboardBackportIfEnabled,
-		redirectToSiteSettingsIfAdvancedHostingFeaturesNotSupported,
-		navigation,
-		sftpSshSettings,
-		siteDashboard( SETTINGS_SFTP_SSH ),
-		makeLayout,
-		clientRender
-	);
-
-	page( '/sites/settings/database', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/database/:site',
-		siteSelection,
-		redirectToHostingDashboardBackportIfEnabled,
-		redirectToSiteSettingsIfAdvancedHostingFeaturesNotSupported,
-		navigation,
-		databaseSettings,
-		siteDashboard( SETTINGS_DATABASE ),
-		makeLayout,
-		clientRender
-	);
-
-	page( '/sites/settings/performance', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/performance/:site',
-		siteSelection,
-		redirectToHostingDashboardBackportIfEnabled,
-		redirectToSiteSettingsIfHostingFeaturesNotSupported,
-		navigation,
-		performanceSettings,
-		siteDashboard( SETTINGS_PERFORMANCE ),
-		makeLayout,
-		clientRender
-	);
-
-	/**
-	 * Legacy URLs for Multi-site Dashboard settings backport.
-	 * Redirect to the new URLs.
-	 */
-	page( '/sites/settings/v2', siteSelection, sites, makeLayout, clientRender );
-	page(
-		'/sites/settings/v2/:site/:feature?',
-		siteSelection,
-		navigation,
-		redirectToSiteSettingsNewUrl
-	);
+	page( '/sites/settings/:section', siteSelection, sites, makeLayout, clientRender );
 }

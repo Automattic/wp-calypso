@@ -46,6 +46,21 @@ export function redirectToDashboardSiteOverview( context: PageJSContext ) {
 	window.location.replace( dashboardLink( `/sites/${ context.params.site }${ query }` ) );
 }
 
+/**
+ * The site settings live in the Dashboard; `/sites/:site/settings/*` and the older
+ * `/sites/settings/*` URLs only remain as redirects so that old links keep working.
+ */
+export function redirectToDashboardSiteSettings( feature?: string ) {
+	return ( context: PageJSContext ) => {
+		const subpage = feature ?? context.params.feature;
+		const path = `/sites/${ context.params.site }/settings${ subpage ? `/${ subpage }` : '' }`;
+		const query = context.querystring ? `?${ context.querystring }` : '';
+
+		bumpStat( 'dashboard-redirect', 'site-settings' );
+		window.location.replace( dashboardLink( `${ path }${ query }` ) );
+	};
+}
+
 export function redirectToHostingFeaturesIfNotAtomic( context: PageJSContext, next: () => void ) {
 	const state = context.store.getState();
 	const site = getSelectedSite( state );
