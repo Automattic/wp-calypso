@@ -29,7 +29,6 @@ import { CalypsoReactQueryDevtools } from 'calypso/lib/react-query-devtools-help
 import { getSiteFragment } from 'calypso/lib/route';
 import { getLogoutUrl, rawCurrentUserFetch } from 'calypso/lib/user/shared-utils';
 import { isUserLoggedIn, getCurrentUser } from 'calypso/state/current-user/selectors';
-import { hasDashboardForcedOptIn } from 'calypso/state/dashboard/selectors';
 import {
 	getImmediateLoginEmail,
 	getImmediateLoginLocale,
@@ -546,27 +545,6 @@ export const redirectIfDuplicatedView = ( wpAdminPath ) => async ( context, next
 	}
 	next();
 };
-
-/**
- * Middleware to redirect a user to the multi-site dashboard if the value of
- * `hosting-dashboard-opt-in` is configured to `forced-opt-in`, or if the
- * optional `shouldForceRedirect` predicate returns `true`. The predicate lets
- * callers redirect users who are not in the dashboard rollout when a page can
- * no longer be safely served by the classic UI (e.g. behind a feature flag).
- */
-export const maybeRedirectToMultiSiteDashboard =
-	( path, shouldForceRedirect ) => ( context, next ) => {
-		const state = context.store.getState();
-		const isForcedOptIn = hasDashboardForcedOptIn( state );
-		if ( isForcedOptIn || shouldForceRedirect?.( context ) ) {
-			const redirectUrl = typeof path === 'function' ? path( context.params, context.query ) : path;
-			bumpStat( 'dashboard-redirect', isForcedOptIn ? 'forced-opt-in' : 'feature-flag' );
-			browserLocation.replace( dashboardLink( redirectUrl ?? context.path ) );
-			return;
-		}
-
-		next();
-	};
 
 /**
  * Middleware that sends the user to a page of the multi-site dashboard, keeping the query
