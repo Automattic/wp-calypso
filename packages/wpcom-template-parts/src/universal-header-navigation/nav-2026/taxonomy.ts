@@ -227,8 +227,7 @@ export function getNav2026Menus( {
 					items: [
 						{
 							label: __( 'Developer tools', __i18n_text_domain__ ),
-							url: localizeUrl( '//wordpress.com/support/category/plugins-and-tools/tools/' ),
-							target: '_self',
+							url: localizeUrl( '//developer.wordpress.com/' ),
 						},
 						{
 							label: __( 'Developer blog', __i18n_text_domain__ ),
