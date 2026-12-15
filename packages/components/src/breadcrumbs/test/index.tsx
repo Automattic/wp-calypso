@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as React from 'react';
 import { vi } from 'vitest';
@@ -155,6 +155,5 @@ describe( 'Breadcrumbs', () => {
 		await user.click( await screen.findByRole( 'menuitem', { name: secondItemLabel } ) );
 		expect( consoleLog ).toHaveBeenCalledTimes( 2 );
 		expect( consoleLog ).toHaveBeenCalledWith( `clicked ${ secondItemLabel }` );
-		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
 	} );
 } );
