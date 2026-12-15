@@ -10,7 +10,6 @@ export const allowed = {
 	leftovers: {
 		'client/components/async-load/index.tsx': '`require` is a prop',
 		'client/sections-middleware.js': 'guarded by `typeof module`, for webpack hot reloading',
-		'packages/create-calypso-config/src/index.ts': 'guarded by `typeof process`, for the server',
 	},
 	// `<Vite file> | <webpack file>` in one install, by package path.
 	resolvedFiles: {

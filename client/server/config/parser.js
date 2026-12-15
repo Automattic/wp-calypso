@@ -35,7 +35,9 @@ module.exports = function ( configPath, defaultOpts ) {
 	const realSecretsPath = path.resolve( configPath, 'secrets.json' );
 	const emptySecretsPath = path.resolve( configPath, 'empty-secrets.json' );
 	const secretsPath = fs.existsSync( realSecretsPath ) ? realSecretsPath : emptySecretsPath;
-	const enabledFeatures = opts.enabledFeatures ? opts.enabledFeatures.split( ',' ) : [];
+	const enabledFeatures = [ opts.enabledFeatures, process.env.ACTIVE_FEATURE_FLAGS ]
+		.filter( Boolean )
+		.flatMap( ( list ) => list.split( ',' ) );
 	const disabledFeatures = opts.disabledFeatures ? opts.disabledFeatures.split( ',' ) : [];
 
 	configFiles.forEach( function ( file ) {
