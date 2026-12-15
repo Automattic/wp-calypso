@@ -83,7 +83,9 @@ class ThemePreview extends Component {
 				primary
 				className="theme-preview__try-button"
 				href={ option.getUrl( themeId, {
-					styleVariationSlug: themeOptions?.styleVariation?.slug,
+					// The preview options outlive a preview: only this theme's variation counts.
+					styleVariationSlug:
+						themeOptions?.themeId === themeId ? themeOptions.styleVariation?.slug : undefined,
 				} ) }
 				onClick={ () => this.props.recordTryThemeClick( themeId, siteId, 'preview' ) }
 			>
