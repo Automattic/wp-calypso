@@ -84,6 +84,7 @@ class Document extends Component {
 			showStepContainerV2Loader,
 			isPlaygroundWoo,
 			useViteDevServer,
+			useViteProdBundle,
 		} = this.props;
 
 		const theme = config( 'theme' );
@@ -93,7 +94,9 @@ class Document extends Component {
 		const isRtlCssDisabled = isDevelopmentEnv && ! shouldBuildRtlCss;
 		const shouldUseRtlCss = isRTL && shouldBuildRtlCss;
 
+		// PROTOTYPE: `preload` holds the chunks a Vite entry imports statically.
 		const installedChunks = entrypoint.js
+			.concat( entrypoint.preload ?? [] )
 			.concat( chunkFiles.js )
 			.map( ( chunk ) => parse( chunk ).name );
 
@@ -230,9 +233,18 @@ class Document extends Component {
 					) }
 					{ chunkCssLinks( entrypoint, shouldUseRtlCss ) }
 					{ chunkCssLinks( chunkFiles, shouldUseRtlCss ) }
-					{ chunkFiles.js.map( ( chunk ) => (
-						<link key={ chunk } rel="preload" as="script" href={ chunk } />
-					) ) }
+					{ /* PROTOTYPE: module scripts are preloaded with `modulepreload`. */ }
+					{ useViteProdBundle &&
+						( entrypoint.preload ?? [] ).map( ( chunk ) => (
+							<link key={ chunk } rel="modulepreload" href={ chunk } />
+						) ) }
+					{ chunkFiles.js.map( ( chunk ) =>
+						useViteProdBundle ? (
+							<link key={ chunk } rel="modulepreload" href={ chunk } />
+						) : (
+							<link key={ chunk } rel="preload" as="script" href={ chunk } />
+						)
+					) }
 					{ /* Last, where the client would inject them; it skips hashes already present. */ }
 					{ headRuntimeStyles?.map( ( [ hash, css ] ) => (
 						<style
@@ -349,7 +361,7 @@ class Document extends Component {
 						<script
 							key={ asset }
 							nonce={ inlineScriptNonce }
-							type={ useViteDevServer ? 'module' : undefined }
+							type={ useViteDevServer || useViteProdBundle ? 'module' : undefined }
 							src={ asset }
 						/>
 					) ) }

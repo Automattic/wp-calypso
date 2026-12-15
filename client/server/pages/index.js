@@ -309,6 +309,8 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 		entrypointName: entrypoint,
 		manifests,
 		useViteDevServer: request.app.get( 'bundler' ) === 'vite',
+		// PROTOTYPE
+		useViteProdBundle: request.app.get( 'bundler' ) === 'vite-prod',
 		reactQueryDevtoolsHelper,
 		accountSettingsHelper,
 		authHelper,

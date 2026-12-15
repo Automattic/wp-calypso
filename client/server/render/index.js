@@ -285,7 +285,9 @@ export function attachI18n( context ) {
 				hash: context?.languageRevisions?.hashes?.[ localeSlug ],
 			} );
 
+			// PROTOTYPE: `preload` holds the chunks a Vite entry imports statically.
 			context.entrypoint.language.translations = context.entrypoint.js
+				.concat( context.entrypoint.preload ?? [] )
 				.concat( context.chunkFiles.js )
 				.map( ( chunk ) => path.parse( chunk ).name )
 				.filter( ( chunkId ) => languageManifest.translatedChunks.includes( chunkId ) )

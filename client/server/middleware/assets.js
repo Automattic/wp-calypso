@@ -74,7 +74,15 @@ export default () => {
 				}
 				return EMPTY_ASSETS;
 			}
-			return groupAssetsByType( chunkGroupAssets );
+			const group = groupAssetsByType( chunkGroupAssets );
+			// PROTOTYPE: additions of the Vite production provider.
+			if ( assets.combinedRtl ) {
+				group[ 'css.rtl' ] = group[ 'css.ltr' ];
+			}
+			if ( assets.preloads ) {
+				group.preload = assets.preloads[ name ] ?? [];
+			}
+			return group;
 		};
 
 		req.getEmptyAssets = () => EMPTY_ASSETS;

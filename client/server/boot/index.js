@@ -106,6 +106,11 @@ export default function setup() {
 		}
 	}
 
+	// PROTOTYPE: a Vite production build of the client, outside development.
+	if ( 'development' !== process.env.NODE_ENV && process.env.CALYPSO_BUNDLER === 'vite' ) {
+		require( 'calypso/server/bundler/PROTOTYPE-vite-prod' )( app );
+	}
+
 	app.use( pwa() );
 
 	// attach the static file server to serve the `public` dir
