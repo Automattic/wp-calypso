@@ -1,17 +1,14 @@
+/// <reference types="vitest/jsdom" />
 /**
  * Tests for extractFilenameFromUrl utility
  */
 import { extractFilenameFromUrl } from './extract-filename';
 
-// Mock window.location for URL parsing
-Object.defineProperty( window, 'location', {
-	value: {
-		origin: 'https://example.com',
-	},
-	writable: true,
-} );
-
 describe( 'extractFilenameFromUrl', () => {
+	const savedUrl = window.location.href;
+	beforeAll( () => jsdom.reconfigure( { url: 'https://example.com/' } ) );
+	afterAll( () => jsdom.reconfigure( { url: savedUrl } ) );
+
 	describe( 'null/undefined handling', () => {
 		it( 'should return default fallback for null URL', () => {
 			expect( extractFilenameFromUrl( null ) ).toBe( 'Untitled' );

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -63,8 +64,10 @@ describe( 'PreConnection', () => {
 		vi.clearAllMocks();
 		registerSite.mockResolvedValue( { authorizeUrl: AUTHORIZE_URL, blogId: 123 } );
 		// Every path here ends in a navigation, which jsdom can only warn about.
-		Object.defineProperty( window, 'location', { value: { href: '' }, writable: true } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
+
+	afterEach( () => vi.restoreAllMocks() );
 
 	it( 'names the free plan for the dashboard when the visitor picks it here', async () => {
 		expect( await clickCta( 'free' ) ).toBe(
