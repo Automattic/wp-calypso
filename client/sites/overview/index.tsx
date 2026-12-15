@@ -34,7 +34,7 @@ function registerSiteDomainPage( { path, controllers }: { path: string; controll
 		redirectIfJetpackNonAtomic,
 		navigation,
 		...controllers,
-		siteDashboard( undefined ),
+		siteDashboard,
 		makeLayout,
 		clientRender
 	);
