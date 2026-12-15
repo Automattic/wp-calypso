@@ -158,6 +158,51 @@ describe( '<PurchaseNotice />', () => {
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 	} );
 
+	test( 'turns auto-renew back on from the cancelled notice', async () => {
+		const user = userEvent.setup();
+		setSearch( '?cancelled=true' );
+		const enableAutoRenew = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/upgrades/1245242/enable-auto-renew' )
+			.reply( 200, { success: true, upgrade: {} } );
+		render(
+			<PurchaseNotice
+				purchase={ makePurchase( { subscription_status: 'active', is_rechargeable: true } ) }
+			/>
+		);
+
+		await screen.findByText( /Your subscription is cancelled/ );
+		await user.click( screen.getByRole( 'button', { name: 'Turn on auto-renew' } ) );
+
+		await waitFor( () => expect( enableAutoRenew.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( screen.queryByText( /Your subscription is cancelled/ ) ).not.toBeInTheDocument()
+		);
+	} );
+
+	test( 'links a purchase without a chargeable payment method to adding one', async () => {
+		setSearch( '?cancelled=true&intent=auto-renew' );
+		render(
+			<PurchaseNotice
+				purchase={ makePurchase( { subscription_status: 'active', is_rechargeable: false } ) }
+			/>
+		);
+
+		await screen.findByText( /Auto-renew has been disabled/ );
+		expect( screen.getByRole( 'link', { name: 'Turn on auto-renew' } ) ).toBeVisible();
+	} );
+
+	test( 'offers no way to turn auto-renew on when it is already on', async () => {
+		setSearch( '?cancelled=true' );
+		render(
+			<PurchaseNotice
+				purchase={ makePurchase( { subscription_status: 'active', is_auto_renew_enabled: true } ) }
+			/>
+		);
+
+		await screen.findByText( /Your subscription is cancelled/ );
+		expect( screen.queryByText( 'Turn on auto-renew' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'shows the free month notice after a free month is added', async () => {
 		setSearch( '?free_month=true' );
 		render( <PurchaseNotice purchase={ makePurchase() } /> );
