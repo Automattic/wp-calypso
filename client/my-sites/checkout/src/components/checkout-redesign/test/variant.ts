@@ -7,7 +7,7 @@ import {
 	getCheckoutRedesignIdeas,
 	getRequestedCheckoutRedesignVariant,
 	isEligibleForCheckoutRedesign,
-	isSignupRequest,
+	getRequestedSignupPlan,
 	toCheckoutRedesignVariant,
 } from '../variant';
 
@@ -97,7 +97,7 @@ describe( 'toCheckoutRedesignVariant', () => {
 	} );
 } );
 
-describe( 'isSignupRequest', () => {
+describe( 'getRequestedSignupPlan', () => {
 	const request = {
 		preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
 		isLoggedOutCart: true,
@@ -111,7 +111,7 @@ describe( 'isSignupRequest', () => {
 	it.each( [ 'personal', 'premium-2y', 'business-bundle-3y', 'ecommerce-monthly' ] )(
 		'accepts a direct signed-out purchase of %s',
 		( productAlias ) => {
-			expect( isSignupRequest( { ...request, productAlias } ) ).toBe( true );
+			expect( getRequestedSignupPlan( { ...request, productAlias } ) ).toBeDefined();
 		}
 	);
 	it.each( [
@@ -131,7 +131,7 @@ describe( 'isSignupRequest', () => {
 		{ productAlias: 'personal,theme:ovation' },
 		{ productAlias: 'jetpack_personal' },
 	] )( 'leaves the original cart request alone for %o', ( overrides ) => {
-		expect( isSignupRequest( { ...request, ...overrides } ) ).toBe( false );
+		expect( getRequestedSignupPlan( { ...request, ...overrides } ) ).toBeUndefined();
 	} );
 } );
 
@@ -297,13 +297,6 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: false,
 			hasSummaryRows: false,
-			hasCardsInForm: false,
-			hasPlanInSummary: false,
-			hasPayInSummary: false,
-			hasPlanTermMenu: false,
-			hasOnePaymentList: false,
-			hasLongerTermDefaults: false,
-			hasPlanExtras: false,
 			isSignup: false,
 		} );
 	} );
@@ -325,13 +318,6 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: true,
 			hasSummaryRows: true,
-			hasCardsInForm: false,
-			hasPlanInSummary: false,
-			hasPayInSummary: false,
-			hasPlanTermMenu: false,
-			hasOnePaymentList: false,
-			hasLongerTermDefaults: false,
-			hasPlanExtras: false,
 			isSignup: false,
 		} );
 	} );
@@ -340,14 +326,7 @@ describe( 'getCheckoutRedesignIdeas', () => {
 		expect( getCheckoutRedesignIdeas( 'single_page_signup' ) ).toEqual( {
 			...getCheckoutRedesignIdeas( 'faster_to_pay' ),
 			hasSummaryRows: true,
-			hasCardsInForm: true,
-			hasPlanInSummary: true,
-			hasPayInSummary: true,
 			hasPinnedTotals: false,
-			hasPlanTermMenu: true,
-			hasOnePaymentList: true,
-			hasLongerTermDefaults: true,
-			hasPlanExtras: true,
 			isSignup: true,
 		} );
 	} );

@@ -786,7 +786,7 @@ export default function CheckoutMainContent( {
 	// Phones, Variant 1: a slim summary card under the title, the cart cards in
 	// the page, and the totals just before Pay (order summary at the top).
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
-	const hasPayInSummary = redesignIdeas.hasPayInSummary && isLargeViewport;
+	const isWideSignup = redesignIdeas.isSignup && isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
 	useCartLocationFromForm( redesignIdeas.isOnePage );
@@ -802,11 +802,7 @@ export default function CheckoutMainContent( {
 				<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
 			</>
 		);
-		return hasPayInSummary ? (
-			<PayInSummary slotEl={ submitButtonSlotEl }>{ pay }</PayInSummary>
-		) : (
-			pay
-		);
+		return isWideSignup ? <PayInSummary slotEl={ submitButtonSlotEl }>{ pay }</PayInSummary> : pay;
 	};
 
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
@@ -996,12 +992,12 @@ export default function CheckoutMainContent( {
 								) }
 								{ redesignIdeas.hasSummaryRows && ! isPhoneSummaryCard && (
 									<SummaryRows
-										setSlotEl={ hasPayInSummary ? undefined : setSubmitButtonSlotEl }
+										setSlotEl={ isWideSignup ? undefined : setSubmitButtonSlotEl }
 										// On a phone the order step's cards are right above, so its summary is the totals alone.
 										hasItems={ isLargeViewport || stepScreens.activeStepId !== ORDER_STEP_ID }
 										hasIcons={ ! isLargeViewport }
 										plan={
-											redesignIdeas.hasPlanInSummary && (
+											isWideSignup && (
 												<CartCards
 													show="plans-in-summary"
 													removeProductFromCart={ removeProductFromCart }
@@ -1027,7 +1023,7 @@ export default function CheckoutMainContent( {
 									) }
 								{ redesignIdeas.hasCartCards &&
 									! redesignIdeas.hasStepScreens &&
-									! redesignIdeas.hasCardsInForm &&
+									! redesignIdeas.isSignup &&
 									! isPhoneSummaryCard && (
 										<CartCards
 											removeProductFromCart={ removeProductFromCart }
@@ -1048,7 +1044,7 @@ export default function CheckoutMainContent( {
 											couponFieldStateProps={ couponFieldStateProps }
 										/>
 									) }
-								{ hasPayInSummary && (
+								{ isWideSignup && (
 									<SummaryPay setSlotEl={ setSubmitButtonSlotEl }>
 										<CheckoutPayButtonFooter cart={ responseCart } />
 									</SummaryPay>
@@ -1159,10 +1155,10 @@ export default function CheckoutMainContent( {
 					{ infoMessage }
 
 					{ /* On a phone the cards are already above the form, under the summary card. */ }
-					{ redesignIdeas.hasCardsInForm && isLargeViewport && (
+					{ isWideSignup && (
 						<div className="checkout-redesign-form-cards">
 							<CartCards
-								show={ redesignIdeas.hasPlanInSummary ? 'all-but-plans' : 'all' }
+								show="all-but-plans"
 								removeProductFromCart={ removeProductFromCart }
 								onChangeSelection={ changeSelection }
 							/>
@@ -1427,10 +1423,8 @@ export default function CheckoutMainContent( {
 							activeStepContent: (
 								<PaymentTabs
 									isList={
-										redesignIdeas.hasOnePaymentList ||
-										( redesignIdeas.hasPaymentList && ! isLargeViewport )
+										redesignIdeas.isSignup || ( redesignIdeas.hasPaymentList && ! isLargeViewport )
 									}
-									hasSavedInList={ redesignIdeas.hasOnePaymentList }
 									onPageLoadError={ onPageLoadError }
 									waitForPaymentMethodIds={ [ 'apple-pay', 'google-pay', 'stripe-wallet' ] }
 								/>
@@ -1534,7 +1528,7 @@ export default function CheckoutMainContent( {
 								submitButtonFooter={
 									redesignIdeas.hasPayInForm
 										? ( isLargeViewport || isPhoneSummaryCard ) &&
-											! hasPayInSummary && <CheckoutPayButtonFooter cart={ responseCart } />
+											! isWideSignup && <CheckoutPayButtonFooter cart={ responseCart } />
 										: mobileSubmitButtonFooter
 								}
 								disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }

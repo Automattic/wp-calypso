@@ -82,13 +82,11 @@ import {
 	CheckoutRedesignIdeasContext,
 	getCheckoutRedesignIdeas,
 	getCheckoutRedesignTheme,
-	getSignupProductAlias,
+	getRequestedSignupPlan,
 	getSignupSiteParams,
 	isEligibleForCheckoutRedesign,
-	isSignupRequest,
 	paymentErrorStore,
 	useCheckoutRedesignVariant,
-	useRememberCart,
 	useSignupCartMemory,
 } from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
@@ -286,7 +284,7 @@ export default function CheckoutMain( {
 		isWooMobileApp: isWcMobileApp(),
 		signupFlowName: signupFlow?.name,
 	};
-	const signupRequested = isSignupRequest( {
+	const signupPlan = getRequestedSignupPlan( {
 		...checkoutContext,
 		preview: checkoutRedesignPreview,
 		cartKey,
@@ -297,12 +295,12 @@ export default function CheckoutMain( {
 		isGiftPurchase,
 	} );
 	const preview =
-		checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupRequested
+		checkoutRedesignPreview?.variant === 'single_page_signup' && ! signupPlan
 			? null
 			: checkoutRedesignPreview;
 
 	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
-		isEnabled: signupRequested,
+		isEnabled: !! signupPlan,
 		productAlias: productAliasFromUrl,
 	} );
 
@@ -313,9 +311,7 @@ export default function CheckoutMain( {
 		addingRenewals,
 	} = usePrepareProductsForCart( {
 		cartKey,
-		productAliasFromUrl: signupRequested
-			? getSignupProductAlias( productAliasFromUrl )
-			: productAliasFromUrl,
+		productAliasFromUrl: signupPlan?.product ?? productAliasFromUrl,
 		purchaseId,
 		sitelessCheckoutType,
 		isLoggedOutCart,
@@ -543,16 +539,17 @@ export default function CheckoutMain( {
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
 	const isSignup = checkoutRedesignVariant === 'single_page_signup';
-	useRememberCart( {
-		rememberCart,
-		responseCart,
-		isSettled:
-			isSignup &&
-			! isInitialCartLoading &&
-			! isLoadingCart &&
-			! isCartPendingUpdate &&
-			! cartLoadingError,
-	} );
+	const canSaveCart =
+		isSignup &&
+		! isInitialCartLoading &&
+		! isLoadingCart &&
+		! isCartPendingUpdate &&
+		! cartLoadingError;
+	useEffect( () => {
+		if ( canSaveCart ) {
+			rememberCart( responseCart );
+		}
+	}, [ canSaveCart, rememberCart, responseCart ] );
 
 	// A failed payment belongs to this visit: opening checkout again starts clean.
 	useEffect( () => () => paymentErrorStore.set( null ), [] );

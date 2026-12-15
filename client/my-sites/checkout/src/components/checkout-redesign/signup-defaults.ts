@@ -2,33 +2,14 @@ import { Visibility } from '@automattic/data-stores';
 import type { NewSiteParams } from '../../types/payment-processors';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
-/**
- * How many years a domain picked in the search starts at: as many as the plan
- * in the cart, when that's two or three. Beside a shorter plan it's two.
- */
-export function getDomainYears( planMonths: number | string | null | undefined ) {
-	return Number( planMonths ) === 36 ? 3 : 2;
-}
-
-/**
- * A domain picked in the search, for this many years. The cart lowers it to the
- * most years its ending allows.
- */
-export function withRegistrationYears(
+// The server uses the last product to decide whether to create a site.
+export function getSignupDomain(
 	product: MinimalRequestCartProduct,
-	years: number
+	planMonths?: number | string | null
 ): MinimalRequestCartProduct {
-	return { ...product, volume: years };
-}
-
-/**
- * A domain picked in the search, marked as this checkout marks its plan. The
- * server goes by the newest item in a cart without a site: with an unmarked
- * domain there, it can't tell that the purchase needs a site, and turns it down.
- */
-export function withSignupMarker( product: MinimalRequestCartProduct ): MinimalRequestCartProduct {
 	return {
 		...product,
+		volume: Number( planMonths ) === 36 ? 3 : 2,
 		extra: {
 			...product.extra,
 			sitelessCheckoutType: 'unified',

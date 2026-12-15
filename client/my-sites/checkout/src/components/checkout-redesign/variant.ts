@@ -1,5 +1,5 @@
 import config from '@automattic/calypso-config';
-import { hasSignupProducts, isSignupPlan } from './signup-plans';
+import { getSignupPlan, hasSignupProducts } from './signup-plans';
 import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 
 export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
@@ -92,7 +92,7 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 }
 
 // Cart preparation runs before the server can confirm the contents of the cart.
-export function isSignupRequest( request: {
+export function getRequestedSignupPlan( request: {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
 	isLoggedOutCart?: boolean;
@@ -104,21 +104,28 @@ export function isSignupRequest( request: {
 	isGravatarDomain: boolean;
 	isWooMobileApp: boolean;
 	signupFlowName?: string | null;
-} ): boolean {
-	return (
-		request.preview?.variant === 'single_page_signup' &&
-		canPreviewSignup() &&
-		request.sitelessCheckoutType === 'unified' &&
-		request.cartKey === 'no-user' &&
-		!! request.isLoggedOutCart &&
-		! request.purchaseId &&
-		! request.isGiftPurchase &&
-		! request.isJetpackNotAtomic &&
-		! request.isGravatarDomain &&
-		! request.isWooMobileApp &&
-		! request.signupFlowName &&
-		isSignupPlan( request.productAlias )
-	);
+} ) {
+	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
+		return undefined;
+	}
+	if (
+		request.sitelessCheckoutType !== 'unified' ||
+		request.cartKey !== 'no-user' ||
+		! request.isLoggedOutCart
+	) {
+		return undefined;
+	}
+	if (
+		request.purchaseId ||
+		request.isGiftPurchase ||
+		request.isJetpackNotAtomic ||
+		request.isGravatarDomain ||
+		request.isWooMobileApp ||
+		request.signupFlowName
+	) {
+		return undefined;
+	}
+	return getSignupPlan( request.productAlias );
 }
 
 /** ExPlat's variation name as an arm. Anything else, no assignment included, is control. */
@@ -249,20 +256,6 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
-	/** On wide screens, the cart cards above the form instead of in the summary. */
-	hasCardsInForm: boolean;
-	/** On wide screens, the plan is changed and removed in the summary, and the cards above the form leave it out. */
-	hasPlanInSummary: boolean;
-	/** On wide screens, Pay and the lines under it end the summary, and Pay is always in view. */
-	hasPayInSummary: boolean;
-	/** The plan's terms as the domains' menu, with the saving beside it, in place of a list of radios. */
-	hasPlanTermMenu: boolean;
-	/** On every screen size, every way to pay is a row in one list of radios: saved cards too, with Edit and Remove. */
-	hasOnePaymentList: boolean;
-	/** A yearly plan opens at three years, and a domain is added for as long as the plan, two years at least. */
-	hasLongerTermDefaults: boolean;
-	/** Under the plan's term, what it includes with what each is worth on its own, and their total as "You save". */
-	hasPlanExtras: boolean;
 	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
 	isSignup: boolean;
 }
@@ -284,13 +277,6 @@ const EXPERIMENT_IDEAS = {
 		hasPaymentList: false,
 		hasStepScreens: false,
 		hasSummaryRows: false,
-		hasCardsInForm: false,
-		hasPlanInSummary: false,
-		hasPayInSummary: false,
-		hasPlanTermMenu: false,
-		hasOnePaymentList: false,
-		hasLongerTermDefaults: false,
-		hasPlanExtras: false,
 		isSignup: false,
 	},
 	faster_to_pay: {
@@ -309,13 +295,6 @@ const EXPERIMENT_IDEAS = {
 		hasPaymentList: true,
 		hasStepScreens: false,
 		hasSummaryRows: false,
-		hasCardsInForm: false,
-		hasPlanInSummary: false,
-		hasPayInSummary: false,
-		hasPlanTermMenu: false,
-		hasOnePaymentList: false,
-		hasLongerTermDefaults: false,
-		hasPlanExtras: false,
 		isSignup: false,
 	},
 	price_clarity: {
@@ -334,13 +313,6 @@ const EXPERIMENT_IDEAS = {
 		hasPaymentList: true,
 		hasStepScreens: true,
 		hasSummaryRows: true,
-		hasCardsInForm: false,
-		hasPlanInSummary: false,
-		hasPayInSummary: false,
-		hasPlanTermMenu: false,
-		hasOnePaymentList: false,
-		hasLongerTermDefaults: false,
-		hasPlanExtras: false,
 		isSignup: false,
 	},
 };
@@ -352,15 +324,8 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 	single_page_signup: {
 		...EXPERIMENT_IDEAS.faster_to_pay,
 		hasSummaryRows: true,
-		hasCardsInForm: true,
-		hasPlanInSummary: true,
-		hasPayInSummary: true,
 		// Pay is there in its place, with the total on it.
 		hasPinnedTotals: false,
-		hasPlanTermMenu: true,
-		hasOnePaymentList: true,
-		hasLongerTermDefaults: true,
-		hasPlanExtras: true,
 		isSignup: true,
 	},
 };

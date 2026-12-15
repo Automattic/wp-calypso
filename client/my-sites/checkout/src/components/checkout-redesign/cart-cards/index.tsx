@@ -61,7 +61,7 @@ export function isNewPlan( product: ResponseCartProduct ) {
  * everything else. Each card uses the cart's own data and today's actions for
  * changing a term or a registration length and for removing an item.
  *
- * `show` splits them in two places (`hasPlanInSummary`): the plans as rows for
+ * `show` splits them between two places for signup: the plans as rows for
  * the summary's card, and the cards for everything else.
  */
 export function CartCards( {

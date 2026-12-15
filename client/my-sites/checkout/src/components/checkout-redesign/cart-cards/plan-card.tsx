@@ -16,14 +16,7 @@ import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variat
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-/**
- * A new plan: its name and what it costs today, what it renews at, every term
- * as a radio with its price by the month and saving, and today's two-year
- * offer under them. With `hasPlanTermMenu`, the terms are a menu like a domain's,
- * with the chosen one's saving beside it. With `isInSummary`, it's a row of the
- * summary's own card: no box or tile. With `hasPlanExtras`, what it includes is
- * listed last.
- */
+// Signup uses a term menu and lists included extras. The experiment uses radios.
 export function PlanCard( {
 	product,
 	hasDomainInCart,
@@ -40,7 +33,7 @@ export function PlanCard( {
 	isInSummary?: boolean;
 } ) {
 	const translate = useTranslate();
-	const { hasPlanTermMenu, hasPlanExtras } = useCheckoutRedesignIdeas();
+	const { isSignup } = useCheckoutRedesignIdeas();
 	const variants = useGetProductVariants( product );
 	const current = variants.find( ( variant ) => variant.productId === product.product_id );
 	const monthly = variants.find( ( variant ) => variant.termIntervalInMonths === 1 );
@@ -139,7 +132,7 @@ export function PlanCard( {
 				</div>
 			</div>
 
-			{ hasPlanTermMenu && variants.length > 1 && onChangeSelection && (
+			{ isSignup && variants.length > 1 && onChangeSelection && (
 				<div className="checkout-redesign-cart-cards__item-choice">
 					<TermSelect
 						product={ product }
@@ -177,7 +170,7 @@ export function PlanCard( {
 				</div>
 			) }
 
-			{ ! hasPlanTermMenu && variants.length > 1 && onChangeSelection && (
+			{ ! isSignup && variants.length > 1 && onChangeSelection && (
 				<div
 					className="checkout-redesign-cart-cards__terms"
 					role="radiogroup"
@@ -277,7 +270,7 @@ export function PlanCard( {
 				</div>
 			</Reveal>
 
-			{ hasPlanExtras && <PlanExtras product={ product } /> }
+			{ isSignup && <PlanExtras product={ product } /> }
 		</CartCard>
 	);
 }

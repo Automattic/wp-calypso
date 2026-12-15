@@ -1,5 +1,5 @@
 import { createRequestCartProduct } from '@automattic/shopping-cart';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { hasSignupProducts } from './signup-plans';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 
@@ -112,22 +112,4 @@ export function useSignupCartMemory( {
 		rememberCart,
 		forgetCart,
 	};
-}
-
-/** Saves the cart whenever the server confirms a change to it. */
-export function useRememberCart( {
-	rememberCart,
-	responseCart,
-	isSettled,
-}: {
-	rememberCart: ( responseCart: ResponseCart ) => void;
-	responseCart: ResponseCart;
-	/** Whether the cart has loaded, has no change on its way, and has no error. */
-	isSettled: boolean;
-} ) {
-	useEffect( () => {
-		if ( isSettled ) {
-			rememberCart( responseCart );
-		}
-	}, [ isSettled, rememberCart, responseCart ] );
 }

@@ -30,7 +30,7 @@ const domain = {
 	extra: { privacy: true, flow_name: 'checkout' },
 };
 
-function addDomainIn( variant: CheckoutRedesignVariant, planMonths: number ) {
+function addDomainIn( variant: CheckoutRedesignVariant, planMonths?: number | string ) {
 	render(
 		<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( variant ) }>
 			<DomainSearchRow planMonths={ planMonths } />
@@ -41,6 +41,10 @@ function addDomainIn( variant: CheckoutRedesignVariant, planMonths: number ) {
 
 describe( 'a domain added from the checkout search', () => {
 	it.each( [
+		[ undefined, 2 ],
+		[ 1, 2 ],
+		[ 12, 2 ],
+		[ '36', 3 ],
 		[ 24, 2 ],
 		[ 36, 3 ],
 	] )( 'with a %s-month plan is for %s years in single-page signup', ( planMonths, years ) => {

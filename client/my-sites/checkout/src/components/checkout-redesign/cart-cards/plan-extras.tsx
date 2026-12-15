@@ -1,52 +1,34 @@
 import { productsQuery } from '@automattic/api-queries';
-import {
-	isBusinessPlan,
-	isEcommercePlan,
-	isPersonalPlan,
-	isPremiumPlan,
-	PRODUCT_JETPACK_ANTI_SPAM,
-	PRODUCT_JETPACK_BACKUP_T1_YEARLY,
-	PRODUCT_JETPACK_SCAN,
-	PRODUCT_JETPACK_STATS_YEARLY,
-} from '@automattic/calypso-products';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { InfoTip } from '../info-tip';
+import { getSignupPlan } from '../signup-plans';
 import { formatPrice, formatTotal } from './prices';
 import type { Product } from '@automattic/api-core';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-/** An extra Jetpack.com sells on its own. */
-type SoldExtraId = 'security' | 'spam' | 'backups' | 'stats';
-
-export type PlanExtraId = SoldExtraId | 'support';
-
-/** The product that sells each extra on Jetpack.com, billed yearly as it's listed there. */
-const SOLD_AS: Record< SoldExtraId, string > = {
-	// Jetpack Scan is the malware scanning and the firewall.
-	security: PRODUCT_JETPACK_SCAN,
-	spam: PRODUCT_JETPACK_ANTI_SPAM,
-	backups: PRODUCT_JETPACK_BACKUP_T1_YEARLY,
-	stats: PRODUCT_JETPACK_STATS_YEARLY,
+const SOLD_AS = {
+	security: 'jetpack_scan',
+	spam: 'jetpack_anti_spam',
+	backups: 'jetpack_backup_t1_yearly',
+	stats: 'jetpack_stats_yearly',
 };
+type SoldExtraId = keyof typeof SOLD_AS;
+type PlanExtraId = SoldExtraId | 'support';
 
-/**
- * What a plan includes that's worth listing, as wordpress.com/pricing
- * lists it. Personal and Premium leave backups out: that page's table says
- * they're included and its questions say they aren't.
- */
 export function getPlanExtras( planSlug: string ): PlanExtraId[] {
-	if ( isBusinessPlan( planSlug ) || isEcommercePlan( planSlug ) ) {
-		return [ 'security', 'spam', 'backups', 'stats', 'support' ];
+	switch ( getSignupPlan( planSlug )?.plan ) {
+		case 'business':
+		case 'ecommerce':
+			return [ 'security', 'spam', 'backups', 'stats', 'support' ];
+		case 'premium':
+			return [ 'security', 'spam', 'stats', 'support' ];
+		case 'personal':
+			return [ 'security', 'spam' ];
+		default:
+			return [];
 	}
-	if ( isPremiumPlan( planSlug ) ) {
-		return [ 'security', 'spam', 'stats', 'support' ];
-	}
-	if ( isPersonalPlan( planSlug ) ) {
-		return [ 'security', 'spam' ];
-	}
-	return [];
 }
 
 /**

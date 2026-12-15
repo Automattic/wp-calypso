@@ -8,7 +8,7 @@ import { useQueryHandler } from 'calypso/components/domains/wpcom-domain-search/
 import { getSuggestionsVendor } from 'calypso/lib/domains/suggestions';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
-import { getDomainYears, withRegistrationYears, withSignupMarker } from '../signup-defaults';
+import { getSignupDomain } from '../signup-defaults';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
@@ -37,7 +37,7 @@ export function DomainSearchRow( {
 	isFirst?: boolean;
 	/** The plan gives a domain its first year free, and the line under "Add a domain" says so. */
 	hasFreeFirstYear?: boolean;
-	/** The plan's term in the cart, which an added domain starts at (`hasLongerTermDefaults`). */
+	/** The plan's term in the cart, which an added domain starts at. */
 	planMonths?: number | string | null;
 } ) {
 	const translate = useTranslate();
@@ -45,8 +45,7 @@ export function DomainSearchRow( {
 	const placeholder = String(
 		isFirst ? translate( 'Search domains' ) : translate( 'Search for another domain' )
 	);
-	const { hasDomainSearchSheet, hasLongerTermDefaults, isSignup } = useCheckoutRedesignIdeas();
-	const domainYears = getDomainYears( planMonths );
+	const { hasDomainSearchSheet, isSignup } = useCheckoutRedesignIdeas();
 	const isPhone = useViewportMatch( 'large', '<' );
 	const { query, setQuery, clearQuery } = useQueryHandler( { persistQuery: false } );
 
@@ -66,14 +65,10 @@ export function DomainSearchRow( {
 			onQueryClear: clearQuery,
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
-			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) => {
-				const domain = hasLongerTermDefaults
-					? withRegistrationYears( product, domainYears )
-					: product;
-				return isSignup ? withSignupMarker( domain ) : domain;
-			},
+			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
+				isSignup ? getSignupDomain( product, planMonths ) : product,
 		} ),
-		[ setQuery, clearQuery, hasLongerTermDefaults, domainYears, isSignup ]
+		[ setQuery, clearQuery, planMonths, isSignup ]
 	);
 
 	const field = (
