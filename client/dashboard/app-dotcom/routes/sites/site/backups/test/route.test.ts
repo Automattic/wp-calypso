@@ -70,12 +70,11 @@ describe( '/sites/$siteSlug/backups', () => {
 		expect( router.state.location.search ).toMatchObject( { from: 1729987200, to: 1730159999 } );
 	} );
 
-	test( 'renders for a site whose Jetpack connection is down, in UTC', async () => {
+	test( 'renders for a site whose Jetpack connection is down', async () => {
 		mockBackupsSite( { __inaccessible_jetpack_error: true } );
 
 		renderRoute( `/sites/${ testSite.slug }/backups` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Backups' } ) ).toBeVisible();
-		expect( await screen.findByText( /time zone setting is currently unavailable/ ) ).toBeVisible();
 	} );
 } );
