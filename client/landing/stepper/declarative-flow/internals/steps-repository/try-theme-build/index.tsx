@@ -42,7 +42,8 @@ type Outcome =
 	| { kind: 'building' }
 	| { kind: 'slow' }
 	| { kind: 'failed'; failure: TryThemeFailure }
-	| { kind: 'preview'; preview: AnonymousTryThemePreview };
+	// `readyFrom`: when the visitor started on this preview, if it was made just now.
+	| { kind: 'preview'; preview: AnonymousTryThemePreview; readyFrom: number | null };
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
@@ -79,6 +80,7 @@ const TryThemeBuild: StepType< {
 			return;
 		}
 		const tryRequest = { theme, styleVariation };
+		const startedAt = Date.now();
 		const eventProps = {
 			theme,
 			style_variation: styleVariation ?? null,
@@ -89,22 +91,26 @@ const TryThemeBuild: StepType< {
 		if ( ! isLoggedIn ) {
 			( async () => {
 				let preview = getRememberedAnonymousTryThemePreview( tryRequest );
+				// A preview remembered from before a reload was ready already: no second start or ready.
+				let readyFrom: number | null = null;
 				if ( ! preview ) {
-					recordTracksEvent( 'calypso_try_theme_site_create', eventProps );
+					recordTracksEvent( 'calypso_theme_try_start', eventProps );
 					try {
 						preview = await createAnonymousTryThemeSite( tryRequest );
 					} catch ( error ) {
 						const failure = getTryThemeFailure( error );
-						recordTracksEvent( 'calypso_try_theme_site_create_failed', {
+						recordTracksEvent( 'calypso_theme_try_failed', {
 							...eventProps,
-							failure,
+							reason: failure,
 							code: ( error as { error?: string } )?.error ?? null,
+							ms_to_fail: Date.now() - startedAt,
 						} );
 						setOutcome( { kind: 'failed', failure } );
 						return;
 					}
+					readyFrom = startedAt;
 				}
-				setOutcome( { kind: 'preview', preview } );
+				setOutcome( { kind: 'preview', preview, readyFrom } );
 			} )();
 			return;
 		}
@@ -112,15 +118,16 @@ const TryThemeBuild: StepType< {
 		( async () => {
 			let site = getRememberedTryThemeSite( tryRequest );
 			if ( ! site ) {
-				recordTracksEvent( 'calypso_try_theme_site_create', eventProps );
+				recordTracksEvent( 'calypso_theme_try_start', eventProps );
 				try {
 					site = await createTryThemeSite( tryRequest );
 				} catch ( error ) {
 					const failure = getTryThemeFailure( error );
-					recordTracksEvent( 'calypso_try_theme_site_create_failed', {
+					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
-						failure,
+						reason: failure,
 						code: ( error as { error?: string } )?.error ?? null,
+						ms_to_fail: Date.now() - startedAt,
 					} );
 					setOutcome( { kind: 'failed', failure } );
 					return;
@@ -133,9 +140,11 @@ const TryThemeBuild: StepType< {
 				// The theme goes on after the site is ready.
 				const install = await waitForTryThemeInstall( site );
 				if ( install === 'failed' ) {
-					recordTracksEvent( 'calypso_try_theme_site_theme_failed', {
+					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
+						reason: 'theme_install',
 						blog_id: site.siteId,
+						ms_to_fail: Date.now() - startedAt,
 					} );
 					forgetTryThemeSite();
 					setOutcome( { kind: 'failed', failure: 'unavailable' } );
@@ -144,19 +153,22 @@ const TryThemeBuild: StepType< {
 				// Resolved only now: the address changes when the site becomes Atomic.
 				const adminUrl = await getSiteAdminUrl( siteIdentifier );
 				// On a timeout the visitor goes in anyway: the theme switches once its install runs.
-				recordTracksEvent( 'calypso_try_theme_site_ready', {
+				recordTracksEvent( 'calypso_theme_try_ready', {
 					...eventProps,
 					blog_id: site.siteId,
 					theme_install: install,
+					ms_to_ready: Date.now() - startedAt,
 				} );
 				forgetTryThemeSite();
 				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );
 			} catch ( error ) {
 				const slow = isWowFunnelWaitTimeout( error );
-				recordTracksEvent( 'calypso_try_theme_site_wait_failed', {
+				recordTracksEvent( 'calypso_theme_try_failed', {
 					...eventProps,
+					reason: slow ? 'timeout' : 'site_setup',
 					blog_id: site.siteId,
 					timed_out: slow,
+					ms_to_fail: Date.now() - startedAt,
 				} );
 				setOutcome(
 					slow && attempt < MAX_RETRIES ? { kind: 'slow' } : { kind: 'failed', failure: 'failed' }
@@ -175,7 +187,13 @@ const TryThemeBuild: StepType< {
 	}
 
 	if ( outcome.kind === 'preview' ) {
-		return <TryThemePreview preview={ outcome.preview } theme={ request.theme } />;
+		return (
+			<TryThemePreview
+				preview={ outcome.preview }
+				theme={ request.theme }
+				readyFrom={ outcome.readyFrom }
+			/>
+		);
 	}
 
 	const backToTheme = (

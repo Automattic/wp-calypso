@@ -22,9 +22,12 @@ export const THEME_SETTLE_MS = 10000;
 export function TryThemePreview( {
 	preview,
 	theme,
+	readyFrom = null,
 }: {
 	preview: AnonymousTryThemePreview;
 	theme: string;
+	/** When the visitor started on this preview, if it was made just now: then it is recorded ready. */
+	readyFrom?: number | null;
 } ) {
 	const { __ } = useI18n();
 	const [ settled, setSettled ] = useState(
@@ -32,7 +35,7 @@ export function TryThemePreview( {
 	);
 
 	useEffect( () => {
-		recordTracksEvent( 'calypso_try_theme_preview_view', {
+		recordTracksEvent( 'calypso_theme_try_preview_view', {
 			theme,
 			blog_id: preview.blogId,
 			status: preview.status,
@@ -48,6 +51,21 @@ export function TryThemePreview( {
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- Once per preview.
 	}, [ preview.blogId ] );
 
+	// Ready once the visitor sees the preview with the theme on, timed from when they started.
+	const isShown = !! preview.previewUrl && settled;
+	useEffect( () => {
+		if ( ! isShown || readyFrom === null ) {
+			return;
+		}
+		recordTracksEvent( 'calypso_theme_try_ready', {
+			theme,
+			blog_id: preview.blogId,
+			logged_in: false,
+			ms_to_ready: Date.now() - readyFrom,
+		} );
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Once per preview.
+	}, [ isShown, preview.blogId ] );
+
 	if ( preview.previewUrl && ! settled ) {
 		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
 	}
@@ -57,7 +75,7 @@ export function TryThemePreview( {
 			variant="primary"
 			href={ preview.claimUrl }
 			onClick={ () =>
-				recordTracksEvent( 'calypso_try_theme_keep_click', { theme, blog_id: preview.blogId } )
+				recordTracksEvent( 'calypso_theme_try_keep_click', { theme, blog_id: preview.blogId } )
 			}
 		>
 			{ __( 'Keep this site' ) }

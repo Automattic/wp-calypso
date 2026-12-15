@@ -157,8 +157,13 @@ describe( 'TryThemeBuild', () => {
 			siteSlug: 'try.wordpress.com',
 		} );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_try_theme_site_ready',
-			expect.objectContaining( { theme: 'assembler', blog_id: 7, theme_install: 'active' } )
+			'calypso_theme_try_ready',
+			expect.objectContaining( {
+				theme: 'assembler',
+				blog_id: 7,
+				theme_install: 'active',
+				ms_to_ready: expect.any( Number ),
+			} )
 		);
 	} );
 
@@ -169,7 +174,7 @@ describe( 'TryThemeBuild', () => {
 
 		await waitFor( () => expect( browserLocation.replace ).toHaveBeenCalled() );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_try_theme_site_ready',
+			'calypso_theme_try_ready',
 			expect.objectContaining( { theme_install: 'timeout' } )
 		);
 	} );
@@ -181,6 +186,10 @@ describe( 'TryThemeBuild', () => {
 
 		expect( await screen.findByText( 'Start a site with this theme' ) ).toBeVisible();
 		expect( browserLocation.replace ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_theme_try_failed',
+			expect.objectContaining( { reason: 'theme_install', blog_id: 7 } )
+		);
 	} );
 
 	it( 'waits on the site this tab already made instead of making another', async () => {
@@ -227,6 +236,14 @@ describe( 'TryThemeBuild', () => {
 		expect( await screen.findByText( 'Start a site with this theme' ) ).toHaveAttribute(
 			'href',
 			'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_theme_try_failed',
+			expect.objectContaining( {
+				reason: 'unavailable',
+				code: 'invalid_preview_site_theme',
+				ms_to_fail: expect.any( Number ),
+			} )
 		);
 	} );
 
@@ -278,6 +295,18 @@ describe( 'TryThemeBuild', () => {
 			} );
 			expect( createTryThemeSite ).not.toHaveBeenCalled();
 			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_start',
+				expect.objectContaining( { theme: 'assembler', logged_in: false } )
+			);
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_ready',
+				expect.objectContaining( {
+					blog_id: 9,
+					logged_in: false,
+					ms_to_ready: expect.any( Number ),
+				} )
+			);
 		} );
 
 		it( 'waits for the theme before framing a preview it just made', async () => {
@@ -301,6 +330,11 @@ describe( 'TryThemeBuild', () => {
 
 			expect( await screen.findByTitle( 'Your site preview' ) ).toBeVisible();
 			expect( createAnonymousTryThemeSite ).not.toHaveBeenCalled();
+			// It was recorded ready when it was made.
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_theme_try_ready',
+				expect.anything()
+			);
 		} );
 
 		it( 'offers signup with the theme where anonymous previews are not available', async () => {
