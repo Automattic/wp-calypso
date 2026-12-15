@@ -137,7 +137,7 @@ describe( 'SiteStarterDetails', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
 
-		const dialog = screen.getByRole( 'dialog', { name: 'Neighbourhood bakery' } );
+		const dialog = await screen.findByRole( 'dialog', { name: 'Neighbourhood bakery' } );
 		expect( within( dialog ).getByTitle( 'Preview of Neighbourhood bakery' ) ).toHaveAttribute(
 			'src',
 			'https://neighbourhood-bakery-preview.wordpress.com'
@@ -158,9 +158,9 @@ describe( 'SiteStarterDetails', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
 
-		const sandbox = screen
-			.getByTitle( 'Preview of Neighbourhood bakery' )
-			.getAttribute( 'sandbox' );
+		const sandbox = ( await screen.findByTitle( 'Preview of Neighbourhood bakery' ) ).getAttribute(
+			'sandbox'
+		);
 		expect( sandbox ).toContain( 'allow-scripts' );
 		expect( sandbox ).not.toContain( 'allow-forms' );
 	} );
@@ -170,7 +170,7 @@ describe( 'SiteStarterDetails', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
 
-		const desktop = screen.getByRole( 'button', { name: 'Desktop' } );
+		const desktop = await screen.findByRole( 'button', { name: 'Desktop' } );
 		const phone = screen.getByRole( 'button', { name: 'Phone' } );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
 
@@ -184,7 +184,7 @@ describe( 'SiteStarterDetails', () => {
 		renderDetails();
 
 		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Close' } ) );
 
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );

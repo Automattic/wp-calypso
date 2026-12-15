@@ -2,10 +2,15 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { seen } from '@wordpress/icons';
 import { useState } from 'react';
-import { StarterPreviewModal } from 'calypso/site-starters/components/starter-preview-modal';
+import AsyncLoad from 'calypso/components/async-load';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
+
+const loadStarterPreviewModal = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-components-starter-preview-modal" */ 'calypso/site-starters/components/starter-preview-modal'
+	).then( ( { StarterPreviewModal } ) => ( { default: StarterPreviewModal } ) );
 
 type StarterActionsProps = {
 	previewUrl: string;
@@ -42,7 +47,9 @@ export function StarterActions( { previewUrl, title }: StarterActionsProps ) {
 				{ __( 'Browse the starter as a real WordPress.com site.' ) }
 			</p>
 			{ isPreviewOpen && (
-				<StarterPreviewModal
+				<AsyncLoad
+					require={ loadStarterPreviewModal }
+					placeholder={ null }
 					previewUrl={ previewUrl }
 					title={ title }
 					onClose={ () => setIsPreviewOpen( false ) }
