@@ -251,6 +251,33 @@ describe( 'leaveCheckout', () => {
 		} );
 	} );
 
+	describe( 'leaving single-page signup', () => {
+		const signupLeaveUrl = 'https://wordpress.com/fr/pricing/';
+
+		afterEach( () => {
+			window.localStorage.clear();
+		} );
+
+		it( 'goes to the pricing page, not to onboarding or cancel_to', () => {
+			window.history.replaceState( null, '', '/checkout/unified/personal?cancel_to=/start' );
+			leaveCheckout( { signupLeaveUrl } );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( signupLeaveUrl );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'forgets the emptied logged-out cart on the way', () => {
+			window.localStorage.setItem( 'shoppingCart', '{}' );
+			leaveCheckout( {
+				signupLeaveUrl,
+				createUserAndSiteBeforeTransaction: true,
+				userHasClearedCart: true,
+			} );
+			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
+			expect( browserLocation.assign ).toHaveBeenCalledWith( signupLeaveUrl );
+		} );
+	} );
+
 	describe( 'getCloseURL handling', () => {
 		it( 'returns to plans page when previous path is empty', () => {
 			const siteSlug = 'mywpsite.wordpress.com';

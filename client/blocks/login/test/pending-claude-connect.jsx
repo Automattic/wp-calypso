@@ -274,7 +274,8 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( getClaudeConnectReturn() ).toEqual( { redirectTo: CONNECTOR_REDIRECT } );
 		} );
 
-		// Catches a login link, which opens in a new tab and never connects Claude.
+		// Catches a login link, which opens in a new tab and never connects Claude, and a resend
+		// recorded without the first send or the result.
 		test( 'takes a code here for an account without a password', async () => {
 			respond( { 'magic-login': succeed( { redirect_to: CONNECTOR_REDIRECT } ) } );
 			const { visits, store, actions } = renderPendingLogin( null );
@@ -304,12 +305,32 @@ describe( 'Claude sign-in without a matching account', () => {
 					response: { public_token: 'public-token' },
 				} );
 			} );
+			await userEvent.click( await screen.findByRole( 'button', { name: 'resend the email' } ) );
+			expect( actions.filter( ( { type } ) => type === LOGIN_EMAIL_SEND ) ).toHaveLength( 2 );
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Use a different account' } ) );
+			const freshLogin = `/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`;
+			expect( visits ).toEqual( [ freshLogin ] );
+
 			await userEvent.click( await screen.findByLabelText( 'Verification code character 1 of 6' ) );
 			await userEvent.keyboard( '123456' );
 			await userEvent.click( screen.getByRole( 'button', { name: 'Verify code' } ) );
 
-			await waitFor( () => expect( visits ).toEqual( [ CLAUDE_START ] ) );
+			await waitFor( () => expect( visits ).toEqual( [ freshLogin, CLAUDE_START ] ) );
 			expect( page ).not.toHaveBeenCalled();
+
+			const origin = { social_account_type: 'claude', origin: 'login-form' };
+			expect(
+				actions
+					.flatMap( ( action ) => action.meta?.analytics ?? [] )
+					.map( ( { payload } ) => [ payload.name, payload.properties ] )
+					.filter( ( [ name ] ) => name?.startsWith( 'calypso_login_social_link_' ) )
+			).toEqual( [
+				[ 'calypso_login_social_link_send_code', { ...origin, is_resend: false } ],
+				[ 'calypso_login_social_link_send_code', { ...origin, is_resend: true } ],
+				[ 'calypso_login_social_link_use_different_account', origin ],
+				[ 'calypso_login_social_link_code_success', origin ],
+			] );
 		} );
 	} );
 
@@ -319,11 +340,11 @@ describe( 'Claude sign-in without a matching account', () => {
 		function renderReturn( query ) {
 			const visits = stubLocation( `https://wordpress.com${ CALLBACK }` );
 			respond( { 'exchange-social-auth-code': succeed( { access_token: 'GRANT-2' } ) } );
-			const { store } = createLoginStore( { path: CALLBACK, query, currentUser } );
+			const { store, actions } = createLoginStore( { path: CALLBACK, query, currentUser } );
 			renderWithProvider( <Login socialService="claude" footer={ <p>Footer links</p> } />, {
 				store,
 			} );
-			return visits;
+			return { visits, actions };
 		}
 
 		// Catches the login form using the one-time code too, and "continue as" hiding the connect.
@@ -332,7 +353,7 @@ describe( 'Claude sign-in without a matching account', () => {
 			window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
 			mockWpcomPost.mockResolvedValue( { redirect_to: CONNECTOR_REDIRECT } );
 
-			const visits = renderReturn( CALLBACK_QUERY );
+			const { visits } = renderReturn( CALLBACK_QUERY );
 
 			await waitFor( () => expect( visits ).toEqual( [ CONNECTOR_REDIRECT ] ) );
 			expect( requestsFor( 'exchange-social-auth-code' ) ).toHaveLength( 1 );
@@ -349,11 +370,12 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( window.sessionStorage ).toHaveLength( 0 );
 		} );
 
-		// Catches a cancel at Claude stranding someone who is already logged in.
+		// Catches a cancel at Claude stranding someone who is already logged in, and their choice
+		// going unrecorded.
 		test( 'lets the person retry or go on after a cancel at Claude', async () => {
 			awaitClaudeConnectReturn( CONNECTOR_REDIRECT );
 
-			const visits = renderReturn( { service: 'claude', error: 'access_denied' } );
+			const { visits, actions } = renderReturn( { service: 'claude', error: 'access_denied' } );
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 			expect( visits ).toEqual( [ CLAUDE_START ] );
@@ -365,6 +387,14 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( visits ).toEqual( [ CLAUDE_START, CONNECTOR_REDIRECT ] );
 			expect( getClaudeConnectReturn() ).toBeNull();
 			expect( mockWpcomPost ).not.toHaveBeenCalled();
+			expect(
+				actions
+					.flatMap( ( action ) => action.meta?.analytics ?? [] )
+					.map( ( { payload } ) => [ payload.name, payload.properties ] )
+			).toEqual( [
+				[ 'calypso_login_social_connect_retry_click', { social_account_type: 'claude' } ],
+				[ 'calypso_login_social_connect_skip_click', { social_account_type: 'claude' } ],
+			] );
 		} );
 	} );
 
