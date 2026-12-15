@@ -107,5 +107,5 @@ export interface UserPreferences {
 	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
 	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
 	/** Set when the user turns off the site tools Agents Manager offers to AI agents in their browser. */
-	agents_manager_webmcp_disabled?: boolean;
+	'agents-manager-webmcp-disabled'?: boolean;
 }

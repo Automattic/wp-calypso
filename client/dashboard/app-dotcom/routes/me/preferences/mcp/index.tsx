@@ -90,7 +90,7 @@ function McpComponent() {
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const { data: siteToolsDisabled } = useSuspenseQuery(
-		userPreferenceQuery( 'agents_manager_webmcp_disabled' )
+		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
 	);
 	const mcpAbilities = getAccountMcpAbilities( userSettings || {} );
 	const availableTools = (
@@ -141,7 +141,7 @@ function McpComponent() {
 	);
 
 	const siteToolsMutation = useMutation(
-		withSnackbar( userPreferenceMutation( 'agents_manager_webmcp_disabled' ), {
+		withSnackbar( userPreferenceMutation( 'agents-manager-webmcp-disabled' ), {
 			success: __( 'Settings saved.' ),
 			error: __( 'Failed to save settings.' ),
 		} )

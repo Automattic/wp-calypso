@@ -95,7 +95,7 @@ describe( '<McpComponent>', () => {
 
 	test.each( [
 		[ 'off', {}, true ],
-		[ 'on', { agents_manager_webmcp_disabled: true }, false ],
+		[ 'on', { 'agents-manager-webmcp-disabled': true }, false ],
 	] )( 'turning site tools %s saves the preference', async ( _label, preferences, disabled ) => {
 		const user = userEvent.setup();
 		seed( true, preferences );
@@ -114,6 +114,6 @@ describe( '<McpComponent>', () => {
 		await waitFor( () => {
 			expect( saveScope.isDone() ).toBe( true );
 		} );
-		expect( body?.calypso_preferences ).toEqual( { agents_manager_webmcp_disabled: disabled } );
+		expect( body?.calypso_preferences ).toEqual( { 'agents-manager-webmcp-disabled': disabled } );
 	} );
 } );

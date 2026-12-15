@@ -49,7 +49,7 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
 	'agency-program-checkout-redirect-modal-dismissed': false,
-	agents_manager_webmcp_disabled: false,
+	'agents-manager-webmcp-disabled': false,
 };
 
 const staticPreferenceStatIds: Record< string, string > = {
@@ -88,7 +88,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
 	'a4a-library-read-resources': 'a4aread',
 	'agency-program-checkout-redirect-modal-dismissed': 'jpprorm',
-	agents_manager_webmcp_disabled: 'amwmcp',
+	'agents-manager-webmcp-disabled': 'amwmcp',
 };
 
 const dynamicPreferenceStatPrefixes: Record< string, string > = {

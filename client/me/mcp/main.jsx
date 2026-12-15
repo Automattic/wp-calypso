@@ -56,7 +56,7 @@ function McpComponent( { path } ) {
 		error: userSettingsError,
 	} = useQuery( userSettingsQuery() );
 	const { data: siteToolsDisabled } = useQuery(
-		userPreferenceQuery( 'agents_manager_webmcp_disabled' )
+		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
 	);
 	const { isLoading: isLoadingSites, error: sitesError } = useQuery(
 		sitesQuery( 'all', { site_visibility: 'visible', include_a8c_owned: false } )
@@ -86,7 +86,7 @@ function McpComponent( { path } ) {
 
 	// Classic Calypso has its own query client, which the mutation's own cache update doesn't reach.
 	const siteToolsMutation = useMutation( {
-		...userPreferenceMutation( 'agents_manager_webmcp_disabled' ),
+		...userPreferenceMutation( 'agents-manager-webmcp-disabled' ),
 		onSuccess: ( newData ) => {
 			queryClient.setQueryData( rawUserPreferencesQuery().queryKey, newData );
 		},
