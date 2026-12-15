@@ -33,11 +33,12 @@ describe( 'StarterPreview', () => {
 		render( <StarterPreview src="https://example.com" title="Wedding website" /> );
 		setSize( 800, 500 );
 		const frame = screen.getByTitle( 'Preview of Wedding website' );
-		expect( frame ).toHaveStyle( { width: '1280px', height: '800px' } );
+		expect( frame ).toHaveStyle( { width: '1600px', height: '1000px' } );
 		expect( frame ).toHaveAttribute( 'tabindex', '-1' );
+		expect( frame.parentElement ).not.toHaveClass( 'is-phone' );
 
 		setSize( 1000, 625 );
-		expect( frame ).toHaveStyle( { width: '1280px', height: '800px' } );
+		expect( frame ).toHaveStyle( { width: '1600px', height: '1000px' } );
 	} );
 
 	it( 'uses the actual mobile viewport and keeps interactive previews focusable', () => {
@@ -46,5 +47,6 @@ describe( 'StarterPreview', () => {
 		const frame = screen.getByTitle( 'Preview of Wedding website' );
 		expect( frame ).toHaveStyle( { width: '342px', height: '456px' } );
 		expect( frame ).not.toHaveAttribute( 'tabindex' );
+		expect( frame.parentElement ).toHaveClass( 'is-phone' );
 	} );
 } );

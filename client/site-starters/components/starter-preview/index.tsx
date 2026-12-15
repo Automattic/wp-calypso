@@ -4,8 +4,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import './style.scss';
 
-// The width the preview site is drawn at before it is scaled to fit, like a laptop screen.
-const DESKTOP_WIDTH = 1280;
+// Match the desktop viewport used for the starter library's cover screenshots.
+const DESKTOP_WIDTH = 1600;
 // Below this, the preview shows the site's own phone layout at its real size.
 const PHONE_BREAKPOINT = 600;
 
@@ -55,6 +55,7 @@ export function StarterPreview( {
 			ref={ ref }
 			className={ clsx( 'site-starter-preview', className, {
 				'is-interactive': interactive,
+				'is-phone': width > 0 && width < PHONE_BREAKPOINT,
 			} ) }
 			style={
 				{

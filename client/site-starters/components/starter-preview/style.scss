@@ -4,12 +4,16 @@
 	position: relative;
 	overflow: hidden;
 	aspect-ratio: 16 / 10;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	&.is-phone {
+		aspect-ratio: 3 / 4;
+	}
 
 	@media ( max-width: $break-small ) {
 		aspect-ratio: 3 / 4;
 	}
-	border-radius: 8px;
-	background: var( --studio-gray-0 );
 
 	// An inner border that stays on top of the site.
 	&::after {
