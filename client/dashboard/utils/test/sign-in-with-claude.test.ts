@@ -7,11 +7,10 @@ describe( 'shouldShowSignInWithClaude', () => {
 
 	test.each( [
 		[ 'signin_claude=1', { signin_claude: '1' }, true ],
-		[ 'idp_hint=claude', { idp_hint: 'claude' }, true ],
 		[ 'a return from Claude', { service: 'claude', code: 'HC' }, true ],
 		[ 'no query', null, false ],
 		[ 'signin_claude=0', { signin_claude: '0' }, false ],
-		[ 'another provider hint', { idp_hint: 'google' }, false ],
+		[ 'only a Claude provider hint', { idp_hint: 'claude' }, false ],
 		[ 'a return from GitHub', { service: 'github' }, false ],
 	] )( 'with %s', ( name, query, expected ) => {
 		expect( shouldShowSignInWithClaude( query ) ).toBe( expected );

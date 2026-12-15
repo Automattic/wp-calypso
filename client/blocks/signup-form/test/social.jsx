@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
@@ -123,6 +123,27 @@ describe( 'SocialSignupForm', () => {
 		expect( buttons ).toHaveLength( 1 );
 		expect( buttons[ 0 ] ).toHaveTextContent( 'Continue with Claude' );
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
+	} );
+
+	// Catches the launch gate hiding the button that exchanges the code, which would end the signup there.
+	test( 'finishes a Claude signup whose return URL has no signin_claude', async () => {
+		mockFlags.claude = true;
+		vi.stubGlobal( 'fetch', async () => ( {
+			ok: true,
+			json: async () => ( { success: true, data: { access_token: 'GRANT' } } ),
+		} ) );
+		const handleResponse = vi.fn();
+		const query = { service: 'claude', code: 'HC', state: 'SS' };
+
+		render( <SocialSignupForm { ...defaultProps } handleResponse={ handleResponse } />, {
+			initialState: { route: { query: { current: query, initial: query } } },
+		} );
+
+		await waitFor( () => expect( handleResponse ).toHaveBeenCalled() );
+		expect( handleResponse.mock.calls[ 0 ] ).toEqual(
+			expect.arrayContaining( [ 'claude', 'GRANT' ] )
+		);
+		vi.unstubAllGlobals();
 	} );
 
 	test( 'hides the Claude button when the URL does not ask for it', () => {

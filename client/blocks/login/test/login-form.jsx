@@ -359,6 +359,7 @@ describe( 'LoginForm', () => {
 	test.each( [
 		[ 'shows', { signin_claude: '1' }, 1 ],
 		[ 'hides', {}, 0 ],
+		[ 'hides', { idp_hint: 'claude' }, 0 ],
 	] )( '%s the Claude button for the query %o', ( name, current, count ) => {
 		render( <LoginForm />, { initialState: { route: { query: { current, initial: {} } } } } );
 
