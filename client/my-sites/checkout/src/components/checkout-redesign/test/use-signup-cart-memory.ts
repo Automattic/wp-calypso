@@ -35,13 +35,33 @@ describe( 'useSignupCartMemory', () => {
 		expect( savedCart?.coupon ).toBe( 'SAVE' );
 	} );
 
+	it.each( [ 'domain_reg', 'dotblog_domain', 'dotcom_domain' ] )(
+		'brings back a domain sold as %s',
+		( product_slug ) => {
+			open().rememberCart(
+				cartOf( [
+					planWithoutDomain,
+					{ ...domainProduct, product_slug, is_domain_registration: true },
+				] )
+			);
+			const products = open().savedCart?.products;
+			expect( products ).toHaveLength( 2 );
+			expect( products?.[ 1 ] ).toMatchObject( { product_slug, meta: domainProduct.meta } );
+			// The cart endpoint gets only what a request product has.
+			expect( products?.[ 1 ] ).not.toHaveProperty( 'is_domain_registration' );
+		}
+	);
+
 	it.each(
 		[
 			[ domainProduct ],
 			[ planWithoutDomain, planWithoutDomain ],
 			[ { ...planWithoutDomain, extra: { isGiftPurchase: true } } ],
 			[ { ...planWithoutDomain, extra: { purchaseType: 'renewal' } } ],
-			[ planWithoutDomain, { ...domainProduct, product_slug: 'premium_theme' } ],
+			[
+				planWithoutDomain,
+				{ ...domainProduct, product_slug: 'premium_theme', is_domain_registration: false },
+			],
 		].map( ( products ) => ( { products } ) )
 	)( 'ignores an unsupported saved cart and coupon %#', ( { products } ) => {
 		window.sessionStorage.setItem(

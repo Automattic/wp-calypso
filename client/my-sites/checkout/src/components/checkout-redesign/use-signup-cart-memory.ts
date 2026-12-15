@@ -12,6 +12,9 @@ interface SavedCart {
 	coupon: string;
 }
 
+/** Domains have a product for each ending (`dotblog_domain`), so the slug alone doesn't tell them. */
+type StoredProduct = RequestCartProduct & { is_domain_registration: boolean };
+
 function readSavedCart( productAlias: string ): SavedCart | undefined {
 	try {
 		const saved = JSON.parse( window.sessionStorage.getItem( STORAGE_KEY ) ?? 'null' );
@@ -25,7 +28,7 @@ function readSavedCart( productAlias: string ): SavedCart | undefined {
 		// This throws for a product without a slug, so a damaged cart is ignored whole.
 		const products: RequestCartProduct[] = saved.products.map( createRequestCartProduct );
 		if (
-			! hasSignupProducts( products ) ||
+			! hasSignupProducts( saved.products ) ||
 			products.some(
 				( { extra } ) =>
 					extra.isGiftPurchase ||
@@ -56,12 +59,15 @@ function saveCart( productAlias: string, responseCart: ResponseCart ) {
 	const products = responseCart.products
 		// A mailbox's product holds the buyer's email addresses, which aren't ours to store.
 		.filter( ( { extra } ) => ! extra?.email_users && ! extra?.google_apps_users )
-		.map( createRequestCartProduct );
+		.map( ( product ): StoredProduct => ( {
+			...createRequestCartProduct( product ),
+			is_domain_registration: product.is_domain_registration,
+		} ) );
 	if ( ! products.length ) {
 		forgetSavedCart();
 		return;
 	}
-	const saved: SavedCart = {
+	const saved: SavedCart & { products: StoredProduct[] } = {
 		productAlias,
 		products,
 		coupon: responseCart.is_coupon_applied ? responseCart.coupon : '',
