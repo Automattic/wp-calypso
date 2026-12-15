@@ -234,6 +234,26 @@ describe( '<SslAutoProvisionNotice>', () => {
 		);
 	} );
 
+	test( 'shows nothing when the request fails', async () => {
+		const scope = interceptAutoProvision().reply( 500, { error: 'internal_error' } );
+		const domain = getMockedDomainData( { ssl_status: 'failed' } );
+		interceptDomain( domain );
+
+		const { recordTracksEvent } = renderNotice( domain );
+
+		await waitFor( () => {
+			expect( scope.isDone() ).toBe( true );
+		} );
+		await waitFor( () => {
+			expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		} );
+		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_dashboard_domain_ssl_auto_provision_success',
+			expect.anything()
+		);
+	} );
+
 	test( 'shows the success notice for a certificate an automatic retry issued', async () => {
 		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
 		interceptPreferences();
