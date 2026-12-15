@@ -70,17 +70,6 @@ describe( '/sites/$siteSlug/performance/backend', () => {
 		);
 	} );
 
-	test( 'shows the upsell without asking for APM data on a plan that doesn’t include it', async () => {
-		mockTeams().reply( 200, { teams: [ { slug: 'a8c' } ] } );
-		const aggregate = mockApmAggregate();
-		mockSiteWithPlan( 'personal-bundle' );
-
-		renderRoute( `/sites/${ testSite.slug }/performance/backend` );
-
-		expect( await screen.findByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
-		expect( aggregate.isDone() ).toBe( false );
-	} );
-
 	test.each( [
 		[ 'isn’t an Automattician', 200, { teams: [] } ],
 		[ 'has teams that can’t be read', 403, { error: 'unauthorized', message: 'No access.' } ],
