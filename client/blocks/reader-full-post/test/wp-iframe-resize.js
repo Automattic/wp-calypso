@@ -1,19 +1,17 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import WPiFrameResize from '../wp-iframe-resize';
 
 const SECRET = 'abc123XYZ0';
 const IFRAME_SRC = 'https://embeds.example.net/frame.html#?secret=' + SECRET;
-const TOP_URL = 'https://example.com/read/blogs/1/posts/2';
 
 describe( 'WPiFrameResize', () => {
 	let wrapper;
 	let iframe;
 	let stopResize;
-	let topLocation;
-
-	const originalTopDescriptor = Object.getOwnPropertyDescriptor( window, 'top' );
 
 	const postMessageFromIframe = ( data, source = iframe.contentWindow ) => {
 		window.dispatchEvent( new MessageEvent( 'message', { data, source } ) );
@@ -28,11 +26,7 @@ describe( 'WPiFrameResize', () => {
 		iframe.setAttribute( 'src', IFRAME_SRC );
 		wrapper.appendChild( iframe );
 
-		topLocation = { href: TOP_URL };
-		Object.defineProperty( window, 'top', {
-			configurable: true,
-			value: { location: topLocation },
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 
 		iframe.focus();
 		stopResize = WPiFrameResize( wrapper );
@@ -42,7 +36,7 @@ describe( 'WPiFrameResize', () => {
 		stopResize?.();
 		stopResize = undefined;
 		wrapper.remove();
-		Object.defineProperty( window, 'top', originalTopDescriptor );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'resizes the iframe on a height message', () => {
@@ -64,7 +58,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'https://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( 'https://embeds.example.net/some-post' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://embeds.example.net/some-post' );
 	} );
 
 	it.each( [
@@ -82,7 +76,7 @@ describe( 'WPiFrameResize', () => {
 	] )( 'does not navigate the top window for a link message with %s', ( _label, value ) => {
 		postMessageFromIframe( { secret: SECRET, message: 'link', value } );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not navigate the top window for a relative link from a same-origin iframe', () => {
@@ -92,7 +86,7 @@ describe( 'WPiFrameResize', () => {
 
 		postMessageFromIframe( { secret: SECRET, message: 'link', value: '/me/account' } );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'navigates the top window to an http link on the iframe host', () => {
@@ -102,7 +96,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'http://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( 'http://embeds.example.net/some-post' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'http://embeds.example.net/some-post' );
 	} );
 
 	it( 'does not navigate for a link message from an iframe without a src', () => {
@@ -114,7 +108,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'https://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not navigate for a link message from another window', () => {
@@ -123,7 +117,7 @@ describe( 'WPiFrameResize', () => {
 			window
 		);
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not navigate for a link message carrying the wrong secret', () => {
@@ -133,7 +127,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'https://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not navigate for a link message from an unfocused iframe', () => {
@@ -145,7 +139,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'https://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'ignores a secret crafted to break out of the iframe selector', () => {
@@ -155,7 +149,7 @@ describe( 'WPiFrameResize', () => {
 			value: 'https://embeds.example.net/some-post',
 		} );
 
-		expect( topLocation.href ).toBe( TOP_URL );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'stops handling messages once the teardown callback runs', () => {
