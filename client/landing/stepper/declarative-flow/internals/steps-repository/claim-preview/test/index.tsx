@@ -140,7 +140,7 @@ describe( 'ClaimPreview', () => {
 
 	it( 'asks for the link again when neither the link nor a cookie has a secret', async () => {
 		openClaimLink( '?site=123' );
-		claim.mockRejectedValue( { error: 'preview_site_not_found', statusCode: 404 } );
+		claim.mockRejectedValue( { code: 'preview_site_not_found', statusCode: 404 } );
 
 		renderStep();
 
@@ -158,7 +158,7 @@ describe( 'ClaimPreview', () => {
 
 	it( 'explains a link that was used or is wrong, and forgets its secret', async () => {
 		openClaimLink( '?site=123', 'secret' );
-		claim.mockRejectedValue( { error: 'preview_site_not_found', statusCode: 404 } );
+		claim.mockRejectedValue( { code: 'preview_site_not_found', statusCode: 404 } );
 
 		renderStep();
 
@@ -169,7 +169,7 @@ describe( 'ClaimPreview', () => {
 	it( 'asks an unverified account to confirm its email when it has too many previews', async () => {
 		mockEmailVerified = false;
 		openClaimLink( '?site=123', 'secret' );
-		claim.mockRejectedValue( { error: 'preview_site_limit_reached', statusCode: 409 } );
+		claim.mockRejectedValue( { code: 'preview_site_limit_reached', statusCode: 409 } );
 
 		renderStep();
 
@@ -184,7 +184,7 @@ describe( 'ClaimPreview', () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		openClaimLink( '?site=123', 'secret' );
 		claim
-			.mockRejectedValueOnce( { error: 'preview_site_not_ready', statusCode: 409 } )
+			.mockRejectedValueOnce( { code: 'preview_site_not_ready', statusCode: 409 } )
 			.mockResolvedValueOnce( { blog_id: 123, site_url: 'u', launch_url: 'l' } );
 
 		const submit = renderStep();
@@ -199,7 +199,7 @@ describe( 'ClaimPreview', () => {
 	it( 'stops asking once the person leaves the page', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		openClaimLink( '?site=123', 'secret' );
-		claim.mockRejectedValue( { error: 'preview_site_not_ready', statusCode: 409 } );
+		claim.mockRejectedValue( { code: 'preview_site_not_ready', statusCode: 409 } );
 
 		const step = renderStep();
 		await waitFor( () => expect( claim ).toHaveBeenCalledTimes( 1 ) );
@@ -213,7 +213,7 @@ describe( 'ClaimPreview', () => {
 	it( 'offers to try again when the preview stays busy, and claims when asked', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		openClaimLink( '?site=123', 'secret' );
-		claim.mockRejectedValue( { error: 'preview_site_busy', statusCode: 409 } );
+		claim.mockRejectedValue( { code: 'preview_site_busy', statusCode: 409 } );
 
 		const submit = renderStep();
 		await vi.advanceTimersByTimeAsync( 20 * 3000 );
@@ -228,7 +228,7 @@ describe( 'ClaimPreview', () => {
 
 	it( 'lets an account that can’t keep a preview log out and come back to the link', async () => {
 		openClaimLink( '?site=123', 'secret' );
-		claim.mockRejectedValue( { error: 'preview_site_claim_forbidden', statusCode: 403 } );
+		claim.mockRejectedValue( { code: 'preview_site_claim_forbidden', statusCode: 403 } );
 
 		renderStep();
 		await userEvent.click(

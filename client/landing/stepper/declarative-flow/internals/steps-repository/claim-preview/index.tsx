@@ -55,7 +55,8 @@ async function requestClaim(
 			claim: await claimPreviewSiteWithSession( blogId, claimSecret, getTracksAnonymousUserId() ),
 		};
 	} catch ( error ) {
-		const code = ( error as { error?: string } | null )?.error;
+		// The v2 API names the error in `code`.
+		const code = ( error as { code?: string } | null )?.code;
 
 		if ( code && RETRYABLE_ERRORS.includes( code ) ) {
 			return undefined;
