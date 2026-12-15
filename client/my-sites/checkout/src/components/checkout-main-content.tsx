@@ -787,6 +787,9 @@ export default function CheckoutMainContent( {
 	// the page, and the totals just before Pay (order summary at the top).
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
 	const isWideSignup = redesignIdeas.isSignup && isLargeViewport;
+	// Phones, single-page signup: Pay in a bar fixed to the window's foot
+	// (single-page-signup.scss), its money-back and legal lines in the page above it.
+	const isPhoneSignup = redesignIdeas.isSignup && ! isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
 	useCartLocationFromForm( redesignIdeas.isOnePage );
@@ -1484,9 +1487,11 @@ export default function CheckoutMainContent( {
 						isLargeViewport={ isLargeViewport }
 						hasTermsUnderPay={ redesignIdeas.hasPayInForm || redesignIdeas.hasStepScreens }
 					/>
-					{ redesignIdeas.hasPayInForm && ! isLargeViewport && ! isPhoneSummaryCard && (
-						<CheckoutPayButtonFooter cart={ responseCart } />
-					) }
+					{ redesignIdeas.hasPayInForm &&
+						! isLargeViewport &&
+						( ! isPhoneSummaryCard || isPhoneSignup ) && (
+							<CheckoutPayButtonFooter cart={ responseCart } />
+						) }
 					{ ( isLargeViewport || redesignIdeas.hasStepScreens ) && ! redesignIdeas.hasPayInForm ? (
 						<PortaledCheckoutFormSubmit
 							validateForm={ validateForm }
@@ -1528,7 +1533,7 @@ export default function CheckoutMainContent( {
 								submitButtonFooter={
 									redesignIdeas.hasPayInForm
 										? ( isLargeViewport || isPhoneSummaryCard ) &&
-											! isWideSignup && <CheckoutPayButtonFooter cart={ responseCart } />
+											! redesignIdeas.isSignup && <CheckoutPayButtonFooter cart={ responseCart } />
 										: mobileSubmitButtonFooter
 								}
 								disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }

@@ -220,6 +220,29 @@
 		margin-block-start: 8px;
 	}
 
+	// Phones: Pay in a bar fixed to the window's foot all the way down, as in
+	// checkout's own phone layout; Variant 1's summary card puts it back in the
+	// page. The last step keeps the bar's measured height free under it.
+	@media (max-width: #{ $break-large - 1 }) {
+		&:has( .checkout-redesign-phone-summary ) {
+			.checkout-steps__submit-button-wrapper {
+				background: var( --studio-white );
+				border-block-start: 1px solid rgba( $black, 0.08 );
+				box-shadow: none;
+				inset-block-end: 0;
+				inset-inline: 0;
+				padding: 12px 16px calc( 16px + env( safe-area-inset-bottom ) );
+				position: fixed;
+				width: auto;
+				z-index: 10;
+			}
+
+			.checkout__step-wrapper--last-step {
+				margin-block-end: var( --submit-button-height, 100px );
+			}
+		}
+	}
+
 	// The summary stays put 32px from the window's top, or, when it's taller than
 	// the window, once its end is 32px from the bottom.
 	@media (min-width: #{ $break-large }) {
@@ -267,5 +290,13 @@
 		.checkout-redesign-summary-pay::before {
 			transition: none;
 		}
+	}
+}
+
+// Phones, single-page signup: the help button sits 16px above the Pay bar
+// (help-center-fab reads --bottom-bar-height; checkout measures the bar).
+@media (max-width: #{ $break-large - 1 }) {
+	body:has( .checkout-wrapper.is-single-page-signup .checkout-redesign-phone-summary ) {
+		--bottom-bar-height: var( --submit-button-height, 0px );
 	}
 }
