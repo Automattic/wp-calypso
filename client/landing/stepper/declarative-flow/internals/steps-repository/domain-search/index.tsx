@@ -507,7 +507,7 @@ const DomainSearchStep: StepType< {
 		! hideFreeDomainPromo && ( isFirstDomainFreeForFirstYear || flow === LAUNCH_SITE_FLOW );
 
 	// Before the user searches, the skip-step experiment offers to choose a domain later,
-	// as a helper line below the search bar.
+	// centered below the search bar.
 	const showSkipBelowSearch = isSkipStepVariation && !! config.skippable;
 
 	const slots = useMemo( () => {
@@ -519,7 +519,7 @@ const DomainSearchStep: StepType< {
 								className="domain-search--skip-step__button"
 								onClick={ () => events.onSkip() }
 							>
-								{ __( 'Start building now with a free .wordpress.com address' ) }
+								{ __( 'Start building now' ) }
 							</Step.SkipButton>
 						</p>
 					)
