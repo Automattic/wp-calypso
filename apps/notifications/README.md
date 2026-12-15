@@ -60,6 +60,13 @@ const obj = {
   boolean property `widescreen` indicating if widescreen mode should be on or
   not.
 
+- `fullViewport`: The client is requesting that its frame cover the whole
+  viewport while a modal is open, so the modal's backdrop dims the page and its
+  dialog centres on it. When receiving this action, there will be a boolean
+  property `fullViewport` indicating if the frame should cover the viewport or
+  go back to its size before. The panel is pinned to the frame's top
+  inline-end corner, so keep that corner where it is to keep the panel in place.
+
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
