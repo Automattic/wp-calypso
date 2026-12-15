@@ -9,6 +9,7 @@ import planUpgradeFlow from '../plan-upgrade';
 let mockQuery: Record< string, string > = {};
 let mockSitePlan = 'personal-bundle';
 let mockSite: Record< string, unknown > = {};
+let mockPendingEnabled: boolean | undefined;
 let mockPending:
 	{ preview_sites?: { blog_id: number; site_slug: string; expires_at: number }[] } | undefined;
 
@@ -38,9 +39,10 @@ vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
 
 vi.mock( '@tanstack/react-query', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@tanstack/react-query' ) >() ),
-	useQuery: ( { enabled }: { enabled?: boolean } ) => ( {
-		data: enabled ? mockPending : undefined,
-	} ),
+	useQuery: ( { enabled }: { enabled?: boolean } ) => {
+		mockPendingEnabled = enabled;
+		return { data: enabled ? mockPending : undefined };
+	},
 } ) );
 
 const mockClearSignupDestination = vi.fn();
@@ -72,6 +74,7 @@ describe( 'plan-upgrade flow', () => {
 		mockSitePlan = 'personal-bundle';
 		mockSite = {};
 		mockPending = undefined;
+		mockPendingEnabled = undefined;
 		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
@@ -263,13 +266,31 @@ describe( 'plan-upgrade flow', () => {
 			mockPending = undefined;
 
 			expect( plansProps().headerText ).toBeUndefined();
+			expect( plansProps().subHeaderText ).toBeUndefined();
+		} );
+
+		it( 'names a preview with no title by its address', () => {
+			mockSite = { ...mockSite, name: ' ' };
+
+			expect( plansProps().headerText ).toBe( 'Choose a plan to keep harbor.wpcomstaging.com' );
+		} );
+
+		// The site endpoint can give the Atomic flag among the site's options only.
+		it( 'finds a preview whose Atomic flag is among its options', () => {
+			mockSite = { ...mockSite, is_wpcom_atomic: undefined, options: { is_wpcom_atomic: true } };
+
+			expect( plansProps().headerText ).toBe( 'Choose a plan to keep Harbor & Oven' );
 		} );
 
 		// A preview is an Atomic site on the Free plan; asking for any other site costs a request.
-		it( 'does not look up a site that cannot be a preview', () => {
-			mockSite = { ...mockSite, plan: { product_slug: mockSitePlan, is_free: false } };
+		it.each( [
+			[ 'a paid Atomic site', { plan: { is_free: false } } ],
+			[ 'a Free site that is not Atomic', { is_wpcom_atomic: false } ],
+		] )( 'does not look up %s', ( _name, site ) => {
+			mockSite = { ...mockSite, ...site };
 
 			expect( plansProps().headerText ).toBeUndefined();
+			expect( mockPendingEnabled ).toBe( false );
 		} );
 	} );
 } );

@@ -85,7 +85,8 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const locale = useLocale();
 
 		// Only an Atomic site on the Free plan can be an unbought preview, as the Dashboard asks.
-		const couldBePreview = !! site?.is_wpcom_atomic && !! site?.plan?.is_free;
+		const couldBePreview =
+			!! ( site?.is_wpcom_atomic || site?.options?.is_wpcom_atomic ) && !! site?.plan?.is_free;
 		const { data: pending } = useApiQuery( {
 			...wowFunnelPendingQuery(),
 			enabled: couldBePreview,
@@ -127,7 +128,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 					headerText: sprintf(
 						/* translators: %s: the site's name, e.g. "Harbor Oven" */
 						__( 'Choose a plan to keep %s' ),
-						decodeEntities( site?.name || preview.site_slug )
+						decodeEntities( site?.name ?? '' ).trim() || preview.site_slug
 					),
 					subHeaderText: sprintf(
 						/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
