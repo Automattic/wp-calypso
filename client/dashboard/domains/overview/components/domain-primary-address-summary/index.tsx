@@ -54,6 +54,11 @@ export default function DomainPrimaryAddressSummary( {
 		);
 	}
 
+	// A Site Redirect blocks primary domain changes, so neither the change nor the upgrade can help.
+	if ( site.options?.is_redirect ) {
+		return null;
+	}
+
 	// translators: %s is the site address that visitors to this domain are sent to, e.g. example.wordpress.com.
 	const redirectsText = sprintf( __( 'Redirects to %s' ), getSiteDisplayUrl( site ) );
 	// A domain that does not point to WordPress.com does not redirect to the site address.

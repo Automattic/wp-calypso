@@ -19,11 +19,13 @@ function renderSummary( {
 	domain: customDomain = {},
 	planFeatures = [],
 	isFreePlan = true,
+	isRedirect = false,
 	user = userRequiringPlan,
 }: {
 	domain?: Partial< Domain >;
 	planFeatures?: string[];
 	isFreePlan?: boolean;
+	isRedirect?: boolean;
 	user?: User;
 } = {} ) {
 	const domain = {
@@ -45,6 +47,7 @@ function renderSummary( {
 		capabilities: { manage_options: true },
 		plan: { is_free: isFreePlan, features: { active: planFeatures } },
 		site_migration: {},
+		options: { is_redirect: isRedirect },
 	} as unknown as Site );
 
 	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient, user } );
@@ -79,6 +82,12 @@ describe( 'DomainPrimaryAddressSummary', () => {
 		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
 		expect( within( row ).getByText( 'Primary' ) ).toBeVisible();
 		expect( row ).not.toHaveTextContent( 'Redirects to' );
+	} );
+
+	test( 'is not shown for a non-primary domain on a site with a Site Redirect', () => {
+		renderSummary( { isRedirect: true } );
+
+		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'is not shown for a domain-only site', () => {
