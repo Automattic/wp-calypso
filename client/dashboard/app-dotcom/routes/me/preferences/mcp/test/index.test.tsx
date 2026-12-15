@@ -2,7 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries';
+import {
+	isAutomatticianQuery,
+	rawUserPreferencesQuery,
+	userSettingsQuery,
+} from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
@@ -13,7 +17,8 @@ import { render, queryClient } from '../../../../../../test-utils';
 import Mcp from '../index';
 import type { UserSettings } from '@automattic/api-core';
 
-function seed( enabled: boolean ) {
+function seed( enabled: boolean, preferences = {} ) {
+	queryClient.setQueryData( rawUserPreferencesQuery().queryKey, preferences );
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
 			account: {
@@ -86,5 +91,29 @@ describe( '<McpComponent>', () => {
 			expect( saveScope.isDone() ).toBe( true );
 		} );
 		expect( body?.mcp_abilities.account ).toEqual( account );
+	} );
+
+	test.each( [
+		[ 'off', {}, true ],
+		[ 'on', { agents_manager_webmcp_disabled: true }, false ],
+	] )( 'turning site tools %s saves the preference', async ( _label, preferences, disabled ) => {
+		const user = userEvent.setup();
+		seed( true, preferences );
+		render( <Mcp />, { queryClient } );
+
+		let body: { calypso_preferences: unknown } | undefined;
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return { calypso_preferences: {} };
+			} );
+
+		await user.click( screen.getByRole( 'checkbox', { name: 'Enable site tools for AI agents' } ) );
+
+		await waitFor( () => {
+			expect( saveScope.isDone() ).toBe( true );
+		} );
+		expect( body?.calypso_preferences ).toEqual( { agents_manager_webmcp_disabled: disabled } );
 	} );
 } );

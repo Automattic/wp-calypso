@@ -1,4 +1,10 @@
-import { sitesQuery, userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
+import {
+	sitesQuery,
+	userPreferenceMutation,
+	userPreferenceQuery,
+	userSettingsQuery,
+	userSettingsMutation,
+} from '@automattic/api-queries';
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
@@ -48,6 +54,9 @@ function McpComponent( { path } ) {
 		isLoading: isLoadingUserSettings,
 		error: userSettingsError,
 	} = useQuery( userSettingsQuery() );
+	const { data: siteToolsDisabled } = useQuery(
+		userPreferenceQuery( 'agents_manager_webmcp_disabled' )
+	);
 	const { isLoading: isLoadingSites, error: sitesError } = useQuery(
 		sitesQuery( 'all', { site_visibility: 'visible', include_a8c_owned: false } )
 	);
@@ -73,6 +82,28 @@ function McpComponent( { path } ) {
 			);
 		},
 	} );
+
+	const siteToolsMutation = useMutation(
+		userPreferenceMutation( 'agents_manager_webmcp_disabled' )
+	);
+
+	const handleSiteToolsToggle = ( enabled ) => {
+		siteToolsMutation.mutate( ! enabled, {
+			onError: () => {
+				dispatch(
+					errorNotice( translate( 'Failed to save settings.' ), { id: 'mcp-settings-error' } )
+				);
+			},
+			onSuccess: () => {
+				dispatch( successNotice( translate( 'Settings saved.' ), { id: 'mcp-settings-saved' } ) );
+				recordTracksEvent( 'calypso_dashboard_mcp_site_tools_toggled', {
+					...tracksAudienceProps,
+					path,
+					enabled,
+				} );
+			},
+		} );
+	};
 
 	if ( userSettingsError || sitesError ) {
 		return null;
@@ -241,6 +272,19 @@ function McpComponent( { path } ) {
 						/>
 					</VStack>
 				) }
+			</Card>
+
+			<Card className="mcp-hub__panel">
+				<ToggleControl
+					__nextHasNoMarginBottom
+					checked={ ! siteToolsDisabled }
+					disabled={ siteToolsDisabled === undefined || siteToolsMutation.isPending }
+					onChange={ handleSiteToolsToggle }
+					label={ <Text weight="600">{ translate( 'Enable site tools for AI agents' ) }</Text> }
+					help={ translate(
+						'AI agents in your browser, like ChatGPT, can work on the pages you open.'
+					) }
+				/>
 			</Card>
 
 			{ hasTools && anyToolsEnabled && (
