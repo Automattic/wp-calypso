@@ -54,12 +54,10 @@ const domCall = ( type, method, target, ...args ) =>
 
 const nameOf = ( node ) => domGet( 'Node', 'nodeName', node ).toLowerCase();
 const attributeOf = ( node, name ) => domCall( 'Element', 'getAttribute', node, name );
+const setAttributeOf = ( node, name, value ) =>
+	domCall( 'Element', 'setAttribute', node, name, value );
 
 const isValidYoutubeEmbed = ( node ) => {
-	if ( nameOf( node ) !== 'iframe' ) {
-		return false;
-	}
-
 	if ( attributeOf( node, 'class' ) !== 'youtube-player' ) {
 		return false;
 	}
@@ -119,7 +117,7 @@ export const sanitizeSectionContent = ( content ) => {
 	while ( walker.nextNode() ) {
 		const node = walker.currentNode;
 		const tagName = nameOf( node );
-		const isYoutube = isValidYoutubeEmbed( node );
+		const isYoutube = tagName === 'iframe' && isValidYoutubeEmbed( node );
 
 		if ( ! isAllowedTag( tagName ) && ! isYoutube ) {
 			removeList.push( node );
@@ -159,11 +157,9 @@ export const sanitizeSectionContent = ( content ) => {
 		// of course, all links need to be normalized since
 		// they now exist inside of the Calypso context
 		if ( 'a' === tagName && attributeOf( node, 'href' ) ) {
-			domCall( 'Element', 'setAttribute', node, 'target', '_blank' );
-			domCall( 'Element', 'setAttribute', node, 'rel', 'external noopener noreferrer' );
-			domCall(
-				'Element',
-				'setAttribute',
+			setAttributeOf( node, 'target', '_blank' );
+			setAttributeOf( node, 'rel', 'external noopener noreferrer' );
+			setAttributeOf(
 				node,
 				'href',
 				addQueryArgs( attributeOf( node, 'href' ), { referrer: 'wordpress.com' } )
@@ -172,13 +168,7 @@ export const sanitizeSectionContent = ( content ) => {
 
 		// prevent mixed-content issues from blocking Youtube embeds
 		if ( isYoutube ) {
-			domCall(
-				'Element',
-				'setAttribute',
-				node,
-				'src',
-				attributeOf( node, 'src' ).replace( 'http://', 'https://' )
-			);
+			setAttributeOf( node, 'src', attributeOf( node, 'src' ).replace( 'http://', 'https://' ) );
 		}
 	}
 
