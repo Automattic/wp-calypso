@@ -195,9 +195,7 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect(
-			screen.getByRole( 'heading', { name: 'Turn on the email address for this site’s AI agent.' } )
-		).toBeVisible();
+		expect( screen.getByText( 'Not turned on for this site.' ) ).toBeVisible();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Enable email' } ) );
 
 		await waitFor( () => expect( createRequest.isDone() ).toBe( true ) );
