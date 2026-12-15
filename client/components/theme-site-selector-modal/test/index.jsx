@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -21,8 +22,11 @@ vi.mock( '../create-site-with-theme', async ( importOriginal ) => ( {
 const initialState = { sites: { items: {} }, ui: {} };
 
 describe( 'ThemeSiteSelectorModal', () => {
+	let assign;
+
 	beforeEach( () => {
 		vi.mocked( navigate ).mockReset();
+		assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		vi.mocked( createSiteWithTheme ).mockReset();
 	} );
 
@@ -63,7 +67,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 
 		expect( createSiteWithTheme ).toHaveBeenCalledWith( 'pub/assembler' );
 		await waitFor( () =>
-			expect( navigate ).toHaveBeenCalledWith( '/site-editor/new.wordpress.com' )
+			expect( assign ).toHaveBeenCalledWith( '/site-editor/new.wordpress.com' )
 		);
 		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_click', {
 			theme: 'pub/assembler',
@@ -101,7 +105,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 		expect(
 			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
 		).toBeEnabled();
-		expect( navigate ).not.toHaveBeenCalled();
+		expect( assign ).not.toHaveBeenCalled();
 		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_failed', {
 			theme: 'pub/assembler',
 			code: 'preview_site_limit_reached',

@@ -1,4 +1,5 @@
 import './style.scss';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button, Modal, Notice } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
@@ -61,7 +62,8 @@ export default function ThemeSiteSelectorModal( {
 				theme: newSiteTheme,
 				blog_id: siteId,
 			} );
-			navigate( `/site-editor/${ siteSlug }` );
+			// A full load, so Calypso fetches the user's sites with the new one in them.
+			browserLocation.assign( `/site-editor/${ siteSlug }` );
 		} catch ( error ) {
 			onTrack( 'calypso_theme_site_selector_new_site_failed', {
 				theme: newSiteTheme,
