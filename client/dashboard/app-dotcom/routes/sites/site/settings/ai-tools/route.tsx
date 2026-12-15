@@ -13,6 +13,7 @@ import {
 	redirectAsNotAllowed,
 	redirectIfTwoStepReauthRequired,
 } from '../../../../../../app/router/redirect';
+import { ensureFreePlanTrialOfferData } from '../../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { siteRoute } from '../../route';
 import { siteSettingsRoute } from '../route';
 
@@ -48,7 +49,10 @@ export const siteSettingsAIToolsRoute = createRoute( {
 			queryClient.prefetchQuery( sitePostByEmailSettingsQuery( site ) );
 		}
 
-		await queryClient.ensureQueryData( userSettingsQuery() );
+		await Promise.all( [
+			queryClient.ensureQueryData( userSettingsQuery() ),
+			! pluginStatus?.available && ensureFreePlanTrialOfferData( site ),
+		] );
 	},
 } );
 

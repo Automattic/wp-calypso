@@ -18,7 +18,10 @@ export type WooHumanSupportOutcome =
 
 export type WooTicketStatus = 'confirm' | 'sending' | 'sent' | 'failed';
 
-/** A ticket the Help Center sent, in this step or earlier in the chat. */
+/**
+ * A ticket the Help Center sent, in this step or earlier in the chat. Messages written in the chat
+ * afterwards don't reach the ticket, so the card points the merchant to the email instead.
+ */
 export function WooHumanSupportTicketSent( { vendorName }: { vendorName: string | null } ) {
 	return (
 		<>
@@ -32,7 +35,8 @@ export function WooHumanSupportTicketSent( { vendorName }: { vendorName: string 
 							__( 'The %s team will reply to you by email.', __i18n_text_domain__ ),
 							vendorName
 						)
-					: __( 'A Happiness Engineer will reply to you by email.', __i18n_text_domain__ ) }
+					: __( 'A Happiness Engineer will reply to you by email.', __i18n_text_domain__ ) }{ ' ' }
+				{ __( 'To add more details, reply to that email.', __i18n_text_domain__ ) }
 			</p>
 		</>
 	);
