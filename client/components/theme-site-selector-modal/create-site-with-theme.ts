@@ -1,0 +1,98 @@
+import { waitForWowFunnelHandoff } from 'calypso/landing/stepper/utils/wow-funnel';
+import { createWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
+import wpcom from 'calypso/lib/wp';
+
+const PREVIEW_FUNNEL = 'preview';
+
+/**
+ * Whether a theme can start a new site of its own: a free WordPress.com theme, which the preview
+ * funnel switches the new site to.
+ * @param stylesheet The theme's stylesheet, e.g. `pub/assembler`.
+ * @param themeTier  The theme's tier slug.
+ * @returns Whether to offer it.
+ */
+export function canCreateSiteWithTheme( stylesheet?: string, themeTier?: string ): boolean {
+	return /^pub\/[a-z0-9-]+$/.test( stylesheet ?? '' ) && 'free' === themeTier;
+}
+
+const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
+
+/**
+ * Waits for the theme to be the site's active theme: WordPress.com switches a new preview to it a
+ * few seconds after the site is ready. Out of time or out of luck, it returns anyway: the person is
+ * better off on their new site than waiting on a spinner.
+ * @param siteSlug   The new site.
+ * @param stylesheet The theme it was asked for.
+ * @param options    How often and how many times to look.
+ * @param options.intervalMs  Milliseconds between looks.
+ * @param options.maxAttempts Looks before giving up.
+ * @returns Whether the theme is active.
+ */
+export async function waitForActiveTheme(
+	siteSlug: string,
+	stylesheet: string,
+	{ intervalMs = 2000, maxAttempts = 30 }: { intervalMs?: number; maxAttempts?: number } = {}
+): Promise< boolean > {
+	const themeId = stylesheet.split( '/' )[ 1 ];
+	for ( let attempt = 0; attempt < maxAttempts; attempt++ ) {
+		try {
+			const active = ( await wpcom.req.get( `/sites/${ siteSlug }/themes/mine`, {
+				apiVersion: '1.1',
+			} ) ) as {
+				id?: string;
+			};
+			if ( active?.id === themeId ) {
+				return true;
+			}
+		} catch {
+			// Not answering yet counts as "not yet".
+		}
+		await wait( intervalMs );
+	}
+	return false;
+}
+
+/**
+ * Creates a new site on the person's account with the theme: a preview site, claimed ready-built
+ * from the fleet and switched to the theme. Resolves once it's ready to open.
+ * @param stylesheet The theme's stylesheet, e.g. `pub/assembler`.
+ * @returns The new site.
+ */
+export async function createSiteWithTheme(
+	stylesheet: string
+): Promise< { siteId: number; siteSlug: string } > {
+	const site = await createWowFunnelSite( {
+		funnelSlug: PREVIEW_FUNNEL,
+		funnelArgs: { source: 'blank', themes: [ stylesheet ] },
+		fromWfm: true,
+		// The theme is the point: no AI launchpad over it.
+		aiLaunchpadEnabled: false,
+	} );
+
+	try {
+		// The preview funnel hands the site over at the claim, so this is usually immediate.
+		await waitForWowFunnelHandoff( site.siteSlug, {
+			totalTimeoutSeconds: 120,
+			pollIntervalMs: 2000,
+			initialDelayMs: 0,
+		} );
+	} catch {
+		// Out of time: open the site anyway, as above.
+	}
+	await waitForActiveTheme( site.siteSlug, stylesheet );
+
+	return site;
+}
+
+/**
+ * Why /sites/new refused, as a message to show: the server's own, which names the limit hit, or a
+ * generic one.
+ * @param error What createSiteWithTheme() threw.
+ * @returns The server's message, if it sent one.
+ */
+export function getCreateSiteWithThemeErrorMessage( error: unknown ): string | undefined {
+	const { message } = ( error ?? {} ) as { message?: unknown };
+	return typeof message === 'string' && message && ! /^Failed to create/.test( message )
+		? message
+		: undefined;
+}

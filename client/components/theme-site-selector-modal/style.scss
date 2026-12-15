@@ -17,3 +17,15 @@
 		margin-top: 2px;
 	}
 }
+
+.theme-site-selector-modal__new-site {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-bottom: 16px;
+
+	.components-button {
+		justify-content: center;
+		width: 100%;
+	}
+}

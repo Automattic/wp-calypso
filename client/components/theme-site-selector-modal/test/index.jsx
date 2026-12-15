@@ -1,0 +1,110 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+import { navigate } from 'calypso/lib/navigate';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { createSiteWithTheme } from '../create-site-with-theme';
+import ThemeSiteSelectorModal from '../index';
+
+vi.mock( 'calypso/lib/navigate', () => ( { navigate: vi.fn() } ) );
+vi.mock( 'calypso/components/site-selector', () => ( {
+	default: () => <div data-testid="site-selector" />,
+} ) );
+vi.mock( '../create-site-with-theme', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	createSiteWithTheme: vi.fn(),
+} ) );
+
+const initialState = { sites: { items: {} }, ui: {} };
+
+describe( 'ThemeSiteSelectorModal', () => {
+	beforeEach( () => {
+		vi.mocked( navigate ).mockReset();
+		vi.mocked( createSiteWithTheme ).mockReset();
+	} );
+
+	it( 'offers no new site without a theme for it', () => {
+		renderWithProvider( <ThemeSiteSelectorModal isOpen onClose={ vi.fn() } />, {
+			initialState,
+		} );
+
+		expect( screen.getByTestId( 'site-selector' ) ).toBeVisible();
+		expect(
+			screen.queryByRole( 'button', { name: 'Create a new site with this theme' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'offers a new site first, and opens it in the Site Editor once ready', async () => {
+		vi.mocked( createSiteWithTheme ).mockResolvedValue( {
+			siteId: 42,
+			siteSlug: 'new.wordpress.com',
+		} );
+		const onTrack = vi.fn();
+		renderWithProvider(
+			<ThemeSiteSelectorModal
+				isOpen
+				onClose={ vi.fn() }
+				newSiteTheme="pub/assembler"
+				onTrack={ onTrack }
+			/>,
+			{ initialState }
+		);
+
+		const button = screen.getByRole( 'button', { name: 'Create a new site with this theme' } );
+		expect(
+			button.compareDocumentPosition( screen.getByTestId( 'site-selector' ) ) &
+				Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+
+		await userEvent.click( button );
+
+		expect( createSiteWithTheme ).toHaveBeenCalledWith( 'pub/assembler' );
+		await waitFor( () =>
+			expect( navigate ).toHaveBeenCalledWith( '/site-editor/new.wordpress.com' )
+		);
+		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_click', {
+			theme: 'pub/assembler',
+		} );
+		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_ready', {
+			theme: 'pub/assembler',
+			blog_id: 42,
+		} );
+	} );
+
+	it( 'shows why the site could not be made, and lets them try again', async () => {
+		vi.mocked( createSiteWithTheme ).mockRejectedValue(
+			Object.assign( new Error( 'You have 10 preview sites.' ), {
+				error: 'preview_site_limit_reached',
+			} )
+		);
+		const onTrack = vi.fn();
+		renderWithProvider(
+			<ThemeSiteSelectorModal
+				isOpen
+				onClose={ vi.fn() }
+				newSiteTheme="pub/assembler"
+				onTrack={ onTrack }
+			/>,
+			{ initialState }
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+
+		expect( ( await screen.findAllByText( 'You have 10 preview sites.' ) ).length ).toBeGreaterThan(
+			0
+		);
+		expect(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		).toBeEnabled();
+		expect( navigate ).not.toHaveBeenCalled();
+		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_failed', {
+			theme: 'pub/assembler',
+			code: 'preview_site_limit_reached',
+		} );
+	} );
+} );

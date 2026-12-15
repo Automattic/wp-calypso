@@ -172,6 +172,7 @@
 		"stats/paid-wpcom-v3": true,
 		"stats/real-time-tab": false,
 		"subscriber-importer": true,
+		"themes/create-site-with-theme": true,
 		"themes/discovery": true,
 		"themes/premium": true,
 		"themes/showcase-modern": true,

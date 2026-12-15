@@ -1,6 +1,8 @@
 import './style.scss';
-import { Modal } from '@wordpress/components';
+import { Button, Modal, Notice } from '@wordpress/components';
+import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
+import { useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
 import { navigate } from 'calypso/lib/navigate';
 import { addSiteFragment } from 'calypso/lib/route';
@@ -9,8 +11,24 @@ import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import getSitesItems from 'calypso/state/selectors/get-sites-items';
 import getVisibleSites from 'calypso/state/selectors/get-visible-sites';
 import { getSiteSlug, getSiteTitle } from 'calypso/state/sites/selectors';
+import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './create-site-with-theme';
 
-export default function ThemeSiteSelectorModal( { isOpen, navigateOnClose = true, onClose } ) {
+/**
+ * Lists the user's sites to pick one for a theme.
+ * @param {Object}   props
+ * @param {boolean}  props.isOpen          Whether it's open.
+ * @param {boolean}  props.navigateOnClose Whether picking a site navigates to the current route on it.
+ * @param {Function} props.onClose         Called on close, with the site picked, if any.
+ * @param {string}   [props.newSiteTheme]  A theme's stylesheet: offers a new site with it, first.
+ * @param {Function} [props.onTrack]       Records a Tracks event about the new site: (name, props).
+ */
+export default function ThemeSiteSelectorModal( {
+	isOpen,
+	navigateOnClose = true,
+	onClose,
+	newSiteTheme,
+	onTrack = () => {},
+} ) {
 	const store = useStore();
 	const translate = useTranslate();
 
@@ -30,6 +48,33 @@ export default function ThemeSiteSelectorModal( { isOpen, navigateOnClose = true
 		onClose( { siteSlug, siteTitle } );
 	};
 
+	const [ isCreating, setIsCreating ] = useState( false );
+	const [ createError, setCreateError ] = useState( null );
+
+	const onCreateSite = async () => {
+		setIsCreating( true );
+		setCreateError( null );
+		onTrack( 'calypso_theme_site_selector_new_site_click', { theme: newSiteTheme } );
+		try {
+			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme );
+			onTrack( 'calypso_theme_site_selector_new_site_ready', {
+				theme: newSiteTheme,
+				blog_id: siteId,
+			} );
+			navigate( `/site-editor/${ siteSlug }` );
+		} catch ( error ) {
+			onTrack( 'calypso_theme_site_selector_new_site_failed', {
+				theme: newSiteTheme,
+				code: error?.error ?? error?.code ?? null,
+			} );
+			setCreateError(
+				getCreateSiteWithThemeErrorMessage( error ) ??
+					translate( "We couldn't create your site. Please try again." )
+			);
+			setIsCreating( false );
+		}
+	};
+
 	if ( ! isOpen ) {
 		return null;
 	}
@@ -37,13 +82,34 @@ export default function ThemeSiteSelectorModal( { isOpen, navigateOnClose = true
 	return (
 		<Modal
 			overlayClassName="theme-site-selector-modal"
-			onRequestClose={ onClose }
+			onRequestClose={ () => ! isCreating && onClose() }
 			size="medium"
 			title={ translate( 'Select a site', {
 				comment: 'Title for a modal dialog that lists all the user sites',
 			} ) }
 		>
 			<div className="theme-site-selector-modal__content">
+				{ newSiteTheme && (
+					<div className="theme-site-selector-modal__new-site">
+						<Button
+							__next40pxDefaultSize
+							variant="secondary"
+							icon={ plus }
+							isBusy={ isCreating }
+							disabled={ isCreating }
+							onClick={ onCreateSite }
+						>
+							{ isCreating
+								? translate( 'Creating your site…' )
+								: translate( 'Create a new site with this theme' ) }
+						</Button>
+						{ createError && (
+							<Notice status="error" isDismissible={ false }>
+								{ createError }
+							</Notice>
+						) }
+					</div>
+				) }
 				{ hasNonVisibleSites && <p>{ translate( 'Some unsupported sites are hidden.' ) }</p> }
 				<SiteSelector
 					onSiteSelect={ onSiteSelect }
