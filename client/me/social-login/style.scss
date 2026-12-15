@@ -1,3 +1,4 @@
+@import "@automattic/typography/styles/variables";
 @import "calypso/assets/stylesheets/shared/mixins/breakpoints";
 
 .social-login__header {
@@ -53,4 +54,8 @@
 }
 .social-login__description {
 	text-wrap: balance;
+}
+.social-login__connected-link {
+	margin: 8px 0 0 42px;
+	font-size: $font-body-small;
 }
