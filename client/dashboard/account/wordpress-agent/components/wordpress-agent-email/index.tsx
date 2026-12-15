@@ -132,13 +132,16 @@ function WordPressAgentEmailForSite( { site, sitePicker }: { site: Site; sitePic
 
 	return (
 		<Stack direction="column" gap="lg">
-			<ToggleControl
-				__nextHasNoMarginBottom
-				checked={ Boolean( agentEmailAddress ) }
-				disabled={ Boolean( content ) || emailMutation.isPending }
-				label={ __( 'Enable WordPress Agent email address' ) }
-				onChange={ toggleEmail }
-			/>
+			<Stack direction="row" gap="sm" align="center">
+				<ToggleControl
+					__nextHasNoMarginBottom
+					checked={ Boolean( agentEmailAddress ) }
+					disabled={ Boolean( content ) || emailMutation.isPending }
+					label={ __( 'Enable WordPress Agent email address' ) }
+					onChange={ toggleEmail }
+				/>
+				{ emailMutation.isPending && <Spinner /> }
+			</Stack>
 			{ sitePicker }
 			{ content }
 			{ ! content && agentEmailAddress && (
