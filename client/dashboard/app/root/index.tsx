@@ -101,8 +101,6 @@ function Root() {
 	const { routeMeta, pendingHref, isInitialLoad, pathname, isFullscreen } = useRouterState( {
 		select: ( state ) => ( {
 			routeMeta: state.matches.map( ( match ) => match.meta! ).filter( Boolean ),
-			// A navigation that replaces a pending one keeps the router pending, so the
-			// location tells them apart.
 			pendingHref: state.status === 'pending' ? state.location.href : null,
 			pathname: state.location.pathname,
 			isFullscreen: state.matches.some( ( match ) => match.staticData?.isFullscreen ),

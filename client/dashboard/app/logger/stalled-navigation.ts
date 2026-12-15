@@ -28,7 +28,6 @@ export function getStalledNavigationProperties( router: AnyRouter, queryClient: 
 	const queries = queryClient.getQueryCache().getAll();
 	const fetching = queries.filter( ( query ) => query.state.fetchStatus === 'fetching' );
 	const paused = queries.filter( ( query ) => query.state.fetchStatus === 'paused' );
-	// Also moved by `setQueryData()`, so it's the last update to the cache, not only the last API response.
 	const lastUpdatedAt = Math.max(
 		0,
 		...queries.map( ( query ) => Math.max( query.state.dataUpdatedAt, query.state.errorUpdatedAt ) )
