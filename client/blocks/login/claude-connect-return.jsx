@@ -95,8 +95,22 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 
 	const tryAgain = ( event ) => {
 		event.preventDefault();
+		dispatch(
+			recordTracksEvent( 'calypso_login_social_connect_retry_click', {
+				social_account_type: 'claude',
+			} )
+		);
 		awaitClaudeConnectReturn( redirectTo );
 		browserLocation.assign( startUrl );
+	};
+
+	const continueWithoutConnecting = () => {
+		dispatch(
+			recordTracksEvent( 'calypso_login_social_connect_skip_click', {
+				social_account_type: 'claude',
+			} )
+		);
+		leave( redirectTo );
 	};
 
 	return (
@@ -106,7 +120,7 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 					<Button variant="primary" type="submit" __next40pxDefaultSize>
 						{ translate( 'Try again' ) }
 					</Button>
-					<Button variant="secondary" onClick={ () => leave( redirectTo ) } __next40pxDefaultSize>
+					<Button variant="secondary" onClick={ continueWithoutConnecting } __next40pxDefaultSize>
 						{ translate( 'Continue without connecting' ) }
 					</Button>
 				</div>

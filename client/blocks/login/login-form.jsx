@@ -397,6 +397,7 @@ export class LoginForm extends Component {
 
 		this.props.recordTracksEvent( 'calypso_login_social_link_code_success', {
 			social_account_type: socialAccountLinkService,
+			origin: 'social-link',
 		} );
 
 		// The parent decides what comes next: the second factor when the account has one, then the

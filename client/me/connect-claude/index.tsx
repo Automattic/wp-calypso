@@ -15,6 +15,7 @@ import { UserCard } from 'calypso/components/connect-screen/user-card';
 import DocumentHead from 'calypso/components/data/document-head';
 import ClaudeIcon from 'calypso/components/social-icons/claude';
 import { useDispatch, useSelector } from 'calypso/state';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { hideMasterbar, showMasterbar } from 'calypso/state/ui/masterbar-visibility/actions';
 
@@ -59,8 +60,22 @@ export default function ConnectClaude() {
 				<ActionButtons
 					primaryLabel={ __( 'Connect to Claude' ) }
 					primaryHref={ config< string >( 'claude_connector_directory_url' ) }
+					primaryOnClick={ () =>
+						dispatch(
+							recordTracksEvent( 'calypso_account_social_connector_connect_click', {
+								social_account_type: 'claude',
+							} )
+						)
+					}
 					tertiaryLabel={ __( 'Skip for now' ) }
 					tertiaryHref="/"
+					tertiaryOnClick={ () =>
+						dispatch(
+							recordTracksEvent( 'calypso_account_social_connector_skip_click', {
+								social_account_type: 'claude',
+							} )
+						)
+					}
 				/>
 			</VStack>
 		</ScreenLayout>
