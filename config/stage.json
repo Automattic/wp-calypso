@@ -36,7 +36,6 @@
 		"catch-js-errors": true,
 		"checkout/redesign-2026": false,
 		"checkout/redesign-2026-qa": false,
-		"checkout/single-page-signup": true,
 		"checkout/stripe-upi": true,
 		"checkout/support-routing": true,
 		"checkout/wpcom-gift": true,

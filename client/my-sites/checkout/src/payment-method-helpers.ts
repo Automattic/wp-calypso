@@ -8,7 +8,6 @@ import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wp from 'calypso/lib/wp';
 import { stringifyBody } from 'calypso/state/login/utils';
-import type { NewSiteParams } from './types/payment-processors';
 import type { NewUserResponse } from '@automattic/api-core';
 
 function isBlackboxUserlessCheckoutEnabled() {
@@ -53,14 +52,11 @@ export async function createAccount( {
 	signupFlowName,
 	email,
 	siteId,
-	defaultSiteParams,
 	recaptchaClientId,
 }: {
 	signupFlowName: string;
 	email: string | undefined;
 	siteId: number | undefined;
-	/** Used when the flow before checkout saved no `siteParams`. */
-	defaultSiteParams?: NewSiteParams;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
 	let newSiteParams;
@@ -68,9 +64,6 @@ export async function createAccount( {
 		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
 	} catch ( err ) {
 		newSiteParams = {};
-	}
-	if ( defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
-		newSiteParams = defaultSiteParams;
 	}
 
 	const isRecaptchaLoaded = typeof recaptchaClientId === 'number';

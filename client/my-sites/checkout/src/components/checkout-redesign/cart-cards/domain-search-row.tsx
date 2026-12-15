@@ -8,8 +8,6 @@ import { useQueryHandler } from 'calypso/components/domains/wpcom-domain-search/
 import { getSuggestionsVendor } from 'calypso/lib/domains/suggestions';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutRedesignIdeas } from '../ideas-context';
-import { getSignupDomain } from '../signup-defaults';
-import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
 const FLOW_NAME = 'checkout';
@@ -23,29 +21,21 @@ const noop = () => undefined;
  * phones, the field opens the search in a sheet instead.
  *
  * With no domain in the cart yet (`isFirst`), it's the card's only row, as
- * The design's: "Add a domain", what's on offer, then "Search domains". In
- * single-page signup the section's heading says the first of these.
+ * The design's: "Add a domain", what's on offer, then "Search domains".
  */
 export function DomainSearchRow( {
 	siteId,
 	isFirst = false,
-	hasFreeFirstYear = false,
-	planMonths,
 }: {
-	/** None in a siteless cart: the search then adds to the logged-out (or no-site) cart. */
-	siteId?: number;
+	siteId: number;
 	isFirst?: boolean;
-	/** The plan gives a domain its first year free, and the line under "Add a domain" says so. */
-	hasFreeFirstYear?: boolean;
-	/** The plan's term in the cart, which an added domain starts at. */
-	planMonths?: number | string | null;
 } ) {
 	const translate = useTranslate();
 	const label = String( isFirst ? translate( 'Add a domain' ) : translate( 'Add another domain' ) );
 	const placeholder = String(
 		isFirst ? translate( 'Search domains' ) : translate( 'Search for another domain' )
 	);
-	const { hasDomainSearchSheet, isSignup } = useCheckoutRedesignIdeas();
+	const { hasDomainSearchSheet } = useCheckoutRedesignIdeas();
 	const isPhone = useViewportMatch( 'large', '<' );
 	const { query, setQuery, clearQuery } = useQueryHandler( { persistQuery: false } );
 
@@ -65,10 +55,8 @@ export function DomainSearchRow( {
 			onQueryClear: clearQuery,
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
-			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
-				isSignup ? getSignupDomain( product, planMonths ) : product,
 		} ),
-		[ setQuery, clearQuery, planMonths, isSignup ]
+		[ setQuery, clearQuery ]
 	);
 
 	const field = (
@@ -89,15 +77,11 @@ export function DomainSearchRow( {
 		<div className="checkout-redesign-cart-cards__domain-search">
 			{ isFirst && (
 				<div className="checkout-redesign-cart-cards__item-text">
-					{ ! isSignup && (
-						<div className="checkout-redesign-cart-cards__item-title">
-							<span className="checkout-redesign-cart-cards__item-name">{ label }</span>
-						</div>
-					) }
+					<div className="checkout-redesign-cart-cards__item-title">
+						<span className="checkout-redesign-cart-cards__item-name">{ label }</span>
+					</div>
 					<div className="checkout-redesign-cart-cards__item-line">
-						{ hasFreeFirstYear
-							? translate( 'Search .com, .blog and 350+ other endings. First year is free.' )
-							: translate( 'Search .com, .blog and 350+ other endings' ) }
+						{ translate( 'Search .com, .blog and 350+ other endings' ) }
 					</div>
 				</div>
 			) }

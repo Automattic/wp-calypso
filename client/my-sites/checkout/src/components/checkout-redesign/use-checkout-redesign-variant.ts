@@ -1,7 +1,7 @@
 import config from '@automattic/calypso-config';
 import { useState } from 'react';
 import { useExperiment } from 'calypso/lib/explat';
-import { canPreviewSignup, CHECKOUT_REDESIGN_FLAG, toCheckoutRedesignVariant } from './variant';
+import { CHECKOUT_REDESIGN_FLAG, toCheckoutRedesignVariant } from './variant';
 import type { CheckoutRedesignPreview, CheckoutRedesignVariant } from './variant';
 
 /**
@@ -29,7 +29,7 @@ const result = (
  * Assigns eligible shoppers to control, Faster to pay or Price clarity through
  * ExPlat, and keeps the arm for the rest of checkout.
  *
- * In order: the flag (or the independent signup preview), then eligibility (decided once, when the cart and site
+ * In order: the flag, then eligibility (decided once, when the cart and site
  * have loaded), then a preview (`preview`, which the host reads from
  * `?checkout_redesign=` outside production).
  * Only then, and only in production, is ExPlat asked: asking is what ExPlat
@@ -49,11 +49,7 @@ export function useCheckoutRedesignVariant( {
 	isEligible: boolean;
 	preview?: CheckoutRedesignPreview | null;
 } ): CheckoutRedesign {
-	const [ isFlagOn ] = useState( () =>
-		preview?.variant === 'single_page_signup'
-			? canPreviewSignup()
-			: config.isEnabled( CHECKOUT_REDESIGN_FLAG )
-	);
+	const [ isFlagOn ] = useState( () => config.isEnabled( CHECKOUT_REDESIGN_FLAG ) );
 	const [ isProduction ] = useState( () => config( 'env_id' ) === 'production' );
 	const [ requested ] = useState( () => ( isFlagOn ? ( preview?.variant ?? null ) : null ) );
 	const [ frozenEligibility, setFrozenEligibility ] = useState< boolean | null >( null );

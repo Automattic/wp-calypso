@@ -22,21 +22,14 @@ import {
 	siteId,
 } from '../../../test/util';
 import { CartCards } from '../cart-cards';
-import { CheckoutRedesignIdeasContext } from '../ideas-context';
-import { getCheckoutRedesignIdeas } from '../variant';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
-import type { CheckoutRedesignVariant } from '../variant';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
-const host = vi.hoisted( () => ( {
-	cartKey: 13579 as number | 'no-site',
-	variant: 'control' as CheckoutRedesignVariant,
-} ) );
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', async ( importOriginal ) => ( {
 	...( await importOriginal<
 		typeof import( 'calypso/my-sites/checkout/src/hooks/use-checkout-host' )
 	>() ),
-	useCheckoutCartKey: () => host.cartKey,
+	useCheckoutCartKey: () => 13579,
 	useCheckoutUser: () => null,
 } ) );
 const productVariants = vi.hoisted( () => ( {
@@ -48,9 +41,7 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
 		productVariants.byMeta[ product?.meta ?? '' ] ?? productVariants.list,
 } ) );
 vi.mock( '../cart-cards/domain-search-row', () => ( {
-	DomainSearchRow: ( { siteId }: { siteId?: number } ) => (
-		<div>{ `Domain search for ${ siteId ?? 'no site' }` }</div>
-	),
+	DomainSearchRow: () => null,
 } ) );
 
 /**
@@ -67,7 +58,7 @@ function renderCards(
 ) {
 	const cart: ResponseCart = {
 		...getEmptyResponseCart(),
-		cart_key: host.cartKey === 'no-site' ? 'no-site' : siteId,
+		cart_key: siteId,
 		currency: 'USD',
 		products: products.map( ( product ) => ( { ...product, currency: 'USD' } ) ),
 		...cartChanges,
@@ -79,12 +70,10 @@ function renderCards(
 	renderWithProvider(
 		<ShoppingCartProvider managerClient={ managerClient }>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
-				<CheckoutRedesignIdeasContext.Provider value={ getCheckoutRedesignIdeas( host.variant ) }>
-					<CartCards
-						removeProductFromCart={ removeProductFromCart }
-						onChangeSelection={ onChangeSelection }
-					/>
-				</CheckoutRedesignIdeasContext.Provider>
+				<CartCards
+					removeProductFromCart={ removeProductFromCart }
+					onChangeSelection={ onChangeSelection }
+				/>
 			</CheckoutProvider>
 		</ShoppingCartProvider>
 	);
@@ -507,54 +496,4 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			'Hundred years, $2,000',
 		] );
 	} );
-
-	it.each( [
-		[ 'single_page_signup', 1, 0, 1300, 'Free for the first year' ],
-		[ 'single_page_signup', 2, 1300, 2600, 'First year free, then $13' ],
-		[ 'single_page_signup', 3, 2600, 3900, 'First year free, then $26 for 2 years' ],
-		[ 'faster_to_pay', 2, 1300, 2600, 'Free for the first year' ],
-	] as const )(
-		'in %s, says what a plan’s domain costs for %i years',
-		async ( variant, years, price, regular, note ) => {
-			const before = host.variant;
-			host.variant = variant;
-			renderCards( [
-				plan( 'first-example.com' ),
-				domain( 'first-example.com', years, price, regular, true ),
-			] );
-			const item = await itemOf( 'first-example.com' );
-			expect( within( item ).getByText( note ) ).toBeVisible();
-			host.variant = before;
-		}
-	);
-} );
-
-describe( 'The domain search in the cart cards', () => {
-	afterEach( () => {
-		host.cartKey = 13579;
-		host.variant = 'control';
-	} );
-
-	it( 'adds to the cart of the site being paid for', async () => {
-		renderCards( [ planWithoutDomain ] );
-		expect( await screen.findByText( 'Domain search for 13579' ) ).toBeVisible();
-	} );
-
-	it( 'is offered before the site exists in single-page signup', async () => {
-		host.cartKey = 'no-site';
-		host.variant = 'single_page_signup';
-		renderCards( [ planWithoutDomain ] );
-		expect( await screen.findByText( 'Domain search for no site' ) ).toBeVisible();
-	} );
-
-	it.each( [ 'faster_to_pay', 'price_clarity' ] as const )(
-		'stays out of siteless carts in %s',
-		async ( variant ) => {
-			host.cartKey = 'no-site';
-			host.variant = variant;
-			renderCards( [ planWithoutDomain, domainProduct ] );
-			expect( await screen.findByText( domainProduct.meta ) ).toBeVisible();
-			expect( screen.queryByText( /Domain search/ ) ).not.toBeInTheDocument();
-		}
-	);
 } );

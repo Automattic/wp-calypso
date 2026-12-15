@@ -5,34 +5,32 @@ import { useTranslate } from 'i18n-calypso';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import { termPickPendingStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
-import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { Reveal } from '../reveal';
-import { Tick } from '../tick';
 import { CartCard, ProductTile } from './item';
-import { PlanExtras } from './plan-extras';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-// Signup also lists what the plan includes.
+/**
+ * A new plan: its name and what it costs today, what it renews at, every term
+ * as a radio with its price by the month and saving, and today's two-year
+ * offer under them.
+ */
 export function PlanCard( {
 	product,
 	hasDomainInCart,
 	onChangeSelection,
 	remove,
 	isDisabled,
-	isInSummary = false,
 }: {
 	product: ResponseCartProduct;
 	hasDomainInCart: boolean;
 	onChangeSelection?: OnChangeItemVariant;
 	remove?: ReactNode;
 	isDisabled: boolean;
-	isInSummary?: boolean;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
 	const variants = useGetProductVariants( product );
 	const current = variants.find( ( variant ) => variant.productId === product.product_id );
 	const monthly = variants.find( ( variant ) => variant.termIntervalInMonths === 1 );
@@ -95,9 +93,9 @@ export function PlanCard( {
 			: product.item_original_cost_integer;
 
 	return (
-		<CartCard className={ isInSummary ? 'is-in-summary' : undefined }>
+		<CartCard>
 			<div className="checkout-redesign-cart-cards__item-head">
-				{ ! isInSummary && <ProductTile icon={ wordpress } /> }
+				<ProductTile icon={ wordpress } />
 				<div className="checkout-redesign-cart-cards__item-text">
 					<div className="checkout-redesign-cart-cards__item-title">
 						<span className="checkout-redesign-cart-cards__item-name">
@@ -109,11 +107,7 @@ export function PlanCard( {
 									{ formatPrice( wasPrice, currency ) }
 								</s>
 							) }
-							{ isInSummary ? (
-								<Tick value={ formatPrice( billedPrice, currency ) } />
-							) : (
-								<span>{ formatPrice( billedPrice, currency ) }</span>
-							) }
+							<span>{ formatPrice( billedPrice, currency ) }</span>
 						</span>
 					</div>
 					<div className="checkout-redesign-cart-cards__item-line">
@@ -228,8 +222,6 @@ export function PlanCard( {
 					</Button>
 				</div>
 			</Reveal>
-
-			{ isSignup && <PlanExtras product={ product } /> }
 		</CartCard>
 	);
 }

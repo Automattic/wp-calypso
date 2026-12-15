@@ -16,7 +16,6 @@ export function TermSelect( {
 	optionLabel,
 	onChangeSelection,
 	isDisabled,
-	selected,
 }: {
 	product: ResponseCartProduct;
 	variants: WPCOMProductVariant[];
@@ -24,19 +23,13 @@ export function TermSelect( {
 	optionLabel: ( variant: WPCOMProductVariant ) => ReactNode;
 	onChangeSelection: OnChangeItemVariant;
 	isDisabled: boolean;
-	/** The term to show as chosen, when it isn't the cart's yet. */
-	selected?: WPCOMProductVariant;
 } ) {
 	return (
 		<FormSelect
 			className="checkout-redesign-cart-cards__select"
 			aria-label={ label }
 			disabled={ isDisabled }
-			value={
-				selected
-					? variantKey( selected.productId, selected.volume )
-					: variantKey( product.product_id, product.volume )
-			}
+			value={ variantKey( product.product_id, product.volume ) }
 			onChange={ ( event: ChangeEvent< HTMLSelectElement > ) => {
 				const variant = variants.find(
 					( option ) => variantKey( option.productId, option.volume ) === event.currentTarget.value

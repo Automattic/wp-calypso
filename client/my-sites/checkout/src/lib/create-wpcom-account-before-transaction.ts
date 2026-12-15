@@ -50,16 +50,8 @@ export async function createWpcomAccountBeforeTransaction(
 		signupFlowName,
 		email: transactionOptions.contactDetails?.email?.value,
 		siteId: transactionOptions.siteId,
-		defaultSiteParams: transactionOptions.defaultSiteParams,
 		recaptchaClientId: transactionOptions.recaptchaClientId,
 	} ).then( ( response ) => {
-		// A new account logs the buyer in with its token; the API also returns its ID.
-		const userId = Number( ( response as { user_id?: number | string } ).user_id );
-		const email = transactionOptions.contactDetails?.email?.value;
-		if ( response?.bearer_token && response.username && userId > 0 && email ) {
-			transactionOptions.onAccountCreated?.( { userId, username: response.username, email } );
-		}
-
 		const siteIdFromResponse: number | undefined = parseInt(
 			response?.blog_details?.blogid ?? '0'
 		);

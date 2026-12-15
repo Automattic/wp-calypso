@@ -7,7 +7,6 @@ import {
 	getCheckoutRedesignIdeas,
 	getRequestedCheckoutRedesignVariant,
 	isEligibleForCheckoutRedesign,
-	getRequestedSignupPlan,
 	toCheckoutRedesignVariant,
 } from '../variant';
 
@@ -32,7 +31,7 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		vi.clearAllMocks();
 	} );
 
-	it( 'requires the redesign flag for experiment previews', () => {
+	it( 'previews nothing when the flag is off, whatever the query asks for', () => {
 		mockIsEnabled.mockReturnValue( false );
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=v2' ) ).toBeNull();
 	} );
@@ -46,22 +45,6 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 			'price_clarity'
 		);
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=control' ) ).toBe( 'control' );
-	} );
-
-	it( 'previews signup by its own flag, whatever the redesign flag says', () => {
-		mockIsEnabled.mockImplementation( ( flag ) => flag === 'checkout/single-page-signup' );
-		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
-			'single_page_signup'
-		);
-		mockIsEnabled.mockImplementation( ( flag ) => flag !== 'checkout/single-page-signup' );
-		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBeNull();
-	} );
-
-	it( 'rejects ambiguous signup previews', () => {
-		mockIsEnabled.mockReturnValue( true );
-		expect(
-			getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup&checkout_redesign=v1' )
-		).toBeNull();
 	} );
 
 	it( 'previews nothing for a missing or unknown arm', () => {
@@ -85,57 +68,6 @@ describe( 'toCheckoutRedesignVariant', () => {
 		expect( toCheckoutRedesignVariant( 'treatment' ) ).toBe( 'control' );
 		expect( toCheckoutRedesignVariant( null ) ).toBe( 'control' );
 		expect( toCheckoutRedesignVariant( undefined ) ).toBe( 'control' );
-	} );
-
-	it( 'never assigns single-page signup, which isn’t in the experiment', () => {
-		expect( toCheckoutRedesignVariant( 'single_page_signup' ) ).toBe( 'control' );
-	} );
-} );
-
-describe( 'getRequestedSignupPlan', () => {
-	const request = {
-		preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-		isLoggedOutCart: true,
-		cartKey: 'no-user',
-		sitelessCheckoutType: 'unified',
-		productAlias: 'premium',
-		isJetpackNotAtomic: false,
-		isWooMobileApp: false,
-		isGravatarDomain: false,
-	} as const;
-
-	beforeEach( () => {
-		mockIsEnabled.mockReturnValue( true );
-	} );
-
-	it( 'has no plan while the signup flag is off', () => {
-		mockIsEnabled.mockReturnValue( false );
-		expect( getRequestedSignupPlan( request ) ).toBeUndefined();
-	} );
-	it.each( [ 'personal', 'premium-2y', 'business-bundle-3y', 'ecommerce-monthly' ] )(
-		'accepts a direct signed-out purchase of %s',
-		( productAlias ) => {
-			expect( getRequestedSignupPlan( { ...request, productAlias } ) ).toBeDefined();
-		}
-	);
-	it.each( [
-		{ preview: null },
-		{ cartKey: 'no-site' as const },
-		{ isLoggedOutCart: false },
-		{ sitelessCheckoutType: 'domainonly' as const },
-		{ purchaseId: 123 },
-		{ isGiftPurchase: true },
-		{ isWooMobileApp: true },
-		{ isGravatarDomain: true },
-		{ isJetpackNotAtomic: true },
-		{ signupFlowName: 'site-migration' },
-		{ signupFlowName: 'onboarding-unified' },
-		{ signupFlowName: 'copy-site' },
-		{ productAlias: undefined },
-		{ productAlias: 'personal,theme:ovation' },
-		{ productAlias: 'jetpack_personal' },
-	] )( 'leaves the original cart request alone for %o', ( overrides ) => {
-		expect( getRequestedSignupPlan( { ...request, ...overrides } ) ).toBeUndefined();
 	} );
 } );
 
@@ -168,52 +100,6 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		).toBe( false );
 	} );
 
-	it( 'leaves the logged-out plan checkout on control for the experiment’s arms, previews included', () => {
-		const unified = { ...eligibleArgs, sitelessCheckoutType: 'unified' as const };
-		expect( isEligibleForCheckoutRedesign( unified ) ).toBe( false );
-		for ( const previewVariant of [ 'faster_to_pay', 'price_clarity' ] as const ) {
-			expect( isEligibleForCheckoutRedesign( { ...unified, previewVariant } ) ).toBe( false );
-		}
-	} );
-
-	it( 'covers the logged-out plan checkout, and nothing else, for single-page signup', () => {
-		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
-		const signup = {
-			...eligibleArgs,
-			responseCart: { ...getEmptyResponseCart(), products: [ plan ] },
-			previewVariant: 'single_page_signup' as const,
-		};
-		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
-			true
-		);
-		expect( isEligibleForCheckoutRedesign( signup ) ).toBe( false );
-		for ( const sitelessCheckoutType of [ 'domainonly', 'akismet' ] as const ) {
-			expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType } ) ).toBe( false );
-		}
-	} );
-
-	it( 'requires one new plan even with gift and renewal QA enabled', () => {
-		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
-		const domain = {
-			...getEmptyResponseCartProduct(),
-			product_slug: 'domain_reg',
-			is_domain_registration: true,
-		};
-		const eligible = ( products: ( typeof plan )[], gift = false ) =>
-			isEligibleForCheckoutRedesign( {
-				...eligibleArgs,
-				previewVariant: 'single_page_signup',
-				sitelessCheckoutType: 'unified',
-				includeGiftsAndRenewals: true,
-				responseCart: { ...getEmptyResponseCart(), products, is_gift_purchase: gift },
-			} );
-		expect( eligible( [ plan, domain ] ) ).toBe( true );
-		expect( eligible( [ plan ], true ) ).toBe( false );
-		expect( eligible( [ { ...plan, is_renewal: true } ] ) ).toBe( false );
-		expect( eligible( [ plan, plan ] ) ).toBe( false );
-		expect( eligible( [ domain ] ) ).toBe( false );
-		expect( eligible( [ plan, { ...plan, product_slug: 'premium_theme' } ] ) ).toBe( false );
-	} );
 	it( 'leaves carts that today’s checkout shows as one line on control', () => {
 		const member = ( meta: string ) => ( {
 			...getEmptyResponseCartProduct(),
@@ -271,12 +157,6 @@ describe( 'getCheckoutRedesignClassName', () => {
 			'checkout-redesign is-price-clarity'
 		);
 	} );
-
-	it( 'gives single-page signup Variant 1’s styles and a class of its own', () => {
-		expect( getCheckoutRedesignClassName( 'single_page_signup' ) ).toBe(
-			'checkout-redesign is-faster-to-pay is-single-page-signup'
-		);
-	} );
 } );
 
 describe( 'getCheckoutRedesignIdeas', () => {
@@ -301,7 +181,6 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: false,
 			hasSummaryRows: false,
-			isSignup: false,
 		} );
 	} );
 
@@ -322,16 +201,6 @@ describe( 'getCheckoutRedesignIdeas', () => {
 			hasPaymentList: true,
 			hasStepScreens: true,
 			hasSummaryRows: true,
-			isSignup: false,
-		} );
-	} );
-
-	it( 'sets single-page signup as Variant 1 with the cart above the form', () => {
-		expect( getCheckoutRedesignIdeas( 'single_page_signup' ) ).toEqual( {
-			...getCheckoutRedesignIdeas( 'faster_to_pay' ),
-			hasSummaryRows: true,
-			hasPinnedTotals: false,
-			isSignup: true,
 		} );
 	} );
 } );
@@ -341,9 +210,6 @@ describe( 'canPreviewGiftsAndRenewals', () => {
 		mockIsEnabled.mockReturnValue( true );
 		expect( canPreviewGiftsAndRenewals( '?checkout_redesign=v1&checkout_redesign_qa=1' ) ).toBe(
 			true
-		);
-		expect( canPreviewGiftsAndRenewals( '?checkout_redesign=signup&checkout_redesign_qa=1' ) ).toBe(
-			false
 		);
 		// Without an arm, ExPlat would be asked: a QA session must never count.
 		expect( canPreviewGiftsAndRenewals( '?checkout_redesign_qa=1' ) ).toBe( false );

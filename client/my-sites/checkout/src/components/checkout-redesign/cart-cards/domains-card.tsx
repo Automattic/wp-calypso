@@ -2,16 +2,13 @@ import { isDomainTransfer } from '@automattic/calypso-products';
 import { useLocale } from '@automattic/i18n-utils';
 import { LineItemExpiryDates } from '@automattic/wpcom-checkout';
 import { globe } from '@wordpress/icons';
-import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
-import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { InfoTip } from '../info-tip';
 import { Reveal } from '../reveal';
 import { useRowsWithLeaving } from '../rows-with-leaving';
 import { getDomainDeal } from './domain-deal';
 import { DomainSearchRow } from './domain-search-row';
-import { useFreeYearNote } from './free-year-note';
 import { BreakAtDots, CartCard, CartItem } from './item';
 import { formatPrice, getDomainLengthDueToday } from './prices';
 import { getRenewalUntil } from './renewal-line';
@@ -20,10 +17,7 @@ import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-/**
- * Every domain in the cart as a row in one card. In single-page signup it's a
- * section of the page, with a heading like the steps' and no box or tiles.
- */
+/** Every domain in the cart as a row in one card. */
 export function DomainsCard( {
 	products,
 	onChangeSelection,
@@ -32,28 +26,17 @@ export function DomainsCard( {
 	planName,
 	planDomain,
 	siteId,
-	hasSearch,
-	hasFreeFirstYear,
-	planMonths,
 }: {
 	planName?: string;
 	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
 	planDomain?: string;
 	/** The site the cart is for, when there is one: the search adds to its cart. */
 	siteId?: number;
-	/** Whether the card ends with the domain search. */
-	hasSearch: boolean;
-	/** Whether the search says that the plan makes a domain's first year free. */
-	hasFreeFirstYear?: boolean;
-	/** The plan's term, which a domain added from the search can start at. */
-	planMonths?: number | string | null;
 	products: ResponseCartProduct[];
 	onChangeSelection?: OnChangeItemVariant;
 	getRemove: ( product: ResponseCartProduct ) => ReactNode;
 	isDisabled: boolean;
 } ) {
-	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
 	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
 	// With more than one domain the plan's free year could go to, the cart
 	// decides after a change which one gets it (the dearest, sales included),
@@ -65,11 +48,8 @@ export function DomainsCard( {
 		! product.is_gift_purchase;
 	const isFreeYearUnsettled = products.filter( canTakeFreeYear ).length > 1;
 
-	const card = (
-		// The same card with and without domains, so the search keeps its place.
-		<CartCard
-			className={ isSignup ? clsx( 'is-bare', rows.length === 0 && 'is-empty' ) : undefined }
-		>
+	return (
+		<CartCard>
 			{ rows.map( ( { product, isLeaving, isNew } ) => (
 				// Added rows grow in and removed ones fold away.
 				<Reveal key={ product.meta } show={ ! isLeaving } appear={ isNew }>
@@ -84,28 +64,8 @@ export function DomainsCard( {
 					/>
 				</Reveal>
 			) ) }
-			{ hasSearch && (
-				<DomainSearchRow
-					siteId={ siteId }
-					isFirst={ rows.length === 0 }
-					hasFreeFirstYear={ hasFreeFirstYear }
-					planMonths={ planMonths }
-				/>
-			) }
+			{ siteId && <DomainSearchRow siteId={ siteId } isFirst={ rows.length === 0 } /> }
 		</CartCard>
-	);
-	if ( ! isSignup ) {
-		return card;
-	}
-	return (
-		<section className="checkout-redesign-cart-cards__section">
-			<h2 className="checkout-redesign-cart-cards__section-title">
-				{ rows.length === 0
-					? translate( 'Add a domain (optional)' )
-					: translate( 'Your domain', 'Your domains', { count: rows.length } ) }
-			</h2>
-			{ card }
-		</section>
 	);
 }
 
@@ -128,8 +88,6 @@ function DomainRow( {
 	planName?: string;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
-	const getFreeYearNote = useFreeYearNote();
 	const variants = useGetProductVariants( product );
 	const currency = product.currency;
 	const price = product.item_subtotal_integer;
@@ -180,7 +138,7 @@ function DomainRow( {
 	} else if ( deal === 'free-first-year' ) {
 		note = (
 			<>
-				{ getFreeYearNote( product ) }
+				{ translate( 'Free for the first year' ) }
 				{ planName && (
 					<InfoTip label={ String( translate( 'Why is this free?' ) ) }>
 						{ translate( 'This domain is free for the first year with the %(plan)s plan.', {
@@ -219,7 +177,7 @@ function DomainRow( {
 
 	return (
 		<CartItem
-			icon={ isSignup ? undefined : globe }
+			icon={ globe }
 			name={ <BreakAtDots text={ product.meta } /> }
 			was={ regular > price ? formatPrice( regular, currency ) : undefined }
 			price={ formatPrice( price, currency ) }

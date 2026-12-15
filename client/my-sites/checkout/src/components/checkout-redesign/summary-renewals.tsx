@@ -7,7 +7,6 @@ import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-chec
 import { formatTotal } from './cart-cards/prices';
 import { Flash } from './flash';
 import { useFormTaxLocation } from './use-form-tax-location';
-import { getCartRenewalCost, useRenewalCost } from './use-renewal-cost';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 // Listing each item under its date adds up to this many lines at most;
@@ -30,15 +29,13 @@ interface Renewal {
 export function getRenewals(
 	products: ResponseCartProduct[],
 	today = new Date(),
-	withTax = false,
-	getCost = getCartRenewalCost
+	withTax = false
 ): Renewal[] {
 	return products.flatMap( ( product ) => {
-		const cost = getCost( product );
 		const months = product.months_per_bill_period;
 		if (
 			! months ||
-			cost <= 0 ||
+			product.item_original_cost_integer <= 0 ||
 			product.is_one_time_purchase ||
 			product.is_gift_purchase ||
 			is100Year( product )
@@ -67,7 +64,11 @@ export function getRenewals(
 				isDomain: isDomainProduct( product ),
 				date,
 				months,
-				amount: withTax ? Math.round( cost * ( 1 + ( product.item_tax_rate ?? 0 ) ) ) : cost,
+				amount: withTax
+					? Math.round(
+							product.item_original_cost_integer * ( 1 + ( product.item_tax_rate ?? 0 ) )
+						)
+					: product.item_original_cost_integer,
 			},
 		];
 	} );
@@ -104,13 +105,12 @@ export function useRenewalGroups(): RenewalGroup[] {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const withTax = useRenewalsIncludeTax();
-	const getCost = useRenewalCost();
 	const formatDate = ( date: Date ) =>
 		new Intl.DateTimeFormat( locale, { month: 'short', day: 'numeric', year: 'numeric' } ).format(
 			date
 		);
 	const groups: ( RenewalGroup & { time: number } )[] = [];
-	for ( const renewal of getRenewals( responseCart.products, undefined, withTax, getCost ) ) {
+	for ( const renewal of getRenewals( responseCart.products, undefined, withTax ) ) {
 		const date = formatDate( renewal.date );
 		const group = groups.find( ( item ) => item.date === date );
 		if ( group ) {
