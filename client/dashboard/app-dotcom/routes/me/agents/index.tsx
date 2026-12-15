@@ -28,16 +28,6 @@ export default function AgentsScreen() {
 		>
 			<SummaryButtonList>
 				<RouterLinkSummaryButton
-					to="/me/agents/connect"
-					title={ __( 'Connect your agent' ) }
-					decoration={ <Icon icon={ plugins } size={ 24 } /> }
-				/>
-				<RouterLinkSummaryButton
-					to="/me/agents/wordpress-agent"
-					title={ __( 'WordPress Agent' ) }
-					decoration={ <BigSkyLogo.CentralLogo heartless size={ 24 } /> }
-				/>
-				<RouterLinkSummaryButton
 					to="/me/agents/mcp"
 					title={ __( 'MCP settings' ) }
 					decoration={ <Icon icon={ tool } size={ 24 } /> }
@@ -47,6 +37,16 @@ export default function AgentsScreen() {
 							intent: isMcpEnabled ? ( 'stable' as const ) : ( 'none' as const ),
 						},
 					] }
+				/>
+				<RouterLinkSummaryButton
+					to="/me/agents/connect"
+					title={ __( 'Connect your agent' ) }
+					decoration={ <Icon icon={ plugins } size={ 24 } /> }
+				/>
+				<RouterLinkSummaryButton
+					to="/me/agents/wordpress-agent"
+					title={ __( 'WordPress Agent' ) }
+					decoration={ <BigSkyLogo.CentralLogo heartless size={ 24 } /> }
 				/>
 			</SummaryButtonList>
 		</PageLayout>
