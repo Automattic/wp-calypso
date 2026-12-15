@@ -17,7 +17,7 @@ type AgentsManagerStateResponse = {
 	agents_manager_docked?: boolean;
 	agents_manager_minimized?: boolean;
 	agents_manager_floating_position?: 'left' | 'right';
-	agents_manager_webmcp_disabled?: boolean;
+	'agents-manager-webmcp-disabled'?: boolean;
 };
 
 export function* getAgentsManagerState( shouldUsePersistedState: () => boolean ) {
@@ -55,7 +55,7 @@ export function* getAgentsManagerState( shouldUsePersistedState: () => boolean )
 		}
 
 		// An older Jetpack drops the setting, so the tools stay off there until it updates.
-		yield setIsWebMcpDisabled( state.agents_manager_webmcp_disabled ?? ! isFromWpcom );
+		yield setIsWebMcpDisabled( state[ 'agents-manager-webmcp-disabled' ] ?? ! isFromWpcom );
 
 		// We only want to auto-open, we don't want to auto-close (and potentially overrule the user's action).
 		if ( state.agents_manager_open ) {

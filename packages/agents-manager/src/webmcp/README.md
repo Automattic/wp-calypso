@@ -7,7 +7,7 @@ orchestrator.
 The tools are on wherever Agents Manager loads on a wp-admin screen, in a browser that implements
 `document.modelContext.registerTool` (or the older `navigator.modelContext`). A user turns them off
 with **Enable site tools for AI agents** under **Me → Preferences → AI and MCP**, which saves the
-`agents_manager_webmcp_disabled` preference. It applies from the next page load. Until Agents Manager
+`agents-manager-webmcp-disabled` preference. It applies from the next page load. Until Agents Manager
 knows the user's choice, the tools stay off: when the preference request fails, and on a site whose
 Jetpack predates the preference.
 

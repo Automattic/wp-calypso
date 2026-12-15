@@ -41,7 +41,7 @@ describe( 'Agents Manager resolvers', () => {
 	} );
 
 	it.each( [
-		[ 'the user turned them off', true, { agents_manager_webmcp_disabled: true }, true ],
+		[ 'the user turned them off', true, { 'agents-manager-webmcp-disabled': true }, true ],
 		[ 'WordPress.com has no setting saved', true, {}, false ],
 		[ 'an older Jetpack drops the setting', false, {}, true ],
 	] )(
