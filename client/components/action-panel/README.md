@@ -10,7 +10,6 @@ import ActionPanel from 'calypso/components/action-panel';
 import ActionPanelBody from 'calypso/components/action-panel/body';
 import ActionPanelCta from 'calypso/components/action-panel/cta';
 import ActionPanelFigure from 'calypso/components/action-panel/figure';
-import ActionPanelFooter from 'calypso/components/action-panel/footer';
 import ActionPanelTitle from 'calypso/components/action-panel/title';
 
 const ActionPanelExample = ( { translate } ) => {
@@ -31,12 +30,12 @@ const ActionPanelExample = ( { translate } ) => {
 						This is a description of the action. It gives a bit more detail and explains what we are
 						inviting the user to do.
 					</p>
+					<ActionPanelCta>
+						<Button className="action-panel__support-button" href="/help/contact">
+							Call to action!
+						</Button>
+					</ActionPanelCta>
 				</ActionPanelBody>
-				<ActionPanelFooter>
-					<Button className="action-panel__support-button" href="/help/contact">
-						Call to action!
-					</Button>
-				</ActionPanelFooter>
 			</ActionPanel>
 			<ActionPanel>
 				<ActionPanelBody>
