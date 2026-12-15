@@ -1,6 +1,7 @@
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { ButtonStack } from '../../../../components/button-stack';
 import { SectionHeader } from '../../../../components/section-header';
@@ -433,15 +434,17 @@ function StepButtons( {
 				>
 					{ __( 'Complete removal' ) }
 				</Button>
-				<Button
-					isDestructive
-					variant="tertiary"
-					isBusy={ isCancelling }
-					disabled={ isCancelling }
-					onClick={ onSubmit }
-				>
-					{ __( 'Skip and remove' ) }
-				</Button>
+				{ surveyStep !== ATOMIC_REVERT_STEP && (
+					<Button
+						isDestructive
+						variant="tertiary"
+						isBusy={ isCancelling }
+						disabled={ isCancelling }
+						onClick={ onSubmit }
+					>
+						{ __( 'Skip and remove' ) }
+					</Button>
+				) }
 			</ButtonStack>
 		);
 	}
@@ -540,11 +543,11 @@ export default function CancelPurchaseForm( props: CancelPurchaseFormProps ) {
 	const title = getSurveyTitle( props.surveyStep ?? '' );
 	return (
 		props.isVisible && (
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ title && <SectionHeader title={ title } level={ 3 } /> }
 				<SurveyContent { ...props } />
 				<StepButtons { ...props } canGoNext={ canGoToNextStep( props ) } />
-			</VStack>
+			</Stack>
 		)
 	);
 }

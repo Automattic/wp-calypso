@@ -2,9 +2,9 @@ import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -16,7 +16,7 @@ import { GoogleWorkspaceCard } from '../../../../emails/plans/components/google-
 import { TitanPlanGrid } from '../../../../emails/plans/components/titan-plan-grid';
 import { useAnnualSavings } from '../../../../emails/plans/hooks/use-annual-savings';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../emails/types';
-import { chooseDomainRoute } from '../choose-domain/route';
+import { emailsChooseDomainRoute } from '../choose-domain/route';
 
 import './style.scss';
 
@@ -25,7 +25,7 @@ import './style.scss';
  * products list, so domain-specific offers like free trials only show up once
  * the user picks a domain.
  */
-export default function ChooseEmailPlan() {
+export default function EmailsChooseEmailSolutionScreen() {
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
@@ -44,7 +44,7 @@ export default function ChooseEmailPlan() {
 		} );
 
 		navigate( {
-			to: chooseDomainRoute.fullPath,
+			to: emailsChooseDomainRoute.fullPath,
 			search: { provider, interval: billingInterval, tier },
 		} );
 	};
@@ -84,7 +84,7 @@ export default function ChooseEmailPlan() {
 					/>
 				</ToggleGroupControl>
 			</div>
-			<VStack className="choose-email-solution-wide" spacing={ 6 }>
+			<Stack direction="column" gap="xl" className="choose-email-solution-wide">
 				<TitanPlanGrid
 					domainName=""
 					interval={ billingInterval }
@@ -98,7 +98,7 @@ export default function ChooseEmailPlan() {
 					hasFreeTrial={ false }
 					onSelect={ () => selectPlan( MailboxProvider.Google ) }
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

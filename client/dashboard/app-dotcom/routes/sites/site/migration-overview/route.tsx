@@ -58,7 +58,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 	} ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'migration-overview' )( {
+		createLazyRoute( 'site-migration-overview' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

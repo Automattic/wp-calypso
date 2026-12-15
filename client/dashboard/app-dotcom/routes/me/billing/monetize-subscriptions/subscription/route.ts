@@ -1,8 +1,8 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { getMonetizeSubscriptionsPageTitle } from '../../../../../../billing/memberships/utils';
-import { monetizeSubscriptionsRoute } from '../route';
+import { billingMonetizeSubscriptionsRoute } from '../route';
 
-export const monetizeSubscriptionRoute = createRoute( {
+export const billingMonetizeSubscriptionRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -10,11 +10,11 @@ export const monetizeSubscriptionRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => monetizeSubscriptionsRoute,
+	getParentRoute: () => billingMonetizeSubscriptionsRoute,
 	path: '$subscriptionId',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'monetize-subscription' )( {
+		createLazyRoute( 'billing-monetize-subscription' )( {
 			component: d.default,
 		} )
 	)

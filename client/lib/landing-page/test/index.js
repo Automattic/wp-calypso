@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { getLoggedInLandingPage, goToLandingPage } from '../index';
@@ -178,13 +179,8 @@ describe( 'getLoggedInLandingPage', () => {
 } );
 
 describe( 'goToLandingPage', () => {
-	const originalLocation = window.location;
-
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			configurable: true,
-		} );
+		vi.restoreAllMocks();
 	} );
 
 	test( 'routes relative destinations through the supplied navigator', async () => {
@@ -217,13 +213,12 @@ describe( 'goToLandingPage', () => {
 				},
 			},
 		};
-		const assign = vi.fn();
-		Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		const navigate = vi.fn();
 
 		await goToLandingPage( createStore( state ), navigate );
 
-		expect( assign ).toHaveBeenCalledWith( 'https://test.wordpress.com/wp-admin/' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://test.wordpress.com/wp-admin/' );
 		expect( navigate ).not.toHaveBeenCalled();
 	} );
 } );

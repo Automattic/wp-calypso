@@ -14,10 +14,11 @@ import {
 	CheckoutFormSubmit,
 } from '@automattic/composite-checkout';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -171,7 +172,7 @@ export function PaymentMethodSelector( {
 		>
 			<Card className={ clsx( 'payment-method-selector__content' ) }>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ currentPaymentMethodNotAvailable && purchase && (
 							<CurrentPaymentMethodNotAvailableNotice purchase={ purchase } />
 						) }
@@ -188,7 +189,7 @@ export function PaymentMethodSelector( {
 						</Text>
 
 						<CheckoutFormSubmit />
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</CheckoutProvider>

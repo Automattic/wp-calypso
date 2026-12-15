@@ -5,10 +5,10 @@ import {
 	wordpressAgentSlackPairMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Notice, Spinner, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import SlackMark from 'calypso/assets/images/logos/slack-mark.svg';
 import { useAnalytics } from '../../../../app/analytics';
@@ -149,7 +149,7 @@ export default function WordPressAgentSlack( {
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ slackStatus === 'connected' && (
 				<Notice status="success" isDismissible={ false }>
 					{ __( 'WordPress Agent was installed successfully.' ) }
@@ -218,6 +218,6 @@ export default function WordPressAgentSlack( {
 					</>
 				) }
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

@@ -7,7 +7,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../../app/snackbars';
 import { render as dashboardRender } from '../../../../../../test-utils';
-import NotificationsExtras from '../index';
+import MeNotificationsExtrasScreen from '../index';
 import type { UserNotificationSettings, WpcomNotificationSettings } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async () => {
@@ -87,7 +87,7 @@ const notificationSnackBar = () => {
 	return document.getElementById( 'a11y-speak-polite' );
 };
 
-describe( 'NotificationsExtras', () => {
+describe( '<MeNotificationsExtrasScreen>', () => {
 	test( 'renders the page header and sections correctly', async () => {
 		mockGetNotificationSettingsApi();
 		mockGetPreferencesApi();
@@ -95,7 +95,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -124,7 +124,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -159,7 +159,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -200,7 +200,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -245,7 +245,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -273,7 +273,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -296,7 +296,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -318,7 +318,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -342,7 +342,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -382,7 +382,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -411,7 +411,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -441,7 +441,7 @@ describe( 'NotificationsExtras', () => {
 		dashboardRender(
 			<>
 				<Snackbars />
-				<NotificationsExtras />
+				<MeNotificationsExtrasScreen />
 			</>
 		);
 
@@ -471,7 +471,7 @@ describe( 'NotificationsExtras', () => {
 			mockGetNotificationSettingsApi();
 			mockGetPreferencesApi();
 
-			dashboardRender( <NotificationsExtras /> );
+			dashboardRender( <MeNotificationsExtrasScreen /> );
 
 			await screen.findByText( 'Email from WordPress.com' );
 			expect( screen.queryByLabelText( /^Track email opens and clicks/ ) ).not.toBeInTheDocument();
@@ -485,7 +485,7 @@ describe( 'NotificationsExtras', () => {
 			const { recordTracksEvent } = dashboardRender(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 
@@ -513,7 +513,7 @@ describe( 'NotificationsExtras', () => {
 			const { recordTracksEvent } = dashboardRender(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 
@@ -542,7 +542,7 @@ describe( 'NotificationsExtras', () => {
 			dashboardRender(
 				<>
 					<Snackbars />
-					<NotificationsExtras />
+					<MeNotificationsExtrasScreen />
 				</>
 			);
 

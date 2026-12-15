@@ -1,13 +1,9 @@
 import { GoogleWorkspaceSlugs } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-	Tooltip,
-} from '@wordpress/components';
+import { Icon, Tooltip } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { next, wordpress } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../components/text';
 import { TitanPlanTier } from '../../types';
 import { getTitanTierFromSlug, getTitanTierName } from '../../utils/titan-tiers';
@@ -32,12 +28,12 @@ const emailAddressField: Field< Email > = {
 		}
 
 		return (
-			<HStack spacing={ 4 } justify="flex-start">
+			<Stack gap="lg" align="center" justify="flex-start">
 				<div className="email-icon-wrapper">{ iconEl }</div>
 				{ item.type === 'mailbox' ? (
 					<span>{ item.emailAddress }</span>
 				) : (
-					<VStack justify="flex-start" className="email-redirect-field">
+					<Stack direction="column" gap="sm" justify="flex-start" className="email-redirect-field">
 						<span>{ item.emailAddress }</span>
 						<Text variant="muted">
 							{ sprintf(
@@ -46,9 +42,9 @@ const emailAddressField: Field< Email > = {
 								item.forwardingTo ?? ''
 							) }
 						</Text>
-					</VStack>
+					</Stack>
 				) }
-			</HStack>
+			</Stack>
 		);
 	},
 	getValue: ( { item }: { item: Email } ) => item.emailAddress,

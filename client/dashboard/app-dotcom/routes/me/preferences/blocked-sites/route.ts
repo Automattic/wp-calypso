@@ -2,7 +2,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { preferencesRoute } from '../route';
 
-export const blockedSitesRoute = createRoute( {
+export const preferencesBlockedSitesRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -14,7 +14,7 @@ export const blockedSitesRoute = createRoute( {
 	path: 'blocked-sites',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'blocked-sites' )( {
+		createLazyRoute( 'preferences-blocked-sites' )( {
 			component: d.default,
 		} )
 	)

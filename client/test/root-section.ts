@@ -3,24 +3,20 @@
  */
 import { isEnabled } from '@automattic/calypso-config';
 import pageLibrary from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/dom';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import initRootSection from '../root';
 
-const originalLocation = window.location;
-
-// Replaces `window.location` so we can assert on `assign()` for redirects to
-// the hosting dashboard (an absolute URL, so `root` uses `location.assign`
-// rather than the in-app router).
+// Redirects to the hosting dashboard are absolute URLs, so `root` uses
+// `browserLocation.assign` rather than the in-app router.
 function mockLocationAssign() {
-	const assign = vi.fn();
-	Object.defineProperty( window, 'location', { value: { assign }, configurable: true } );
-	return assign;
+	return vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 }
 
 afterEach( () => {
-	Object.defineProperty( window, 'location', { value: originalLocation, configurable: true } );
+	vi.restoreAllMocks();
 } );
 
 function initRouter( { state }: { state: any } ) {
@@ -209,18 +205,12 @@ describe( 'Logged In Landing Page', () => {
 
 		const { page } = initRouter( { state } );
 
-		Object.defineProperty( window, 'location', {
-			value: {
-				assign: vi.fn(),
-			},
-		} );
+		const assign = mockLocationAssign();
 
 		page( '/' );
 
 		await waitFor( () => {
-			expect( window.location.assign ).toHaveBeenCalledWith(
-				'https://test.wordpress.com/wp-admin/'
-			);
+			expect( assign ).toHaveBeenCalledWith( 'https://test.wordpress.com/wp-admin/' );
 		} );
 	} );
 } );

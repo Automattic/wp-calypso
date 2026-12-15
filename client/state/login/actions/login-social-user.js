@@ -58,6 +58,7 @@ export const loginSocialUser = ( socialInfo, redirectTo ) => ( dispatch ) => {
 		.catch( ( httpError ) => {
 			const error = getErrorFromHTTPError( httpError );
 			error.email = httpError?.response?.body?.data?.email;
+			error.service = socialInfo.service;
 
 			dispatch( {
 				type: SOCIAL_LOGIN_REQUEST_FAILURE,

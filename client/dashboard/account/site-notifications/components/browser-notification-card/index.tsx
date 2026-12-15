@@ -5,13 +5,9 @@ import {
 	notificationPushPermissionStateQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Spinner,
-	ToggleControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Spinner, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 
@@ -85,8 +81,8 @@ export const BrowserNotificationCard = () => {
 	return (
 		<Card>
 			<CardBody>
-				<HStack spacing={ 4 } alignment="top">
-					<VStack spacing={ 4 }>
+				<Stack gap="lg" align="flex-start" justify="center">
+					<Stack direction="column" gap="lg">
 						<ToggleControl
 							__nextHasNoMarginBottom
 							label={ __( 'Enable browser notifications' ) }
@@ -97,10 +93,10 @@ export const BrowserNotificationCard = () => {
 								'Get instant notifications for new comments and likes, even when you are not actively using WordPress.com.'
 							) }
 						/>
-					</VStack>
+					</Stack>
 
 					{ isPending && <Spinner /> }
-				</HStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

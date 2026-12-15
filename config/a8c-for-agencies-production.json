@@ -47,6 +47,7 @@
 		"jetpack/crm-downloads": true,
 		"oauth": true,
 		"plans/scheduled-term-change": true,
+		"sign-in-with-claude": false,
 		"upgrades/redirect-payments": true
 	},
 	"enable_all_sections": false,

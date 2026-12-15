@@ -104,7 +104,7 @@ function FollowingStream( {
 			) : (
 				<ReaderStream
 					{ ...props }
-					className="following"
+					className="following-stream"
 					inStreamBlock={ newBlogsBlock }
 					inStreamBlockPosition={ 2 }
 				>

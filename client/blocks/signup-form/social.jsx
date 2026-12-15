@@ -13,13 +13,17 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
+import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
 import { isWpccFlow } from 'calypso/signup/is-flow';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
+import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 
 class SocialSignupForm extends Component {
 	static propTypes = {
@@ -35,6 +39,7 @@ class SocialSignupForm extends Component {
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
+		hideClaude: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -96,6 +101,8 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
+			hideClaude,
+			showClaude,
 		} = this.props;
 
 		return [
@@ -120,6 +127,18 @@ class SocialSignupForm extends Component {
 						onClick={ this.trackSignupAndRememberRedirect }
 						socialServiceResponse={ socialServiceResponse }
 						queryString={ isWpccFlow( flowName ) ? window?.location?.search?.slice( 1 ) : '' }
+					/>
+				),
+			},
+			{
+				service: 'claude',
+				enabled: showClaude && ! hideClaude,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},
@@ -218,6 +237,10 @@ export default connect(
 	( state ) => ( {
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
+		showClaude: shouldShowSignInWithClaude(
+			getCurrentQueryArguments( state ),
+			getInitialQueryArguments( state )
+		),
 	} ),
 	{ showErrorNotice: errorNotice }
 )( localize( SocialSignupForm ) );

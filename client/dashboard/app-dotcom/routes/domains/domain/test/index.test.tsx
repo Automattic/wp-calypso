@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainOverview from '..';
+import DomainOverviewScreen from '..';
 import { render } from '../../../../../test-utils';
 
 vi.mock( '../route', async () => ( {
@@ -59,10 +59,10 @@ function renderOverview(
 		.query( true )
 		.reply( 200, {} );
 
-	return render( <DomainOverview />, { queryClient } );
+	return render( <DomainOverviewScreen />, { queryClient } );
 }
 
-describe( '<DomainOverview>', () => {
+describe( '<DomainOverviewScreen>', () => {
 	test.each( [
 		[ 'Registered on January 15, 2020 · Renews on July 15, 2030', {} ],
 		[ 'Registered on January 15, 2020 · Expires on June 15, 2030', { auto_renewing: false } ],

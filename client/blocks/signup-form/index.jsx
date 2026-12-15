@@ -807,6 +807,9 @@ class SignupForm extends Component {
 							compact
 							disableTosText
 							allowedSocialServices={ this.props.allowedSocialServices }
+							hideClaude={ [ 'jetpack-connect', 'accept-invite' ].includes(
+								this.props.sectionName
+							) }
 						/>
 					</>
 				) }

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
@@ -50,6 +51,11 @@ describe( 'PricingGrid secondary action', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( getSiteAdminUrl as Mock ).mockReturnValue( ADMIN_URL );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends a connected site to My Jetpack to redeem a license key', () => {
@@ -102,17 +108,16 @@ describe( 'PricingGrid secondary action', () => {
 	it( 'holds the license key page back until the click has been recorded', async () => {
 		vi.useFakeTimers();
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		Object.defineProperty( window, 'location', { value: { href: '' }, writable: true } );
 
 		render( <PricingGrid /> );
 		await user.click( screen.getByRole( 'link', { name: 'Use license key' } ) );
 
 		// Tracks has only queued the event at this point; leaving now would cancel it.
-		expect( window.location.href ).toBe( '' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 		vi.runAllTimers();
 
-		expect( window.location.href ).toBe( LICENSE_ACTIVATION_URL );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( LICENSE_ACTIVATION_URL );
 		vi.useRealTimers();
 	} );
 } );

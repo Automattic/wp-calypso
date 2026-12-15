@@ -2,7 +2,7 @@ import { marketplacePluginsQuery, pluginsQuery, queryClient } from '@automattic/
 import { createRoute } from '@tanstack/react-router';
 import { pluginsManageIndexRoute } from '../route';
 
-export const pluginRoute = createRoute( {
+export const pluginsManagePluginRoute = createRoute( {
 	getParentRoute: () => pluginsManageIndexRoute,
 	path: '$pluginId',
 	loader: async () => {

@@ -28,10 +28,8 @@ import {
 } from 'calypso/lib/cart-values/cart-items';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
-import {
-	forgetSavedEmailTrackingConsent,
-	getEmailTrackingConsentPayloadForSocialLogin,
-} from 'calypso/lib/signup/email-tracking-consent';
+import { forgetSavedEmailTrackingConsent } from 'calypso/lib/signup/email-tracking-consent';
+import { postSocialAccountRequest } from 'calypso/lib/signup/social-account';
 import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-and-user';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
@@ -873,6 +871,7 @@ export function createAccount(
 			marketing_price_group,
 			is_new_account: newAccountCreated,
 			...bearerToken,
+			...( signupType === SIGNUP_TYPE_SOCIAL && { social_service: service } ),
 		};
 
 		if ( signupType === SIGNUP_TYPE_DEFAULT && oauth2Signup ) {
@@ -887,20 +886,13 @@ export function createAccount(
 
 	if ( service ) {
 		// We're creating a new social account
-		wpcom.req.post(
-			'/users/social/new',
+		postSocialAccountRequest(
 			{
 				service,
 				access_token,
 				id_token,
 				signup_flow_name: flowNameTracking,
-				locale: getLocaleSlug(),
-				client_id: config( 'wpcom_signup_id' ),
-				client_secret: config( 'wpcom_signup_key' ),
-				...userData,
-				tos: getToSAcceptancePayload(),
-				anon_id: getTracksAnonymousUserId(),
-				...getEmailTrackingConsentPayloadForSocialLogin(),
+				userData,
 			},
 			responseHandler( SIGNUP_TYPE_SOCIAL )
 		);

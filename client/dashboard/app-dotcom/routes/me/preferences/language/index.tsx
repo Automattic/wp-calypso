@@ -3,17 +3,11 @@ import config from '@automattic/calypso-config';
 import { getLanguage, isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	Notice,
-	Button,
-	__experimentalVStack as VStack,
-	ComboboxControl,
-	CheckboxControl,
-} from '@wordpress/components';
+import { Notice, Button, ComboboxControl, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import {
 	languagesAsOptions,
@@ -31,7 +25,7 @@ import PageLayout from '../../../../../components/page-layout';
 import type { UserSettings } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
 
-export default function Language() {
+export default function PreferencesLanguageScreen() {
 	const { data: serverData } = useQuery( {
 		...userSettingsQuery(),
 		meta: { persist: false },
@@ -252,7 +246,7 @@ export default function Language() {
 				<FlashMessage id="language" message={ __( 'Language setting saved.' ) } />
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< UserSettings >
 								data={ data }
@@ -278,7 +272,7 @@ export default function Language() {
 									{ __( 'Save' ) }
 								</Button>
 							</div>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</form>

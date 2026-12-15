@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
-import { receiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
-import { addPaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
-import { cancelPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
-import { movePurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
-import { changePaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
-import { purchaseSettingsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
-import { siteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
+import { billingHistoryReceiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
+import { billingPaymentMethodsAddRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
+import { billingPurchaseCancelRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseMoveRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { billingPurchasePaymentMethodChangeRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { getJetpackCloudExternalUrl } from '../router';
 
@@ -37,16 +37,19 @@ vi.mock( 'calypso/dashboard/utils/jetpack', () => ( {
  */
 describe( 'site-level purchases backport router', () => {
 	it.each( [
-		[ purchaseSettingsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
-		[ cancelPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
+		[ billingPurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId' ],
+		[ billingPurchaseCancelRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/cancel' ],
 		[
-			changePaymentMethodRoute,
+			billingPurchasePaymentMethodChangeRoute,
 			'/purchases/subscriptions/$siteSlug/$purchaseId/payment-method/change',
 		],
-		[ siteActionsRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action' ],
-		[ movePurchaseRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
-		[ receiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
-		[ addPaymentMethodRoute, '/purchases/payment-methods/$siteSlug/add' ],
+		[
+			billingPurchaseSiteActionsRoute,
+			'/purchases/subscriptions/$siteSlug/$purchaseId/site-actions/$action',
+		],
+		[ billingPurchaseMoveRoute, '/purchases/subscriptions/$siteSlug/$purchaseId/move' ],
+		[ billingHistoryReceiptRoute, '/purchases/billing-history/$siteSlug/$receiptId' ],
+		[ billingPaymentMethodsAddRoute, '/purchases/payment-methods/$siteSlug/add' ],
 	] )( 'serves %# at the site-level URL', ( route, expected ) => {
 		expect( route.fullPath ).toBe( expected );
 	} );

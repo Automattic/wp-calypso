@@ -34,7 +34,7 @@ export const preferencesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'preferences' )( {
+		createLazyRoute( 'preferences-index' )( {
 			component: d.default,
 		} )
 	)

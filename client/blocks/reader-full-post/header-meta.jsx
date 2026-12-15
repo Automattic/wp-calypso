@@ -6,7 +6,8 @@ import UserAvatar from 'calypso/blocks/user-avatar';
 import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { AuthorAchievementBadges } from 'calypso/reader/components/achievements/author-achievement-badges';
 import { useFeedQuery } from 'calypso/reader/data/feed';
-import { getSiteDomain } from 'calypso/reader/get-helpers';
+import { useAuthorAvatar } from 'calypso/reader/data/user-profile/use-author-avatar';
+import { getPostIcon, getSiteDomain } from 'calypso/reader/get-helpers';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
 
@@ -25,7 +26,7 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
 	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
 	const avatarUrl =
-		! author?.avatar_URL && post.is_external ? feed?.site_icon || feed?.image : author?.avatar_URL;
+		useAuthorAvatar( author ) || getPostIcon( post ) || feed?.site_icon || feed?.image;
 	return (
 		<div className="reader-full-post__header-meta-wrapper">
 			<UserAvatar user={ { ...author, avatar_URL: avatarUrl } } size={ 40 } />

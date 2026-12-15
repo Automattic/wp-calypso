@@ -145,6 +145,98 @@ describe( 'the Help Center embed host', () => {
 		expect( url.searchParams.get( 'siteId' ) ).toBe( '1' );
 	} );
 
+	it( 'offers its own window when no click led to it, as when a link to the page opens it', () => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+
+		expect( host.open( { chat: true }, { offerWindow: true } ) ).toBe( true );
+		expect( open ).not.toHaveBeenCalled();
+		expect( host.getState().shown ).toBe( true );
+
+		const location = { href: 'about:blank' };
+		open.mockReturnValue( { location, focus: vi.fn() } );
+		(
+			document.querySelector( '.help-center-embed__fallback button' ) as HTMLButtonElement
+		 ).click();
+
+		expect( new URL( location.href ).searchParams.get( 'chat' ) ).toBe( '1' );
+		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it( 'tells the app where the person is, and again when that changes', () => {
+		host.setContext( { selectedBlock: 'Image' } );
+		host.open();
+
+		const post = vi.spyOn( getFrame().contentWindow as Window, 'postMessage' );
+
+		receive( { type: 'listening' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'hello', context: { selectedBlock: 'Image' } } ),
+			APP_ORIGIN
+		);
+
+		receive( { type: 'ready' } );
+		post.mockClear();
+
+		host.setContext( { selectedBlock: 'Image' } );
+		expect( post ).not.toHaveBeenCalled();
+
+		host.setContext( { selectedBlock: '' } );
+		expect( post ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { type: 'context', context: { selectedBlock: '' } } ),
+			APP_ORIGIN
+		);
+	} );
+
+	it( 'closes on Escape from the page, and gives the focus back to what opened it', () => {
+		const button = document.createElement( 'button' );
+		document.body.append( button );
+		button.focus();
+
+		host.open();
+		receive( { type: 'ready' } );
+		expect( document.activeElement ).toBe( getFrame() );
+
+		document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) );
+
+		expect( host.getState().shown ).toBe( false );
+		expect( document.activeElement ).toBe( button );
+		button.remove();
+	} );
+
+	it( 'puts the title of a screen in the frame on the tab, then gives the tab its own back', () => {
+		document.title = 'Dashboard';
+		host.open();
+		receive( { type: 'ready' } );
+
+		receive( { type: 'title', title: 'Chat with support' } );
+		expect( document.title ).toBe( 'Chat with support' );
+
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Dashboard' );
+
+		// A title the page gives itself meanwhile is its own, and stays.
+		receive( { type: 'title', title: 'Chat with support' } );
+		document.title = 'Posts';
+		receive( { type: 'title' } );
+		expect( document.title ).toBe( 'Posts' );
+	} );
+
+	it( "hands the app what it reads from a page's URL, and nothing else", () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/?flags=wapuu&ref=woocommerce-com&page=x&help-center=home'
+		);
+		host.open();
+		window.history.replaceState( {}, '', '/' );
+
+		expect( [ ...new URL( getFrame().src ).searchParams.keys() ].sort() ).toEqual( [
+			'flags',
+			'ref',
+			'siteId',
+		] );
+	} );
+
 	it( 'reports a blocked window, so the entry point can fall back to its link', () => {
 		host.open();
 		receive( { type: 'unavailable' } );

@@ -6,7 +6,7 @@ import { isAssistedWordPressMigration } from '../../../../../../utils/site-statu
 import { siteRoute } from '../../route';
 import { siteMigrationOverviewRoute } from '../route';
 
-export const siteMigrationShareAccessRoute = createRoute( {
+export const siteMigrationOverviewShareAccessRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Share access' ) } ] } ),
 	getParentRoute: () => siteRoute,
 	path: 'migration-overview/share-access',
@@ -28,7 +28,7 @@ export const siteMigrationShareAccessRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'migration-overview-share-access' )( {
+		createLazyRoute( 'site-migration-overview-share-access' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

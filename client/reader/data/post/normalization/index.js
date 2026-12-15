@@ -124,6 +124,25 @@ function identifyRedditPost( post ) {
 	return post;
 }
 
+// Some Jetpack sites rotate Open Graph banners as featured images on otherwise text-only posts.
+function skipSharingBanner( post ) {
+	if ( ! post.is_jetpack || ! post.featured_image || post.use_excerpt || ! post.content ) {
+		return post;
+	}
+
+	const { width, height } = post.post_thumbnail ?? {};
+	const filename = post.featured_image.split( /[?#]/ )[ 0 ].split( '/' ).pop();
+	if (
+		width === 1200 &&
+		( height === 628 || height === 630 ) &&
+		/(?:^|[-_])(?:og[-_]?images?|open[-_]?graph)(?:[-_.]|$)/i.test( filename )
+	) {
+		post.featured_image = null;
+		post.post_thumbnail = null;
+	}
+	return post;
+}
+
 // Order matters here: `removeEventHandlers` has to precede `detectMedia`, which snapshots markup
 // into post fields that are later rendered with `dangerouslySetInnerHTML`; `removeNoscript` has to
 // follow `detectMedia` and `detectPolls`, which read `noscript` fallbacks; and `makeContentLinksSafe`
@@ -181,6 +200,7 @@ const fastPostNormalizationRules = flow( [
 	makeSiteIdSafeForApi,
 	pickPrimaryTag,
 	safeImageProperties( READER_CONTENT_WIDTH ),
+	skipSharingBanner,
 	makeLinksSafe,
 	withContentDom( contentDomRules, contentSanitizers ),
 	createBetterExcerpt,

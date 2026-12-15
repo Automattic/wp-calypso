@@ -1,7 +1,5 @@
 import { fetchDomainInboundTransferStatus } from '@automattic/api-core';
 import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	Button,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
@@ -9,6 +7,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { lock } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
@@ -76,16 +75,16 @@ export function TransferUnlock( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ error && ! isChecking && <Notice variant="error">{ getErrorMessage() }</Notice> }
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ ! isInitiallyUnlocked && (
-							<HStack justify="flex-start" alignment="center">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Icon icon={ lock } />
 								<Heading level="3">{ getHeadingText() }</Heading>
-							</HStack>
+							</Stack>
 						) }
 						<Text as="p">
 							{ ( isInitiallyUnknown || allowSkip ) && (
@@ -104,7 +103,7 @@ export function TransferUnlock( {
 							{ __( 'Once you have unlocked your domain click on the button below to proceed.' ) }
 						</Text>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								variant="primary"
 								onClick={ handleCheckUnlock }
@@ -113,10 +112,10 @@ export function TransferUnlock( {
 							>
 								{ getButtonText() }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

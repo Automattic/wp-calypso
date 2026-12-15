@@ -5,7 +5,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import EditEdgeRule from '..';
+import SiteEdgeRulesEditScreen from '..';
 import { render, queryClient } from '../../../../../../../../test-utils';
 import type { EdgeRule, EdgeRuleCatalog, Site } from '@automattic/api-core';
 
@@ -126,7 +126,7 @@ function mockPage( rules: EdgeRule[] = [ rule ] ) {
 		.reply( 200, true );
 }
 
-describe( '<EditEdgeRule>', () => {
+describe( '<SiteEdgeRulesEditScreen>', () => {
 	afterEach( () => {
 		delete window.app;
 	} );
@@ -149,7 +149,7 @@ describe( '<EditEdgeRule>', () => {
 			.query( true )
 			.reply( 200, { country_short: 'PL', country_long: 'Poland' } );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		await user.click(
 			await screen.findByRole( 'radio', {
@@ -199,7 +199,7 @@ describe( '<EditEdgeRule>', () => {
 			},
 		] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect( await screen.findByLabelText( 'IP addresses' ) ).toHaveValue( '203.0.113.10/32' );
 		expect(
@@ -211,7 +211,7 @@ describe( '<EditEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByText( 'This rule applies to example.com.' ) ).toBeVisible();
@@ -259,7 +259,7 @@ describe( '<EditEdgeRule>', () => {
 	test( 'explains when the rule is gone', async () => {
 		mockPage( [] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect(
 			await screen.findByText( 'We couldn’t find this rule. It may have been deleted.' )
@@ -277,7 +277,7 @@ describe( '<EditEdgeRule>', () => {
 			},
 		] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect( await screen.findByText( 'This rule can’t be edited here yet.' ) ).toBeVisible();
 	} );
@@ -285,7 +285,7 @@ describe( '<EditEdgeRule>', () => {
 	test( 'refuses to edit a rule the site doesn’t own', async () => {
 		mockPage( [ { ...rule, editable: false, scope: 'platform' } ] );
 
-		render( <EditEdgeRule siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
 
 		expect(
 			await screen.findByText( 'This rule is managed by WordPress.com and can’t be edited.' )

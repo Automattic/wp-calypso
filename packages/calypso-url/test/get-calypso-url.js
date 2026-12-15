@@ -58,23 +58,13 @@ function getCalypsoConfigHostnames() {
 	);
 }
 
-let backupWindow;
-
 function mockCaplysoOriginQueryArg( origin ) {
-	// mock the window.location.search string
-	window.location.search = `?calypso_origin=${ origin }`;
+	window.history.replaceState( null, '', `/?calypso_origin=${ origin }` );
 }
 
 describe( 'getCalypsoUrl', () => {
-	beforeAll( () => {
-		backupWindow = window;
-		Object.defineProperty( window, 'location', {
-			value: { search: '' },
-			writable: true,
-		} );
-	} );
-	afterAll( () => {
-		window = backupWindow;
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'it returns `https://wordpress.com` with no query args', () => {

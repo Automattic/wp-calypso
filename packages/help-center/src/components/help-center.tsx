@@ -93,6 +93,7 @@ const HelpCenter: React.FC< Container > = ( {
 				<HelpCenterSmooch
 					enableAuth={ isHelpCenterShown || hasOpenZendeskConversations }
 					hasOpenZendeskChat={ hasOpenZendeskChat }
+					blinksTitle={ fullScreen }
 				/>
 			) }
 		</>,
@@ -113,9 +114,7 @@ export default function ContextualizedHelpCenter( {
 	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
 	// A window is always open, so it keeps its own open state and can't reopen the panel elsewhere.
 	const isWindow = fullScreen && ! hasPanelControls;
-	HelpCenterStore.setHelpCenterAppId(
-		isWindow ? [ productAppId, EMBED_APP_ID ].filter( Boolean ).join( '_' ) : productAppId
-	);
+	HelpCenterStore.setHelpCenterAppId( productAppId, isWindow ? EMBED_APP_ID : undefined );
 
 	return (
 		<HelpCenterRequiredContextProvider value={ props }>

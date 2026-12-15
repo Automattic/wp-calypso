@@ -2,7 +2,7 @@ import { OFFSITE_REDIRECT } from '@automattic/api-core';
 import { useSearch } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { domainRoute } from '../../../app-dotcom/routes/domains/domain/route';
-import { cancelPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import type { Purchase } from '@automattic/api-core';
 
 /**
@@ -11,7 +11,7 @@ import type { Purchase } from '@automattic/api-core';
  */
 export function useDomainReturnLocation( purchase?: Purchase ) {
 	const { back_to: backTo, domain_back_to: domainBackTo } = useSearch( {
-		from: cancelPurchaseRoute.fullPath,
+		from: billingPurchaseCancelRoute.fullPath,
 	} );
 	const domainName =
 		backTo === 'domain' && ( purchase?.is_domain || purchase?.product_slug === OFFSITE_REDIRECT )

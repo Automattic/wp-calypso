@@ -1,5 +1,6 @@
 import { PLAN_FREE, PLAN_JETPACK_FREE } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { isSupportSession } from 'calypso/lib/user/support-user-interop';
 import wpcom from 'calypso/lib/wp';
 import { fetchModuleList } from 'calypso/state/jetpack/modules/actions';
@@ -201,5 +202,5 @@ export default async function redirectToWpAdminStats( context, next ) {
 	segments[ segments.length - 1 ] = siteId;
 	const query = context.querystring ? `?${ context.querystring }` : '';
 
-	window.location.replace( `${ statsAdminUrl }#!${ segments.join( '/' ) }${ query }` );
+	browserLocation.replace( `${ statsAdminUrl }#!${ segments.join( '/' ) }${ query }` );
 }

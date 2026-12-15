@@ -69,8 +69,6 @@ import './style.scss';
 
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
 
-type WPBreakpoint = Parameters< typeof useViewportMatch >[ 0 ];
-
 const SPACING = {
 	DEFAULT: 6,
 	SMALL: 4,
@@ -175,19 +173,17 @@ function SiteOverviewSecondaryCards( {
 	);
 }
 
-function SiteOverview( {
+export default function SiteOverviewScreen( {
 	siteSlug,
 	search = {},
-	breakpoints,
 }: {
 	siteSlug: string;
 	search?: SiteOverviewSearch;
-	breakpoints?: { large: WPBreakpoint; small: WPBreakpoint };
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
-	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isLargeViewport = useViewportMatch( 'wide' );
+	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
@@ -333,5 +329,3 @@ function SiteOverview( {
 		</PageLayout>
 	);
 }
-
-export default SiteOverview;

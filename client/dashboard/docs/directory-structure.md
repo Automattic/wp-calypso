@@ -25,6 +25,16 @@ Everything else a screen uses lives in an area.
 
 `app-dotcom/routes/tree.tsx` puts the routes together.
 
+### Naming
+
+- A route is named for its URL, with the segments in order, the action last and `Route` at the end: `/sites/$siteSlug/settings/crontab/add` is `siteSettingsCrontabAddRoute`. The first segment names the area: `site`, `domain`, `emails`, `plugins`. Under `/me` the section does instead: `billing`, `preferences`, `security`. The exception is `meNotifications`, which would otherwise clash with `/notifications`.
+- A parameter for one item of a list replaces the list with its singular: `siteRoute`, `domainRoute`, `siteBackupRoute`, `billingPurchaseRoute`. A parameter at the end of the URL is left out: `domainForwardingEditRoute`.
+- An index route adds `Index`: `siteSettingsCrontabIndexRoute`. The exceptions are `siteOverviewRoute` and `domainOverviewRoute`.
+- Acronyms of three or more letters are written like words (`Php`, `Dns`, `Sms`, `Mcp`). Two-letter acronyms stay in capitals (`AI`).
+- The screen is `export default function`, named after its route with `Screen` in place of `Route` and without `Index`: `SiteSettingsCrontabScreen`. Layout and error components follow the same pattern, ending in `Layout` and `Error`: `SiteLayout`, `SiteError`.
+- `createLazyRoute()` takes the route's name in kebab case, without `Route`: `site-settings-crontab-index`.
+- The top-level `describe()` of a screen's test is the screen's name in angle brackets: `<SiteSettingsCrontabScreen>`.
+
 ## Areas
 
 Areas hold the building blocks screens are made of: one folder per feature, named for the concept rather than a URL or a menu.

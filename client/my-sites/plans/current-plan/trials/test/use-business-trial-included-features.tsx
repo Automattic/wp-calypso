@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useSelector } from 'calypso/state';
@@ -13,12 +14,12 @@ vi.mock( 'i18n-calypso', () =>
 vi.mock( 'calypso/state', () => ( { useSelector: vi.fn() } ) );
 vi.mock( 'calypso/state/sites/selectors', () => ( { getSiteId: () => 123 } ) );
 
-const originalLocation = window.location;
-beforeAll( () => Object.defineProperty( window, 'location', { value: { href: '' } } ) );
-afterAll( () => Object.defineProperty( window, 'location', { value: originalLocation } ) );
+beforeEach( () => {
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+} );
 afterEach( () => {
 	vi.clearAllMocks();
-	window.location.href = '';
+	vi.restoreAllMocks();
 } );
 
 test.each( [
@@ -33,8 +34,8 @@ test.each( [
 		useBusinessTrialIncludedFeatures( 'example.com', 'https://example.com/wp-admin/' )
 	);
 	result.current.find( ( feature ) => feature.id === 'seo-tools' )?.buttonClick?.();
-	expect( window.location.href ).toBe(
-		native ? 'https://example.com/wp-admin/admin.php?page=jetpack-seo' : ''
+	expect( vi.mocked( browserLocation.assign ).mock.calls ).toEqual(
+		native ? [ [ 'https://example.com/wp-admin/admin.php?page=jetpack-seo' ] ] : []
 	);
 	expect( vi.mocked( page ).mock.calls ).toEqual(
 		native ? [] : [ [ '/marketing/traffic/example.com' ] ]

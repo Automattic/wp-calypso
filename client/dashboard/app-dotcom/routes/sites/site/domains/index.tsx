@@ -45,7 +45,7 @@ import {
 	isPendingPrimaryDomain,
 	isPrimaryDomainCandidate,
 } from '../../../../../utils/domain';
-import { siteSettingsRedirectRoute } from '../settings/site-redirect/route';
+import { siteSettingsSiteRedirectRoute } from '../settings/site-redirect/route';
 import type { DataViewsSearch } from '../../../../../utils/dataviews-search';
 import type { DomainSummary } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
@@ -58,7 +58,7 @@ export type SiteDomainsSearch = DataViewsSearch & {
 	action?: 'change-site-address';
 };
 
-function SiteDomains( {
+export default function SiteDomainsScreen( {
 	siteSlug,
 	search = {},
 }: {
@@ -183,7 +183,7 @@ function SiteDomains( {
 										redirect: <b>{ redirect.location }</b>,
 										link: (
 											<RouterLink
-												to={ siteSettingsRedirectRoute.fullPath }
+												to={ siteSettingsSiteRedirectRoute.fullPath }
 												params={ { siteSlug: site.slug } }
 											/>
 										),
@@ -237,5 +237,3 @@ function SiteDomains( {
 		</PageLayout>
 	);
 }
-
-export default SiteDomains;

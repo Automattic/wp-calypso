@@ -53,13 +53,25 @@ export type HelpCenterEmbedHostOptions = {
 	onChange?: ( state: HelpCenterEmbedHostState ) => void;
 };
 
+export type HelpCenterEmbedHostOpenOptions = {
+	/**
+	 * No click led here, as when a link to the page opens the Help Center. A browser only opens
+	 * a window on a click, so the page offers that click where the frame would be.
+	 */
+	offerWindow?: boolean;
+};
+
 export type HelpCenterEmbedHost = {
 	/**
 	 * @returns Whether it opened. A browser can block the window.
 	 */
-	open( intent?: HelpCenterEmbedIntent ): boolean;
+	open( intent?: HelpCenterEmbedIntent, options?: HelpCenterEmbedHostOpenOptions ): boolean;
 	close(): void;
 	toggle(): boolean;
+	/**
+	 * Tells the Help Center what changed about where the person is on this page.
+	 */
+	setContext( changes: HelpCenterEmbedContext ): void;
 	getState(): HelpCenterEmbedHostState;
 	destroy(): void;
 };
@@ -76,6 +88,9 @@ const MODE_TTL = 24 * 60 * 60 * 1000;
 const BLOCKED_FRAME_TTL = 60 * 60 * 1000;
 
 const COOKIE_CHECK_PATH = '/widgets/3rd-party-cookie-check/';
+
+// What the Help Center reads from the URL of a page it runs on, so it gets it from this page's.
+const PAGE_ARGS: Record< string, string > = { flags: 'wapuu', ref: 'woocommerce-com' };
 const COOKIES_ALLOWED = 'WPCOM:3PC:allowed';
 const COOKIES_BLOCKED = 'WPCOM:3PC:blocked';
 
@@ -180,7 +195,7 @@ export function createHelpCenterEmbedHost(
 	const appOrigin = appUrl.origin;
 	const cookieCheckUrl = options.cookieCheckUrl || new URL( COOKIE_CHECK_PATH, appOrigin ).href;
 	const strings = { ...DEFAULT_STRINGS, ...options.strings };
-	const context = options.context;
+	let context = options.context;
 	let container: HTMLDivElement | undefined;
 	let frame: HTMLIFrameElement | undefined;
 	// Lies over the frame's header, because a drag has to be followed from this page.
@@ -196,6 +211,10 @@ export function createHelpCenterEmbedHost(
 	let readyTimer: ReturnType< typeof setTimeout > | undefined;
 	let isDestroyed = false;
 	let stopCookieCheck: ( () => void ) | undefined;
+	// What had the focus when the page opened the Help Center, which gets it back.
+	let opener: HTMLElement | undefined;
+	// The tab's own title and the frame's, while the frame's is on the tab.
+	let titles: { page: string; frame: string } | undefined;
 
 	let state: HelpCenterEmbedHostState = {
 		mode: readRememberedMode(),
@@ -214,11 +233,17 @@ export function createHelpCenterEmbedHost(
 			return;
 		}
 
+		const hasClosed = state.shown && ! next.shown;
+
 		state = next;
 
 		if ( container ) {
 			container.hidden = ! state.shown;
 			container.classList.toggle( 'is-minimized', state.minimized );
+		}
+
+		if ( hasClosed ) {
+			returnFocus();
 		}
 
 		if ( handle && state.minimized ) {
@@ -232,12 +257,47 @@ export function createHelpCenterEmbedHost(
 		options.onChange?.( state );
 	}
 
+	/**
+	 * Gives the focus back when the Help Center closes with it, as the panel does.
+	 */
+	function returnFocus(): void {
+		const active = document.activeElement;
+
+		if ( opener?.isConnected && ( ! active || active === frame || active === document.body ) ) {
+			opener.focus();
+		}
+
+		opener = undefined;
+	}
+
+	/**
+	 * Puts on the tab the title a screen in the frame has, or gives the tab its own back.
+	 */
+	function setTitle( title: unknown ): void {
+		// A title the page gave itself meanwhile is its own, and stays.
+		const page = titles?.frame === document.title ? titles.page : document.title;
+
+		if ( typeof title === 'string' && title ) {
+			document.title = title.slice( 0, 200 );
+			titles = { page, frame: document.title };
+		} else if ( titles ) {
+			titles = undefined;
+			document.title = page;
+		}
+	}
+
 	function getAppUrl( args: Record< string, string > = {} ): string {
 		const url = new URL( appUrl.href );
+		const pageArgs = new URLSearchParams( window.location.search );
 
 		if ( options.siteId ) {
 			url.searchParams.set( 'siteId', String( options.siteId ) );
 		}
+		Object.entries( PAGE_ARGS ).forEach( ( [ key, value ] ) => {
+			if ( pageArgs.get( key ) === value ) {
+				url.searchParams.set( key, value );
+			}
+		} );
 		Object.entries( args ).forEach( ( [ key, value ] ) => url.searchParams.set( key, value ) );
 
 		return url.href;
@@ -250,6 +310,17 @@ export function createHelpCenterEmbedHost(
 	function clearTimers(): void {
 		clearTimeout( aliveTimer );
 		clearTimeout( readyTimer );
+	}
+
+	/**
+	 * What the window's URL says to open on, which is all a window that is already open can be told.
+	 */
+	function getWindowArgs( intent?: HelpCenterEmbedIntent ): Record< string, string > {
+		if ( intent?.link ) {
+			return { link: intent.link, ...( intent.postId ? { postId: String( intent.postId ) } : {} ) };
+		}
+
+		return intent?.chat ? { chat: '1' } : {};
 	}
 
 	function openWindow( intent?: HelpCenterEmbedIntent ): boolean {
@@ -267,8 +338,10 @@ export function createHelpCenterEmbedHost(
 			return false;
 		}
 
-		if ( intent?.link || isBlank( popup ) ) {
-			popup.location.href = getAppUrl( intent?.link ? { link: intent.link } : {} );
+		const args = getWindowArgs( intent );
+
+		if ( Object.keys( args ).length || isBlank( popup ) ) {
+			popup.location.href = getAppUrl( args );
 		}
 
 		popup.focus();
@@ -289,31 +362,35 @@ export function createHelpCenterEmbedHost(
 		handle = undefined;
 		isAppReady = false;
 		isAwaitingOpen = false;
+		setTitle( undefined );
 
 		if ( container && state.shown ) {
-			const fallback = document.createElement( 'div' );
-			const text = document.createElement( 'p' );
-			const button = document.createElement( 'button' );
-
-			fallback.className = 'help-center-embed__fallback';
-			text.textContent = strings.blocked;
-			button.type = 'button';
-			button.textContent = strings.openWindow;
-			// A new click, which is what lets the browser open the window.
-			button.addEventListener( 'click', () => openWindow( pendingIntent ) );
-			fallback.append( text, button );
-			container.replaceChildren( fallback );
-			button.focus();
+			offerWindow();
 		}
 
 		setState( { mode: 'popup', minimized: false } );
 	}
 
-	function ensureFrame(): void {
-		if ( frame ) {
-			return;
-		}
+	/**
+	 * Puts the button that opens the window where the frame would be.
+	 */
+	function offerWindow(): void {
+		const fallback = document.createElement( 'div' );
+		const text = document.createElement( 'p' );
+		const button = document.createElement( 'button' );
 
+		fallback.className = 'help-center-embed__fallback';
+		text.textContent = strings.blocked;
+		button.type = 'button';
+		button.textContent = strings.openWindow;
+		// A new click, which is what lets the browser open the window.
+		button.addEventListener( 'click', () => openWindow( pendingIntent ) );
+		fallback.append( text, button );
+		ensureContainer().replaceChildren( fallback );
+		button.focus();
+	}
+
+	function ensureContainer(): HTMLDivElement {
 		if ( ! document.getElementById( STYLE_ID ) ) {
 			const style = document.createElement( 'style' );
 			style.id = STYLE_ID;
@@ -328,11 +405,20 @@ export function createHelpCenterEmbedHost(
 			document.body.append( container );
 		}
 
+		return container;
+	}
+
+	function ensureFrame(): void {
+		if ( frame ) {
+			return;
+		}
+
 		isFrameAlive = false;
 		frame = document.createElement( 'iframe' );
 		frame.className = 'help-center-embed__frame';
 		frame.title = strings.title;
-		frame.allow = 'clipboard-write';
+		// The chat plays a sound when a message comes in, which a frame needs leave for.
+		frame.allow = 'clipboard-write; autoplay';
 		frame.src = getAppUrl();
 		const giveUpOnSilentFrame = () => {
 			if ( ! isFrameAlive ) {
@@ -345,7 +431,7 @@ export function createHelpCenterEmbedHost(
 			aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_LOAD_GRACE );
 		} );
 		handle = createHandle();
-		container.replaceChildren( frame, handle );
+		ensureContainer().replaceChildren( frame, handle );
 
 		clearTimers();
 		aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_ALIVE_TIMEOUT );
@@ -482,6 +568,9 @@ export function createHelpCenterEmbedHost(
 			case 'handle':
 				placeHandle( message.rect );
 				break;
+			case 'title':
+				setTitle( message.title );
+				break;
 			case 'close':
 				isAwaitingOpen = false;
 				setState( { shown: false, minimized: false } );
@@ -513,13 +602,32 @@ export function createHelpCenterEmbedHost(
 		}
 	}
 
-	function open( intent?: HelpCenterEmbedIntent ): boolean {
+	function open(
+		intent?: HelpCenterEmbedIntent,
+		{ offerWindow: isWithoutClick }: HelpCenterEmbedHostOpenOptions = {}
+	): boolean {
 		if ( isDestroyed ) {
 			return false;
 		}
 
 		if ( state.mode === 'popup' ) {
-			return openWindow( intent );
+			if ( ! isWithoutClick ) {
+				return openWindow( intent );
+			}
+
+			pendingIntent = intent;
+			ensureContainer();
+			// Shown before the offer, which takes the focus.
+			setState( { shown: true } );
+			offerWindow();
+
+			return true;
+		}
+
+		const active = document.activeElement;
+
+		if ( active instanceof HTMLElement && active !== frame && active !== document.body ) {
+			opener = active;
 		}
 
 		pendingIntent = intent ?? pendingIntent ?? {};
@@ -543,6 +651,30 @@ export function createHelpCenterEmbedHost(
 		isAwaitingOpen = false;
 		setState( { shown: false, minimized: false } );
 		postToApp( frame?.contentWindow, { type: 'close' } );
+	}
+
+	/**
+	 * Closes on Escape from anywhere on the page, as the panel does. The app sees to its own keys.
+	 */
+	function handleKeydown( event: KeyboardEvent ): void {
+		if ( event.key === 'Escape' && state.shown && ! state.minimized ) {
+			close();
+		}
+	}
+
+	function setContext( changes: HelpCenterEmbedContext ): void {
+		const next = { ...context, ...changes };
+
+		if ( JSON.stringify( next ) === JSON.stringify( context ) ) {
+			return;
+		}
+
+		context = next;
+
+		// A frame that isn't ready, and a window, read the context when they ask who the host is.
+		if ( isAppReady ) {
+			postToApp( frame?.contentWindow, { type: 'context', context } );
+		}
 	}
 
 	/**
@@ -610,6 +742,7 @@ export function createHelpCenterEmbedHost(
 
 	window.addEventListener( 'message', handleMessage );
 	window.addEventListener( 'resize', resetPosition );
+	document.addEventListener( 'keydown', handleKeydown );
 
 	if ( state.mode === undefined ) {
 		whenDomReady( checkCookies );
@@ -629,6 +762,7 @@ export function createHelpCenterEmbedHost(
 
 			return open();
 		},
+		setContext,
 		getState: () => state,
 		destroy() {
 			isDestroyed = true;
@@ -636,6 +770,8 @@ export function createHelpCenterEmbedHost(
 			clearTimers();
 			window.removeEventListener( 'message', handleMessage );
 			window.removeEventListener( 'resize', resetPosition );
+			document.removeEventListener( 'keydown', handleKeydown );
+			setTitle( undefined );
 			container?.remove();
 			container = undefined;
 			frame = undefined;

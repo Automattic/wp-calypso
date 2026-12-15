@@ -35,11 +35,14 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	// Order summary pane: WPCheckoutSidebarContent. The wrapper is already at
 	// least as tall as the window; its row stretches to fill it, so the pane
-	// runs to the bottom on a short page too.
+	// runs to the bottom on a short page too. Onboarding's layout
+	// (StepContainerV2) keeps its own white page.
 	@include break-large {
-		align-content: stretch;
+		&:not( .is-step-container-v2 ) {
+			align-content: stretch;
+		}
 
-		.checkout-sidebar-content {
+		&:not( .is-step-container-v2 ) .checkout-sidebar-content {
 			background: var( --studio-gray-0 );
 		}
 	}
@@ -54,27 +57,28 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 
 	// Variant 1's page: two equal halves, the 560px form at the right of the
-	// left one and the 424px summary at the left of the grey one.
+	// left one and the 424px summary at the left of the grey one. Onboarding's
+	// layout keeps its own columns.
 	@include break-large {
-		&.is-faster-to-pay {
+		&.is-faster-to-pay:not( .is-step-container-v2 ) {
 			grid-template-columns:
 				minmax( 0, 1fr ) minmax( 0, 648px ) minmax( 0, 648px )
 				minmax( 0, 1fr );
 		}
 
-		&.is-faster-to-pay .checkout-main-content {
+		&.is-faster-to-pay:not( .is-step-container-v2 ) .checkout-main-content {
 			max-width: 648px;
 		}
 
 		// The title 44px under the header and 24px over the first section; the
 		// summary level with that section.
-		&.is-faster-to-pay .checkout__main-title {
+		&.is-faster-to-pay:not( .is-step-container-v2 ) .checkout__main-title {
 			margin-block: 20px -8px;
 		}
 
 		// The grey pane runs to the top, behind the transparent header, with
 		// its left edge a 1px line at 3% black, as the design draws it.
-		&.is-faster-to-pay .checkout-sidebar-content {
+		&.is-faster-to-pay:not( .is-step-container-v2 ) .checkout-sidebar-content {
 			background: var( --checkout-redesign-pane );
 			box-shadow: inset 1px 0 0 rgba( $black, 0.03 );
 			padding: calc( var( --masterbar-checkout-height, 72px ) + 120px ) 24px 64px 64px;
@@ -234,10 +238,12 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	// Both variants mark required fields with an asterisk, and
 	// drop the reminder under Email.
-	&:is( .is-faster-to-pay, .is-price-clarity ) {
+	&:is( .is-faster-to-pay, .is-price-clarity ):not( .is-step-container-v2 ) {
 		// Variant 1's page is the design's off-white, under the grey pane.
 		background: var( --checkout-redesign-page );
+	}
 
+	&:is( .is-faster-to-pay, .is-price-clarity ) {
 		// Focus: a field's edge turns blue; buttons
 		// and links get a 2px blue outline.
 		.form-text-input:focus,
@@ -1521,6 +1527,11 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 }
 
+// Onboarding's layout has no grey pane for the bar to blend into.
+.is-step-container-v2 .checkout-redesign-pinned-totals > button {
+	background: color-mix( in srgb, var( --studio-white ) 82%, transparent );
+}
+
 // Phones, Variant 1: "Checkout", then the order summary as one slim card that
 // opens to a receipt, the cart cards in the page, 24px between sections and
 // 18px section headings (order summary at the top, tighter type).
@@ -1628,6 +1639,19 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 			align-self: stretch;
 			box-sizing: border-box;
 			padding: 0 16px;
+		}
+
+		// Onboarding's layout pads its own column and keeps its white page.
+		&.is-step-container-v2 {
+			.checkout-sidebar-content:has( .checkout-redesign-phone-summary ) {
+				background: none;
+			}
+
+			.checkout-step,
+			.checkout-redesign-phone-totals,
+			.checkout__step-wrapper > .checkout-pay-button-footer {
+				padding-inline: 0;
+			}
 		}
 
 		.checkout-step__header h2,
@@ -1839,6 +1863,11 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 			position: static;
 		}
 
+		// Onboarding's layout pads its own column.
+		&.is-step-container-v2 .checkout-steps__submit-button-wrapper {
+			padding-inline: 0;
+		}
+
 		.checkout__step-wrapper--last-step {
 			margin-block-end: 0;
 		}
@@ -1922,7 +1951,7 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 // short of the middle and the 384px summary starting 64px past it, both 48px
 // under the header. One step shows at a time, under the tracker.
 @include break-large {
-	.checkout-wrapper.checkout-redesign.is-price-clarity {
+	.checkout-wrapper.checkout-redesign.is-price-clarity:not( .is-step-container-v2 ) {
 		grid-template-columns:
 			minmax( 0, 1fr ) minmax( 0, 648px ) minmax( 0, 648px )
 			minmax( 0, 1fr );
@@ -1950,9 +1979,11 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 	}
 }
 
-.checkout-wrapper.checkout-redesign.is-price-clarity {
+.checkout-wrapper.checkout-redesign.is-price-clarity:not( .is-step-container-v2 ) {
 	background: var( --checkout-redesign-page );
+}
 
+.checkout-wrapper.checkout-redesign.is-price-clarity {
 	// One step on screen: the others, and their own Continue buttons, give
 	// way to the summary's button.
 	.checkout-step:not( .is-active ),
@@ -2208,7 +2239,7 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 // Variant 2 between Calypso's phone breakpoint and 1200px, the design's "compact"
 // width: the columns keep 32px from the middle instead of 64.
 @media (min-width: #{ $break-large }) and (max-width: 1199px) {
-	.checkout-wrapper.checkout-redesign.is-price-clarity {
+	.checkout-wrapper.checkout-redesign.is-price-clarity:not( .is-step-container-v2 ) {
 		// At least 32px from the window's left edge, as the design's compact
 		// layout; the form stays 480px wide where there's room.
 		.checkout-main-content {
@@ -2243,7 +2274,8 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 // and the step count, then the summary open under the step with the step's
 // button in its totals; 24px between them.
 @media (max-width: #{ $break-large - 1 }) {
-	.checkout-wrapper.checkout-redesign.is-price-clarity {
+	// Onboarding's layout keeps its own page, top bar and spacing.
+	.checkout-wrapper.checkout-redesign.is-price-clarity:not( .is-step-container-v2 ) {
 		// One column no wider than the screen, however long a name in it.
 		grid-template-columns: minmax( 0, 1fr );
 		grid-template-areas:
@@ -2255,6 +2287,14 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 			padding: 16px 16px 0;
 		}
 
+		.checkout-sidebar-content {
+			background: var( --checkout-redesign-page );
+			margin-block-start: 0;
+			padding: 24px 16px;
+		}
+	}
+
+	.checkout-wrapper.checkout-redesign.is-price-clarity {
 		.checkout__main-title {
 			margin: 0;
 			padding: 0;
@@ -2264,12 +2304,6 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 		// there's no room to keep for one under the steps.
 		.checkout__step-wrapper--last-step {
 			margin-block-end: 0;
-		}
-
-		.checkout-sidebar-content {
-			background: var( --checkout-redesign-page );
-			margin-block-start: 0;
-			padding: 24px 16px;
 		}
 
 		.checkout__summary-button {

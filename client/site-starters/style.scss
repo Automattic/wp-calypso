@@ -1,0 +1,38 @@
+@import 'calypso/assets/stylesheets/shared/functions/z-index';
+@import '@wordpress/base-styles/breakpoints';
+
+// Mirrors the Pattern Library's layout in `client/my-sites/patterns/style.scss`: the page runs
+// under the 2026 navigation.
+.is-section-site-starters {
+	.layout__content {
+		padding: 0;
+		// Unlike `hidden`, `clip` keeps the directory's sidebar sticky.
+		overflow: clip;
+
+		.masterbar {
+			z-index: z-index( 'root', '.main' ) - 1;
+		}
+
+		a {
+			text-decoration: none;
+		}
+	}
+
+	.layout__primary .main {
+		padding-block-end: 0;
+	}
+
+	&:has( .x-nav--2026-redesign ) {
+		.layout__content {
+			padding-block-start: 0;
+		}
+
+		.site-starters-directory__header {
+			padding-block-start: calc( 64px + var( --nav-2026-height ) );
+
+			@media ( max-width: $break-medium ) {
+				padding-block-start: calc( 40px + var( --nav-2026-height ) );
+			}
+		}
+	}
+}

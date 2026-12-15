@@ -1,17 +1,13 @@
 import { DotcomFeatures, Site } from '@automattic/api-core';
 import { installPluginMutation, invalidatePlugins } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import { DataViews, filterSortAndPaginate, View } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useMemo, useState } from 'react';
 import { SiteLink } from '../../../../components/site-link';
@@ -208,7 +204,7 @@ export const SitesWithoutThisPlugin = ( {
 					};
 
 					return (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<Text>
 								{ sprintf(
 									// translators: 1: plugin name, 2: site name.
@@ -217,7 +213,7 @@ export const SitesWithoutThisPlugin = ( {
 									siteLabel
 								) }
 							</Text>
-							<HStack spacing={ 2 } justify="right">
+							<Stack gap="sm" align="center" justify="right">
 								<Button
 									variant="tertiary"
 									onClick={ () => closeModal?.() }
@@ -234,8 +230,8 @@ export const SitesWithoutThisPlugin = ( {
 								>
 									{ __( 'Install plugin' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					);
 				},
 				supportsBulk: false,

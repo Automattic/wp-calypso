@@ -1,11 +1,8 @@
 import { Domain, DomainTransferStatus } from '@automattic/api-core';
-import {
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -129,7 +126,7 @@ export default function TransferredDomainDetails( { domain }: { domain: Domain }
 		}
 		return (
 			// To do: add cta once we implemented the transfer flow
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<RouterLinkButton
 					variant="primary"
 					to={ domainTransferSetupRoute.fullPath }
@@ -137,17 +134,17 @@ export default function TransferredDomainDetails( { domain }: { domain: Domain }
 				>
 					{ last_transfer_error ? __( 'Restart Transfer' ) : __( 'Start Transfer' ) }
 				</RouterLinkButton>
-			</HStack>
+			</Stack>
 		);
 	};
 
 	const errorLevel = !! last_transfer_error || DomainTransferStatus.CANCELLED === transfer_status;
 	return (
 		<Notice variant={ errorLevel ? 'error' : 'info' }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ renderDescriptionText() }
 				{ renderStartTransferButton() }
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

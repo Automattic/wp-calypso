@@ -30,4 +30,5 @@ export interface ArticleContentProps {
 	currentSiteDomain?: string;
 	isEligibleForChat: boolean;
 	forceEmailSupport: boolean;
+	openLinksInNewTab?: boolean;
 }

@@ -1,6 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { isSupportSession } from '@automattic/calypso-support-session';
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	getLanguage,
 	getLanguageSlugs,
@@ -281,7 +282,7 @@ export async function redirectLoggedOut( context, next ) {
 	}
 
 	if ( ! isUserLoggedIn( state ) && isWooCommerceQrLoginContext( context ) ) {
-		window.location = getWooMobileLoginFallbackUrl( context );
+		browserLocation.assign( getWooMobileLoginFallbackUrl( context ) );
 		return;
 	}
 
@@ -347,7 +348,7 @@ export async function redirectLoggedOut( context, next ) {
 	}
 
 	// force full page reload to avoid SSR hydration issues.
-	window.location = login( buildLoginParameters( context, state ) );
+	browserLocation.assign( login( buildLoginParameters( context, state ) ) );
 	return;
 }
 
@@ -560,7 +561,7 @@ export const maybeRedirectToMultiSiteDashboard =
 		if ( isForcedOptIn || shouldForceRedirect?.( context ) ) {
 			const redirectUrl = typeof path === 'function' ? path( context.params, context.query ) : path;
 			bumpStat( 'dashboard-redirect', isForcedOptIn ? 'forced-opt-in' : 'feature-flag' );
-			window.location.replace( dashboardLink( redirectUrl ?? context.path ) );
+			browserLocation.replace( dashboardLink( redirectUrl ?? context.path ) );
 			return;
 		}
 

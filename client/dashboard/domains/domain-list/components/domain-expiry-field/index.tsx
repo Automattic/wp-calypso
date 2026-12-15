@@ -1,10 +1,10 @@
 import { DomainSubtype, DomainStatus } from '@automattic/api-core';
 import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { canEnableAutoRenew, needsPaymentMethodToAutoRenew } from '../../../../utils/domain';
@@ -51,7 +51,7 @@ export const DomainExpiryField = ( {
 		? autoRenewOnLabel
 		: canEnableAutoRenew( domain ) && (
 				<RouterLink
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: domain.subscription_id } }
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_domains_turn_on_auto_renew_click', {
@@ -64,7 +64,7 @@ export const DomainExpiryField = ( {
 			);
 
 	return (
-		<VStack justify="flex-start" alignment="left" spacing={ 0 }>
+		<Stack direction="column" align="flex-start" justify="flex-start">
 			<Text intent={ domain.expired ? 'error' : undefined }>
 				{ domain.expired
 					? sprintf(
@@ -75,6 +75,6 @@ export const DomainExpiryField = ( {
 					: value }
 			</Text>
 			{ ! domain.expired && renewLabel && <Text variant="muted">{ renewLabel }</Text> }
-		</VStack>
+		</Stack>
 	);
 };

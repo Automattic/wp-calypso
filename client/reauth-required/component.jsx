@@ -1,4 +1,4 @@
-import { determineUrlType, URL_TYPE } from '@automattic/calypso-url';
+import { browserLocation, determineUrlType, URL_TYPE } from '@automattic/calypso-url';
 import { getQueryArg } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import React, { useEffect } from 'react';
@@ -34,7 +34,7 @@ export default function ReauthRequired() {
 						ALLOWED_ORIGINS.includes( url.origin )
 					) {
 						// Use the resolved URL's href to ensure correct navigation for pathnames
-						window.location.href = url.href;
+						browserLocation.assign( url.href );
 					} else {
 						// eslint-disable-next-line no-console
 						console.warn( `Skipping potentially unsafe redirect to: ${ redirectTo }` );

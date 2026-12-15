@@ -28,7 +28,7 @@ if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
 
-	// jsdom 20 has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
+	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
 	if ( typeof window.PointerEvent === 'undefined' ) {
 		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
 			pointerId: number;
@@ -39,6 +39,16 @@ if ( isJsdom ) {
 				this.pointerType = init.pointerType ?? '';
 			}
 		};
+	}
+
+	// jsdom has `ontouchstart` but no `onpointerdown`, so code that picks its event by feature
+	// detection, such as the Popover's click-outside handler, takes a touch path desktop browsers don't.
+	if ( ! ( 'onpointerdown' in document ) ) {
+		Object.defineProperty( window.Document.prototype, 'onpointerdown', {
+			value: null,
+			writable: true,
+			configurable: true,
+		} );
 	}
 }
 

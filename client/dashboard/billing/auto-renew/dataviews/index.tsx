@@ -1,14 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	ToggleControl,
-} from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLocale } from '../../../app/locale';
-import { changePaymentMethodRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import { ActionList } from '../../../components/action-list';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { formatDate } from '../../../utils/datetime';
@@ -147,7 +143,7 @@ export function getFields( {
 										size="compact"
 										onClick={ () =>
 											navigate( {
-												to: changePaymentMethodRoute.fullPath,
+												to: billingPurchasePaymentMethodChangeRoute.fullPath,
 												params: { purchaseId: purchase.ID },
 											} )
 										}
@@ -164,7 +160,7 @@ export function getFields( {
 					! purchase.is_rechargeable &&
 					! purchase.is_iap_purchase;
 				return (
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<ToggleControl
 							__nextHasNoMarginBottom
 							label={
@@ -180,7 +176,7 @@ export function getFields( {
 							help={ help }
 						/>
 						{ showNoPaymentMethodNotice && (
-							<HStack justify="space-between" alignment="center" spacing={ 3 }>
+							<Stack gap="md" align="center" justify="space-between">
 								<span>{ __( 'Will not auto-renew because there is no payment method' ) }</span>
 								<Button
 									variant="secondary"
@@ -188,16 +184,16 @@ export function getFields( {
 									__next40pxDefaultSize
 									onClick={ () =>
 										navigate( {
-											to: changePaymentMethodRoute.fullPath,
+											to: billingPurchasePaymentMethodChangeRoute.fullPath,
 											params: { purchaseId: purchase.ID },
 										} )
 									}
 								>
 									{ __( 'Add payment method' ) }
 								</Button>
-							</HStack>
+							</Stack>
 						) }
-					</VStack>
+					</Stack>
 				);
 			},
 		},

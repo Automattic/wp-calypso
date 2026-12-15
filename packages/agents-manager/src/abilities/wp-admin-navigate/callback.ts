@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { __, sprintf } from '@wordpress/i18n';
 import { getActiveSessionId } from '../../utils/agent-session';
 import { getWpAdminRouteTracksProps, recordAgentsManagerTracksEvent } from '../../utils/tracks';
@@ -88,9 +89,9 @@ export async function wpAdminNavigateCallback(
 		// A same-page destination must still reload — assigning an identical
 		// URL would be a no-op and the parked call would read as a decline.
 		if ( destination === window.location.pathname + window.location.search ) {
-			window.location.reload();
+			browserLocation.reload();
 		} else {
-			window.location.href = destination;
+			browserLocation.assign( destination );
 		}
 	}, NAVIGATE_DELAY_MS );
 

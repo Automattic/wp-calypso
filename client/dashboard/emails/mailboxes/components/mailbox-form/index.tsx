@@ -1,13 +1,11 @@
 import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	Button,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { seen, unseen } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Text } from '../../../../components/text';
@@ -102,9 +100,9 @@ export const MailboxForm = ( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ mailboxEntity.provider === MailboxProvider.Google && (
-				<HStack alignment="flex-start">
+				<Stack gap="sm" align="flex-start">
 					<MailboxInput
 						fieldName={ FIELD_FIRSTNAME }
 						mailboxEntity={ mailboxEntity }
@@ -121,7 +119,7 @@ export const MailboxForm = ( {
 						onBlur={ onBlur }
 						onChange={ changeHandler }
 					/>
-				</HStack>
+				</Stack>
 			) }
 			<MailboxInput
 				fieldName={ FIELD_MAILBOX }
@@ -138,7 +136,7 @@ export const MailboxForm = ( {
 				onChange={ changeHandler }
 			/>
 
-			<VStack>
+			<Stack direction="column" gap="sm">
 				<MailboxInput
 					fieldName={ FIELD_PASSWORD }
 					type={ isPasswordVisible ? 'text' : 'password' }
@@ -195,7 +193,7 @@ export const MailboxForm = ( {
 						) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 
 			{ showPasswordResetEmailField && (
 				<MailboxInput
@@ -221,6 +219,6 @@ export const MailboxForm = ( {
 					</Button>
 				</ButtonStack>
 			) }
-		</VStack>
+		</Stack>
 	);
 };

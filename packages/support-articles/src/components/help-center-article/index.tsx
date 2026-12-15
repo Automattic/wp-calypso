@@ -18,6 +18,7 @@ export const HelpCenterArticle = ( {
 	isEligibleForChat,
 	forceEmailSupport,
 	siteId,
+	openLinksInNewTab,
 }: {
 	sectionName: string;
 	currentSiteDomain?: string;
@@ -25,6 +26,8 @@ export const HelpCenterArticle = ( {
 	forceEmailSupport: boolean;
 	/** Site the support session is about, attached as `blog_id` on Tracks events. */
 	siteId?: number | string;
+	/** Open the guide's links in a new tab. See `useContentFilter`. */
+	openLinksInNewTab?: boolean;
 } ) => {
 	const [ searchParams ] = useSearchParams();
 	const postUrl = searchParams.get( 'link' ) || '';
@@ -125,6 +128,7 @@ export const HelpCenterArticle = ( {
 					currentSiteDomain={ currentSiteDomain }
 					isEligibleForChat={ isEligibleForChat }
 					forceEmailSupport={ forceEmailSupport }
+					openLinksInNewTab={ openLinksInNewTab }
 				/>
 			) }
 			{ ! isLoading && error && (

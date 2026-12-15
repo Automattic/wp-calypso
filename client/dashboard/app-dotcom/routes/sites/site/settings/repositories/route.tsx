@@ -32,7 +32,7 @@ export const siteSettingsRepositoriesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-repositories' )( {
+		createLazyRoute( 'site-settings-repositories-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

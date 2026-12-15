@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../app/router/redirect';
 import { emailsRoute, redirectIfInvalidDomain } from '../../route';
 
-export const setUpMailboxRoute = createRoute( {
+export const emailsSetUpMailboxRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -55,7 +55,7 @@ export const setUpMailboxRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../add-mailbox/domain/provider/interval' ).then( ( d ) =>
-		createLazyRoute( 'add-mailbox' )( {
+		createLazyRoute( 'emails-set-up-mailbox' )( {
 			component: d.default,
 		} )
 	)

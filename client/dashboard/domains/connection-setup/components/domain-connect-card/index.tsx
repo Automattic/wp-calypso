@@ -1,11 +1,7 @@
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
@@ -93,7 +89,7 @@ export default function DomainConnectCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					{ error && renderErrorMessage() }
 					{ ! error && renderDefaultContent() }
 					<ButtonStack justify="flex-start">
@@ -109,7 +105,7 @@ export default function DomainConnectCard( {
 					<Text size="medium" weight={ 500 }>
 						{ __( 'Need help?' ) }
 					</Text>
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<InlineSupportLink supportContext="map-domain-setup-instructions">
 							{ __( 'Domain connection guide' ) }
 						</InlineSupportLink>
@@ -124,8 +120,8 @@ export default function DomainConnectCard( {
 						>
 							{ __( 'Use manual setup' ) }
 						</Button>
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

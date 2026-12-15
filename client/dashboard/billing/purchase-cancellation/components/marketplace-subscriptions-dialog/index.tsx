@@ -1,5 +1,6 @@
-import { Modal, __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { sprintf, __, _n, _x } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import * as React from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import type { Purchase } from '@automattic/api-core';
@@ -39,7 +40,7 @@ const MarketPlaceSubscriptionsWarning = ( {
 				) }
 				onRequestClose={ closeDialog }
 			>
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<p>
 						{ 1 === activeSubscriptions.length
 							? __( 'The following subscription depends on your plan:' )
@@ -78,7 +79,7 @@ const MarketPlaceSubscriptionsWarning = ( {
 							{ primaryButtonText ?? __( 'Remove Plan & All Subscriptions' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		)
 	);

@@ -1,11 +1,7 @@
-import {
-	Button,
-	CheckboxControl,
-	ToggleControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, CheckboxControl, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
@@ -116,7 +112,7 @@ export function AtomicRevertStep( props: AtomicRevertStepProps ) {
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SectionHeader level={ 3 } title={ __( 'Proceed with caution' ) } />
 			<Text as="p">
 				<Text as="span" highlightWords={ highlightWords }>
@@ -199,6 +195,6 @@ export function AtomicRevertStep( props: AtomicRevertStepProps ) {
 					onChange={ setEnableLosslessRevert! }
 				/>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

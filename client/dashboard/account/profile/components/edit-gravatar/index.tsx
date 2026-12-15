@@ -1,7 +1,8 @@
 import { GravatarQuickEditorCore } from '@gravatar-com/quick-editor';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, upload, caution } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState, useEffect, useRef, CSSProperties, KeyboardEvent } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -118,7 +119,7 @@ const EditGravatar = ( { isEmailVerified = true, avatarUrl, userEmail }: EditGra
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<ButtonStack justify="flex-start">
 				<button
 					type="button"
@@ -175,7 +176,7 @@ const EditGravatar = ( { isEmailVerified = true, avatarUrl, userEmail }: EditGra
 					{ __( 'Please verify your email address to change your avatar.' ) }
 				</Notice>
 			) }
-		</VStack>
+		</Stack>
 	);
 };
 

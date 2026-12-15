@@ -43,7 +43,7 @@ const searchableFields = [
 	},
 ];
 
-export default function PluginsList() {
+export default function PluginsManageScreen() {
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );
 	const isSmallViewport = useViewportMatch( 'xlarge', '<' );
 	const {

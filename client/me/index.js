@@ -48,6 +48,16 @@ export default function () {
 
 	page( '/me/get-apps', controller.appsRedirect );
 
+	if ( config.isEnabled( 'sign-in-with-claude' ) ) {
+		page(
+			'/me/connect-claude',
+			setupPreferences,
+			controller.connectClaude,
+			makeLayout,
+			clientRender
+		);
+	}
+
 	// Old setup URLs; manual setup now lives in the dashboard.
 	page(
 		'/me/mcp/setup',

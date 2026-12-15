@@ -17,10 +17,6 @@ import {
 	setScroll,
 	siteSettings,
 } from 'calypso/my-sites/site-settings/settings-controller';
-import {
-	redirectIfCantDeleteSite,
-	redirectIfCantStartSiteOwnerTransfer,
-} from 'calypso/sites/settings/administration/controller';
 
 function redirectToAiToolsSettings( context ) {
 	return page.redirect( `/sites/${ context.params.site }/settings/ai-tools` );
@@ -59,10 +55,7 @@ export default function () {
 	page(
 		'/settings/delete-site/:site_id',
 		siteSelection,
-		redirectToolsIfRemoveDuplicateViewsExperimentEnabled,
-		redirectIfCantDeleteSite,
-		makeLayout,
-		clientRender
+		redirectToolsIfRemoveDuplicateViewsExperimentEnabled
 	);
 
 	page(
@@ -86,10 +79,7 @@ export default function () {
 	page(
 		'/settings/start-over/:site_id',
 		siteSelection,
-		redirectToolsIfRemoveDuplicateViewsExperimentEnabled,
-		redirectIfCantDeleteSite,
-		makeLayout,
-		clientRender
+		redirectToolsIfRemoveDuplicateViewsExperimentEnabled
 	);
 
 	page(
@@ -105,10 +95,7 @@ export default function () {
 	page(
 		'/settings/start-site-transfer/:site_id',
 		siteSelection,
-		redirectToolsIfRemoveDuplicateViewsExperimentEnabled,
-		redirectIfCantStartSiteOwnerTransfer,
-		makeLayout,
-		clientRender
+		redirectToolsIfRemoveDuplicateViewsExperimentEnabled
 	);
 
 	page(
