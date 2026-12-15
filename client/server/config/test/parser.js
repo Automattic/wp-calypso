@@ -77,6 +77,7 @@ describe( 'parser', () => {
 	let realProcessEnv;
 	beforeEach( () => {
 		realProcessEnv = { ...process.env };
+		delete process.env.ACTIVE_FEATURE_FLAGS;
 	} );
 
 	afterEach( () => {
