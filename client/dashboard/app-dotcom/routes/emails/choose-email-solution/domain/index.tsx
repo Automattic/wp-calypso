@@ -4,9 +4,9 @@ import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -263,7 +263,7 @@ export default function ChooseEmailSolution() {
 				) ) }
 
 			{ isTitanPlanSelectionEnabled && (
-				<VStack className="choose-email-solution-domain-wide" spacing={ 6 }>
+				<Stack direction="column" gap="xl" className="choose-email-solution-domain-wide">
 					<TitanPlanGrid
 						domain={ domain }
 						domainName={ domainName }
@@ -305,7 +305,7 @@ export default function ChooseEmailSolution() {
 							}
 						/>
 					) }
-				</VStack>
+				</Stack>
 			) }
 
 			{ currentTier && (

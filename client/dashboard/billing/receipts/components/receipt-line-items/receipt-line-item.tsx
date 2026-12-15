@@ -52,7 +52,7 @@ export default function ReceiptLineItem( {
 						<Stack direction="column">
 							{ termLabel && <Text>{ termLabel }</Text> }
 							{ item.domain && <Text variant="muted">{ item.domain }</Text> }
-							{ item.licensed_quantity && (
+							{ !! item.licensed_quantity && (
 								<Text>{ renderTransactionQuantitySummary( item ) }</Text>
 							) }
 							{ isTransactionJetpackSearch10kTier( item ) && (

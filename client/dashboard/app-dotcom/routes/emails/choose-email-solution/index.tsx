@@ -2,9 +2,9 @@ import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -84,7 +84,7 @@ export default function ChooseEmailPlan() {
 					/>
 				</ToggleGroupControl>
 			</div>
-			<VStack className="choose-email-solution-wide" spacing={ 6 }>
+			<Stack direction="column" gap="xl" className="choose-email-solution-wide">
 				<TitanPlanGrid
 					domainName=""
 					interval={ billingInterval }
@@ -98,7 +98,7 @@ export default function ChooseEmailPlan() {
 					hasFreeTrial={ false }
 					onSelect={ () => selectPlan( MailboxProvider.Google ) }
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

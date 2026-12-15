@@ -1,14 +1,10 @@
 import { Site } from '@automattic/api-core';
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useSitesById } from '../../../hooks/use-sites-by-id';
@@ -432,10 +428,10 @@ export default function ActionRenderModal( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>{ getConfirmText( actionId, extraActions, items ) }</Text>
 			{ getSiteList( actionId, items, sitesById ) }
-			<HStack justify="right">
+			<Stack gap="sm" align="center" justify="right">
 				<Button
 					__next40pxDefaultSize
 					variant="tertiary"
@@ -455,7 +451,7 @@ export default function ActionRenderModal( {
 				>
 					{ getConfirmButtonLabel( actionId ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

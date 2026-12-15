@@ -7,16 +7,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	CheckboxControl,
-	FormTokenField,
-	Spinner,
-} from '@wordpress/components';
+import { Button, CheckboxControl, FormTokenField, Spinner } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
 import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -294,7 +289,7 @@ function AddEmailForwarder() {
 				<Card>
 					<CardBody>
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 6 }>
+							<Stack direction="column" gap="xl">
 								<DataForm
 									data={ formData }
 									fields={ fields }
@@ -382,7 +377,7 @@ function AddEmailForwarder() {
 									</Notice>
 								) }
 
-								{ duplicateForwardAddresses.length && (
+								{ !! duplicateForwardAddresses.length && (
 									<Notice variant="error">
 										{ createInterpolateElement(
 											sprintf(
@@ -404,7 +399,7 @@ function AddEmailForwarder() {
 
 								{ showMxWarning && (
 									<Notice variant="warning">
-										<VStack spacing={ 3 }>
+										<Stack direction="column" gap="md">
 											<span>
 												{ __(
 													'Enabling email forwarding will replace your current MX records. If you are using an email service like Google Workspace or Microsoft 365, this will disable that email service.'
@@ -418,7 +413,7 @@ function AddEmailForwarder() {
 													'I understand that adding email forwarding will replace my existing email configuration'
 												) }
 											/>
-										</VStack>
+										</Stack>
 									</Notice>
 								) }
 
@@ -440,7 +435,7 @@ function AddEmailForwarder() {
 										{ __( 'Save' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</CardBody>
 				</Card>
