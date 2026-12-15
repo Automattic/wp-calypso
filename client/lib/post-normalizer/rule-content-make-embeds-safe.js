@@ -29,7 +29,8 @@ export default function makeEmbedsSafe( post, dom ) {
 	const iframes = dom.querySelectorAll( 'iframe' );
 
 	Array.from( iframes ).forEach( function ( iframe ) {
-		if ( ! ( iframe.src ?? '' ).startsWith( 'http' ) ) {
+		// An empty `src` resolves to the page's own URL, which would load the Reader inside the post.
+		if ( ! iframe.getAttribute( 'src' ) || ! iframe.src.startsWith( 'http' ) ) {
 			iframe.parentNode.removeChild( iframe );
 			return;
 		}

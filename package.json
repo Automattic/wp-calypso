@@ -208,7 +208,7 @@
 		"enhanced-resolve": "^5.27.2",
 		"http-proxy-middleware": "^4.2.2",
 		"i18n-calypso": "workspace:^",
-		"jsdom": "^20.0.3",
+		"jsdom": "^26.1.0",
 		"lottie-web": "^5.9.6",
 		"moment": "^2.31.0",
 		"photon": "workspace:^",
