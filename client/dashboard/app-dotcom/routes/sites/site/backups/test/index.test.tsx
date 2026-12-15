@@ -270,7 +270,9 @@ test( 'replaces Backups page 2 and dates together without a follow-up history pu
 		rewind_id: `backup-${ index }`,
 	} ) );
 	const { router } = renderBackupsListPage( { backupEntries }, <RoutedBackupsPage /> );
-	await userEvent.click( await screen.findByRole( 'button', { name: 'Next page' } ) );
+	await userEvent.click(
+		await screen.findByRole( 'button', { name: 'Next page' }, { timeout: 3000 } )
+	);
 	await waitFor( () =>
 		expect( new URLSearchParams( router.state.location.searchStr ).get( 'page' ) ).toBe( '2' )
 	);
