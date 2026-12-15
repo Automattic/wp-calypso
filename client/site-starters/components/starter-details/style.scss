@@ -21,13 +21,21 @@
 }
 
 .site-starter-details__page {
-	display: flex;
-	flex-direction: column;
-	gap: 48px;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) 360px;
+	align-items: start;
+	gap: 24px 48px;
 	padding-block-start: 32px;
 	padding-block-end: 64px;
 
+	@media ( max-width: $break-large ) {
+		grid-template-columns: minmax( 0, 1fr ) 300px;
+		column-gap: 32px;
+	}
+
 	@media ( max-width: $break-medium ) {
+		display: flex;
+		flex-direction: column;
 		gap: 32px;
 		padding-block-start: 16px;
 		padding-block-end: 40px;
@@ -35,15 +43,7 @@
 }
 
 .site-starter-details__main {
-	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) 360px;
-	align-items: start;
-	gap: 24px 48px;
-
-	@media ( max-width: $break-large ) {
-		grid-template-columns: minmax( 0, 1fr ) 300px;
-		gap: 32px;
-	}
+	display: contents;
 
 	// On a phone: navigation, title, preview, then Customize and Start.
 	@media ( max-width: $break-medium ) {
@@ -110,6 +110,9 @@
 }
 
 .site-starter-details__sidebar {
+	grid-column: 2;
+	grid-row: 2 / span 2;
+	align-self: start;
 	position: sticky;
 	inset-block-start: calc( var( --nav-2026-height, 0px ) + 24px );
 	display: flex;
@@ -197,22 +200,20 @@
 }
 
 .site-starter-details__lower {
+	grid-column: 1;
+	grid-row: 3;
 	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) 360px;
+	grid-template-columns: minmax( 0, 1fr );
+	margin-block-start: 24px;
 	align-items: start;
 	gap: 48px;
 	padding-block-start: 32px;
 	border-block-start: 1px solid var( --studio-gray-5 );
 	font-family: $font-sf-pro-text;
 
-	@media ( max-width: $break-large ) {
-		grid-template-columns: minmax( 0, 1fr ) 300px;
-		gap: 32px;
-	}
-
 	@media ( max-width: $break-medium ) {
-		grid-template-columns: minmax( 0, 1fr );
-		padding-block-start: 32px;
+		gap: 32px;
+		margin-block-start: 0;
 	}
 
 	h2 {

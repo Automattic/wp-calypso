@@ -62,7 +62,7 @@
 		min-height: 0;
 		overflow: hidden;
 		margin: 0;
-		padding: 32px;
+		padding: 24px;
 	}
 
 	.components-modal__children-container {
@@ -98,7 +98,7 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 16px;
-	margin-block-end: 24px;
+	margin-block-end: 16px;
 	min-height: 44px;
 
 	h2 {
@@ -116,7 +116,7 @@
 	justify-content: center;
 	width: 44px;
 	height: 44px;
-	margin-inline-end: -12px;
+	margin: 0;
 }
 
 // The copied prompt: a quiet bar saying so, which opens to show the prompt itself.
