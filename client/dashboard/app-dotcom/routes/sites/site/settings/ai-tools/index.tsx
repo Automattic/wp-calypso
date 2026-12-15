@@ -71,6 +71,11 @@ import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
+import {
+	AGENT_DISCOVERY_TREATMENT,
+	AGENT_DISCOVERY_UPGRADE_SOURCE,
+	useIsAgentDiscoveryTreatment,
+} from '../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
 import { FreePlanTrialOfferNotice } from '../../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
@@ -272,6 +277,7 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 	const isEnabled = pluginStatus?.enabled ?? false;
 	const isAvailable = pluginStatus?.available ?? false;
 	const isFreeTrial = pluginStatus?.on_free_trial ?? false;
+	const isAgentDiscoveryTreatment = useIsAgentDiscoveryTreatment( site );
 
 	const [ isConfirmModalOpen, setIsConfirmModalOpen ] = useState( false );
 
@@ -510,6 +516,10 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 						feature={ HostingFeatures.BIG_SKY }
 						upsellId="ai-tools"
 						upsellPlanRequirement="any"
+						source={ isAgentDiscoveryTreatment ? AGENT_DISCOVERY_UPGRADE_SOURCE : undefined }
+						tracksProperties={
+							isAgentDiscoveryTreatment ? { variation: AGENT_DISCOVERY_TREATMENT } : undefined
+						}
 						upsellTitle={ __( 'Your dream site is just a prompt away' ) }
 						upsellDescription={ __(
 							'Get WordPress Agent to help you build, edit, and redesign your site with ease.'

@@ -10,12 +10,17 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { disable, enable } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import '@testing-library/jest-dom';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import SiteSettingsAIToolsScreen, { getAgentEmailAddress, getAgentEmailVCard } from '..';
+import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
+import { AGENT_DISCOVERY_EXPERIMENT } from '../../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
+import { assignAgentDiscovery } from '../../../../../../../sites/ai-tools/test/assign-agent-discovery';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
@@ -46,6 +51,19 @@ const jetpackSite = {
 	is_wpcom_atomic: false,
 	jetpack: true,
 } as Site;
+
+const freeSimpleSite = {
+	...simpleSite,
+	plan: { product_slug: 'free_plan' },
+	capabilities: { manage_options: true },
+} as Site;
+
+async function clickUpgrade( activeSite: Site ) {
+	window.history.replaceState( null, '', `/sites/${ activeSite.slug }/settings/ai-tools` );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Upgrade plan' } ) );
+	return new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] as string );
+}
 
 let clipboardWriteText: Mock;
 
@@ -815,5 +833,105 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 				name: 'Enable WordPress Agent email address',
 			} )
 		).not.toBeChecked();
+	} );
+
+	describe( 'in the agent discovery experiment', () => {
+		afterEach( () => {
+			window.localStorage.clear();
+			vi.restoreAllMocks();
+		} );
+
+		function renderUpgrade( activeSite: Site ) {
+			seedQueries( '', false, activeSite, false );
+			return render( <SiteSettingsAIToolsScreen siteSlug={ activeSite.slug } />, {
+				queryClient,
+				config: {
+					...APP_CONTEXT_DEFAULT_CONFIG,
+					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, agentDiscovery: true },
+				},
+			} );
+		}
+
+		// Hold the request for an assignment until the test answers it.
+		function holdAssignment() {
+			let answer!: ( variationName: string ) => void;
+			const variation = new Promise< string >( ( resolve ) => {
+				answer = resolve;
+			} );
+			const request = nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
+				.query( true )
+				.reply( 200, () =>
+					variation.then( ( variationName ) => ( {
+						variations: { [ AGENT_DISCOVERY_EXPERIMENT ]: variationName },
+						ttl: 3600,
+					} ) )
+				);
+			return { request, answer };
+		}
+
+		test( 'adds the source and the variation to the upgrade of a Free Simple site in the treatment', async () => {
+			assignAgentDiscovery( 'wp_agent_promotion' );
+			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
+
+			const url = await clickUpgrade( freeSimpleSite );
+
+			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
+			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
+			for ( const eventName of [
+				'calypso_dashboard_upsell_impression',
+				'calypso_dashboard_upsell_click',
+			] ) {
+				expect( recordTracksEvent ).toHaveBeenCalledWith( eventName, {
+					variation: 'wp_agent_promotion',
+					upsell_id: 'ai-tools',
+					upsell_feature_id: 'ai-tools',
+				} );
+			}
+		} );
+
+		test( 'leaves the upgrade of a Free Simple site in control unchanged', async () => {
+			assignAgentDiscovery( null );
+			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
+
+			const url = await clickUpgrade( freeSimpleSite );
+
+			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
+			expect( url.searchParams.has( 'source' ) ).toBe( false );
+			for ( const eventName of [
+				'calypso_dashboard_upsell_impression',
+				'calypso_dashboard_upsell_click',
+			] ) {
+				expect( recordTracksEvent ).toHaveBeenCalledWith( eventName, {
+					upsell_id: 'ai-tools',
+					upsell_feature_id: 'ai-tools',
+				} );
+			}
+		} );
+
+		test( 'shows the upgrade callout while the assignment loads and tags the upgrade once it is the treatment', async () => {
+			const { request, answer } = holdAssignment();
+			const { recordTracksEvent } = renderUpgrade( freeSimpleSite );
+			await waitFor( () => expect( request.isDone() ).toBe( true ) );
+
+			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_dashboard_upsell_impression', {
+				upsell_id: 'ai-tools',
+				upsell_feature_id: 'ai-tools',
+			} );
+
+			answer( 'wp_agent_promotion' );
+			// Wait for the held assignment, which the screen's own request is loading.
+			await act( () => loadExperimentAssignment( AGENT_DISCOVERY_EXPERIMENT ) );
+			const url = await clickUpgrade( freeSimpleSite );
+
+			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
+			const impressions = vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter(
+					( [ eventName ] ) => eventName === 'calypso_dashboard_upsell_impression'
+				);
+			expect( impressions ).toHaveLength( 1 );
+		} );
 	} );
 } );
