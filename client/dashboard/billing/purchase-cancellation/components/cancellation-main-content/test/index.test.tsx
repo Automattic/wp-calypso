@@ -67,7 +67,6 @@ const defaultProps = {
 		confirmCancelBundledDomain: false,
 		surveyShown: false,
 		customerConfirmedUnderstanding: false,
-		atomicRevertConfirmed: false,
 		isLoading: false,
 		domainConfirmationConfirmed: false,
 		showDomainOptionsStep: false,
@@ -76,7 +75,6 @@ const defaultProps = {
 	onCancelConfirmationStateChange: noop,
 	onDomainConfirmationChange: noop,
 	onCustomerConfirmedUnderstandingChange: noop,
-	onCustomerConfirmedUnderstandingAtomicPlanRevert: noop,
 	onKeepSubscriptionClick: noop,
 };
 
