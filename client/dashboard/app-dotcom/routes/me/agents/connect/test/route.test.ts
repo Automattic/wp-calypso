@@ -16,10 +16,6 @@ describe( '/me/agents/connect', () => {
 			.get( '/rest/v1.2/read/teams' )
 			.query( true )
 			.reply( 200, { number: 0, teams: [] } );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/wpcom/v2/me/mcp-connections' )
-			.query( true )
-			.reply( 200, { connections: [], access_level: null, other_connections: 0 } );
 	} );
 
 	afterEach( () => {
