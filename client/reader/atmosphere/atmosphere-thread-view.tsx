@@ -7,6 +7,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import ReaderMain from 'calypso/reader/components/reader-main';
 import { ComposeFab, ComposerModal, ComposerProvider } from 'calypso/reader/social/composer';
 import { atmosphereComposerConfig } from './composer-config';
+import { getAtmosphereNetworkLabel } from './helper';
 import { ThreadPanel } from './thread-panel';
 
 interface Props {
@@ -34,7 +35,7 @@ export function AtmosphereThreadView( { connectionId, did, rkey }: Props ) {
 	if ( isError ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'Thread ‹ ATmosphere ‹ Reader' ) } />
+				<DocumentHead title={ translate( 'Thread ‹ Bluesky ‹ Reader' ) } />
 				<div role="alert" className="atmosphere-error">
 					<p>{ translate( "We couldn't load your Bluesky connections." ) }</p>
 					<Button variant="secondary" onClick={ () => refetch() }>
@@ -48,7 +49,7 @@ export function AtmosphereThreadView( { connectionId, did, rkey }: Props ) {
 	if ( ! connection ) {
 		return (
 			<ReaderMain className="atmosphere-view">
-				<DocumentHead title={ translate( 'Thread ‹ ATmosphere ‹ Reader' ) } />
+				<DocumentHead title={ translate( 'Thread ‹ Bluesky ‹ Reader' ) } />
 				<div className="wp-spinner-wrapper" role="status" aria-live="polite">
 					<Spinner />
 					<p>{ translate( 'Loading…' ) }</p>
@@ -61,7 +62,14 @@ export function AtmosphereThreadView( { connectionId, did, rkey }: Props ) {
 		<ComposerProvider connectionId={ connection.id } config={ atmosphereComposerConfig }>
 			<ReaderMain className="atmosphere-view">
 				<DocumentHead
-					title={ translate( '%s ‹ ATmosphere ‹ Reader', { args: connection.handle } ) }
+					title={ translate( '%(title)s ‹ %(network)s ‹ Reader', {
+						args: {
+							title: connection.handle,
+							network: getAtmosphereNetworkLabel( connection.pds_hostname ),
+						},
+						comment:
+							'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+					} ) }
 				/>
 				<ThreadPanel connection={ connection } did={ did } rkey={ rkey } />
 			</ReaderMain>

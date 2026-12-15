@@ -16,6 +16,7 @@ import { RepostProvider } from 'calypso/reader/social/components/post-card/repos
 import { useOptionalComposer, TimelineComposePill } from 'calypso/reader/social/composer';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { projectAtmosphereError } from './error-projection';
+import { getAtmosphereNetworkLabel } from './helper';
 import {
 	getProfileUrl as buildProfileUrl,
 	getTagFeedUrl as buildTagUrl,
@@ -234,7 +235,13 @@ export function TimelinePanel( { connection }: TimelinePanelProps ) {
 						emptyActionURL="https://bsky.app"
 						protocolLabel="Bluesky"
 						protocolHomeURL="/reader/atmosphere"
-						protocolHomeLabel={ translate( 'Back to ATmosphere' ) }
+						protocolHomeLabel={ String(
+							translate( 'Back to %(network)s', {
+								args: { network: getAtmosphereNetworkLabel( connection.pds_hostname ) },
+								comment:
+									'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+							} )
+						) }
 						authRequiredCopy={ {
 							title: String( translate( "Couldn't load timeline" ) ),
 							line: String( translate( 'Something went wrong with your Bluesky connection.' ) ),

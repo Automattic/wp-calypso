@@ -36,7 +36,7 @@ export function AtmosphereConnectView() {
 
 	return (
 		<ReaderMain className="atmosphere-view">
-			<DocumentHead title={ translate( 'Connect account ‹ ATmosphere ‹ Reader' ) } />
+			<DocumentHead title={ translate( 'Connect account ‹ Bluesky ‹ Reader' ) } />
 			<NavigationHeader
 				title={ title }
 				subtitle={ translate(
