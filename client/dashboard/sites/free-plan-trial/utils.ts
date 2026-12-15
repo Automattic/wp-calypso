@@ -1,6 +1,83 @@
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import type { Purchase, Site } from '@automattic/api-core';
 
+export const FREE_PLAN_TRIAL_FLAG = 'plans/free-plan-trial';
+
+/**
+ * A QA flag that puts an eligible user in the treatment without an ExPlat
+ * assignment. Turn it on with `?flags=plans/free-plan-trial-force-treatment`,
+ * which Calypso honours only for Automatticians.
+ */
+export const FREE_PLAN_TRIAL_FORCE_TREATMENT_FLAG = 'plans/free-plan-trial-force-treatment';
+
+/** Placeholder until the experiment is set up in ExPlat. */
+export const FREE_PLAN_TRIAL_EXPERIMENT = 'calypso_free_plan_trial_202601';
+
+export const FREE_PLAN_TRIAL_TREATMENT = 'treatment';
+
+/** The experiment offers the trial to new accounts only. */
+export const FREE_PLAN_TRIAL_MAX_ACCOUNT_AGE_DAYS = 30;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Plain values rather than a site object, so callers holding either the redux
+ * site model or the api-core one can use it. Each key is required so a caller
+ * can't leave one out by mistake; pass the value even while it is `undefined`,
+ * which is ineligible.
+ */
+export interface FreePlanTrialEligibilityInput {
+	isFreePlan: boolean | undefined;
+	canManageSite: boolean | undefined;
+	/** An agency builds an A4A dev site for a client, so the offer does not apply. */
+	isA4ADevSite: boolean | undefined;
+	isStagingSite: boolean | undefined;
+	/** The site already had a trial, such as a migration or Commerce trial. */
+	hadTrial: boolean | undefined;
+	/** When the user's account was created, as `/me` returns it. */
+	accountCreatedAt: string | undefined;
+}
+
+export interface FreePlanTrialOffer {
+	isEligible: boolean;
+	isLoading: boolean;
+	/** `control` shows no offer. */
+	variation: 'control' | typeof FREE_PLAN_TRIAL_TREATMENT;
+}
+
+/**
+ * Whether the user may be offered a trial on this site: a new account managing
+ * a Free plan site that never had a trial. Whether they see it is up to the
+ * experiment.
+ */
+export function isEligibleForFreePlanTrial(
+	{
+		isFreePlan,
+		canManageSite,
+		isA4ADevSite,
+		isStagingSite,
+		hadTrial,
+		accountCreatedAt,
+	}: FreePlanTrialEligibilityInput,
+	now: number = Date.now()
+): boolean {
+	if (
+		isFreePlan !== true ||
+		canManageSite !== true ||
+		isA4ADevSite !== false ||
+		isStagingSite !== false ||
+		hadTrial !== false ||
+		! accountCreatedAt
+	) {
+		return false;
+	}
+	const createdAt = Date.parse( accountCreatedAt );
+	return (
+		! Number.isNaN( createdAt ) &&
+		now - createdAt <= FREE_PLAN_TRIAL_MAX_ACCOUNT_AGE_DAYS * MS_PER_DAY
+	);
+}
+
 /** From this many days before the trial ends, the notice warns that the first charge is near. */
 export const FREE_PLAN_TRIAL_ENDING_SOON_DAYS = 3;
 

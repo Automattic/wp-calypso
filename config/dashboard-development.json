@@ -67,6 +67,7 @@
 		"performance/apm": true,
 		"performance/test-url-override": true,
 		"plans/free-plan-trial": true,
+		"plans/free-plan-trial-force-treatment": false,
 		"plans/migration-trial": true,
 		"plans/scheduled-term-change": true,
 		"plans/updated-storage-labels": true,
