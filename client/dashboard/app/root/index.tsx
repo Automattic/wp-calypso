@@ -8,6 +8,7 @@ import {
 	lazy,
 	useCallback,
 	useEffect,
+	useRef,
 	useState,
 	useMemo,
 	useSyncExternalStore,
@@ -19,12 +20,13 @@ import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
 import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
-import { bumpStat } from '../analytics';
+import { bumpStat, useAnalytics } from '../analytics';
 import { CheckoutSuccessFlashMessage } from '../checkout-success-flash/checkout-success-flash-message';
 import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-success-flash-message';
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import DefaultHelpCenter from '../help-center/help-center';
+import { getStalledNavigationProperties } from '../logger/stalled-navigation';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
@@ -121,11 +123,14 @@ function Root() {
 	const [ navigationTime, setNavigationTime ] = useState< 'none' | 'slow' | 'veryslow' >( 'none' );
 	const isSlowNavigation = isNavigating && navigationTime === 'slow';
 	const isVerySlowNavigation = isNavigating && navigationTime === 'veryslow';
+	const { recordTracksEvent } = useAnalytics();
+	const stalledNavigationStart = useRef< number | null >( null );
 
 	useEffect( () => {
 		let slowTimeout: NodeJS.Timeout;
 		let verySlowTimeout: NodeJS.Timeout;
 		if ( isNavigating ) {
+			const startedAt = Date.now();
 			slowTimeout = setTimeout( () => setNavigationTime( 'slow' ), SLOW_THRESHOLD_MS );
 			verySlowTimeout = setTimeout( () => {
 				const leafRouteId = router
@@ -144,15 +149,27 @@ function Root() {
 					);
 				}
 				setNavigationTime( 'veryslow' );
+				// Sent through Tracks, which doesn't use the API transport a stalled navigation may be waiting on.
+				stalledNavigationStart.current = startedAt;
+				recordTracksEvent(
+					'calypso_dashboard_navigation_stalled',
+					getStalledNavigationProperties( router, queryClient )
+				);
 			}, VERY_SLOW_THRESHOLD_MS );
 		} else {
+			if ( stalledNavigationStart.current !== null ) {
+				recordTracksEvent( 'calypso_dashboard_navigation_stalled_end', {
+					duration_ms: Date.now() - stalledNavigationStart.current,
+				} );
+				stalledNavigationStart.current = null;
+			}
 			setNavigationTime( 'none' );
 		}
 		return () => {
 			clearTimeout( slowTimeout );
 			clearTimeout( verySlowTimeout );
 		};
-	}, [ isNavigating, router ] );
+	}, [ isNavigating, router, queryClient, recordTracksEvent ] );
 
 	const title = useMemo( () => {
 		return routeMeta
