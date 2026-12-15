@@ -78,7 +78,7 @@ function getTopLevel( categories: SiteStarterCategory[], slug?: string ) {
  * How many chips fit in the row, leaving room for the More button when some don't. When the
  * selected chip is among the hidden ones, the More button shows its name, so its width changes.
  */
-function countVisible(
+export function countVisible(
 	chipWidths: number[],
 	available: number,
 	moreWidth: number,
@@ -154,6 +154,11 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 		}
 
 		const update = () => {
+			// A row with no width hasn't been laid out (or is hidden): leave every chip in it.
+			if ( ! row.clientWidth ) {
+				return;
+			}
+
 			const items = Array.from( measure.children ) as HTMLElement[];
 			const chipWidths = items.slice( 0, chips.length ).map( ( item ) => item.offsetWidth );
 			const [ moreWidth, selectedMoreWidth ] = items
