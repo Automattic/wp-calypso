@@ -27,11 +27,15 @@ import {
 } from '../../../../../sites/edge-rules/utils/phases';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { toError } from '../../../../../utils/to-error';
-import type { Site } from '@automattic/api-core';
+import type { EdgeRule, EdgeRuleDesiredState, Site } from '@automattic/api-core';
 
 const TITLE = () => __( 'Edge rules' );
 const DESCRIPTION = () =>
 	__( 'Redirect, block, cache and change requests at the edge, before they reach your site.' );
+
+function hasEditableRule( rules: EdgeRule[], state: EdgeRuleDesiredState ) {
+	return rules.some( ( rule ) => rule.editable && rule.desired_state === state );
+}
 
 function EdgeRulesList( { site }: { site: Site } ) {
 	const { data, isLoading, error } = useQuery( siteEdgeRulesQuery( site.ID ) );
@@ -136,7 +140,8 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			{ renderRules() }
 			<EdgeRulesTroubleshooting
 				siteId={ site.ID }
-				hasRules={ ! data || rules.some( ( rule ) => rule.editable ) }
+				canSuspend={ ! data || hasEditableRule( rules, 'enabled' ) }
+				canRestore={ ! data || hasEditableRule( rules, 'suspended' ) }
 			/>
 		</PageLayout>
 	);
