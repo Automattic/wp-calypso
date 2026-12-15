@@ -1,8 +1,6 @@
-import { createElement } from 'react';
 import { fetchSitePlans } from 'calypso/state/sites/plans/actions';
 import { getCurrentPlan } from 'calypso/state/sites/plans/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
-import Hosting from './main';
 
 function waitForState( context ) {
 	return new Promise( ( resolve ) => {
@@ -40,9 +38,4 @@ export async function handleHostingPanelRedirect( context, next ) {
 	}
 	next();
 	return;
-}
-
-export function layout( context, next ) {
-	context.primary = createElement( Hosting );
-	next();
 }

@@ -24,14 +24,8 @@ vi.mock( 'calypso/my-sites/controller', () => ( {
 } ) );
 vi.mock( 'calypso/sites/controller', () => ( {
 	siteDashboard: vi.fn(),
+	redirectToDashboardSiteSettings: vi.fn(),
 	redirectToHostingFeaturesIfNotAtomic: vi.fn(),
-} ) );
-vi.mock( 'calypso/hosting/overview/controller', () => ( {
-	hostingConfiguration: vi.fn(),
-	redirectToSettingsIfDuplicatedView: vi.fn(),
-} ) );
-vi.mock( 'calypso/hosting/server-settings/controller', () => ( {
-	handleHostingPanelRedirect: vi.fn(),
 } ) );
 vi.mock( 'calypso/state/ui/selectors', () => ( { getSelectedSite: ( state ) => state.site } ) );
 vi.mock( '../controller', () => ( { hostingFeatures: vi.fn() } ) );
