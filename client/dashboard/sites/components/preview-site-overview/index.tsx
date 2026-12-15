@@ -25,8 +25,9 @@ import Grid from '../../../components/grid';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
+import { dashboardLinkWithBackport } from '../../../utils/link';
+import { useSiteLaunch } from '../../site-launch/hooks/use-site-launch';
 import { withJetpackSso } from '../../static-site-import/utils';
-import { getPreviewBuyUrl } from '../../utils/wow-funnel';
 import SitePreview from '../site-preview';
 import AskAiButton from './ask-ai-button';
 import type { Site } from '@automattic/api-core';
@@ -118,9 +119,13 @@ function PreviewSiteWindow( {
 /** A domain of the owner's own, free for a year with a plan: it starts the launch flow. */
 function PreviewDomainCard( {
 	launchHref,
+	disabled,
+	isBusy,
 	onChoose,
 }: {
-	launchHref: string;
+	launchHref?: string;
+	disabled: boolean;
+	isBusy: boolean;
 	onChoose: () => void;
 } ) {
 	// What a .com costs for a year, in the owner's currency: what the free year saves them.
@@ -153,7 +158,14 @@ function PreviewDomainCard( {
 			}
 			imageVariant="full-bleed"
 			actions={
-				<Button __next40pxDefaultSize variant="secondary" href={ launchHref } onClick={ onChoose }>
+				<Button
+					__next40pxDefaultSize
+					variant="secondary"
+					href={ launchHref }
+					disabled={ disabled }
+					isBusy={ isBusy }
+					onClick={ onChoose }
+				>
 					{ __( 'Find a domain' ) }
 				</Button>
 			}
@@ -203,12 +215,10 @@ export default function PreviewSiteOverview( {
 	site,
 	expiresAt,
 	shareUrl,
-	launchUrl,
 }: {
 	site: Site;
 	expiresAt: Date;
 	shareUrl?: string;
-	launchUrl?: string;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -223,7 +233,14 @@ export default function PreviewSiteOverview( {
 			action,
 		} );
 
-	const launchHref = getPreviewBuyUrl( site, launchUrl );
+	const siteOverviewUrl = `/sites/${ site.slug }`;
+	const launch = useSiteLaunch( site, {
+		tracksContext: 'site-overview-preview',
+		backTo: siteOverviewUrl,
+		postLaunchUrl: dashboardLinkWithBackport( siteOverviewUrl ),
+		recordTracksEvent,
+	} );
+	const isLaunchDisabled = launch.isLoading || launch.isExperimentLoading || launch.isDisabled;
 
 	const onCopyShareLink = () => {
 		recordClick( 'copy_share_link' );
@@ -256,7 +273,10 @@ export default function PreviewSiteOverview( {
 									__next40pxDefaultSize
 									size="default"
 									variant="primary"
-									href={ launchHref }
+									href={ launch.href }
+									disabled={ isLaunchDisabled }
+									isBusy={ launch.isBusy }
+									onClick={ launch.onClick }
 									upsellId="site-overview-preview-launch"
 									upsellFeatureId="plan"
 								>
@@ -302,8 +322,13 @@ export default function PreviewSiteOverview( {
 				gap={ isSmallViewport ? 'lg' : 'xl' }
 			>
 				<PreviewDomainCard
-					launchHref={ launchHref }
-					onChoose={ () => recordClick( 'find_domain' ) }
+					launchHref={ launch.href }
+					disabled={ isLaunchDisabled }
+					isBusy={ launch.isBusy }
+					onChoose={ () => {
+						recordClick( 'find_domain' );
+						launch.onClick();
+					} }
 				/>
 				<Callout
 					title={ __( 'Work on it with AI' ) }
@@ -331,6 +356,7 @@ export default function PreviewSiteOverview( {
 					imageVariant="full-bleed"
 				/>
 			</Grid>
+			{ launch.modal }
 		</VStack>
 	);
 }

@@ -301,7 +301,6 @@ export default function SiteOverviewScreen( {
 					site={ site }
 					expiresAt={ preview.expiresAt }
 					shareUrl={ preview.shareUrl }
-					launchUrl={ preview.launchUrl }
 				/>
 			) }
 			{ ! showImportProgress &&
