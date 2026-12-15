@@ -53,10 +53,17 @@ describe( 'useTryThisThemeImpression()', () => {
 		expect( dispatch ).not.toHaveBeenCalled();
 	} );
 
-	test( 'records once per theme, not again when its tier loads', () => {
+	test( "on a sheet, waits for the theme's tier and records once", () => {
 		const { rerender } = render( { source: 'sheet', arm: 'treatment', theme: 'assembler' } );
+		expect( dispatch ).not.toHaveBeenCalled();
+
+		rerender( { source: 'sheet', arm: 'treatment', theme: 'assembler', tier: 'free' } );
 		rerender( { source: 'sheet', arm: 'treatment', theme: 'assembler', tier: 'free' } );
 		expect( dispatch ).toHaveBeenCalledTimes( 1 );
+		expect( dispatch ).toHaveBeenCalledWith( {
+			name: TRY_THIS_THEME_IMPRESSION_EVENT,
+			properties: { source: 'sheet', arm: 'treatment', theme: 'assembler', tier: 'free' },
+		} );
 
 		rerender( { source: 'sheet', arm: 'treatment', theme: 'lather', tier: 'free' } );
 		expect( dispatch ).toHaveBeenCalledTimes( 2 );

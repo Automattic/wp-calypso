@@ -1482,6 +1482,7 @@ const ThemeSheetWithOptions = ( props ) => {
 		isPremium,
 		isThemePurchased,
 		isStandaloneJetpack,
+		isJetpack,
 		demoUrl,
 		showTryAndCustomize,
 		isThemeInstalled,
@@ -1501,8 +1502,10 @@ const ThemeSheetWithOptions = ( props ) => {
 	const activeThemeId = useSelector( ( state ) => getActiveTheme( state, siteId ) );
 	const siteIntent = useSiteOption( 'site_intent' );
 	const tryThisTheme = useTryThisThemeExperiment();
-	// Only for a theme WordPress.com can make a site on; any other keeps the sheet as it is.
-	const isTryable = useSelector( ( state ) => isThemeTryable( state, props.themeId ) );
+	// Only for a theme WordPress.com can make a site on, and not on a Jetpack site's sheet (like the
+	// Jetpack showcase); any other keeps the sheet as it is.
+	const isThemeTryableOnWpcom = useSelector( ( state ) => isThemeTryable( state, props.themeId ) );
+	const isTryable = isThemeTryableOnWpcom && ! isJetpack;
 	const isTryThisThemeEnabled = tryThisTheme.isTreatment && isTryable;
 	// Exposure, in both arms, for the themes treatment would offer Try this theme on. Retired themes
 	// get neither button.
@@ -1652,6 +1655,7 @@ export default connect(
 			isActive: isThemeActive( state, themeId, siteId ),
 			isAtomic,
 			isFreePlan,
+			isJetpack,
 			isStandaloneJetpack,
 			isVip: isVipSite( state, siteId ),
 			isPremium: isThemePremium( state, themeId ),

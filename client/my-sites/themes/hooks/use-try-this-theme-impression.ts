@@ -12,7 +12,7 @@ export interface TryThisThemeImpression {
 	arm: TryThisThemeArm | null;
 	/** The theme, on its sheet. */
 	theme?: string;
-	/** The theme's tier slug, such as `free` or `personal`, on its sheet. */
+	/** The theme's tier slug, such as `free` or `personal`, on its sheet, where it is waited for. */
 	tier?: string;
 	/** Whether the CTA area is shown at all, e.g. only for a theme that can be tried. */
 	isEnabled?: boolean;
@@ -22,7 +22,8 @@ export interface TryThisThemeImpression {
  * Records that a visitor in the try-this-theme experiments was shown the place "Try this theme"
  * goes, in either arm: Try this theme in treatment, Get started in control. It is the experiments'
  * exposure, so the readout compares visitors who were shown the CTA area rather than every page
- * view. Recorded once per assignment, theme and source.
+ * view. Recorded once per assignment, theme and source; on a sheet, once the theme's tier is known,
+ * so every sheet exposure can be split by tier.
  * @param impression           What was shown, and to which arm.
  * @param impression.source    Where the CTA area is shown.
  * @param impression.arm       The visitor's arm.
@@ -40,7 +41,7 @@ export function useTryThisThemeImpression( {
 	const dispatch = useDispatch();
 
 	useEffect( () => {
-		if ( ! arm || ! isEnabled ) {
+		if ( ! arm || ! isEnabled || ( source === 'sheet' && ! tier ) ) {
 			return;
 		}
 		dispatch(
@@ -51,7 +52,5 @@ export function useTryThisThemeImpression( {
 				tier,
 			} )
 		);
-		// `tier` loads with the theme; one impression per theme, not one per tier lookup.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, source, arm, theme, isEnabled ] );
+	}, [ dispatch, source, arm, theme, tier, isEnabled ] );
 }
