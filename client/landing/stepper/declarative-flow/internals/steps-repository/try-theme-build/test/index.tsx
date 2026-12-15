@@ -3,7 +3,7 @@
  */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { browserLocation } from '@automattic/calypso-url';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { getSiteAdminUrl } from 'calypso/landing/stepper/utils/blueprint-archive-import';
@@ -16,6 +16,7 @@ import {
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
 import TryThemeBuild from '../index';
+import { THEME_SETTLE_MS } from '../preview';
 import type { ReactNode } from 'react';
 
 let mockQueryParams = new URLSearchParams();
@@ -70,7 +71,19 @@ vi.mock( '@wordpress/components', () => ( {
 		onClick?: () => void;
 		href?: string;
 	} ) =>
-		href ? <a href={ href }>{ children }</a> : <button onClick={ onClick }>{ children }</button>,
+		href ? (
+			<a
+				href={ href }
+				onClick={ ( event ) => {
+					event.preventDefault();
+					onClick?.();
+				} }
+			>
+				{ children }
+			</a>
+		) : (
+			<button onClick={ onClick }>{ children }</button>
+		),
 	__experimentalHStack: ( { children }: { children: ReactNode } ) => <div>{ children }</div>,
 } ) );
 
@@ -276,6 +289,25 @@ describe( 'TryThemeBuild', () => {
 		);
 	} );
 
+	it( 'offers two more waits to a slow site, then gives up', async () => {
+		( waitForWowFunnelReady as Mock ).mockRejectedValue( timeout() );
+		( getRememberedTryThemeSite as Mock )
+			.mockReturnValueOnce( null )
+			.mockReturnValue( { siteId: 7, siteSlug: 'try.wordpress.com' } );
+
+		renderStep();
+
+		await userEvent.click( await screen.findByText( 'Keep waiting' ) );
+		await userEvent.click( await screen.findByText( 'Keep waiting' ) );
+
+		expect(
+			await screen.findByText( "We couldn't set up a site to try this theme" )
+		).toBeVisible();
+		expect( screen.queryByText( 'Keep waiting' ) ).toBeNull();
+		expect( waitForWowFunnelReady ).toHaveBeenCalledTimes( 3 );
+		expect( createTryThemeSite ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'offers another wait to a slow site', async () => {
 		( waitForWowFunnelReady as Mock ).mockRejectedValueOnce( timeout() );
 		( getRememberedTryThemeSite as Mock )
@@ -314,9 +346,12 @@ describe( 'TryThemeBuild', () => {
 				'src',
 				expect.stringContaining( 'https://try9.wpcomstaging.com/?share=abc' )
 			);
-			expect( screen.getByRole( 'link', { name: 'Keep this site' } ) ).toHaveAttribute(
-				'href',
-				'/setup/claim-preview?site=9'
+			const keep = screen.getByRole( 'link', { name: 'Keep this site' } );
+			expect( keep ).toHaveAttribute( 'href', '/setup/claim-preview?site=9' );
+			await userEvent.click( keep );
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_keep_click',
+				expect.objectContaining( { blog_id: 9, style_variation: 'dark', logged_in: false } )
 			);
 			expect( createAnonymousTryThemeSite ).toHaveBeenCalledWith( {
 				theme: 'assembler',
@@ -339,6 +374,7 @@ describe( 'TryThemeBuild', () => {
 		} );
 
 		it( 'waits for the theme before framing a preview it just made', async () => {
+			vi.useFakeTimers( { shouldAdvanceTime: true } );
 			( createAnonymousTryThemeSite as Mock ).mockResolvedValue( {
 				...preview,
 				createdAt: Date.now(),
@@ -358,6 +394,17 @@ describe( 'TryThemeBuild', () => {
 				'calypso_theme_try_ready',
 				expect.anything()
 			);
+
+			// Then frames it, once the theme has had its time to go on.
+			act( () => {
+				vi.advanceTimersByTime( THEME_SETTLE_MS );
+			} );
+			expect( await screen.findByTitle( 'Your site preview' ) ).toBeVisible();
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_ready',
+				expect.objectContaining( { blog_id: 9, logged_in: false } )
+			);
+			vi.useRealTimers();
 		} );
 
 		it( 'shows the preview this tab already made instead of making another', async () => {

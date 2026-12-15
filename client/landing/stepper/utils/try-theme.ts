@@ -325,6 +325,23 @@ function parseHttpsUrl( value: string | null | undefined ): URL | null {
 }
 
 /**
+ * The share link as the step frames it, or null when it isn't one to frame: it must be https and on
+ * the preview's own host, never wordpress.com or this page's origin, as the frame is given its own
+ * origin's storage (`allow-same-origin`) and that is only safe for a site that isn't this one.
+ * @param previewUrl The share link from the server.
+ * @returns The link to frame.
+ */
+export function toFramablePreviewUrl( previewUrl: string | null | undefined ): string | null {
+	const url = parseHttpsUrl( previewUrl );
+	if ( ! url ) {
+		return null;
+	}
+	const isWpcom = url.hostname === 'wordpress.com' || url.hostname.endsWith( '.wordpress.com' );
+	const isThisPage = typeof window !== 'undefined' && url.origin === window.location.origin;
+	return isWpcom || isThisPage ? null : url.href;
+}
+
+/**
  * The claim link as this Calypso should open it, or null when it isn't one to open. The server
  * builds it on wordpress.com; that opens on the host serving this page instead, so a local or
  * Calypso Live build claims through its own /setup/claim-preview. Anything that doesn't resolve to
@@ -347,7 +364,7 @@ export function toLocalClaimUrl( claimUrl: string ): string | null {
 
 /**
  * The anonymous create's reply as the step shows it, or null without a claim link to open. A share
- * link that isn't https is dropped, so a reply can't put a script URL in a frame.
+ * link the step wouldn't frame (toFramablePreviewUrl()) is dropped.
  * @param reply     The create reply.
  * @param createdAt When it was made.
  * @returns The preview.
@@ -364,7 +381,7 @@ export function toAnonymousTryThemePreview(
 		blogId: Number( reply.blog_id ),
 		siteUrl: reply.site_url ?? '',
 		status: reply.status === 'ready' ? 'ready' : 'setting_up',
-		previewUrl: parseHttpsUrl( reply.preview_url )?.href ?? null,
+		previewUrl: toFramablePreviewUrl( reply.preview_url ),
 		expiresAt: reply.expires_at || null,
 		claimUrl,
 		createdAt,

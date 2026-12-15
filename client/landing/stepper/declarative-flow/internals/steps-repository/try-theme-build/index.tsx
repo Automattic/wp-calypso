@@ -165,6 +165,9 @@ const TryThemeBuild: StepType< {
 
 			const siteIdentifier = String( site.siteId );
 			try {
+				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
+				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
+				// purchase, and this waits for it before the Site Editor's SSO sign-in.
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
 				// The theme goes on after the site is ready.
 				const install = await waitForTryThemeInstall( site );

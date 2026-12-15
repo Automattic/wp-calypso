@@ -14,6 +14,7 @@ import {
 	getTryThemeRequest,
 	getTryThemeStylesheet,
 	toAnonymousTryThemePreview,
+	toFramablePreviewUrl,
 	toLocalClaimUrl,
 	waitForTryThemeInstall,
 } from '../try-theme';
@@ -290,6 +291,19 @@ describe( 'try-theme', () => {
 				previewUrl: null,
 				claimUrl: '/c?site=3',
 			} );
+		} );
+	} );
+
+	describe( 'toFramablePreviewUrl', () => {
+		it( "frames the preview's own https host, and never wordpress.com or this page", () => {
+			expect( toFramablePreviewUrl( 'https://try9.wpcomstaging.com/?share=abc' ) ).toBe(
+				'https://try9.wpcomstaging.com/?share=abc'
+			);
+			expect( toFramablePreviewUrl( 'http://try9.wpcomstaging.com/' ) ).toBeNull();
+			expect( toFramablePreviewUrl( 'https://wordpress.com/home' ) ).toBeNull();
+			expect( toFramablePreviewUrl( 'https://public-api.wordpress.com/' ) ).toBeNull();
+			expect( toFramablePreviewUrl( `${ window.location.origin }/x` ) ).toBeNull();
+			expect( toFramablePreviewUrl( null ) ).toBeNull();
 		} );
 	} );
 

@@ -111,10 +111,17 @@ export function TryThemePreview( {
 					/>
 				}
 			>
+				{ /*
+				 * The frame is sandboxed so the preview's scripts can't navigate this page. Popups are
+				 * allowed, unsandboxed, for the site's own "Keep this site" link, which opens the claim
+				 * in a new tab; same-origin keeps the site working as it would on its own host, which
+				 * is never this one (toFramablePreviewUrl()).
+				 */ }
 				{ preview.previewUrl ? (
 					<iframe
 						className="try-theme-preview__frame"
 						title={ __( 'Your site preview' ) }
+						sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
 						src={ addQueryArgs( preview.previewUrl, {
 							iframe: true,
 							hide_banners: true,
