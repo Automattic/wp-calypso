@@ -376,7 +376,12 @@ export default function MarketplaceProducts() {
 	);
 
 	const isLegacyBilling = agency?.billing_system === 'legacy';
-	const openCart = useCallback( () => setIsCartOpen( true ), [ setIsCartOpen ] );
+	// The cart hangs off the page header, so "View in cart" further down the
+	// page scrolls back up to it.
+	const openCart = useCallback( () => {
+		setIsCartOpen( true );
+		window.scrollTo( { top: 0, behavior: 'smooth' } );
+	}, [ setIsCartOpen ] );
 	// Only a Billing Dragon purchase sets counts in the cart, so only then does a
 	// product in the cart open it.
 	const opensCart = ! isReferralMode && ! isLegacyBilling;
