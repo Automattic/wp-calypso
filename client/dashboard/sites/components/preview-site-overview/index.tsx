@@ -76,7 +76,7 @@ function ShareDropdown( { shareUrl, onCopy }: { shareUrl: string; onCopy: () => 
 
 /**
  * The preview site in a small window, scaled to fit, that scrolls under the pointer, under a line
- * saying only its owner can see it, with Share beside it.
+ * saying who can see it, with Share beside it.
  */
 function PreviewSiteWindow( {
 	url,
@@ -94,7 +94,9 @@ function PreviewSiteWindow( {
 		<VStack spacing={ 2 }>
 			<HStack className="preview-site-overview__window-bar" spacing={ 2 }>
 				<Text className="preview-site-overview__window-notice">
-					{ __( 'Only you can see this preview' ) }
+					{ shareUrl
+						? __( 'Only you and people with the share link can see this preview' )
+						: __( 'Only you can see this preview' ) }
 				</Text>
 				{ shareUrl && <ShareDropdown shareUrl={ shareUrl } onCopy={ onCopyShareLink } /> }
 			</HStack>
@@ -238,6 +240,7 @@ export default function PreviewSiteOverview( {
 		tracksContext: 'site-overview-preview',
 		backTo: siteOverviewUrl,
 		postLaunchUrl: dashboardLinkWithBackport( siteOverviewUrl ),
+		hideFreePlan: true,
 		recordTracksEvent,
 	} );
 	const isLaunchDisabled = launch.isLoading || launch.isExperimentLoading || launch.isDisabled;

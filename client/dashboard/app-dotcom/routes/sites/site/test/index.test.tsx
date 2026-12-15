@@ -600,7 +600,9 @@ describe( '<SiteOverviewScreen>', () => {
 					);
 					expect( screen.getByRole( 'link', { name: 'Launch site' } ) ).toHaveAttribute(
 						'href',
-						expect.stringContaining( `/setup/launch-site?siteSlug=${ previewSite.slug }` )
+						expect.stringMatching(
+							new RegExp( `/setup/launch-site\\?siteSlug=${ previewSite.slug }.*hide_free_plan=1` )
+						)
 					);
 					expect( screen.getByText( 'Work on it with AI' ) ).toBeVisible();
 				} );
