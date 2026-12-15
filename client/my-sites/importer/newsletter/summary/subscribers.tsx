@@ -55,9 +55,11 @@ export default function SubscriberSummary( { stepContent, status }: SubscriberSu
 			case 'no_customer':
 				return __( 'No matching Stripe customer was found for this email address.' );
 			case 'customer_mismatch':
-				return __( 'The email address does not match the Stripe subscription customer.' );
+				return __( 'More than one Stripe customer uses this email address.' );
 			case 'failed_to_cancel':
 				return __( 'The existing Stripe subscription could not be cancelled.' );
+			case 'no_payment_method':
+				return __( 'This customer has no saved card in Stripe.' );
 			case 'import_failed':
 				return __( 'An error occurred while importing the subscription.' );
 		}

@@ -217,7 +217,16 @@ describe( '<SubscriberSummary>', () => {
 				error:
 					'The provided email "bob@example.com" does not match the subscription customer\'s email "sub_123"',
 			},
-			expectedReason: 'The email address does not match the Stripe subscription customer.',
+			expectedReason: 'More than one Stripe customer uses this email address.',
+		},
+		{
+			caseName: 'the customer has no saved card',
+			entry: {
+				email: 'dave@example.com',
+				code: 'no_payment_method' as const,
+				error: 'No saved card found for Stripe customer: &quot;cus_123&quot;',
+			},
+			expectedReason: 'This customer has no saved card in Stripe.',
 		},
 		{
 			caseName: 'unrecognized server error decodes HTML entities',
