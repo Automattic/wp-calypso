@@ -17,23 +17,6 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
 
-// Tests that still replace `window.location`. Convert them to `browserLocation` spies and remove
-// them from this list; don't add to it.
-const windowLocationFakes = [
-	'apps/odyssey-stats/src/pre-connection/test/index.test.jsx',
-	'apps/odyssey-stats/src/widget/test/record-widget-event.test.js',
-	'packages/agents-manager/src/abilities/wp-admin-navigate/__tests__/callback.test.ts',
-	'packages/agents-manager/src/hooks/__tests__/use-credits-live.test.tsx',
-	'packages/agents-manager/src/hooks/__tests__/use-session-handoff-links.test.ts',
-	'packages/agents-manager/src/utils/__tests__/live-credits.test.ts',
-	'packages/agents-manager/src/utils/__tests__/load-whole-page.test.ts',
-	'packages/calypso-url/src/safe-image-url/test/index.js',
-	'packages/calypso-url/test/get-calypso-url.js',
-	'packages/image-studio/src/hooks/use-error-notice.test.ts',
-	'packages/image-studio/src/utils/extract-filename.test.ts',
-	'packages/image-studio/src/utils/parse-error-url.test.ts',
-];
-
 // Shared with `client/eslint.config.mjs` and `client/server/eslint.config.mjs`.
 export const restrictedImports = [
 	'error',
@@ -425,12 +408,7 @@ function build( rootDir ) {
 				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
 			],
 			// E2E tests run in a real browser, where navigating is fine.
-			ignores: [
-				'test/e2e/**',
-				'desktop/test/e2e/**',
-				'packages/calypso-e2e/**',
-				...windowLocationFakes,
-			],
+			ignores: [ 'test/e2e/**', 'desktop/test/e2e/**', 'packages/calypso-e2e/**' ],
 			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
 			languageOptions: { globals: { jsdom: 'readonly' } },
 			rules: {
