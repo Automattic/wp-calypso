@@ -147,7 +147,16 @@ describe( 'SiteStarterDetails', () => {
 		);
 
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'View prompt' } ) );
-		expect( within( dialog ).getByText( 'Ask the owner for the bakery name.' ) ).toBeVisible();
+		const prompt = within( dialog ).getByText( 'Ask the owner for the bakery name.' );
+		expect( prompt ).toBeVisible();
+		expect( prompt ).toHaveAttribute( 'tabindex', '0' );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Hide prompt' } ) );
+		expect( prompt ).toHaveAttribute( 'tabindex', '-1' );
+		expect( prompt.closest( '[inert]' ) ).toHaveAttribute( 'aria-hidden', 'true' );
+		expect( within( dialog ).getByRole( 'button', { name: 'View prompt' } ) ).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
 
 		claude.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( claude );

@@ -2,7 +2,6 @@
 @import '@wordpress/base-styles/variables';
 @import '@automattic/typography/styles/variables';
 @import '@automattic/components/src/styles/typography';
-@import 'calypso/my-sites/patterns/mixins';
 
 .site-starter-details {
 	background: var( --studio-white );
@@ -10,7 +9,13 @@
 }
 
 .site-starter-details__page {
-	@include patterns-page-width;
+	box-sizing: border-box;
+	width: 100%;
+	padding-inline: 48px;
+
+	@media ( max-width: $break-wide ) {
+		padding-inline: 24px;
+	}
 	display: flex;
 	flex-direction: column;
 	gap: 48px;
@@ -28,7 +33,7 @@
 	display: grid;
 	grid-template-columns: minmax( 0, 1fr ) 360px;
 	align-items: start;
-	gap: 48px;
+	gap: 24px 48px;
 
 	@media ( max-width: $break-large ) {
 		grid-template-columns: minmax( 0, 1fr ) 300px;
@@ -56,6 +61,8 @@
 }
 
 .site-starter-details__stage-bar {
+	grid-column: 1 / -1;
+	align-self: stretch;
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -111,8 +118,7 @@
 }
 
 .site-starter-details__intro {
-	padding-block-end: 24px;
-	border-block-end: 1px solid var( --studio-gray-5 );
+	padding-block-end: 8px;
 
 	@media ( max-width: $break-medium ) {
 		order: 1;
@@ -122,6 +128,7 @@
 }
 
 .site-starter-details__title {
+	margin: 0;
 	font-family: $font-recoleta;
 	font-size: rem( 40px );
 	font-weight: 400;
@@ -184,7 +191,7 @@
 	grid-template-columns: minmax( 0, 1fr ) 360px;
 	align-items: start;
 	gap: 48px;
-	padding-block-start: 48px;
+	padding-block-start: 32px;
 	border-block-start: 1px solid var( --studio-gray-5 );
 	font-family: $font-sf-pro-text;
 

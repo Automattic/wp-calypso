@@ -9,6 +9,14 @@
 	width: 100%;
 	min-height: 48px;
 	border-radius: 4px;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
 }
 
 .site-starter-prompt__logos {
@@ -40,21 +48,41 @@
 	}
 }
 
-// Spacing: 8 inside a group, 12 between a marker and its text, 24 between groups, 32 round the edge.
+// Shared 48px controls, with 16px within groups and 24px between them.
 .site-starter-prompt-modal {
-	width: 520px;
-	border-radius: 16px;
+	width: 560px;
+	max-height: calc( 88dvh - 24px );
+	border-radius: 8px;
 	font-family: $font-sf-pro-text;
 	color: var( --studio-gray-80 );
 
 	.components-modal__content {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		overflow: hidden;
 		margin: 0;
 		padding: 32px;
+	}
+
+	.components-modal__children-container {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+
+		> * {
+			flex-shrink: 0;
+		}
+
+		> .site-starter-prompt-modal__copied {
+			flex-shrink: 1;
+		}
 	}
 
 	// On a phone, a sheet across the bottom of the screen.
 	@media ( max-width: $break-small ) {
 		width: 100%;
+		max-height: calc( 100dvh - 24px );
 		border-end-start-radius: 0;
 		border-end-end-radius: 0;
 
@@ -71,8 +99,10 @@
 	align-items: center;
 	gap: 16px;
 	margin-block-end: 24px;
+	min-height: 44px;
 
 	h2 {
+		margin: 0;
 		font-family: $font-recoleta;
 		font-size: rem( 28px );
 		font-weight: 400;
@@ -83,24 +113,24 @@
 
 .site-starter-prompt-modal__close.components-button {
 	flex: none;
-	margin-inline-end: -8px;
-
-	@media ( max-width: $break-small ) {
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		margin-inline-end: -12px;
-	}
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	margin-inline-end: -12px;
 }
 
 // The copied prompt: a quiet bar saying so, which opens to show the prompt itself.
 .site-starter-prompt-modal__copied {
+	display: flex;
+	flex-direction: column;
+	min-height: 48px;
 	overflow: hidden;
-	border-radius: 8px;
+	border-radius: 4px;
 	background: var( --studio-gray-0 );
 }
 
 .site-starter-prompt-modal__copied-bar {
+	flex-shrink: 0;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: space-between;
@@ -108,8 +138,8 @@
 	gap: 8px 16px;
 	// As tall as the buttons under it.
 	min-height: 48px;
-	padding-block: 2px;
-	padding-inline: 16px;
+	box-sizing: border-box;
+	padding-inline: 12px;
 }
 
 .site-starter-prompt-modal__status {
@@ -135,7 +165,7 @@
 }
 
 .site-starter-prompt-modal__intro {
-	margin-block: 8px 24px;
+	margin-block: 16px 24px;
 }
 
 .site-starter-prompt-modal__links {
@@ -146,13 +176,10 @@
 	margin-inline-end: -8px;
 
 	.site-starter-prompt-modal__copy {
-		color: var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-
-		@media ( max-width: $break-small ) {
-			justify-content: center;
-			width: 44px;
-			height: 44px;
-		}
+		color: var( --studio-gray-80 );
+		justify-content: center;
+		width: 44px;
+		height: 44px;
 	}
 
 	// A little wider than their text, so the focus ring has room, without moving the text.
@@ -161,19 +188,60 @@
 		padding-inline: 2px;
 		font-size: rem( 14px );
 		font-weight: 500;
-		text-decoration: none;
-
-		// Taller on a phone, for a finger.
-		@media ( max-width: $break-small ) {
-			margin-block: -12px;
-			padding-block: 12px;
-		}
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		color: var( --studio-gray-80 );
+		min-height: 44px;
 	}
+}
+
+.site-starter-prompt-modal__reveal {
+	min-height: 0;
+	display: grid;
+	grid-template-rows: 0fr;
+	visibility: hidden;
+	transition:
+		grid-template-rows 220ms ease,
+		visibility 220ms;
+
+	&.is-open {
+		grid-template-rows: 1fr;
+		visibility: visible;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		transition: none;
+	}
+}
+
+.site-starter-prompt-modal__reveal-inner {
+	min-height: 0;
+	overflow: hidden;
+}
+
+.site-starter-prompt-modal .components-button {
+	&:focus:not( :focus-visible ) {
+		box-shadow: none;
+		outline: none;
+	}
+
+	&:focus-visible {
+		box-shadow: none;
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: -2px;
+	}
+}
+
+.site-starter-prompt-modal .site-starter-prompt-modal__tool:focus {
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
 }
 
 .site-starter-prompt-modal__prompt {
 	overflow-y: auto;
-	max-height: min( 320px, 40vh );
+	box-sizing: border-box;
+	height: 100%;
+	max-height: min( 320px, 40dvh );
+	overscroll-behavior: contain;
 	margin: 0;
 	padding-block: 12px 16px;
 	padding-inline: 16px;
@@ -201,14 +269,21 @@
 .site-starter-prompt-modal__tools {
 	display: grid;
 	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
-	gap: 8px;
+	gap: 12px;
+
+	@media ( max-width: $break-small ) {
+		grid-template-columns: 1fr;
+		gap: 8px;
+	}
 }
 
 .site-starter-prompt-modal__tool.components-button {
 	justify-content: center;
 	min-height: 48px;
-	gap: 8px;
+	gap: 12px;
 	border-radius: 4px;
+	font-size: rem( 14px );
+	font-weight: 500;
 	color: var( --studio-gray-100 );
 	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
 
@@ -229,4 +304,21 @@
 .site-starter-prompt-modal__footer {
 	margin-block-start: 24px;
 	margin-block-end: 0;
+}
+
+// When the controls alone fill the screen, scroll the sheet, never a second inner surface.
+@media ( max-height: 600px ) {
+	.site-starter-prompt-modal .components-modal__content {
+		overflow-y: auto;
+
+		.components-modal__children-container {
+			flex-shrink: 0;
+		}
+	}
+
+	.site-starter-prompt-modal__prompt {
+		height: auto;
+		max-height: none;
+		overflow: visible;
+	}
 }

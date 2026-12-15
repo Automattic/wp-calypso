@@ -74,7 +74,7 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 
 			<div className="site-starter-prompt-modal__copied">
 				<div className="site-starter-prompt-modal__copied-bar">
-					<p className="site-starter-prompt-modal__status">
+					<p className="site-starter-prompt-modal__status" role="status">
 						{ isCopied && <span className="site-starter-prompt-modal__check">{ check }</span> }
 						{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
 					</p>
@@ -97,23 +97,29 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 						/>
 					</div>
 				</div>
-				{ isPromptShown && (
-					<p
-						id={ promptId }
-						className="site-starter-prompt-modal__prompt"
-						// It scrolls, so it takes focus: the keyboard can scroll it too.
-						// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-						tabIndex={ 0 }
-						aria-label={ __( 'Prompt' ) }
-					>
-						{ prompt }
-					</p>
-				) }
+				<div
+					className={ clsx( 'site-starter-prompt-modal__reveal', { 'is-open': isPromptShown } ) }
+					inert={ ! isPromptShown }
+					aria-hidden={ ! isPromptShown }
+				>
+					<div className="site-starter-prompt-modal__reveal-inner">
+						<p
+							id={ promptId }
+							className="site-starter-prompt-modal__prompt"
+							// It scrolls, so it takes focus: the keyboard can scroll it too.
+							// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+							tabIndex={ isPromptShown ? 0 : -1 }
+							aria-label={ __( 'Prompt' ) }
+						>
+							{ prompt }
+						</p>
+					</div>
+				</div>
 			</div>
 
 			<p className="site-starter-prompt-modal__intro">
 				{ __(
-					'Paste the prompt into your AI app. It asks a few questions about you and your business, then builds a site like this one on WordPress.com.'
+					'Paste this prompt into your AI app to build a site like this one on WordPress.com. Your agent will ask about you and your business.'
 				) }
 			</p>
 
@@ -150,9 +156,7 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 
 			<p className="site-starter-prompt-modal__footer">
 				{ createInterpolateElement(
-					__(
-						'Your agent can help you connect WordPress.com. You can also use our <a>setup guide</a>.'
-					),
+					__( 'Need to connect your agent to WordPress.com? Follow our <a>setup guide</a>.' ),
 					{
 						a: (
 							<a

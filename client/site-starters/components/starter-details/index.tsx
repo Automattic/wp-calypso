@@ -72,37 +72,35 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 
 			<div className="site-starter-details__page">
 				<div className="site-starter-details__main">
-					<div className="site-starter-details__stage">
-						<div className="site-starter-details__stage-bar">
-							<nav className="site-starter-details__breadcrumb" aria-label={ __( 'Breadcrumb' ) }>
-								<LocalizedLink href={ getStartersPath( false ) }>
-									{ __( 'Starters' ) }
-								</LocalizedLink>
-								{ primaryCategory && (
-									<>
-										<span aria-hidden="true">/</span>
-										<LocalizedLink href={ getCategoryPath( primaryCategory.slug, false ) }>
-											{ primaryCategory.name }
-										</LocalizedLink>
-									</>
-								) }
-							</nav>
-							{ previewSrc && (
-								<Button
-									__next40pxDefaultSize
-									className="site-starter-details__full-preview"
-									variant="secondary"
-									icon={ fullscreen }
-									onClick={ () => {
-										setIsFullPreviewOpen( true );
-										recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
-									} }
-								>
-									{ __( 'Full preview' ) }
-								</Button>
+					<div className="site-starter-details__stage-bar">
+						<nav className="site-starter-details__breadcrumb" aria-label={ __( 'Breadcrumb' ) }>
+							<LocalizedLink href={ getStartersPath( false ) }>{ __( 'Starters' ) }</LocalizedLink>
+							{ primaryCategory && (
+								<>
+									<span aria-hidden="true">/</span>
+									<LocalizedLink href={ getCategoryPath( primaryCategory.slug, false ) }>
+										{ primaryCategory.name }
+									</LocalizedLink>
+								</>
 							) }
-						</div>
+						</nav>
+						{ previewSrc && (
+							<Button
+								__next40pxDefaultSize
+								className="site-starter-details__full-preview"
+								variant="secondary"
+								icon={ fullscreen }
+								onClick={ () => {
+									setIsFullPreviewOpen( true );
+									recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
+								} }
+							>
+								{ __( 'Full preview' ) }
+							</Button>
+						) }
+					</div>
 
+					<div className="site-starter-details__stage">
 						{ previewSrc ? (
 							<StarterPreview src={ previewSrc } title={ title } />
 						) : (
