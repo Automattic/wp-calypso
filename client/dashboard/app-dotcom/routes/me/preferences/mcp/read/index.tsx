@@ -1,4 +1,5 @@
 import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
+import { formatNumber } from '@automattic/number-formatters';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
@@ -7,10 +8,9 @@ import {
 	Button,
 	ToggleControl,
 	SearchControl,
-	VisuallyHidden,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useEffect, useRef, useState } from 'react';
@@ -99,6 +99,11 @@ export default function PreferencesMcpReadScreen() {
 
 	const groupDescriptors = getGroupDescriptors( userSettings || {} ) as McpGroupDescriptor[];
 	const groups = groupToolsByGroup( filteredTools, groupDescriptors ) as ToolGroup[];
+	const fullGroups = new Map(
+		( groupToolsByGroup( allTools, groupDescriptors ) as ToolGroup[] ).map(
+			( { group, tools } ) => [ group?.name ?? '__other__', tools ]
+		)
+	);
 	const pageAllEnabled =
 		ordinaryTools.length > 0 && ordinaryTools.every( ( [ , tool ] ) => tool.enabled );
 
@@ -185,41 +190,6 @@ export default function PreferencesMcpReadScreen() {
 		);
 	};
 
-	const handleGroupEnableAll = (
-		groupName: string | null,
-		groupTools: Array< [ string, McpAbility ] >,
-		enabled: boolean
-	) => {
-		const overrides = getOverridesToMatch( groupTools, enabled ) as
-			Record< string, boolean > | undefined;
-		const groupIntents = groupName
-			? { [ groupIntentKey( TOOL_CATEGORY, groupName ) ]: enabled }
-			: undefined;
-
-		if ( ! overrides && ! groupIntents ) {
-			return;
-		}
-
-		mutation.mutate(
-			{
-				mcp_abilities: {
-					...( overrides && { account: overrides } ),
-					...( groupIntents && { group_intents: groupIntents } ),
-				},
-			} as any,
-			{
-				onSuccess: () => {
-					recordTracksEvent( 'calypso_dashboard_mcp_read_enable_all_toggled', {
-						...tracksAudienceProps,
-						enabled,
-						scope: 'group',
-						group: groupName ?? 'other',
-					} );
-				},
-			}
-		);
-	};
-
 	return (
 		<PageLayout
 			size="small"
@@ -264,53 +234,38 @@ export default function PreferencesMcpReadScreen() {
 					<Stack direction="column" gap="md">
 						{ groups.map( ( { group: descriptor, label, tools: groupTools }: ToolGroup ) => {
 							const groupKey = descriptor?.name ?? '__other__';
-							const ordinaryGroupTools = getOrdinaryTools( groupTools );
 							const isOpen = openGroups.has( groupKey ) || query.length > 0;
-							const groupHelp = getMcpBulkHelp( groupTools.length - ordinaryGroupTools.length );
-							const groupToggle = ordinaryGroupTools.length > 0 && (
-								<ToggleControl
-									__nextHasNoMarginBottom
-									checked={ ordinaryGroupTools.every( ( [ , tool ] ) => tool.enabled ) }
-									disabled={ mutation.isPending }
-									className="mcp-tools-group-toggle"
-									label={ __( 'Enable all' ) }
-									help={ groupHelp && <VisuallyHidden>{ groupHelp }</VisuallyHidden> }
-									onChange={ ( checked ) =>
-										handleGroupEnableAll( descriptor?.name ?? null, ordinaryGroupTools, checked )
-									}
-								/>
-							);
+							const fullGroupTools = fullGroups.get( groupKey ) ?? groupTools;
+							const enabledCount = fullGroupTools.filter( ( [ , tool ] ) => tool.enabled ).length;
 
 							return (
 								<Card key={ groupKey } id={ groupKey } className="mcp-tools-anchor">
 									<CardBody>
-										<Stack direction="column" gap="sm">
-											<Stack gap={ isDesktop ? 'lg' : 'sm' } align="center" justify="space-between">
-												<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-													<Text truncate weight={ 600 } size={ 14 }>
-														{ label }
+										<Stack gap={ isDesktop ? 'lg' : 'sm' } align="center" justify="space-between">
+											<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
+												<Text truncate weight={ 600 } size={ 14 }>
+													{ label }{ ' ' }
+													<Text variant="muted" weight={ 400 } size={ 14 }>
+														{ sprintf(
+															/* translators: 1: number of enabled MCP tools in a group, 2: number of MCP tools in that group. */
+															__( '(%1$s of %2$s enabled)' ),
+															formatNumber( enabledCount ),
+															formatNumber( fullGroupTools.length )
+														) }
 													</Text>
-													{ descriptor?.description && (
-														<Text variant="muted" size={ 12 }>
-															{ descriptor.description }
-														</Text>
-													) }
-												</Stack>
-												{ isDesktop && groupToggle }
-												<Button
-													icon={ isOpen ? chevronUp : chevronDown }
-													label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
-													aria-expanded={ isOpen }
-													onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
-												/>
-											</Stack>
-											{ ! isDesktop && groupToggle }
-											{ groupToggle && groupHelp && (
-												// The switch reads this out through its own hidden help text.
-												<Text variant="muted" size={ 12 } aria-hidden="true">
-													{ groupHelp }
 												</Text>
-											) }
+												{ descriptor?.description && (
+													<Text variant="muted" size={ 12 }>
+														{ descriptor.description }
+													</Text>
+												) }
+											</Stack>
+											<Button
+												icon={ isOpen ? chevronUp : chevronDown }
+												label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
+												aria-expanded={ isOpen }
+												onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
+											/>
 										</Stack>
 									</CardBody>
 									{ isOpen &&

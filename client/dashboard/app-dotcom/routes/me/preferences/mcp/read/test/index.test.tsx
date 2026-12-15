@@ -11,7 +11,7 @@ import PreferencesMcpReadScreen from '..';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
-function seed( { optInPages = false } = {} ) {
+function seed() {
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
 			account: {
@@ -30,7 +30,6 @@ function seed( { optInPages = false } = {} ) {
 					title: 'List pages',
 					description: 'List pages on your sites.',
 					group: 'content-authoring',
-					requires_opt_in: optInPages,
 				},
 				'wpcom-mcp/post-create': {
 					enabled: false,
@@ -95,19 +94,18 @@ beforeEach( () => {
 	} );
 } );
 
-describe( '<PreferencesMcpReadScreen> group Enable all', () => {
-	test( 'shows the skipped-tools note once and keeps it as the switch’s description', () => {
-		seed( { optInPages: true } );
+describe( '<PreferencesMcpReadScreen> group enabled count', () => {
+	test( 'counts every tool in the group, also while a search hides some of them', async () => {
+		const user = userEvent.setup();
+		seed();
 		render( <PreferencesMcpReadScreen />, { queryClient } );
 
-		const help =
-			'This switch skips 1 tool that needs separate approval. Turn it on or off by itself.';
-		const [ , groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
-		expect( groupToggle ).toHaveAccessibleDescription( help );
-		const visibleNotes = screen
-			.getAllByText( help )
-			.filter( ( element ) => element.closest( '[aria-hidden="true"]' ) );
-		expect( visibleNotes ).toHaveLength( 1 );
+		expect( screen.getByText( '(1 of 2 enabled)' ) ).toBeVisible();
+
+		await user.type( screen.getByRole( 'searchbox' ), 'pages' );
+
+		expect( await screen.findByRole( 'checkbox', { name: 'List pages' } ) ).toBeVisible();
+		expect( screen.getByText( '(1 of 2 enabled)' ) ).toBeVisible();
 	} );
 } );
 
