@@ -506,7 +506,7 @@ function PlanCard( {
 						) ) }
 				</div>
 				<Stack direction="column" gap="lg">
-					<Stack direction="column" gap="xs" className="site-plans__plan-info">
+					<Stack direction="column" gap="xs" justify="center" className="site-plans__plan-info">
 						<div className="site-plans__plan-header">
 							<Text className="site-plans__plan-name" size={ 20 } weight={ 600 }>
 								{ sitePlan.plan_card_name ?? sitePlan.product_name }

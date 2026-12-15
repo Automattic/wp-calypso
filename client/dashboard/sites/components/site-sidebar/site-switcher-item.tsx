@@ -45,7 +45,7 @@ export default function SiteSwitcherItem( { site }: { site: Site } ) {
 		>
 			<Stack gap="sm" align="center" justify="flex-start">
 				<SiteIcon site={ site } size={ 36 } />
-				<Stack direction="column">
+				<Stack direction="column" style={ { minWidth: 0 } }>
 					<Text weight={ 500 } truncate numberOfLines={ 1 }>
 						{ getSiteDisplayName( site ) }
 					</Text>
