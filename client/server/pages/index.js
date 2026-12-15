@@ -769,7 +769,6 @@ function setUpCSP( req, res, next ) {
 			'https://jetpack.com',
 			'*.doubleclick.net', // Google DoubleClick tracking pixels (ad.doubleclick.net, *.fls.doubleclick.net, etc.)
 			'*.wordpress.com', // User WordPress.com sites (site previews, embeds)
-			'*.wpcomstaging.com', // Site Starters preview sites
 			// Payment provider iframes (secure card input elements)
 			'js.stripe.com', // Stripe Elements iframes
 			'*.stripe.com', // Stripe 3D Secure and other payment flows
