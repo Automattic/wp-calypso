@@ -50,12 +50,7 @@ export function PurchaseCancelledNotice( {
 				onClose={ onClose }
 				actions={
 					canReactivate ? (
-						<ReactivateAction
-							purchase={ purchase }
-							intent={ intent }
-							variant="solid"
-							onReactivated={ onClose }
-						/>
+						<ReactivateAction purchase={ purchase } intent={ intent } variant="solid" />
 					) : undefined
 				}
 			>
@@ -87,12 +82,7 @@ export function PurchaseCancelledNotice( {
 							{ __( 'Download backup' ) }
 						</NoticeActionLinkButton>
 						{ canReactivate && (
-							<ReactivateAction
-								purchase={ purchase }
-								intent={ intent }
-								variant="outline"
-								onReactivated={ onClose }
-							/>
+							<ReactivateAction purchase={ purchase } intent={ intent } variant="outline" />
 						) }
 					</>
 				}
@@ -115,12 +105,7 @@ export function PurchaseCancelledNotice( {
 			onClose={ onClose }
 			actions={
 				canReactivate ? (
-					<ReactivateAction
-						purchase={ purchase }
-						intent={ intent }
-						variant="solid"
-						onReactivated={ onClose }
-					/>
+					<ReactivateAction purchase={ purchase } intent={ intent } variant="solid" />
 				) : undefined
 			}
 		>
@@ -155,12 +140,10 @@ function ReactivateAction( {
 	purchase,
 	intent,
 	variant,
-	onReactivated,
 }: {
 	purchase: Purchase;
 	intent?: 'auto-renew';
 	variant: 'solid' | 'outline';
-	onReactivated: () => void;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { mutate: setAutoRenew, isPending } = useMutation(
@@ -195,7 +178,7 @@ function ReactivateAction( {
 			loading={ isPending }
 			onClick={ () => {
 				recordClick();
-				setAutoRenew( { purchaseId: purchase.ID, autoRenew: true }, { onSuccess: onReactivated } );
+				setAutoRenew( { purchaseId: purchase.ID, autoRenew: true } );
 			} }
 		>
 			{ __( 'Turn on auto-renew' ) }
