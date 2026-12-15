@@ -338,7 +338,12 @@ describe( 'TryThemeBuild', () => {
 		} );
 
 		it( 'offers signup with the theme where anonymous previews are not available', async () => {
-			( createAnonymousTryThemeSite as Mock ).mockRejectedValue( { error: 'rest_no_route' } );
+			// A wpcom/v2 error: the WP REST code is `code`.
+			( createAnonymousTryThemeSite as Mock ).mockRejectedValue( {
+				code: 'rest_no_route',
+				message: 'No route was found matching the URL and request method.',
+				status: 404,
+			} );
 			renderStep();
 
 			expect(
@@ -346,6 +351,14 @@ describe( 'TryThemeBuild', () => {
 			).toHaveAttribute(
 				'href',
 				'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+			);
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_theme_try_failed',
+				expect.objectContaining( {
+					reason: 'unavailable',
+					code: 'rest_no_route',
+					logged_in: false,
+				} )
 			);
 		} );
 	} );

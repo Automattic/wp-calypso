@@ -201,6 +201,14 @@ describe( 'try-theme', () => {
 				'unavailable'
 			);
 			expect( getTryThemeFailure( { error: 'rest_no_route' } ) ).toBe( 'unavailable' );
+			// The anonymous endpoint is wpcom/v2: its errors carry the code as `code`.
+			expect( getTryThemeFailure( { code: 'rest_no_route', status: 404 } ) ).toBe( 'unavailable' );
+			expect( getTryThemeFailure( { code: 'preview_site_rate_limited', status: 429 } ) ).toBe(
+				'rate_limited'
+			);
+			expect( getTryThemeFailure( { code: 'preview_site_app_unavailable' } ) ).toBe(
+				'unavailable'
+			);
 			expect( getTryThemeFailure( { error: 'preview_site_app_unavailable' } ) ).toBe(
 				'unavailable'
 			);

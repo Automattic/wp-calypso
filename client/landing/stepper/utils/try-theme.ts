@@ -262,7 +262,8 @@ export async function waitForTryThemeInstall(
  * @returns The reason, as the step explains it.
  */
 export function getTryThemeFailure( error: unknown ): TryThemeFailure {
-	const { error: code, message } = ( error ?? {} ) as { error?: string; message?: string };
+	const code = getTryThemeErrorCode( error );
+	const { message } = ( error ?? {} ) as { message?: string };
 	switch ( code ) {
 		case 'preview_site_limit_reached':
 			// The server only refuses an unconfirmed account at its lower limit with this message.
@@ -284,6 +285,20 @@ export function getTryThemeFailure( error: unknown ): TryThemeFailure {
 		default:
 			return 'failed';
 	}
+}
+
+/**
+ * The server's error code: `error` from a v1.1 endpoint such as `/sites/new`, `code` from a wpcom/v2
+ * one such as the anonymous preview endpoint (a WP REST error).
+ * @param error What the request threw.
+ * @returns The code, or null without one.
+ */
+export function getTryThemeErrorCode( error: unknown ): string | null {
+	const { error: v1, code: v2 } = ( error ?? {} ) as { error?: unknown; code?: unknown };
+	if ( typeof v1 === 'string' && v1 ) {
+		return v1;
+	}
+	return typeof v2 === 'string' && v2 ? v2 : null;
 }
 
 /**

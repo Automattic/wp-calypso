@@ -18,6 +18,7 @@ import {
 	forgetTryThemeSite,
 	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
+	getTryThemeErrorCode,
 	getTryThemeFailure,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
@@ -83,7 +84,8 @@ const TryThemeBuild: StepType< {
 		const startedAt = Date.now();
 		const eventProps = {
 			theme,
-			style_variation: styleVariation ?? null,
+			// Left out without one: Tracks would record null as the string "null".
+			...( styleVariation ? { style_variation: styleVariation } : {} ),
 			attempt,
 			logged_in: isLoggedIn,
 		};
@@ -102,7 +104,7 @@ const TryThemeBuild: StepType< {
 						recordTracksEvent( 'calypso_theme_try_failed', {
 							...eventProps,
 							reason: failure,
-							code: ( error as { error?: string } )?.error ?? null,
+							code: getTryThemeErrorCode( error ),
 							ms_to_fail: Date.now() - startedAt,
 						} );
 						setOutcome( { kind: 'failed', failure } );
@@ -126,7 +128,7 @@ const TryThemeBuild: StepType< {
 					recordTracksEvent( 'calypso_theme_try_failed', {
 						...eventProps,
 						reason: failure,
-						code: ( error as { error?: string } )?.error ?? null,
+						code: getTryThemeErrorCode( error ),
 						ms_to_fail: Date.now() - startedAt,
 					} );
 					setOutcome( { kind: 'failed', failure } );
