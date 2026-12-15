@@ -2,29 +2,73 @@ import { siteStartersQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from '@wordpress/components';
+import { useDeferredValue, useId, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Icon, search } from '@wordpress/icons';
 import { preventWidows } from 'calypso/lib/formatting';
 import { CategoryNav } from 'calypso/site-starters/components/category-nav';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterCard } from 'calypso/site-starters/components/starter-card';
 import { useSiteStartersContext } from 'calypso/site-starters/context';
+import type { SiteStarterSummary } from '@automattic/api-core';
 
 import './style.scss';
 
 // The first row of the widest grid.
 const ABOVE_THE_FOLD_COUNT = 3;
 
+function matchesSearch( { title, excerpt }: SiteStarterSummary, term: string ) {
+	const normalizedTerm = term.trim().toLocaleLowerCase();
+	return (
+		! normalizedTerm ||
+		title.toLocaleLowerCase().includes( normalizedTerm ) ||
+		excerpt.toLocaleLowerCase().includes( normalizedTerm )
+	);
+}
+
+function SearchField( {
+	value,
+	onChange,
+}: {
+	value: string;
+	onChange: ( value: string ) => void;
+} ) {
+	const id = useId();
+
+	return (
+		<div className="site-starters-directory__search">
+			<VisuallyHidden as="label" htmlFor={ id }>
+				{ __( 'Search starter projects' ) }
+			</VisuallyHidden>
+			<Icon icon={ search } size={ 20 } />
+			<input
+				id={ id }
+				type="search"
+				value={ value }
+				onChange={ ( event ) => onChange( event.target.value ) }
+				placeholder={ __( 'Search starter projects' ) }
+				autoComplete="off"
+			/>
+		</div>
+	);
+}
+
 export function SiteStartersDirectory() {
 	const { locale, category } = useSiteStartersContext();
 	const { data } = useQuery( siteStartersQuery( locale, category ) );
+	const [ searchTerm, setSearchTerm ] = useState( '' );
+	const deferredSearchTerm = useDeferredValue( searchTerm );
 
-	const starters = data?.starters ?? [];
+	const allStarters = data?.starters ?? [];
+	const starters = allStarters.filter( ( starter ) =>
+		matchesSearch( starter, deferredSearchTerm )
+	);
 	const categories = data?.categories ?? [];
 	const currentCategory = categories.find( ( { slug } ) => slug === category );
 
 	const description = __(
-		'Real sites, designed and tested by people. Add your details, then your AI agent builds yours on WordPress.com.'
+		'Real sites, made by people. Make one yours in minutes with your agent.'
 	);
 
 	const title = currentCategory
@@ -54,11 +98,11 @@ export function SiteStartersDirectory() {
 			/>
 
 			<header className="site-starters-directory__header">
-				<h1>
-					<span>{ __( 'Starters made by people' ) }</span>
-					<span>{ __( 'Ready for your agent' ) }</span>
-				</h1>
-				<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
+				<div className="site-starters-directory__intro">
+					<h1>{ __( 'Starter projects' ) }</h1>
+					<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
+				</div>
+				<SearchField value={ searchTerm } onChange={ setSearchTerm } />
 			</header>
 
 			<div className="site-starters-directory__body">
@@ -67,7 +111,7 @@ export function SiteStartersDirectory() {
 						<p className="site-starters-directory__count" aria-live="polite">
 							{ sprintf(
 								/* translators: %s is the number of starters. */
-								_n( '%s starter', '%s starters', starters.length ),
+								_n( '%s result', '%s results', starters.length ),
 								formatNumber( starters.length )
 							) }
 						</p>
@@ -96,7 +140,13 @@ export function SiteStartersDirectory() {
 						</ul>
 					) }
 
-					{ data && starters.length === 0 && (
+					{ data && allStarters.length > 0 && starters.length === 0 && (
+						<p className="site-starters-directory__empty">
+							{ __( 'No starters match your search. Try other words.' ) }
+						</p>
+					) }
+
+					{ data && allStarters.length === 0 && (
 						<p className="site-starters-directory__empty">
 							{ __( 'There are no starters here yet. Check back soon.' ) }
 						</p>

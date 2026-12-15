@@ -28,7 +28,7 @@
 		}
 
 		.site-starters-directory__header {
-			padding-block-start: calc( 64px + var( --nav-2026-height ) );
+			padding-block-start: calc( 56px + var( --nav-2026-height ) );
 
 			@media ( max-width: $break-medium ) {
 				padding-block-start: calc( 40px + var( --nav-2026-height ) );

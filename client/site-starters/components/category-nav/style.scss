@@ -6,13 +6,13 @@
 .site-starters-category-nav {
 	display: flex;
 	flex-direction: column;
-	gap: 24px;
+	gap: 18px;
 	font-family: $font-sf-pro-text;
 
 	ul {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 0;
 		margin: 0;
 		list-style: none;
 
@@ -25,44 +25,48 @@
 }
 
 .site-starters-category-nav__heading {
-	padding-block-end: 8px;
-	padding-inline: 10px;
-	font-size: rem( 13px );
+	padding-block-end: 6px;
+	font-size: rem( 12px );
 	font-weight: 400;
 	color: var( --studio-gray-50 );
-
-	@media ( max-width: $break-medium ) {
-		padding-inline: 0;
-	}
 }
 
+// The pill sticks out to the left, so the labels line up with the headings above them.
 .site-starters-category-nav__link {
 	display: flex;
 	justify-content: space-between;
 	gap: 12px;
-	padding-block: 5px;
+	margin-inline-start: -10px;
+	padding-block: 4px;
 	padding-inline: 10px;
-	border-radius: $radius-large;
-	font-size: rem( 14px );
-	line-height: 1.4;
-	color: var( --studio-gray-90 );
+	border-radius: $radius-full;
+	font-size: rem( 13px );
+	line-height: 1.6;
+	color: var( --studio-gray-100 );
 
-	&:hover,
-	&:focus-visible {
-		background: var( --studio-gray-0 );
+	// Only the selected category gets a background, so hovering never looks like selecting.
+	&:hover {
 		color: var( --studio-gray-100 );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: -2px;
 	}
 
 	&.is-active {
-		background: var( --studio-gray-5 );
+		background: color-mix( in srgb, var( --studio-gray-5 ) 50%, var( --studio-white ) );
 		font-weight: 500;
-		color: var( --studio-gray-100 );
 	}
 
 	@media ( max-width: $break-medium ) {
+		margin-inline-start: 0;
 		border: 1px solid var( --studio-gray-10 );
-		border-radius: $radius-full;
 		padding-inline: 14px;
+
+		&:hover {
+			border-color: var( --studio-gray-30 );
+		}
 	}
 }
 

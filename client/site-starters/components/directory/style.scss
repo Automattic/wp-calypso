@@ -1,56 +1,111 @@
+@import '@wordpress/base-styles/variables';
 @import '@wordpress/base-styles/breakpoints';
 @import '@automattic/typography/styles/variables';
 @import '@automattic/components/src/styles/typography';
-@import 'calypso/my-sites/patterns/mixins';
 
 .site-starters-directory {
 	background: var( --studio-white );
 	color: var( --studio-gray-100 );
 }
 
+// Wider than the Pattern Library's page width, so the cards have room for bigger thumbnails.
+@mixin site-starters-directory-width {
+	max-width: 1480px;
+	margin-inline: auto;
+	padding-inline: 48px;
+	box-sizing: border-box;
+
+	@media ( max-width: $break-wide ) {
+		padding-inline: 24px;
+	}
+}
+
 .site-starters-directory__header {
-	@include patterns-page-width;
+	@include site-starters-directory-width;
 	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 20px;
-	padding-block-start: 64px;
-	padding-block-end: 48px;
-	text-align: center;
+	justify-content: space-between;
+	align-items: flex-end;
+	gap: 32px;
+	padding-block-start: 56px;
+	padding-block-end: 64px;
 
 	h1 {
-		display: flex;
-		flex-direction: column;
+		margin-block-end: 12px;
 		font-family: $font-recoleta;
-		font-size: rem( 56px );
+		font-size: clamp( #{rem( 40px )}, 4.4vw, #{rem( 56px )} );
 		font-weight: 400;
-		line-height: 1.1;
-		letter-spacing: -0.5px;
+		line-height: 1;
+		letter-spacing: -0.02em;
 	}
 
 	@media ( max-width: $break-medium ) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 24px;
 		padding-block-start: 40px;
 		padding-block-end: 32px;
-
-		h1 {
-			font-size: rem( 34px );
-		}
 	}
 }
 
 .site-starters-directory__description {
-	max-width: 500px;
+	max-width: 680px;
 	margin: 0;
 	font-family: $font-sf-pro-text;
 	font-size: rem( 16px );
 	line-height: 1.5;
-	color: var( --studio-gray-60 );
+	color: var( --studio-gray-50 );
+}
+
+.site-starters-directory__search {
+	position: relative;
+	flex: 0 0 300px;
+
+	svg {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: 14px;
+		transform: translateY( -50% );
+		fill: var( --studio-gray-50 );
+		pointer-events: none;
+	}
+
+	input {
+		width: 100%;
+		height: 40px;
+		margin: 0;
+		padding-block: 0;
+		padding-inline: 44px 20px;
+		border: 1px solid var( --studio-gray-5 );
+		border-radius: $radius-full;
+		background: var( --studio-gray-0 );
+		box-shadow: none;
+		box-sizing: border-box;
+		font-family: $font-sf-pro-text;
+		font-size: rem( 15px );
+		color: var( --studio-gray-100 );
+
+		&::placeholder {
+			color: var( --studio-gray-50 );
+		}
+
+		&:focus {
+			outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+			outline-offset: 0;
+			border-color: transparent;
+			background: var( --studio-white );
+			box-shadow: none;
+		}
+	}
+
+	@media ( max-width: $break-medium ) {
+		flex-basis: auto;
+	}
 }
 
 .site-starters-directory__body {
-	@include patterns-page-width;
+	@include site-starters-directory-width;
 	display: grid;
-	grid-template-columns: 200px minmax( 0, 1fr );
+	grid-template-columns: 160px minmax( 0, 1fr );
 	align-items: start;
 	gap: 48px;
 	padding-block-end: 96px;
@@ -76,20 +131,15 @@
 
 .site-starters-directory__count {
 	margin: 0;
-	padding-inline: 10px;
 	font-family: $font-sf-pro-text;
-	font-size: rem( 15px );
+	font-size: rem( 14px );
 	font-weight: 600;
-
-	@media ( max-width: $break-medium ) {
-		padding-inline: 0;
-	}
 }
 
 .site-starters-directory__grid {
 	display: grid;
 	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
-	gap: 40px 24px;
+	gap: 32px;
 	margin: 0;
 	list-style: none;
 
