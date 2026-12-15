@@ -8,9 +8,10 @@ import { FormInputValidation } from '@automattic/components';
 import { useLocale } from '@automattic/i18n-utils';
 import { useCurrentSupportInteraction } from '@automattic/odie-client/src/data/use-current-support-interaction';
 import { getOdieIdFromInteraction } from '@automattic/odie-client/src/utils';
-import { Button, TextControl, Tip } from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import { Icon, tip } from '@wordpress/icons';
 import { getQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -483,7 +484,10 @@ export const HelpCenterContactForm = () => {
 								{ getCTALabel() }
 							</Button>
 							{ ! hasSubmittingError && shouldShowHelpLanguagePrompt && (
-								<Tip>{ __( 'Note: Support is only available in English at the moment.' ) }</Tip>
+								<div className="help-center-contact-form__language-note">
+									<Icon icon={ tip } />
+									<p>{ __( 'Note: Support is only available in English at the moment.' ) }</p>
+								</div>
 							) }
 							{ hasSubmittingError && (
 								<FormInputValidation
