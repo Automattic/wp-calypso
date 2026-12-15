@@ -138,7 +138,8 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 			<CardBody className="wordpress-agent-connection__row">
 				<SectionHeader
 					level={ 3 }
-					title={ __( 'Turn on the email address for this site’s AI agent.' ) }
+					title={ __( 'Agent email' ) }
+					description={ __( 'Not turned on for this site.' ) }
 				/>
 				<Button
 					__next40pxDefaultSize

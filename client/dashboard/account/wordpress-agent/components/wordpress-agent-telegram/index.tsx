@@ -8,6 +8,7 @@ import config from '@automattic/calypso-config';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Badge } from '@wordpress/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -300,6 +301,11 @@ export default function WordPressAgentTelegram( {
 						level={ 3 }
 						title={ __( 'Telegram' ) }
 						description={ __( 'Message your agent from Telegram for quick updates on the go.' ) }
+						actions={
+							isStatusReady && isConnected ? (
+								<Badge intent="stable">{ __( 'Connected' ) }</Badge>
+							) : undefined
+						}
 					/>
 					<div className="wordpress-agent-telegram__action">
 						{ ! isStatusReady && <Spinner /> }

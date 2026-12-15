@@ -45,6 +45,10 @@
 	}
 }
 
+.wordpress-agent-slack__connections-label.components-card__body {
+	padding-block-end: 0;
+}
+
 .wordpress-agent-slack__install-button.components-button {
 	--slack-brand-color: #4a154b;
 	--slack-brand-color-hover: #611f69;

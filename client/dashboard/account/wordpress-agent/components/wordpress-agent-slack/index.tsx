@@ -9,12 +9,13 @@ import { Button, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import SlackMark from 'calypso/assets/images/logos/slack-mark.svg';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
 interface WordPressAgentSlackProps {
@@ -34,6 +35,7 @@ export default function WordPressAgentSlack( {
 	const { user } = useAuth();
 	const queryClient = useQueryClient();
 	const [ paired, setPaired ] = useState( false );
+	const connectionsLabelId = useId();
 	const connectionsQuery = useQuery( wordpressAgentSlackConnectionsQuery() );
 	const oauthMutation = useMutation( wordpressAgentSlackOauthMutation() );
 	const pairMutation = useMutation( wordpressAgentSlackPairMutation( queryClient ) );
@@ -148,6 +150,24 @@ export default function WordPressAgentSlack( {
 		connectionsContent = null;
 	}
 
+	const hasConnections = Boolean( connectionsQuery.data?.length );
+	const installButton = (
+		<Button
+			__next40pxDefaultSize
+			variant="primary"
+			className="wordpress-agent-slack__install-button"
+			onClick={ install }
+			isBusy={ oauthMutation.isPending }
+			disabled={ isActionPending }
+		>
+			<img src={ SlackMark } alt="" width={ 20 } height={ 20 } />
+			{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
+			<span>
+				{ pairToken || hasConnections ? __( 'Add to another workspace' ) : __( 'Add to Slack' ) }
+			</span>
+		</Button>
+	);
+
 	return (
 		<Stack direction="column" gap="lg">
 			{ slackStatus === 'connected' && (
@@ -196,25 +216,30 @@ export default function WordPressAgentSlack( {
 
 			<Card>
 				<CardBody className="wordpress-agent-connection__row">
-					<SectionHeader level={ 3 } title={ installTitle } description={ installDescription } />
-					<Button
-						__next40pxDefaultSize
-						variant="primary"
-						className="wordpress-agent-slack__install-button"
-						onClick={ install }
-						isBusy={ oauthMutation.isPending }
-						disabled={ isActionPending }
-					>
-						<img src={ SlackMark } alt="" width={ 20 } height={ 20 } />
-						{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
-						<span>{ pairToken ? __( 'Add to another workspace' ) : __( 'Add to Slack' ) }</span>
-					</Button>
+					<SectionHeader
+						level={ 3 }
+						title={ installTitle }
+						description={ installDescription }
+						actions={
+							hasConnections ? <Badge intent="stable">{ __( 'Connected' ) }</Badge> : undefined
+						}
+					/>
+					{ ! hasConnections && installButton }
 				</CardBody>
 
-				{ connectionsContent && (
+				{ hasConnections && (
 					<>
 						<CardDivider />
-						{ connectionsContent }
+						<div role="group" aria-labelledby={ connectionsLabelId }>
+							<CardBody className="wordpress-agent-slack__connections-label">
+								<Text as="p" variant="muted" id={ connectionsLabelId }>
+									{ __( 'Connected workspaces' ) }
+								</Text>
+							</CardBody>
+							{ connectionsContent }
+						</div>
+						<CardDivider />
+						<CardBody>{ installButton }</CardBody>
 					</>
 				) }
 			</Card>
