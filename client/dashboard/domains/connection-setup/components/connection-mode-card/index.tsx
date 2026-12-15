@@ -2,14 +2,9 @@ import {
 	DomainConnectionSetupMode,
 	type DomainConnectionSetupModeValue,
 } from '@automattic/api-core';
-import {
-	Button,
-	RadioControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button, RadioControl, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
@@ -103,9 +98,10 @@ export default function ConnectionModeCard( {
 	return (
 		<Card className="connection-mode-card">
 			<CardBody className="connection-mode-card__body">
-				<VStack spacing={ 4 }>
-					<HStack
-						spacing={ 2 }
+				<Stack direction="column" gap="lg">
+					<Stack
+						gap="sm"
+						align="center"
 						justify="flex-start"
 						onClick={ handleModeClick }
 						style={ { cursor: 'pointer' } }
@@ -117,19 +113,19 @@ export default function ConnectionModeCard( {
 								onModeChange( value as DomainConnectionSetupModeValue )
 							}
 						/>
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text size="medium" weight={ 500 }>
 								{ title }
 							</Text>
 							<Text variant="muted" size={ 12 }>
 								{ description }
 							</Text>
-						</VStack>
-					</HStack>
+						</Stack>
+					</Stack>
 					{ isSelected && (
 						<>
 							<CardDivider />
-							<VStack spacing={ 6 }>
+							<Stack direction="column" gap="xl">
 								{ mode === DomainConnectionSetupMode.SUGGESTED && ! hasEmailOrOtherServices && (
 									<Notice variant="info" title="No email or other services detected">
 										<Text>
@@ -158,7 +154,7 @@ export default function ConnectionModeCard( {
 									</Notice>
 								) }
 								<Text>{ infoText }</Text>
-							</VStack>
+							</Stack>
 							<div>
 								{ steps.map( ( step, index ) => (
 									<div key={ step.title }>
@@ -192,7 +188,7 @@ export default function ConnectionModeCard( {
 							</ButtonStack>
 						</>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -1,11 +1,6 @@
-import {
-	CheckboxControl,
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { CheckboxControl, Icon, __experimentalText as Text } from '@wordpress/components';
 import { published, swatch } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { CollapsibleCard } from '../../../../components/collapsible-card';
 
 interface SetupStepProps {
@@ -33,7 +28,7 @@ export default function SetupStep( {
 		<CollapsibleCard
 			className={ className }
 			header={
-				<HStack spacing={ 4 } justify="flex-start" alignment="left" expanded={ false }>
+				<Stack gap="lg" align="center" justify="flex-start">
 					<Icon
 						size={ 24 }
 						icon={ completed ? published : swatch }
@@ -46,14 +41,18 @@ export default function SetupStep( {
 					<Text size={ 15 } weight={ 500 }>
 						{ title }
 					</Text>
-				</HStack>
+				</Stack>
 			}
 			expanded={ expanded }
 			onToggle={ onToggle }
 			size={ { blockStart: 'medium', blockEnd: 'medium', inlineStart: 'none', inlineEnd: 'none' } }
 			isBorderless
 		>
-			<VStack spacing={ 6 } style={ { paddingInlineStart: '40px', paddingTop: '16px' } }>
+			<Stack
+				direction="column"
+				gap="xl"
+				style={ { paddingInlineStart: '40px', paddingTop: '16px' } }
+			>
 				{ children }
 				{ label && (
 					<CheckboxControl
@@ -63,7 +62,7 @@ export default function SetupStep( {
 						__nextHasNoMarginBottom
 					/>
 				) }
-			</VStack>
+			</Stack>
 		</CollapsibleCard>
 	);
 }

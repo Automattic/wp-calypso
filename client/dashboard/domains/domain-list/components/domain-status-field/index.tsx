@@ -1,11 +1,8 @@
 import { DomainStatus, DomainStatusCta } from '@automattic/api-core';
-import {
-	Tooltip,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
 import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domain/route';
@@ -79,12 +76,12 @@ export const DomainStatusField = ( {
 	const activationTime = __( 'Can take up to 15 minutes' );
 
 	return (
-		<VStack spacing={ 0 }>
+		<Stack direction="column">
 			<Tooltip text={ isActivating ? activationTime : undefined }>
-				<HStack
-					spacing={ 1 }
+				<Stack
+					gap="xs"
+					align="center"
 					justify="flex-start"
-					expanded={ false }
 					style={ isActivating ? { cursor: 'pointer' } : undefined }
 				>
 					<Text
@@ -104,9 +101,9 @@ export const DomainStatusField = ( {
 							<Icon icon={ info } />
 						</Text>
 					) }
-				</HStack>
+				</Stack>
 			</Tooltip>
 			{ ! isActivating && domain.domain_status?.cta && getCtaLink( domain ) }
-		</VStack>
+		</Stack>
 	);
 };

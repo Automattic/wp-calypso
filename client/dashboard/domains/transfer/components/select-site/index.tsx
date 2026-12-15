@@ -1,8 +1,8 @@
 import { sitesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState, useCallback } from 'react';
 import { DataViewsCard } from '../../../../components/dataviews-card';
 import SiteIcon from '../../../../components/site-icon';
@@ -122,9 +122,9 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 				onChangeSelection={ handleSelectionChange }
 				empty={ <p>{ getEmptyStateMessage() }</p> }
 			>
-				<HStack className="dataviews__view-actions" alignment="top" justify="flex-start">
+				<Stack gap="sm" align="flex-start" justify="flex-start" className="dataviews__view-actions">
 					<DataViews.Search />
-				</HStack>
+				</Stack>
 				<DataViews.Layout />
 				<DataViews.Footer />
 			</DataViews>

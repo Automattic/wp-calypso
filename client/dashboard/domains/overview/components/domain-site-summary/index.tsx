@@ -2,8 +2,8 @@ import { Domain } from '@automattic/api-core';
 import { siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getTransientQueryParamsAtPathname } from '../../../../app/transient-query-params';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SiteIcon from '../../../../components/site-icon';
@@ -44,10 +44,10 @@ export default function DomainSiteSettingsSummary( {
 	}
 
 	const siteSummary = site ? (
-		<HStack as="span" spacing={ 2 } expanded={ false }>
+		<Stack gap="sm" align="center" justify="space-between" render={ <span /> }>
 			<SiteIcon site={ site } size={ 16 } />
 			<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
-		</HStack>
+		</Stack>
 	) : undefined;
 
 	// Coming from the site, a link back to it would be circular. A domain-only site has no site

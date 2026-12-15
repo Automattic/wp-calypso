@@ -1,10 +1,6 @@
-import {
-	Modal,
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 
 interface RestoreDefaultCnameRecordProps {
@@ -25,7 +21,7 @@ export default function RestoreDefaultCnameRecord( {
 	}
 	return (
 		<Modal title={ __( 'Restore CNAME record' ) } onRequestClose={ onCancel }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>{ __( 'In case a www CNAME record already exists, it will be deleted.' ) }</Text>
 				<ButtonStack justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onCancel }>
@@ -41,7 +37,7 @@ export default function RestoreDefaultCnameRecord( {
 						{ __( 'Restore' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

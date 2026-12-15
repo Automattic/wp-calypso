@@ -6,8 +6,9 @@ import {
 	type DomainMappingStatus,
 } from '@automattic/api-core';
 import { isSupportSession } from '@automattic/calypso-support-session';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
@@ -202,7 +203,7 @@ export default function DomainOverviewSettings( {
 	}
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<DomainOverviewSectionHeader
 				title={ __( 'Settings' ) }
 				actions={
@@ -224,6 +225,6 @@ export default function DomainOverviewSettings( {
 			<SummaryButtonList>
 				{ showAdvanced ? [ ...buttonListItems, ...advancedButtonListItems ] : buttonListItems }
 			</SummaryButtonList>
-		</VStack>
+		</Stack>
 	);
 }
