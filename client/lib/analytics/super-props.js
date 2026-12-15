@@ -1,6 +1,7 @@
 import { getConnectionSpeedData, NO_SITE_CONTEXT } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { shouldReportOmitBlogId } from 'calypso/lib/analytics/utils';
+import { getCheckoutVariantTracksProps } from 'calypso/my-sites/checkout/src/lib/checkout-variant-tracks';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import { getSite } from 'calypso/state/sites/selectors';
@@ -35,6 +36,9 @@ const getSuperProps = ( reduxStore ) => ( eventProperties ) => {
 			...getConnectionSpeedData(),
 		} );
 	}
+
+	// Which checkout the visitor is in, for funnels (single-page signup only so far).
+	Object.assign( superProps, getCheckoutVariantTracksProps() );
 
 	const explicitBlogId = getExplicitBlogId( eventProperties );
 	if ( ! explicitBlogId && eventProperties.site_context_source === NO_SITE_CONTEXT ) {

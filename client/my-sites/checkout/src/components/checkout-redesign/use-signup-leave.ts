@@ -1,18 +1,27 @@
 import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { useCallback, useLayoutEffect } from 'react';
 import { signupCheckoutStore } from '../../lib/checkout-stores';
+import {
+	SINGLE_PAGE_SIGNUP_VARIANT,
+	setCheckoutVariantForTracks,
+} from '../../lib/checkout-variant-tracks';
 
 /** Where single-page signup starts, and where leaving it goes back to. */
 export const SIGNUP_PRICING_URL = 'https://wordpress.com/pricing/';
 
 /**
  * Tells the host while checkout shows single-page signup (see
- * `signupCheckoutStore`). Off again when checkout goes.
+ * `signupCheckoutStore`), and Tracks, whose events then carry
+ * `checkout_variant: single_page_signup`. Off again when checkout goes.
  */
 export function useMarkSignupCheckout( isSignup: boolean ) {
 	useLayoutEffect( () => {
 		signupCheckoutStore.set( isSignup );
-		return () => signupCheckoutStore.set( false );
+		setCheckoutVariantForTracks( isSignup ? SINGLE_PAGE_SIGNUP_VARIANT : undefined );
+		return () => {
+			signupCheckoutStore.set( false );
+			setCheckoutVariantForTracks( undefined );
+		};
 	}, [ isSignup ] );
 }
 

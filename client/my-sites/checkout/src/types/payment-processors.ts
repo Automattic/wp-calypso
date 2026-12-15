@@ -37,6 +37,11 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	 */
 	onSiteCreated?: ( siteId: number ) => void;
 	/**
+	 * Called when the logged-out checkout creates the buyer's account, before
+	 * the transaction is submitted.
+	 */
+	onAccountCreated?: ( account: { userId: number; username: string; email: string } ) => void;
+	/**
 	 * The site to create along with the account when the flow before checkout
 	 * saved none. Without either, the server sets up the site itself.
 	 */

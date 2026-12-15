@@ -6,6 +6,7 @@ import {
 	removeFailedPurchases,
 } from 'calypso/lib/analytics/utils/receipt-item-details';
 import { recordCompositeCheckoutErrorDuringAnalytics } from './analytics';
+import { recordCheckoutVariantSignupComplete } from './record-checkout-variant-signup';
 import type { Receipt } from '@automattic/api-core';
 
 const debug = debugFactory( 'calypso:composite-checkout:record-completed-purchase-analytics' );
@@ -60,6 +61,7 @@ export async function recordCompletedPurchaseAnalytics( fullReceipt: Receipt ): 
 	debug( 'recording purchase for receipt', receipt.id );
 
 	recordDomainBundlePurchasedEvents( receipt );
+	recordCheckoutVariantSignupComplete( receipt );
 
 	const purchaseRecorded = recordPurchase( receipt ).catch( ( error ) => {
 		// eslint-disable-next-line no-console
