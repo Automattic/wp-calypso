@@ -11,7 +11,7 @@ import PreferencesMcpReadScreen from '..';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
-function seed() {
+function seed( { optInPages = false } = {} ) {
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
 			account: {
@@ -30,6 +30,7 @@ function seed() {
 					title: 'List pages',
 					description: 'List pages on your sites.',
 					group: 'content-authoring',
+					requires_opt_in: optInPages,
 				},
 				'wpcom-mcp/post-create': {
 					enabled: false,
@@ -91,6 +92,22 @@ beforeEach( () => {
 			staleTime: Infinity,
 		},
 		mutations: { retry: false },
+	} );
+} );
+
+describe( '<PreferencesMcpReadScreen> group Enable all', () => {
+	test( 'shows the skipped-tools note once and keeps it as the switch’s description', () => {
+		seed( { optInPages: true } );
+		render( <PreferencesMcpReadScreen />, { queryClient } );
+
+		const help =
+			'This switch skips 1 tool that needs separate approval. Turn it on or off by itself.';
+		const [ , groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
+		expect( groupToggle ).toHaveAccessibleDescription( help );
+		const visibleNotes = screen
+			.getAllByText( help )
+			.filter( ( element ) => element.closest( '[aria-hidden="true"]' ) );
+		expect( visibleNotes ).toHaveLength( 1 );
 	} );
 } );
 

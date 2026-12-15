@@ -6,6 +6,7 @@ import {
 	__experimentalText as Text,
 	__experimentalHeading as Heading,
 	ToggleControl,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
@@ -52,7 +53,6 @@ export default function McpGroupCard( {
 	const hash = ( location.hash ?? '' ).replace( /^#/, '' );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const open = isOpen || forceOpen;
-	const stackToggle = Boolean( enableAllHelp );
 	// Auto-open once per matching hash value, so a manual collapse afterwards
 	// isn't fought, but a fresh anchor link opens the card again.
 	const handledHash = useRef( '' );
@@ -71,8 +71,9 @@ export default function McpGroupCard( {
 			__nextHasNoMarginBottom
 			checked={ allEnabled }
 			disabled={ disabled }
+			className="mcp-tools-group-toggle"
 			label={ __( 'Enable all' ) }
-			help={ enableAllHelp }
+			help={ enableAllHelp && <VisuallyHidden>{ enableAllHelp }</VisuallyHidden> }
 			onChange={ onEnableAll }
 		/>
 	);
@@ -87,12 +88,12 @@ export default function McpGroupCard( {
 								{ title }
 							</Heading>
 							{ description && (
-								<Text truncate variant="muted" size={ 12 }>
+								<Text variant="muted" size={ 12 }>
 									{ description }
 								</Text>
 							) }
 						</VStack>
-						{ ! stackToggle && bulkToggle }
+						{ bulkToggle }
 						{ children != null && (
 							<Button
 								icon={ open ? chevronUp : chevronDown }
@@ -102,7 +103,12 @@ export default function McpGroupCard( {
 							/>
 						) }
 					</HStack>
-					{ stackToggle && bulkToggle }
+					{ bulkToggle && enableAllHelp && (
+						// The switch reads this out through its own hidden help text.
+						<Text variant="muted" size={ 12 } aria-hidden="true">
+							{ enableAllHelp }
+						</Text>
+					) }
 				</VStack>
 			</CardBody>
 			{ open && children != null && (

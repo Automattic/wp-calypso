@@ -7,6 +7,7 @@ import {
 	Button,
 	ToggleControl,
 	SearchControl,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -271,8 +272,9 @@ export default function PreferencesMcpReadScreen() {
 									__nextHasNoMarginBottom
 									checked={ ordinaryGroupTools.every( ( [ , tool ] ) => tool.enabled ) }
 									disabled={ mutation.isPending }
+									className="mcp-tools-group-toggle"
 									label={ __( 'Enable all' ) }
-									help={ groupHelp }
+									help={ groupHelp && <VisuallyHidden>{ groupHelp }</VisuallyHidden> }
 									onChange={ ( checked ) =>
 										handleGroupEnableAll( descriptor?.name ?? null, ordinaryGroupTools, checked )
 									}
@@ -282,19 +284,19 @@ export default function PreferencesMcpReadScreen() {
 							return (
 								<Card key={ groupKey } id={ groupKey } className="mcp-tools-anchor">
 									<CardBody>
-										{ isDesktop && ! groupHelp ? (
-											<Stack gap="lg" align="center" justify="space-between">
+										<Stack direction="column" gap="sm">
+											<Stack gap={ isDesktop ? 'lg' : 'sm' } align="center" justify="space-between">
 												<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 													<Text truncate weight={ 600 } size={ 14 }>
 														{ label }
 													</Text>
 													{ descriptor?.description && (
-														<Text truncate variant="muted" size={ 12 }>
+														<Text variant="muted" size={ 12 }>
 															{ descriptor.description }
 														</Text>
 													) }
 												</Stack>
-												{ groupToggle }
+												{ isDesktop && groupToggle }
 												<Button
 													icon={ isOpen ? chevronUp : chevronDown }
 													label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
@@ -302,29 +304,14 @@ export default function PreferencesMcpReadScreen() {
 													onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
 												/>
 											</Stack>
-										) : (
-											<Stack direction="column" gap="sm">
-												<Stack gap="sm" align="center" justify="space-between">
-													<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-														<Text truncate weight={ 600 } size={ 14 }>
-															{ label }
-														</Text>
-														{ descriptor?.description && (
-															<Text truncate variant="muted" size={ 12 }>
-																{ descriptor.description }
-															</Text>
-														) }
-													</Stack>
-													<Button
-														icon={ isOpen ? chevronUp : chevronDown }
-														label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
-														aria-expanded={ isOpen }
-														onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
-													/>
-												</Stack>
-												{ groupToggle }
-											</Stack>
-										) }
+											{ ! isDesktop && groupToggle }
+											{ groupToggle && groupHelp && (
+												// The switch reads this out through its own hidden help text.
+												<Text variant="muted" size={ 12 } aria-hidden="true">
+													{ groupHelp }
+												</Text>
+											) }
+										</Stack>
 									</CardBody>
 									{ isOpen &&
 										( groupToolsBySubCategory( groupTools ) as SubGroup[] ).map(

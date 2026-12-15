@@ -59,3 +59,10 @@
 	.mcp-tools-anchor:not( :focus-within, .mcp-tools-anchor:focus .mcp-tools-anchor ) {
 	opacity: 0.4;
 }
+
+// A group's "Enable all" help is visually hidden (the card shows it on its own
+// line instead), so drop the help paragraph's margin to keep the switch
+// centered with the group header.
+.mcp-tools-group-toggle .components-base-control__help {
+	margin-block-start: 0;
+}
