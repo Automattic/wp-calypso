@@ -29,7 +29,7 @@ You can search for feature flags by partial name with the [bin/feature-search.js
 
 Run `yarn feature-search [search]` from the root calypso directory to see example searches.
 
-You can also activate feature flags only in your development environment. To do this, create a `.env` file in the root folder of the cloned repository. Add the variable `ENABLE_FEATURES` (or `DISABLE_FEATURES`), and specify the feature flags as a string separated by commas, e.g. `ENABLE_FEATURES=some/flag-name,other-flag`. The older `ACTIVE_FEATURE_FLAGS` variable still works for this. These lists only change flags at runtime; to also build translation chunks, follow [their guide](../docs/translation-chunks.md). Quote a value that contains `#`, which otherwise starts a comment.
+You can also activate feature flags only in your development environment. To do this, create a `.env` file in the root folder of the cloned repository. Add the variable `ACTIVE_FEATURE_FLAGS`, and specify the feature flags you want to activate, as a string separated by commas. They add to any `ENABLE_FEATURES` set in the shell, and `DISABLE_FEATURES` still wins over them. Quote a value that contains `#`, which otherwise starts a comment.
 
 ### Progression of Environments
 

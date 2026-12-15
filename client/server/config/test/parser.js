@@ -189,6 +189,23 @@ describe( 'parser', () => {
 		expect( data ).toHaveProperty( 'features.disabledFeature2', true );
 	} );
 
+	test( 'should add ACTIVE_FEATURE_FLAGS to enabledFeatures, below disabledFeatures', () => {
+		withEnv( { ACTIVE_FEATURE_FLAGS: 'disabledFeature1,disabledFeature2' } );
+		setValidEnvFiles();
+
+		const { clientData } = parser( '/valid-path', {
+			env: 'myenv',
+			enabledFeatures: 'enabledFeature2',
+			disabledFeatures: 'disabledFeature2',
+		} );
+
+		expect( clientData.features ).toMatchObject( {
+			disabledFeature1: true,
+			disabledFeature2: false,
+			enabledFeature2: true,
+		} );
+	} );
+
 	test( 'should override secrets with env vars', () => {
 		withEnv( {
 			WPCOM_CALYPSO_REST_API_KEY: 'foo',
