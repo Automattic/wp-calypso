@@ -19,7 +19,8 @@ import {
 import { useSelector } from 'calypso/state';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
 import { getGiftCheckoutBackUrl } from './get-gift-checkout-back-url';
-import { useSignupLeaveUrl } from './src/components/checkout-redesign';
+// Not from the folder's index: the masterbar loads this file, and would load all of the redesign with it.
+import { useSignupLeaveUrl } from './src/components/checkout-redesign/use-signup-leave';
 import { sendMessageToOpener } from './src/lib/popup';
 import useValidCheckoutBackUrl, { getAllowedCancelToUrl } from './use-valid-checkout-back-url';
 import type { CheckoutLeaveRequest } from './src/hooks/use-checkout-host';

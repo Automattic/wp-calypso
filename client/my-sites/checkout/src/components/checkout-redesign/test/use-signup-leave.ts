@@ -6,9 +6,10 @@ import { vi } from 'vitest';
 import { signupCheckoutStore } from '../../../lib/checkout-stores';
 import { SIGNUP_PRICING_URL, useMarkSignupCheckout, useSignupLeaveUrl } from '../use-signup-leave';
 
-vi.mock( '@automattic/i18n-utils', () => ( {
-	useLocalizeUrl: () => ( url: string ) => url.replace( '.com/', '.com/fr/' ),
-} ) );
+vi.mock( '@automattic/i18n-utils', () => {
+	const localizeUrl = ( url: string ) => url.replace( '.com/', '.com/fr/' );
+	return { useLocalizeUrl: () => localizeUrl };
+} );
 
 describe( 'leaving single-page signup', () => {
 	beforeEach( () => signupCheckoutStore.reset() );
@@ -19,6 +20,13 @@ describe( 'leaving single-page signup', () => {
 		expect( result.current() ).toBe( SIGNUP_PRICING_URL.replace( '.com/', '.com/fr/' ) );
 		mark.unmount();
 		expect( result.current() ).toBeUndefined();
+	} );
+
+	it( 'returns the same function on every render', () => {
+		const { result, rerender } = renderHook( () => useSignupLeaveUrl() );
+		const first = result.current;
+		rerender();
+		expect( result.current ).toBe( first );
 	} );
 
 	it( 'leaves the host’s own way out alone elsewhere', () => {

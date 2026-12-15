@@ -1,5 +1,5 @@
 import { useLocalizeUrl } from '@automattic/i18n-utils';
-import { useLayoutEffect } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 import { signupCheckoutStore } from '../../lib/checkout-stores';
 
 /** Where single-page signup starts, and where leaving it goes back to. */
@@ -23,5 +23,8 @@ export function useMarkSignupCheckout( isSignup: boolean ) {
  */
 export function useSignupLeaveUrl(): () => string | undefined {
 	const localizeUrl = useLocalizeUrl();
-	return () => ( signupCheckoutStore.get() ? localizeUrl( SIGNUP_PRICING_URL ) : undefined );
+	return useCallback(
+		() => ( signupCheckoutStore.get() ? localizeUrl( SIGNUP_PRICING_URL ) : undefined ),
+		[ localizeUrl ]
+	);
 }
