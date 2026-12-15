@@ -23,6 +23,7 @@
 	"features": {
 		"100-year-plan/vip": true,
 		"ad-tracking": false,
+		"agent-discovery/force-treatment": false,
 		"akismet/checkout-quantity-dropdown": true,
 		"blackbox": true,
 		"blackbox-login": true,

@@ -38,6 +38,7 @@ boot( {
 		help: true,
 		notifications: false,
 		resurrectedWelcomeModal: false,
+		agentDiscovery: false,
 		me: false,
 		plugins: false,
 		commandPalette: false,

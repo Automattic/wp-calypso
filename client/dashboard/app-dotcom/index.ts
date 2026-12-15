@@ -18,6 +18,7 @@ boot( {
 		help: true,
 		notifications: true,
 		resurrectedWelcomeModal: true,
+		agentDiscovery: true,
 		me: {
 			billing: {
 				monetizeSubscriptions: true,
