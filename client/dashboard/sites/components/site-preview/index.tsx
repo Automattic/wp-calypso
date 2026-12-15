@@ -5,12 +5,15 @@ export default function SitePreview( {
 	scale = 1,
 	width = 1200,
 	height = 800,
+	interactive = false,
 	onLoad,
 }: {
 	url: string;
 	scale?: number;
 	width?: number;
 	height?: number;
+	/** Lets the person scroll the site inside the frame. */
+	interactive?: boolean;
 	onLoad?: () => void;
 } ) {
 	// The /sites endpoint may return non-secure URLs. Often these _can_ be
@@ -28,10 +31,12 @@ export default function SitePreview( {
 			sandbox="allow-scripts allow-same-origin"
 			// Officially deprecated, but still widely supported. Hides
 			// scrollbars in case they are set to always visible.
-			scrolling="no"
+			scrolling={ interactive ? undefined : 'no' }
 			loading="lazy"
 			// @ts-expect-error For some reason there's no inert type.
-			inert="true"
+			inert={ interactive ? undefined : 'true' }
+			// Scrolls under the pointer, but stays out of the tab order: it is a picture of the site, not the site.
+			tabIndex={ interactive ? -1 : undefined }
 			title={ __( 'Site Preview' ) }
 			onLoad={ onLoad }
 			// Hide banners + `preview` hides cookie banners + `iframe` hides

@@ -591,18 +591,18 @@ describe( '<SiteOverview>', () => {
 
 				await waitFor( () => {
 					expect(
-						screen.getByRole( 'heading', { name: 'Your site is ready when you are' } )
+						screen.getByRole( 'heading', { name: 'Your site is ready to launch' } )
 					).toBeVisible();
-					expect( screen.getByText( /it is deleted on January 13, 2027/ ) ).toBeVisible();
+					expect( screen.getByText( /keep it until January 13, 2027/ ) ).toBeVisible();
 					expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
 						'href',
 						shareUrl
 					);
-					expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+					expect( screen.getByRole( 'link', { name: 'Launch site' } ) ).toHaveAttribute(
 						'href',
 						expect.stringContaining( `/setup/launch-site?siteSlug=${ previewSite.slug }` )
 					);
-					expect( screen.getByRole( 'link', { name: /Connect ChatGPT/ } ) ).toBeVisible();
+					expect( screen.getByText( 'Work on it with AI' ) ).toBeVisible();
 				} );
 				expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
 				expect( screen.queryByText( 'Latest activity' ) ).not.toBeInTheDocument();
