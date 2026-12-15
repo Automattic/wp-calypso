@@ -12,7 +12,6 @@ import {
 	getDelayedDowngradeRenewalPriceText,
 	isCentennialPurchase,
 	isOneTimePurchase,
-	isReceivedGiftStillPrepaid,
 } from '../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
 
@@ -44,19 +43,6 @@ export function PurchasePriceCard( { purchase }: { purchase: Purchase } ) {
 				icon={ currencyDollar }
 				title={ __( 'Price' ) }
 				heading={ __( 'Free Trial' ) }
-			/>
-		);
-	}
-	if ( isReceivedGiftStillPrepaid( purchase ) ) {
-		return (
-			<OverviewCard
-				icon={ currencyDollar }
-				title={ __( 'Price' ) }
-				heading={ sprintf(
-					// translators: %s is the name of the person who bought the plan as a gift
-					__( 'Paid by %s' ),
-					purchase.wpcom_gift_buyer_name
-				) }
 			/>
 		);
 	}

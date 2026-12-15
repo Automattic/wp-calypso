@@ -2,7 +2,7 @@ import { wpcomGiftQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { calendar, envelope, info, payment } from '@wordpress/icons';
+import { calendar, envelope, gift, info, payment } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../components/card';
@@ -49,6 +49,19 @@ export function ReceivedGiftBadge( { purchase }: { purchase: Purchase } ) {
 	}
 	// translators: %s is the name of the person who bought the plan as a gift
 	return <Badge>{ sprintf( __( 'Gift from %s' ), purchase.wpcom_gift_buyer_name ) }</Badge>;
+}
+
+export function ReceivedGiftPurchasedByCard( { purchase }: { purchase: Purchase } ) {
+	if ( ! isReceivedGiftPurchase( purchase ) ) {
+		return null;
+	}
+	return (
+		<OverviewCard
+			icon={ gift }
+			title={ __( 'Purchased by' ) }
+			heading={ purchase.wpcom_gift_buyer_name }
+		/>
+	);
 }
 
 export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase } ) {
