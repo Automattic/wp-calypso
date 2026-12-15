@@ -298,7 +298,7 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 
 		await userEvent.click(
 			screen.getByRole( 'button', {
-				name: 'Start building now',
+				name: 'start building now',
 			} )
 		);
 
@@ -317,7 +317,7 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 
 		expect(
 			screen.queryByRole( 'button', {
-				name: 'Start building now',
+				name: 'start building now',
 			} )
 		).not.toBeInTheDocument();
 	} );
@@ -327,7 +327,7 @@ describe( 'DomainSearchStep skip-step experiment', () => {
 
 		expect(
 			screen.queryByRole( 'button', {
-				name: 'Start building now',
+				name: 'start building now',
 			} )
 		).not.toBeInTheDocument();
 	} );
