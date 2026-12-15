@@ -1,8 +1,12 @@
+import { queryClient } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { AUTH_QUERY_KEY } from '../../app/auth';
 import { getCurrentDashboard } from '../../app/routing';
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
-import type { Purchase, Site } from '@automattic/api-core';
+import type { Purchase, Site, User } from '@automattic/api-core';
 
 export const FREE_PLAN_TRIAL_FLAG = 'plans/free-plan-trial';
 
@@ -17,6 +21,9 @@ export const FREE_PLAN_TRIAL_FORCE_TREATMENT_FLAG = 'plans/free-plan-trial-force
 export const FREE_PLAN_TRIAL_EXPERIMENT = 'calypso_free_plan_trial_202601';
 
 export const FREE_PLAN_TRIAL_TREATMENT = 'treatment';
+
+/** How long the trial lasts, until the trial products say so themselves. */
+export const FREE_PLAN_TRIAL_DAYS = 14;
 
 /** The experiment offers the trial to new accounts only. */
 export const FREE_PLAN_TRIAL_MAX_ACCOUNT_AGE_DAYS = 30;
@@ -81,6 +88,23 @@ export function isEligibleForFreePlanTrial(
 	);
 }
 
+/**
+ * The eligibility input for a Dashboard site and the signed-in user.
+ */
+export function getFreePlanTrialEligibilityInput(
+	site: Site,
+	user: Pick< User, 'date' >
+): FreePlanTrialEligibilityInput {
+	return {
+		isFreePlan: site.plan?.is_free,
+		canManageSite: site.capabilities?.manage_options,
+		isA4ADevSite: site.is_a4a_dev_site,
+		isStagingSite: site.is_wpcom_staging_site,
+		hadTrial: site.was_migration_trial || site.was_hosting_trial || site.was_ecommerce_trial,
+		accountCreatedAt: user.date,
+	};
+}
+
 /** From this many days before the trial ends, the notice warns that the first charge is near. */
 export const FREE_PLAN_TRIAL_ENDING_SOON_DAYS = 3;
 
@@ -139,4 +163,23 @@ export function getFreePlanTrialUrl( {
 		redirect_to: returnTo,
 		dashboard: getCurrentDashboard(),
 	} );
+}
+
+/**
+ * Settle the experiment assignment before a page that offers the trial paints,
+ * so the offer never pops in above the page. Only eligible users are assigned,
+ * as `useFreePlanTrialOffer()` would do. Failures are swallowed: the offer
+ * then stays hidden.
+ */
+export async function ensureFreePlanTrialOfferData( site: Site ): Promise< void > {
+	const user = queryClient.getQueryData< User >( AUTH_QUERY_KEY );
+	if (
+		! user ||
+		! config.isEnabled( FREE_PLAN_TRIAL_FLAG ) ||
+		config.isEnabled( FREE_PLAN_TRIAL_FORCE_TREATMENT_FLAG ) ||
+		! isEligibleForFreePlanTrial( getFreePlanTrialEligibilityInput( site, user ) )
+	) {
+		return;
+	}
+	await loadExperimentAssignment( FREE_PLAN_TRIAL_EXPERIMENT ).catch( () => undefined );
 }
