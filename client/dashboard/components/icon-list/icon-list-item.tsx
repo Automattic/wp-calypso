@@ -69,9 +69,8 @@ function UnforwardedIconListItem(
 		<Stack
 			direction="column"
 			gap="sm"
-			render={ <span /> }
+			render={ <span ref={ ref } /> }
 			className={ clsx( 'icon-list-item', className ) }
-			ref={ ref }
 		>
 			<HStack spacing={ iconSpacing } alignment={ outerAlignment } as="span">
 				{ !! decoration && <span className="icon-list-item__decoration">{ decoration }</span> }
