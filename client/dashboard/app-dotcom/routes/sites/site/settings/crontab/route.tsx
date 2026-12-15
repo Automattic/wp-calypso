@@ -34,7 +34,7 @@ export const siteSettingsCrontabIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-crontab' )( {
+		createLazyRoute( 'site-settings-crontab-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

@@ -1,10 +1,7 @@
 import { Domain, Purchase } from '@automattic/api-core';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { Stack } from '@wordpress/ui';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLink from '../../../../components/router-link';
@@ -45,15 +42,15 @@ export const InboundTransferStep = ( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 6 }>
-					<VStack spacing={ 3 }>
-						<HStack spacing={ 2 } justify="flex-start" alignment="left" expanded={ false }>
+				<Stack direction="column" gap="xl">
+					<Stack direction="column" gap="md">
+						<Stack gap="sm" align="center" justify="flex-start">
 							{ icon }
 							<Text size={ 15 }>{ title }</Text>
 							{ badge }
-						</HStack>
+						</Stack>
 						{ subtitle && <Text variant="muted">{ subtitle }</Text> }
-					</VStack>
+					</Stack>
 					<SegmentedBar
 						style={ {
 							// @ts-expect-error -- Custom CSS variable.
@@ -71,11 +68,11 @@ export const InboundTransferStep = ( {
 						showLabels={ false }
 					/>
 					<div>{ children }</div>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text size="medium" weight={ 500 }>
 							{ __( 'Need help?' ) }
 						</Text>
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<InlineSupportLink supportContext="transfer-domain-name-to-wordpress-com">
 								{ __( 'Domain name transfer guide' ) }
 							</InlineSupportLink>
@@ -84,15 +81,15 @@ export const InboundTransferStep = ( {
 							</InlineSupportLink>
 							{ purchase && shouldShowRemoveAction( domain, purchase ) && (
 								<RouterLink
-									to={ purchaseSettingsRoute.fullPath }
+									to={ billingPurchaseRoute.fullPath }
 									params={ { purchaseId: purchase.ID } }
 								>
 									{ __( 'Cancel transfer' ) }
 								</RouterLink>
 							) }
-						</VStack>
-					</VStack>
-				</VStack>
+						</Stack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

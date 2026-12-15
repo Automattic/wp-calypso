@@ -8,11 +8,11 @@ import {
 	Modal,
 	Button,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -125,7 +125,7 @@ export default function RegisterKey( { onClose }: { onClose: () => void } ) {
 				</Text>
 			) : (
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< SecurityKeyFormData >
 							data={ formData }
 							fields={ fields }
@@ -156,7 +156,7 @@ export default function RegisterKey( { onClose }: { onClose: () => void } ) {
 								{ __( 'Add key' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			) }
 		</Modal>

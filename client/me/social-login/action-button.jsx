@@ -7,10 +7,17 @@ import AppleLoginButton from 'calypso/components/social-buttons/apple';
 import GithubLoginButton from 'calypso/components/social-buttons/github';
 import GoogleSocialButton from 'calypso/components/social-buttons/google';
 import PayPalLoginButton from 'calypso/components/social-buttons/paypal';
+import { ClaudeLoginButton } from 'calypso/components/social-buttons/redirect-login-button';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { fetchCurrentUser } from 'calypso/state/current-user/actions';
 import { connectSocialUser, disconnectSocialUser } from 'calypso/state/login/actions';
 import { isRequesting } from 'calypso/state/login/selectors';
+
+const REDIRECT_LOGIN_BUTTONS = {
+	claude: ClaudeLoginButton,
+	github: GithubLoginButton,
+	paypal: PayPalLoginButton,
+};
 
 class SocialLoginActionButton extends Component {
 	static propTypes = {
@@ -102,7 +109,7 @@ class SocialLoginActionButton extends Component {
 			};
 		}
 
-		if ( [ 'github', 'paypal' ].indexOf( service ) !== -1 ) {
+		if ( [ 'claude', 'github', 'paypal' ].indexOf( service ) !== -1 ) {
 			this.recordLoginSuccess( service );
 
 			socialInfo = {
@@ -170,29 +177,18 @@ class SocialLoginActionButton extends Component {
 			);
 		}
 
-		if ( service === 'github' ) {
-			return (
-				<GithubLoginButton
-					onClick={ this.handleButtonClick }
-					responseHandler={ this.handleSocialServiceResponse }
-					userHasDisconnected={ userHasDisconnected }
-					overrideRedirectUri={ redirectUri }
-				>
-					{ actionButton }
-				</GithubLoginButton>
-			);
-		}
+		const RedirectLoginButton = REDIRECT_LOGIN_BUTTONS[ service ];
 
-		if ( service === 'paypal' ) {
+		if ( RedirectLoginButton ) {
 			return (
-				<PayPalLoginButton
+				<RedirectLoginButton
 					onClick={ this.handleButtonClick }
 					responseHandler={ this.handleSocialServiceResponse }
 					userHasDisconnected={ userHasDisconnected }
 					overrideRedirectUri={ redirectUri }
 				>
 					{ actionButton }
-				</PayPalLoginButton>
+				</RedirectLoginButton>
 			);
 		}
 

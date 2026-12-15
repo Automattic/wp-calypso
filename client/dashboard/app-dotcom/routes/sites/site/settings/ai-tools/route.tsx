@@ -57,7 +57,7 @@ export const siteSettingsAIToolsIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-ai-tools' )( {
+		createLazyRoute( 'site-settings-ai-tools-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

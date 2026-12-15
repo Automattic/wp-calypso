@@ -2,13 +2,10 @@ import { deleteSshKeyMutation, sshKeysQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
@@ -124,7 +121,7 @@ export default function SshKeys() {
 				}
 			>
 				<ActionList>
-					<VStack spacing={ 4 } style={ { paddingBlock: '16px' } }>
+					<Stack direction="column" gap="lg" style={ { paddingBlock: '16px' } }>
 						<HStack justify="space-between" alignment={ hasReachedLimit ? 'top' : 'center' }>
 							<SectionHeader
 								level={ 3 }
@@ -139,7 +136,7 @@ export default function SshKeys() {
 										: undefined
 								}
 							/>
-							<VStack style={ { flexShrink: 0 } }>
+							<Stack direction="column" gap="sm" style={ { flexShrink: 0 } }>
 								<Button
 									__next40pxDefaultSize
 									variant="secondary"
@@ -150,9 +147,9 @@ export default function SshKeys() {
 								>
 									{ __( 'Add SSH key' ) }
 								</Button>
-							</VStack>
+							</Stack>
 						</HStack>
-					</VStack>
+					</Stack>
 					{ sshKeys.map( ( sshKey ) => (
 						<SshKeyItem
 							key={ sshKey.name }

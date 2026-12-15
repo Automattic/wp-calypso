@@ -1,11 +1,7 @@
-import {
-	Modal,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Modal, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import type { ConnectedApplication } from '@automattic/api-core';
 
@@ -53,14 +49,14 @@ const getAccessScopeDetails = ( scope: string, site?: { site_name: string; site_
 
 const DetailItem = ( { label, value }: { label: string; value: React.ReactNode } ) => {
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<Text upperCase lineHeight="16px" size={ 11 } weight={ 500 }>
 				{ label }
 			</Text>
 			<Text lineHeight="16px" size={ 13 } weight={ 400 }>
 				{ value }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 };
 
@@ -77,7 +73,7 @@ export default function ApplicationDetailsModal( {
 
 	return (
 		<Modal onRequestClose={ onClose } title={ application.title } size="medium">
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ application.URL && (
 					<DetailItem
 						label={ __( 'Application website' ) }
@@ -99,7 +95,7 @@ export default function ApplicationDetailsModal( {
 					<DetailItem
 						label={ __( 'Access scope' ) }
 						value={
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<Badge
 									intent="draft"
 									style={ {
@@ -111,7 +107,7 @@ export default function ApplicationDetailsModal( {
 								<Text lineHeight="16px" size={ 13 } weight={ 400 }>
 									{ accessScopeDetails.value }
 								</Text>
-							</VStack>
+							</Stack>
 						}
 					/>
 				) }
@@ -127,7 +123,7 @@ export default function ApplicationDetailsModal( {
 						</ul>
 					}
 				/>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

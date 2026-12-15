@@ -3,7 +3,7 @@
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { isSupportSession } from '@automattic/calypso-support-session';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
@@ -25,6 +25,7 @@ beforeEach( () => {
 			name: 'My site',
 			slug: 'example.wordpress.com',
 			site_migration: {},
+			capabilities: { manage_options: true },
 		} );
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
@@ -166,7 +167,7 @@ describe( 'DomainOverviewSettings', () => {
 		} );
 
 		expect( await getOptionalRows() ).toEqual( [ SECURITY ] );
-		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 2 );
+		await waitFor( () => expect( screen.getAllByRole( 'link' ) ).toHaveLength( 3 ) );
 	} );
 
 	test( 'keeps security and glue records behind a tracked toggle, after the default rows', async () => {

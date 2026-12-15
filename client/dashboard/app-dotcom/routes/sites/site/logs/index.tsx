@@ -30,7 +30,13 @@ const selectTimeZone = ( s: SiteSettings | undefined ) => ( {
 	timezoneString: s?.timezone_string || undefined,
 } );
 
-function SiteLogs( { logType, siteSlug }: { logType: LogType; siteSlug: string } ) {
+export default function SiteLogsScreen( {
+	logType,
+	siteSlug,
+}: {
+	logType: LogType;
+	siteSlug: string;
+} ) {
 	// The route stays mounted when the site changes, so the content is keyed by slug to start
 	// auto-refresh and the pinned date range over for each site.
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -228,5 +234,3 @@ function SiteLogsContent( {
 		</PageLayout>
 	);
 }
-
-export default SiteLogs;

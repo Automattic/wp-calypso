@@ -4,7 +4,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { preferencesRoute } from '../route';
 
-export const privacyRoute = createRoute( {
+export const preferencesPrivacyRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -20,7 +20,7 @@ export const privacyRoute = createRoute( {
 			: undefined,
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'privacy' )( {
+		createLazyRoute( 'preferences-privacy' )( {
 			component: d.default,
 		} )
 	)

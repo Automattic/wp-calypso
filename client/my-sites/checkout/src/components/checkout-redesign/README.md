@@ -22,13 +22,13 @@ ExPlat records exposure when the assignment is fetched, which happens once eligi
 
 ## Who gets it
 
-Only WordPress.com checkout in the classic layout (`isEligibleForCheckoutRedesign`). Everyone else stays on control:
+Only WordPress.com checkout, in the classic layout and in onboarding's StepContainerV2 layout (`isEligibleForCheckoutRedesign`). Everyone else stays on control:
 
 - Jetpack, Akismet, A4A and Passport checkouts, and siteless Marketplace checkout (a site's cart with a Marketplace product is eligible)
 - Gravatar domains
 - gifts
 - renewals
-- the onboarding (StepContainerV2) layout
+- the `copy-site` and `onboarding-pm` flows
 - the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
 
 Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.

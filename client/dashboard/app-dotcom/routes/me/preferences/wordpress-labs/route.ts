@@ -5,7 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../../app/router/redirect';
 import { preferencesRoute } from '../route';
 
-export const wordpressLabsRoute = createRoute( {
+export const preferencesWordPressLabsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -28,7 +28,7 @@ export const wordpressLabsRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'wordpress-labs' )( {
+		createLazyRoute( 'preferences-wordpress-labs' )( {
 			component: d.default,
 		} )
 	)

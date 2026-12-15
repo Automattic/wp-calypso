@@ -5,14 +5,10 @@ import {
 } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery, useMutation, useIsMutating } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	SelectControl,
-} from '@wordpress/components';
+import { SelectControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { SettingsPanel, type SettingsOption } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
@@ -101,8 +97,8 @@ export const DevicesSettings = () => {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<HStack spacing={ 4 } alignment="left" justify="space-between">
+				<Stack direction="column" gap="lg">
+					<Stack gap="lg" align="center" justify="space-between">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Devices' ) }
@@ -121,7 +117,7 @@ export const DevicesSettings = () => {
 								}
 							) }
 						/>
-					</HStack>
+					</Stack>
 					<SelectControl
 						disabled={ isMutating || ! hasDevices }
 						value={ selectedDeviceId }
@@ -142,7 +138,7 @@ export const DevicesSettings = () => {
 						onChange={ handleChange }
 						disabled={ isMutating || ! hasDevices }
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

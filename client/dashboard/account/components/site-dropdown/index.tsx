@@ -1,12 +1,7 @@
-import {
-	ComboboxControl,
-	Icon,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { ComboboxControl, Icon, __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import SiteIcon from '../../../components/site-icon';
 import { getSiteDisplayName } from '../../../utils/site-name';
@@ -75,10 +70,10 @@ export default function PreferencesLoginSiteDropdown( {
 		const isSelected = item.value === value;
 
 		return (
-			<HStack spacing={ 3 } alignment="left" justify="space-between">
-				<HStack spacing={ 3 } alignment="left">
+			<Stack gap="md" align="center" justify="space-between">
+				<Stack gap="md" align="center" justify="flex-start">
 					<SiteIcon site={ siteOption.site } size={ 32 } />
-					<VStack spacing={ 0 }>
+					<Stack direction="column">
 						{ /**using inherit to allow the text to be styled as white when hovering, otherwise it won't be readable */ }
 						<Text as="div" weight={ 500 } size={ 14 } lineHeight={ 1.5 } color="inherit">
 							{ getSiteDisplayName( siteOption.site ) }
@@ -86,8 +81,8 @@ export default function PreferencesLoginSiteDropdown( {
 						<Text as="div" size={ 12 } weight={ 300 } lineHeight={ 1.2 } color="inherit">
 							{ getSiteDisplayUrl( siteOption.site ) }
 						</Text>
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 				{ isSelected && (
 					<Icon
 						icon={ check }
@@ -95,7 +90,7 @@ export default function PreferencesLoginSiteDropdown( {
 						className="dashboard-preferences__login-site-dropdown-icon"
 					/>
 				) }
-			</HStack>
+			</Stack>
 		);
 	};
 

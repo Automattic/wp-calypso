@@ -1,15 +1,10 @@
 import { domainAvailabilityQuery } from '@automattic/api-queries';
 import { isConnectableDomain } from '@automattic/domain-search';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	Button,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState, useEffect } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
@@ -36,10 +31,10 @@ export function Login( {
 	}, [ isLoadingAvailability, availability ] );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ isOwnershipVerificationFlow && (
 							<Text as="p" lineHeight="20px">
 								{ __( 'We need to confirm that you are authorized to connect this domain.' ) }
@@ -94,14 +89,14 @@ export function Login( {
 								) }
 							</>
 						) }
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button __next40pxDefaultSize variant="primary" onClick={ onNextStep }>
 								{ __( 'I found the domain’s settings page' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

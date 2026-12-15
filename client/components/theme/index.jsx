@@ -8,11 +8,11 @@ import {
 	isLockedStyleVariation,
 } from '@automattic/design-picker';
 import { Button as WPButton } from '@wordpress/components';
-import isEqual from 'fast-deep-equal/es6';
+import isShallowEqual from '@wordpress/is-shallow-equal';
 import { localize } from 'i18n-calypso';
 import photon from 'photon';
 import PropTypes from 'prop-types';
-import { Component, createRef } from 'react';
+import { Component } from 'react';
 import { connect } from 'react-redux';
 import ThemeTierBadge from 'calypso/components/theme-tier/theme-tier-badge';
 import { decodeEntities } from 'calypso/lib/formatting';
@@ -61,8 +61,6 @@ export class Theme extends Component {
 		screenshotClickUrl: PropTypes.string,
 		// Called when theme screenshot is clicked
 		onScreenshotClick: PropTypes.func,
-		// Called when theme style variation is clicked
-		onStyleVariationClick: PropTypes.func,
 		// Called when the more button is clicked
 		onMoreButtonClick: PropTypes.func,
 		// Called when a more button item is clicked
@@ -114,29 +112,15 @@ export class Theme extends Component {
 		};
 	}
 
-	prevThemeThumbnailRef = createRef( null );
-	themeThumbnailRef = createRef( null );
-
-	shouldComponentUpdate( nextProps ) {
-		const themeThumbnailRefUpdated = this.themeThumbnailRef.current !== this.themeThumbnailRef.prev;
-		if ( themeThumbnailRefUpdated ) {
-			this.prevThemeThumbnailRef.current = this.themeThumbnailRef.current;
-		}
+	shouldComponentUpdate( nextProps, nextState ) {
+		// The button options are rebuilt on every render, so only compare which ones are available.
+		const { buttonContents, ...props } = this.props;
+		const { buttonContents: nextButtonContents, ...otherNextProps } = nextProps;
 
 		return (
-			nextProps.theme.id !== this.props.theme.id ||
-			nextProps.active !== this.props.active ||
-			nextProps.loading !== this.props.loading ||
-			! isEqual(
-				Object.keys( nextProps.buttonContents ),
-				Object.keys( this.props.buttonContents )
-			) ||
-			nextProps.screenshotClickUrl !== this.props.screenshotClickUrl ||
-			nextProps.onScreenshotClick !== this.props.onScreenshotClick ||
-			nextProps.onStyleVariationClick !== this.props.onStyleVariationClick ||
-			nextProps.onMoreButtonClick !== this.props.onMoreButtonClick ||
-			nextProps.onMoreButtonItemClick !== this.props.onMoreButtonItemClick ||
-			themeThumbnailRefUpdated
+			nextState !== this.state ||
+			! isShallowEqual( otherNextProps, props ) ||
+			! isShallowEqual( Object.keys( nextButtonContents ), Object.keys( buttonContents ) )
 		);
 	}
 
@@ -145,10 +129,6 @@ export class Theme extends Component {
 		if ( typeof onScreenshotClick === 'function' ) {
 			onScreenshotClick( this.props.theme.id, this.props.index );
 		}
-	};
-
-	onStyleVariationClick = ( variation ) => {
-		this.props.onStyleVariationClick?.( this.props.theme.id, this.props.index, variation );
 	};
 
 	renderPlaceholder() {
@@ -436,8 +416,6 @@ export class Theme extends Component {
 				isSoftLaunched={ this.props.softLaunched }
 				onClick={ this.setBookmark }
 				onImageClick={ this.onScreenshotClick }
-				onStyleVariationClick={ this.onStyleVariationClick }
-				onStyleVariationMoreClick={ this.onStyleVariationClick }
 			/>
 		);
 	}

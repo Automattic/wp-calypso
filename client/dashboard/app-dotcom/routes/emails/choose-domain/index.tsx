@@ -6,12 +6,12 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
-	__experimentalVStack as VStack,
 	FlexBlock,
 	SearchControl,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Breadcrumbs from '../../../../app/breadcrumbs';
@@ -26,9 +26,9 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../utils/domain';
-import { addMailboxRoute } from '../add-mailbox/domain/provider/interval/route';
-import { chooseEmailSolutionRoute } from '../choose-email-solution/domain/route';
-import { chooseDomainRoute } from './route';
+import { emailsAddMailboxRoute } from '../add-mailbox/domain/provider/interval/route';
+import { emailsChooseEmailSolutionDomainRoute } from '../choose-email-solution/domain/route';
+import { emailsChooseDomainRoute } from './route';
 
 import './style.scss';
 
@@ -46,10 +46,10 @@ function canBuyPlanDirectly( domain: Domain, provider: MailboxProvider ) {
 	);
 }
 
-export default function ChooseDomain() {
+export default function EmailsChooseDomainScreen() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { provider, interval, tier } = chooseDomainRoute.useSearch();
+	const { provider, interval, tier } = emailsChooseDomainRoute.useSearch();
 
 	const { data: allDomains, isLoading: isLoading } = useQuery( domainsQuery() );
 	// Non-owners are allowed through: the next step explains what they can't buy via
@@ -94,7 +94,7 @@ export default function ChooseDomain() {
 			const domain = await fetchDomain( d.domain );
 			if ( domain && canBuyPlanDirectly( domain, provider ) ) {
 				router.navigate( {
-					to: addMailboxRoute.to,
+					to: emailsAddMailboxRoute.to,
 					params: { domain: d.domain, provider, interval },
 					search: { tier },
 				} );
@@ -103,7 +103,7 @@ export default function ChooseDomain() {
 		}
 
 		router.navigate( {
-			to: chooseEmailSolutionRoute.to,
+			to: emailsChooseEmailSolutionDomainRoute.to,
 			params: { domain: d.domain },
 		} );
 	};
@@ -119,7 +119,7 @@ export default function ChooseDomain() {
 			size="small"
 		>
 			<Text size={ 16 }>{ __( 'Which domain name would you like to add a mailbox for?' ) }</Text>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ isLoading ? (
 					<Text variant="muted">{ __( 'Loading domains…' ) }</Text>
 				) : (
@@ -166,7 +166,7 @@ export default function ChooseDomain() {
 						<AddNewDomain origin="choose-domain" />
 					</>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

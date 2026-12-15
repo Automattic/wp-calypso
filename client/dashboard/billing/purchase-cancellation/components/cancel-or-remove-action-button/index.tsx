@@ -3,7 +3,7 @@ import { Button } from '@wordpress/components';
 import { _x } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
 import { useLocale } from '../../../../app/locale';
-import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { ActionList } from '../../../../components/action-list';
 import { formatDate } from '../../../../utils/datetime';
 import {
@@ -54,7 +54,7 @@ export function CancelOrRemoveActionButton( { purchase }: { purchase: Purchase }
 
 	const goToCancel = ( intent?: 'cancel' | 'remove' ) =>
 		navigate( {
-			to: cancelPurchaseRoute.fullPath,
+			to: billingPurchaseCancelRoute.fullPath,
 			params: { purchaseId: purchase.ID },
 			...( intent ? { search: { intent } } : {} ),
 		} );

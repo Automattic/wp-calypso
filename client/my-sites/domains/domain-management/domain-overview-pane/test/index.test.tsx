@@ -101,7 +101,7 @@ describe( 'DomainOverviewPane', () => {
 	};
 
 	beforeEach( () => {
-		global.window.location = new URL( 'https://wordpress.com' ) as any;
+		window.history.replaceState( null, '', '/' );
 		vi.clearAllMocks();
 	} );
 
@@ -163,9 +163,12 @@ describe( 'showDomainManagementPage', () => {
 		vi.clearAllMocks();
 	} );
 
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
+	} );
+
 	it( 'preserves supported URL parameters when navigating', () => {
-		const url = new URL( 'https://wordpress.com?page=2&search=test&status=active' );
-		vi.spyOn( window, 'location', 'get' ).mockReturnValue( url as any );
+		window.history.replaceState( null, '', '/?page=2&search=test&status=active' );
 
 		showDomainManagementPage( '/domains/manage/example.com' );
 		expect( page.show ).toHaveBeenCalledWith(

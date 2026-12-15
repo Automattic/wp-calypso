@@ -2,15 +2,10 @@ import { purchaseQuery, userPurchasesQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	Spinner,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Spinner, __experimentalText as Text } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../../app/locale';
@@ -29,9 +24,9 @@ import {
 	getRenewUrlForPurchases,
 	getTitleForListDisplay,
 } from '../../../../../../../../utils/purchase';
-import { cancelPurchaseRoute } from '../../cancel/route';
-import { purchaseSettingsRoute } from '../../route';
-import { siteActionsRoute } from './route';
+import { billingPurchaseCancelRoute } from '../../cancel/route';
+import { billingPurchaseRoute } from '../../route';
+import { billingPurchaseSiteActionsRoute } from './route';
 import type { Purchase } from '@automattic/api-core';
 import type { Field, Form } from '@wordpress/dataviews';
 
@@ -155,12 +150,12 @@ function getRenewalDescription( item: Purchase, action: SiteAction, locale: stri
 	return '';
 }
 
-export default function SiteLevelActions() {
+export default function BillingPurchaseSiteActionsScreen() {
 	const locale = useLocale();
 	const navigate = useNavigate();
 	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
-	const { purchaseId } = purchaseSettingsRoute.useParams();
-	const { action } = siteActionsRoute.useParams() as { action: SiteAction };
+	const { purchaseId } = billingPurchaseRoute.useParams();
+	const { action } = billingPurchaseSiteActionsRoute.useParams() as { action: SiteAction };
 	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId, 10 ) ) );
 	const { data: allPurchases } = useSuspenseQuery( userPurchasesQuery() );
 
@@ -225,7 +220,7 @@ export default function SiteLevelActions() {
 				return;
 			}
 			navigate( {
-				to: cancelPurchaseRoute.fullPath,
+				to: billingPurchaseCancelRoute.fullPath,
 				params: { purchaseId: String( purchase.ID ) },
 				search: { intent: getCancelIntent( action ) },
 				replace: true,
@@ -244,9 +239,9 @@ export default function SiteLevelActions() {
 					/>
 				}
 			>
-				<VStack alignment="center" spacing={ 6 }>
+				<Stack direction="column" gap="xl" align="center" justify="center">
 					<Spinner />
-				</VStack>
+				</Stack>
 			</PageLayout>
 		);
 	}
@@ -266,7 +261,7 @@ export default function SiteLevelActions() {
 
 		const additionalIds = selectedIds.filter( ( id ) => id !== String( purchase.ID ) );
 		navigate( {
-			to: cancelPurchaseRoute.fullPath,
+			to: billingPurchaseCancelRoute.fullPath,
 			params: { purchaseId: purchase.ID },
 			search: {
 				intent: getCancelIntent( action ),
@@ -333,7 +328,9 @@ export default function SiteLevelActions() {
 					/>
 				</CardBody>
 				<CardFooter isBorderless>
-					<HStack justify="flex-start">{ continueButton }</HStack>
+					<Stack gap="sm" align="center" justify="flex-start">
+						{ continueButton }
+					</Stack>
 				</CardFooter>
 			</Card>
 		</PageLayout>

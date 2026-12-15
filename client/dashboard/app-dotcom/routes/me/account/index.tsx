@@ -21,7 +21,7 @@ function GravatarProfileLink( { children }: { children?: React.ReactNode } ) {
 	);
 }
 
-export default function Account() {
+export default function AccountScreen() {
 	const { user } = useAuth();
 
 	return (

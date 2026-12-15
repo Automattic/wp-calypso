@@ -176,4 +176,18 @@ describe( 'ActionButtons', () => {
 			expect( screen.getByRole( 'button', { name: 'Decline' } ) ).toBeDisabled();
 		} );
 	} );
+
+	describe( 'links', () => {
+		it( 'renders the primary action as a link when primaryHref is set', () => {
+			render( <ActionButtons primaryLabel="Accept" primaryHref="https://example.test/accept" /> );
+			const link = screen.getByRole( 'link', { name: 'Accept' } );
+			expect( link ).toHaveAttribute( 'href', 'https://example.test/accept' );
+			expect( link ).not.toHaveAttribute( 'target' );
+		} );
+
+		it( 'renders the tertiary action as a link when tertiaryHref is set', () => {
+			render( <ActionButtons primaryLabel="Accept" tertiaryLabel="Later" tertiaryHref="/later" /> );
+			expect( screen.getByRole( 'link', { name: 'Later' } ) ).toHaveAttribute( 'href', '/later' );
+		} );
+	} );
 } );

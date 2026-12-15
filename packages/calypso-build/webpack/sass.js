@@ -43,7 +43,6 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 				sassOptions: ( loaderContext ) => ( {
 					loadPaths: includePaths,
 					quietDeps: true,
-					silenceDeprecations: [ 'mixed-decls' ],
 					...( loaderContext.resourcePath.endsWith( '.css' ) ? { syntax: 'scss' } : {} ),
 				} ),
 			},

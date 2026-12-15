@@ -35,7 +35,7 @@ const WHAT_OUR_TEAM_DOES = [
 /**
  * What handing a WordPress migration to our team means, before the customer does it.
  */
-export default function AssistedIntro( { siteSlug }: { siteSlug: string } ) {
+export default function SiteMigrationOverviewAssistedScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 	const handOff = useMutation(

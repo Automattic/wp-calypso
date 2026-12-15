@@ -21,7 +21,7 @@ import { shouldShowUpsellNudge } from '../../../../../domains/name-servers/utils
 import { getDomainSiteSlug } from '../../../../../utils/domain';
 import { domainRoute } from '../route';
 
-export default function NameServers() {
+export default function DomainNameServersScreen() {
 	const { user } = useAuth();
 	const { domainName } = domainRoute.useParams();
 	const { recordTracksEvent } = useAnalytics();

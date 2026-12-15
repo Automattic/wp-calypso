@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import debugFactory from 'debug';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
@@ -18,8 +19,8 @@ class RedirectWhenLoggedIn extends Component {
 	doTheRedirect() {
 		debug( this.props.replaceCurrentLocation ? 'replace' : 'assign', this.props.redirectTo );
 		this.props.replaceCurrentLocation
-			? window.location.replace( this.props.redirectTo )
-			: window.location.assign( this.props.redirectTo );
+			? browserLocation.replace( this.props.redirectTo )
+			: browserLocation.assign( this.props.redirectTo );
 	}
 
 	isUserLoggedIn( user ) {

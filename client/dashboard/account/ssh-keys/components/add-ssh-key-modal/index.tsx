@@ -4,12 +4,12 @@ import {
 	Modal,
 	Button,
 	TextareaControl,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -69,7 +69,7 @@ export default function AddSshKeyModal( {
 	return (
 		<Modal title={ __( 'Add SSH key' ) } size="medium" onRequestClose={ onClose }>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<TextareaControl
 						__nextHasNoMarginBottom
 						label={ __( 'Public SSH key' ) }
@@ -108,7 +108,7 @@ export default function AddSshKeyModal( {
 							{ __( 'Add SSH key' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import globalPageInstance from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 
@@ -40,6 +41,6 @@ async function handleLoggedIn( page, context ) {
 		page.redirect( redirectPath );
 	} else {
 		// Case for wp-admin redirection when primary site has classic admin interface.
-		window.location.assign( redirectPath );
+		browserLocation.assign( redirectPath );
 	}
 }

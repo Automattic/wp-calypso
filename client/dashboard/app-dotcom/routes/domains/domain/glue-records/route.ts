@@ -24,7 +24,7 @@ export const domainGlueRecordsIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domain-glue-records' )( {
+		createLazyRoute( 'domain-glue-records-index' )( {
 			component: d.default,
 		} )
 	)

@@ -1,3 +1,5 @@
+import { browserLocation } from '@automattic/calypso-url';
+
 // Lets the caller's result be delivered, and a chat turn's stream close, before the page unloads.
 const UNLOAD_DELAY_MS = 1000;
 
@@ -19,7 +21,7 @@ export function loadWholePage( destination: string, canLeave = () => true ): voi
 		isLoading = window.location.href === startedAt && canLeave();
 
 		if ( isLoading ) {
-			window.location.href = destination;
+			browserLocation.assign( destination );
 		}
 	}, UNLOAD_DELAY_MS );
 }

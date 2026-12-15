@@ -7,7 +7,7 @@ import PageLayout from '../../../../../../components/page-layout';
 import ContactForm from '../../../../../../sites/hundred-year-plan/components/contact-form';
 import LockedModeForm from '../../../../../../sites/hundred-year-plan/components/locked-mode-form';
 
-export default function HundredYearPlanSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsHundredYearPlanScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: settings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 

@@ -86,7 +86,7 @@ async function completeSetupSteps() {
 	}
 }
 
-describe( '<DomainConnection>', () => {
+describe( '<DomainConnectionSetupScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );

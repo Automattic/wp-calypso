@@ -1,5 +1,5 @@
 import { Site } from '@automattic/api-core';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import Grid from '../../../../components/grid';
 import { SiteLink, SiteIconLink } from '../../../../components/site-link';
 import { Name } from '../../../../components/site-name';
@@ -14,7 +14,7 @@ interface SitePreviewProps {
 
 export const SitePreview = ( { site }: SitePreviewProps ) => {
 	return (
-		<HStack className="site-preview" spacing={ 3 }>
+		<Stack gap="md" align="center" justify="space-between" className="site-preview">
 			<SiteIconLink site={ site } size={ 44 } />
 			<Grid
 				columns={ 1 }
@@ -30,6 +30,6 @@ export const SitePreview = ( { site }: SitePreviewProps ) => {
 					<URL site={ site } value={ site.URL } />
 				</div>
 			</Grid>
-		</HStack>
+		</Stack>
 	);
 };

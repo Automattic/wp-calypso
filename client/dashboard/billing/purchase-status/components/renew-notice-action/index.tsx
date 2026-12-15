@@ -2,7 +2,7 @@ import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import {
 	isCloseToExpiration,
 	isExpiredAndInGracePeriod,
@@ -81,7 +81,7 @@ export function RenewNoticeAction( {
 				variant="primary"
 				onClick={ () => {
 					navigate( {
-						to: changePaymentMethodRoute.fullPath,
+						to: billingPurchasePaymentMethodChangeRoute.fullPath,
 						params: { purchaseId: purchase.ID },
 					} );
 				} }
@@ -99,7 +99,7 @@ export function RenewNoticeAction( {
 				variant="primary"
 				onClick={ () => {
 					navigate( {
-						to: changePaymentMethodRoute.fullPath,
+						to: billingPurchasePaymentMethodChangeRoute.fullPath,
 						params: { purchaseId: purchase.ID },
 					} );
 				} }

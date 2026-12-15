@@ -1,6 +1,7 @@
-import { Button, CheckboxControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useHelpCenter } from '../../../../app/help-center';
 import Divider from '../../../../components/divider';
 import { Text } from '../../../../components/text';
@@ -66,8 +67,8 @@ export default function ConfirmCheckbox( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<Text weight="bold">{ supportHeadingText }</Text>
 				<Text>
 					{ createInterpolateElement(
@@ -77,11 +78,11 @@ export default function ConfirmCheckbox( {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 
 			<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />
 
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				{ isDomainRegistrationPurchase && ! state.surveyShown && ! isSplitEnabled && (
 					<CheckboxControl
 						label={ __( 'I understand that canceling means that I may lose this domain forever.' ) }
@@ -105,7 +106,7 @@ export default function ConfirmCheckbox( {
 						onCustomerConfirmedUnderstandingChange( checked );
 					} }
 				/>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

@@ -1,20 +1,18 @@
 /** @vitest-environment jsdom */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import EmailedLoginLinkExpired from '../emailed-login-link-expired';
 
 describe( 'EmailedLoginLinkExpired', () => {
-	const replaceLocation = vi.fn();
-
 	beforeEach( () => {
 		vi.useFakeTimers();
-		replaceLocation.mockClear();
-		vi.stubGlobal( 'location', { ...window.location, replace: replaceLocation } );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
-		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	} );
 
 	test.each( [
@@ -32,7 +30,7 @@ describe( 'EmailedLoginLinkExpired', () => {
 
 			vi.advanceTimersByTime( 3500 );
 
-			expect( replaceLocation.mock.calls ).toEqual( redirects );
+			expect( vi.mocked( browserLocation.replace ).mock.calls ).toEqual( redirects );
 		}
 	);
 } );

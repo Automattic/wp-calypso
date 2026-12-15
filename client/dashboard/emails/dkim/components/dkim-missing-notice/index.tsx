@@ -1,9 +1,8 @@
 import { formatNumber } from '@automattic/number-formatters';
 import { ADDING_TITAN_TO_YOUR_SITE } from '@automattic/urls';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Notice, NoticeActionButton } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -75,7 +74,7 @@ const DkimMissingNotice = ( {
 				</>
 			}
 		>
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				<Text as="p">
 					{ createInterpolateElement( description, {
 						learnMoreLink: (
@@ -94,7 +93,7 @@ const DkimMissingNotice = ( {
 								) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 			{ isModalOpen && (
 				<DkimRecordsModal entries={ entries } onClose={ () => setIsModalOpen( false ) } />
 			) }

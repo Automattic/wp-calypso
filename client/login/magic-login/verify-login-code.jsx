@@ -50,6 +50,8 @@ const VerifyLoginCode = ( {
 	locale,
 	onResendEmail,
 	isNewAccount,
+	onAuthenticated,
+	onUseDifferentAccount,
 } ) => {
 	const { challenge, getSessionId, isSubmitBlocked } = useBlackboxProtection( {
 		feature: 'blackbox-signup',
@@ -65,6 +67,7 @@ const VerifyLoginCode = ( {
 	const isCollectingSessionRef = useRef( false );
 	const dispatch = useDispatch();
 	const { setHeaders } = useLoginContext();
+	const hasHandledAuthenticationRef = useRef( false );
 
 	// Create refs for each input field to manage focus
 	const inputRefs = useRef( Array.from( { length: CODE_LENGTH }, () => createRef() ) );
@@ -73,6 +76,16 @@ const VerifyLoginCode = ( {
 		// A login without a valid redirect URL comes back with no `authSuccessData`.
 		if ( isAuthenticated ) {
 			setIsRedirecting( true );
+
+			// The caller takes over what happens next, second factor included, and stays in the
+			// app so state such as a pending social account link survives.
+			if ( onAuthenticated ) {
+				if ( ! hasHandledAuthenticationRef.current ) {
+					hasHandledAuthenticationRef.current = true;
+					onAuthenticated();
+				}
+				return;
+			}
 
 			// The code only proves the email address; a two-step account still needs its second factor.
 			if ( twoFactorEnabled ) {
@@ -105,6 +118,7 @@ const VerifyLoginCode = ( {
 		isAuthenticated,
 		authSuccessData,
 		locale,
+		onAuthenticated,
 		redirectToSanitized,
 		twoFactorEnabled,
 		twoFactorNotificationSent,
@@ -112,7 +126,7 @@ const VerifyLoginCode = ( {
 	] );
 
 	useEffect( () => {
-		setHeaders( {
+		setHeaders?.( {
 			heading: translate( 'Check your email for a code' ),
 			subHeading: translate( 'Enter the code sent to your email {{strong}}%(email)s{{/strong}}', {
 				args: {
@@ -347,7 +361,16 @@ const VerifyLoginCode = ( {
 										disabled={ isRedirecting || isCollectingSession }
 									/>
 								),
-								link: <a className="one-login__footer-link" href="/log-in/jetpack" />,
+								link: onUseDifferentAccount ? (
+									<Button
+										className="one-login__footer-link"
+										variant="link"
+										onClick={ onUseDifferentAccount }
+										disabled={ isRedirecting }
+									/>
+								) : (
+									<a className="one-login__footer-link" href="/log-in/jetpack" />
+								),
 							},
 						}
 					) }
@@ -372,13 +395,17 @@ VerifyLoginCode.propTypes = {
 	twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 	onResendEmail: PropTypes.func,
 	isNewAccount: PropTypes.bool,
+	// Called once the code logs the user in, in place of the redirect or two-step navigation.
+	onAuthenticated: PropTypes.func,
+	// Replaces the "Use a different account" link to the Jetpack login.
+	onUseDifferentAccount: PropTypes.func,
 };
 
-const mapState = ( state ) => ( {
+const mapState = ( state, ownProps ) => ( {
 	isValidating: isFetchingMagicLoginAuth( state ),
 	isAuthenticated: getMagicLoginRequestedAuthSuccessfully( state ),
 	authError: getMagicLoginRequestAuthError( state ),
-	redirectTo: getRedirectToOriginal( state ),
+	redirectTo: ownProps.redirectTo ?? getRedirectToOriginal( state ),
 	redirectToSanitized: getRedirectToSanitized( state ),
 	twoFactorEnabled: isTwoFactorEnabled( state ),
 	twoFactorNotificationSent: getTwoFactorNotificationSent( state ),

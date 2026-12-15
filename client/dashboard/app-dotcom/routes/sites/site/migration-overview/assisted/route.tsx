@@ -6,7 +6,7 @@ import { isWordPressMigration } from '../../../../../../utils/site-status';
 import { siteRoute } from '../../route';
 import { siteMigrationOverviewRoute } from '../route';
 
-export const siteMigrationAssistedIntroRoute = createRoute( {
+export const siteMigrationOverviewAssistedRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -30,7 +30,7 @@ export const siteMigrationAssistedIntroRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'migration-overview-assisted' )( {
+		createLazyRoute( 'site-migration-overview-assisted' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

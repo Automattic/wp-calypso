@@ -2,6 +2,7 @@ import {
 	useAuthorizeMastodonConnectionMutation,
 	useMastodonAuthStatusQuery,
 } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { createInterpolateElement } from '@wordpress/element';
 import { useTranslate } from 'i18n-calypso';
 import { ReactNode, useEffect, useRef } from 'react';
@@ -254,7 +255,7 @@ function useMastodonReauthHandler( connection: MastodonConnection ) {
 						);
 						return;
 					}
-					window.location.assign( authorize_url );
+					browserLocation.assign( authorize_url );
 				},
 				onError: ( error ) => {
 					dispatch(

@@ -7,7 +7,8 @@ The Stepper replacement for `/start/launch-site`. It takes the owner of a privat
 1. **Domains** (`domains`) – search for a domain, or skip.
 2. **Use my domain** (`use-my-domain`) – connect or transfer a domain the user already owns.
 3. **Plans** (`plans`) – the launch plans grid: "Keep this plan" or pick a paid plan. A custom domain stays allowed on the free plan.
-4. **Launch** (`processing`) – launches the site; a failure goes to the `error` step.
+4. **Confirm** (`site-launch`) – only when the domain and plans steps are both dropped: asks the user to confirm the launch, since it makes the site public. It launches without asking when its URL carries a `launch_intent` token this tab stored, as the pre-launch modal does once the user confirms there.
+5. **Launch** (`processing`) – launches the site; a failure goes to the `error` step. Opened without a launch queued, as on a refresh, it goes back to the first step rather than launching.
 
 `initialize` drops the steps legacy signup would auto-skip, and records `calypso_signup_actions_exclude_step` for each of them:
 
@@ -36,6 +37,7 @@ The plans step does look the site up in the user's preview sites (`/wow-funnel/p
 - `checkout_source` – Set as the `source` of every item the flow adds to the cart, which checkout records on the purchase. The checkout URL names no products, so checkout wouldn't read a `source` from it.
 - `dashboard` – Passed on to checkout when it is `a4a` or `dotcom`.
 - `new` – Pre-fills the domain search.
+- `launch_intent` – A one-time token from the pre-launch modal that lets the confirm step launch without asking again. It works once, in the tab that stored it.
 
 ## After launch
 
@@ -52,3 +54,5 @@ The site is launched **before** checkout, as in legacy `/start/launch-site`. The
 4. Repeat with a new site, skipping the domain and keeping the free plan; the site launches and you land on My Home.
 5. Open the flow for an unpaid preview site, e.g. from `/setup/static-site-import-preview`. On the plans step, **Skip** opens the preview at its `?share=` link, and the site stays unlaunched.
 6. Open the flow for a site that isn't a preview; the plans step has no **Skip** button.
+7. Open the flow for an unlaunched site with a paid plan and a custom domain; it asks to launch the site and sends no launch request until you click **Launch site**.
+8. Launch that kind of site from the Launch task on My Home and confirm in the modal; the flow launches it without asking again.

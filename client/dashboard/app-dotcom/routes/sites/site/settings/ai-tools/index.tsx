@@ -262,7 +262,7 @@ function EmailAssistantCard( {
 	);
 }
 
-export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

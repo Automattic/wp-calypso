@@ -24,7 +24,7 @@ const getPageFromID = ( pages: SitePerformancePage[] | undefined, pageId: number
 	return pages?.find( ( page: SitePerformancePage ) => Number( page.id ) === Number( pageId ) );
 };
 
-export default function SitePerformanceFrontend( {
+export default function SitePerformanceFrontendScreen( {
 	siteSlug,
 	search = {},
 }: {

@@ -7,7 +7,13 @@ import PageLayout from '../../../../../../../components/page-layout';
 import { BackupRestoreFlow } from '../../../../../../../sites/backups/components/backup-restore-flow';
 import { siteBackupRestoreRoute } from './route';
 
-function SiteBackupRestore( { siteSlug, rewindId }: { siteSlug: string; rewindId: string } ) {
+export default function SiteBackupRestoreScreen( {
+	siteSlug,
+	rewindId,
+}: {
+	siteSlug: string;
+	rewindId: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
@@ -25,5 +31,3 @@ function SiteBackupRestore( { siteSlug, rewindId }: { siteSlug: string; rewindId
 		</PageLayout>
 	);
 }
-
-export default SiteBackupRestore;

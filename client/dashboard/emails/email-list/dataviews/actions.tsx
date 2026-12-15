@@ -7,7 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { purchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
 import {
 	buildTitanMailboxLink,
 	buildGoogleMailboxLink,
@@ -193,7 +193,7 @@ const usePaymentDetailsAction = (): Action< Email > => {
 				action_id: 'payment-details',
 			} );
 			const email = items[ 0 ];
-			navigate( { to: purchasesRoute.to + `/${ email.subscriptionId }` } );
+			navigate( { to: billingPurchasesRoute.to + `/${ email.subscriptionId }` } );
 		},
 		isEligible: ( item: Email ) => item.type === 'mailbox',
 	};

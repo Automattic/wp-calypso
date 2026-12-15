@@ -165,9 +165,7 @@ class SearchStream extends React.Component {
 					) }
 				</div>
 				{ ! query && <SearchRecommendedBlogs /> }
-				<div className="search-stream__post-results">
-					<PostResults { ...this.props } fixedHeaderHeight={ fixedAreaHeight } />
-				</div>
+				<PostResults { ...this.props } fixedHeaderHeight={ fixedAreaHeight } />
 			</div>
 		);
 		/* eslint-enable jsx-a11y/no-autofocus */
@@ -177,7 +175,7 @@ class SearchStream extends React.Component {
 /* eslint-disable */
 // wrapping with Main so that we can use withWidth helper to pass down whole width of Main
 const wrapWithMain = ( Component ) => ( props ) => (
-	<ReaderMain className="search-stream">
+	<ReaderMain className="search-stream reader-stream is-discover-stream">
 		<Component { ...props } />
 	</ReaderMain>
 );

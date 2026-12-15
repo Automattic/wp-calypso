@@ -32,7 +32,7 @@ export const pluginsManageIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'plugins-manage' )( {
+		createLazyRoute( 'plugins-manage-index' )( {
 			component: d.default,
 		} )
 	)

@@ -11,6 +11,7 @@ const SocialLoginService = ( {
 	redirectUri,
 	socialConnectionEmail,
 	socialServiceResponse,
+	connectedLink,
 } ) => (
 	<CompactCard>
 		<div className="social-login__header">
@@ -29,6 +30,10 @@ const SocialLoginService = ( {
 				/>
 			</div>
 		</div>
+
+		{ isConnected && connectedLink && (
+			<p className="social-login__connected-link">{ connectedLink }</p>
+		) }
 	</CompactCard>
 );
 

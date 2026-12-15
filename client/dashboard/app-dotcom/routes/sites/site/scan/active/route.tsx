@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { siteRoute } from '../../route';
 import { siteScanRoute } from '../route';
 
-export const siteScanActiveThreatsRoute = createRoute( {
+export const siteScanActiveRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -15,7 +15,7 @@ export const siteScanActiveThreatsRoute = createRoute( {
 	path: 'active',
 } ).lazy( () =>
 	import( '..' ).then( ( d ) =>
-		createLazyRoute( 'site-scan-active-threats' )( {
+		createLazyRoute( 'site-scan-active' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="active" />,
 		} )
 	)

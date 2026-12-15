@@ -23,7 +23,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import type { ConnectedApplication } from '@automattic/api-core';
 
-export default function SecurityConnectedApps() {
+export default function SecurityConnectedAppsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 
 	const { data: connectedApplications, isLoading } = useSuspenseQuery(

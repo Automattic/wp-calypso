@@ -3,7 +3,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { preferencesRoute } from '../route';
 
-export const languageRoute = createRoute( {
+export const preferencesLanguageRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -18,7 +18,7 @@ export const languageRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'language' )( {
+		createLazyRoute( 'preferences-language' )( {
 			component: d.default,
 		} )
 	)

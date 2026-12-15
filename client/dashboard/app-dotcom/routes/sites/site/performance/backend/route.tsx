@@ -43,7 +43,7 @@ export const sitePerformanceBackendIndexRoute = createRoute( {
 	loader: ( { params: { siteSlug } } ) => prefetchApmAggregate( siteSlug ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-performance-backend' )( {
+		createLazyRoute( 'site-performance-backend-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } tab="overview" />,
 		} )
 	)

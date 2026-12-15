@@ -107,7 +107,7 @@ async function initialize( reduxStore: Store ) {
 	// spec step starts a new interview rather than confirming one.
 	if ( await shouldStartWithPreviewBuild( reduxStore ) ) {
 		const query = new URLSearchParams( window.location.search );
-		window.location.replace(
+		browserLocation.replace(
 			getBuildWowDestination( {
 				siteSlug: '',
 				siteId: '',

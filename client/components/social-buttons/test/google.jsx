@@ -9,18 +9,23 @@ import wpcomRequest from 'wpcom-proxy-request';
 import { postLoginRequest } from 'calypso/state/login/utils';
 import { GoogleSocialButton } from '../google';
 
-vi.mock( '@automattic/calypso-config', () => ( {
-	default: Object.assign(
-		( key ) =>
-			( {
-				google_oauth_client_id: 'test-google-client',
-				wpcom_signup_id: 'test-wpcom-client',
-				wpcom_signup_key: 'test-wpcom-key',
-			} )[ key ],
-		{ isEnabled: () => false }
-	),
-	isEnabled: () => false,
-} ) );
+const mockFlags = vi.hoisted( () => ( { claude: false } ) );
+
+vi.mock( '@automattic/calypso-config', () => {
+	const isEnabled = ( feature ) => feature === 'sign-in-with-claude' && mockFlags.claude;
+	return {
+		default: Object.assign(
+			( key ) =>
+				( {
+					google_oauth_client_id: 'test-google-client',
+					wpcom_signup_id: 'test-wpcom-client',
+					wpcom_signup_key: 'test-wpcom-key',
+				} )[ key ],
+			{ isEnabled }
+		),
+		isEnabled,
+	};
+} );
 vi.mock( '@automattic/load-script', () => ( { loadScript: vi.fn() } ) );
 vi.mock( 'wpcom-proxy-request', () => ( { __esModule: true, default: vi.fn() } ) );
 vi.mock( 'calypso/state/login/utils', async () => ( {
@@ -148,6 +153,20 @@ describe( 'GoogleSocialButton', () => {
 				id_token: 'test-id-token',
 			} )
 		);
+	} );
+
+	test.each( [
+		[ 'does not exchange a Claude handoff code', true ],
+		[ 'does not exchange a Claude handoff code when sign-in-with-claude is off', false ],
+	] )( '%s', ( name, isClaudeEnabled ) => {
+		mockFlags.claude = isClaudeEnabled;
+
+		render(
+			<GoogleSocialButton { ...props } authCodeFromRedirect="HC" serviceFromRedirect="claude" />
+		);
+
+		expect( postLoginRequest ).not.toHaveBeenCalled();
+		expect( wpcomRequest ).not.toHaveBeenCalled();
 	} );
 
 	test( 'does not exchange codes or hand off tokens when Google rejects authorization', async () => {

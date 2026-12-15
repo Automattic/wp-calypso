@@ -1,7 +1,7 @@
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { getSubtitleForDisplay, isGiftedPlanPurchase } from '../../../../utils/purchase';
 import { GiftPurchaseRecipient } from '../../../components/gift-purchase';
@@ -43,7 +43,7 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								<RouterLinkButton
 									className="billing-purchases__site-name"
 									variant="link"
-									to={ purchasesRoute.fullPath }
+									to={ billingPurchasesRoute.fullPath }
 									search={ { site: site.ID } }
 									title={
 										// translators: %(siteName)s: the name of the site
@@ -84,7 +84,7 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								<RouterLinkButton
 									className="billing-purchases__site-name"
 									variant="link"
-									to={ purchasesRoute.fullPath }
+									to={ billingPurchasesRoute.fullPath }
 									search={ { site: site.ID } }
 									title={
 										// translators: %(siteDomain)s: the domain of the site
@@ -132,7 +132,7 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								<RouterLinkButton
 									className="billing-purchases__site-name"
 									variant="link"
-									to={ purchasesRoute.fullPath }
+									to={ billingPurchasesRoute.fullPath }
 									search={ { site: site.ID } }
 									title={
 										// translators: %(siteName)s: the name of the site

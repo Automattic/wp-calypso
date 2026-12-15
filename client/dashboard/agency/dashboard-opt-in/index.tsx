@@ -29,8 +29,8 @@ import DashboardFeedbackCard from './feedback-card';
 
 /**
  * Agency > Classic dashboard: which dashboard the whole agency uses. Only the owner can change it,
- * and switching back asks first, since it moves everyone on the team. Agencies placed on the new
- * dashboard can't switch, so they only get the feedback form.
+ * and switching back asks why first, since it moves everyone on the team. Agencies that support
+ * placed on the new dashboard can't switch, so they only get the feedback form.
  */
 export default function AgencyDashboardOptIn() {
 	const { recordTracksEvent } = useAnalytics();
@@ -99,7 +99,7 @@ export default function AgencyDashboardOptIn() {
 
 		mutate( 'opt-out', {
 			onSuccess: () => {
-				if ( ! comment || ! agency ) {
+				if ( ! agency ) {
 					goToPreviousDashboard();
 					return;
 				}
@@ -133,7 +133,7 @@ export default function AgencyDashboardOptIn() {
 							<SectionHeader
 								title={ __( 'New dashboard' ) }
 								description={ __(
-									'The new dashboard brings your sites, purchases, and earnings together. Everyone on your team uses the dashboard you choose. It comes to every agency in December, so take some time now to get to know it.'
+									'The new dashboard brings your sites, purchases, and earnings together. Everyone on your team uses the dashboard you choose.'
 								) }
 								level={ 3 }
 							/>
@@ -182,7 +182,7 @@ export default function AgencyDashboardOptIn() {
 						<TextareaControl
 							__nextHasNoMarginBottom
 							label={ __( 'What made you switch back?' ) }
-							placeholder={ __( 'Optional' ) }
+							help={ __( 'Your answer helps us fix what’s missing.' ) }
 							value={ reason }
 							onChange={ setReason }
 							rows={ 3 }
@@ -202,7 +202,7 @@ export default function AgencyDashboardOptIn() {
 								variant="primary"
 								onClick={ handleSwitchBack }
 								isBusy={ isSwitchingBack }
-								disabled={ isSwitchingBack }
+								disabled={ isSwitchingBack || ! reason.trim() }
 							>
 								{ __( 'Switch to the classic dashboard' ) }
 							</Button>
