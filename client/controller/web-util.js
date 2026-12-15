@@ -12,11 +12,22 @@ function getLayout( context ) {
 	return withNavigationComplete( context );
 }
 
+/**
+ * The Vite dev server's Document hides server-rendered markup until its styles are injected.
+ * `import.meta.hot` is only set there, so every other build drops this.
+ */
+export function revealServerRenderedMarkup() {
+	if ( import.meta.hot ) {
+		document.documentElement.removeAttribute( 'data-calypso-unstyled' );
+	}
+}
+
 export function render( context ) {
 	if ( ! root ) {
 		root = createRoot( document.getElementById( 'wpcom' ) );
 	}
 	root.render( getLayout( context ) );
+	revealServerRenderedMarkup();
 }
 
 export function hydrate( context ) {
@@ -25,4 +36,5 @@ export function hydrate( context ) {
 	} else {
 		root.render( getLayout( context ) );
 	}
+	revealServerRenderedMarkup();
 }

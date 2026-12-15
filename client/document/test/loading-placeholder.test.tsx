@@ -182,3 +182,26 @@ describe( 'Document bilmur', () => {
 		} );
 	} );
 } );
+
+describe( 'Document under the Vite dev server', () => {
+	const ssrProps = { ...baseProps, renderedLayout: '<div>Themes</div>', sectionName: 'themes' };
+
+	it( 'hides server-rendered markup until the client reveals it', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } useViteDevServer /> );
+
+		expect( html ).toContain( '[data-calypso-unstyled] #wpcom { opacity: 0; }' );
+		expect( html ).toContain( "root.setAttribute( 'data-calypso-unstyled', '' );" );
+	} );
+
+	it( 'hides nothing without server-rendered markup', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } useViteDevServer /> );
+
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
+	} );
+
+	it( 'hides nothing under webpack', () => {
+		const html = renderToStaticMarkup( <Document { ...ssrProps } /> );
+
+		expect( html ).not.toContain( 'data-calypso-unstyled' );
+	} );
+} );
