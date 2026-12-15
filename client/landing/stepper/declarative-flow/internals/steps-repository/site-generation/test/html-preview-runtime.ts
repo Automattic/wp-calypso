@@ -1315,6 +1315,56 @@ describe( 'homepage section presentation', () => {
 		);
 	} );
 
+	it( 'waits for every Direct page before walking, even when the host is finishing', async () => {
+		const page = ( route: string, revision: number, ready: boolean ) =>
+			send( {
+				type: 'render',
+				route,
+				title: route === '/' ? 'Home' : 'Story',
+				epoch: '1:1',
+				revision,
+				ready,
+				html: preparePreviewDocument( first )!.html,
+			} );
+		const config = { type: 'config', active: true, generating: true, complete: false, early: true };
+		send( config );
+		send( { type: 'routes', routes: [ '/', '/story/' ] } );
+		page( '/', 1, false );
+		await vi.advanceTimersByTimeAsync( 12000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+
+		page( '/', 2, true );
+		send( { ...config, finishing: true } );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+
+		page( '/story/', 1, false );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+
+		page( '/story/', 2, true );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home' ] );
+	} );
+
+	it( 'walks a finished Direct preview once without waiting for a host phase change', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+		send( { type: 'routes', routes: [ '/' ] } );
+		const home = {
+			type: 'render',
+			route: '/',
+			title: 'Home',
+			epoch: '1:1',
+			html: preparePreviewDocument( first )!.html,
+		};
+		send( { ...home, revision: 1, ready: false } );
+		await vi.advanceTimersByTimeAsync( 12000 );
+		expect( tourMessages() ).toHaveLength( 0 );
+		send( { ...home, revision: 2, ready: true } );
+		await vi.advanceTimersByTimeAsync( 30000 );
+		expect( tourMessages().map( ( message ) => message.title ) ).toEqual( [ 'Home', null ] );
+	} );
+
 	it( 'starts the idle walk even while re-renders that change nothing keep arriving', async () => {
 		await showcaseWithStory();
 		for ( let revision = 2; revision <= 5; revision++ ) {

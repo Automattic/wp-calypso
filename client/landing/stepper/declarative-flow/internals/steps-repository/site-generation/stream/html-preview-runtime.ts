@@ -34,8 +34,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   // the site. Once it has finished, the camera no longer moves on its own.
   const TOUR_HOLD = 5600;
   let tour = null, tourInterrupted = false, toured = false;
-  // With the preview up, a lull with nothing arriving also starts the walk;
-  // the next arrival ends it so the camera can follow the work instead.
+  // Outside Direct, an idle gap can start the walk and the next arrival ends it.
   const IDLE_MS = 6000;
   let idleTimer = null, idleWalk = false;
   // Set by a capacity rejection; until something is evicted, document updates prune too.
@@ -613,7 +612,14 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (selected.length) noteActivity();
     selected.forEach(entry => { entry.node.style.visibility='hidden';hidden.add(entry.node); });
     const current=version;
-    if (!moving || !selected.length) { layout(moving).then(()=>{advancePresentation();checkCompletion();});return; }
+    if (!moving || !selected.length) {
+      layout(moving).then(()=>{
+        advancePresentation();
+        if (early) startTour();
+        checkCompletion();
+      });
+      return;
+    }
     presenting=true;
     layout(true).then(async () => {
       for (const entry of selected) {
@@ -661,7 +667,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       {boxShadow:'0 0 0 16px color-mix(in srgb,Highlight 0%,transparent)'}
     ],{duration:900,easing:'cubic-bezier(.22,1,.36,1)'});
     reveals.add(ring); ring.finished.catch(() => {}).then(() => reveals.delete(ring));
-    if (tour || toured || tourInterrupted || presenting || page.route!=='/' || page.position.hidden || !page.revealed) return;
+    if (waitingForPages() || tour || toured || tourInterrupted || presenting || page.route!=='/' || page.position.hidden || !page.revealed) return;
     const now=performance.now();
     if (now-lastImageGlide<3500) return;
     const rect=image.getBoundingClientRect(), room=viewport.clientHeight;
@@ -740,6 +746,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
         }
       },Math.min(index++*90,180));
     });
+  }
+  // A Direct page can be visible for a long time while its text and images are still changing.
+  function waitingForPages() {
+    return early && (pending.size>0 || rosterOrder.some(route=>!pages.has(route)) ||
+      Array.from(pages.values()).some(page=>!page.ready));
   }
   function tourPage() {
     const home=pages.get('/');
@@ -828,11 +839,13 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   function noteActivity() {
     idleWalk=false;
     clearTimeout(idleTimer);
+    if (early) return;
     if (tour && !finishing) stopTour();
     if (active && !complete && !document.hidden) idleTimer=setTimeout(()=>{ idleWalk=true; startTour(); },IDLE_MS);
   }
   function startTour() {
-    if (tour || toured || tourInterrupted || disposed || !(finishing || idleWalk) || complete || !active || document.hidden || media.matches || presenting) return;
+    if (tour || toured || tourInterrupted || disposed || complete || !active || document.hidden || media.matches || presenting) return;
+    if (early ? waitingForPages() : !(finishing || idleWalk)) return;
     if (!tourPage()) return;
     clearTimeout(resumeTimer); resumeTimer=null; focused=false;
     tour={timer:null,read:null,animation:null};
