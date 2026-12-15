@@ -115,17 +115,38 @@ const WPCOM_STYLESHEET = /^(pub|premium)\/[a-z0-9][a-z0-9_-]*$/i;
  * @returns The stylesheet.
  */
 export async function getTryThemeStylesheet( theme: string ): Promise< string > {
+	return ( await getTryThemeDetails( theme ) ).stylesheet;
+}
+
+/** What the step reads about the theme from the themes API. */
+export interface TryThemeDetails {
+	/** Its stylesheet (getTryThemeStylesheet()). */
+	stylesheet: string;
+	/** Its tier's slug, such as `free` or `premium`, when the API gave one. */
+	tier?: string;
+}
+
+/**
+ * The theme's stylesheet and tier, from the themes API. A theme it can't read is taken to be a
+ * free one, with no tier.
+ * @param theme The theme's slug.
+ * @returns What is known of it.
+ */
+export async function getTryThemeDetails( theme: string ): Promise< TryThemeDetails > {
 	try {
-		const { stylesheet } = ( await wpcom.req.get( `/themes/${ encodeURIComponent( theme ) }`, {
-			apiVersion: '1.2',
-		} ) ) as { stylesheet?: string };
-		if ( stylesheet && WPCOM_STYLESHEET.test( stylesheet ) ) {
-			return stylesheet;
-		}
+		const { stylesheet, theme_tier: themeTier } = ( await wpcom.req.get(
+			`/themes/${ encodeURIComponent( theme ) }`,
+			{ apiVersion: '1.2' }
+		) ) as { stylesheet?: string; theme_tier?: { slug?: unknown } };
+		const tier = typeof themeTier?.slug === 'string' && themeTier.slug ? themeTier.slug : undefined;
+		return {
+			stylesheet: stylesheet && WPCOM_STYLESHEET.test( stylesheet ) ? stylesheet : `pub/${ theme }`,
+			...( tier ? { tier } : {} ),
+		};
 	} catch {
 		// Fall through: the server says if the theme isn't one it can use.
 	}
-	return `pub/${ theme }`;
+	return { stylesheet: `pub/${ theme }` };
 }
 
 /**
@@ -301,16 +322,34 @@ export function getTryThemeErrorCode( error: unknown ): string | null {
 	return typeof v2 === 'string' && v2 ? v2 : null;
 }
 
+/** The signup flow's `theme_type` for the tiers that don't go by their own slug. */
+const SIGNUP_THEME_TYPES: Record< string, string > = {
+	woocommerce: 'bundled',
+	sensei: 'bundled',
+	partner: 'marketplace',
+	community: 'dot-org',
+};
+
 /**
  * Where to send a visitor who can't try the theme on a new site: today's way to start a site with
- * it, through signup.
+ * it, through signup, with the theme's tier as the showcase's Get started link gives it
+ * (getThemeSignupUrl()): a premium theme is set up as one, and a paid one goes to its plan.
  * @param request What they wanted to try.
+ * @param tier    The theme's tier slug (getTryThemeDetails()), when known.
  * @returns The signup URL for the theme.
  */
-export function getTryThemeFallbackUrl( request: TryThemeRequest ): string {
+export function getTryThemeFallbackUrl( request: TryThemeRequest, tier?: string ): string {
 	const query = new URLSearchParams( { ref: 'try-theme', theme: request.theme } );
+	if ( tier ) {
+		const themeType = SIGNUP_THEME_TYPES[ tier ] ?? tier;
+		query.set( 'theme_type', themeType );
+		query.set( 'intervalType', themeType === 'marketplace' ? 'monthly' : 'yearly' );
+	}
 	if ( request.styleVariation ) {
 		query.set( 'style_variation', request.styleVariation );
+	}
+	if ( tier === 'premium' ) {
+		query.set( 'premium', 'true' );
 	}
 	return `/start/with-theme?${ query }`;
 }

@@ -12,6 +12,7 @@ import {
 	getTryThemeFallbackUrl,
 	getTryThemeFunnelArgs,
 	getTryThemeRequest,
+	getTryThemeDetails,
 	getTryThemeStylesheet,
 	toAnonymousTryThemePreview,
 	toFramablePreviewUrl,
@@ -231,7 +232,8 @@ describe( 'try-theme', () => {
 			site_url: 'https://try9.wpcomstaging.com',
 			status: 'ready',
 			preview_url: 'https://try9.wpcomstaging.com/?share=abc',
-			expires_at: '2027-01-13T00:00:00Z',
+			// Relative, so the fixture never expires under the test.
+			expires_at: new Date( Date.now() + 60_000 ).toISOString(),
 			claim_url: 'https://wordpress.com/setup/claim-preview?site=9',
 		};
 
@@ -323,7 +325,34 @@ describe( 'try-theme', () => {
 		} );
 	} );
 
+	describe( 'getTryThemeDetails', () => {
+		it( "reads the theme's tier with its stylesheet", async () => {
+			mockGet
+				.mockReset()
+				.mockResolvedValue( { stylesheet: 'pub/lather', theme_tier: { slug: 'premium' } } );
+			expect( await getTryThemeDetails( 'lather' ) ).toEqual( {
+				stylesheet: 'pub/lather',
+				tier: 'premium',
+			} );
+
+			mockGet.mockReset().mockRejectedValue( new Error( 'down' ) );
+			expect( await getTryThemeDetails( 'lather' ) ).toEqual( { stylesheet: 'pub/lather' } );
+		} );
+	} );
+
 	describe( 'getTryThemeFallbackUrl', () => {
+		it( "gives the theme's tier as the showcase's Get started link does", () => {
+			expect( getTryThemeFallbackUrl( { theme: 'lather' }, 'premium' ) ).toBe(
+				'/start/with-theme?ref=try-theme&theme=lather&theme_type=premium&intervalType=yearly&premium=true'
+			);
+			expect( getTryThemeFallbackUrl( { theme: 'assembler' }, 'free' ) ).toBe(
+				'/start/with-theme?ref=try-theme&theme=assembler&theme_type=free&intervalType=yearly'
+			);
+			expect( getTryThemeFallbackUrl( { theme: 'tsubaki' }, 'woocommerce' ) ).toBe(
+				'/start/with-theme?ref=try-theme&theme=tsubaki&theme_type=bundled&intervalType=yearly'
+			);
+		} );
+
 		it( 'starts a site with the theme through signup', () => {
 			expect( getTryThemeFallbackUrl( { theme: 'assembler', styleVariation: 'dark' } ) ).toBe(
 				'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'

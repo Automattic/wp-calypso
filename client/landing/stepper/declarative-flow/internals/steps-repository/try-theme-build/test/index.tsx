@@ -12,6 +12,7 @@ import {
 	createTryThemeSite,
 	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
+	getTryThemeDetails,
 	waitForTryThemeInstall,
 } from 'calypso/landing/stepper/utils/try-theme';
 import { waitForWowFunnelReady } from 'calypso/landing/stepper/utils/wow-funnel';
@@ -116,6 +117,7 @@ vi.mock( 'calypso/landing/stepper/utils/try-theme', async ( importOriginal ) => 
 		getRememberedAnonymousTryThemePreview: vi.fn(),
 		forgetTryThemeSite: vi.fn(),
 		getRememberedTryThemeSite: vi.fn(),
+		getTryThemeDetails: vi.fn(),
 		waitForTryThemeInstall: vi.fn(),
 	};
 } );
@@ -139,6 +141,10 @@ describe( 'TryThemeBuild', () => {
 		( getRememberedAnonymousTryThemePreview as Mock ).mockReturnValue( null );
 		mockQueryParams = new URLSearchParams( 'theme=assembler&style_variation=dark' );
 		( getRememberedTryThemeSite as Mock ).mockReturnValue( null );
+		( getTryThemeDetails as Mock ).mockResolvedValue( {
+			stylesheet: 'pub/assembler',
+			tier: 'premium',
+		} );
 		( createTryThemeSite as Mock ).mockResolvedValue( {
 			siteId: 7,
 			siteSlug: 'try.wordpress.com',
@@ -247,6 +253,31 @@ describe( 'TryThemeBuild', () => {
 		);
 	} );
 
+	it( 'stops before waiting on a site made after the visitor left', async () => {
+		let made: ( site: object ) => void = () => {};
+		( createTryThemeSite as Mock ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				made = resolve;
+			} )
+		);
+
+		const { unmount } = render(
+			<TryThemeBuild
+				{ ...( {
+					navigation: { submit: vi.fn() },
+					flow: 'try-theme',
+					stepName: 'building',
+				} as unknown as Parameters< typeof TryThemeBuild >[ 0 ] ) }
+			/>
+		);
+		await waitFor( () => expect( createTryThemeSite ).toHaveBeenCalled() );
+		unmount();
+		made( { siteId: 7, siteSlug: 'try.wordpress.com' } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+		expect( waitForWowFunnelReady ).not.toHaveBeenCalled();
+	} );
+
 	it( 'submits without a theme to try', async () => {
 		mockQueryParams = new URLSearchParams();
 
@@ -275,9 +306,12 @@ describe( 'TryThemeBuild', () => {
 
 		renderStep();
 
-		expect( await screen.findByText( 'Start a site with this theme' ) ).toHaveAttribute(
-			'href',
-			'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+		// With the theme's tier, as the showcase's Get started link gives it.
+		await waitFor( () =>
+			expect( screen.getByText( 'Start a site with this theme' ) ).toHaveAttribute(
+				'href',
+				'/start/with-theme?ref=try-theme&theme=assembler&theme_type=premium&intervalType=yearly&style_variation=dark&premium=true'
+			)
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_theme_try_failed',
@@ -432,11 +466,13 @@ describe( 'TryThemeBuild', () => {
 			} );
 			renderStep();
 
-			expect(
-				await screen.findByRole( 'link', { name: 'Start a site with this theme' } )
-			).toHaveAttribute(
-				'href',
-				'/start/with-theme?ref=try-theme&theme=assembler&style_variation=dark'
+			await waitFor( () =>
+				expect(
+					screen.getByRole( 'link', { name: 'Start a site with this theme' } )
+				).toHaveAttribute(
+					'href',
+					'/start/with-theme?ref=try-theme&theme=assembler&theme_type=premium&intervalType=yearly&style_variation=dark&premium=true'
+				)
 			);
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_theme_try_failed',

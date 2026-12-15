@@ -20,6 +20,7 @@ import {
 	getRememberedTryThemeSite,
 	getTryThemeErrorCode,
 	getTryThemeFailure,
+	getTryThemeDetails,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
 	waitForTryThemeInstall,
@@ -163,12 +164,19 @@ const TryThemeBuild: StepType< {
 				}
 			}
 
+			// Left while the site was being made: it stays remembered, and nothing more is polled.
+			if ( ! isCurrent() ) {
+				return;
+			}
 			const siteIdentifier = String( site.siteId );
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
 				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
 				// purchase, and this waits for it before the Site Editor's SSO sign-in.
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
+				if ( ! isCurrent() ) {
+					return;
+				}
 				// The theme goes on after the site is ready.
 				const install = await waitForTryThemeInstall( site );
 				if ( ! isCurrent() ) {
@@ -217,6 +225,20 @@ const TryThemeBuild: StepType< {
 			}
 		} )();
 	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
+
+	// The theme's tier, for the signup link a visitor who can't try it is offered.
+	const [ fallbackTier, setFallbackTier ] = useState< string | undefined >();
+	const isFailed = outcome.kind === 'failed';
+	useEffect( () => {
+		if ( ! isFailed || ! theme ) {
+			return;
+		}
+		let isLive = true;
+		getTryThemeDetails( theme ).then( ( { tier } ) => isLive && setFallbackTier( tier ) );
+		return () => {
+			isLive = false;
+		};
+	}, [ isFailed, theme ] );
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
@@ -306,7 +328,7 @@ const TryThemeBuild: StepType< {
 				actions = (
 					<>
 						{ backToTheme }
-						<Button variant="primary" href={ getTryThemeFallbackUrl( request ) }>
+						<Button variant="primary" href={ getTryThemeFallbackUrl( request, fallbackTier ) }>
 							{ __( 'Start a site with this theme' ) }
 						</Button>
 					</>
