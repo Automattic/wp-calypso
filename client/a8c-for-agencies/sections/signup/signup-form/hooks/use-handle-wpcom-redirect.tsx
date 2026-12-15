@@ -36,12 +36,15 @@ export function useHandleWPCOMRedirect() {
 						referer: payload.referer,
 					} )
 				);
+				const state = crypto.randomUUID();
+				sessionStorage.setItem( 'wpcom_oauth_state', state );
 				authUrl.search = new URLSearchParams( {
 					response_type: 'token',
 					client_id: config( 'oauth_client_id' ),
 					redirect_uri: returnUri.toString(),
 					scope: 'global',
 					locale,
+					state,
 				} ).toString();
 				window.location.replace( authUrl.toString() );
 			} catch ( error ) {
