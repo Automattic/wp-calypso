@@ -99,7 +99,7 @@ export async function createSiteWithTheme(
 		// outer timeout also ends a wait stuck on a request that never answers.
 		await withTimeout(
 			waitForWowFunnelHandoff( site.siteSlug, {
-				totalTimeoutSeconds: HANDOFF_WAIT_MS / 1000,
+				totalTimeoutSeconds: handoffWaitMs / 1000,
 				pollIntervalMs: 2000,
 				initialDelayMs: 0,
 				signal: stopHandoffWait.signal,

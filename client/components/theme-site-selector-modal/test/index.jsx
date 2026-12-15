@@ -82,11 +82,10 @@ describe( 'ThemeSiteSelectorModal', () => {
 		} );
 	} );
 
-	it( 'hides their sites and keeps the modal open while the new one is made', async () => {
+	it( 'hides their sites while the new one is made', async () => {
 		vi.mocked( createSiteWithTheme ).mockReturnValue( new Promise( () => {} ) );
-		const onClose = vi.fn();
 		renderWithProvider(
-			<ThemeSiteSelectorModal isOpen onClose={ onClose } newSiteTheme="pub/assembler" />,
+			<ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/assembler" />,
 			{ initialState }
 		);
 
@@ -96,8 +95,39 @@ describe( 'ThemeSiteSelectorModal', () => {
 
 		expect( screen.getByRole( 'button', { name: 'Creating your site…' } ) ).toBeDisabled();
 		expect( screen.queryByTestId( 'site-selector' ) ).not.toBeInTheDocument();
-		await userEvent.keyboard( '{Escape}' );
-		expect( onClose ).not.toHaveBeenCalled();
+	} );
+
+	it( 'lets them close it mid-creation, and then goes nowhere', async () => {
+		let finish;
+		vi.mocked( createSiteWithTheme ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				finish = resolve;
+			} )
+		);
+		const onClose = vi.fn();
+		const onTrack = vi.fn();
+		renderWithProvider(
+			<ThemeSiteSelectorModal
+				isOpen
+				onClose={ onClose }
+				newSiteTheme="pub/assembler"
+				onTrack={ onTrack }
+			/>,
+			{ initialState }
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		expect( onClose ).toHaveBeenCalled();
+		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_abandoned', {
+			theme: 'pub/assembler',
+		} );
+
+		finish( { siteId: 42, siteSlug: 'new.wordpress.com' } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows why the site could not be made, and lets them try again', async () => {

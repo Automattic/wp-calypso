@@ -135,8 +135,10 @@ describe( 'createSiteWithTheme', () => {
 			siteId: 42,
 			siteSlug: 'new.wordpress.com',
 		} );
-		const { signal } = vi.mocked( waitForWowFunnelHandoff ).mock.calls[ 0 ][ 1 ] ?? {};
+		const { signal, totalTimeoutSeconds } =
+			vi.mocked( waitForWowFunnelHandoff ).mock.calls[ 0 ][ 1 ] ?? {};
 		expect( signal?.aborted ).toBe( true );
+		expect( totalTimeoutSeconds ).toBe( 0.005 );
 	} );
 
 	it( 'passes on a refusal', async () => {

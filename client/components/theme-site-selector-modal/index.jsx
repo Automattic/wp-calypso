@@ -3,7 +3,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Button, Modal, Notice } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
 import { navigate } from 'calypso/lib/navigate';
 import { addSiteFragment } from 'calypso/lib/route';
@@ -40,6 +40,9 @@ export default function ThemeSiteSelectorModal( {
 
 	const [ isCreating, setIsCreating ] = useState( false );
 	const [ createError, setCreateError ] = useState( null );
+	// Bumped when a creation starts or the modal closes: a creation answers only while it's current,
+	// so one they walked away from can't send them anywhere.
+	const creationRef = useRef( 0 );
 
 	const onSiteSelect = ( siteId ) => {
 		// A new site is on its way, and opening it is where they're headed.
@@ -56,12 +59,25 @@ export default function ThemeSiteSelectorModal( {
 		onClose( { siteSlug, siteTitle } );
 	};
 
+	const onRequestClose = () => {
+		if ( isCreating ) {
+			creationRef.current++;
+			setIsCreating( false );
+			onTrack( 'calypso_theme_site_selector_new_site_abandoned', { theme: newSiteTheme } );
+		}
+		onClose();
+	};
+
 	const onCreateSite = async () => {
+		const creation = ++creationRef.current;
 		setIsCreating( true );
 		setCreateError( null );
 		onTrack( 'calypso_theme_site_selector_new_site_click', { theme: newSiteTheme } );
 		try {
 			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme );
+			if ( creation !== creationRef.current ) {
+				return;
+			}
 			onTrack( 'calypso_theme_site_selector_new_site_ready', {
 				theme: newSiteTheme,
 				blog_id: siteId,
@@ -69,6 +85,9 @@ export default function ThemeSiteSelectorModal( {
 			// A full load, so Calypso fetches the user's sites with the new one in them.
 			browserLocation.assign( `/site-editor/${ siteSlug }` );
 		} catch ( error ) {
+			if ( creation !== creationRef.current ) {
+				return;
+			}
 			onTrack( 'calypso_theme_site_selector_new_site_failed', {
 				theme: newSiteTheme,
 				code: error?.error ?? error?.code ?? null,
@@ -88,7 +107,7 @@ export default function ThemeSiteSelectorModal( {
 	return (
 		<Modal
 			overlayClassName="theme-site-selector-modal"
-			onRequestClose={ () => ! isCreating && onClose() }
+			onRequestClose={ onRequestClose }
 			size="medium"
 			title={ translate( 'Select a site', {
 				comment: 'Title for a modal dialog that lists all the user sites',
