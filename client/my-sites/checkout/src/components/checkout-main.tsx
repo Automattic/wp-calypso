@@ -56,10 +56,6 @@ import {
 	useWpcomGiftDetails,
 	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
-import {
-	SINGLE_PAGE_SIGNUP_VARIANT,
-	rememberCheckoutVariantPurchase,
-} from '../lib/checkout-variant-tracks';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
 import freePurchaseProcessor from '../lib/free-purchase-processor';
@@ -70,7 +66,11 @@ import multiPartnerCardProcessor from '../lib/multi-partner-card-processor';
 import { payPalJsProcessor } from '../lib/paypal-js-processor';
 import { pixAutomaticoProcessor } from '../lib/pix-automatico-processor';
 import { pixProcessor } from '../lib/pix-processor';
-import { recordSignupRegistration } from '../lib/record-checkout-variant-signup';
+import {
+	forgetSignupPurchase,
+	recordSignupRegistration,
+	rememberSignupPurchase,
+} from '../lib/single-page-signup-tracks';
 import stripeWalletProcessor from '../lib/stripe-wallet-processor';
 import { translateResponseCartToWPCOMCart } from '../lib/translate-cart';
 import upiProcessor from '../lib/upi-processor';
@@ -850,7 +850,15 @@ export default function CheckoutMain( {
 		storedCards,
 		productAliasFromUrl,
 		checkoutFlow,
+		checkoutVariant: isSignup ? checkoutRedesignVariant : undefined,
 	} );
+
+	// A signup payment left unfinished, like at PayPal, isn't this checkout's.
+	useEffect( () => {
+		if ( ! isCheckoutPageLoading && ! isSignup ) {
+			forgetSignupPurchase();
+		}
+	}, [ isCheckoutPageLoading, isSignup ] );
 
 	const onPageLoadError: CheckoutPageErrorCallback = useCallback(
 		( errorType, error, errorData ) => {
@@ -928,8 +936,7 @@ export default function CheckoutMain( {
 		( args: PaymentEventCallbackArguments ) => {
 			if ( isSignup ) {
 				forgetCart();
-				// The pages after Pay still count as single-page signup in Tracks.
-				rememberCheckoutVariantPurchase( { variant: SINGLE_PAGE_SIGNUP_VARIANT, at: Date.now() } );
+				rememberSignupPurchase();
 			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
@@ -982,10 +989,8 @@ export default function CheckoutMain( {
 	);
 
 	const handlePaymentRedirect = useCallback( () => {
-		// PayPal and the like come back to the pending page, which still counts
-		// as single-page signup in Tracks.
 		if ( isSignup ) {
-			rememberCheckoutVariantPurchase( { variant: SINGLE_PAGE_SIGNUP_VARIANT, at: Date.now() } );
+			rememberSignupPurchase();
 		}
 		notices.showNotice( {
 			status: 'info',

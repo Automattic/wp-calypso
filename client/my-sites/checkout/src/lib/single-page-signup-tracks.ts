@@ -1,24 +1,41 @@
 import { identifyUser } from '@automattic/calypso-analytics';
 import { resolveDeviceTypeByViewPort } from '@automattic/viewport';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import {
-	SINGLE_PAGE_SIGNUP_VARIANT,
-	readCheckoutVariantPurchase,
-	rememberCheckoutVariantPurchase,
-} from './checkout-variant-tracks';
 import type { Receipt } from '@automattic/api-core';
 
 /** The flow single-page signup reports, as its sites' `site_creation_flow` says. */
-export const SINGLE_PAGE_SIGNUP_FLOW = 'single-page-signup';
+const FLOW = 'single-page-signup';
+
+const PURCHASE_KEY = 'checkout-single-page-signup-purchase';
 
 const recordedUserIds = new Set< number >();
 
+/** Tells the pending page, which can load after a redirect, that this tab paid in single-page signup. */
+export function rememberSignupPurchase() {
+	try {
+		window.sessionStorage.setItem( PURCHASE_KEY, '1' );
+	} catch {}
+}
+
+export function forgetSignupPurchase() {
+	try {
+		window.sessionStorage.removeItem( PURCHASE_KEY );
+	} catch {}
+}
+
+function isSignupPurchase() {
+	try {
+		return window.sessionStorage.getItem( PURCHASE_KEY ) === '1';
+	} catch {
+		return false;
+	}
+}
+
 /**
- * When single-page signup's checkout creates the account: ties this visitor's
- * events so far to the new user, and records the registration, as
- * onboarding's sign-up form does (`recordRegistration`) but without its
- * Google Analytics and ad platforms' calls. Once per account: a retry after a
- * declined payment creates nothing new.
+ * Ties the visitor's events so far to the account checkout just created, and
+ * records the registration. Like onboarding's `recordRegistration`, without its
+ * Google Analytics and ad platforms' calls. Once per account, so a retry after
+ * a declined payment doesn't count again.
  */
 export function recordSignupRegistration( {
 	userId,
@@ -35,27 +52,19 @@ export function recordSignupRegistration( {
 	recordedUserIds.add( userId );
 	identifyUser( { ID: userId, username, email } );
 	recordTracksEvent( 'calypso_user_registration_complete', {
-		flow: SINGLE_PAGE_SIGNUP_FLOW,
+		flow: FLOW,
 		type: 'passwordless',
 		device: resolveDeviceTypeByViewPort(),
 	} );
 }
 
 /**
- * Once a single-page signup purchase is complete (the pending page): the
- * events onboarding records when its signup completes, so signup reports count
- * it, without their Google Analytics and ad platforms' calls. Only for a
- * receipt from a signed-out plan checkout that this tab paid with single-page
- * signup, and once.
+ * Records the events onboarding records when its signup completes, without its
+ * Google Analytics and ad platforms' calls, for a plan this tab bought in
+ * single-page signup.
  */
-export function recordCheckoutVariantSignupComplete( receipt: Receipt ) {
-	const purchase = readCheckoutVariantPurchase();
-	if (
-		! purchase ||
-		purchase.isRecorded ||
-		purchase.variant !== SINGLE_PAGE_SIGNUP_VARIANT ||
-		receipt.checkout_type !== 'unified'
-	) {
+export function recordSignupComplete( receipt: Receipt ) {
+	if ( ! isSignupPurchase() || receipt.checkout_type !== 'unified' ) {
 		return;
 	}
 	const plan = receipt.items.find( ( item ) => item.is_plan );
@@ -63,21 +72,21 @@ export function recordCheckoutVariantSignupComplete( receipt: Receipt ) {
 		return;
 	}
 	const domain = receipt.items.find( ( item ) => item.is_domain_registration );
-	rememberCheckoutVariantPurchase( { ...purchase, isRecorded: true } );
+	forgetSignupPurchase();
 	recordTracksEvent( 'calypso_signup_complete', {
-		flow: SINGLE_PAGE_SIGNUP_FLOW,
+		flow: FLOW,
 		blog_id: plan.site_id || undefined,
 		is_new_user: true,
 		is_new_site: true,
 		has_cart_items: true,
 		plan_product_slug: plan.wpcom_product_slug,
 		domain_product_slug: domain?.wpcom_product_slug,
-		intent: SINGLE_PAGE_SIGNUP_FLOW,
-		starting_point: SINGLE_PAGE_SIGNUP_FLOW,
+		intent: FLOW,
+		starting_point: FLOW,
 		framework: 'checkout',
 	} );
 	recordTracksEvent( 'calypso_new_user_site_creation', {
-		flow: SINGLE_PAGE_SIGNUP_FLOW,
+		flow: FLOW,
 		device: resolveDeviceTypeByViewPort(),
 		framework: 'checkout',
 	} );
