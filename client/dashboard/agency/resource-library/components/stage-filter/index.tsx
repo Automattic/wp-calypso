@@ -9,6 +9,8 @@ import { getStageLabel } from '../../utils/labels';
 import type { AgencyResourceStage } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
+import './style.scss';
+
 type Stage = AgencyResourceStage | 'all';
 
 interface StageFilterProps {
@@ -91,25 +93,28 @@ export default function StageFilter( { view, onChangeView }: StageFilterProps ) 
 	}
 
 	return (
-		<ToggleGroupControl
-			label={ __( 'Stage' ) }
-			value={ stage }
-			hideLabelFromVision
-			__next40pxDefaultSize
-			__nextHasNoMarginBottom
-			onChange={ setStage }
-		>
-			{ options.map( ( option ) => (
-				<ToggleGroupControlOption
-					key={ option.value }
-					value={ option.value }
-					label={ option.label }
-					// The tooltip shows the aria-label, so it leads with the visible
-					// name for assistive technology.
-					aria-label={ option.ariaLabel }
-					showTooltip
-				/>
-			) ) }
-		</ToggleGroupControl>
+		<div className="dashboard-resources-learn-stage-filter">
+			<ToggleGroupControl
+				label={ __( 'Stage' ) }
+				value={ stage }
+				hideLabelFromVision
+				isBlock
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+				onChange={ setStage }
+			>
+				{ options.map( ( option ) => (
+					<ToggleGroupControlOption
+						key={ option.value }
+						value={ option.value }
+						label={ option.label }
+						// The tooltip shows the aria-label, so it leads with the visible
+						// name for assistive technology.
+						aria-label={ option.ariaLabel }
+						showTooltip
+					/>
+				) ) }
+			</ToggleGroupControl>
+		</div>
 	);
 }
