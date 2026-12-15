@@ -36,3 +36,15 @@ export interface WowFunnelPendingSite extends WowFunnelPreviewSites {
 
 export type WowFunnelPending =
 	WowFunnelPendingSite | ( { pending: false } & WowFunnelPreviewSites );
+
+export interface OpenedPreviewSite {
+	blog_id: number;
+	/** The address that lets visitors past Coming Soon; null while the site is being set up. */
+	preview_url: string | null;
+}
+
+export interface ClaimedPreviewSite {
+	blog_id: number;
+	/** Where the new owner picks a plan to launch it. */
+	launch_url: string;
+}
