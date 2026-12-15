@@ -14,3 +14,9 @@
 .exclusive-offers-card-logo img.exclusive-offers-card-logo-compact {
 	block-size: 16px;
 }
+
+// Keeps the evenly split isBlock options wide enough for the longest label.
+.exclusive-offers-filter {
+	flex: none;
+	min-inline-size: 320px;
+}
