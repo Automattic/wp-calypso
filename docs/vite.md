@@ -15,7 +15,7 @@ yarn start-a8c-for-agencies:vite
 
 ### Known differences
 
-- Logged-out, server-rendered pages such as `/themes` show unstyled content for a moment: the server links the global stylesheet, and the section's styles arrive with its JavaScript.
+- Logged-out, server-rendered pages such as `/themes` and `/log-in` stay blank for a moment, apart from the page background and the environment badge. The server links only the global stylesheet and a section's styles arrive with its JavaScript, so the Document hides the server-rendered markup until the client has them. The markup shows unstyled instead if the page throws or an entry fails to load first, or if the client hasn't rendered 10 seconds after the entries ran. With webpack, it shows styled from the first paint.
 
 ## How it works
 
