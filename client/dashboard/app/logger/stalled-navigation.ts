@@ -20,15 +20,16 @@ function describeQueries( queries: Query[] ): string {
 
 /**
  * Describes a navigation that hasn't finished, to tell apart a slow network
- * (requests fetching, the API answered recently), a browser that reports itself
- * offline (requests paused) and an API transport that stopped answering
- * (requests fetching, no answer for a long time).
+ * (requests fetching, the query cache updated recently), a browser that reports
+ * itself offline (requests paused) and an API transport that stopped answering
+ * (requests fetching, no update for a long time).
  */
 export function getStalledNavigationProperties( router: AnyRouter, queryClient: QueryClient ) {
 	const queries = queryClient.getQueryCache().getAll();
 	const fetching = queries.filter( ( query ) => query.state.fetchStatus === 'fetching' );
 	const paused = queries.filter( ( query ) => query.state.fetchStatus === 'paused' );
-	const lastResponseAt = Math.max(
+	// Also moved by `setQueryData()`, so it's the last update to the cache, not only the last API response.
+	const lastUpdatedAt = Math.max(
 		0,
 		...queries.map( ( query ) => Math.max( query.state.dataUpdatedAt, query.state.errorUpdatedAt ) )
 	);
@@ -44,7 +45,7 @@ export function getStalledNavigationProperties( router: AnyRouter, queryClient: 
 		queries_paused: paused.length,
 		fetching_keys: describeQueries( fetching ),
 		paused_keys: describeQueries( paused ),
-		ms_since_last_response: lastResponseAt ? Date.now() - lastResponseAt : -1,
+		ms_since_last_query_update: lastUpdatedAt ? Date.now() - lastUpdatedAt : -1,
 		visibility_state: document.visibilityState,
 	};
 }
