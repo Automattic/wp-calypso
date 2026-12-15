@@ -1,9 +1,11 @@
+const fs = require( 'fs' );
 const path = require( 'path' );
 const repoRoot = path.resolve( __dirname, '..', '..', '..' );
 const configPath = path.resolve( repoRoot, 'config' );
-require( 'dotenv' ).config( {
-	path: path.resolve( repoRoot, '.env' ),
-} );
+const envFile = path.resolve( repoRoot, '.env' );
+if ( fs.existsSync( envFile ) ) {
+	process.loadEnvFile( envFile );
+}
 const { default: createConfig, resolveTemplates } = require( '@automattic/create-calypso-config' );
 const { getWorktreePort } = require( './default-port' );
 const parser = require( './parser' );

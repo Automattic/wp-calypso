@@ -1,5 +1,6 @@
 // An ESM copy of client/server/config/index.js. Under the vm pools, Vitest's CommonJS executor
 // would otherwise `require()` the TypeScript source of `@automattic/create-calypso-config`.
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import createConfig, { resolveTemplates } from '@automattic/create-calypso-config';
@@ -8,7 +9,10 @@ const require = createRequire( import.meta.url );
 const repoRoot = path.resolve( import.meta.dirname, '../../..' );
 const serverConfigDir = path.join( repoRoot, 'client/server/config' );
 
-require( 'dotenv' ).config( { path: path.join( repoRoot, '.env' ) } );
+const envFile = path.join( repoRoot, '.env' );
+if ( fs.existsSync( envFile ) ) {
+	process.loadEnvFile( envFile );
+}
 const { getWorktreePort } = require( path.join( serverConfigDir, 'default-port.js' ) );
 const parser = require( path.join( serverConfigDir, 'parser.js' ) );
 
