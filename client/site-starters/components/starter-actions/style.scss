@@ -1,0 +1,22 @@
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.site-starter-actions .site-starter-actions__button.components-button {
+	justify-content: center;
+	width: 100%;
+}
+
+.site-starter-actions__note {
+	margin: 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 13px );
+	line-height: 1.5;
+	color: var( --studio-gray-50 );
+	text-align: center;
+}

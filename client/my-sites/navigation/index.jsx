@@ -4,10 +4,8 @@ import { connect } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import { withCurrentRoute } from 'calypso/components/route';
 import GlobalSidebar, { GLOBAL_SIDEBAR_EVENTS } from 'calypso/layout/global-sidebar';
-import HostingDashboardOptInBanner from 'calypso/my-sites/hosting-dashboard-opt-in-banner';
 import MySitesSidebarUnifiedBody from 'calypso/my-sites/sidebar/body';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { isAdvancedNoticeVisible } from 'calypso/state/dashboard/selectors';
 import { getSidebarType, SidebarType } from 'calypso/state/global-sidebar/selectors';
 import { getSiteDomain } from 'calypso/state/sites/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
@@ -54,13 +52,7 @@ class MySitesNavigation extends Component {
 
 	renderGlobalSidebar() {
 		return (
-			<GlobalSidebar
-				path={ this.props.path }
-				footer={
-					this.props.showAdvancedNotice &&
-					! this.props.isGlobalSidebarCollapsed && <HostingDashboardOptInBanner />
-				}
-			>
+			<GlobalSidebar path={ this.props.path }>
 				<MySitesSidebarUnifiedBody
 					isGlobalSidebarCollapsed={ this.props.isGlobalSidebarCollapsed }
 					path={ this.props.path }
@@ -98,7 +90,6 @@ export default withCurrentRoute(
 				isGlobalSidebarVisible: shouldShowGlobalSidebar,
 				isGlobalSidebarCollapsed: shouldShowCollapsedGlobalSidebar,
 				isUnifiedSiteSidebarVisible: shouldShowUnifiedSiteSidebar,
-				showAdvancedNotice: isAdvancedNoticeVisible( state ),
 			};
 		},
 		{
