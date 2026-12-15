@@ -274,7 +274,8 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( getClaudeConnectReturn() ).toEqual( { redirectTo: CONNECTOR_REDIRECT } );
 		} );
 
-		// Catches a login link, which opens in a new tab and never connects Claude.
+		// Catches a login link, which opens in a new tab and never connects Claude, and a resend
+		// recorded without the first send or the result.
 		test( 'takes a code here for an account without a password', async () => {
 			respond( { 'magic-login': succeed( { redirect_to: CONNECTOR_REDIRECT } ) } );
 			const { visits, store, actions } = renderPendingLogin( null );
@@ -304,12 +305,32 @@ describe( 'Claude sign-in without a matching account', () => {
 					response: { public_token: 'public-token' },
 				} );
 			} );
+			await userEvent.click( await screen.findByRole( 'button', { name: 'resend the email' } ) );
+			expect( actions.filter( ( { type } ) => type === LOGIN_EMAIL_SEND ) ).toHaveLength( 2 );
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Use a different account' } ) );
+			const freshLogin = `/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`;
+			expect( visits ).toEqual( [ freshLogin ] );
+
 			await userEvent.click( await screen.findByLabelText( 'Verification code character 1 of 6' ) );
 			await userEvent.keyboard( '123456' );
 			await userEvent.click( screen.getByRole( 'button', { name: 'Verify code' } ) );
 
-			await waitFor( () => expect( visits ).toEqual( [ CLAUDE_START ] ) );
+			await waitFor( () => expect( visits ).toEqual( [ freshLogin, CLAUDE_START ] ) );
 			expect( page ).not.toHaveBeenCalled();
+
+			const origin = { social_account_type: 'claude', origin: 'login-form' };
+			expect(
+				actions
+					.flatMap( ( action ) => action.meta?.analytics ?? [] )
+					.map( ( { payload } ) => [ payload.name, payload.properties ] )
+					.filter( ( [ name ] ) => name?.startsWith( 'calypso_login_social_link_' ) )
+			).toEqual( [
+				[ 'calypso_login_social_link_send_code', { ...origin, is_resend: false } ],
+				[ 'calypso_login_social_link_send_code', { ...origin, is_resend: true } ],
+				[ 'calypso_login_social_link_use_different_account', origin ],
+				[ 'calypso_login_social_link_code_success', origin ],
+			] );
 		} );
 	} );
 

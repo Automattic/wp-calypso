@@ -1064,9 +1064,12 @@ describe( 'Focused Claude account link', () => {
 			[ 'calypso_login_social_link_use_code', { social_account_type: 'claude' } ],
 			[
 				'calypso_login_social_link_send_code',
-				{ social_account_type: 'claude', is_resend: false },
+				{ social_account_type: 'claude', origin: 'social-link', is_resend: false },
 			],
-			[ 'calypso_login_social_link_send_code', { social_account_type: 'claude', is_resend: true } ],
+			[
+				'calypso_login_social_link_send_code',
+				{ social_account_type: 'claude', origin: 'social-link', is_resend: true },
+			],
 		] );
 	} );
 

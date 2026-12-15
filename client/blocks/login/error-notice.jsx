@@ -7,7 +7,7 @@ import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import { getSignupUrl } from 'calypso/lib/login';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
 	getRequestError,
 	getTwoFactorAuthRequestError,

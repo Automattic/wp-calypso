@@ -255,15 +255,28 @@ class Login extends Component {
 	// A link opens in another tab, which doesn't know that Claude should be connected, so that login
 	// gets a code to enter here.
 	sendPasswordlessLogin = () => {
-		this.props.sendEmailLogin( this.state.isClaudeConnectPending ? { tokenType: 'code' } : {} );
+		if ( this.state.isClaudeConnectPending ) {
+			this.sendLoginCode();
+		} else {
+			this.props.sendEmailLogin( {} );
+		}
 	};
 
-	resendPasswordlessLogin = () => {
+	sendLoginCode = ( { isResend = false } = {} ) => {
 		this.props.recordTracksEvent( 'calypso_login_social_link_send_code', {
 			social_account_type: 'claude',
-			is_resend: true,
+			origin: 'login-form',
+			is_resend: isResend,
 		} );
-		this.sendPasswordlessLogin();
+		this.props.sendEmailLogin( { tokenType: 'code' } );
+	};
+
+	handleLoginCodeVerified = () => {
+		this.props.recordTracksEvent( 'calypso_login_social_link_code_success', {
+			social_account_type: 'claude',
+			origin: 'login-form',
+		} );
+		this.handleValidLogin();
 	};
 
 	// A fresh login page, which still knows that Claude should be connected.
@@ -271,6 +284,7 @@ class Login extends Component {
 		event?.preventDefault?.();
 		this.props.recordTracksEvent( 'calypso_login_social_link_use_different_account', {
 			social_account_type: 'claude',
+			origin: 'login-form',
 		} );
 		browserLocation.assign(
 			login( {
@@ -582,8 +596,8 @@ class Login extends Component {
 						publicToken={ this.props.magicLoginPublicToken }
 						usernameOrEmail={ this.props.usernameOrEmail }
 						isNewAccount={ false }
-						onResendEmail={ this.resendPasswordlessLogin }
-						onAuthenticated={ this.handleValidLogin }
+						onResendEmail={ () => this.sendLoginCode( { isResend: true } ) }
+						onAuthenticated={ this.handleLoginCodeVerified }
 						onUseDifferentAccount={ this.handleUseDifferentAccount }
 					/>
 				</div>

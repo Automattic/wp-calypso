@@ -54,6 +54,7 @@ export const SocialLinkConfirm = ( {
 	const sendCode = ( { isResend = false } = {} ) => {
 		recordEvent( 'calypso_login_social_link_send_code', {
 			social_account_type: service,
+			origin: 'social-link',
 			is_resend: isResend,
 		} );
 		setHasRequestedCode( true );
@@ -80,6 +81,7 @@ export const SocialLinkConfirm = ( {
 		event?.preventDefault?.();
 		recordEvent( 'calypso_login_social_link_use_different_account', {
 			social_account_type: service,
+			origin: 'social-link',
 		} );
 		onUseDifferentAccount();
 	};

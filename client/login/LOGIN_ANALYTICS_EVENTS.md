@@ -136,20 +136,22 @@ When no WordPress.com account matches the social login:
 - `calypso_login_social_no_account_tos_link_click`: "Terms of Service"
 - `calypso_login_social_no_account_privacy_link_click`: "Privacy Policy"
 
-When the person proves that they own the matching account:
+When the person logs in to the account that the social login will be connected to:
 
-- `calypso_login_social_link_send_code`: "Email me a code", or a resend from the code step. `is_resend` (boolean) tells them apart
+- `calypso_login_social_link_send_code`: A login code was requested. `is_resend` (boolean) is `true` for "resend the email" on the code step. The login form can send the first code on its own, without a click
 - `calypso_login_social_link_use_password`: "Use your password instead"
 - `calypso_login_social_link_use_code`: "Email me a code instead"
 - `calypso_login_social_link_use_different_account`: "Use a different account"
 - `calypso_login_social_link_code_success`: The code was right
 
+`send_code`, `use_different_account` and `code_success` have `origin` (string): `social-link` for the screen that confirms the matching account, or `login-form` when no account matched and the person logs in to one they already have.
+
 When the social login is connected to the account:
 
 - `calypso_login_social_connect_button_click`: "Connect". Some services connect on their own, without this click
-- `calypso_login_social_connect_success` and `calypso_login_social_connect_failure`: The result. `is_automatic` (boolean) marks a connection without a click, and `is_after_login` (boolean) one made on a second trip to the service after the login
-- `calypso_login_social_connect_retry_click`: "Try again" after a failure
-- `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure
+- `calypso_login_social_connect_success` and `calypso_login_social_connect_failure`: The result. `is_automatic` is `true` for a connection without a click, and `is_after_login` is `true` for one made on a second trip to the service after the login. Otherwise they are absent. A failure has `error_code` (string)
+- `calypso_login_social_connect_retry_click`: "Try again" after a failure, or after a cancel at the service, which records no failure event
+- `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure or a cancel
 - `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
 
 ## Event Flow
