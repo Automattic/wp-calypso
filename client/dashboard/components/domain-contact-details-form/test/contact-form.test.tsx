@@ -467,6 +467,36 @@ describe( '<ContactForm>', () => {
 		await waitFor( () => expect( save ).toBeEnabled(), { timeout: 3000 } );
 	} );
 
+	test( 'lifts the State requirement once the country has no states list', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ { ...caContact, state: '' } }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		await screen.findByRole( 'combobox', { name: /^Select Province/ } );
+		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'x' );
+		expect( await screen.findByText( 'This field is required.' ) ).toBeVisible();
+		expect( save ).toBeDisabled();
+
+		await user.selectOptions( screen.getByRole( 'combobox', { name: /^Country/ } ), 'NZ' );
+
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'This field is required.' ) ).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
 	test( 'shows a server error for a free-text State', async () => {
 		const user = userEvent.setup();
 		const validate = validateWith( ( item ) => ( item.state ? { state: [ 'Bad state' ] } : null ) );
