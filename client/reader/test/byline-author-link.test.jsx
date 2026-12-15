@@ -58,4 +58,25 @@ describe( 'Author link when the author and the site have the same name', () => {
 			'/reader/users/janedoe'
 		);
 	} );
+
+	// On small screens the stream card hides the author unless it carries this class.
+	it( 'marks the author to stay visible on small screens in the stream card', () => {
+		renderWithProvider( <ReaderPostCard post={ post } streamKey="following" />, {
+			reducers: { preferences, userSuggestions },
+			initialPath: '/reader',
+		} );
+
+		expect( screen.getByText( 'Jane Doe', { selector: 'a' } ) ).toHaveClass( 'is-named-like-site' );
+	} );
+
+	it( 'leaves the author unmarked in the stream card when the site has another name', () => {
+		renderWithProvider(
+			<ReaderPostCard post={ { ...post, site_name: 'Notes from Jane' } } streamKey="following" />,
+			{ reducers: { preferences, userSuggestions }, initialPath: '/reader' }
+		);
+
+		expect( screen.getByText( 'Jane Doe', { selector: 'a' } ) ).not.toHaveClass(
+			'is-named-like-site'
+		);
+	} );
 } );
