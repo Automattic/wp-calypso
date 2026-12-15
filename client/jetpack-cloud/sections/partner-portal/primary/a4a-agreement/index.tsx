@@ -48,28 +48,28 @@ export default function A4AAgreement() {
 	return (
 		<Layout
 			className="a4a-agreement"
-			title={ translate( 'Move your account to Automattic for Agencies' ) }
+			title={ translate( 'Account migration to Automattic for Agencies' ) }
 			wide
 		>
 			<LayoutBody>
 				<div className="a4a-agreement__split">
 					<section className="a4a-agreement__intro">
 						<h1 className="a4a-agreement__title">
-							{ translate( 'Move your account to Automattic for Agencies' ) }
+							{ translate( 'Account migration to Automattic for Agencies' ) }
 						</h1>
 						<p>
 							{ translate(
-								'We’re winding down Jetpack Manage and moving agencies to Automattic for Agencies, Automattic’s program for agencies. You can keep using and managing your current purchases there without interruption, and use the program’s other benefits if you want to.'
+								'We’re winding down Jetpack Manage and migrating agencies over to Automattic’s agency program, Automattic for Agencies. You’ll be able to use and manage your current purchases there without interruption, and take advantage of the additional benefits the program offers if you’re interested.'
 							) }
 						</p>
 						<p>
 							{ translate(
-								'Before we can move your account, you need to review and accept the Automattic for Agencies Platform Agreement. Its terms are different from the ones you agreed to when you signed up for Jetpack Manage.'
+								'Before we can migrate your account, we need you to review and accept the terms for Automattic for Agencies, as they differ from the ones you agreed to when you signed up for Jetpack Manage.'
 							) }
 						</p>
 						<p>
 							{ translate(
-								'If you don’t accept it, we can’t move your account to Automattic for Agencies. We may then close your Jetpack Manage account and revoke your licenses.'
+								'If you don’t accept them, we can’t migrate your account to Automattic for Agencies. We may then close your Jetpack Manage account and revoke your licenses.'
 							) }
 						</p>
 					</section>
@@ -82,7 +82,7 @@ export default function A4AAgreement() {
 									<h2 className="a4a-agreement__panel-title">
 										{ translate( 'You’ve accepted the agreement' ) }
 									</h2>
-									<p>{ translate( 'We’ll move your account to Automattic for Agencies.' ) }</p>
+									<p>{ translate( 'We’ll migrate your account to Automattic for Agencies.' ) }</p>
 								</>
 							) : (
 								<>
@@ -99,7 +99,7 @@ export default function A4AAgreement() {
 										checked={ checked }
 										onChange={ setChecked }
 										label={ translate(
-											'I have read and agree to the Automattic for Agencies Platform Agreement.'
+											'I agree to the terms of the Automattic for Agencies program.'
 										) }
 									/>
 									<Button
