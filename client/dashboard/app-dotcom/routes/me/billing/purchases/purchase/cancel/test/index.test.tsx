@@ -13,7 +13,7 @@ import {
 } from '@automattic/api-queries';
 import { disable, enable } from '@automattic/calypso-config';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -230,6 +230,9 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 	} );
 
 	afterEach( () => {
+		// Unmount first: a survey form whose effect hasn't run yet would ask for a new assignment
+		// once the stored one is gone.
+		cleanup();
 		window.localStorage.clear();
 		document.cookie = 'tk_ai=; path=/; max-age=-1';
 	} );
