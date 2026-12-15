@@ -235,7 +235,7 @@ export function getNav2026Menus( {
 							target: '_self',
 						},
 						{
-							label: __( 'Rest API', __i18n_text_domain__ ),
+							label: __( 'REST API', __i18n_text_domain__ ),
 							url: localizeUrl( '//developer.wordpress.com/docs/api/' ),
 						},
 						{
