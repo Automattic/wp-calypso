@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { browserLocation } from '@automattic/calypso-url';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { registerSite } from '../../lib/jetpack-connection';
@@ -63,7 +63,6 @@ describe( 'PreConnection', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		registerSite.mockResolvedValue( { authorizeUrl: AUTHORIZE_URL, blogId: 123 } );
-		// Every path here ends in a navigation, which jsdom can only warn about.
 		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
@@ -73,6 +72,7 @@ describe( 'PreConnection', () => {
 		expect( await clickCta( 'free' ) ).toBe(
 			'admin.php?page=stats&stats_plan_chosen=free&force_refresh=1'
 		);
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( AUTHORIZE_URL ) );
 	} );
 
 	it( 'names the paid plan before checking out, so an abandoned checkout is not asked twice', async () => {
@@ -84,5 +84,6 @@ describe( 'PreConnection', () => {
 	it( 'leaves the plan question open for a visitor who says they already have one', async () => {
 		// No marker: the gate has to ask again, against the purchases the linked account holds.
 		expect( await clickCta( 'existing' ) ).toBe( 'admin.php?page=stats&force_refresh=1' );
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalledWith( AUTHORIZE_URL ) );
 	} );
 } );
