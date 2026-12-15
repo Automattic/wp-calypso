@@ -2,8 +2,11 @@
  * @vitest-environment jsdom
  */
 import { act, fireEvent, screen } from '@testing-library/react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
-import type StepRouteComponent from '../';
+import { NavigationComplete, trackNavigationStart } from 'calypso/lib/bilmur-spa/react-router';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import StepRoute from '../';
 import type { Flow } from '../../../types';
 import type { ComponentProps } from 'react';
 
@@ -13,6 +16,7 @@ const { startNavigation, completeNavigation } = vi.hoisted( () => ( {
 } ) );
 
 vi.mock( 'calypso/lib/bilmur-spa/module', () => ( { startNavigation, completeNavigation } ) );
+vi.mock( 'calypso/lib/bilmur-spa/react-router' );
 vi.mock( 'calypso/state/current-user/selectors', () => ( { isUserLoggedIn: () => true } ) );
 vi.mock( '../hooks/use-step-route-tracking' );
 vi.mock( '../../../analytics/record-page-view' );
@@ -31,17 +35,11 @@ const flow: Flow = {
 	isSignupFlow: false,
 };
 
-type Options = Pick< ComponentProps< typeof StepRouteComponent >, 'isResolving' >;
+type Options = Pick< ComponentProps< typeof StepRoute >, 'isResolving' >;
 
 let unmount: () => void;
 
-// The integration keeps its state at the module level, so each test gets a fresh copy of it,
-// and of the modules that have to be the same ones that the component imports.
-async function renderSteps( initialPath = '/setup/test-flow/domains', options: Options = {} ) {
-	vi.resetModules();
-	const { BrowserRouter, Link, Navigate, Route, Routes } = await import( 'react-router-dom' );
-	const { renderWithProvider } = await import( 'calypso/test-helpers/testing-library' );
-	const { default: StepRoute } = await import( '../' );
+function renderSteps( initialPath = '/setup/test-flow/domains', options: Options = {} ) {
 	window.history.replaceState( null, '', initialPath );
 
 	function App( { isResolving = false }: Options ) {
@@ -90,8 +88,15 @@ const startedKeys = () => startNavigation.mock.calls.map( ( [ , , key ] ) => key
 const completedKeys = () => completeNavigation.mock.calls.map( ( [ key ] ) => key );
 
 describe( 'Stepper bilmur-spa navigations', () => {
-	beforeEach( () => {
+	beforeEach( async () => {
 		vi.clearAllMocks();
+		// The integration keeps its state at the module level, so each test gets a fresh copy of it.
+		vi.resetModules();
+		const actual = await vi.importActual<
+			typeof import( 'calypso/lib/bilmur-spa/react-router' )
+		>( 'calypso/lib/bilmur-spa/react-router' );
+		vi.mocked( trackNavigationStart ).mockImplementation( actual.trackNavigationStart );
+		vi.mocked( NavigationComplete ).mockImplementation( actual.NavigationComplete );
 	} );
 
 	afterEach( () => {
@@ -100,7 +105,7 @@ describe( 'Stepper bilmur-spa navigations', () => {
 	} );
 
 	it( 'signals a navigation with its flow, step and path, and its completion once rendered', async () => {
-		await renderSteps();
+		renderSteps();
 
 		await click( 'Go to plans' );
 
@@ -110,8 +115,8 @@ describe( 'Stepper bilmur-spa navigations', () => {
 		expect( completedKeys() ).toEqual( startedKeys() );
 	} );
 
-	it( 'leaves out the page load, along with a redirect that happens during it', async () => {
-		await renderSteps( '/setup/test-flow' );
+	it( 'leaves out the page load, along with a redirect that happens during it', () => {
+		renderSteps( '/setup/test-flow' );
 
 		expect( window.location.pathname ).toBe( '/setup/test-flow/domains' );
 		expect( startNavigation ).not.toHaveBeenCalled();
@@ -119,7 +124,7 @@ describe( 'Stepper bilmur-spa navigations', () => {
 	} );
 
 	it( 'leaves out changes of query and hash', async () => {
-		await renderSteps();
+		renderSteps();
 
 		await click( 'Change query and hash' );
 
@@ -127,7 +132,7 @@ describe( 'Stepper bilmur-spa navigations', () => {
 	} );
 
 	it( 'completes a navigation only once the checks of the flow are done', async () => {
-		const rerender = await renderSteps();
+		const rerender = renderSteps();
 		rerender( { isResolving: true } );
 
 		await click( 'Go to plans' );
@@ -139,7 +144,7 @@ describe( 'Stepper bilmur-spa navigations', () => {
 	} );
 
 	it( 'signals a redirect as a navigation that replaces the one it interrupts', async () => {
-		await renderSteps();
+		renderSteps();
 
 		await click( 'Go to a step that stays checking' );
 		await click( 'Redirect to first step' );
