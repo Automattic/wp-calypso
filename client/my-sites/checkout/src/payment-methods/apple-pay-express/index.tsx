@@ -1,7 +1,10 @@
 import {
 	Button,
 	FormStatus,
+	PaymentProcessorResponseType,
+	TransactionStatus,
 	useFormStatus,
+	useRegisterPaymentMethodLoading,
 	useTogglePaymentMethod,
 	useTransactionStatus,
 } from '@automattic/composite-checkout';
@@ -14,7 +17,7 @@ import styled from '@emotion/styled';
 import { Elements, ExpressCheckoutElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { useI18n } from '@wordpress/react-i18n';
 import debugFactory from 'debug';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PaymentRequestOptions, StripeConfiguration } from '@automattic/calypso-stripe';
 import type { PaymentMethod, PaymentMethodSubmitButtonProps } from '@automattic/composite-checkout';
 import type { CartKey } from '@automattic/shopping-cart';
@@ -29,6 +32,13 @@ import type {
 const debug = debugFactory( 'calypso:checkout:apple-pay-express' );
 
 const APPLE_PAY_ID = 'apple-pay';
+
+// How long checkout holds back the payment method list for Stripe to say
+// whether Apple Pay is available.
+const LOADING_TIMEOUT_MS = 5000;
+
+// How long a payment waits for a cart reload to finish before it gives up.
+const CART_RELOAD_TIMEOUT_MS = 10000;
 
 // Stripe makes its frame a little wider than the button, and Calypso caps every
 // iframe at 100%, which would cut the button short.
@@ -80,32 +90,43 @@ function ApplePayExpressButton( {
 	paymentRequestOptions,
 	disabled,
 	onClick,
+	onLoaded,
 }: {
 	stripeConfiguration: StripeConfiguration;
 	paymentRequestOptions: PaymentRequestOptions;
+	onLoaded: () => void;
 } & PaymentMethodSubmitButtonProps ) {
 	const { __ } = useI18n();
 	const stripe = useStripe();
 	const elements = useElements();
 	const { formStatus } = useFormStatus();
-	const { setTransactionError } = useTransactionStatus();
+	const { transactionStatus, setTransactionError } = useTransactionStatus();
 	const togglePaymentMethod = useTogglePaymentMethod();
 	const [ isAvailable, setIsAvailable ] = useState< boolean | undefined >();
 
-	// This doesn't register itself as a loading payment method. Checkout holds
-	// back the whole list for those, and nothing else depends on this one.
 	useEffect( () => {
 		if ( isAvailable !== undefined ) {
 			togglePaymentMethod( APPLE_PAY_ID, isAvailable );
+			onLoaded();
+			return;
 		}
-	}, [ isAvailable, togglePaymentMethod ] );
+		// Checkout waits for a loading method with no time limit, so stop
+		// holding the list back if Stripe never answers.
+		const timer = setTimeout( onLoaded, LOADING_TIMEOUT_MS );
+		return () => clearTimeout( timer );
+	}, [ isAvailable, togglePaymentMethod, onLoaded ] );
 
 	// The payment sheet can stay open while checkout changes behind it, so the
 	// handlers need the current values, even after awaiting.
 	const priceKey = getPriceKey( paymentRequestOptions );
-	const latest = useRef( { disabled, onClick, priceKey } );
+	const isCartReloading = formStatus === FormStatus.VALIDATING;
+	const latest = useRef( { disabled, onClick, priceKey, isCartReloading } );
+	const [ cartReloadWaiters ] = useState( () => new Set< () => void >() );
 	useLayoutEffect( () => {
-		latest.current = { disabled, onClick, priceKey };
+		latest.current = { disabled, onClick, priceKey, isCartReloading };
+		if ( ! isCartReloading ) {
+			cartReloadWaiters.forEach( ( stopWaiting ) => stopWaiting() );
+		}
 	} );
 	// A cart that becomes free unmounts this button, which would leave the
 	// values above out of date.
@@ -114,15 +135,43 @@ function ApplePayExpressButton( {
 		isMounted.current = true;
 		return () => {
 			isMounted.current = false;
+			cartReloadWaiters.forEach( ( stopWaiting ) => stopWaiting() );
 		};
-	}, [] );
+	}, [ cartReloadWaiters ] );
+	// Checkout starts a transaction only once its own form checks have passed.
+	const hasTransactionStarted = useRef( false );
+	useLayoutEffect( () => {
+		if ( transactionStatus !== TransactionStatus.NOT_STARTED ) {
+			hasTransactionStarted.current = true;
+		}
+	}, [ transactionStatus ] );
 	const approvedPriceKey = useRef< string | null >( null );
 	const isConfirming = useRef( false );
 
-	const canConfirm = () =>
-		isMounted.current &&
-		! latest.current.disabled &&
-		latest.current.priceKey === approvedPriceKey.current;
+	// Checkout disables payment while the cart reloads, which it does when the
+	// window gets focus back, as it can after paying with a phone. That's no
+	// reason to fail: wait for it, then check the total hasn't changed.
+	const waitForCartReload = async () => {
+		if ( ! latest.current.isCartReloading || ! isMounted.current ) {
+			return;
+		}
+		let stopWaiting = () => {};
+		const reloaded = new Promise< void >( ( resolve ) => ( stopWaiting = resolve ) );
+		cartReloadWaiters.add( stopWaiting );
+		const timer = setTimeout( stopWaiting, CART_RELOAD_TIMEOUT_MS );
+		await reloaded;
+		clearTimeout( timer );
+		cartReloadWaiters.delete( stopWaiting );
+	};
+
+	const canConfirm = async () => {
+		await waitForCartReload();
+		return (
+			isMounted.current &&
+			! latest.current.disabled &&
+			latest.current.priceKey === approvedPriceKey.current
+		);
+	};
 
 	const showError = ( message?: string ) =>
 		setTransactionError(
@@ -149,13 +198,13 @@ function ApplePayExpressButton( {
 
 	// Returns nothing if it failed, after reporting the failure.
 	const createPaymentMethod = async ( event: StripeExpressCheckoutElementConfirmEvent ) => {
-		if ( ! stripe || ! elements || ! canConfirm() ) {
+		if ( ! stripe || ! elements || ! ( await canConfirm() ) ) {
 			failSheet( event );
 			return;
 		}
 		try {
 			const { error } = await elements.submit();
-			if ( error || ! canConfirm() ) {
+			if ( error || ! ( await canConfirm() ) ) {
 				failSheet( event, error?.message );
 				return;
 			}
@@ -179,18 +228,31 @@ function ApplePayExpressButton( {
 
 			// Stripe has closed the sheet by now, with or without an error.
 			const { paymentMethod, error } = result;
-			const { onClick: processPayment } = latest.current;
-			if ( error || ! processPayment || ! canConfirm() ) {
+			if ( error || ! ( await canConfirm() ) ) {
 				showError( error?.message );
 				return;
 			}
+			const { onClick: processPayment } = latest.current;
+			if ( ! processPayment ) {
+				showError();
+				return;
+			}
 
-			await processPayment( {
+			hasTransactionStarted.current = false;
+			const response = await processPayment( {
 				stripe,
 				paymentMethodToken: paymentMethod.id,
 				name: event.billingDetails?.name ?? paymentMethod.billing_details.name ?? '',
 				stripeConfiguration,
 			} );
+			// When checkout's own form checks fail (terms not accepted, say), it
+			// returns an error without showing it, and the sheet is gone by now.
+			if (
+				response.type === PaymentProcessorResponseType.ERROR &&
+				! hasTransactionStarted.current
+			) {
+				showError( response.payload );
+			}
 		} catch ( error ) {
 			// `processPayment()` has already reported it.
 			debug( 'processing the payment failed', error );
@@ -239,9 +301,17 @@ function ApplePayExpressSubmitButton( {
 	const paymentRequestOptions = usePaymentRequestOptions( stripeConfiguration, cartKey );
 	const amount = paymentRequestOptions?.total.amount ?? 0;
 	const currency = paymentRequestOptions?.currency;
-
 	// Stripe doesn't accept a zero amount for a payment.
-	if ( ! paymentRequestOptions || ! currency || amount <= 0 ) {
+	const canPay = Boolean( paymentRequestOptions && currency && amount > 0 );
+
+	// Checkout holds back the payment method list until this has loaded, so
+	// that the list doesn't change under a buyer who is typing card details.
+	// This lives here, as the button itself goes when the cart becomes free.
+	const [ hasLoaded, setHasLoaded ] = useState( false );
+	const handleLoaded = useCallback( () => setHasLoaded( true ), [] );
+	useRegisterPaymentMethodLoading( APPLE_PAY_ID, canPay && ! hasLoaded );
+
+	if ( ! canPay || ! paymentRequestOptions || ! currency ) {
 		return null;
 	}
 
@@ -257,6 +327,7 @@ function ApplePayExpressSubmitButton( {
 				paymentRequestOptions={ paymentRequestOptions }
 				disabled={ disabled }
 				onClick={ onClick }
+				onLoaded={ handleLoaded }
 			/>
 		</Elements>
 	);

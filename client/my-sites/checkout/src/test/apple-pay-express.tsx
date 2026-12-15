@@ -7,6 +7,7 @@ import {
 	CheckoutStepGroup,
 	makeErrorResponse,
 	makeSuccessResponse,
+	useArePaymentMethodsLoading,
 	useAvailablePaymentMethodIds,
 	usePaymentMethodId,
 } from '@automattic/composite-checkout';
@@ -107,6 +108,9 @@ function Selection() {
 		<>
 			<div data-testid="selected">{ selected }</div>
 			<div data-testid="available">{ useAvailablePaymentMethodIds().join( ',' ) }</div>
+			<div data-testid="loading">
+				{ useArePaymentMethodsLoading( [ 'apple-pay' ] ) ? 'loading' : 'loaded' }
+			</div>
 			<button onClick={ () => select( 'apple-pay' ) }>Choose Apple Pay</button>
 		</>
 	);
@@ -114,8 +118,10 @@ function Selection() {
 
 function renderCheckout( {
 	processor = vi.fn( async () => makeSuccessResponse( {} ) ),
+	validateForm,
 }: {
 	processor?: ( data: unknown ) => Promise< PaymentProcessorResponse >;
+	validateForm?: () => Promise< boolean >;
 } = {} ) {
 	const onPaymentError = vi.fn();
 	const methods = [
@@ -127,25 +133,34 @@ function renderCheckout( {
 		} ),
 	];
 	const processors = { 'apple-pay': processor, card: processor };
-	const ui = ( isBlocked: boolean ) => (
+	const state = { isBlocked: false, isCartReloading: false };
+	const ui = () => (
 		<CheckoutProvider
 			paymentMethods={ methods }
 			paymentProcessors={ processors }
 			onPaymentError={ onPaymentError }
+			isValidating={ state.isCartReloading }
 			selectFirstAvailablePaymentMethod
 		>
 			<Selection />
 			<CheckoutStepGroup>
-				<CheckoutFormSubmit disableSubmitButton={ isBlocked } />
+				<CheckoutFormSubmit disableSubmitButton={ state.isBlocked } validateForm={ validateForm } />
 			</CheckoutStepGroup>
 		</CheckoutProvider>
 	);
-	const view = render( ui( false ) );
+	const view = render( ui() );
 	return {
 		processor,
 		onPaymentError,
 		unmount: view.unmount,
-		setBlocked: ( isBlocked: boolean ) => view.rerender( ui( isBlocked ) ),
+		setBlocked: ( isBlocked: boolean ) => {
+			state.isBlocked = isBlocked;
+			view.rerender( ui() );
+		},
+		setCartReloading: ( isCartReloading: boolean ) => {
+			state.isCartReloading = isCartReloading;
+			view.rerender( ui() );
+		},
 	};
 }
 
@@ -239,6 +254,30 @@ describe( 'createApplePayExpressMethod', () => {
 		expect( screen.getByTestId( 'selected' ) ).toHaveTextContent( 'card' );
 	} );
 
+	test.each( [
+		[ 'Stripe reports in', () => reportReady( true ) ],
+		[ 'the element fails to load', () => getElement().onLoadError?.( {} as never ) ],
+	] )( 'holds back the payment method list until %s', ( _, settle ) => {
+		renderCheckout();
+		expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loading' );
+		act( settle );
+		expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loaded' );
+	} );
+
+	test( 'stops holding back the payment method list if Stripe never answers', () => {
+		vi.useFakeTimers();
+		try {
+			renderCheckout();
+			act( () => vi.advanceTimersByTime( 4999 ) );
+			expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loading' );
+			act( () => vi.advanceTimersByTime( 1 ) );
+			expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loaded' );
+			expect( screen.getByTestId( 'available' ) ).toHaveTextContent( /^card$/ );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
 	test( 'is not offered when the browser is unsupported or the element fails to load', () => {
 		renderCheckout();
 		reportReady( false );
@@ -328,6 +367,73 @@ describe( 'createApplePayExpressMethod', () => {
 		await payAndWait();
 		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
 		expect( processor ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( "shows checkout's form errors, which it does not report itself", async () => {
+		const { processor, onPaymentError } = await renderWithApplePaySelected( {
+			validateForm: async () => false,
+		} );
+		const event = await payAndWait();
+		expect( processor ).not.toHaveBeenCalled();
+		expect( event.paymentFailed ).not.toHaveBeenCalled();
+		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
+		expect( onPaymentError ).toHaveBeenCalledWith(
+			expect.objectContaining( { transactionError: expect.stringMatching( /not valid/ ) } )
+		);
+	} );
+
+	describe( 'when the cart reloads with the sheet open', () => {
+		async function confirmWhileCartReloads() {
+			const checkout = await renderWithApplePaySelected();
+			click();
+			checkout.setCartReloading( true );
+			let confirmation!: ReturnType< typeof confirm >;
+			await act( async () => {
+				confirmation = confirm();
+			} );
+			expect( mocks.submit ).not.toHaveBeenCalled();
+			return {
+				...checkout,
+				event: confirmation.event,
+				finish: () =>
+					act( async () => {
+						await confirmation.done;
+					} ),
+			};
+		}
+
+		test( 'waits for it and then pays', async () => {
+			const checkout = await confirmWhileCartReloads();
+			checkout.setCartReloading( false );
+			await checkout.finish();
+			expect( checkout.processor ).toHaveBeenCalledTimes( 1 );
+			expect( checkout.event.paymentFailed ).not.toHaveBeenCalled();
+			expect( checkout.onPaymentError ).not.toHaveBeenCalled();
+		} );
+
+		test( 'does not charge if the total changed', async () => {
+			const checkout = await confirmWhileCartReloads();
+			mocks.cart = { ...cart, total_cost_integer: 22000 };
+			checkout.setCartReloading( false );
+			await checkout.finish();
+			expect( checkout.processor ).not.toHaveBeenCalled();
+			expect( checkout.event.paymentFailed ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test( 'gives up if the reload does not finish', async () => {
+			vi.useFakeTimers( { shouldAdvanceTime: true } );
+			try {
+				const checkout = await confirmWhileCartReloads();
+				await act( async () => {
+					await vi.advanceTimersByTimeAsync( 10000 );
+				} );
+				await checkout.finish();
+				expect( checkout.processor ).not.toHaveBeenCalled();
+				expect( checkout.event.paymentFailed ).toHaveBeenCalledTimes( 1 );
+			} finally {
+				vi.useRealTimers();
+			}
+		} );
 	} );
 
 	test( 'can be used again after the sheet is cancelled', async () => {
