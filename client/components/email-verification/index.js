@@ -1,4 +1,3 @@
-import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import i18n from 'i18n-calypso';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
@@ -45,7 +44,7 @@ export default function emailVerification( context, next ) {
 	}
 
 	if ( [ '/me/account', '/settings/account' ].includes( context.pathname ) ) {
-		browserLocation.assign( buildDashboardRedirectUrl( params ) );
+		window.location.href = buildDashboardRedirectUrl( params );
 		return;
 	}
 
