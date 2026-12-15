@@ -54,7 +54,7 @@ export function SidebarExpandableMenuItem( {
 				aria-controls={ panelId }
 				__next40pxDefaultSize
 			>
-				<Stack gap="sm" align="center" justify="space-between">
+				<Stack gap="sm" align="center" justify="space-between" style={ { width: '100%' } }>
 					<Stack gap="sm" align="center" justify="flex-start">
 						{ icon && <Icon icon={ icon } size={ 20 } /> }
 						<span>{ label }</span>

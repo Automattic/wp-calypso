@@ -39,7 +39,13 @@ export const SectionHeader = ( {
 				{ decoration && (
 					<span className="dashboard-section-header__decoration">{ decoration }</span>
 				) }
-				<Stack gap="xl" align="center" justify="space-between" wrap="wrap">
+				<Stack
+					gap="xl"
+					align="center"
+					justify="space-between"
+					wrap="wrap"
+					style={ { flex: 1, minWidth: 0 } }
+				>
 					<Stack direction="column" gap="sm" style={ { flex: '1000 1 auto' } }>
 						<HeadingTag className="dashboard-section-header__heading" id={ headingId }>
 							{ title }
