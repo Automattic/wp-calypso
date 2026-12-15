@@ -1,4 +1,5 @@
 import {
+	domainsQuery,
 	sitesQuery,
 	userPaymentMethodsQuery,
 	userPurchasesQuery,
@@ -27,6 +28,7 @@ import {
 	DEFAULT_VIEW,
 	getFields,
 	getItemId,
+	type DomainOnlySite,
 } from '../../../../../billing/purchase-list/dataviews';
 import { useOtherUsersSitePurchases } from '../../../../../billing/purchase-list/hooks/use-other-users-site-purchases';
 import { DataViews } from '../../../../../components/dataviews';
@@ -64,6 +66,17 @@ export default function BillingPurchasesScreen() {
 		userTransferredPurchasesQuery()
 	);
 	const { data: sites = [], isLoading: isLoadingSites } = useQuery( sitesQuery() );
+	// `sitesQuery()` leaves out domain-only sites, so find them from the domains list.
+	const { data: domains, isLoading: isLoadingDomains } = useQuery( domainsQuery() );
+	const domainOnlySites = useMemo( () => {
+		const sitesById = new Map< number, DomainOnlySite >();
+		domains?.forEach( ( domain ) => {
+			if ( domain.is_domain_only_site ) {
+				sitesById.set( domain.blog_id, domain );
+			}
+		} );
+		return [ ...sitesById.values() ];
+	}, [ domains ] );
 
 	// Dismiss the success notice when the background mutation rolls back —
 	// detected by the captured purchase reappearing in the userPurchasesQuery
@@ -117,17 +130,23 @@ export default function BillingPurchasesScreen() {
 		[ siteFilterValue ]
 	);
 	const { purchases: otherUsersPurchases, isLoading: isLoadingOtherUsersPurchases } =
-		useOtherUsersSitePurchases( { siteIds: siteFilterIds, sites } );
+		useOtherUsersSitePurchases( {
+			siteIds: siteFilterIds,
+			sites,
+			domainOnlySiteIds: domainOnlySites.map( ( site ) => site.blog_id ),
+		} );
 
 	const isLoading =
 		isLoadingPurchases ||
 		isLoadingTransferredPurchases ||
 		isLoadingSites ||
+		isLoadingDomains ||
 		isLoadingOtherUsersPurchases;
 
 	const { data: paymentMethods = [] } = useQuery( userPaymentMethodsQuery( {} ) );
 	const purchasesDataFields = getFields( {
 		sites,
+		domainOnlySites,
 		paymentMethods,
 		transferredPurchases,
 		siteFilter: currentSearchParams.site,

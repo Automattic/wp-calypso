@@ -38,7 +38,7 @@ import {
 	getNextRenewalDate,
 } from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
-import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
+import type { DomainSummary, StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
 import type { ColumnStyle, SortDirection, View, Fields } from '@wordpress/dataviews';
 import type { ReactNode, ComponentProps, ReactElement } from 'react';
 
@@ -291,8 +291,11 @@ function PurchaseSettingLink( {
 	);
 }
 
+export type DomainOnlySite = Pick< DomainSummary, 'blog_id' | 'blog_name' | 'site_slug' >;
+
 export function getFields( {
 	sites,
+	domainOnlySites = [],
 	paymentMethods,
 	transferredPurchases,
 	siteFilter,
@@ -300,6 +303,7 @@ export function getFields( {
 	canFilterBySite = true,
 }: {
 	sites: Site[];
+	domainOnlySites?: DomainOnlySite[];
 	paymentMethods: Array< StoredPaymentMethod >;
 	transferredPurchases: Array< Purchase >;
 	siteFilter?: number;
@@ -312,7 +316,19 @@ export function getFields( {
 
 	// No point in having a filter if there's only one site, or if the host has
 	// already scoped this screen to one site.
-	const shouldAllowSiteFilter = canFilterBySite && sites.length > 1;
+	const filterableSites = [
+		...sites.map( ( { ID, name, slug } ) => ( { ID, name, slug } ) ),
+		...domainOnlySites.map( ( { blog_id, blog_name, site_slug } ) => ( {
+			ID: blog_id,
+			name: blog_name,
+			slug: site_slug,
+		} ) ),
+	];
+	// The sites list leaves out domain-only sites, so a purchase on one has no
+	// site in it even though the user still has access.
+	const isSiteMissing = ( purchase: Purchase, site?: Site ) =>
+		! site && ! domainOnlySites.some( ( { blog_id } ) => blog_id === purchase.blog_id );
+	const shouldAllowSiteFilter = canFilterBySite && filterableSites.length > 1;
 	return [
 		{
 			id: 'site',
@@ -323,7 +339,7 @@ export function getFields( {
 			enableHiding: false,
 			...( shouldAllowSiteFilter
 				? {
-						elements: sites.map( ( site ) => {
+						elements: filterableSites.map( ( site ) => {
 							return { value: String( site.ID ), label: `${ site.name } (${ site.slug })` };
 						} ),
 						filterBy: { operators: [ 'isAny' ], ...( siteFilter && { isPrimary: true } ) },
@@ -405,7 +421,10 @@ export function getFields( {
 								{ isGiftedPlanPurchase( item ) ? (
 									<GiftPurchaseStatusBadge purchase={ item } />
 								) : (
-									<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
+									<PurchaseNextRenewal
+										purchase={ item }
+										isSiteMissing={ isSiteMissing( item, site ) }
+									/>
 								) }
 							</div>
 						) }
@@ -519,7 +538,7 @@ export function getFields( {
 				return isGiftedPlanPurchase( item ) ? (
 					<GiftPurchaseStatusBadge purchase={ item } />
 				) : (
-					<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
+					<PurchaseNextRenewal purchase={ item } isSiteMissing={ isSiteMissing( item, site ) } />
 				);
 			},
 		},
@@ -553,7 +572,7 @@ export function getFields( {
 				return (
 					<PurchasePaymentMethodCell
 						purchase={ item }
-						isSiteMissing={ ! site }
+						isSiteMissing={ isSiteMissing( item, site ) }
 						isBackupMethodAvailable={ isBackupMethodAvailable }
 					/>
 				);

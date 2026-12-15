@@ -76,4 +76,19 @@ describe( 'useOtherUsersSitePurchases', () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 		expect( scope.isDone() ).toBe( false );
 	} );
+
+	// SHILL-2948: domain-only sites aren't in the sites list, so there is no capability to check.
+	test( 'returns purchases on a filtered domain-only site', async () => {
+		const scope = mockSitePurchases( 300, [ makePurchase( 3, OTHER_USER_ID ) ] );
+
+		const { result } = renderHook(
+			() =>
+				useOtherUsersSitePurchases( { siteIds: [ 300 ], sites: [], domainOnlySiteIds: [ 300 ] } ),
+			{ wrapper: makeWrapper() }
+		);
+
+		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+		expect( scope.isDone() ).toBe( true );
+		expect( result.current.purchases.map( ( purchase ) => purchase.ID ) ).toEqual( [ 3 ] );
+	} );
 } );
