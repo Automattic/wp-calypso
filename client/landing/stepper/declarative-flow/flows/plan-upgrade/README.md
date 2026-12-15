@@ -21,6 +21,7 @@ The plan upgrade flow is designed to provide a streamlined experience for existi
    - Shows current plan + higher-tier plans only (no downgrades)
    - Current plan displays "Your plan" as non-clickable indicator
    - Any upgrade credits are displayed on-screen.
+   - For an unbought preview site, the heading names the site and the date it is deleted without a plan. The flow looks this up in the user's preview sites, so it shows from any link, not only the preview's badge.
    - Proceeds directly to checkout after plan selection
 
 ## Testing Instructions

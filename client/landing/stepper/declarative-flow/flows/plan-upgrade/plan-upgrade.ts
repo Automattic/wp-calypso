@@ -1,10 +1,15 @@
+import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { isWooHostedPlan } from '@automattic/calypso-products';
 import { browserLocation, isAllowedRedirectUrl } from '@automattic/calypso-url';
+import { useLocale } from '@automattic/i18n-utils';
 import { PLAN_UPGRADE_FLOW } from '@automattic/onboarding';
 import { encodeProductForUrl } from '@automattic/wpcom-checkout';
+import { useQuery as useApiQuery } from '@tanstack/react-query';
 import { resolveSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
+import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
+import { formatDate } from 'calypso/dashboard/utils/datetime';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { FlowV2, SubmitHandler } from 'calypso/landing/stepper/declarative-flow/internals/types';
@@ -77,6 +82,17 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const site = useSite();
 		// Woo Hosted stores can only move between Woo Hosted plans, which come monthly and yearly.
 		const isWooHosted = isWooHostedPlan( site?.plan?.product_slug ?? '' );
+		const locale = useLocale();
+
+		// Only an Atomic site on the Free plan can be an unbought preview, as the Dashboard asks.
+		const couldBePreview = !! site?.is_wpcom_atomic && !! site?.plan?.is_free;
+		const { data: pending } = useApiQuery( {
+			...wowFunnelPendingQuery(),
+			enabled: couldBePreview,
+		} );
+		const preview = couldBePreview
+			? pending?.preview_sites?.find( ( { blog_id } ) => blog_id === site?.ID )
+			: undefined;
 
 		// The site's own host, such as its wp-admin, is safe: initialize() only runs for sites the user manages.
 		const isSiteBackTo =
@@ -105,6 +121,19 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 				...( isWooHosted && {
 					intent: 'plans-woo-hosted',
 					displayedIntervals: [ 'monthly', 'yearly' ],
+				} ),
+
+				...( preview && {
+					headerText: sprintf(
+						/* translators: %s: the site's name, e.g. "Harbor Oven" */
+						__( 'Choose a plan to keep %s' ),
+						decodeEntities( site?.name || preview.site_slug )
+					),
+					subHeaderText: sprintf(
+						/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
+						__( 'Without a plan, it is deleted on %s.' ),
+						formatDate( new Date( preview.expires_at * 1000 ), locale, { dateStyle: 'long' } )
+					),
 				} ),
 
 				// Provide a custom back handler that goes to back_to or /sites
