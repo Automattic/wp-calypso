@@ -216,14 +216,7 @@ export default function WordPressAgentSlack( {
 
 			<Card>
 				<CardBody className="wordpress-agent-connection__row">
-					<SectionHeader
-						level={ 3 }
-						title={ installTitle }
-						description={ installDescription }
-						actions={
-							hasConnections ? <Badge intent="stable">{ __( 'Connected' ) }</Badge> : undefined
-						}
-					/>
+					<SectionHeader level={ 3 } title={ installTitle } description={ installDescription } />
 					{ ! hasConnections && installButton }
 				</CardBody>
 
