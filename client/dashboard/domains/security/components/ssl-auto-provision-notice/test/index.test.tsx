@@ -277,6 +277,15 @@ describe( '<SslAutoProvisionNotice>', () => {
 		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'shows the success notice again for a certificate issued after the dismissal', async () => {
+		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
+		interceptPreferences( { [ PREFERENCE ]: AUTO_PROVISIONED_AT - 1 } );
+
+		renderNotice( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		expect( await screen.findByText( SUCCESS_TITLE ) ).toBeVisible();
+	} );
+
 	test( 'saves the dismissal for that certificate', async () => {
 		const user = userEvent.setup();
 		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
