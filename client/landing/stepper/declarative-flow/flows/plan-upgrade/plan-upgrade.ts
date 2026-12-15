@@ -84,7 +84,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const isWooHosted = isWooHostedPlan( site?.plan?.product_slug ?? '' );
 		const locale = useLocale();
 
-		// Only an Atomic site on the Free plan can be an unbought preview, as the Dashboard asks.
+		// Only an Atomic site on the Free plan can be an unbought preview.
 		const couldBePreview =
 			!! ( site?.is_wpcom_atomic || site?.options?.is_wpcom_atomic ) && !! site?.plan?.is_free;
 		const { data: pending } = useApiQuery( {
