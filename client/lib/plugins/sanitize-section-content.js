@@ -44,27 +44,36 @@ const isAllowedAttr = ( tagName, attrName ) => {
 	return !! allowedTags[ tagName ]?.[ attrName ];
 };
 
+// Parsed markup can shadow DOM properties and methods: an element named `body` replaces the
+// document's `body`, and a form field named `parentNode` its form's. Reach them through the
+// prototypes, which markup can't change.
+const domGet = ( type, prop, target ) =>
+	Object.getOwnPropertyDescriptor( root[ type ].prototype, prop ).get.call( target );
+const domCall = ( type, method, target, ...args ) =>
+	root[ type ].prototype[ method ].apply( target, args );
+
+const nameOf = ( node ) => domGet( 'Node', 'nodeName', node ).toLowerCase();
+const attributeOf = ( node, name ) => domCall( 'Element', 'getAttribute', node, name );
+
 const isValidYoutubeEmbed = ( node ) => {
-	if ( node.nodeName.toLowerCase() !== 'iframe' ) {
+	if ( nameOf( node ) !== 'iframe' ) {
 		return false;
 	}
 
-	if ( node.getAttribute( 'class' ) !== 'youtube-player' ) {
+	if ( attributeOf( node, 'class' ) !== 'youtube-player' ) {
 		return false;
 	}
 
 	const link = root.document.createElement( 'a' );
-	link.href = node.getAttribute( 'src' );
+	link.href = attributeOf( node, 'src' );
 
 	return (
-		validUrl.isWebUri( node.getAttribute( 'src' ) ) &&
+		validUrl.isWebUri( attributeOf( node, 'src' ) ) &&
 		( link.hostname === 'youtube.com' || link.hostname === 'www.youtube.com' )
 	);
 };
 
-const replacementFor = ( node ) => {
-	const tagName = node.nodeName.toLocaleLowerCase();
-
+const replacementFor = ( tagName ) => {
 	switch ( tagName ) {
 		case 'h1':
 		case 'h2':
@@ -87,8 +96,9 @@ export const sanitizeSectionContent = ( content ) => {
 	if ( ! doc ) {
 		return '';
 	}
+	const body = domGet( 'Document', 'body', doc );
 	// this will let us visit every single DOM node programmatically
-	const walker = doc.createTreeWalker( doc.body, root.NodeFilter.SHOW_ALL );
+	const walker = root.document.createTreeWalker( body, root.NodeFilter.SHOW_ALL );
 
 	/**
 	 * we don't want to remove nodes while walking the tree
@@ -108,7 +118,7 @@ export const sanitizeSectionContent = ( content ) => {
 	// walk over every DOM node
 	while ( walker.nextNode() ) {
 		const node = walker.currentNode;
-		const tagName = node.nodeName.toLowerCase();
+		const tagName = nameOf( node );
 		const isYoutube = isValidYoutubeEmbed( node );
 
 		if ( ! isAllowedTag( tagName ) && ! isYoutube ) {
@@ -116,7 +126,7 @@ export const sanitizeSectionContent = ( content ) => {
 			continue;
 		}
 
-		const replacement = replacementFor( node );
+		const replacement = replacementFor( tagName );
 		if ( replacement ) {
 			replacements.push( [ node, root.document.createElement( replacement ) ] );
 		}
@@ -136,29 +146,39 @@ export const sanitizeSectionContent = ( content ) => {
 		// as we go on the first pass.
 		//
 		// @see https://developer.mozilla.org/en-US/docs/Web/API/Element/attributes
-		Array.from( node.attributes ?? [] )
+		const isElement = domGet( 'Node', 'nodeType', node ) === root.Node.ELEMENT_NODE;
+		Array.from( isElement ? domGet( 'Element', 'attributes', node ) : [] )
 			.filter(
 				( { name, value } ) =>
 					! isAllowedAttr( isYoutube ? customTags.YOUTUBE : tagName, name ) ||
 					// only valid http(s) URLs are allowed
 					( ( 'href' === name || 'src' === name ) && ! validUrl.isWebUri( value ) )
 			)
-			.forEach( ( { name } ) => node.removeAttribute( name ) );
+			.forEach( ( { name } ) => domCall( 'Element', 'removeAttribute', node, name ) );
 
 		// of course, all links need to be normalized since
 		// they now exist inside of the Calypso context
-		if ( 'a' === tagName && node.getAttribute( 'href' ) ) {
-			node.setAttribute( 'target', '_blank' );
-			node.setAttribute( 'rel', 'external noopener noreferrer' );
-			node.setAttribute(
+		if ( 'a' === tagName && attributeOf( node, 'href' ) ) {
+			domCall( 'Element', 'setAttribute', node, 'target', '_blank' );
+			domCall( 'Element', 'setAttribute', node, 'rel', 'external noopener noreferrer' );
+			domCall(
+				'Element',
+				'setAttribute',
+				node,
 				'href',
-				addQueryArgs( node.getAttribute( 'href' ), { referrer: 'wordpress.com' } )
+				addQueryArgs( attributeOf( node, 'href' ), { referrer: 'wordpress.com' } )
 			);
 		}
 
 		// prevent mixed-content issues from blocking Youtube embeds
 		if ( isYoutube ) {
-			node.setAttribute( 'src', node.getAttribute( 'src' ).replace( 'http://', 'https://' ) );
+			domCall(
+				'Element',
+				'setAttribute',
+				node,
+				'src',
+				attributeOf( node, 'src' ).replace( 'http://', 'https://' )
+			);
 		}
 	}
 
@@ -166,26 +186,26 @@ export const sanitizeSectionContent = ( content ) => {
 	replacements.forEach( ( [ node, newNode ] ) => {
 		let child;
 
-		while ( ( child = node.firstChild ) ) {
+		while ( ( child = domGet( 'Node', 'firstChild', node ) ) ) {
 			newNode.appendChild( child );
 		}
 
-		node.parentNode.replaceChild( newNode, node );
+		domCall( 'Node', 'replaceChild', domGet( 'Node', 'parentNode', node ), newNode, node );
 	} );
 
 	// remove the unwanted tags and transfer
 	// their children up a level in their place
 	removeList.forEach( ( node ) => {
-		const parent = node.parentNode;
+		const parent = domGet( 'Node', 'parentNode', node );
 		let child;
 
 		try {
 			// eslint-disable-next-line no-cond-assign
-			while ( ( child = node.firstChild ) ) {
-				parent.insertBefore( child, node );
+			while ( ( child = domGet( 'Node', 'firstChild', node ) ) ) {
+				domCall( 'Node', 'insertBefore', parent, child, node );
 			}
 
-			parent.removeChild( node );
+			domCall( 'Node', 'removeChild', parent, node );
 		} catch ( e ) {
 			// this one could have originally existed
 			// under a node that we already removed,
@@ -194,5 +214,5 @@ export const sanitizeSectionContent = ( content ) => {
 		}
 	} );
 
-	return doc.body.innerHTML;
+	return body.innerHTML;
 };
