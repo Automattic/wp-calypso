@@ -34,5 +34,17 @@
 				padding-block-start: calc( 40px + var( --nav-2026-height ) );
 			}
 		}
+
+		.site-starter-details__page {
+			padding-block-start: calc( 40px + var( --nav-2026-height ) );
+
+			@media ( max-width: $break-medium ) {
+				padding-block-start: calc( 24px + var( --nav-2026-height ) );
+			}
+		}
+
+		.site-starters-not-found {
+			padding-block-start: calc( 96px + var( --nav-2026-height ) );
+		}
 	}
 }
