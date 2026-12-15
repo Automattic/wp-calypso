@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
@@ -435,13 +436,13 @@ describe( 'LoginForm', () => {
 				return { ok: true, json: async () => ( { success: true, data } ) };
 			} );
 			if ( clickFirst ) {
-				vi.stubGlobal( 'location', new URL( window.location.href ) );
+				const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 				const { unmount } = render( <LoginForm />, {
 					initialState: { route: { query: { current: { signin_claude: '1' }, initial: {} } } },
 				} );
 				await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 				unmount();
-				vi.unstubAllGlobals();
+				assign.mockRestore();
 			}
 			const onSuccess = vi.fn();
 

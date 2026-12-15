@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import {
 	Card,
 	FormInputValidation,
@@ -982,10 +983,12 @@ export class LoginForm extends Component {
 	 */
 	handleHasAccountForClaude = () => {
 		startPendingClaudeConnect();
-		window.location.href = login( {
-			locale: this.props.locale,
-			redirectTo: this.state.claudeNoAccount.redirectTo || undefined,
-		} );
+		browserLocation.assign(
+			login( {
+				locale: this.props.locale,
+				redirectTo: this.state.claudeNoAccount.redirectTo || undefined,
+			} )
+		);
 	};
 
 	handleSocialLogin = ( result ) => {

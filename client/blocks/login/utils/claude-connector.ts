@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 
 export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
 
@@ -151,7 +152,7 @@ export function redirectToClaudeConnectorAuthorize( redirectTo: unknown ): boole
 	}
 
 	clearStoredClaudeConnectorRedirect();
-	window.location.href = redirectTo;
+	browserLocation.assign( redirectTo );
 	return true;
 }
 
@@ -171,7 +172,7 @@ export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: st
 		hasRegisteredPageShowListener = true;
 	}
 	saveClaudeConnectorRedirect( redirectTo );
-	window.location.replace( startUrl );
+	browserLocation.replace( startUrl );
 	return true;
 }
 

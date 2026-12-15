@@ -3,6 +3,7 @@
  */
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { applyMiddleware, createStore } from 'redux';
@@ -77,33 +78,12 @@ const LOOKALIKE_REDIRECT =
 const GRANT = 'SECRET-CLAUDE-GRANT-MARKER';
 
 function stubTrackedLocation( initialHref = 'https://wordpress.com/log-in' ) {
-	const parsed = new URL( initialHref );
-	let currentHref = initialHref;
+	jsdom.reconfigure( { url: initialHref } );
 	const hrefWrites = [];
 	const replaceCalls = [];
-	const location = {
-		host: parsed.host,
-		hostname: parsed.hostname,
-		origin: parsed.origin,
-		pathname: parsed.pathname,
-		search: parsed.search,
-		get href() {
-			return currentHref;
-		},
-		set href( value ) {
-			currentHref = value;
-			hrefWrites.push( value );
-		},
-		replace: vi.fn( ( value ) => {
-			currentHref = value;
-			replaceCalls.push( value );
-		} ),
-		toString() {
-			return currentHref;
-		},
-	};
-	vi.stubGlobal( 'location', location );
-	return { location, hrefWrites, replaceCalls };
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( ( url ) => hrefWrites.push( url ) );
+	vi.spyOn( browserLocation, 'replace' ).mockImplementation( ( url ) => replaceCalls.push( url ) );
+	return { hrefWrites, replaceCalls };
 }
 
 function createTestStore( preloadedState = {} ) {
@@ -120,6 +100,8 @@ function getNoticeTexts( store ) {
 
 function assertGrantNotStoredOrInLocation() {
 	expect( window.location.href ).not.toContain( GRANT );
+	const navigations = [ browserLocation.assign.mock.calls, browserLocation.replace.mock.calls ];
+	expect( JSON.stringify( navigations ) ).not.toContain( GRANT );
 	expect( JSON.stringify( Object.entries( window.sessionStorage ) ) ).not.toContain( GRANT );
 	expect( JSON.stringify( Object.entries( window.localStorage ) ) ).not.toContain( GRANT );
 }
@@ -160,7 +142,7 @@ describe( 'Claude connector login flow', () => {
 		window.scrollTo = originalScrollTo;
 		window.sessionStorage.clear();
 		window.localStorage.clear();
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 		vi.restoreAllMocks();
 	} );
 
@@ -179,7 +161,6 @@ describe( 'Claude connector login flow', () => {
 		expect( clickLocation.hrefWrites ).toHaveLength( 1 );
 		const clickUrl = clickLocation.hrefWrites[ 0 ];
 		unmount();
-		vi.unstubAllGlobals();
 		window.sessionStorage.clear();
 		resetClaudeConnectorAutoStart();
 
@@ -932,7 +913,7 @@ describe( 'Focused Claude account link', () => {
 		window.fetch = originalFetch;
 		window.scrollTo = originalScrollTo;
 		window.sessionStorage.clear();
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 		vi.restoreAllMocks();
 	} );
 

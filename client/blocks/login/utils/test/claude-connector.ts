@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import {
 	CLAUDE_CONNECTOR_REDIRECT_KEY,
@@ -191,7 +192,6 @@ describe( 'startClaudeConnectorAutoStart pageshow listener', () => {
 	afterEach( () => {
 		resetClaudeConnectorAutoStart();
 		window.sessionStorage.clear();
-		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	} );
 
@@ -206,8 +206,7 @@ describe( 'startClaudeConnectorAutoStart pageshow listener', () => {
 	} );
 
 	test( 'registers pageshow only when auto-start fires and resets the guard on bfcache restore', () => {
-		const replace = vi.fn();
-		vi.stubGlobal( 'location', { replace } );
+		const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		const addListenerSpy = vi.spyOn( window, 'addEventListener' );
 
 		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( true );

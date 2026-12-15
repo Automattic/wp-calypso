@@ -3,6 +3,7 @@
  */
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { applyMiddleware, createStore } from 'redux';
@@ -64,25 +65,10 @@ const CALLBACK = '/log-in/claude/callback';
 const CALLBACK_QUERY = { service: 'claude', code: 'HC', state: 'SS' };
 
 function stubLocation( href ) {
-	const { host, hostname, origin, pathname, search } = new URL( href );
-	let current = href;
+	jsdom.reconfigure( { url: href } );
 	const visits = [];
-	vi.stubGlobal( 'location', {
-		host,
-		hostname,
-		origin,
-		pathname,
-		search,
-		get href() {
-			return current;
-		},
-		set href( value ) {
-			current = value;
-			visits.push( value );
-		},
-		replace: ( value ) => visits.push( value ),
-		toString: () => current,
-	} );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( ( url ) => visits.push( url ) );
+	vi.spyOn( browserLocation, 'replace' ).mockImplementation( ( url ) => visits.push( url ) );
 	return visits;
 }
 
@@ -145,7 +131,7 @@ describe( 'Claude sign-in without a matching account', () => {
 		window.fetch = originalFetch;
 		window.scrollTo = originalScrollTo;
 		window.sessionStorage.clear();
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 		vi.restoreAllMocks();
 	} );
 

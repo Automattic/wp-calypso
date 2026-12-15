@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { applyMiddleware, createStore, Middleware } from 'redux';
@@ -51,16 +52,8 @@ const exchangeFailure = ( code: string, message: unknown = 'SERVER-SAYS' ) => ( 
 } );
 
 function stubLocation() {
-	const location = {
-		href: 'https://wordpress.com/log-in',
-		host: 'wordpress.com',
-		hostname: 'wordpress.com',
-		origin: 'https://wordpress.com',
-		pathname: '/log-in',
-		search: '',
-	};
-	vi.stubGlobal( 'location', location );
-	return location;
+	jsdom.reconfigure( { url: 'https://wordpress.com/log-in' } );
+	return vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 }
 
 function createTestStore( query: Record< string, string > = {} ) {
@@ -102,39 +95,41 @@ describe( 'ClaudeSocialButton', () => {
 	} );
 
 	afterEach( () => {
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 		window.sessionStorage.clear();
 		window.localStorage.clear();
 		vi.restoreAllMocks();
 	} );
 
 	test( 'sets the Claude start URL with an encoded redirect_uri', async () => {
-		const location = stubLocation();
+		const assign = stubLocation();
 		renderClaude();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 
-		expect( location.href ).toBe(
+		expect( assign ).toHaveBeenLastCalledWith(
 			'https://public-api.wordpress.com/wpcom/v2/social-oidc/claude/app-authorize?redirect_uri=https%3A%2F%2Fwordpress.com%2Flog-in%2Fclaude%2Fcallback&ux_mode=redirect'
 		);
 	} );
 
 	test( 'calls onClick before starting the Claude flow', async () => {
-		const location = stubLocation();
-		const hrefAtClick: string[] = [];
+		const assign = stubLocation();
+		const navigationsAtClick: number[] = [];
 		renderWithProvider(
 			<ClaudeSocialButton
 				isLogin
 				responseHandler={ vi.fn() }
-				onClick={ () => hrefAtClick.push( location.href ) }
+				onClick={ () => navigationsAtClick.push( assign.mock.calls.length ) }
 			/>,
 			{ store: createTestStore().store }
 		);
 
 		await userEvent.click( screen.getByRole( 'button' ) );
 
-		expect( hrefAtClick ).toEqual( [ 'https://wordpress.com/log-in' ] );
-		expect( location.href ).toContain( '/social-oidc/claude/app-authorize' );
+		expect( navigationsAtClick ).toEqual( [ 0 ] );
+		expect( assign ).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining( '/social-oidc/claude/app-authorize' )
+		);
 	} );
 
 	test( 'uses the ai-site-builder signup return for Claude like PayPal', () => {
@@ -266,7 +261,7 @@ describe( 'ClaudeSocialButton', () => {
 	} );
 
 	test( 'keeps the PayPal and GitHub start URLs unchanged', async () => {
-		const location = stubLocation();
+		const assign = stubLocation();
 		const { store } = createTestStore();
 		renderWithProvider(
 			<>
@@ -277,12 +272,12 @@ describe( 'ClaudeSocialButton', () => {
 		);
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with PayPal' } ) );
-		expect( location.href ).toBe(
+		expect( assign ).toHaveBeenLastCalledWith(
 			'https://public-api.wordpress.com/wpcom/v2/hosting/paypal/app-authorize?redirect_uri=https://wordpress.com/log-in/paypal/callback&ux_mode=redirect'
 		);
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with GitHub' } ) );
-		expect( location.href ).toBe(
+		expect( assign ).toHaveBeenLastCalledWith(
 			'https://public-api.wordpress.com/wpcom/v2/hosting/github/app-authorize?redirect_uri=https://wordpress.com/log-in/github/callback&scope=read%3Auser%2Cuser%3Aemail&ux_mode=redirect'
 		);
 	} );

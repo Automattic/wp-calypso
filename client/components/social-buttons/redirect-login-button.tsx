@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { MouseEvent, ReactNode } from 'react';
 import { clearStoredClaudeConnectorRedirect } from 'calypso/blocks/login/utils/claude-connector';
 import SocialLoginButton, {
@@ -72,7 +73,7 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 						clearStoredClaudeConnectorRedirect();
 					}
 
-					window.location.href = getRedirectLoginStartUrl( service, redirectUri );
+					browserLocation.assign( getRedirectLoginStartUrl( service, redirectUri ) );
 				} }
 				{ ...rest }
 			/>

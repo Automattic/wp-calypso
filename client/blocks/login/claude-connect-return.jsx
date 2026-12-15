@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Card } from '@automattic/components';
 import { Button, Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
@@ -95,7 +96,7 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 	const tryAgain = ( event ) => {
 		event.preventDefault();
 		awaitClaudeConnectReturn( redirectTo );
-		window.location.href = startUrl;
+		browserLocation.assign( startUrl );
 	};
 
 	return (
@@ -117,7 +118,7 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 function leave( redirectTo ) {
 	clearPendingClaudeConnect();
 	clearStoredClaudeConnectorRedirect();
-	window.location.href = keepRedirectInBrowser( redirectTo || '/home' );
+	browserLocation.assign( keepRedirectInBrowser( redirectTo || '/home' ) );
 }
 
 ClaudeConnectReturn.propTypes = {

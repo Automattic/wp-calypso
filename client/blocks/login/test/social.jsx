@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import SocialLoginForm from 'calypso/blocks/login/social';
@@ -54,7 +55,7 @@ describe( 'SocialLoginForm', () => {
 	} );
 
 	afterEach( () => {
-		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
 	} );
 
 	test( 'renders the Claude button when asked to', () => {
@@ -73,7 +74,7 @@ describe( 'SocialLoginForm', () => {
 	} );
 
 	test( 'tracks Claude clicks and impressions like other social methods', () => {
-		vi.stubGlobal( 'location', { href: '', host: 'wordpress.com', hostname: 'wordpress.com' } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		render(
 			<SocialLoginForm
 				{ ...defaultProps }

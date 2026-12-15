@@ -1,4 +1,5 @@
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import emailValidator from 'email-validator';
@@ -258,10 +259,12 @@ class Login extends Component {
 	// A fresh login page, which still knows that Claude should be connected.
 	handleUseDifferentAccount = ( event ) => {
 		event?.preventDefault?.();
-		window.location.href = login( {
-			locale: this.props.locale,
-			redirectTo: this.props.redirectTo || undefined,
-		} );
+		browserLocation.assign(
+			login( {
+				locale: this.props.locale,
+				redirectTo: this.props.redirectTo || undefined,
+			} )
+		);
 	};
 
 	handleNoAccountFound = () => this.setState( { isNoAccountView: true } );
