@@ -3,7 +3,11 @@
  */
 
 import { vi } from 'vitest';
-import { createHelpCenterEmbedHost, type HelpCenterEmbedHost } from '../host';
+import {
+	createHelpCenterEmbedHost,
+	type HelpCenterEmbedHost,
+	type HelpCenterEmbedHostEvent,
+} from '../host';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
 
 const APP_ORIGIN = 'https://wordpress.com';
@@ -35,6 +39,15 @@ describe( 'the Help Center embed host', () => {
 	const onEvent = vi.fn();
 
 	const opensWindow = () => host.getState().mode === 'popup';
+
+	/**
+	 * Opens the Help Center where cookies don't reach a frame, which is no failure of the frame.
+	 */
+	const openWindow = ( popup: object | null ) => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+		open.mockReturnValue( popup );
+		host.open();
+	};
 
 	beforeEach( () => {
 		open.mockReset();
@@ -374,58 +387,61 @@ describe( 'the Help Center embed host', () => {
 		expect( host.getState().shown ).toBe( false );
 	} );
 
-	it( 'says when a frame the page asked for shows the Help Center, and how long that took', () => {
-		vi.useFakeTimers();
-		host.open();
-		receive( { type: 'ready' } );
-		vi.advanceTimersByTime( 1200 );
-		receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
-		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
-
-		expect( onEvent.mock.calls ).toEqual( [
-			[ { type: 'opened', mode: 'iframe', duration: 1200 } ],
-		] );
-	} );
-
-	it( 'says whether its own window opened or the browser blocked it', () => {
-		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
-		// A frame that cookies don't reach was never tried, so it didn't fail.
-		expect( onEvent ).not.toHaveBeenCalled();
-
-		open.mockReturnValueOnce( null );
-		host.open();
-		open.mockReturnValue( { location: { href: 'about:blank' }, focus: vi.fn() } );
-		host.open();
-
-		expect( onEvent.mock.calls ).toEqual( [
-			[ { type: 'failed', mode: 'popup', reason: 'blocked' } ],
-			[ { type: 'opened', mode: 'popup' } ],
-		] );
-	} );
-
-	it.each( [
+	it.each< [ string, () => void, HelpCenterEmbedHostEvent ] >( [
 		[
-			'blocked',
+			'a frame it asked for shows the Help Center',
 			() => {
+				host.open();
+				receive( { type: 'ready' } );
+				vi.advanceTimersByTime( 1200 );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
+				// Asking again while it shows is not another opening.
+				host.open( { link: DOC } );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
+			},
+			{ type: 'opened', mode: 'iframe', duration: 1200 },
+		],
+		[
+			'the window opened',
+			() => openWindow( { location: { href: 'about:blank' }, focus: vi.fn() } ),
+			{ type: 'opened', mode: 'popup' },
+		],
+		[
+			'the browser blocked the window',
+			() => openWindow( null ),
+			{ type: 'failed', mode: 'popup', reason: 'blocked' },
+		],
+		[
+			'the frame never answered',
+			() => {
+				host.open();
 				getFrame().dispatchEvent( new Event( 'load' ) );
 				vi.advanceTimersByTime( 3000 );
 			},
+			{ type: 'failed', mode: 'iframe', reason: 'blocked', visible: true },
 		],
 		[
-			'timeout',
+			'the app was not ready in time',
 			() => {
+				host.open();
 				receive( { type: 'loading' } );
 				vi.advanceTimersByTime( 45000 );
 			},
+			{ type: 'failed', mode: 'iframe', reason: 'timeout', visible: true },
 		],
-		[ 'unavailable', () => receive( { type: 'unavailable' } ) ],
-	] )( 'says why a frame the person was looking at failed: %s', ( reason, fail ) => {
+		[
+			'the app could not run in a frame the person had closed',
+			() => {
+				host.open();
+				host.close();
+				receive( { type: 'unavailable' } );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'unavailable', visible: false },
+		],
+	] )( 'tells the page that %s', ( _, act, event ) => {
 		vi.useFakeTimers();
-		host.open();
-		fail();
+		act();
 
-		expect( onEvent.mock.calls ).toEqual( [
-			[ { type: 'failed', mode: 'iframe', reason, visible: true } ],
-		] );
+		expect( onEvent.mock.calls ).toEqual( [ [ event ] ] );
 	} );
 } );

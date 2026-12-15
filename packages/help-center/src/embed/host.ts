@@ -387,7 +387,6 @@ export function createHelpCenterEmbedHost(
 		if ( reason ) {
 			options.onEvent?.( { type: 'failed', mode: 'iframe', reason, visible: state.shown } );
 		}
-		askedAt = undefined;
 
 		frame?.remove();
 		frame = undefined;
@@ -616,7 +615,6 @@ export function createHelpCenterEmbedHost(
 				break;
 			case 'close':
 				isAwaitingOpen = false;
-				askedAt = undefined;
 				setState( { shown: false, minimized: false } );
 				break;
 		}
@@ -696,7 +694,6 @@ export function createHelpCenterEmbedHost(
 		}
 
 		isAwaitingOpen = false;
-		askedAt = undefined;
 		setState( { shown: false, minimized: false } );
 		postToApp( frame?.contentWindow, { type: 'close' } );
 	}
