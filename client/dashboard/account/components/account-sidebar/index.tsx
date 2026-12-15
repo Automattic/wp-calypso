@@ -1,11 +1,13 @@
 import { userSettingsQuery } from '@automattic/api-queries';
+import { BigSkyLogo } from '@automattic/components/src/logos/big-sky-logo';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { bell, comment, commentAuthorAvatar, lock, payment, settings } from '@wordpress/icons';
+import { bell, commentAuthorAvatar, lock, payment, settings } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../app/context';
 import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
+import AgentLogoStack from '../../mcp/components/agent-logo-stack';
 
 import './style.scss';
 
@@ -63,8 +65,12 @@ function MeMenuSidebar() {
 					{ __( 'Notifications' ) }
 				</SidebarMenuItem>
 			) }
-			<SidebarMenuItem icon={ comment } to="/me/agent">
-				{ __( 'WordPress Agent' ) }
+			<SidebarMenuItem
+				icon={ <BigSkyLogo.CentralLogo heartless size={ 20 } fill="currentColor" /> }
+				suffix={ <AgentLogoStack /> }
+				to="/me/agents"
+			>
+				{ __( 'Agents' ) }
 			</SidebarMenuItem>
 		</SidebarMenu>
 	);

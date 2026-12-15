@@ -50,7 +50,7 @@ function getChatUrl( tool: AiTool ) {
 	} );
 }
 
-const MCP_WRITE_SETTINGS_PATH = '/me/preferences/mcp/write';
+const MCP_WRITE_SETTINGS_PATH = '/me/agents/mcp/write';
 
 const COPIED_DURATION_MS = 1600;
 

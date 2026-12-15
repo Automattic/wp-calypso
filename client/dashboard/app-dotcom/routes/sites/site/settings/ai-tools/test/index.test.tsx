@@ -584,7 +584,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect( screen.getByRole( 'heading', { name: 'Email WordPress Agent' } ) ).toBeVisible();
 		expect(
 			screen.getByRole( 'link', { name: /Connect WordPress Agent to Telegram/ } )
-		).toHaveAttribute( 'href', '/me/agent' );
+		).toHaveAttribute( 'href', '/me/agents/wordpress-agent' );
 		expect(
 			screen.getByText(
 				'Connect your WordPress.com account to Telegram. This connection is shared across multiple sites.'

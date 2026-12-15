@@ -4,7 +4,6 @@ import PreferencesAppearance from '../../../../account/appearance/components/app
 import PreferencesBlockedSites from '../../../../account/blocked-sites/components/blocked-sites-summary';
 import PreferencesDefaultsSummary from '../../../../account/landing-page/components/landing-page-summary';
 import PreferencesLanguage from '../../../../account/language/components/language-summary';
-import PreferencesAiMcp from '../../../../account/mcp/components/mcp-summary';
 import PreferencesPrivacy from '../../../../account/privacy/components/privacy-summary';
 import PreferencesReader from '../../../../account/reader-settings/components/reader-settings-summary';
 import PreferencesWordPressLabs from '../../../../account/wordpress-labs/components/wordpress-labs-summary';
@@ -29,7 +28,6 @@ export default function PreferencesScreen() {
 			<SummaryButtonList>
 				{ isEnabled( 'wordpress-labs' ) ? <PreferencesWordPressLabs /> : null }
 				<PreferencesAppearance />
-				{ isEnabled( 'mcp-settings' ) ? <PreferencesAiMcp /> : null }
 				<PreferencesLanguage />
 				<PreferencesDefaultsSummary />
 				<PreferencesPrivacy />

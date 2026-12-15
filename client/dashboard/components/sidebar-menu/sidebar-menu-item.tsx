@@ -11,6 +11,7 @@ interface SidebarMenuItemProps {
 	to?: string;
 	href?: string;
 	icon?: React.JSX.Element;
+	suffix?: React.ReactNode;
 	children: React.ReactNode;
 	activeOptions?: ActiveOptions;
 	search?: Record< string, string >;
@@ -21,6 +22,7 @@ export function SidebarMenuItem( {
 	to,
 	href,
 	icon,
+	suffix,
 	children,
 	activeOptions,
 	search,
@@ -42,14 +44,16 @@ export function SidebarMenuItem( {
 		<span>{ children }</span>
 	);
 
-	const content = icon ? (
-		<HStack justify="flex-start" spacing={ 2 }>
-			<Icon icon={ icon } size={ 20 } />
-			{ label }
-		</HStack>
-	) : (
-		label
-	);
+	const content =
+		icon || suffix ? (
+			<HStack justify="flex-start" spacing={ 2 }>
+				{ icon && <Icon icon={ icon } size={ 20 } /> }
+				{ label }
+				{ suffix && <span className="dashboard-sidebar__menu-item-suffix">{ suffix }</span> }
+			</HStack>
+		) : (
+			label
+		);
 
 	if ( href ) {
 		return (

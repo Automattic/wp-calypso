@@ -11,11 +11,12 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../test-utils/render-route';
-import '..';
+import '../../agents/wordpress-agent';
 
 describe( '/me/agent', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
+		config.enable( 'wordpress-agent-slack' );
 		mockUserSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/read/teams' )
@@ -34,11 +35,16 @@ describe( '/me/agent', () => {
 
 	afterEach( () => {
 		config.disable( 'mcp-settings' );
+		config.disable( 'wordpress-agent-slack' );
 	} );
 
-	test( 'renders', async () => {
-		renderRoute( '/me/agent' );
+	test( 'redirects to the WordPress Agent screen and keeps the connection params', async () => {
+		const { router } = renderRoute( '/me/agent?slack=connected' );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress Agent' } ) ).toBeVisible();
+		expect( router.state.location.pathname ).toBe( '/me/agents/wordpress-agent' );
+		expect(
+			await screen.findAllByText( 'WordPress Agent was installed successfully.' )
+		).not.toHaveLength( 0 );
 	} );
 } );
