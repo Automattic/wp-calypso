@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -16,7 +15,7 @@ import '../../../../../layout';
 
 describe( '/sites/$siteSlug/settings/crontab/$cronId/edit', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/crontab` )
@@ -34,8 +33,6 @@ describe( '/sites/$siteSlug/settings/crontab/$cronId/edit', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/crontab/1/edit` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit scheduled job' } ) ).toBeVisible();

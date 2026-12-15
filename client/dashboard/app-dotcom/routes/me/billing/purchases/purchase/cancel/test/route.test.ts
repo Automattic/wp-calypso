@@ -47,7 +47,7 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.query( true )
 			.reply( 200, { ok: true, error: '', size: 0, days_of_backups_saved: 0 } );
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/wpcom/v2/upgrades/123/has-extended' )
+			.get( `/wpcom/v2/upgrades/${ testPurchase.ID }/has-extended` )
 			.query( true )
 			.reply( 200, { has_extended: false } );
 	} );
@@ -61,7 +61,7 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			.query( true )
 			.reply( 200, { active: [], available: {} } );
 
-		renderRoute( '/me/billing/purchases/123/cancel' );
+		renderRoute( `/me/billing/purchases/${ testPurchase.ID }/cancel` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Cancel subscription' } ) ).toBeVisible();
 	} );
@@ -76,18 +76,23 @@ describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 			is_plan: false,
 		} );
 		const unauthorized = { error: 'unauthorized', message: 'User cannot access this site.' };
-		const site = nock( 'https://public-api.wordpress.com' ).persist();
-		site.get( `/rest/v1.1/sites/${ testSite.ID }` ).query( true ).reply( 403, unauthorized );
-		site
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ testSite.ID }` )
+			.query( true )
+			.reply( 403, unauthorized );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/rest/v1.1/sites/${ testSite.ID }/features` )
 			.query( true )
 			.reply( 403, unauthorized );
-		site
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/upgrades' )
 			.query( ( query ) => 'site' in query )
 			.reply( 403, unauthorized );
 
-		renderRoute( '/me/billing/purchases/123/cancel' );
+		renderRoute( `/me/billing/purchases/${ testPurchase.ID }/cancel` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Cancel subscription' } ) ).toBeVisible();
 	} );
