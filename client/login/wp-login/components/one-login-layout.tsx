@@ -49,6 +49,11 @@ interface OneLoginLayoutProps {
 	 * this when its footer carries the route to signup on desktop.
 	 */
 	signupLinkMobileOnly?: boolean;
+	/**
+	 * Leaves out the heading and the "Create an account" link, for a screen that only shows a
+	 * spinner because it is about to move on by itself.
+	 */
+	isPassingThrough?: boolean;
 	noThanksRedirectUrl?: string;
 	/**
 	 * Optional override for the content column width passed to `Step.CenteredColumnLayout`.
@@ -86,6 +91,7 @@ const OneLoginLayout = ( {
 	loginUrl,
 	isLostPasswordView,
 	signupLinkMobileOnly,
+	isPassingThrough,
 	noThanksRedirectUrl,
 	columnWidth: columnWidthProp,
 	isCentered: isCenteredProp,
@@ -116,7 +122,7 @@ const OneLoginLayout = ( {
 	const isCentered = isCenteredProp ?? hasLogoAboveTitle;
 
 	const renderSignUpLink = () => {
-		if ( isLostPasswordView ) {
+		if ( isLostPasswordView || isPassingThrough ) {
 			return null;
 		}
 
@@ -216,35 +222,37 @@ const OneLoginLayout = ( {
 				} ) }
 			>
 				{ notice }
-				<div className="wp-login__one-login-layout-heading">
-					{ showLogo && ! headingLogo && siteIcon && (
-						<div className="wp-login__one-login-layout-heading-logo is-site-icon">
-							<img src={ siteIcon.src } width={ 64 } height={ 64 } alt={ siteIcon.alt } />
-						</div>
-					) }
-					{ showLogo && (
-						<HeadingLogo
-							isJetpack={ isJetpack }
-							isUnifiedConnectionFlow={ isUnifiedConnectionFlow }
-							connectorPlugins={ connectorPlugins }
-						/>
-					) }
-					<Step.Heading
-						text={
-							<div className="wp-login__one-login-layout-heading-text">
-								{ validatedHeadingText }
+				{ ! isPassingThrough && (
+					<div className="wp-login__one-login-layout-heading">
+						{ showLogo && ! headingLogo && siteIcon && (
+							<div className="wp-login__one-login-layout-heading-logo is-site-icon">
+								<img src={ siteIcon.src } width={ 64 } height={ 64 } alt={ siteIcon.alt } />
 							</div>
-						}
-					/>
-					<div className="wp-login__one-login-layout-heading-subtext-wrapper">
-						<h2 className="wp-login__one-login-layout-heading-subtext">{ subHeadingText }</h2>
-						{ subHeadingTextSecondary && (
-							<h3 className="wp-login__one-login-layout-heading-subtext is-secondary">
-								{ subHeadingTextSecondary }
-							</h3>
 						) }
+						{ showLogo && (
+							<HeadingLogo
+								isJetpack={ isJetpack }
+								isUnifiedConnectionFlow={ isUnifiedConnectionFlow }
+								connectorPlugins={ connectorPlugins }
+							/>
+						) }
+						<Step.Heading
+							text={
+								<div className="wp-login__one-login-layout-heading-text">
+									{ validatedHeadingText }
+								</div>
+							}
+						/>
+						<div className="wp-login__one-login-layout-heading-subtext-wrapper">
+							<h2 className="wp-login__one-login-layout-heading-subtext">{ subHeadingText }</h2>
+							{ subHeadingTextSecondary && (
+								<h3 className="wp-login__one-login-layout-heading-subtext is-secondary">
+									{ subHeadingTextSecondary }
+								</h3>
+							) }
+						</div>
 					</div>
-				</div>
+				) }
 				{ children }
 			</div>
 		</Step.CenteredColumnLayout>
