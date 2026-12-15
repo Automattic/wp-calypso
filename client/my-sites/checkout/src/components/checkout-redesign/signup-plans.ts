@@ -3,9 +3,10 @@ type SignupPlan = 'personal' | 'premium' | 'business' | 'ecommerce';
 const plansByAlias = new Map< string, { plan: SignupPlan; product: string } >();
 
 function registerPlan( plan: SignupPlan, slug: string, monthly: string ) {
-	// Yearly links default to three years. Preserve explicitly selected terms.
+	// Every term is kept as the address names it. The pricing page opens at
+	// three years, so a plain `premium` is one year picked on purpose.
 	for ( const alias of [ plan, slug ] ) {
-		plansByAlias.set( alias, { plan, product: `${ slug }-3y` } );
+		plansByAlias.set( alias, { plan, product: alias } );
 	}
 	for ( const term of [ '2y', '3y' ] ) {
 		const product = `${ slug }-${ term }`;

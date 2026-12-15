@@ -139,7 +139,7 @@ describe( 'Where the cart cards go', () => {
 					setCart.mock.calls.flatMap( ( [ , cart ] ) =>
 						cart.products.map( ( product ) => product.product_slug )
 					)
-				).toContain( loggedOut ? 'personal-bundle-3y' : 'personal' )
+				).toContain( 'personal' )
 			);
 			await waitFor( () =>
 				expect( container.querySelector( '.checkout-wrapper' ) ).toBeInTheDocument()

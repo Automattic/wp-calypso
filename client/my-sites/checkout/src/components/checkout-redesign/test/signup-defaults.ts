@@ -2,10 +2,6 @@ import { getSignupPlan } from '../signup-plans';
 
 describe( 'getSignupPlan', () => {
 	it.each( [
-		[ 'personal', 'personal-bundle-3y' ],
-		[ 'value_bundle', 'value_bundle-3y' ],
-		[ 'business', 'business-bundle-3y' ],
-		[ 'ecommerce', 'ecommerce-bundle-3y' ],
 		[ 'personal-2y', 'personal-bundle-2y' ],
 		[ 'premium-2y', 'value_bundle-2y' ],
 		[ 'premium-3y', 'value_bundle-3y' ],
@@ -14,6 +10,12 @@ describe( 'getSignupPlan', () => {
 		expect( getSignupPlan( alias )?.product ).toBe( expected );
 	} );
 	it.each( [
+		// One year, picked on purpose: the pricing page opens at three.
+		'personal',
+		'premium',
+		'value_bundle',
+		'business-bundle',
+		'ecommerce',
 		'personal-bundle-2y',
 		'personal-monthly',
 		'personal-2-years',
