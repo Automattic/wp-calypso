@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { redirectToNewsletter } from '../controller';
 
@@ -47,11 +48,12 @@ describe( 'redirectToNewsletter()', () => {
 
 	beforeEach( () => {
 		mockIsJetpackCloud = false;
-		replace = vi.fn();
-		Object.defineProperty( window, 'location', {
-			value: { replace, hash: '' },
-			writable: true,
-		} );
+		replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	test( 'sends a WordPress.com site to the Subscribers tab in wp-admin', () => {
@@ -78,7 +80,7 @@ describe( 'redirectToNewsletter()', () => {
 	} );
 
 	test( 'carries an Add subscribers fragment through to the Newsletter page', () => {
-		window.location.hash = '#add-subscribers';
+		window.history.replaceState( null, '', '#add-subscribers' );
 
 		redirectToNewsletter( makeContext(), vi.fn() );
 
@@ -86,7 +88,7 @@ describe( 'redirectToNewsletter()', () => {
 	} );
 
 	test( 'normalises the fragment this screen appended for itself', () => {
-		window.location.hash = '#add-subscribers?method=upload';
+		window.history.replaceState( null, '', '#add-subscribers?method=upload' );
 
 		redirectToNewsletter( makeContext(), vi.fn() );
 
@@ -94,7 +96,7 @@ describe( 'redirectToNewsletter()', () => {
 	} );
 
 	test( 'drops a fragment the Newsletter page knows nothing about', () => {
-		window.location.hash = '#somewhere-else';
+		window.history.replaceState( null, '', '#somewhere-else' );
 
 		redirectToNewsletter( makeContext(), vi.fn() );
 

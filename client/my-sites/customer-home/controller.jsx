@@ -1,6 +1,7 @@
 import { getAiLaunchpadStatus } from '@automattic/api-core';
 import page from '@automattic/calypso-router';
 import { captureException } from '@automattic/calypso-sentry';
+import { browserLocation } from '@automattic/calypso-url';
 import { fetchLaunchpad } from '@automattic/launchpad';
 import { BUILD_FLOW, WRITE_FLOW } from '@automattic/onboarding';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
@@ -63,7 +64,7 @@ export async function redirectToLandingPage( context, next ) {
 	if ( destination.startsWith( '/' ) ) {
 		page.redirect( destination );
 	} else {
-		window.location.assign( destination );
+		browserLocation.assign( destination );
 	}
 }
 
@@ -100,7 +101,7 @@ export async function maybeRedirect( context, next ) {
 	if ( celebrateLaunch === 'true' ) {
 		const redirectUrl = getAdminDashboardUrl( state, siteId, celebrateLaunch );
 		if ( redirectUrl ) {
-			window.location.replace( redirectUrl );
+			browserLocation.replace( redirectUrl );
 			return;
 		}
 	}
@@ -148,7 +149,7 @@ export async function maybeRedirect( context, next ) {
 	) {
 		const redirectUrl = getAdminDashboardUrl( state, siteId, celebrateLaunch );
 		if ( redirectUrl ) {
-			window.location.replace( redirectUrl );
+			browserLocation.replace( redirectUrl );
 			return;
 		}
 	}

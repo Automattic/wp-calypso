@@ -1,9 +1,10 @@
 import { twoStepAuthAppSetupQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
@@ -33,7 +34,7 @@ export default function ScanQRCode() {
 		<>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader title={ __( 'Scan the QR code' ) } level={ 3 } />
 						<Text>
 							{ __( 'Use your authenticator app or browser extension to scan the QR code.' ) }
@@ -45,12 +46,12 @@ export default function ScanQRCode() {
 							readOnly
 							onCopy={ handleCopy }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader title={ __( 'Enter the six-digit code from the app' ) } level={ 3 } />
 						<VerifyCodeForm
 							actionType="enable-two-step"
@@ -70,7 +71,7 @@ export default function ScanQRCode() {
 								} );
 							} }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</>

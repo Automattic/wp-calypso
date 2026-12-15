@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { readFeedQuery } from '@automattic/api-queries';
+import { readFeedQuery, userQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -20,8 +20,19 @@ vi.mock( 'calypso/reader/components/achievements/author-achievement-badges', () 
 	AuthorAchievementBadges: () => null,
 } ) );
 
-const renderHeaderMeta = ( { post, author, siteName, feedId = 123, siteId, feed } = {} ) => {
+const renderHeaderMeta = ( {
+	post,
+	author,
+	siteName,
+	feedId = 123,
+	siteId,
+	feed,
+	profile,
+} = {} ) => {
 	const queryClient = new QueryClient();
+	if ( profile ) {
+		queryClient.setQueryData( userQuery( author.wpcom_login ).queryKey, profile );
+	}
 	if ( feed ) {
 		queryClient.setQueryData( readFeedQuery( feedId ).queryKey, feed );
 	}
@@ -42,6 +53,19 @@ describe( 'ReaderFullPostHeaderMeta avatar fallback', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+	} );
+
+	it( 'uses the profile avatar when a Jetpack post has an empty avatar URL', () => {
+		renderHeaderMeta( {
+			post: { is_jetpack: true, site_icon: [] },
+			author: { name: 'Alex', avatar_URL: '', wpcom_login: 'traveler' },
+			profile: { avatar_URL: 'https://example.com/traveler.jpg' },
+			feed: { feed_ID: 123, blog_ID: 456 },
+		} );
+
+		expect( UserAvatar.mock.calls[ 0 ][ 0 ].user.avatar_URL ).toBe(
+			'https://example.com/traveler.jpg'
+		);
 	} );
 
 	it( 'keeps author avatar when one already exists', () => {

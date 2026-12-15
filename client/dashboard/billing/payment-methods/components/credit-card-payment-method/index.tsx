@@ -1,14 +1,10 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { CardNumberElement, useElements } from '@stripe/react-stripe-js';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { CheckboxWithSupportLink } from '../../../../components/checkbox-with-support-link';
@@ -104,13 +100,13 @@ function CreditCardLabel( {
 } ) {
 	return (
 		<Fragment>
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text>
 					{ hasExistingCardMethods
 						? __( 'New credit or debit card' )
 						: __( 'Credit or debit card' ) }
 				</Text>
-			</HStack>
+			</Stack>
 			<CreditCardLogos currency={ currency } />
 		</Fragment>
 	);
@@ -127,11 +123,11 @@ function CreditCardLogos( { currency }: { currency: string | null | undefined } 
 	logos.push( 'visa', 'mastercard', 'amex' );
 
 	return (
-		<HStack className="credit-card-logos" spacing={ 1 } justify="flex-end">
+		<Stack gap="xs" align="center" justify="flex-end" className="credit-card-logos">
 			{ logos.map( ( logo ) => (
 				<PaymentMethodImage key={ logo } paymentMethodType={ logo } />
 			) ) }
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -164,7 +160,7 @@ function CreditCardFieldsWrapper( {
 	};
 
 	return (
-		<VStack className="credit-card-fields">
+		<Stack direction="column" gap="sm" className="credit-card-fields">
 			<CreditCardFields
 				cardholderName={ formData.cardholderName }
 				onCardholderNameChange={ ( name ) => handleFieldChange( { cardholderName: name } ) }
@@ -186,7 +182,7 @@ function CreditCardFieldsWrapper( {
 					onChange={ ( useForAllSubscriptions ) => handleFieldChange( { useForAllSubscriptions } ) }
 				/>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 

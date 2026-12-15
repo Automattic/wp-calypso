@@ -2,15 +2,15 @@
  * @vitest-environment jsdom
  */
 
-import { isAutomatticianQuery, queryClient, userSettingsQuery } from '@automattic/api-queries';
+import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { render } from '../../../../../../test-utils';
-import Mcp from '../index';
+import { render, queryClient } from '../../../../../../test-utils';
+import PreferencesMcpScreen from '../index';
 import type { UserSettings } from '@automattic/api-core';
 
 function seed( enabled: boolean ) {
@@ -44,7 +44,6 @@ function seed( enabled: boolean ) {
 
 beforeEach( () => {
 	vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -60,7 +59,7 @@ afterEach( () => {
 	vi.restoreAllMocks();
 } );
 
-describe( '<McpComponent>', () => {
+describe( '<PreferencesMcpScreen>', () => {
 	test.each( [
 		[ 'on leaves an opt-in tool alone', false, { 'wpcom-mcp/posts-list': true } ],
 		[
@@ -71,7 +70,7 @@ describe( '<McpComponent>', () => {
 	] )( 'turning MCP access %s', async ( _label, initiallyEnabled, account ) => {
 		const user = userEvent.setup();
 		seed( initiallyEnabled );
-		render( <Mcp />, { queryClient } );
+		render( <PreferencesMcpScreen />, { queryClient } );
 
 		let body: { mcp_abilities: { account: unknown } } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )

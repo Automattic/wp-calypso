@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import Notice from '../../../../../../components/notice';
 import { useSiteExpiryNoticeCandidate } from '../../../../../../sites/site-expiry-notice/hooks/use-site-expiry-notice-candidate';
 import { render } from '../../../../../../test-utils';
-import SitePerformance from '../layout';
+import SitePerformanceLayout from '../layout';
 import type { Site } from '@automattic/api-core';
 
 // The candidate reads the leaf route match, which the test router does not
@@ -40,11 +40,11 @@ beforeEach( () => {
 } );
 afterEach( () => mockCandidate.mockReturnValue( null ) );
 
-describe( '<SitePerformance>', () => {
+describe( '<SitePerformanceLayout>', () => {
 	test( 'keeps the launch message when an urgent notice takes the slot', async () => {
 		mockCandidate.mockReturnValue( { node: <Notice>Plan expired</Notice>, isUrgent: true } );
 
-		render( <SitePerformance siteSlug={ site.slug } /> );
+		render( <SitePerformanceLayout siteSlug={ site.slug } /> );
 
 		expect( await screen.findByText( 'Plan expired' ) ).toBeVisible();
 		expect( screen.getByText( 'Launch your site to start measuring performance' ) ).toBeVisible();

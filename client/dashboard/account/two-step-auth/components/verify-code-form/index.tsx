@@ -1,13 +1,10 @@
 import { validateTwoStepAuthCodeMutation } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalVStack as VStack,
-	__experimentalInputControl as InputControl,
-	Button,
-} from '@wordpress/components';
+import { __experimentalInputControl as InputControl, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { updateCurrentUser } from '../../../../app/auth';
@@ -111,7 +108,7 @@ export default function VerifyCodeForm( {
 		<>
 			{ infoNoticeText && <Notice variant="info">{ infoNoticeText }</Notice> }
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< TwoStepAuthAppFormData >
 						data={ formData }
 						fields={ [ field ] }
@@ -150,7 +147,7 @@ export default function VerifyCodeForm( {
 							</Button>
 						) }
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</>
 	);

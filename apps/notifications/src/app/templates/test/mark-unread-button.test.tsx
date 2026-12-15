@@ -34,7 +34,7 @@ describe( 'MarkUnreadButton', () => {
 	it( 'marks the note as unread and closes it', async () => {
 		const goBack = vi.fn();
 		renderWithProvider(
-			<AppProvider client={ null } locale="en" isMarkAsUnreadEnabled>
+			<AppProvider client={ null } locale="en" features={ { markAsUnread: true } }>
 				<MarkUnreadButton note={ note } goBack={ goBack } />
 			</AppProvider>
 		);

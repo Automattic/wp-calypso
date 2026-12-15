@@ -9,7 +9,7 @@ import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { emailsRoute, redirectIfInvalidDomain } from '../../route';
 
-export const chooseEmailSolutionRoute = createRoute( {
+export const emailsChooseEmailSolutionDomainRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -42,7 +42,7 @@ export const chooseEmailSolutionRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'choose-email-solution' )( {
+		createLazyRoute( 'emails-choose-email-solution-domain' )( {
 			component: d.default,
 		} )
 	)

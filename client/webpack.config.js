@@ -2,6 +2,7 @@
  * WARNING: No ES6 modules here. Not transpiled! *
  */
 
+const fs = require( 'fs' );
 const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
@@ -16,7 +17,6 @@ const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
 const Dotenv = require( 'dotenv-webpack' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
-const pkgDir = require( 'pkg-dir' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
@@ -158,9 +158,11 @@ function filterEntrypoints( entrypoints ) {
  * @param {string} pkgName Name of the package to search for.
  */
 function findPackage( pkgName ) {
-	const fullPath = require.resolve( pkgName );
-	const packagePath = pkgDir.sync( fullPath );
-	return packagePath;
+	let dir = path.dirname( require.resolve( pkgName ) );
+	while ( ! fs.existsSync( path.join( dir, 'package.json' ) ) ) {
+		dir = path.dirname( dir );
+	}
+	return dir;
 }
 
 if ( ! process.env.BROWSERSLIST_ENV ) {

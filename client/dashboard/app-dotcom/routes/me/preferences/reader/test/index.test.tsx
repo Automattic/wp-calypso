@@ -2,16 +2,15 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { render } from '../../../../../../test-utils';
-import ReaderPreferences from '../index';
+import { render, queryClient } from '../../../../../../test-utils';
+import PreferencesReaderScreen from '../index';
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: { retry: false },
 	} );
@@ -23,11 +22,11 @@ function seedSeenPostsPreference( enabled?: boolean ) {
 	} );
 }
 
-describe( '<ReaderPreferences>', () => {
+describe( '<PreferencesReaderScreen>', () => {
 	test( 'renders the show read status toggle as checked by default', async () => {
 		seedSeenPostsPreference();
 
-		render( <ReaderPreferences />, { queryClient } );
+		render( <PreferencesReaderScreen />, { queryClient } );
 
 		expect( await screen.findByRole( 'checkbox', { name: 'Show read status' } ) ).toBeChecked();
 	} );
@@ -39,7 +38,7 @@ describe( '<ReaderPreferences>', () => {
 			.post( '/rest/v1.1/me/preferences', { calypso_preferences: { 'reader-seen-posts': false } } )
 			.reply( 200, { calypso_preferences: { 'reader-seen-posts': false } } );
 
-		render( <ReaderPreferences />, { queryClient } );
+		render( <PreferencesReaderScreen />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'checkbox', { name: 'Show read status' } ) );
 
@@ -53,7 +52,7 @@ describe( '<ReaderPreferences>', () => {
 			.post( '/rest/v1.1/me/preferences', { calypso_preferences: { 'reader-seen-posts': true } } )
 			.reply( 200, { calypso_preferences: { 'reader-seen-posts': true } } );
 
-		render( <ReaderPreferences />, { queryClient } );
+		render( <PreferencesReaderScreen />, { queryClient } );
 
 		const toggle = await screen.findByRole( 'checkbox', { name: 'Show read status' } );
 		expect( toggle ).not.toBeChecked();

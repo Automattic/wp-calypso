@@ -110,13 +110,15 @@ export function useBasePersistentView( {
 
 	// A persisted view only stores `fields` when they differ from the default's,
 	// so screens that adjust the default's fields (e.g. by width) keep doing so.
-	const baseView = useMemo(
-		() =>
-			persistedView && ! ( 'fields' in persistedView )
-				? { ...persistedView, fields: defaultView.fields }
-				: ( persistedView ?? defaultView ),
-		[ persistedView, defaultView ]
-	);
+	const baseView = useMemo( () => {
+		if ( ! persistedView ) {
+			return defaultView;
+		}
+		return withDefaultColumnStyles(
+			'fields' in persistedView ? persistedView : { ...persistedView, fields: defaultView.fields },
+			defaultView
+		);
+	}, [ persistedView, defaultView ] );
 
 	const page = parseInt( queryParams?.page ) || baseView.page || 1;
 	const search = queryParams?.search || baseView.search || '';
@@ -314,6 +316,15 @@ function removeEmptyFiltersFromView( view: View ): View {
 		delete view.filters;
 	}
 	return view;
+}
+
+// Users can't change column widths, so they follow the default view's: a persisted
+// copy would keep the widths of the release it was saved in.
+function withDefaultColumnStyles( view: View, defaultView: View ): View {
+	if ( view.type !== 'table' || defaultView.type !== 'table' || ! defaultView.layout?.styles ) {
+		return view;
+	}
+	return { ...view, layout: { ...view.layout, styles: defaultView.layout.styles } };
 }
 
 function removeDefaultFieldsFromView( view: View, defaultView: View ): View {

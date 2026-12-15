@@ -3,6 +3,7 @@
  */
 
 import {
+	FEATURE_200GB_STORAGE,
 	PLAN_FREE,
 	PLAN_BUSINESS_MONTHLY,
 	PLAN_BUSINESS,
@@ -18,8 +19,10 @@ import {
 	PLAN_PERSONAL_2_YEARS,
 	PLAN_ENTERPRISE_GRID_WPCOM,
 } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { Plans } from '@automattic/data-stores';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
 	BLACK_FRIDAY_2026_COUPON,
@@ -39,7 +42,9 @@ vi.mock( '@automattic/calypso-config', async () => {
 	const bf = { flag: false };
 	const config = Object.assign( ( key ) => actual( key ), actual );
 	config.isEnabled = ( flag ) =>
-		'black-friday-2026' === flag ? bf.flag : actual.isEnabled( flag );
+		'black-friday-2026' === flag
+			? bf.flag
+			: 'plans/updated-storage-labels' === flag || actual.isEnabled( flag );
 	return { __esModule: true, default: config, isEnabled: config.isEnabled, bf };
 } );
 const { bf: mockBf } = await import( '@automattic/calypso-config' );
@@ -51,6 +56,17 @@ vi.mock( '@automattic/plans-grid-next', async () => ( {
 			<div data-testid="visible-plans">
 				{ JSON.stringify( gridPlans.map( ( { planSlug } ) => planSlug ) ) }
 			</div>
+		</div>
+	),
+	ComparisonGrid: ( { gridPlans, coupon } ) => (
+		<div data-testid="compared-plans">
+			{ coupon }
+			{ JSON.stringify(
+				gridPlans.map( ( { planSlug, features } ) => [
+					planSlug,
+					features.storageFeature?.getSlug(),
+				] )
+			) }
 		</div>
 	),
 	PlanTypeSelector: () => <div>PlanTypeSelector</div>,
@@ -321,6 +337,25 @@ describe( 'PlansFeaturesMain', () => {
 		} );
 	} );
 
+	test( 'Should update the collapsed comparison grid only when its plans change or it opens', async () => {
+		const gridProps = { ...props, hidePlansFeatureComparison: false };
+		const { rerender } = renderWithProvider( <PlansFeaturesMain { ...gridProps } /> );
+		const comparedPlans = screen.getByTestId( 'compared-plans' );
+
+		rerender( <PlansFeaturesMain { ...gridProps } coupon="COUPON" /> );
+		expect( comparedPlans ).not.toHaveTextContent( 'COUPON' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Compare plans' } ) );
+		expect( comparedPlans ).toHaveTextContent( 'COUPON' );
+
+		await userEvent.click( screen.getAllByRole( 'button', { name: 'Hide comparison' } )[ 0 ] );
+		rerender( <PlansFeaturesMain { ...gridProps } showLegacyStorageFeature /> );
+		expect( comparedPlans ).toHaveTextContent( FEATURE_200GB_STORAGE );
+		rerender(
+			<PlansFeaturesMain { ...gridProps } showLegacyStorageFeature intervalType="monthly" />
+		);
+		expect( comparedPlans ).toHaveTextContent( PLAN_PERSONAL_MONTHLY );
+	} );
+
 	describe( 'PlansFeaturesMain. Downgrade flow (plans-upgrade-or-downgrade intent)', () => {
 		// The dashboard "Change plan" button sends owners to the plan-upgrade
 		// stepper flow with allow_downgrade=true, which resolves to the
@@ -427,7 +462,7 @@ describe( 'PlansFeaturesMain', () => {
 		};
 
 		beforeEach( () => {
-			global.document.location.search = '';
+			window.history.replaceState( null, '', window.location.pathname );
 		} );
 
 		test( 'Should render <PlanFeatures /> with tab picker when requested', () => {
@@ -630,7 +665,6 @@ describe( 'PlansFeaturesMain', () => {
 		} );
 	} );
 	describe( 'PlansFeaturesMain. Checkout links built outside submit()', () => {
-		const originalLocation = window.location;
 		const siteState = {
 			sites: {
 				items: { 123: { ID: 123, URL: 'https://example.wordpress.com' } },
@@ -675,10 +709,12 @@ describe( 'PlansFeaturesMain', () => {
 
 		beforeEach( () => {
 			Plans.useCurrentPlan.mockImplementation( () => ( { planSlug: PLAN_BUSINESS } ) );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+			vi.restoreAllMocks();
+			window.history.replaceState( null, '', '/' );
 		} );
 
 		test.each( [
@@ -691,24 +727,18 @@ describe( 'PlansFeaturesMain', () => {
 		] )( '%s: carries source from the URL, and omits it when absent', async ( _, open, path ) => {
 			const search = '?cancel_to=%2Fplans&source=my-jetpack';
 			const stubLocation = ( query ) =>
-				Object.defineProperty( window, 'location', {
-					configurable: true,
-					writable: true,
-					value: {
-						href: `https://wordpress.com/setup/plan-upgrade${ query }`,
-						search: query,
-						pathname: '/setup/plan-upgrade',
-					},
-				} );
+				window.history.replaceState( null, '', `/setup/plan-upgrade${ query }` );
 
 			stubLocation( search );
 			await open();
-			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans&source=my-jetpack` );
+			expect( browserLocation.assign ).toHaveBeenLastCalledWith(
+				`${ path }?cancel_to=%2Fplans&source=my-jetpack`
+			);
 
 			cleanup();
 			stubLocation( '?cancel_to=%2Fplans' );
 			await open();
-			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans` );
+			expect( browserLocation.assign ).toHaveBeenLastCalledWith( `${ path }?cancel_to=%2Fplans` );
 		} );
 	} );
 } );

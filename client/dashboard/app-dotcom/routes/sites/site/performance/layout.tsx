@@ -13,7 +13,7 @@ import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-feature
 import { getPerformanceCalloutProps } from '../../../../../sites/performance/components/performance-callout';
 import { SiteLaunchButton } from '../../../../../sites/site-launch/components/site-launch-button';
 
-function SitePerformance( { siteSlug }: { siteSlug: string } ) {
+export default function SitePerformanceLayout( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
@@ -51,5 +51,3 @@ function SitePerformance( { siteSlug }: { siteSlug: string } ) {
 		</HostingFeatureGatedWithCallout>
 	);
 }
-
-export default SitePerformance;

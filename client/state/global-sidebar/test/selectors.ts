@@ -1,16 +1,9 @@
-import { type Mock, vi } from 'vitest';
-import { isPlansPageUntangled } from 'calypso/lib/plans/untangling-plans-experiment';
 import sections from 'calypso/sections';
 import { getSidebarType, SidebarType } from '../selectors';
-
-vi.mock( 'calypso/lib/plans/untangling-plans-experiment', () => ( {
-	isPlansPageUntangled: vi.fn(),
-} ) );
 
 interface Site {
 	ID: number;
 	adminInterface?: string;
-	isPlansPageUntangled?: boolean;
 }
 
 describe( 'getSidebarType', () => {
@@ -25,22 +18,8 @@ describe( 'getSidebarType', () => {
 		ID: 123,
 		adminInterface: 'wp-admin',
 	};
-	const sitePlansTangled: Site = {
-		ID: 123,
-		isPlansPageUntangled: false,
-	};
-	const sitePlansUntangled: Site = {
-		ID: 123,
-		isPlansPageUntangled: true,
-	};
-
-	afterEach( () => {
-		vi.clearAllMocks();
-	} );
-
 	it.each( [
 		[ null, '/sites', SidebarType.Global ],
-		[ null, '/p2s', SidebarType.Global ],
 		[ null, '/domains/manage', SidebarType.Global ],
 		[ null, '/themes', SidebarType.Global ],
 		[ null, '/plugins', SidebarType.Global ],
@@ -49,14 +28,6 @@ describe( 'getSidebarType', () => {
 		[ null, '/reader', SidebarType.Global ],
 
 		[ site, '/overview/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/hosting-features/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/github-deployments/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/staging-site/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/site-monitoring/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/site-logs/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/sites/performance/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/sites/settings/site/example.com', SidebarType.GlobalCollapsed ],
-		[ site, '/sites/settings/server/example.com', SidebarType.GlobalCollapsed ],
 
 		[ null, '/domains/manage/all/overview/domain.com', SidebarType.GlobalCollapsed ],
 		[ null, '/domains/manage/all/email/domain.com', SidebarType.GlobalCollapsed ],
@@ -79,8 +50,7 @@ describe( 'getSidebarType', () => {
 		[ null, '/start', SidebarType.None ],
 		[ null, '/setup', SidebarType.None ],
 
-		[ sitePlansTangled, '/plans/example.com', SidebarType.UnifiedSiteDefault ],
-		[ sitePlansUntangled, '/plans/example.com', SidebarType.GlobalCollapsed ],
+		[ siteDefault, '/plans/example.com', SidebarType.UnifiedSiteDefault ],
 	] )( 'should return correct sidebar type', ( selectedSite, route, expected ) => {
 		const section =
 			sections.findLast( ( s ) =>
@@ -105,10 +75,6 @@ describe( 'getSidebarType', () => {
 					},
 				}
 			: {};
-
-		if ( selectedSite?.isPlansPageUntangled ) {
-			( isPlansPageUntangled as Mock ).mockReturnValue( true );
-		}
 
 		const actual = getSidebarType( {
 			state,

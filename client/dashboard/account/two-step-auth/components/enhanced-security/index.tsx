@@ -1,7 +1,8 @@
 import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
@@ -37,7 +38,7 @@ export default function EnhancedSecurity() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Enhanced account security' ) } level={ 3 } />
 					<ToggleControl
 						__nextHasNoMarginBottom
@@ -54,7 +55,7 @@ export default function EnhancedSecurity() {
 									)
 						}
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

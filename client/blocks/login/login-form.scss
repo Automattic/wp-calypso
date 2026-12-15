@@ -1,7 +1,7 @@
-@import "@automattic/onboarding/styles/mixins";
-@import "@automattic/typography/styles/variables";
-@import "@wordpress/base-styles/breakpoints";
-@import "@wordpress/base-styles/mixins";
+@import '@automattic/onboarding/styles/mixins';
+@import '@automattic/typography/styles/variables';
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
 
 $breakpoint-mobile: 782px; //Mobile size.
 
@@ -47,12 +47,12 @@ $breakpoint-mobile: 782px; //Mobile size.
 	display: none;
 	font-size: 0.75rem;
 	line-height: 16px;
-	color: var(--color-link);
+	color: var( --color-link );
 	text-decoration: underline;
 
 	&:hover,
 	&:focus {
-		color: var(--color-link-dark);
+		color: var( --color-link-dark );
 	}
 
 	@include break-large {
@@ -72,17 +72,17 @@ $breakpoint-mobile: 782px; //Mobile size.
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: var(--wpds-dimension-gap-lg);
+	gap: var( --wpds-dimension-gap-lg );
 }
 
 .login .login__form-username-label-row .login__form-lost-password {
 	font-size: $font-body-small;
-	color: var(--color-link);
+	color: var( --color-link );
 	text-decoration: underline;
 
 	&:hover,
 	&:focus {
-		color: var(--color-link-dark);
+		color: var( --color-link-dark );
 	}
 }
 
@@ -96,7 +96,7 @@ form {
 	}
 }
 
-.layout:not(.is-grav-powered-client) {
+.layout:not( .is-grav-powered-client ) {
 	.login {
 		display: flex;
 		flex-direction: column;
@@ -120,19 +120,19 @@ form {
 			max-width: 758px;
 			margin: 0;
 
-			@media (min-width: $breakpoint-mobile) {
+			@media ( min-width: $breakpoint-mobile ) {
 				flex-direction: row;
 			}
 
 			.card.login__form,
 			.card.auth-form__social {
 				width: 100%;
-				max-width: var(--login-form-column-max-width);
+				max-width: var( --login-form-column-max-width );
 				margin: 0;
 			}
 
-			.card.login__form:not(:lang(en)):not(:lang(ko)):not(:lang(zh)),
-			.card.auth-form__social:not(:lang(en)):not(:lang(ko)):not(:lang(zh)) {
+			.card.login__form:not( :lang( en ) ):not( :lang( ko ) ):not( :lang( zh ) ),
+			.card.auth-form__social:not( :lang( en ) ):not( :lang( ko ) ):not( :lang( zh ) ) {
 				flex-shrink: 0;
 			}
 
@@ -163,16 +163,16 @@ form {
 			margin-bottom: 0;
 		}
 
-		.login__form-password:not(.is-hidden) {
-			margin-top: var(--wpds-dimension-gap-lg);
+		.login__form-password:not( .is-hidden ) {
+			margin-top: var( --wpds-dimension-gap-lg );
 		}
 
 		.login__form-action .components-button {
-			margin: var(--wpds-dimension-gap-lg) 0 0;
+			margin: var( --wpds-dimension-gap-lg ) 0 0;
 		}
 
 		.auth-form__social-buttons .auth-form__social-buttons-container {
-			gap: var(--wpds-dimension-gap-sm);
+			gap: var( --wpds-dimension-gap-sm );
 		}
 	}
 
@@ -200,14 +200,14 @@ form {
 
 	.login__form-jetpack-terms {
 		margin-top: 24px;
-		color: var(--studio-gray-50, #646970);
+		color: var( --studio-gray-50, #646970 );
 
 		@include body-small;
 		line-height: 20px;
 		word-wrap: break-word;
 
 		a {
-			color: var(--studio-gray-50, #646970);
+			color: var( --studio-gray-50, #646970 );
 			text-decoration: underline;
 		}
 	}
@@ -216,7 +216,7 @@ form {
 .login__form .dashboard-notice {
 	margin-bottom: 24px;
 
-	@media (min-width: $breakpoint-mobile) {
+	@media ( min-width: $breakpoint-mobile ) {
 		margin-top: 12px;
 	}
 }
@@ -230,5 +230,50 @@ form {
 }
 
 .login__form .login__form-blackbox-challenge.has-visible-challenge {
-	margin-block-start: var(--wpds-dimension-gap-lg, 16px);
+	margin-block-start: var( --wpds-dimension-gap-lg, 16px );
+}
+
+.login__claude-connector-loader {
+	display: flex;
+	justify-content: center;
+	margin-block-end: 16px;
+}
+
+.login__social-link-confirm {
+	.login__form-userdata input[readonly] {
+		background-color: var( --color-neutral-0, #f6f7f7 );
+	}
+
+	.login__form-password {
+		margin-top: var( --wpds-dimension-gap-lg, 16px );
+	}
+
+	.login__form-action .components-button {
+		justify-content: center;
+		width: 100%;
+	}
+}
+
+.login__social-link-confirm-social {
+	margin-block-start: var( --wpds-dimension-gap-lg, 16px );
+
+	.card.auth-form__social {
+		box-shadow: none;
+		margin: 0;
+		padding: 0;
+	}
+}
+
+.login__social-link-confirm-social-label {
+	color: var( --color-text-subtle, #646970 );
+	margin-block-end: 8px;
+	text-align: center;
+}
+
+.login__social-link-confirm-links {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-block-start: var( --wpds-dimension-gap-lg, 16px );
 }

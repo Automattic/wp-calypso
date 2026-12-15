@@ -19,7 +19,7 @@ export const pluginsScheduledUpdatesIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'plugins-scheduled-updates' )( {
+		createLazyRoute( 'plugins-scheduled-updates-index' )( {
 			component: d.default,
 		} )
 	)

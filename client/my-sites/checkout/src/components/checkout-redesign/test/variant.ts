@@ -24,7 +24,6 @@ const eligibleArgs = {
 	responseCart: getEmptyResponseCart(),
 	isJetpackNotAtomic: false,
 	isGravatarDomain: false,
-	isStepContainerV2: false,
 };
 
 describe( 'getRequestedCheckoutRedesignVariant', () => {
@@ -91,10 +90,7 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		).toBe( true );
 	} );
 
-	it( 'leaves other brands and layouts on control', () => {
-		expect( isEligibleForCheckoutRedesign( { ...eligibleArgs, isStepContainerV2: true } ) ).toBe(
-			false
-		);
+	it( 'leaves other brands on control', () => {
 		expect( isEligibleForCheckoutRedesign( { ...eligibleArgs, isJetpackNotAtomic: true } ) ).toBe(
 			false
 		);

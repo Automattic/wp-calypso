@@ -1,4 +1,5 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button } from '@wordpress/components';
 import { useThemeTierBadgeContext } from './theme-tier-badge-context';
 
@@ -15,9 +16,9 @@ export default function ThemeTierBadgeCheckoutLink( { children, plan } ) {
 		const params = new URLSearchParams();
 		params.append( 'redirect_to', window.location.href.replace( window.location.origin, '' ) );
 
-		window.location.href = `/checkout/${ encodeURIComponent(
-			siteSlug
-		) }/${ plan }?${ params.toString() }`;
+		browserLocation.assign(
+			`/checkout/${ encodeURIComponent( siteSlug ) }/${ plan }?${ params.toString() }`
+		);
 	};
 
 	return (

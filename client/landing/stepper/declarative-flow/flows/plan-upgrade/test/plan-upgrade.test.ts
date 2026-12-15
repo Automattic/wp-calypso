@@ -1,7 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { type Mock, vi } from 'vitest';
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { STEPS } from '../../../internals/steps';
 import planUpgradeFlow from '../plan-upgrade';
 
@@ -36,7 +37,7 @@ const submitPlan = ( plan: string ) =>
 		providedDependencies: { stepName: 'plans', cartItems: [ { product_slug: plan } ] },
 	} );
 
-const checkoutUrl = () => ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ];
+const checkoutUrl = () => vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ];
 
 const goBack = () => {
 	const stepsProps = planUpgradeFlow.useStepsProps!() as Record<
@@ -44,7 +45,7 @@ const goBack = () => {
 		{ wrapperProps: { goBack: () => void } }
 	>;
 	stepsProps[ STEPS.UNIFIED_PLANS.slug ].wrapperProps.goBack();
-	return ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ];
+	return vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ];
 };
 
 describe( 'plan-upgrade flow', () => {
@@ -52,10 +53,11 @@ describe( 'plan-upgrade flow', () => {
 		vi.clearAllMocks();
 		mockQuery = { siteSlug: 'example.wordpress.com' };
 		mockSitePlan = 'personal-bundle';
-		Object.defineProperty( window, 'location', {
-			value: { ...window.location, assign: vi.fn() },
-			writable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'checks out the products it was given alongside the plan', () => {

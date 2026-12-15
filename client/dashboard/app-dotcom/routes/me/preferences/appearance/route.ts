@@ -6,7 +6,7 @@ import { dashboardRedirect } from '../../../../../app/router/redirect';
 import { isDashboardBackport } from '../../../../../utils/is-dashboard-backport';
 import { preferencesRoute } from '../route';
 
-export const appearanceRoute = createRoute( {
+export const preferencesAppearanceRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -35,7 +35,7 @@ export const appearanceRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'appearance' )( {
+		createLazyRoute( 'preferences-appearance' )( {
 			component: d.default,
 		} )
 	)

@@ -9,10 +9,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -103,7 +104,7 @@ const DEFAULT_LAYOUTS = {
 	table: {},
 };
 
-export default function DomainDns() {
+export default function DomainDnsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const router = useRouter();
 	const { recordTracksEvent } = useAnalytics();
@@ -382,7 +383,7 @@ export default function DomainDns() {
 		<PageLayout
 			size="small"
 			header={
-				<VStack>
+				<Stack direction="column" gap="sm">
 					<PageHeader
 						prefix={ <Breadcrumbs length={ 2 } /> }
 						actions={
@@ -422,7 +423,7 @@ export default function DomainDns() {
 						}
 						description={ <DnsDescription /> }
 					/>
-				</VStack>
+				</Stack>
 			}
 		>
 			{ renderDnsRecordsExplanationNotice() }

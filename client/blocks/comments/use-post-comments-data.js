@@ -80,6 +80,7 @@ export const usePostCommentsData = ( props ) => {
 		siteId,
 		postId,
 		status: props.commentsFilter,
+		number: props.preview ? props.initialSize : undefined,
 		displayStatus: props.commentsFilterDisplay ?? props.commentsFilter,
 		commentTotal: props.commentCount,
 		authorId: currentUserId,

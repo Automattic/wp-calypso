@@ -1,10 +1,6 @@
-import {
-	Modal,
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 
 interface RestoreDefaultEmailRecordsProps {
@@ -25,7 +21,7 @@ export default function RestoreDefaultEmailRecords( {
 	}
 	return (
 		<Modal title={ __( 'Restore email records' ) } onRequestClose={ onCancel }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>
 					{ __( 'This will restore SPF, DKIM and DMARC records to their default configurations.' ) }
 				</Text>
@@ -43,7 +39,7 @@ export default function RestoreDefaultEmailRecords( {
 						{ __( 'Restore' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

@@ -1,3 +1,5 @@
+import { browserLocation } from '@automattic/calypso-url';
+
 const ALLOWED_PROTOCOLS = [ 'http:', 'https:' ];
 
 /**
@@ -92,7 +94,7 @@ const WPiFrameResize = ( contentWrapper ) => {
 					targetURL.host === sourceURL.host &&
 					document.activeElement === source
 				) {
-					window.top.location.href = targetURL.href;
+					browserLocation.assign( targetURL.href );
 				}
 			}
 		}

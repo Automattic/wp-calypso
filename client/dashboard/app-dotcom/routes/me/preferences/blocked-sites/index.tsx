@@ -57,7 +57,7 @@ const fields: Field< BlockedSite >[] = [
 	},
 ];
 
-export default function BlockedSites() {
+export default function PreferencesBlockedSitesScreen() {
 	const rafIdRef = useRef< number | null >( null );
 	const ref = useRef< HTMLDivElement >( null );
 	const dataviewsRef = useRef< HTMLDivElement | null >( null );

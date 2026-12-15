@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 /**
  * Tests for useErrorNotice hook
  *
@@ -210,11 +211,8 @@ describe( 'useErrorNotice', () => {
 		} );
 
 		it( 'shows warning notice with "Upgrade plan" for my-jetpack URL on current origin', () => {
-			const savedOrigin = window.location.origin;
-			Object.defineProperty( window, 'location', {
-				value: { origin: 'https://example.com' },
-				writable: true,
-			} );
+			const savedUrl = window.location.href;
+			jsdom.reconfigure( { url: 'https://example.com/' } );
 
 			try {
 				renderHook( () =>
@@ -234,10 +232,7 @@ describe( 'useErrorNotice', () => {
 					},
 				] );
 			} finally {
-				Object.defineProperty( window, 'location', {
-					value: new URL( savedOrigin ),
-					writable: true,
-				} );
+				jsdom.reconfigure( { url: savedUrl } );
 			}
 		} );
 

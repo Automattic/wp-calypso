@@ -1,11 +1,11 @@
 import { userSettingsMutation } from '@automattic/api-queries';
 import { getTrackingPrefs, setTrackingPrefs } from '@automattic/calypso-analytics';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { DataForm, Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useIsRegionInCcpaZone } from '../../../../app/analytics/country-code-cookie-gdpr';
 import { Card, CardBody } from '../../../../components/card';
@@ -73,11 +73,11 @@ export default function DoNotSellCard() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Do not sell or share my data' ) }
 						description={
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text variant="muted" lineHeight="20px">
 									{ createInterpolateElement(
 										__(
@@ -135,7 +135,7 @@ export default function DoNotSellCard() {
 										}
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 						}
 						level={ 3 }
 					/>
@@ -145,7 +145,7 @@ export default function DoNotSellCard() {
 						form={ form }
 						onChange={ handleChange }
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

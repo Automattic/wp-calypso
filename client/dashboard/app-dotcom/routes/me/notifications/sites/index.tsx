@@ -1,6 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Suspense } from 'react';
 import { BrowserNotificationCard } from '../../../../../account/site-notifications/components/browser-notification-card';
 import { BrowserNotificationNotice } from '../../../../../account/site-notifications/components/browser-notification-notice';
@@ -12,7 +12,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function NotificationsSites() {
+export default function MeNotificationsSitesScreen() {
 	return (
 		<PageLayout
 			size="small"
@@ -29,13 +29,13 @@ export default function NotificationsSites() {
 			<BrowserNotificationNotice />
 			<PausedNotificationNotice />
 
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<BrowserNotificationCard />
 				{ isEnabled( 'notifications/subscriber-alerts' ) && <SubscriberNotificationCard /> }
 				<Suspense fallback={ <Loading /> }>
 					<SiteListSettings />
 				</Suspense>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

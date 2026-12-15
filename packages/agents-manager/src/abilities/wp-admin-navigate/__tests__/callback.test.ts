@@ -1,3 +1,5 @@
+/// <reference types="vitest/jsdom" />
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../../utils/tracks';
 import {
@@ -28,21 +30,15 @@ beforeEach( () => {
 	sessionStorage.clear();
 	vi.useFakeTimers();
 	vi.clearAllMocks();
-	// A writable stub, so the redirect assignment does not hit jsdom's
-	// unimplemented navigation.
-	Reflect.deleteProperty( window, 'location' );
-	( window as { location: unknown } ).location = {
-		origin: 'https://example.wordpress.com',
-		href: 'https://example.wordpress.com/wp-admin/index.php',
-		pathname: '/wp-admin/index.php',
-		search: '',
-		reload: vi.fn(),
-	};
+	jsdom.reconfigure( { url: 'https://example.wordpress.com/wp-admin/index.php' } );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
 } );
 
 afterEach( () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	jsdom.reconfigure( { url: 'http://localhost/' } );
 } );
 
 describe( 'wpAdminNavigateCallback', () => {
@@ -65,10 +61,10 @@ describe( 'wpAdminNavigateCallback', () => {
 			toolCallId: 'call-1',
 			toolId: 'wp_admin__navigate',
 		} );
-		expect( window.location.href ).not.toBe( '/wp-admin/plugins.php' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 		vi.advanceTimersByTime( 1000 );
-		expect( window.location.href ).toBe( '/wp-admin/plugins.php' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/wp-admin/plugins.php' );
 	} );
 
 	it( 'normalizes the destination, keeping the query and dropping the hash', async () => {
@@ -137,7 +133,7 @@ describe( 'wpAdminNavigateCallback', () => {
 
 		expect( result.result.success ).toBe( false );
 		expect( vi.getTimerCount() ).toBe( 0 );
-		expect( window.location.href ).not.toBe( '/wp-admin/plugins.php' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( error ).toHaveBeenCalled();
 		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
 	} );
@@ -147,26 +143,24 @@ describe( 'wpAdminNavigateCallback', () => {
 		vi.advanceTimersByTime( 1000 );
 
 		expect( result.result.success ).toBe( true );
-		expect( window.location.reload ).toHaveBeenCalled();
-		expect( window.location.href ).toBe( 'https://example.wordpress.com/wp-admin/index.php' );
+		expect( browserLocation.reload ).toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
-	it( 're-dispatches the pending event at redirect time, before the URL changes', async () => {
+	it( 're-dispatches the pending event at redirect time, before the redirect', async () => {
 		// The re-dispatch re-arms the hook's `beforeunload` probe on the
 		// pre-redirect page, ahead of the unsaved-changes dialog.
-		const hrefsAtDispatch: string[] = [];
-		const onPending = () => hrefsAtDispatch.push( window.location.href );
+		const redirectedAtDispatch: boolean[] = [];
+		const onPending = () =>
+			redirectedAtDispatch.push( vi.mocked( browserLocation.assign ).mock.calls.length > 0 );
 		window.addEventListener( NAVIGATION_PENDING_EVENT, onPending );
 
 		await wpAdminNavigateCallback( { path: '/wp-admin/plugins.php' } );
 		vi.advanceTimersByTime( 1000 );
 		window.removeEventListener( NAVIGATION_PENDING_EVENT, onPending );
 
-		expect( hrefsAtDispatch ).toEqual( [
-			'https://example.wordpress.com/wp-admin/index.php',
-			'https://example.wordpress.com/wp-admin/index.php',
-		] );
-		expect( window.location.href ).toBe( '/wp-admin/plugins.php' );
+		expect( redirectedAtDispatch ).toEqual( [ false, false ] );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/wp-admin/plugins.php' );
 	} );
 
 	it.each( [
@@ -177,7 +171,7 @@ describe( 'wpAdminNavigateCallback', () => {
 		arrange();
 		vi.advanceTimersByTime( 1000 );
 
-		expect( window.location.href ).toBe( 'https://example.wordpress.com/wp-admin/index.php' );
-		expect( window.location.reload ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.reload ).not.toHaveBeenCalled();
 	} );
 } );

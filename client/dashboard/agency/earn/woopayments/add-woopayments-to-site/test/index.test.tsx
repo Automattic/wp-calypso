@@ -59,10 +59,6 @@ describe( 'AddWooPaymentsToSite', () => {
 		recordTracksEvent.mockClear();
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'opens once for each request, while it stays mounted', async () => {
 		const user = userEvent.setup();
 		render( <Page /> );

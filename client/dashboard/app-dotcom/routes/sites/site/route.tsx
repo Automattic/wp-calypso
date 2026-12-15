@@ -42,7 +42,7 @@ import { hasSiteTrialEnded } from '../../../../utils/site-plan';
 import { isWordPressMigration, shouldShowMigrationOverview } from '../../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
-import { siteDifmLiteInProgressRoute } from './site-building-in-progress/route';
+import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
@@ -273,7 +273,7 @@ export const siteOverviewRoute = createRoute( {
 // Site routes which are still allowed to be accessed while a site gets the DIFM lite process.
 // Defined as a `function` so that routes defined earlier can reference routes defined later.
 function getDifmLiteAllowedRoutes() {
-	return [ siteDifmLiteInProgressRoute.id, siteDomainsRoute.id ];
+	return [ siteBuildingInProgressRoute.id, siteDomainsRoute.id ];
 }
 
 function isOnOverviewRoute( routeId: string | undefined ) {

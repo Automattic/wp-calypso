@@ -6,9 +6,10 @@ import {
 	resendAccountRecoveryEmailValidationMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -129,7 +130,7 @@ export default function RecoveryEmail() {
 		<>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader title={ __( 'Recovery email' ) } level={ 3 } />
 						{ emailMatchesAccountEmail && (
 							<Notice variant="warning" title={ __( 'Use a different recovery email' ) }>
@@ -160,7 +161,7 @@ export default function RecoveryEmail() {
 							</Notice>
 						) }
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<DataForm< SecurityEmailFormData >
 									data={ formData }
 									fields={ fields }
@@ -200,9 +201,9 @@ export default function RecoveryEmail() {
 										</Button>
 									) }
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<ConfirmModal

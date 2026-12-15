@@ -70,6 +70,7 @@ export interface UserPreferences {
 	'sites-landing-page'?: SitesLandingPage;
 	'logged-in-homepage'?: LoggedInHomepagePreference;
 	[ key: `cancel-flow-start-${ number }` ]: CancelFlowStart | undefined; // Keyed by site ID
+	[ key: `free-plan-trial-notice-dismissed-${ number }` ]: string | undefined; // The trial stage whose notice the user dismissed, keyed by site ID
 	[ key: `cancel-purchase-survey-completed-${ string | number }` ]: string | undefined;
 	[ key: `cancellation-offer-accepted-notice-dismissed-${ string | number }` ]: string | undefined;
 	'achievements-visibility'?: 'public' | 'private';

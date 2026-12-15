@@ -1,7 +1,8 @@
 import { userPreferenceMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { ToggleControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../components/card';
@@ -9,7 +10,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 
-export default function ReaderPreferences() {
+export default function PreferencesReaderScreen() {
 	const { data: isSeenPostsEnabled } = useSuspenseQuery(
 		userPreferenceQuery( 'reader-seen-posts' )
 	);
@@ -35,7 +36,7 @@ export default function ReaderPreferences() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Read status' ) }
@@ -50,7 +51,7 @@ export default function ReaderPreferences() {
 							disabled={ isPending }
 							onChange={ ( enabled ) => saveSeenPostsPreference( enabled ) }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</PageLayout>

@@ -8,7 +8,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { billingRoute } from '../route';
 
-export const taxDetailsRoute = createRoute( {
+export const billingTaxDetailsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -27,7 +27,7 @@ export const taxDetailsRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'tax-details' )( {
+		createLazyRoute( 'billing-tax-details' )( {
 			component: d.default,
 		} )
 	)

@@ -94,7 +94,12 @@ describe( 'NotePanel', () => {
 	it( 'offers the full view when the host provides one', async () => {
 		const onOpenFullView = vi.fn();
 		renderWithProvider(
-			<AppProvider client={ null } locale="en" onOpenFullView={ onOpenFullView }>
+			<AppProvider
+				client={ null }
+				locale="en"
+				features={ { fullView: true } }
+				onOpenFullView={ onOpenFullView }
+			>
 				<NodePanel { ...defaultProps } />
 			</AppProvider>
 		);
@@ -107,7 +112,12 @@ describe( 'NotePanel', () => {
 	it( 'opens the full view on the selected tab and records the click', async () => {
 		const onOpenFullView = vi.fn();
 		renderWithProvider(
-			<AppProvider client={ null } locale="en" onOpenFullView={ onOpenFullView }>
+			<AppProvider
+				client={ null }
+				locale="en"
+				features={ { fullView: true } }
+				onOpenFullView={ onOpenFullView }
+			>
 				<NodePanel { ...defaultProps } filterName="unread" />
 			</AppProvider>
 		);
@@ -168,9 +178,16 @@ describe( 'NotePanel', () => {
 			body: [],
 		};
 
-		const renderPanel = ( props: Partial< ComponentProps< typeof NodePanel > > ) => {
+		const renderPanel = (
+			props: Partial< ComponentProps< typeof NodePanel > >,
+			markAllAsRead = false
+		) => {
 			initWpcom( { req: { get: async () => ( { notes: [ { id: unreadNote.id } ] } ) } } );
-			renderWithProvider( <NodePanel { ...defaultProps } { ...props } /> );
+			renderWithProvider(
+				<AppProvider client={ null } locale="en" features={ { markAllAsRead } }>
+					<NodePanel { ...defaultProps } { ...props } />
+				</AppProvider>
+			);
 			act( () => {
 				store.dispatch( actions.notes.addNotes( [ unreadNote ] ) );
 				store.dispatch( actions.ui.loadedNotes() );
@@ -180,14 +197,14 @@ describe( 'NotePanel', () => {
 		it.each( [ 'all', 'unread' ] as const )(
 			'offers to mark them all as read on the "%s" tab when the host asks for it',
 			async ( filterName ) => {
-				renderPanel( { showMarkAllAsRead: true, filterName } );
+				renderPanel( { filterName }, true );
 
 				expect( await screen.findByRole( 'button', { name: 'Mark 1 as read' } ) ).toBeVisible();
 			}
 		);
 
 		it( 'does not offer it on a tab that lists only some of them', async () => {
-			renderPanel( { showMarkAllAsRead: true, filterName: 'comments' } );
+			renderPanel( { filterName: 'comments' }, true );
 
 			await screen.findByRole( 'tab', { name: 'Comments', selected: true } );
 			expect( screen.queryByRole( 'button', { name: /as read$/ } ) ).not.toBeInTheDocument();

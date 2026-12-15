@@ -2,7 +2,7 @@ import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { emailsRoute } from '../route';
 
-export const addEmailForwarderRoute = createRoute( {
+export const emailsAddForwarderRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -14,7 +14,7 @@ export const addEmailForwarderRoute = createRoute( {
 	path: 'add-forwarder',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'add-email-forwarder' )( {
+		createLazyRoute( 'emails-add-forwarder' )( {
 			component: d.default,
 		} )
 	)

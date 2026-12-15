@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
@@ -13,7 +14,7 @@ export const FLASH_QUERY_PARAM = 'flash';
 
 export function reloadWithFlashMessage( messageId: string ) {
 	const newUrl = addQueryArgs( window.location.href, { [ FLASH_QUERY_PARAM ]: messageId } );
-	window.location.replace( newUrl );
+	browserLocation.replace( newUrl );
 }
 
 /**

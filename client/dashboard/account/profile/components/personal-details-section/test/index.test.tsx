@@ -3,12 +3,13 @@
  */
 
 import '@testing-library/jest-dom';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { onTestFinished, vi } from 'vitest';
+import { vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
 import { render as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
@@ -87,22 +88,10 @@ function render( ...args: Parameters< typeof testUtilsRender > ) {
 	return testUtilsRender( ...args );
 }
 
-function mockLocationReplace() {
-	const originalLocation = window.location;
-	const replace = vi.fn();
-	Object.defineProperty( window, 'location', {
-		writable: true,
-		value: { ...originalLocation, replace },
-	} );
-	onTestFinished( () => {
-		Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
-	} );
-	return replace;
-}
-
 describe( '<PersonalDetailsSection>', () => {
 	afterEach( () => {
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );
@@ -392,7 +381,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
 				.reply( 200, { success: true } );
-			const locationReplace = mockLocationReplace();
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 
 			expect( dialog ).toHaveTextContent(
 				'Your username will change from johndoe to newusername. This can’t be undone.'
@@ -412,7 +401,7 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'none' }
 				);
 			} );
-			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith(
 				expect.stringContaining( 'flash=username' )
 			);
 		} );
@@ -434,7 +423,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'new' } )
 				.reply( 200, { success: true } );
-			const locationReplace = mockLocationReplace();
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 
 			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
 
@@ -447,7 +436,7 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'new' }
 				);
 			} );
-			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+			expect( browserLocation.replace ).toHaveBeenCalledExactlyOnceWith(
 				expect.stringContaining( 'flash=username' )
 			);
 		} );

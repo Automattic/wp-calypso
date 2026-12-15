@@ -3,28 +3,15 @@ import page from '@automattic/calypso-router';
 import {
 	makeLayout,
 	render as clientRender,
-	setSelectedSiteIdByOrigin,
-	maybeRedirectToMultiSiteDashboard,
+	redirectToMultiSiteDashboard,
 } from 'calypso/controller';
 import { setupPreferences } from 'calypso/controller/preferences';
-import { TELEGRAM_CONNECT_PATH, telegramConnect } from 'calypso/telegram-connect/controller';
-import { WORDPRESS_AGENT_PATH, wordpressAgent } from 'calypso/wordpress-agent/controller';
 import * as controller from './controller';
 
 import './style.scss';
 
 export default function () {
-	page(
-		'/me',
-		controller.maybeRedirectToDashboard,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me' ),
-		controller.sidebar,
-		setSelectedSiteIdByOrigin,
-		controller.profile,
-		makeLayout,
-		clientRender
-	);
+	page( '/me', redirectToMultiSiteDashboard( '/me', 'me-profile' ) );
 
 	// Redirect previous URLs
 	page( '/me/profile', controller.profileRedirect, makeLayout, clientRender );
@@ -34,72 +21,38 @@ export default function () {
 	page( '/me/trophies', controller.profileRedirect, makeLayout, clientRender );
 	page( '/me/find-friends', controller.profileRedirect, makeLayout, clientRender );
 
-	page( TELEGRAM_CONNECT_PATH, setupPreferences, telegramConnect, makeLayout, clientRender );
+	// Telegram bot connection links land here with `telegram_id`, `token`, `ts` and `bot`, which the
+	// Dashboard reads.
+	page( '/me/get-apps/telegram-connect', redirectToMultiSiteDashboard( '/me/agent', 'me-agent' ) );
 	if ( config.isEnabled( 'wordpress-agent-slack' ) ) {
+		// Slack pairing links land here with `pair_token` and `slack`, which the Dashboard reads.
+		page( '/me/get-apps/wordpress-agent', redirectToMultiSiteDashboard( '/me/agent', 'me-agent' ) );
+	}
+
+	page( '/me/get-apps', controller.appsRedirect );
+
+	if ( config.isEnabled( 'sign-in-with-claude' ) ) {
 		page(
-			WORDPRESS_AGENT_PATH,
+			'/me/connect-claude',
 			setupPreferences,
-			controller.sidebar,
-			wordpressAgent,
+			controller.connectClaude,
 			makeLayout,
 			clientRender
 		);
 	}
 
-	page( '/me/get-apps', controller.appsRedirect );
-
 	// Old setup URLs; manual setup now lives in the dashboard.
-	page(
-		'/me/mcp/setup',
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/setup', () => true )
-	);
-	page(
-		'/me/mcp-setup',
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/setup', () => true )
-	);
-	page(
-		'/me/mcp/read',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/read' ),
-		controller.sidebar,
-		controller.mcpRead,
-		makeLayout,
-		clientRender
-	);
-	page(
-		'/me/mcp/write',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/write' ),
-		controller.sidebar,
-		controller.mcpWrite,
-		makeLayout,
-		clientRender
-	);
+	page( '/me/mcp/setup', redirectToMultiSiteDashboard( '/me/preferences/mcp/setup', 'me-mcp' ) );
+	page( '/me/mcp-setup', redirectToMultiSiteDashboard( '/me/preferences/mcp/setup', 'me-mcp' ) );
+	page( '/me/mcp/read', redirectToMultiSiteDashboard( '/me/preferences/mcp/read', 'me-mcp' ) );
+	page( '/me/mcp/write', redirectToMultiSiteDashboard( '/me/preferences/mcp/write', 'me-mcp' ) );
 	page(
 		'/me/mcp/mcp-sites',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/mcp-sites' ),
-		controller.sidebar,
-		controller.mcpMcpSites,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/preferences/mcp/mcp-sites', 'me-mcp' )
 	);
 	page(
 		'/me/mcp/add-site',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/preferences/mcp/mcp-sites' ),
-		controller.sidebar,
-		controller.mcpAddSite,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/preferences/mcp/mcp-sites', 'me-mcp' )
 	);
-	page(
-		'/me/mcp',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/mcp' ),
-		controller.sidebar,
-		controller.mcp,
-		makeLayout,
-		clientRender
-	);
+	page( '/me/mcp', redirectToMultiSiteDashboard( '/me/mcp', 'me-mcp' ) );
 }

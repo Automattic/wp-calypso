@@ -716,7 +716,7 @@ export type SitePlansSearch = {
 	redirect_to?: string;
 };
 
-export default function SitePlans( {
+export default function SitePlansScreen( {
 	siteSlug,
 	search = {},
 }: {

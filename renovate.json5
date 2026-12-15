@@ -30,6 +30,12 @@
 			groupName: 'nodejs',
 			matchDepNames: [ '@types/node' ],
 		},
+		{
+			// See pgle0O-1Yx-p2.
+			matchDepNames: [ 'node', 'cimg/node', '@types/node' ],
+			matchUpdateTypes: [ 'major' ],
+			enabled: false,
+		},
 		// Peer ranges are widened in a separate rule: `extends: [ ':widenPeerDependencies' ]` nests a
 		// peerDependencies-only rule, which keeps the rest of the rule from applying to other deps.
 		{ extends: [ 'monorepo:react' ], prPriority: 2 },

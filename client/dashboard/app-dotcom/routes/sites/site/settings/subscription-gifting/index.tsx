@@ -41,7 +41,11 @@ const form = {
 	fields: [ { id: 'wpcom_gifting_subscription' } as FormField ],
 };
 
-export default function SubscriptionGiftingSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsSubscriptionGiftingScreen( {
+	siteSlug,
+}: {
+	siteSlug: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 	const mutation = useMutation(

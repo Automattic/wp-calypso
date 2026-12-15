@@ -11,6 +11,39 @@
 @import '@wordpress/base-styles/breakpoints';
 @import 'calypso/assets/stylesheets/shared/mixins/long-content-fade';
 
+$stream-width: 600px;
+$stream-sidebar-width: 300px;
+$stream-column-gap: 40px;
+
+body.is-reader-page .main.reader-stream {
+	margin-inline: auto;
+
+	&:not(.no-padding) {
+		max-width: $stream-width;
+		padding-inline: 16px;
+
+		@media (max-width: $break-small) {
+			padding-inline: 12px;
+		}
+	}
+
+	&.no-padding {
+		max-width: $stream-width - 32px;
+	}
+
+	&.is-two-columns {
+		max-width: $stream-width + $stream-sidebar-width + $stream-column-gap;
+
+		.reader__content {
+			min-width: 0;
+		}
+	}
+}
+
+body.is-section-reader div.layout.is-global-sidebar-visible .reader-stream .navigation-header::after {
+	margin-block: 16px 0;
+}
+
 .following {
 
 	@include breakpoint-deprecated( '<660px' ) {
@@ -79,58 +112,53 @@
 		color: var( --color-neutral-20 );
 	}
 
-	// Loading Placeholders
-	&.is-placeholder {
-		pointer-events: none;
-		user-select: none;
-		// `<Card>` from `@automattic/components` defaults to a
-		// `box-shadow: 0 0 0 1px var(--color-border-subtle)` that simulates
-		// a 1px border around the card. Reset it on the placeholder so the
-		// simulated border doesn't flash before the surrounding stream
-		// styles take over once data lands.
+	&.is-placeholder,
+	&.is-x-post {
 		box-shadow: none;
-		border-bottom: 1px solid #e9e9ea;
-		border-radius: 6px; /* stylelint-disable-line scales/radii */
-		margin-bottom: 16px;
-		padding: 6px 16px 30px;
+		margin: 0;
+		padding: 16px 0;
+		border-radius: 0;
+		border-block-end: 1px solid var( --color-border-subtle );
+	}
 
-		@include breakpoint-deprecated( '<660px' ) {
-			margin: 0 15px 16px;
-		}
+	&.is-placeholder {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr);
+		gap: 12px;
+		padding-block: 24px 36px;
+		pointer-events: none;
 
-		.reader__placeholder-text,
-		.site-icon {
-			color: transparent;
+		> span {
+			height: 12px;
+			border-radius: 4px;
 			background-color: var( --color-neutral-0 );
-			animation: loading-fade 1.6s ease-in-out infinite;
+
+			@media (prefers-reduced-motion: no-preference) {
+				animation: loading-fade 1.6s ease-in-out infinite;
+			}
 
 			@include ui-mixins.when-dark-theme {
 				background-color: var( --color-border-subtle );
 			}
 		}
 
-		.site-icon {
-			display: inline-block;
-			margin-right: 6px;
-			height: 16px;
-			width: 16px;
+		.reader__placeholder-icon {
+			grid-row: span 4;
+			height: 40px;
+			border-radius: 50%;
 		}
 
-		.reader__post-time-placeholder {
-			position: relative;
-			font-size: $font-body-small;
-
-			@include breakpoint-deprecated( '<480px' ) {
-				font-size: $font-body-small;
-			}
+		.reader__placeholder-byline {
+			width: 38%;
 		}
 
-		.reader__post-title {
-			margin-top: 0;
+		.reader__placeholder-title {
+			width: 65%;
+			height: 18px;
 		}
 
-		.reader__post-footer {
-			margin-left: 0;
+		.reader__placeholder-text:last-child {
+			width: 80%;
 		}
 	}
 
@@ -160,8 +188,6 @@
 
 	&.is-x-post {
 		background: transparent;
-		box-shadow: none;
-		padding: 16px 24px;
 		display: flex;
 		align-items: center;
 
@@ -245,18 +271,6 @@
 .is-section-reader {
 	// X-Posts
 	.reader__card.card.is-x-post {
-		margin: 0;
-		padding: 16px 0 32px;
-		border-bottom: 1px solid #e9e9ea;
-
-		@include breakpoint-deprecated( '<660px' ) {
-			padding: 16px 16px 32px;
-		}
-
-		+ .reader-post-card {
-			margin-top: 16px;
-		}
-
 		.reader__post-title-link,
 		.reader__post-title-link:visited {
 			color: var( --color-neutral-50 );
@@ -485,15 +499,6 @@ body.is-section-reader div.layout.is-global-sidebar-visible .is-site-stream .bac
 	@include clear-fix;
 }
 
-.reader__post-byline {
-	display: flex;
-	flex-flow: row nowrap;
-	align-items: baseline;
-	color: var( --color-neutral-20 );
-	font-size: $font-body-extra-small;
-	line-height: 1;
-}
-
 // In-stream Recommendations
 .reader-stream__recommended-posts {
 	padding-bottom: 12px;
@@ -638,7 +643,7 @@ body.is-section-reader div.layout.is-global-sidebar-visible .is-site-stream .bac
 	align-items: flex-start;
 	display: flex;
 	flex-wrap: nowrap;
-	gap: 40px;
+	gap: $stream-column-gap;
 	justify-content: flex-start;
 }
 
@@ -692,9 +697,13 @@ body.is-section-reader div.layout.is-global-sidebar-visible .is-site-stream .bac
 	}
 }
 
+.stream__two-column .stream__right-column {
+	flex: 0 0 $stream-sidebar-width;
+	min-width: 0;
+}
+
 .stream__right-column {
 	margin: 16px 0 0;
-	min-width: 300px;
 
 	.reader-sidebar-site,
 	.reader-sidebar-more {
@@ -970,11 +979,6 @@ body.is-section-reader div.layout.is-global-sidebar-visible .is-site-stream .bac
 	@include break-medium {
 		margin-top: 0;
 	}
-}
-
-// Stop the sidebar from expanding too wide when shown in a 2 column layout.
-.stream__two-column .stream__right-column {
-	max-width: 270px;
 }
 
 .stream__header .section-nav-group {

@@ -1,10 +1,9 @@
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Text } from '../../../../components/text';
 import { PaymentMethodDetails } from '../payment-method-details';
@@ -36,17 +35,17 @@ export function PaymentMethodEditDialog( {
 			}
 			onCancel={ onCancel }
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Heading level={ 2 } size={ 20 } weight={ 500 }>
 					{ __( 'Edit billing address' ) }
 				</Heading>
 				<Text>{ __( 'Set the billing address for the following payment method.' ) }</Text>
-				<HStack justify="flex-start">
-					<VStack>
+				<Stack gap="sm" align="center" justify="flex-start">
+					<Stack direction="column" gap="sm">
 						<Text weight={ 500 }>{ paymentMethod.name }</Text>
 						<PaymentMethodDetails paymentMethod={ paymentMethod } />
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 
 				<TaxLocationForm
 					data={ formData }
@@ -55,7 +54,7 @@ export function PaymentMethodEditDialog( {
 						setFormData( ( previous ) => ( { ...previous, ...updated } ) );
 					} }
 				/>
-			</VStack>
+			</Stack>
 		</ConfirmDialog>
 	);
 }

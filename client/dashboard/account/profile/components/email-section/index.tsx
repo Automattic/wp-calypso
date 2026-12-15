@@ -4,11 +4,11 @@ import {
 	getEmailDomain,
 } from '@automattic/onboarding/src/utils/email-validation';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { ValidatedInputControl } from '@wordpress/ui';
+import { ValidatedInputControl, Stack } from '@wordpress/ui';
 import { createContext, useMemo, useEffect, useCallback, useContext, useRef } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -304,7 +304,7 @@ export default function EmailSection( {
 	const formData = useMemo( () => ( { user_email: value } ), [ value ] );
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<HasEmailSaveErrorContext.Provider value={ !! serverError }>
 				<DataForm< EmailFormData >
 					data={ formData }
@@ -322,6 +322,6 @@ export default function EmailSection( {
 				hasUnsavedChanges={ hasUnsavedChanges }
 				verifiedRecovery={ verifiedRecovery }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

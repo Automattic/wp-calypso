@@ -17,7 +17,7 @@ export default function ListPosts( props: ListPostsProps ) {
 
 	return (
 		<Stream
-			className="no-padding"
+			isMain={ false }
 			streamKey={ props.streamKey }
 			listName={ props.listName }
 			showFollowInHeader={ list && ! list?.is_owner }

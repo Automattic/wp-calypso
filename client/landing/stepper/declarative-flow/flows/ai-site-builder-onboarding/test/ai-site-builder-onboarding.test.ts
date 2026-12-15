@@ -3,6 +3,7 @@
  */
 import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
@@ -100,14 +101,10 @@ describe( 'ai-site-builder-onboarding flow', () => {
 	} );
 
 	describe( 'preview builds', () => {
-		const originalLocation = window.location;
 		const reduxStore = { dispatch: vi.fn(), getState: vi.fn() } as never;
 
 		const enterWith = async ( search: string ) => {
-			Object.defineProperty( window, 'location', {
-				value: { search, assign: vi.fn(), replace: vi.fn() },
-				writable: true,
-			} );
+			window.history.replaceState( null, '', `/setup/ai-site-builder${ search }` );
 			return aiSiteBuilderOnboarding.initialize( reduxStore );
 		};
 
@@ -115,11 +112,13 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			vi.clearAllMocks();
 			window.sessionStorage.clear();
 			isEnabled.mockReturnValue( true );
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
 			window.sessionStorage.clear();
-			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+			vi.mocked( browserLocation.replace ).mockRestore();
+			window.history.replaceState( null, '', '/' );
 		} );
 
 		it( 'sends everyone straight to the spec with no site where the flag is on', async () => {
@@ -129,9 +128,9 @@ describe( 'ai-site-builder-onboarding flow', () => {
 
 			// false stops Stepper, so the onboarding flow never renders on the way out.
 			expect( steps ).toBe( false );
-			expect( window.location.replace ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
 			const destination = new URL(
-				( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+				vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 				'https://wordpress.com'
 			);
 			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
@@ -154,7 +153,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			} );
 
 			const expectPaidFunnel = ( steps: Awaited< ReturnType< typeof enterWith > > ) => {
-				expect( window.location.replace ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
 				expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
 			};
 
@@ -166,7 +165,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 
 				expect( steps ).toBe( false );
 				const destination = new URL(
-					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+					vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
 					'https://wordpress.com'
 				);
 				expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
@@ -213,7 +212,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 
 			const steps = await enterWith( '?prompt=a+bakery+website' );
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
 		} );
 	} );
@@ -241,7 +240,7 @@ describe( 'ai-site-builder-onboarding flow', () => {
 		};
 
 		const getCheckoutParams = () =>
-			new URL( ( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ], 'https://wordpress.com' )
+			new URL( ( browserLocation.assign as Mock ).mock.calls[ 0 ][ 0 ], 'https://wordpress.com' )
 				.searchParams;
 
 		const getRedirectTo = () => getCheckoutParams().get( 'redirect_to' ) as string;
@@ -264,10 +263,11 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				getSite: vi.fn().mockResolvedValue( { URL: 'https://example.wordpress.com' } ),
 			} );
 
-			Object.defineProperty( window, 'location', {
-				value: { assign: vi.fn(), replace: vi.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		describe( 'legacy site editor destination', () => {
@@ -452,8 +452,6 @@ describe( 'ai-site-builder-onboarding flow', () => {
 	} );
 
 	describe( 'error reasons', () => {
-		const originalLocation = window.location;
-
 		const submitFrom = async ( slug: string, providedDependencies: Record< string, unknown > ) => {
 			const navigate = vi.fn();
 			const { submit } = aiSiteBuilderOnboarding.useStepNavigation( slug as never, navigate );
@@ -470,15 +468,12 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				setStaticHomepageOnSite: vi.fn(),
 				setIntentOnSite: vi.fn(),
 			} );
-			Object.defineProperty( window, 'location', {
-				value: { assign: vi.fn(), replace: vi.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
 			( resolveSelect as Mock ).mockReset();
-			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		it( 'names the cause when processing fails', async () => {

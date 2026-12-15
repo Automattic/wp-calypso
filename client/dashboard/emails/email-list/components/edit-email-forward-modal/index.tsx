@@ -1,15 +1,11 @@
 import { updateEmailForwardMutation } from '@automattic/api-queries';
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	TextControl,
-} from '@wordpress/components';
+import { Button, TextControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -104,7 +100,7 @@ export default function EditEmailForwardModal( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>
 				{ sprintf(
 					/* translators: %s is the email address being edited. */
@@ -126,7 +122,7 @@ export default function EditEmailForwardModal( {
 						: undefined
 				}
 			/>
-			<HStack justify="right">
+			<Stack gap="sm" align="center" justify="right">
 				<Button
 					__next40pxDefaultSize
 					variant="tertiary"
@@ -146,7 +142,7 @@ export default function EditEmailForwardModal( {
 				>
 					{ __( 'Save' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

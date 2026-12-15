@@ -3,6 +3,7 @@ import page from '@automattic/calypso-router';
 import { Gridicon } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { ExternalLink } from '@wordpress/components';
+import isShallowEqual from '@wordpress/is-shallow-equal';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
@@ -11,6 +12,8 @@ import { connect } from 'react-redux';
 import LoginBlock from 'calypso/blocks/login';
 import PasswordResetSuccessNotice from 'calypso/blocks/login/password-reset-success-notice';
 import SignupExistingAccountNotice from 'calypso/blocks/login/signup-existing-account-notice';
+import { isFocusedSocialLinkingService } from 'calypso/blocks/login/utils/focused-social-linking';
+import { isClaudeConnectAwaitingLogin } from 'calypso/blocks/login/utils/pending-claude-connect';
 import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -38,7 +41,13 @@ import {
 } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { wasManualRenewalImmediateLoginAttempted } from 'calypso/state/immediate-login/selectors';
-import { getRedirectToOriginal, getTwoFactorAuthNonce } from 'calypso/state/login/selectors';
+import {
+	getRedirectToOriginal,
+	getSocialAccountIsLinking,
+	getSocialAccountLinkEmail,
+	getSocialAccountLinkService,
+	getTwoFactorAuthNonce,
+} from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentLocaleSlug from 'calypso/state/selectors/get-current-locale-slug';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -121,6 +130,8 @@ export class Login extends Component {
 			'isManualRenewalImmediateLoginAttempt',
 			'socialConnect',
 			'linkingSocialService',
+			'focusedLinkingService',
+			'focusedLinkingEmail',
 			'action',
 			'oauth2Client',
 			'isWooJPC',
@@ -143,7 +154,11 @@ export class Login extends Component {
 			'translate',
 		];
 
-		const headingChanged = headingProps.some( ( key ) => this.props[ key ] !== prevProps[ key ] );
+		// By content, because connectorPlugins is a new array on every store update, and a needless
+		// update would replace the heading of a screen that set its own, e.g. the login code screen.
+		const headingChanged = headingProps.some(
+			( key ) => ! isShallowEqual( this.props[ key ], prevProps[ key ] )
+		);
 
 		if ( headingChanged ) {
 			this.updateHeadingText();
@@ -386,7 +401,7 @@ export class Login extends Component {
 	updateHeadingText() {
 		const { translate } = this.props;
 		const { headingText, subHeadingPrimary, subHeadingSecondary } = getInitialHeadingState(
-			this.props,
+			{ ...this.props, isClaudeConnectPending: isClaudeConnectAwaitingLogin() },
 			translate
 		);
 
@@ -541,16 +556,26 @@ function getInitialHeadingState( props, translate ) {
 		isGravPoweredClient,
 		currentQuery,
 		isUserLoggedIn: isLoggedIn,
+		focusedLinkingService,
+		focusedLinkingEmail,
+		isClaudeConnectPending,
 	} = props;
 
 	const isSocialFirst = ! isGravPoweredClient;
+
+	// The focused "confirm it's you" link screen only replaces the login form itself.
+	const isFocusedLinkingView =
+		Boolean( focusedLinkingService ) && ! twoFactorAuthType && ! socialConnect && ! action;
 
 	const headingText = getHeaderText( {
 		isSocialFirst,
 		twoFactorAuthType,
 		isManualRenewalImmediateLoginAttempt,
 		socialConnect,
-		linkingSocialService,
+		// Only the focused services name themselves here, so others keep today's heading.
+		linkingSocialService: linkingSocialService ?? focusedLinkingService,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		isClaudeConnectPending: isClaudeConnectPending && ! isFocusedLinkingView,
 		action,
 		oauth2Client,
 		isWooJPC,
@@ -581,6 +606,8 @@ function getInitialHeadingState( props, translate ) {
 		partnerConfig,
 		isUnifiedConnectionFlow,
 		connectorPlugins,
+		focusedLinkingService: isFocusedLinkingView ? focusedLinkingService : null,
+		focusedLinkingEmail: isFocusedLinkingView ? focusedLinkingEmail : null,
 	} );
 
 	if (
@@ -635,7 +662,13 @@ export default connect(
 			currentQuery
 		);
 
+		const linkService = getSocialAccountLinkService( state );
+		const hasFocusedLink =
+			getSocialAccountIsLinking( state ) && isFocusedSocialLinkingService( linkService );
+
 		return {
+			focusedLinkingService: hasFocusedLink ? linkService : null,
+			focusedLinkingEmail: hasFocusedLink ? getSocialAccountLinkEmail( state ) : null,
 			locale: getCurrentLocaleSlug( state ),
 			oauth2Client,
 			isLoginView:

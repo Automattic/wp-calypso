@@ -6,19 +6,17 @@ import {
 	redirectWithoutLocaleParamIfLoggedIn,
 	render as clientRender,
 	redirectIfCurrentUserCannot,
-	maybeRedirectToMultiSiteDashboard,
+	redirectToMultiSiteDashboard,
 } from 'calypso/controller';
 import { setupPreferences } from 'calypso/controller/preferences';
-import { noSite, navigation, siteSelection, sites } from 'calypso/my-sites/controller';
+import { navigation, siteSelection, sites } from 'calypso/my-sites/controller';
 import {
-	renderPluginsDashboard,
 	browsePlugins,
 	browsePluginsOrPlugin,
 	renderProvisionPlugins,
 	jetpackCanUpdate,
 	plugins,
 	scheduledUpdates,
-	scheduledUpdatesMultisite,
 	relatedPlugins,
 	redirectTrialSites,
 	redirectMailPoetUpgrade,
@@ -125,34 +123,15 @@ export default function ( router ) {
 
 	router(
 		`/${ langParam }/plugins/manage/sites`,
-		redirectLoggedOut,
-		redirectWithoutLocaleParamIfLoggedIn,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/plugins' ),
-		scrollTopIfNoHash,
-		navigation,
-		redirectTrialSites,
-		noSite,
-		renderPluginsSidebar,
-		renderPluginsDashboard,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/plugins', 'plugins-manage' )
 	);
 
 	router(
 		`/${ langParam }/plugins/manage/sites/:slug`,
-		redirectLoggedOut,
-		redirectWithoutLocaleParamIfLoggedIn,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/plugins/manage/${ params.slug }` ),
-		scrollTopIfNoHash,
-		navigation,
-		redirectTrialSites,
-		noSite,
-		renderPluginsSidebar,
-		renderPluginsDashboard,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard(
+			( params ) => `/plugins/manage/${ params.slug }`,
+			'plugins-manage'
+		)
 	);
 
 	router(
@@ -191,9 +170,7 @@ export default function ( router ) {
 			`/${ langParam }/plugins/scheduled-updates/:action(create)`,
 			`/${ langParam }/plugins/scheduled-updates/:action(edit)/:id`,
 		],
-		redirectLoggedOut,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => {
+		redirectToMultiSiteDashboard( ( params ) => {
 			if ( params.action === 'create' ) {
 				return `/plugins/scheduled-updates/new`;
 			}
@@ -203,12 +180,7 @@ export default function ( router ) {
 			}
 
 			return '/plugins/scheduled-updates';
-		} ),
-		navigation,
-		renderPluginsSidebar,
-		scheduledUpdatesMultisite,
-		makeLayout,
-		clientRender
+		}, 'plugins-scheduled-updates' )
 	);
 
 	router(

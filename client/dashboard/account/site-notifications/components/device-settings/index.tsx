@@ -5,16 +5,10 @@ import {
 } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	SelectControl,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
@@ -171,7 +165,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 				isBusy={ isUpdating }
 				isOpen={ isConfirmDialogOpen }
 			/>
-			<VStack alignment="stretch" spacing={ 4 }>
+			<Stack direction="column" gap="lg" align="stretch">
 				<Text variant="muted">
 					{ createInterpolateElement(
 						__(
@@ -209,12 +203,12 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 					disabled={ isUpdating || ! hasDevices }
 					onChange={ handleChange }
 				/>
-				<HStack spacing={ 4 } alignment="start" justify="flex-start">
+				<Stack gap="lg" align="start" justify="flex-start">
 					<Button onClick={ askForConfirmation } variant="primary" disabled={ ! hasDevices }>
 						{ __( 'Apply to all sites' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</>
 	);
 };

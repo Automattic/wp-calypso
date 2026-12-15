@@ -1,8 +1,8 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { notificationsRoute } from '../route';
+import { meNotificationsRoute } from '../route';
 
-export const notificationsSitesRoute = createRoute( {
+export const meNotificationsSitesRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -10,11 +10,11 @@ export const notificationsSitesRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => notificationsRoute,
+	getParentRoute: () => meNotificationsRoute,
 	path: '/sites',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'notifications-sites' )( {
+		createLazyRoute( 'me-notifications-sites' )( {
 			component: d.default,
 		} )
 	)

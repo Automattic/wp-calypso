@@ -398,6 +398,24 @@ function build( rootDir ) {
 			},
 		},
 		{
+			files: [
+				'**/test/**',
+				'**/__tests__/**',
+				'**/test-utils/**',
+				'**/test-helpers/**',
+				'**/__mocks__/**',
+				'**/vitest[-.]setup.{js,jsx,ts,tsx,mjs,cjs}',
+				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
+			],
+			// E2E tests run in a real browser, where navigating is fine.
+			ignores: [ 'test/e2e/**', 'desktop/test/e2e/**', 'packages/calypso-e2e/**' ],
+			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
+			languageOptions: { globals: { jsdom: 'readonly' } },
+			rules: {
+				'wpcalypso/no-fake-window-location': 'error',
+			},
+		},
+		{
 			files: [ '**/*.ts', '**/*.tsx' ],
 			languageOptions: {
 				parser: typescriptParser,

@@ -81,7 +81,7 @@ module.exports = function storybookDefaultConfig( {
 								api: 'modern',
 								sassOptions: {
 									quietDeps: true,
-									silenceDeprecations: [ 'mixed-decls', 'import', 'global-builtin' ],
+									silenceDeprecations: [ 'import', 'global-builtin' ],
 								},
 							},
 						},

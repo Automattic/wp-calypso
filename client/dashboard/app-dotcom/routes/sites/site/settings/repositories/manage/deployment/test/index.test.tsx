@@ -7,7 +7,7 @@ import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { type Mock } from 'vitest';
-import ConfigureRepository from '..';
+import SiteSettingsRepositoriesManageScreen from '..';
 import Snackbars from '../../../../../../../../../app/snackbars';
 import { render } from '../../../../../../../../../test-utils';
 import type { AnalyticsClient } from '../../../../../../../../../app/analytics';
@@ -81,7 +81,7 @@ async function submit( user: ReturnType< typeof userEvent.setup > ) {
 	await user.click( button );
 }
 
-describe( '<ConfigureRepository>', () => {
+describe( '<SiteSettingsRepositoriesManageScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
@@ -100,7 +100,10 @@ describe( '<ConfigureRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConfigureRepository siteSlug={ site.slug } deploymentId={ deployment.id } />
+				<SiteSettingsRepositoriesManageScreen
+					siteSlug={ site.slug }
+					deploymentId={ deployment.id }
+				/>
 				<Snackbars />
 			</>
 		);
@@ -129,7 +132,10 @@ describe( '<ConfigureRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConfigureRepository siteSlug={ site.slug } deploymentId={ deployment.id } />
+				<SiteSettingsRepositoriesManageScreen
+					siteSlug={ site.slug }
+					deploymentId={ deployment.id }
+				/>
 				<Snackbars />
 			</>
 		);

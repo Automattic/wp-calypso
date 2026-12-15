@@ -1,12 +1,9 @@
 import { domainInboundTransferStatusQuery, domainQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	Button,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -75,11 +72,11 @@ export default function LegacyDomainTransferSetup( {
 	return (
 		<PageLayout size="small" header={ <PageHeader title={ __( 'Domain name transfer setup' ) } /> }>
 			{ currentStep.prev && (
-				<HStack>
+				<Stack gap="sm" align="center" justify="space-between">
 					<Button icon={ isRTL() ? chevronRight : chevronLeft } onClick={ goBack }>
 						{ __( 'Back' ) }
 					</Button>
-				</HStack>
+				</Stack>
 			) }
 			{ showProgress && (
 				<Progress
@@ -87,7 +84,7 @@ export default function LegacyDomainTransferSetup( {
 					currentStepName={ currentStepName }
 				/>
 			) }
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<StepsComponent
 					domainName={ domainName }
 					stepName={ currentStepName }
@@ -97,7 +94,7 @@ export default function LegacyDomainTransferSetup( {
 					inboundTransferStatusInfo={ inboundTransferStatusInfo }
 					siteId={ domain.blog_id }
 				/>
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
 }

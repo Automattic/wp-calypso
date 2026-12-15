@@ -3,11 +3,12 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { domainQuery, mailboxAccountsQuery, queryClient } from '@automattic/api-queries';
+import { domainQuery, mailboxAccountsQuery } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
+import { queryClient } from '../../../../../../test-utils';
 import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
-import { setUpMailboxRoute } from '../route';
+import { emailsSetUpMailboxRoute } from '../route';
 import '../../../add-mailbox/domain/provider/interval';
 import type { EmailAccount } from '@automattic/api-core';
 
@@ -78,13 +79,12 @@ function mockAccounts( accounts: EmailAccount[] ) {
 
 function enterSetUpMailbox( cause = 'enter' ) {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const beforeLoad = setUpMailboxRoute.options.beforeLoad as any;
+	const beforeLoad = emailsSetUpMailboxRoute.options.beforeLoad as any;
 	return beforeLoad( { cause, params: { domain: DOMAIN } } ).catch( ( error: unknown ) => error );
 }
 
-describe( 'setUpMailboxRoute', () => {
+describe( 'emailsSetUpMailboxRoute', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		queryClient.setQueryData( domainQuery( DOMAIN ).queryKey, {
 			domain: DOMAIN,
 			blog_id: SITE_ID,

@@ -1,10 +1,9 @@
 /** @vitest-environment jsdom */
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { render } from '../../../../../../test-utils';
-import SecurityLegacyContact from '../index';
+import { render, queryClient } from '../../../../../../test-utils';
+import SecurityLegacyContactScreen from '../index';
 import type { LegacyContact } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
@@ -25,13 +24,9 @@ const cancelButton = () => screen.findByRole( 'button', { name: 'Cancel' } );
 // The remove mutation reads/writes the shared api-queries query client, so the
 // component must render against that same client (rather than a throwaway one)
 // for the cache updates to be reflected in the UI.
-const renderScreen = () => render( <SecurityLegacyContact />, { queryClient } );
+const renderScreen = () => render( <SecurityLegacyContactScreen />, { queryClient } );
 
-describe( '<SecurityLegacyContact />', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
+describe( '<SecurityLegacyContactScreen>', () => {
 	test( 'shows the existing contact and a remove button', async () => {
 		interceptContacts( [ CONTACT ] );
 

@@ -4,17 +4,11 @@ import {
 	type DomainConnectionSetupModeValue,
 	DomainMappingStatus,
 } from '@automattic/api-core';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	Button,
-	Icon,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { globe } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import ConnectionModeCard from '../connection-mode-card';
@@ -117,7 +111,7 @@ export default function DomainConnectionSetup( {
 			title: __( '3. Update name servers' ),
 			label: __( 'I have updated the name servers' ),
 			content: (
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>{ __( 'Replace all name server records with the values below.' ) }</Text>
 					<DNSRecordsDataView
 						domainName={ domainName }
@@ -125,7 +119,7 @@ export default function DomainConnectionSetup( {
 						domainConnectionSetupInfo={ domainConnectionSetupInfo }
 						mode={ DomainConnectionSetupMode.SUGGESTED }
 					/>
-				</VStack>
+				</Stack>
 			),
 		},
 	];
@@ -136,7 +130,7 @@ export default function DomainConnectionSetup( {
 			title: __( '3. Update DNS records' ),
 			label: __( 'I have updated the DNS settings' ),
 			content: (
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ __(
 							'Replace all A and CNAME records with the values below. You can leave other records (like MX) as they are.'
@@ -148,7 +142,7 @@ export default function DomainConnectionSetup( {
 						domainConnectionSetupInfo={ domainConnectionSetupInfo }
 						mode={ DomainConnectionSetupMode.ADVANCED }
 					/>
-				</VStack>
+				</Stack>
 			),
 		},
 	];
@@ -175,7 +169,7 @@ export default function DomainConnectionSetup( {
 	) {
 		return (
 			<div className="domain-connection-setup">
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<DomainRegistrarBanner
 						domainName={ domainName }
 						registrar={ registrar }
@@ -191,25 +185,25 @@ export default function DomainConnectionSetup( {
 						error={ queryError }
 						errorDescription={ queryErrorDescription }
 					/>
-				</VStack>
+				</Stack>
 			</div>
 		);
 	}
 
 	return (
 		<div className="domain-connection-setup">
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<DomainRegistrarBanner
 					domainName={ domainName }
 					registrar={ registrar }
 					registrar_url={ registrar_url }
 					isReseller={ isReseller }
 				/>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					{ domainConnectionSetupInfo.domain_connect_apply_wpcom_hosting !== null && (
 						<Card>
 							<CardBody>
-								<HStack spacing={ 2 } justify="flex-start">
+								<Stack gap="sm" align="center" justify="flex-start">
 									<Icon icon={ globe } />
 									<Text>{ __( 'This domain name can be automatically connected.' ) }</Text>
 									<Button
@@ -218,7 +212,7 @@ export default function DomainConnectionSetup( {
 									>
 										{ __( 'Use Domain Connect' ) }
 									</Button>
-								</HStack>
+								</Stack>
 							</CardBody>
 						</Card>
 					) }
@@ -265,8 +259,8 @@ export default function DomainConnectionSetup( {
 						verificationDisabled={ ! advancedStepsCompleted.every( ( completed ) => completed ) }
 						hasEmailOrOtherServices={ domainMappingStatus.has_mx_records }
 					/>
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</div>
 	);
 }

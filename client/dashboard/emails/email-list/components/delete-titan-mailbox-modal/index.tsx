@@ -1,13 +1,10 @@
 import { deleteTitanMailboxMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -67,7 +64,7 @@ export default function DeleteTitanMailboxModal( {
 		closeModal?.();
 	};
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>
 				{ sprintf(
 					/* translators: %s is the email address to remove. */
@@ -78,7 +75,7 @@ export default function DeleteTitanMailboxModal( {
 			<Text>
 				{ __( 'All your emails, calendar events, and contacts will be permanently deleted.' ) }
 			</Text>
-			<HStack justify="right">
+			<Stack gap="sm" align="center" justify="right">
 				<Button
 					__next40pxDefaultSize
 					variant="tertiary"
@@ -99,7 +96,7 @@ export default function DeleteTitanMailboxModal( {
 				>
 					{ __( 'Remove' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

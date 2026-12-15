@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -243,7 +244,7 @@ describe( 'return address', () => {
 	};
 
 	afterEach( () => {
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'http://localhost/' } );
 	} );
 
 	it.each( [
@@ -252,7 +253,7 @@ describe( 'return address', () => {
 	] as const )(
 		'returns %s to the editor on the site’s domain',
 		async ( _link, plan_tier, action ) => {
-			vi.stubGlobal( 'location', new URL( EDITOR ) );
+			jsdom.reconfigure( { url: EDITOR } );
 			fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier } ) ) );
 			const { result } = renderCredits();
 			await flush();

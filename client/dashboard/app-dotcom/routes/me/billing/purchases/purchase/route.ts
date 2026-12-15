@@ -14,10 +14,10 @@ import {
 	isDotcomPlan,
 	isGiftedPlanPurchase,
 } from '../../../../../../utils/purchase';
-import { purchasesRoute } from '../route';
+import { billingPurchasesRoute } from '../route';
 import type { Purchase } from '@automattic/api-core';
 
-export const purchaseSettingsRoute = createRoute( {
+export const billingPurchaseRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { purchase: Purchase } } ) => ( {
 		meta: [
 			{
@@ -25,7 +25,7 @@ export const purchaseSettingsRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => purchasesRoute,
+	getParentRoute: () => billingPurchasesRoute,
 	beforeLoad: async ( { location, params } ) => {
 		if (
 			! /\/(payment-method\/change|move|cancel|site-actions\/[^/]+)\/?$/.test( location.pathname )
@@ -37,7 +37,7 @@ export const purchaseSettingsRoute = createRoute( {
 			.catch( () => undefined );
 		if ( purchase && isGiftedPlanPurchase( purchase ) ) {
 			throw dashboardRedirect( {
-				to: purchaseSettingsRoute.fullPath,
+				to: billingPurchaseRoute.fullPath,
 				params,
 				replace: true,
 			} );
@@ -81,8 +81,8 @@ export const purchaseSettingsRoute = createRoute( {
 	},
 } );
 
-export const purchaseSettingsIndexRoute = createRoute( {
-	getParentRoute: () => purchaseSettingsRoute,
+export const billingPurchaseIndexRoute = createRoute( {
+	getParentRoute: () => billingPurchaseRoute,
 	path: '/',
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
@@ -118,7 +118,7 @@ export const purchaseSettingsIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'purchases-purchase-settings' )( {
+		createLazyRoute( 'billing-purchase-index' )( {
 			component: d.default,
 		} )
 	)

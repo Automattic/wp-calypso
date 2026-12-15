@@ -21,7 +21,7 @@ export const securityLegacyContactIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'security-legacy-contact' )( {
+		createLazyRoute( 'security-legacy-contact-index' )( {
 			component: d.default,
 		} )
 	)

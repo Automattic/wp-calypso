@@ -4,7 +4,6 @@ import {
 	Modal,
 	Button,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -12,6 +11,7 @@ import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -101,7 +101,7 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 			size="medium"
 		>
 			{ applicationPassword ? (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Text as="p" style={ { maxWidth: '500px' } }>
 						{ createInterpolateElement(
 							/* translators: %s is the application name */
@@ -123,10 +123,10 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 							{ __( 'Done' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			) : (
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< ApplicationPasswordFormData >
 							data={ formData }
 							fields={ fields }
@@ -157,7 +157,7 @@ export default function RegisterApplicationPassword( { onClose }: { onClose: () 
 								{ __( 'Generate password' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			) }
 		</Modal>

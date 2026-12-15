@@ -23,7 +23,7 @@ export const siteDeploymentsRoute = createRoute( {
 	)
 );
 
-export const siteDeploymentsListRoute = createRoute( {
+export const siteDeploymentsIndexRoute = createRoute( {
 	getParentRoute: () => siteDeploymentsRoute,
 	path: '/',
 	validateSearch: validateDeploymentsSearch,
@@ -33,11 +33,11 @@ export const siteDeploymentsListRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-deployments-list' )( {
+		createLazyRoute( 'site-deployments-index' )( {
 			component: () => (
 				<d.default
 					siteSlug={ siteRoute.useParams().siteSlug }
-					search={ siteDeploymentsListRoute.useSearch() }
+					search={ siteDeploymentsIndexRoute.useSearch() }
 				/>
 			),
 		} )

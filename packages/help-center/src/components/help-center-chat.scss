@@ -13,3 +13,9 @@ $footer-height: 73px;
 	max-width: 410px;
 	padding: 0;
 }
+
+// A full-screen Help Center has no panel to bound the chat: it takes the window's height, centered.
+.help-center .help-center__container.is-full-screen .help-center__container-content .help-center__container-content-wrapper .help-center__container-chat {
+	max-height: none;
+	margin-inline: auto;
+}

@@ -5,7 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { accountHasWarningWithSlug } from '../../../../../utils/email-utils';
 import { emailsRoute, redirectIfInvalidDomain } from '../../route';
 
-export const mailboxesReadyRoute = createRoute( {
+export const emailsMailboxesReadyRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { emails: EmailBox[]; status: string } } ) => {
 		let title;
 		if ( loaderData?.status === 'ready' ) {
@@ -65,7 +65,7 @@ export const mailboxesReadyRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'mailboxes-ready' )( {
+		createLazyRoute( 'emails-mailboxes-ready' )( {
 			component: d.default,
 		} )
 	)

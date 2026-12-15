@@ -5,7 +5,7 @@ import PrintBackupCodes from '../../../../../../account/two-step-auth/components
 import SetupPhoneNumber from '../../../../../../account/two-step-auth/components/setup-phone-number';
 import SecurityTwoStepAuthPageLayout from '../../../../../../account/two-step-auth/components/two-step-auth-page-layout';
 
-export default function SecurityTwoStepAuthSMS() {
+export default function SecurityTwoStepAuthSmsScreen() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
 	const isTwoStepSMSEnabled = userSettings.two_step_sms_enabled;

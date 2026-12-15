@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { isSupportSession } from 'calypso/lib/user/support-user-interop';
 import wpcom from 'calypso/lib/wp';
@@ -108,9 +109,12 @@ describe( 'redirectToWpAdminStats()', () => {
 		isSupportSession.mockReturnValue( false );
 		wpcom.req.get.mockResolvedValue( { connected: true } );
 		window.sessionStorage.clear();
-		replace = vi.fn();
+		replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		next = vi.fn();
-		Object.defineProperty( window, 'location', { value: { replace }, writable: true } );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	test( 'sends the traffic page to wp-admin Stats, keyed by blog ID', async () => {

@@ -126,8 +126,14 @@ describe( '<Omnibar> stats sparkline node', () => {
 			name: 'Stats for the last 7 days',
 		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
-		// The line replaces the Stats text once the days load.
+		// The bars replace the Stats text once the days load.
 		await waitFor( () => expect( within( trigger ).getByText( 'Stats' ) ).not.toBeVisible() );
+		const barHeights = Array.from( trigger.querySelectorAll( 'rect' ), ( bar ) =>
+			Number( bar.getAttribute( 'height' ) )
+		);
+		expect( barHeights ).toHaveLength( 7 );
+		// The busiest day, Dec 6, is the tallest bar.
+		expect( barHeights.indexOf( Math.max( ...barHeights ) ) ).toBe( 3 );
 
 		await user.hover( trigger );
 

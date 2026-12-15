@@ -3,13 +3,12 @@ import {
 	Icon,
 	Button,
 	__experimentalText as Text,
-	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { layout, swatch, atSymbol, published } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../../app/context';
 import { siteDomainsRoute } from '../../../../app-dotcom/routes/sites/site/domains/route';
 import { siteOverviewRoute } from '../../../../app-dotcom/routes/sites/site/route';
@@ -68,7 +67,7 @@ export default function DomainConnectionVerification( {
 		>
 			<CardBody>
 				<VStack spacing={ 7 }>
-					<HStack justify="flex-start">
+					<Stack gap="sm" align="center" justify="flex-start">
 						<Icon
 							className="dashboard-domain-connection-verification__icon"
 							icon={ status === 'verifying' ? swatch : published }
@@ -79,7 +78,7 @@ export default function DomainConnectionVerification( {
 						<Badge intent={ status === 'connected' ? 'stable' : 'low' }>
 							{ status === 'connected' ? __( 'Active' ) : __( 'Verifying' ) }
 						</Badge>
-					</HStack>
+					</Stack>
 
 					{ status === 'verifying' && (
 						<Notice variant="info">
@@ -105,7 +104,7 @@ export default function DomainConnectionVerification( {
 					) }
 
 					{ ( ! hasCloudflareIpAddresses || domainMappingStatus.resolves_to_wpcom ) && (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							{ ! hasCloudflareIpAddresses && (
 								<Text size="medium" weight={ 500 }>
 									{ domainMappingStatus.mode === DomainConnectionSetupMode.SUGGESTED
@@ -134,12 +133,12 @@ export default function DomainConnectionVerification( {
 									) }
 								</Notice>
 							) }
-						</VStack>
+						</Stack>
 					) }
 
 					<DomainPropagationStatus domainName={ domainName } />
 
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ connectedAndCanBeSetAsPrimary && (
 							<>
 								<Text size="medium" weight={ 500 }>
@@ -164,15 +163,19 @@ export default function DomainConnectionVerification( {
 							) }
 							decoration={ <Icon icon={ layout } /> }
 						/>
-					</VStack>
+					</Stack>
 					{ status === 'verifying' && <VerificationInProgressNextSteps /> }
 
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text size="medium" weight={ 500 }>
 							{ __( 'Need help?' ) }
 						</Text>
-						<VStack className="dashboard-domain-connection-verification__help-links" spacing={ 2 }>
-							<HStack>
+						<Stack
+							direction="column"
+							gap="sm"
+							className="dashboard-domain-connection-verification__help-links"
+						>
+							<Stack gap="sm" align="center" justify="space-between">
 								<Button
 									variant="link"
 									onClick={ onRestartConnection }
@@ -182,7 +185,7 @@ export default function DomainConnectionVerification( {
 								>
 									{ __( 'Restart connection' ) }
 								</Button>
-							</HStack>
+							</Stack>
 							<InlineSupportLink supportContext="map-domain-setup-instructions">
 								{ __( 'Domain connection guide' ) }
 							</InlineSupportLink>
@@ -192,8 +195,8 @@ export default function DomainConnectionVerification( {
 							<InlineSupportLink supportContext="transfer-domain-registrar-login">
 								{ __( 'Registrar instructions' ) }
 							</InlineSupportLink>
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</VStack>
 			</CardBody>
 		</Card>

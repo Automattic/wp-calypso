@@ -5,8 +5,6 @@ import {
 } from '@automattic/api-queries';
 import { QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 	Button,
 	CheckboxControl,
@@ -14,6 +12,7 @@ import {
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Card, CardBody, CardDivider } from '../../components/card';
@@ -127,7 +126,7 @@ function EditablePreference( {
 	const isDirty = formData[ name ] !== value;
 
 	return (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			<DataForm< { [ name ]: unknown } >
 				data={ formData }
 				fields={ fields }
@@ -139,15 +138,15 @@ function EditablePreference( {
 					setFormData( ( current ) => ( { ...current, ...edits } ) );
 				} }
 			/>
-			<HStack justify="flex-start" spacing={ 1 }>
+			<Stack gap="xs" align="center" justify="flex-start">
 				<Button variant="primary" size="small" disabled={ ! isDirty } onClick={ handleSave }>
 					{ __( 'Save' ) }
 				</Button>
 				<Button variant="secondary" size="small" disabled={ ! isDirty } onClick={ handleReset }>
 					{ __( 'Reset' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -158,7 +157,7 @@ function Preference( { name, value }: { name: string; value: unknown } ) {
 
 	return (
 		<div className="preferences-helper__preference">
-			<HStack justify="flex-start" spacing={ 1 }>
+			<Stack gap="xs" align="center" justify="flex-start">
 				<Button
 					icon={ closeSmall }
 					size="compact"
@@ -168,7 +167,7 @@ function Preference( { name, value }: { name: string; value: unknown } ) {
 					}
 				/>
 				<Text>{ name }</Text>
-			</HStack>
+			</Stack>
 			<div className="preferences-helper__preference-content">
 				{ renderPreference( name, value ) }
 			</div>

@@ -154,7 +154,9 @@ describe( 'NotificationApp', () => {
 				actions.notes.addNotes( [ makeComment( 802, 'Eve' ), makeComment( 801, 'Ada' ) ] )
 			);
 			store.dispatch( actions.ui.loadedNotes() );
-			render( <NotificationApp wpcom={ {} } isViewSettingsEnabled={ isViewSettingsEnabled } /> );
+			render(
+				<NotificationApp wpcom={ {} } features={ { viewSettings: isViewSettingsEnabled } } />
+			);
 
 			await user.click( await screen.findByRole( 'button', { name: 'Eve commented' } ) );
 			const note = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
@@ -173,7 +175,9 @@ describe( 'NotificationApp', () => {
 			const user = userEvent.setup();
 			store.dispatch( actions.notes.addNotes( [ makePendingComment( 801, 'Ben' ) ] ) );
 			store.dispatch( actions.ui.loadedNotes() );
-			render( <NotificationApp wpcom={ {} } isViewSettingsEnabled={ isViewSettingsEnabled } /> );
+			render(
+				<NotificationApp wpcom={ {} } features={ { viewSettings: isViewSettingsEnabled } } />
+			);
 			await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
 			const pane = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
 			const reply = within( pane ).getByRole( 'textbox' );
@@ -275,7 +279,9 @@ describe( 'NotificationApp', () => {
 		] )( '%s the link under the tabs as the host says', async ( _, isMarkAllAsReadEnabled ) => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
 			store.dispatch( actions.ui.loadedNotes() );
-			render( <NotificationApp wpcom={ {} } isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled } /> );
+			render(
+				<NotificationApp wpcom={ {} } features={ { markAllAsRead: isMarkAllAsReadEnabled } } />
+			);
 
 			await screen.findByRole( 'button', { name: 'First comment' } );
 			const link = await screen
@@ -309,7 +315,7 @@ describe( 'NotificationApp', () => {
 				render(
 					<NotificationApp
 						wpcom={ {} }
-						isMarkAllAsReadEnabled
+						features={ { markAllAsRead: true } }
 						actionHandlers={ { CLOSE_PANEL: [ closePanel ] } }
 					/>
 				);

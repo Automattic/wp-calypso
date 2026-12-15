@@ -63,3 +63,22 @@ const obj = {
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
+
+## Standalone app features
+
+`NotificationApp`, `NotificationsInbox`, and `AppProvider` share a `features` object with `viewSettings`,
+`markAsUnread`, `markAllAsRead`, `fullView`, `expandedActions`, and
+`navigationShortcuts` booleans. Only navigation shortcuts default to true. The host supplies
+`onOpenFullView` separately to choose where the full view opens.
+
+When the host supplies the `features` query parameter, the standalone app uses
+only the listed flags (`view-settings`, `full-view`, `mark-as-unread`, and
+`mark-all-as-read`) and skips the membership request. An explicit `features=`
+disables all four. `view-settings` enables the simplified layout and requests
+`note_context` from the first fetch.
+
+When the parameter is absent, the standalone app requests `/read/teams` as soon
+as the API client is ready. Rendering and the iframe-ready message proceed
+immediately. The panel enables full view, mark as unread, and mark all as read
+in place if the request confirms `a8c` membership. All four flags stay disabled
+for other users and on lookup failure. Dashboard and Reader keep their own flags.

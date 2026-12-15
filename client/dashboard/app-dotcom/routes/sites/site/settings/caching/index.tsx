@@ -53,7 +53,7 @@ const form = {
 	fields: [ 'active' ],
 };
 
-export default function CachingSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const canView = hasHostingFeature( site, HostingFeatures.CACHING );
 

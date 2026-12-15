@@ -83,7 +83,6 @@ const TYPING_TIMEOUT = 15000;
 
 describe( '<SiteConfigurationModal>', () => {
 	afterEach( () => {
-		nock.cleanAll();
 		getProvisioningSiteIds().forEach( untrackProvisioningSite );
 	} );
 
@@ -337,7 +336,6 @@ describe( '<SiteConfigurationModal>', () => {
 
 describe( '<DevSiteConfigurationModal>', () => {
 	afterEach( () => {
-		nock.cleanAll();
 		getProvisioningSiteIds().forEach( untrackProvisioningSite );
 	} );
 

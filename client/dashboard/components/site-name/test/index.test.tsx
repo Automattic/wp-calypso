@@ -66,6 +66,7 @@ describe( '<Name>', () => {
 
 	test( 'for deleted sites, the name is cut with an ellipsis like any other name', () => {
 		const site = {
+			ID: 1,
 			name: 'A very long name for a deleted site',
 			site_migration: {},
 			is_deleted: true,

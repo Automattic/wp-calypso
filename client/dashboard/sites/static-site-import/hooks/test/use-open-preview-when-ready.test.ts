@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useOpenPreviewWhenReady } from '../use-open-preview-when-ready';
@@ -8,6 +9,14 @@ import type { StaticSiteImportSession } from '@automattic/api-core';
 import type { StaticSiteImport as StaticSiteImportState } from '@automattic/api-queries';
 
 describe( 'useOpenPreviewWhenReady', () => {
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
 	const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
 
 	const moving: StaticSiteImportState = {
@@ -34,17 +43,16 @@ describe( 'useOpenPreviewWhenReady', () => {
 			opens: false,
 		},
 	] )( '$name', async ( { first, opens } ) => {
-		const assign = vi.fn();
-		const originalLocation = window.location;
-		Object.defineProperty( window, 'location', { value: { ...originalLocation, assign } } );
-
 		const { rerender } = renderHook( ( siteImport ) => useOpenPreviewWhenReady( siteImport ), {
 			initialProps: first,
 		} );
 		rerender( finishedPreview );
 
-		await waitFor( () => expect( assign.mock.calls ).toEqual( opens ? [ [ shareUrl ] ] : [] ) );
-		Object.defineProperty( window, 'location', { value: originalLocation } );
+		await waitFor( () =>
+			expect( vi.mocked( browserLocation.assign ).mock.calls ).toEqual(
+				opens ? [ [ shareUrl ] ] : []
+			)
+		);
 	} );
 	test.each( [
 		{
@@ -65,10 +73,6 @@ describe( 'useOpenPreviewWhenReady', () => {
 	] as { name: string; last: StaticSiteImportState; willOpen: boolean }[] )(
 		'$name',
 		( { last, willOpen } ) => {
-			const assign = vi.fn();
-			const originalLocation = window.location;
-			Object.defineProperty( window, 'location', { value: { ...originalLocation, assign } } );
-
 			const { result, rerender } = renderHook(
 				( siteImport ) => useOpenPreviewWhenReady( siteImport ),
 				{ initialProps: moving }
@@ -76,7 +80,6 @@ describe( 'useOpenPreviewWhenReady', () => {
 			rerender( last );
 
 			expect( result.current ).toBe( willOpen );
-			Object.defineProperty( window, 'location', { value: originalLocation } );
 		}
 	);
 } );

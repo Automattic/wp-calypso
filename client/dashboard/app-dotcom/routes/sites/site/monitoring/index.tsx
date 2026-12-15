@@ -96,7 +96,7 @@ function SiteMonitoringBody( {
 	);
 }
 
-function SiteMonitoring( { siteSlug }: { siteSlug: string } ) {
+export default function SiteMonitoringScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useQuery( siteBySlugQuery( siteSlug ) );
 	const locale = useIntlLocale();
 
@@ -146,5 +146,3 @@ function SiteMonitoring( { siteSlug }: { siteSlug: string } ) {
 		</HostingFeatureGatedWithCallout>
 	);
 }
-
-export default SiteMonitoring;

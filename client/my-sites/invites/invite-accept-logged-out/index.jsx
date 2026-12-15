@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Card } from '@automattic/components';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
@@ -38,7 +39,7 @@ class InviteAcceptLoggedOut extends Component {
 
 		const signInLink = login( linkParams );
 		recordTracksEvent( 'calypso_invite_accept_logged_out_sign_in_link_click' );
-		window.location = signInLink;
+		browserLocation.assign( signInLink );
 	};
 
 	submitForm = ( form, userData, _, afterSubmitCallback = noop ) => {

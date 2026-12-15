@@ -2,7 +2,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { createElement } from 'react';
 import { PluginsScheduledUpdates } from 'calypso/blocks/plugins-scheduled-updates';
-import { PluginsScheduledUpdatesMultisite } from 'calypso/blocks/plugins-scheduled-updates-multisite';
 import { redirectLoggedOut } from 'calypso/controller';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import { navigate } from 'calypso/lib/navigate';
@@ -126,14 +125,7 @@ export function renderPluginsDashboard( context, next ) {
 export function scheduledUpdates( context, next ) {
 	const siteSlug = context?.params?.site_slug;
 	const scheduleId = context?.params?.schedule_id;
-	const goToScheduledUpdatesList = () => {
-		// check if window.location query has multisite
-		if ( window?.location.search.includes( 'multisite' ) ) {
-			page.show( `/plugins/scheduled-updates` );
-		} else {
-			page.show( `/plugins/scheduled-updates/${ siteSlug }` );
-		}
-	};
+	const goToScheduledUpdatesList = () => page.show( `/plugins/scheduled-updates/${ siteSlug }` );
 
 	if ( ! siteSlug ) {
 		sites( context, next );
@@ -189,47 +181,6 @@ export function scheduledUpdates( context, next ) {
 				onEditSchedule: ( id ) =>
 					page.show( `/plugins/scheduled-updates/edit/${ siteSlug }/${ id }` ),
 				onShowLogs: ( id ) => page.show( `/plugins/scheduled-updates/logs/${ siteSlug }/${ id }` ),
-			} );
-			break;
-	}
-
-	next();
-}
-
-export function scheduledUpdatesMultisite( context, next ) {
-	const goToScheduledUpdatesList = () => page.show( `/plugins/scheduled-updates/` );
-	const goToScheduleEdit = ( id ) => page.show( `/plugins/scheduled-updates/edit/${ id }` );
-	const goToScheduleLogs = ( id, siteSlug ) =>
-		page.show( `/plugins/scheduled-updates/logs/${ siteSlug }/${ id }?multisite` );
-	const goToScheduleCreate = () => page.show( `/plugins/scheduled-updates/create/` );
-
-	const callbackHandlers = {
-		onNavBack: goToScheduledUpdatesList,
-		onShowLogs: goToScheduleLogs,
-		onEditSchedule: goToScheduleEdit,
-		onCreateNewSchedule: goToScheduleCreate,
-	};
-
-	switch ( context.params.action ) {
-		case 'create':
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				context: 'create',
-				...callbackHandlers,
-			} );
-			break;
-
-		case 'edit':
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				id: context.params.id,
-				context: 'edit',
-				...callbackHandlers,
-			} );
-			break;
-
-		default:
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				context: 'list',
-				...callbackHandlers,
 			} );
 			break;
 	}

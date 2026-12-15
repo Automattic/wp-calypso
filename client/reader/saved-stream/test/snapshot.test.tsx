@@ -227,7 +227,8 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 
 		const urlCard = getCard( URL_SAVE.title );
 		expect( urlCard ).toHaveTextContent( URL_SAVE.excerpt );
-		expect( urlCard ).toHaveTextContent( 'Harvard Law Review·Saved Oct 30, 2026' );
+		expect( within( urlCard ).getByText( 'Harvard Law Review' ) ).toBeVisible();
+		expect( within( urlCard ).getByText( 'Saved Oct 30, 2026' ) ).toBeVisible();
 		// No site URL, so the site name isn't a link.
 		expect( screen.queryByRole( 'link', { name: URL_SAVE.site_name } ) ).not.toBeInTheDocument();
 
@@ -299,9 +300,9 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 			'src',
 			'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
 		);
-		expect( card.querySelector( '.saved-snapshot-card__image' ) ).toBeNull();
+		expect( within( card ).queryByRole( 'img', { name: 'Featured image' } ) ).toBeNull();
 		expect(
-			getCard( URL_SAVE.title ).querySelector( '.saved-snapshot-card__image' )
+			within( getCard( URL_SAVE.title ) ).getByRole( 'img', { name: 'Featured image' } )
 		).toBeVisible();
 	} );
 
@@ -311,7 +312,7 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 		const card = getCard( badId.title );
 
 		expect( card.querySelector( 'iframe' ) ).toBeNull();
-		expect( card.querySelector( '.saved-snapshot-card__image' ) ).toBeVisible();
+		expect( within( card ).queryByRole( 'img', { name: 'Featured image' } ) ).toBeVisible();
 	} );
 
 	it( 'opens a selected snapshot once when Enter is pressed', async () => {

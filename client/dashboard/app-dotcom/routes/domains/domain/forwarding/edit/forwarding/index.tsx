@@ -19,7 +19,7 @@ import { domainForwardingEditRoute } from './route';
 import type { FormData } from '../../../../../../../domains/forwarding/components/domain-forwarding-form';
 import type { DomainForwardingSaveData } from '@automattic/api-core';
 
-export default function EditDomainForwarding() {
+export default function DomainForwardingEditScreen() {
 	const router = useRouter();
 	const { domainName, forwardingId } = domainForwardingEditRoute.useParams();
 	const { data: forwardingData } = useSuspenseQuery( domainForwardingQuery( domainName ) );

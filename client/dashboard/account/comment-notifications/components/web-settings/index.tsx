@@ -4,11 +4,8 @@ import {
 	userNotificationsSettingsQuery,
 } from '@automattic/api-queries';
 import { useIsMutating, useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { SettingsPanel, type SettingsOption } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
@@ -80,12 +77,12 @@ export const WebSettings = () => {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<HStack spacing={ 4 } alignment="left" justify="space-between">
+				<Stack direction="column" gap="lg">
+					<Stack gap="lg" align="center" justify="space-between">
 						<SectionHeader level={ 3 } title={ __( 'Web' ) } />
-					</HStack>
+					</Stack>
 					<SettingsPanel options={ options } onChange={ handleChange } disabled={ isMutating } />
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

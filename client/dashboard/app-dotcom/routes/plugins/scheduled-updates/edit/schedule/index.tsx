@@ -14,7 +14,7 @@ import { useReconcileSchedules } from '../../../../../../plugins/scheduled-updat
 import { pluginsScheduledUpdatesRoute } from '../../route';
 import { pluginsScheduledUpdatesEditRoute } from './route';
 
-export default function PluginsScheduledUpdatesEdit() {
+export default function PluginsScheduledUpdatesEditScreen() {
 	const { scheduleId } = pluginsScheduledUpdatesEditRoute.useParams();
 	const navigate = useNavigate( { from: pluginsScheduledUpdatesEditRoute.fullPath } );
 

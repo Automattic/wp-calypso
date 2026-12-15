@@ -3,10 +3,10 @@ import { isEnabled } from '@automattic/calypso-config';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../../app/router/redirect';
-import { chooseDomainRoute } from '../choose-domain/route';
+import { emailsChooseDomainRoute } from '../choose-domain/route';
 import { emailsRoute } from '../route';
 
-export const chooseEmailPlanRoute = createRoute( {
+export const emailsChooseEmailSolutionRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -18,7 +18,7 @@ export const chooseEmailPlanRoute = createRoute( {
 	path: 'choose-email-solution',
 	beforeLoad: () => {
 		if ( ! isEnabled( 'emails/titan-tiers' ) ) {
-			throw dashboardRedirect( { to: chooseDomainRoute.fullPath } );
+			throw dashboardRedirect( { to: emailsChooseDomainRoute.fullPath } );
 		}
 	},
 	loader: async () => {
@@ -26,7 +26,7 @@ export const chooseEmailPlanRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'choose-email-plan' )( {
+		createLazyRoute( 'emails-choose-email-solution' )( {
 			component: d.default,
 		} )
 	)

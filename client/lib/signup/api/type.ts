@@ -50,10 +50,6 @@ export type CreateWPCOMAccountParams = Pick<
 	| 'recaptchaFailed'
 	| 'recaptchaToken'
 >;
-export type CreateSocialAccountParams = Pick<
-	CreateAccountParams,
-	'service' | 'access_token' | 'id_token' | 'userData'
->;
 
 export type AccountCreateReturn =
 	| {
