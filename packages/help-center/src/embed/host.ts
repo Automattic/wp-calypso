@@ -32,6 +32,26 @@ export type HelpCenterEmbedHostState = {
 	unreadCount: number;
 };
 
+/**
+ * What came of showing the Help Center, for the page to count.
+ */
+export type HelpCenterEmbedHostEvent = {
+	type: 'opened' | 'failed';
+	mode: HelpCenterEmbedMode;
+	/**
+	 * Why it failed: the browser blocked it, the app took too long, or the app can't run here.
+	 */
+	reason?: 'blocked' | 'timeout' | 'unavailable';
+	/**
+	 * For a frame that opened, the milliseconds since the page asked for it.
+	 */
+	duration?: number;
+	/**
+	 * For a frame that failed, whether the person was looking at it.
+	 */
+	visible?: boolean;
+};
+
 export type HelpCenterEmbedHostOptions = {
 	/**
 	 * URL of the WordPress.com page that runs the Help Center. Its query arguments are kept.
@@ -51,6 +71,7 @@ export type HelpCenterEmbedHostOptions = {
 	 */
 	preload?: boolean;
 	onChange?: ( state: HelpCenterEmbedHostState ) => void;
+	onEvent?: ( event: HelpCenterEmbedHostEvent ) => void;
 };
 
 export type HelpCenterEmbedHostOpenOptions = {
@@ -205,6 +226,8 @@ export function createHelpCenterEmbedHost(
 	// Set from the host's own open until the app confirms it: until then its "closed" is old news.
 	let isAwaitingOpen = false;
 	let pendingIntent: HelpCenterEmbedIntent | undefined;
+	// When the page asked for a frame that the app has yet to say it shows.
+	let askedAt: number | undefined;
 	// How far the person dragged the frame from its corner.
 	let offset = { x: 0, y: 0 };
 	let aliveTimer: ReturnType< typeof setTimeout > | undefined;
@@ -335,6 +358,7 @@ export function createHelpCenterEmbedHost(
 		);
 
 		if ( ! popup ) {
+			options.onEvent?.( { type: 'failed', mode: 'popup', reason: 'blocked' } );
 			return false;
 		}
 
@@ -346,16 +370,24 @@ export function createHelpCenterEmbedHost(
 
 		popup.focus();
 		setState( { shown: false } );
+		options.onEvent?.( { type: 'opened', mode: 'popup' } );
 
 		return true;
 	}
 
 	/**
 	 * Stops trying the frame, and offers the window in its place when the frame is in view.
+	 * @param ttl    How long the page keeps to the window.
+	 * @param reason Why the frame failed. A frame that cookies don't reach was never tried.
 	 */
-	function fallBackToWindow( ttl: number ): void {
+	function fallBackToWindow( ttl: number, reason?: HelpCenterEmbedHostEvent[ 'reason' ] ): void {
 		clearTimers();
 		rememberMode( 'popup', ttl );
+
+		if ( reason ) {
+			options.onEvent?.( { type: 'failed', mode: 'iframe', reason, visible: state.shown } );
+		}
+		askedAt = undefined;
 
 		frame?.remove();
 		frame = undefined;
@@ -422,7 +454,7 @@ export function createHelpCenterEmbedHost(
 		frame.src = getAppUrl();
 		const giveUpOnSilentFrame = () => {
 			if ( ! isFrameAlive ) {
-				fallBackToWindow( BLOCKED_FRAME_TTL );
+				fallBackToWindow( BLOCKED_FRAME_TTL, 'blocked' );
 			}
 		};
 		// The app announces itself before the page finishes loading, so a silent frame was blocked.
@@ -437,7 +469,7 @@ export function createHelpCenterEmbedHost(
 		aliveTimer = setTimeout( giveUpOnSilentFrame, FRAME_ALIVE_TIMEOUT );
 		readyTimer = setTimeout( () => {
 			if ( ! isAppReady ) {
-				fallBackToWindow( 0 );
+				fallBackToWindow( 0, 'timeout' );
 			}
 		}, APP_READY_TIMEOUT );
 	}
@@ -525,6 +557,16 @@ export function createHelpCenterEmbedHost(
 		container?.style.removeProperty( 'transform' );
 	}
 
+	/**
+	 * Counts a frame the page asked for once the app says it shows the Help Center.
+	 */
+	function reportOpenedFrame(): void {
+		if ( askedAt !== undefined ) {
+			options.onEvent?.( { type: 'opened', mode: 'iframe', duration: Date.now() - askedAt } );
+			askedAt = undefined;
+		}
+	}
+
 	function sendOpen(): void {
 		postToApp( frame?.contentWindow, { type: 'open', intent: pendingIntent } );
 		pendingIntent = undefined;
@@ -538,7 +580,7 @@ export function createHelpCenterEmbedHost(
 				postToApp( frame?.contentWindow, { type: 'hello', context } );
 				break;
 			case 'unavailable':
-				fallBackToWindow( MODE_TTL );
+				fallBackToWindow( MODE_TTL, 'unavailable' );
 				break;
 			case 'ready':
 				clearTimers();
@@ -555,6 +597,7 @@ export function createHelpCenterEmbedHost(
 
 				if ( shown ) {
 					isAwaitingOpen = false;
+					reportOpenedFrame();
 				}
 
 				setState( {
@@ -573,6 +616,7 @@ export function createHelpCenterEmbedHost(
 				break;
 			case 'close':
 				isAwaitingOpen = false;
+				askedAt = undefined;
 				setState( { shown: false, minimized: false } );
 				break;
 		}
@@ -633,6 +677,9 @@ export function createHelpCenterEmbedHost(
 		pendingIntent = intent ?? pendingIntent ?? {};
 		ensureFrame();
 		isAwaitingOpen = true;
+		if ( ! state.shown ) {
+			askedAt = Date.now();
+		}
 		setState( { shown: true } );
 
 		if ( isAppReady ) {
@@ -649,6 +696,7 @@ export function createHelpCenterEmbedHost(
 		}
 
 		isAwaitingOpen = false;
+		askedAt = undefined;
 		setState( { shown: false, minimized: false } );
 		postToApp( frame?.contentWindow, { type: 'close' } );
 	}

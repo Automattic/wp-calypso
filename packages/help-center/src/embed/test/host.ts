@@ -32,15 +32,17 @@ function receive( data: object, { origin = APP_ORIGIN, source = getFrame().conte
 describe( 'the Help Center embed host', () => {
 	let host: HelpCenterEmbedHost;
 	const open = vi.fn();
+	const onEvent = vi.fn();
 
 	const opensWindow = () => host.getState().mode === 'popup';
 
 	beforeEach( () => {
 		open.mockReset();
+		onEvent.mockReset();
 		vi.stubGlobal( 'open', open );
 		window.localStorage.clear();
 		window.sessionStorage.clear();
-		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1 } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1, onEvent } );
 	} );
 
 	afterEach( () => {
@@ -279,7 +281,7 @@ describe( 'the Help Center embed host', () => {
 	it( 'loads the frame out of sight, and shows it when the app says the Help Center was left open', () => {
 		vi.useFakeTimers();
 		host.destroy();
-		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true, onEvent } );
 
 		// Not before it knows that cookies reach a frame.
 		vi.advanceTimersByTime( 5000 );
@@ -293,6 +295,8 @@ describe( 'the Help Center embed host', () => {
 		receive( { type: 'ready' } );
 		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
 		expect( host.getState() ).toMatchObject( { shown: true, unreadCount: 1 } );
+		// The page didn't ask for it.
+		expect( onEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a frame the person just opened while the app still says it is closed', () => {
@@ -368,5 +372,60 @@ describe( 'the Help Center embed host', () => {
 
 		receive( { type: 'close' } );
 		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it( 'says when a frame the page asked for shows the Help Center, and how long that took', () => {
+		vi.useFakeTimers();
+		host.open();
+		receive( { type: 'ready' } );
+		vi.advanceTimersByTime( 1200 );
+		receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
+		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
+
+		expect( onEvent.mock.calls ).toEqual( [
+			[ { type: 'opened', mode: 'iframe', duration: 1200 } ],
+		] );
+	} );
+
+	it( 'says whether its own window opened or the browser blocked it', () => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+		// A frame that cookies don't reach was never tried, so it didn't fail.
+		expect( onEvent ).not.toHaveBeenCalled();
+
+		open.mockReturnValueOnce( null );
+		host.open();
+		open.mockReturnValue( { location: { href: 'about:blank' }, focus: vi.fn() } );
+		host.open();
+
+		expect( onEvent.mock.calls ).toEqual( [
+			[ { type: 'failed', mode: 'popup', reason: 'blocked' } ],
+			[ { type: 'opened', mode: 'popup' } ],
+		] );
+	} );
+
+	it.each( [
+		[
+			'blocked',
+			() => {
+				getFrame().dispatchEvent( new Event( 'load' ) );
+				vi.advanceTimersByTime( 3000 );
+			},
+		],
+		[
+			'timeout',
+			() => {
+				receive( { type: 'loading' } );
+				vi.advanceTimersByTime( 45000 );
+			},
+		],
+		[ 'unavailable', () => receive( { type: 'unavailable' } ) ],
+	] )( 'says why a frame the person was looking at failed: %s', ( reason, fail ) => {
+		vi.useFakeTimers();
+		host.open();
+		fail();
+
+		expect( onEvent.mock.calls ).toEqual( [
+			[ { type: 'failed', mode: 'iframe', reason, visible: true } ],
+		] );
 	} );
 } );

@@ -4,6 +4,27 @@ import { registerHelpCenterPageStore } from '@automattic/help-center/src/embed/p
 import { recordEmbedHostTracksEvent } from './tracks';
 
 /**
+ * Counts a click on an entry point, as the entry points of a Help Center on the page do.
+ * @param state      The host's state before it answers the click.
+ * @param properties What only that entry point knows.
+ */
+export function recordEntryClick( state, properties = {} ) {
+	const section = window.helpCenterEmbed?.sectionName || 'wp-admin';
+
+	recordEmbedHostTracksEvent( 'wpcom_help_center_icon_interaction', {
+		is_help_center_visible: state.shown,
+		embed_mode: state.mode,
+		section,
+	} );
+	recordEmbedHostTracksEvent( `calypso_inlinehelp_${ state.shown ? 'close' : 'show' }`, {
+		location: 'help-center',
+		embed_mode: state.mode,
+		section,
+		...properties,
+	} );
+}
+
+/**
  * Shows the Help Center from its own WordPress.com page, in a frame or in its own window, on a
  * page whose server set `window.helpCenterEmbed`. It answers the admin bar, support links, the
  * page's code that opens the Help Center through its store, and `?help-center=` links to the
@@ -33,6 +54,12 @@ export function launchEmbeddedHelpCenter() {
 			getEntry()?.classList.toggle( 'active', state.shown );
 			getEntry()?.classList.toggle( 'has-unread', state.unreadCount > 0 );
 			pageStore?.setState( state );
+		},
+		onEvent( { type, mode, reason, duration, visible } ) {
+			recordEmbedHostTracksEvent(
+				type === 'opened' ? 'calypso_helpcenter_embed_opened' : 'calypso_helpcenter_embed_failed',
+				{ embed_mode: mode, reason, duration_ms: duration, is_visible: visible, section }
+			);
 		},
 	} );
 
@@ -78,23 +105,15 @@ export function launchEmbeddedHelpCenter() {
 			return;
 		}
 
-		const wasShown = host.getState().shown;
+		if ( entry ) {
+			recordEntryClick( host.getState() );
+		}
+
 		const opened = doc ? host.open( { link: doc.href } ) : host.toggle();
 
 		// When the browser blocks the window, the link still opens the page in a tab.
 		if ( opened ) {
 			event.preventDefault();
-		}
-
-		if ( entry ) {
-			recordEmbedHostTracksEvent( 'wpcom_help_center_icon_interaction', {
-				is_help_center_visible: wasShown,
-				section,
-			} );
-			recordEmbedHostTracksEvent( `calypso_inlinehelp_${ wasShown ? 'close' : 'show' }`, {
-				location: 'help-center',
-				section,
-			} );
 		}
 	} );
 }
