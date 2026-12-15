@@ -88,7 +88,7 @@
 		"@types/react": "^18.3.32",
 		"@types/smooch": "^5.6.0",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"jsdom": "^20.0.3",
+		"jsdom": "^26.1.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",

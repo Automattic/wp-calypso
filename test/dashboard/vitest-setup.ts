@@ -24,7 +24,7 @@ if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
 
-	// jsdom 20 has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
+	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
 	if ( typeof window.PointerEvent === 'undefined' ) {
 		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
 			pointerId: number;
