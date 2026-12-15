@@ -2,6 +2,8 @@ import { getUrlParts } from '@automattic/calypso-url';
 import { translate } from 'i18n-calypso';
 import { ReactNode } from 'react';
 import { decodeEntities, stripHTML } from 'calypso/lib/formatting';
+import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
+import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { formatUrlForDisplay } from 'calypso/reader/lib/feed-display-helper';
 import { isSiteDescriptionBlocked } from 'calypso/reader/lib/site-description-blocklist';
 
@@ -160,6 +162,38 @@ export const getSiteName = ( { feed, site, post }: GetSiteNameArgs = {} ): strin
 	}
 
 	return decodeEntities( siteName );
+};
+
+interface GetBylineNamesArgs {
+	author?: { name?: string; wpcom_login?: string } | null;
+	siteName?: string | null;
+	siteUrl?: string;
+}
+
+/**
+ * Decide what a byline shows for an author and their site. When both have the same
+ * name, the author keeps it for the profile link and the site shows its domain. An
+ * author without a Reader profile is left out, so the name isn't repeated.
+ */
+export const getBylineNames = ( { author, siteName, siteUrl }: GetBylineNamesArgs ) => {
+	if ( ! author?.name ) {
+		return { showAuthor: false, siteLabel: siteName };
+	}
+
+	const authorName = String( author.name );
+	if ( ! areEqualIgnoringWhitespaceAndCase( String( siteName ), authorName ) ) {
+		return { showAuthor: true, siteLabel: siteName };
+	}
+
+	const domain =
+		author.wpcom_login && ! isAuthorNameBlocked( authorName )
+			? getSiteDomain( { site: { URL: siteUrl } } )
+			: undefined;
+	if ( ! domain || domain.toLowerCase() === authorName.trim().toLowerCase() ) {
+		return { showAuthor: false, siteLabel: siteName };
+	}
+
+	return { showAuthor: true, siteLabel: domain };
 };
 
 interface GetSiteDescriptionArgs {

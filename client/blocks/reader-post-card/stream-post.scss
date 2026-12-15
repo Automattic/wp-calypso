@@ -171,13 +171,16 @@
 		--avatar-space: 46px;
 		padding-block: 14px 6px;
 
-		.reader-post-card__byline-secondary-item:not(:last-child),
-		.reader-post-card__byline-secondary-bullet-wrapper {
-			display: none;
-		}
+		// Keep the author when the site shows its domain, or the name is gone from the card.
+		.reader-post-card__byline-details:not(:has(.is-named-like-site)) {
+			.reader-post-card__byline-secondary-item:not(:last-child),
+			.reader-post-card__byline-secondary-bullet-wrapper {
+				display: none;
+			}
 
-		.reader-post-card__author-and-timestamp {
-			flex-shrink: 0;
+			.reader-post-card__author-and-timestamp {
+				flex-shrink: 0;
+			}
 		}
 
 		.reader-post-actions__item button {

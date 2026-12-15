@@ -6,9 +6,7 @@ import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import AutoDirection from 'calypso/components/auto-direction';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
-import { getPostIcon, getSiteDomain } from 'calypso/reader/get-helpers';
-import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
+import { getBylineNames, getPostIcon } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
 import { getPermalinkClickHandlers } from 'calypso/reader/stats';
 import ReaderFullPostHeaderMeta from './header-meta';
@@ -39,17 +37,11 @@ const ReaderFullPostHeader = ( {
 	const isDefaultLayout = layout === 'default';
 	const iconSrc = getPostIcon( post );
 	const displaySiteName = siteName;
-	const namesMatch =
-		!! author?.name &&
-		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
-	const siteDomain =
-		namesMatch && author.wpcom_login && ! isAuthorNameBlocked( author.name )
-			? getSiteDomain( { site: { URL: post.site_URL } } )
-			: undefined;
-	const showSiteDomain =
-		!! siteDomain && siteDomain.toLowerCase() !== author.name.trim().toLowerCase();
-	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
-	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
+	const { showAuthor, siteLabel } = getBylineNames( {
+		author,
+		siteName,
+		siteUrl: post.site_URL,
+	} );
 
 	/* eslint-disable react/jsx-no-target-blank */
 	return (
@@ -114,11 +106,11 @@ const ReaderFullPostHeader = ( {
 								siteId={ post.blog_ID }
 								post={ post }
 							>
-								{ siteLinkLabel }
+								{ siteLabel }
 							</ReaderSiteStreamLink>
 						</span>
 					) }
-					{ showAuthorLink && (
+					{ showAuthor && (
 						<ReaderAuthorLink
 							className="reader-full-post__header-author-link"
 							author={ author }

@@ -3,28 +3,20 @@ import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import UserAvatar from 'calypso/blocks/user-avatar';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { AuthorAchievementBadges } from 'calypso/reader/components/achievements/author-achievement-badges';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import { useAuthorAvatar } from 'calypso/reader/data/user-profile/use-author-avatar';
-import { getPostIcon, getSiteDomain } from 'calypso/reader/get-helpers';
-import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
+import { getBylineNames, getPostIcon } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
 
 const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) => {
 	const streamUrl = getStreamUrl( feedId, siteId );
 	const { data: feed } = useFeedQuery( feedId );
-	const namesMatch =
-		!! author?.name &&
-		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
-	const siteDomain =
-		namesMatch && author.wpcom_login && ! isAuthorNameBlocked( author.name )
-			? getSiteDomain( { site: { URL: post.site_URL } } )
-			: undefined;
-	const showSiteDomain =
-		!! siteDomain && siteDomain.toLowerCase() !== author.name.trim().toLowerCase();
-	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
-	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
+	const { showAuthor, siteLabel } = getBylineNames( {
+		author,
+		siteName,
+		siteUrl: post.site_URL,
+	} );
 	const avatarUrl =
 		useAuthorAvatar( author ) || getPostIcon( post ) || feed?.site_icon || feed?.image;
 	return (
@@ -32,7 +24,7 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 			<UserAvatar user={ { ...author, avatar_URL: avatarUrl } } size={ 40 } />
 			<div className="reader-full-post__header-meta-info">
 				<div className="reader-full-post__header-meta-line-1">
-					{ showAuthorLink && (
+					{ showAuthor && (
 						<ReaderAuthorLink
 							className="reader-full-post__header-meta-author"
 							author={ author }
@@ -42,10 +34,10 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 							{ author.name }
 						</ReaderAuthorLink>
 					) }
-					{ showAuthorLink && (
+					{ showAuthor && (
 						<AuthorAchievementBadges authorLogin={ author?.wpcom_login } size="small" />
 					) }
-					{ showAuthorLink && post.date && (
+					{ showAuthor && post.date && (
 						<span className="reader-full-post__header-meta-separator"> • </span>
 					) }
 					{ post.date && (
@@ -64,7 +56,7 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 							siteId={ siteId }
 							post={ post }
 						>
-							{ siteLinkLabel }
+							{ siteLabel }
 						</ReaderSiteStreamLink>
 					) }
 				</div>
