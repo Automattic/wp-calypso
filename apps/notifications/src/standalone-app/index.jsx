@@ -21,12 +21,22 @@ const debug = debugFactory( 'notifications:standalone-app' );
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
-const features =
-	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
-const isViewSettingsEnabled = features.includes( 'view-settings' );
-const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
-const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
-const isFullViewEnabled = features.includes( 'full-view' );
+
+const getHostFeatures = () => {
+	const features = new URLSearchParams( document.location.search ).get( 'features' );
+	if ( features === null ) {
+		return null;
+	}
+
+	const flags = features.split( ',' );
+	return {
+		viewSettings: flags.includes( 'view-settings' ),
+		fullView: flags.includes( 'full-view' ),
+		markAsUnread: flags.includes( 'mark-as-unread' ),
+		markAllAsRead: flags.includes( 'mark-all-as-read' ),
+	};
+};
+const hostFeatures = getHostFeatures();
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -100,15 +110,16 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom } ) => {
+const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
+	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
-	if ( locale && 'en' !== locale ) {
-		fetchLocale( locale );
-	}
+	useEffect( () => {
+		featuresPromise?.then( setFeatures );
+	}, [ featuresPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -225,10 +236,8 @@ const NotesWrapper = ( { wpcom } ) => {
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
 			constrainTabbing
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
 		/>
 	);
 };
@@ -258,17 +267,38 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom ) => {
+const render = ( wpcom, featuresPromise ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } /> );
+	root.render( <NotesWrapper wpcom={ wpcom } featuresPromise={ featuresPromise } /> );
+};
+
+const fetchFeatures = async ( wpcom ) => {
+	try {
+		const { teams } = await wpcom.req.get( { path: '/read/teams', apiVersion: '1.2' } );
+		const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
+
+		return {
+			fullView: isAutomattician,
+			markAsUnread: isAutomattician,
+			markAllAsRead: isAutomattician,
+		};
+	} catch {
+		return {};
+	}
 };
 
 const init = ( wpcom ) => {
+	const featuresPromise = hostFeatures ? null : fetchFeatures( wpcom );
 	initTracks( wpcom );
-	render( wpcom );
+
+	if ( locale && 'en' !== locale ) {
+		fetchLocale( locale );
+	}
+
+	render( wpcom, featuresPromise );
 };
 
 createClient().then( init );
