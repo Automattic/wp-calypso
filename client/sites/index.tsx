@@ -6,9 +6,12 @@ import {
 } from 'calypso/controller';
 import { setupPreferences } from 'calypso/controller/preferences';
 import { siteSelection, navigation } from 'calypso/my-sites/controller';
-import { OVERVIEW, SETTINGS_SITE } from './components/site-preview-pane/constants';
-import { redirectToDashboardSiteList, siteDashboard } from './controller';
-import { dashboardBackportSiteOverview } from './overview/controller';
+import { SETTINGS_SITE } from './components/site-preview-pane/constants';
+import {
+	redirectToDashboardSiteList,
+	redirectToDashboardSiteOverview,
+	siteDashboard,
+} from './controller';
 import { dashboardBackportSiteSettings } from './settings/controller';
 
 export default function () {
@@ -47,17 +50,7 @@ export default function () {
 		clientRender
 	);
 
-	page(
-		'/sites/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(),
-		navigation,
-		dashboardBackportSiteOverview,
-		siteDashboard( OVERVIEW ),
-		makeLayout,
-		clientRender
-	);
+	page( '/sites/:site', redirectToDashboardSiteOverview );
 
 	page( '/sites', redirectToDashboardSiteList );
 	page( '/p2s', redirectToDashboardSiteList );
