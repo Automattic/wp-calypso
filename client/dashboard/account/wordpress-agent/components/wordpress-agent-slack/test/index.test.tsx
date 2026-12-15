@@ -58,9 +58,6 @@ describe( '<WordPressAgentSlack />', () => {
 			} )
 		).toBeVisible();
 		expect( await screen.findByRole( 'heading', { name: CONNECTION.team_name } ) ).toBeVisible();
-		expect(
-			screen.getByText( 'connected', { selector: 'strong' } ).parentElement
-		).toHaveTextContent( 'Your account is connected.' );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_wordpress_agent_slack_pair_success'
 		);

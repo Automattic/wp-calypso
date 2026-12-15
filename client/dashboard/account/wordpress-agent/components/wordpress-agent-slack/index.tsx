@@ -6,14 +6,13 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Notice, Spinner } from '@wordpress/components';
-import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import SlackMark from 'calypso/assets/images/logos/slack-mark.svg';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
-import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
@@ -56,7 +55,7 @@ export default function WordPressAgentSlack( {
 	const installTitle = __( 'Slack' );
 	const installDescription = pairToken
 		? __( 'This is a separate step for adding WordPress Agent to a different Slack workspace.' )
-		: __( 'Add your agent to Slack and manage your sites from there.' );
+		: __( 'Manage your sites from Slack.' );
 	const isActionPending =
 		oauthMutation.isPending || pairMutation.isPending || disconnectMutation.isPending;
 	const error =
@@ -110,9 +109,8 @@ export default function WordPressAgentSlack( {
 			</div>
 		);
 	} else if ( connectionsQuery.data?.length ) {
-		connectionsContent = connectionsQuery.data.map( ( connection, index ) => (
+		connectionsContent = connectionsQuery.data.map( ( connection ) => (
 			<div key={ connection.team_id }>
-				{ index > 0 && <CardDivider /> }
 				<CardBody className="wordpress-agent-connection__row">
 					<SectionHeader
 						level={ 3 }
@@ -124,10 +122,7 @@ export default function WordPressAgentSlack( {
 						}
 						description={
 							connection.installed
-								? createInterpolateElement(
-										__( 'Your account is <connected>connected</connected>.' ),
-										{ connected: <strong /> }
-									)
+								? undefined
 								: __( 'The app is no longer installed in this workspace.' )
 						}
 					/>
@@ -222,7 +217,6 @@ export default function WordPressAgentSlack( {
 
 				{ hasConnections && (
 					<>
-						<CardDivider />
 						<div role="group" aria-labelledby={ connectionsLabelId }>
 							<CardBody className="wordpress-agent-slack__connections-label">
 								<Text as="p" variant="muted" id={ connectionsLabelId }>
@@ -231,7 +225,6 @@ export default function WordPressAgentSlack( {
 							</CardBody>
 							{ connectionsContent }
 						</div>
-						<CardDivider />
 						<CardBody>{ installButton }</CardBody>
 					</>
 				) }
