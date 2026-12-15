@@ -59,7 +59,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 		<Notice
 			variant="error"
 			title={
-				error.kind === 'themes'
+				error.kind === 'theme'
 					? /* translators: %s: theme name and version */
 						sprintf( __( 'Suspected theme: %s' ), name )
 					: /* translators: %s: plugin name and version */
@@ -149,7 +149,7 @@ export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: strin
 
 	const recoveryErrors = isAdmin ? getJetpackRecoverySessionErrors( site ) : [];
 	const culprit = recoveryErrors[ 0 ];
-	const isTheme = culprit?.kind === 'themes';
+	const isTheme = culprit?.kind === 'theme';
 
 	let description: ReactNode = getJetpackCriticalErrorMessage( site );
 	if ( culprit ) {

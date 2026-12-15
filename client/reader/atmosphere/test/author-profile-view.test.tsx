@@ -17,7 +17,11 @@ vi.mock( 'calypso/reader/components/reader-main', () => ( {
 	},
 } ) );
 
-vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title }: { title: string } ) => (
+		<div data-testid="document-head-title">{ title }</div>
+	),
+} ) );
 
 vi.mock( '@automattic/calypso-router', () => {
 	const mockPage: Mock & { replace: Mock } = Object.assign( vi.fn(), {
@@ -238,5 +242,51 @@ describe( 'AuthorProfileView', () => {
 			'calypso_reader_atmosphere_profile_back_to_timeline_clicked',
 			{ connection_id: 42, actor: 'alice.bsky.social' }
 		);
+	} );
+
+	it.each( [
+		[ 'Bluesky', 'morel.us-east.host.bsky.network' ],
+		[ 'ATmosphere', 'pds.example.com' ],
+	] )( 'names %s in the browser title for the PDS host %s', async ( network, pdsHostname ) => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/reader/atmosphere/connections' )
+			.reply( 200, {
+				connections: [
+					{
+						id: 42,
+						did: 'did:plc:viewer',
+						handle: 'viewer.bsky.social',
+						display_name: 'Viewer',
+						avatar: null,
+						pds_hostname: pdsHostname,
+					},
+				],
+			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/reader/atmosphere/connections/42/profile/alice.bsky.social' )
+			.reply( 200, {
+				did: 'did:plc:abc',
+				handle: 'alice.bsky.social',
+				display_name: 'Alice',
+				description: '',
+				description_html: '',
+				avatar: null,
+				banner: null,
+				bluesky_url: 'https://bsky.app/profile/alice.bsky.social',
+				counts: { followers: 0, follows: 0, posts: 0 },
+				viewer: { following: null, following_rkey: null, followed_by: false },
+			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/reader/atmosphere/connections/42/profile/alice.bsky.social/feed' )
+			.reply( 200, { items: [], cursor: null } );
+
+		renderWithProvider( <AuthorProfileView connectionId={ 42 } actor="alice.bsky.social" /> );
+
+		await waitFor( () =>
+			expect( screen.getByTestId( 'document-head-title' ) ).toHaveTextContent(
+				`alice.bsky.social ‹ ${ network } ‹ Reader`
+			)
+		);
+		expect( await screen.findByRole( 'heading', { level: 2, name: 'Alice' } ) ).toBeVisible();
 	} );
 } );

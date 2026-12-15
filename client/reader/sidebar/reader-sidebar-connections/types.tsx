@@ -1,3 +1,4 @@
+import { getAtmosphereNetworkLabel } from 'calypso/reader/atmosphere/helper';
 import { ReaderBlueskyIcon } from 'calypso/reader/components/icons/bluesky-icon';
 import { ReaderFediverseIcon } from 'calypso/reader/components/icons/fediverse-icon';
 import { ReaderMastodonIcon } from 'calypso/reader/components/icons/mastodon-icon';
@@ -12,6 +13,8 @@ export interface UnifiedConnection {
 	handle: string;
 	avatarUrl: string | null;
 	href: string;
+	/** ATmosphere-only: PDS host, decides the network label. */
+	pdsHostname?: string | null;
 }
 
 export function getProtocolIcon( protocol: ConnectionProtocol ): JSX.Element {
@@ -31,10 +34,13 @@ export function getProtocolIcon( protocol: ConnectionProtocol ): JSX.Element {
 	}
 }
 
-export function getProtocolLabel( protocol: ConnectionProtocol ): string {
+export function getProtocolLabel(
+	protocol: ConnectionProtocol,
+	pdsHostname?: string | null
+): string {
 	switch ( protocol ) {
 		case 'atmosphere':
-			return 'ATmosphere';
+			return getAtmosphereNetworkLabel( pdsHostname );
 		case 'mastodon':
 			return 'Mastodon';
 		case 'fediverse':

@@ -1,11 +1,8 @@
 import page from '@automattic/calypso-router';
-import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
+import { addQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import DocumentHead from 'calypso/components/data/document-head';
-import ConnectDomainStep from 'calypso/components/domains/connect-domain-step';
 import TransferDomainStep from 'calypso/components/domains/transfer-domain-step';
-import UseMyDomain from 'calypso/components/domains/use-my-domain';
-import { connectDomainAction } from 'calypso/components/domains/use-my-domain/utilities';
 import EmptyContent from 'calypso/components/empty-content';
 import Main from 'calypso/components/main';
 import { makeLayout, render as clientRender } from 'calypso/controller';
@@ -19,15 +16,11 @@ import {
 	domainManagementTransferIn,
 	domainManagementTransferInPrecheck,
 	domainMapping,
-	domainMappingSetup,
 	domainTransferIn,
 	domainUseMyDomain,
 } from 'calypso/my-sites/domains/paths';
 import TransferDomain from 'calypso/my-sites/domains/transfer-domain';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
-import { hasDashboardForcedOptIn, hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
-import { fetchPreferences } from 'calypso/state/preferences/actions';
-import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import getSites from 'calypso/state/selectors/get-sites';
 import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-transfer';
 import { isJetpackSite, isWpcomFlexSite } from 'calypso/state/sites/selectors';
@@ -36,7 +29,6 @@ import {
 	getSelectedSite,
 	getSelectedSiteSlug,
 } from 'calypso/state/ui/selectors';
-import RedirectComponent from './domain-redirect-to-site';
 import DomainSearch from './domain-search';
 import SiteRedirect from './domain-search/site-redirect';
 import EmailProvidersUpsell from './email-providers-upsell';
@@ -113,34 +105,6 @@ const mapDomain = ( context, next ) => {
 	next();
 };
 
-const mapDomainSetup = ( context, next ) => {
-	const showErrors = context.query?.showErrors === 'true' || context.query?.showErrors === '1';
-	const isFirstVisit = context.query?.firstVisit === 'true' || context.query?.firstVisit === '1';
-	const error = context.query?.error;
-	const errorDescription = context.query?.error_description;
-
-	context.primary = (
-		<Main wideLayout>
-			<PageViewTracker
-				path={ domainMappingSetup( ':site', ':domain' ) }
-				title="Domain Search > Connect A Domain > Domain Connection Setup"
-			/>
-			<DocumentHead title={ translate( 'Connect a Domain Setup' ) } />
-			<CalypsoShoppingCartProvider>
-				<ConnectDomainStep
-					domain={ context.params.domain }
-					initialStep={ context.query.step }
-					isFirstVisit={ isFirstVisit }
-					showErrors={ showErrors }
-					queryError={ error }
-					queryErrorDescription={ errorDescription }
-				/>
-			</CalypsoShoppingCartProvider>
-		</Main>
-	);
-	next();
-};
-
 const transferDomain = ( context, next ) => {
 	const useStandardBack =
 		context.query.useStandardBack === 'true' || context.query.useStandardBack === '1';
@@ -157,68 +121,6 @@ const transferDomain = ( context, next ) => {
 					basePath={ sectionify( context.path ) }
 					initialQuery={ context.query.initialQuery }
 					useStandardBack={ useStandardBack }
-				/>
-			</CalypsoShoppingCartProvider>
-		</Main>
-	);
-	next();
-};
-
-const useMyDomain = ( context, next ) => {
-	const handleGoBack = () => {
-		let path = `/domains/add/${ context.params.site }`;
-		if ( context.query.initialQuery ) {
-			path += `?suggestion=${ context.query.initialQuery }`;
-
-			if ( context.query.initialMode ) {
-				path = `/domains/manage/${ context.query.initialQuery }/edit/${ context.params.site }`;
-			}
-		}
-		if ( context.query.redirect_to ) {
-			path = context.query.redirect_to;
-		}
-
-		page( path );
-	};
-
-	const state = context.store.getState();
-	const selectedSite = getSelectedSite( state );
-	const dispatch = context.store.dispatch;
-
-	const handleOnConnect = ( { domain, verificationData }, callback ) => {
-		if ( ! selectedSite ) {
-			callback( new Error( translate( 'No site selected' ) ) );
-			return;
-		}
-
-		const action = connectDomainAction(
-			{
-				domain,
-				selectedSite,
-				verificationData: verificationData?.ownership_verification_data
-					? verificationData
-					: undefined,
-			},
-			callback
-		);
-
-		dispatch( action );
-	};
-
-	context.primary = (
-		<Main wideLayout>
-			<PageViewTracker
-				path={ domainUseMyDomain( ':site' ) }
-				title="Domain Search > Use A Domain I Own"
-			/>
-			<DocumentHead title={ translate( 'Use A Domain I Own' ) } />
-			<CalypsoShoppingCartProvider>
-				<UseMyDomain
-					basePath={ sectionify( context.path ) }
-					initialQuery={ context.query.initialQuery }
-					initialMode={ context.query.initialMode }
-					goBack={ handleGoBack }
-					onConnect={ handleOnConnect }
 				/>
 			</CalypsoShoppingCartProvider>
 		</Main>
@@ -343,57 +245,9 @@ const jetpackNoDomainsWarning = ( context, next ) => {
 	}
 };
 
-const redirectDomainToSite = ( context, next ) => {
-	context.primary = <RedirectComponent domainName={ context.params.domain } />;
-	next();
-};
-
-// Helper thunk that ensures that the user preferences has been fetched into Redux state before we
-// continue working with it.
-const waitForPrefs = () => async ( dispatch, getState ) => {
-	if ( hasReceivedRemotePreferences( getState() ) ) {
-		return;
-	}
-
-	try {
-		await dispatch( fetchPreferences() );
-	} catch {
-		// if the fetching of preferences fails, return gracefully and proceed to the next landing page candidate
-	}
-};
-
-// The wp-admin admin bar does not know about user preferences and so may use the
-// origin_admin_bar query param to indicate that Calypso should take the user's
-// preference into account (without the query param, users can still navigate to
-// `/domains/manage` manually, meaning the old dashboard is still accessible when
-// the user is specifically trying to go there).
-const maybeRedirectToDashboard = ( context, next ) => {
-	const originAdminBar = context.query.origin_admin_bar;
-	if ( originAdminBar !== 'wpcom' ) {
-		return next();
-	}
-
-	const { dispatch, getState } = context.store;
-
-	dispatch( waitForPrefs() ).finally( () => {
-		if ( hasDashboardOptIn( getState() ) ) {
-			bumpStat( 'dashboard-redirect', 'domain-list' );
-			window.location.replace( dashboardLink( '/domains' ) );
-			return;
-		}
-		context.page.replace( removeQueryArgs( context.canonicalPath, 'origin_admin_bar' ) );
-		next();
-	} );
-};
-
-// Forced-opt-in (multi-site dashboard) users who land on the classic
-// `/domains/add/use-my-domain/:site` screen are sent to the stepper flow that the
-// dashboard's own "Use a domain name I own" button links to.
-const maybeRedirectUseMyDomainToDashboardSetup = ( context, next ) => {
-	if ( ! hasDashboardForcedOptIn( context.store.getState() ) ) {
-		return next();
-	}
-
+// `/domains/add/use-my-domain/:site` now sends the user to the stepper flow that the
+// Dashboard's own "Use a domain name I own" button links to.
+const redirectUseMyDomainToStepper = ( context ) => {
 	bumpStat( 'dashboard-redirect', 'use-my-domain-flow' );
 	window.location.replace(
 		addQueryArgs( '/setup/domain/use-my-domain', {
@@ -412,14 +266,10 @@ export default {
 	jetpackNoDomainsWarning,
 	siteRedirect,
 	mapDomain,
-	mapDomainSetup,
 	redirectToDomainSearchSuggestion,
 	redirectIfNoSite,
 	redirectToUseYourDomainIfVipSite,
 	transferDomain,
 	transferDomainPrecheck,
-	useMyDomain,
-	redirectDomainToSite,
-	maybeRedirectToDashboard,
-	maybeRedirectUseMyDomainToDashboardSetup,
+	redirectUseMyDomainToStepper,
 };
