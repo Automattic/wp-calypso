@@ -491,6 +491,9 @@ export class ManagedContactDetailsFormFields extends Component<
 
 	renderOrganizationNotice() {
 		const { translate } = this.props;
+		if ( ! this.props.contactDetails.organization ) {
+			return null;
+		}
 		return (
 			<Notice status="warning" isDismissible={ false }>
 				{ translate(
