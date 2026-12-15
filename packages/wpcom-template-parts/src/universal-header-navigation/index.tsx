@@ -39,6 +39,7 @@ const DROPDOWN_CLOSE_DELAY = 150;
 const UniversalNavbarHeader = ( {
 	className,
 	hideGetStartedCta = false,
+	actions,
 	isLoggedIn = false,
 	sectionName,
 	logoColor,
@@ -234,7 +235,12 @@ const UniversalNavbarHeader = ( {
 				} );
 
 				const activeElement = document.activeElement;
-				if ( activeElement && activeElement.closest( '[role="menu"], .x-dropdown-content' ) ) {
+				if (
+					activeElement &&
+					activeElement.closest( '[role="menu"], .x-dropdown-content' ) &&
+					// A section's own control (a search box) keeps focus: Escape there is the field's.
+					! activeElement.closest( '.x-nav-item__actions' )
+				) {
 					if ( activeElement instanceof HTMLElement ) {
 						activeElement.blur();
 					}
@@ -422,6 +428,19 @@ const UniversalNavbarHeader = ( {
 											}
 											onItemFocus={ nav2026 ? () => setActiveDropdown( null ) : undefined }
 										/>
+									) }
+									{ actions && (
+										<li
+											// Not `x-nav-item__wide`: hovering the other items blurs whatever is focused in
+											// those, which would drop a search box mid-word. Shown at every width; the
+											// section's control picks its own phone layout.
+											className={ clsx( 'x-nav-item x-nav-item__actions', {
+												'is-last': hideGetStartedCta,
+											} ) }
+											role="none"
+										>
+											{ actions }
+										</li>
 									) }
 									{ ! hideGetStartedCta && (
 										<ClickableItem

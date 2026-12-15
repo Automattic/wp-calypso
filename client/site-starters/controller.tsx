@@ -3,6 +3,7 @@ import { SiteStartersDirectory } from 'calypso/site-starters/components/director
 import { SiteStartersNotFound } from 'calypso/site-starters/components/not-found';
 import { SiteStarterDetails } from 'calypso/site-starters/components/starter-details';
 import { SiteStartersContext } from 'calypso/site-starters/context';
+import { isStarterPagePath } from 'calypso/site-starters/paths';
 import { SiteStartersWrapper } from 'calypso/site-starters/wrapper';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import type { NotFoundError, RouterContext, RouterNext } from 'calypso/site-starters/types';
@@ -29,9 +30,12 @@ function renderPage( context: RouterContext, page: React.ReactNode ) {
 				locale: getLocale( context ),
 				category: context.params.category,
 				slug: context.params.slug,
+				search: typeof context.query?.q === 'string' ? context.query.q : undefined,
 			} }
 		>
-			<SiteStartersWrapper>{ page }</SiteStartersWrapper>
+			<SiteStartersWrapper hasHeaderSearch={ isStarterPagePath( context.pathname ) }>
+				{ page }
+			</SiteStartersWrapper>
 		</SiteStartersContext.Provider>
 	);
 }

@@ -59,8 +59,14 @@ const response: SiteStartersResponse = {
 function renderDirectory( {
 	locale = 'en',
 	category,
+	search,
 	data = response,
-}: { locale?: string; category?: string; data?: SiteStartersResponse | null } = {} ) {
+}: {
+	locale?: string;
+	category?: string;
+	search?: string;
+	data?: SiteStartersResponse | null;
+} = {} ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
 	} );
@@ -70,7 +76,7 @@ function renderDirectory( {
 
 	return renderWithProvider(
 		<LocaleProvider localeSlug={ locale }>
-			<SiteStartersContext.Provider value={ { locale, category } }>
+			<SiteStartersContext.Provider value={ { locale, category, search } }>
 				<SiteStartersDirectory />
 			</SiteStartersContext.Provider>
 		</LocaleProvider>,
@@ -118,6 +124,24 @@ describe( 'SiteStartersDirectory', () => {
 
 		expect( screen.getByText( 'No starters match your search. Try other words.' ) ).toBeVisible();
 		expect( screen.getByText( '0 results' ) ).toBeInTheDocument();
+	} );
+
+	it( 'starts with a search from the header, and keeps the address in step with the box', async () => {
+		window.history.replaceState( null, '', '/starters?q=bookings' );
+		renderDirectory( { search: 'bookings' } );
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		expect( searchField ).toHaveValue( 'bookings' );
+		expect( screen.getByText( '1 result' ) ).toBeInTheDocument();
+
+		await userEvent.clear( searchField );
+		await userEvent.type( searchField, 'bakery' );
+
+		expect( new URL( window.location.href ).searchParams.get( 'q' ) ).toBe( 'bakery' );
+
+		await userEvent.clear( searchField );
+
+		expect( window.location.search ).toBe( '' );
 	} );
 
 	it( 'shows resized covers', () => {

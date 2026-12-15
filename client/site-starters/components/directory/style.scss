@@ -89,43 +89,6 @@
 		flex-basis: 220px;
 	}
 
-	svg {
-		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-start: 14px;
-		transform: translateY( -50% );
-		fill: var( --studio-gray-50 );
-		pointer-events: none;
-	}
-
-	input {
-		width: 100%;
-		height: 40px;
-		margin: 0;
-		padding-block: 0;
-		padding-inline: 44px 20px;
-		border: 1px solid var( --studio-gray-5 );
-		border-radius: $radius-full;
-		background: var( --studio-gray-0 );
-		box-shadow: none;
-		box-sizing: border-box;
-		font-family: $font-sf-pro-text;
-		font-size: rem( 15px );
-		color: var( --studio-gray-100 );
-
-		&::placeholder {
-			color: var( --studio-gray-50 );
-		}
-
-		&:focus {
-			outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-			outline-offset: 0;
-			border-color: transparent;
-			background: var( --studio-white );
-			box-shadow: none;
-		}
-	}
-
 	@media ( max-width: $break-medium ) {
 		flex-basis: auto;
 	}

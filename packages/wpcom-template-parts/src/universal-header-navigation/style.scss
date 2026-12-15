@@ -238,6 +238,20 @@ $x-nav-height: $x-nav-padding-top + $x-nav-item-height + $x-nav-item-padding-x-w
 	position: relative;
 }
 
+// A section's own control at the end of the bar (a search box), centred in the bar's height.
+.x-nav-item.x-nav-item__actions {
+	align-self: center;
+	flex: none;
+
+	// At the end of the bar it keeps the gap Get started would have kept. Narrower, the menu
+	// button follows it.
+	@media ( min-width: $x-nav-breakpoint-medium-wide ) {
+		&.is-last {
+			margin-inline-end: 24px;
+		}
+	}
+}
+
 button.x-nav-link.x-link {
 	cursor: pointer;
 }
