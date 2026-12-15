@@ -22,6 +22,8 @@ import InlineSupportLink from '../../../../../components/inline-support-link';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { FreePlanTrialOfferNotice } from '../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import { dashboardLink, wpcomLink } from '../../../../../utils/link';
 import { isRelativeUrl } from '../../../../../utils/url';
 import type {
@@ -725,6 +727,7 @@ export default function SitePlansScreen( {
 } ) {
 	const { redirect_to } = search;
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const [ billingInterval, setBillingInterval ] = useState< SubscriptionBillPeriodValue >(
 		SubscriptionBillPeriod.PLAN_ANNUAL_PERIOD
@@ -830,6 +833,9 @@ export default function SitePlansScreen( {
 					/>
 					{ pageContext?.header_message && (
 						<Text className="site-plans__subheader">{ pageContext.header_message }</Text>
+					) }
+					{ showFreePlanTrialOffer && (
+						<FreePlanTrialOfferNotice site={ site } surface="plans" isDismissible={ false } />
 					) }
 					{ upgradeCredit && (
 						<UpgradeCreditsNotice
