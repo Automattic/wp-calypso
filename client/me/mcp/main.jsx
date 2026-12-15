@@ -279,18 +279,20 @@ function McpComponent( { path } ) {
 				) }
 			</Card>
 
-			<Card className="mcp-hub__panel">
-				<ToggleControl
-					__nextHasNoMarginBottom
-					checked={ ! siteToolsDisabled }
-					disabled={ siteToolsDisabled === undefined || siteToolsMutation.isPending }
-					onChange={ handleSiteToolsToggle }
-					label={ <Text weight="600">{ translate( 'Enable site tools for AI agents' ) }</Text> }
-					help={ translate(
-						'AI agents in your browser, like ChatGPT, can work on the pages you open.'
-					) }
-				/>
-			</Card>
+			{ siteToolsDisabled !== undefined && (
+				<Card className="mcp-hub__panel">
+					<ToggleControl
+						__nextHasNoMarginBottom
+						checked={ ! siteToolsDisabled }
+						disabled={ siteToolsMutation.isPending }
+						onChange={ handleSiteToolsToggle }
+						label={ <Text weight="600">{ translate( 'Enable site tools for AI agents' ) }</Text> }
+						help={ translate(
+							'AI agents in your browser, like ChatGPT, can work on the pages you open.'
+						) }
+					/>
+				</Card>
+			) }
 
 			{ hasTools && anyToolsEnabled && (
 				<SummaryButton
