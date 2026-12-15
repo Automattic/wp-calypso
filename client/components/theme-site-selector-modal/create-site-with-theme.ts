@@ -3,6 +3,7 @@ import { createWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-si
 import wpcom from 'calypso/lib/wp';
 
 const PREVIEW_FUNNEL = 'preview';
+const HANDOFF_WAIT_MS = 120000;
 
 /**
  * Whether a theme can start a new site of its own: a free WordPress.com theme, which the preview
@@ -76,10 +77,13 @@ export async function waitForActiveTheme(
  * Creates a new site on the person's account with the theme: a preview site, claimed ready-built
  * from the fleet and switched to the theme. Resolves once it's ready to open.
  * @param stylesheet The theme's stylesheet, e.g. `pub/assembler`.
+ * @param options    Options.
+ * @param options.handoffWaitMs How long to wait for the hand-off before opening the site anyway.
  * @returns The new site.
  */
 export async function createSiteWithTheme(
-	stylesheet: string
+	stylesheet: string,
+	{ handoffWaitMs = HANDOFF_WAIT_MS }: { handoffWaitMs?: number } = {}
 ): Promise< { siteId: number; siteSlug: string } > {
 	const site = await createWowFunnelSite( {
 		funnelSlug: PREVIEW_FUNNEL,
@@ -89,15 +93,23 @@ export async function createSiteWithTheme(
 		aiLaunchpadEnabled: false,
 	} );
 
+	const stopHandoffWait = new AbortController();
 	try {
-		// The preview funnel hands the site over at the claim, so this is usually immediate.
-		await waitForWowFunnelHandoff( site.siteSlug, {
-			totalTimeoutSeconds: 120,
-			pollIntervalMs: 2000,
-			initialDelayMs: 0,
-		} );
+		// The preview funnel hands the site over at the claim, so this is usually immediate. The
+		// outer timeout also ends a wait stuck on a request that never answers.
+		await withTimeout(
+			waitForWowFunnelHandoff( site.siteSlug, {
+				totalTimeoutSeconds: HANDOFF_WAIT_MS / 1000,
+				pollIntervalMs: 2000,
+				initialDelayMs: 0,
+				signal: stopHandoffWait.signal,
+			} ),
+			handoffWaitMs
+		);
 	} catch {
 		// Out of time: open the site anyway, as above.
+	} finally {
+		stopHandoffWait.abort();
 	}
 	await waitForActiveTheme( site.siteSlug, stylesheet );
 

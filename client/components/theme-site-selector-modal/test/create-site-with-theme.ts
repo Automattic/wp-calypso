@@ -124,6 +124,21 @@ describe( 'createSiteWithTheme', () => {
 		} );
 	} );
 
+	it( 'still opens the site when a hand-off request never answers', async () => {
+		vi.mocked( createWowFunnelSite ).mockResolvedValue( {
+			siteId: 42,
+			siteSlug: 'new.wordpress.com',
+		} );
+		vi.mocked( waitForWowFunnelHandoff ).mockReturnValue( new Promise( () => {} ) );
+
+		await expect( createSiteWithTheme( 'pub/assembler', { handoffWaitMs: 5 } ) ).resolves.toEqual( {
+			siteId: 42,
+			siteSlug: 'new.wordpress.com',
+		} );
+		const { signal } = vi.mocked( waitForWowFunnelHandoff ).mock.calls[ 0 ][ 1 ] ?? {};
+		expect( signal?.aborted ).toBe( true );
+	} );
+
 	it( 'passes on a refusal', async () => {
 		const refusal = Object.assign( new Error( 'You have 10 preview sites.' ), {
 			error: 'preview_site_limit_reached',

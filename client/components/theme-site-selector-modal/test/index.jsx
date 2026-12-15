@@ -4,7 +4,7 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { createSiteWithTheme } from '../create-site-with-theme';
@@ -27,6 +27,10 @@ describe( 'ThemeSiteSelectorModal', () => {
 	beforeEach( () => {
 		vi.mocked( navigate ).mockReset();
 		assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		assign.mockRestore();
 		vi.mocked( createSiteWithTheme ).mockReset();
 	} );
 
