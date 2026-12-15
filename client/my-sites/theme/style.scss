@@ -868,3 +868,26 @@ body.color-scheme.is-themes-dark-mode.is-classic-dark,
 		@include themes-dark-mode-root;
 	}
 }
+
+.button.theme__open-in-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+}
+
+.web-preview__toolbar .button.theme__open-in-button {
+	padding-block: 6px;
+	border-radius: $button-border;
+}
+
+.theme__open-in-logo-slot {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+}
+
+.theme__open-in-link[data-highlighted] .theme__open-in-logo {
+	filter: brightness(0) invert(1);
+}

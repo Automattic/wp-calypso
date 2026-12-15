@@ -1,3 +1,5 @@
+import { isAutomatticianQuery } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToString } from 'react-dom/server';
 import { Provider as ReduxProvider } from 'react-redux';
@@ -48,6 +50,7 @@ const mockWindow = {
 
 global.window = mockWindow;
 global.document = {
+	cookie: '',
 	readyState: 'complete',
 };
 
@@ -66,8 +69,11 @@ const themeData = {
 
 let queryClient;
 
-const TestComponent = ( { themeId, store } ) => {
+const TestComponent = ( { themeId, store, teams } ) => {
 	queryClient = new QueryClient();
+	if ( teams ) {
+		queryClient.setQueryData( isAutomatticianQuery().queryKey, { teams } );
+	}
 	return (
 		<ReduxProvider store={ store }>
 			<QueryClientProvider client={ queryClient }>
@@ -78,7 +84,35 @@ const TestComponent = ( { themeId, store } ) => {
 };
 
 describe( 'main', () => {
+	const staff = [ { slug: 'a8c' } ];
+	test.each( [
+		[ {}, staff, true, true ],
+		[ {}, staff, false, false ],
+		[ {}, undefined, true, false ],
+		[ {}, [ { slug: 'other' } ], true, false ],
+		[ { retired: true }, staff, true, false ],
+		[ { soft_launched: true }, staff, true, false ],
+	] )(
+		'gates Start with AI for theme %j, teams %j and flag %s',
+		( overrides, teams, enabled, visible ) => {
+			const isEnabled = config.isEnabled;
+			vi.spyOn( config, 'isEnabled' ).mockImplementation( ( flag ) =>
+				flag === 'themes/start-with-ai' ? enabled : isEnabled( flag )
+			);
+			const store = createReduxStore();
+			setStore( store );
+			store.dispatch(
+				receiveTheme( { ...themeData, id: 'twentysixteen', ...overrides }, 'wpcom' )
+			);
+			const markup = renderToString(
+				<TestComponent store={ store } teams={ teams } themeId="twentysixteen" />
+			);
+			expect( markup.includes( 'theme__open-in-button' ) ).toBe( visible );
+		}
+	);
+
 	afterEach( () => {
+		vi.restoreAllMocks();
 		queryClient.clear();
 		// Reset window hash after each test
 		window.location.hash = '';

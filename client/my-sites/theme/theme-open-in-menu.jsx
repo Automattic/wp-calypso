@@ -1,0 +1,155 @@
+import { Button } from '@automattic/components';
+import { speak } from '@wordpress/a11y';
+import { useCopyToClipboard, useDebounce } from '@wordpress/compose';
+import { check, chevronDown, copy, Icon } from '@wordpress/icons';
+import { Menu } from '@wordpress/ui';
+import { addQueryArgs } from '@wordpress/url';
+import { useTranslate } from 'i18n-calypso';
+import { useState } from 'react';
+import studioAppLogo from 'calypso/assets/images/icons/studio-app-logo.svg';
+
+const logoBase = 'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/assets/home/agents/';
+const studioOrigin = 'https://app.wordpress.studio';
+
+function openStudio( event, href, name, prompt ) {
+	if ( ! event.isTrusted || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
+		return;
+	}
+	const tab = window.open( href, '_blank' );
+	if ( ! tab ) {
+		return;
+	}
+	event.preventDefault();
+
+	// Only the tab opened by this click can request automatic submission.
+	const controller = new AbortController();
+	const timeout = window.setTimeout( () => controller.abort(), 60000 );
+	window.addEventListener(
+		'message',
+		( message ) => {
+			if (
+				message.source !== tab ||
+				message.origin !== studioOrigin ||
+				message.data !== 'wp-studio:ready'
+			) {
+				return;
+			}
+			controller.abort();
+			window.clearTimeout( timeout );
+			tab.postMessage( { type: 'wp-studio:build', name, prompt }, studioOrigin );
+		},
+		{ signal: controller.signal }
+	);
+}
+
+export default function ThemeOpenInMenu( {
+	inPreview = false,
+	name,
+	canonicalUrl,
+	themeId,
+	themeType,
+	themeTier,
+	recordTracksEvent,
+} ) {
+	const translate = useTranslate();
+	const args = { theme: name, url: canonicalUrl.split( '#' )[ 0 ] };
+	const prompt = translate(
+		'Create a new private preview site on WordPress.com using the %(theme)s theme (%(url)s). Ask me what the site is for before you begin. Use the theme’s design and customize the content for my site. Share the preview link when it’s ready.',
+		{ args }
+	);
+	const studioPrompt = translate(
+		'Activate the %(theme)s theme (%(url)s) on this new site. Then ask me what the site is for before customizing its content.',
+		{ args }
+	);
+	const assistants = [
+		{
+			id: 'chatgpt',
+			logoSize: 18,
+			name: 'ChatGPT',
+			logo: logoBase + 'chatgpt.svg',
+			href: addQueryArgs( 'https://chatgpt.com/', { q: prompt } ),
+		},
+		{
+			id: 'claude',
+			logoSize: 20,
+			name: 'Claude',
+			logo: logoBase + 'claude.svg',
+			href: addQueryArgs( 'https://claude.ai/new', { q: prompt } ),
+		},
+		{
+			id: 'studio',
+			logoSize: 16,
+			name: 'WordPress Studio',
+			logo: studioAppLogo,
+			href: addQueryArgs( studioOrigin + '/new', {
+				prompt: studioPrompt,
+			} ),
+		},
+	];
+	const [ feedback, setFeedback ] = useState( null );
+	const clearFeedback = useDebounce( setFeedback, 1600 );
+	const showFeedback = ( success ) => {
+		const label = success ? translate( 'Copied' ) : translate( 'Copy failed' );
+		setFeedback( { success, label } );
+		speak( label );
+		clearFeedback( null );
+	};
+	const copyRef = useCopyToClipboard(
+		prompt,
+		() => showFeedback( true ),
+		() => showFeedback( false )
+	);
+
+	return (
+		<Menu.Root modal={ ! inPreview }>
+			<Menu.Trigger render={ <Button primary={ inPreview } className="theme__open-in-button" /> }>
+				{ translate( 'Start with AI' ) }
+				<Icon icon={ chevronDown } size={ 18 } />
+			</Menu.Trigger>
+			<Menu.Popup positioner={ <Menu.Positioner align={ inPreview ? 'end' : 'start' } /> }>
+				{ assistants.map( ( assistant ) => (
+					<Menu.LinkItem
+						key={ assistant.id }
+						className="theme__open-in-link"
+						href={ assistant.href }
+						target="_blank"
+						rel="noopener noreferrer"
+						closeOnClick
+						prefix={
+							<span className="theme__open-in-logo-slot">
+								<img
+									className={ assistant.id === 'studio' ? undefined : 'theme__open-in-logo' }
+									src={ assistant.logo }
+									width={ assistant.logoSize }
+									height={ assistant.logoSize }
+									alt=""
+								/>
+							</span>
+						}
+						onClick={ ( event ) => {
+							if ( assistant.id === 'studio' ) {
+								openStudio( event, assistant.href, name, studioPrompt );
+							}
+							recordTracksEvent( 'calypso_theme_sheet_open_in_click', {
+								assistant: assistant.id,
+								theme: themeId,
+								theme_type: themeType,
+								theme_tier: themeTier?.slug,
+							} );
+						} }
+					>
+						<Menu.ItemLabel>{ assistant.name }</Menu.ItemLabel>
+					</Menu.LinkItem>
+				) ) }
+				<Menu.Separator />
+				<Menu.Item
+					ref={ copyRef }
+					closeOnClick={ false }
+					prefix={ <Icon icon={ feedback?.success ? check : copy } size={ 20 } /> }
+				>
+					<Menu.ItemLabel>{ feedback?.label ?? translate( 'Copy prompt' ) }</Menu.ItemLabel>
+				</Menu.Item>
+			</Menu.Popup>
+		</Menu.Root>
+	);
+}
