@@ -22,7 +22,7 @@ import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tan
 import { AUTH_QUERY_KEY } from '../../../../app/auth';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { rootRoute } from '../../../../app/router/root';
-import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils';
+import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';

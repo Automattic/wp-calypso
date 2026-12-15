@@ -3,7 +3,7 @@ import { isEnabled } from '@automattic/calypso-config';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { redirectAsNotAllowed } from '../../../../../app/router/redirect';
-import { ensureFreePlanTrialOfferData } from '../../../../../sites/free-plan-trial/utils';
+import { ensureFreePlanTrialOfferData } from '../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { siteRoute } from '../route';
 import type { SitePlansSearch } from '.';
 

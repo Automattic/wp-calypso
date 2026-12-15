@@ -2,7 +2,8 @@ import { userPreferenceOptimisticMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { useAnalytics } from '../../../../app/analytics';
 import { FreePlanTrialNotice } from '../../../../components/free-plan-trial-notice';
-import { FREE_PLAN_TRIAL_DAYS, getFreePlanTrialUrl } from '../../utils';
+import { FREE_PLAN_TRIAL_DAYS } from '../../constants';
+import { getFreePlanTrialUrl } from '../../utils/trial-url';
 import type { FreePlanTrialSurface } from '../../../../components/free-plan-trial-notice';
 import type { Site } from '@automattic/api-core';
 

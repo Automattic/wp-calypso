@@ -1,7 +1,7 @@
 import { userPreferenceQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../../app/auth';
-import { getFreePlanTrialEligibilityInput } from '../utils';
+import { getFreePlanTrialEligibilityInput } from '../utils/eligibility';
 import { useFreePlanTrialOffer } from './use-free-plan-trial-offer';
 import type { Site } from '@automattic/api-core';
 
