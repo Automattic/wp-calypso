@@ -51,8 +51,10 @@ export const autoProvisionSslCertificateMutation = ( domainName: string ) =>
 		onSettled: ( result ) => {
 			// The other statuses leave the certificate as it was. A failed order can still move it
 			// between pending and failed, and a request error doesn't say whether an order ran.
+			// `not_needed` means a certificate exists, so the pending or failed state is stale.
 			if (
 				result &&
+				result.status !== 'not_needed' &&
 				result.status !== 'certificate_provisioned' &&
 				result.status !== 'provision_failed'
 			) {
