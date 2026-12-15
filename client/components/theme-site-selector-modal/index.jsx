@@ -43,13 +43,17 @@ export default function ThemeSiteSelectorModal( {
 	// Bumped when a creation starts or the modal closes: a creation answers only while it's current,
 	// so one they walked away from can't send them anywhere.
 	const creationRef = useRef( 0 );
-	useEffect(
-		() => () => {
-			// Gone from the page (Back, another route): a late answer can't pull them away.
+	useEffect( () => {
+		// A creation belongs to the theme and page it started on: on another theme's sheet, or gone
+		// from the page (Back, another route), a late answer can't pull them away.
+		setIsCreating( false );
+		setCreateError( null );
+		return () => {
+			// A counter, not a DOM node: bumping its latest value is the point.
+			// eslint-disable-next-line react-hooks/exhaustive-deps
 			creationRef.current++;
-		},
-		[]
-	);
+		};
+	}, [ newSiteTheme, currentRoute ] );
 
 	const onSiteSelect = ( siteId ) => {
 		// A new site is on its way, and opening it is where they're headed.

@@ -152,6 +152,31 @@ describe( 'ThemeSiteSelectorModal', () => {
 		expect( assign ).not.toHaveBeenCalled();
 	} );
 
+	it( "drops a creation when the sheet moves on to another theme's", async () => {
+		let finish;
+		vi.mocked( createSiteWithTheme ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				finish = resolve;
+			} )
+		);
+		const { rerender } = renderWithProvider(
+			<ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/assembler" />,
+			{ initialState }
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+		rerender( <ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/issue" /> );
+
+		expect(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		).toBeEnabled();
+		finish( { siteId: 42, siteSlug: 'new.wordpress.com' } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( assign ).not.toHaveBeenCalled();
+	} );
+
 	it( 'shows why the site could not be made, and lets them try again', async () => {
 		vi.mocked( createSiteWithTheme )
 			.mockRejectedValueOnce(
