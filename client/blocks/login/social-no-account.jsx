@@ -4,7 +4,7 @@ import { capitalize } from '@automattic/js-utils';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import PropTypes from 'prop-types';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useLoginContext } from 'calypso/login/login-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -26,7 +26,8 @@ export default function SocialNoAccount( {
 	const { setHeaders } = useLoginContext();
 	const serviceName = capitalize( service );
 
-	useEffect( () => {
+	// Before paint, because the page shows its heading again as this takes over from the spinner.
+	useLayoutEffect( () => {
 		setHeaders?.( {
 			heading: translate( 'Create an account or log in' ),
 			subHeading: email

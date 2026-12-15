@@ -2,11 +2,15 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen } from '@testing-library/react';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
-import { CLAUDE_CONNECTOR_REDIRECT_KEY } from 'calypso/blocks/login/utils/claude-connector';
+import {
+	CLAUDE_CONNECTOR_REDIRECT_KEY,
+	resetClaudeConnectorAutoStart,
+} from 'calypso/blocks/login/utils/claude-connector';
 import WPLogin from 'calypso/login/wp-login';
 import loginReducer from 'calypso/state/login/reducer';
 import noticesReducer from 'calypso/state/notices/reducer';
@@ -82,9 +86,7 @@ describe( 'Login page heading for a Claude account link', () => {
 		window.sessionStorage.clear();
 	} );
 
-	function renderCallback() {
-		const path = '/log-in/claude/callback';
-		const query = { service: 'claude', code: 'HC', state: 'SS' };
+	function renderPage( path, query, socialService ) {
 		const store = createStore(
 			initialReducer
 				.addReducer( [ 'login' ], loginReducer )
@@ -97,11 +99,68 @@ describe( 'Login page heading for a Claude account link', () => {
 		store.dispatch( setRoute( path, query ) );
 
 		renderWithProvider(
-			<WPLogin isJetpack={ false } locale="en" path={ path } socialService="claude" />,
+			<WPLogin isJetpack={ false } locale="en" path={ path } socialService={ socialService } />,
 			{ store }
 		);
 		return store;
 	}
+
+	const renderCallback = () =>
+		renderPage(
+			'/log-in/claude/callback',
+			{ service: 'claude', code: 'HC', state: 'SS' },
+			'claude'
+		);
+
+	function expectOnlySpinner() {
+		expect( screen.getByRole( 'status' ) ).toBeVisible();
+		expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: 'Create an account' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+	}
+
+	// Catches the login page's heading, terms and signup links showing around the spinner.
+	test( 'shows only a spinner while a connector request starts Claude', () => {
+		resetClaudeConnectorAutoStart();
+		const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+
+		renderPage( '/log-in', { redirect_to: CONNECTOR_REDIRECT } );
+
+		expect( replace ).toHaveBeenCalledTimes( 1 );
+		expectOnlySpinner();
+
+		replace.mockRestore();
+		resetClaudeConnectorAutoStart();
+	} );
+
+	// Catches the whole login form flashing while Claude's code is exchanged, and a spinner that
+	// never gives way to the form when the exchange fails.
+	test( 'shows only a spinner until the exchange is over, then the form when it failed', async () => {
+		window.sessionStorage.clear();
+		let failExchange;
+		window.fetch = vi.fn(
+			() =>
+				new Promise( ( resolve ) => {
+					failExchange = () =>
+						resolve(
+							errorResponse( 400, { errors: [ { code: 'expired', message: 'Expired' } ] } )
+						);
+				} )
+		);
+
+		renderCallback();
+
+		expectOnlySpinner();
+
+		await act( async () => failExchange() );
+
+		expect( await screen.findByRole( 'button', { name: 'Continue with Claude' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Log in to WordPress.com' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'status' ) ).not.toBeInTheDocument();
+		expect( window.fetch ).toHaveBeenCalledTimes( 1 );
+	} );
 
 	// Catches the page keeping "Log in to WordPress.com" and the social-buttons terms above the
 	// focused link screen once the callback reports user_exists.

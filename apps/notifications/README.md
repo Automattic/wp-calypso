@@ -64,6 +64,33 @@ const obj = {
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
 
+### Iframe clipping
+
+The standalone app sends `supportsPanelInsets: true` on `iFrameReady`. Hosts
+should keep the legacy responsive widths until the current frame advertises
+support. An outside click should activate the underlying control once and
+dismiss the panel without moving focus back to the bell.
+
+While the panel is open, the standalone app sends the visible bounds of its
+panes and floating controls through the existing JSON message transport:
+
+```js
+const message = {
+	type: 'notesIframeMessage',
+	action: 'panelInsets',
+	top: 0,
+	right: 0,
+	bottom: 0,
+	left: 816,
+};
+```
+
+All four insets are physical CSS-pixel distances from the iframe edges. A
+supporting parent clips its wrapper so clicks outside reach the underlying page.
+The child sends four zeros while a confirmation is displayed and measures the
+panes again when it closes. Reporting starts on the existing opening
+`togglePanel` message. Older parents ignore the insets.
+
 ## Standalone app features
 
 `NotificationApp`, `NotificationsInbox`, and `AppProvider` share a `features` object with `viewSettings`,

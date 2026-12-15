@@ -115,6 +115,7 @@ class Login extends Component {
 		twoFactorNotificationSent: PropTypes.string,
 		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 		userEmail: PropTypes.string,
+		onClaudeReturnSettled: PropTypes.func,
 		onSocialConnectStart: PropTypes.func,
 		onTwoFactorRequested: PropTypes.func,
 		signupUrl: PropTypes.string,
@@ -625,6 +626,7 @@ class Login extends Component {
 				isSocialFirst={ isSocialFirst } // TODO just not gravatar
 				isClaudeConnectPending={ this.state.isClaudeConnectPending }
 				onNoAccountFound={ this.handleNoAccountFound }
+				onClaudeReturnSettled={ this.props.onClaudeReturnSettled }
 				isJetpack={ isJetpack }
 				isFromAutomatticForAgenciesPlugin={ isFromAutomatticForAgenciesPlugin }
 				loginButtonText={

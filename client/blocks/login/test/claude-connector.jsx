@@ -146,7 +146,7 @@ describe( 'Claude connector login flow', () => {
 		vi.restoreAllMocks();
 	} );
 
-	test( 'auto-starts Claude on /log-in with a matching redirect_to, showing loader and terms and matching the click URL', async () => {
+	test( 'auto-starts Claude on /log-in with a matching redirect_to, showing only a loader and matching the click URL', async () => {
 		const clickLocation = stubTrackedLocation( 'https://wordpress.com/log-in' );
 		const clickStore = createTestStore( {
 			route: {
@@ -184,9 +184,7 @@ describe( 'Claude connector login flow', () => {
 
 		expect( document.querySelector( '#usernameOrEmail' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'status' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( /By continuing with any of the options below/i )
-		).toBeInTheDocument();
+		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
 		expect( window.sessionStorage.getItem( 'signup_redirect_to' ) ).toBeNull();
 		expect( replaceCalls ).toEqual( [ clickUrl ] );
