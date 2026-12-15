@@ -217,7 +217,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady' } );
+		sendMessage( { action: 'iFrameReady', supportsPanelInsets: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
 

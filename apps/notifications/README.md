@@ -66,6 +66,11 @@ const obj = {
 
 ### Iframe clipping
 
+The standalone app sends `supportsPanelInsets: true` on `iFrameReady`. Hosts
+should keep the legacy responsive widths until the current frame advertises
+support. An outside click should activate the underlying control once and
+dismiss the panel without moving focus back to the bell.
+
 While the panel is open, the standalone app sends the visible bounds of its
 panes and floating controls through the existing JSON message transport:
 

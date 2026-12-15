@@ -250,6 +250,7 @@ describe( 'Notifications iframe app', () => {
 			await openPanel( 'view-settings' );
 			expect( host.messages ).toContainEqual( {
 				action: 'iFrameReady',
+				supportsPanelInsets: true,
 			} );
 			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
 			await openNote( user );
