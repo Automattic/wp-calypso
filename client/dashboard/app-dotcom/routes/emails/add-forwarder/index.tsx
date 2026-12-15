@@ -377,7 +377,7 @@ function AddEmailForwarder() {
 									</Notice>
 								) }
 
-								{ duplicateForwardAddresses.length && (
+								{ !! duplicateForwardAddresses.length && (
 									<Notice variant="error">
 										{ createInterpolateElement(
 											sprintf(
