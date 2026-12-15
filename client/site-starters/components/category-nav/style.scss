@@ -39,6 +39,11 @@
 	white-space: nowrap;
 	color: var( --studio-gray-100 );
 
+	// The global visited-link colour would otherwise turn a chip you've been to blue.
+	&:visited {
+		color: var( --studio-gray-100 );
+	}
+
 	&:hover {
 		border-color: var( --studio-gray-30 );
 		color: var( --studio-gray-100 );
@@ -49,7 +54,8 @@
 		outline-offset: 0;
 	}
 
-	&.is-active {
+	&.is-active,
+	&.is-active:visited {
 		border-color: var( --studio-wordpress-blue-50 );
 		background: var( --studio-wordpress-blue-0 );
 		color: var( --studio-wordpress-blue-50 );
