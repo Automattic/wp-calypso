@@ -43,19 +43,9 @@ $dock-width: 380px;
 
 // The bar, with the Customize panel attached on top of it when open, in the bottom corner.
 .site-starter-full-preview__dock {
-	position: absolute;
-	inset-inline-end: 24px;
-	inset-block-end: 24px;
-	display: flex;
-	flex-direction: column;
-	max-height: calc( 100% - 48px );
-	border-radius: 16px;
-	background: var( --studio-white );
-	box-shadow: 0 8px 32px color-mix( in srgb, var( --studio-black ) 18%, transparent );
-	font-family: $font-sf-pro-text;
-
 	&.is-customizing {
 		width: $dock-width;
+		border-radius: 16px;
 	}
 
 	@media ( max-width: $break-small ) {

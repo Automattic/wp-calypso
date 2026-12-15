@@ -8,14 +8,19 @@
 	color: var( --studio-gray-100 );
 }
 
-.site-starter-details__page {
+.site-starter-details__page,
+.site-starter-details .site-starters-related__inner {
 	box-sizing: border-box;
 	width: 100%;
+	max-width: none;
 	padding-inline: 48px;
 
 	@media ( max-width: $break-wide ) {
 		padding-inline: 24px;
 	}
+}
+
+.site-starter-details__page {
 	display: flex;
 	flex-direction: column;
 	gap: 48px;
@@ -40,7 +45,7 @@
 		gap: 32px;
 	}
 
-	// On a phone: the title, then the preview, then Customize and Start.
+	// On a phone: navigation, title, preview, then Customize and Start.
 	@media ( max-width: $break-medium ) {
 		display: flex;
 		flex-direction: column;
@@ -49,6 +54,7 @@
 }
 
 .site-starter-details__stage {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -90,18 +96,16 @@
 
 .site-starter-details__full-preview.components-button {
 	flex: none;
-	border-radius: 4px;
+	min-height: 56px;
+	padding-inline: 20px;
+	border-radius: 24px;
 	box-shadow: none;
-	background: var( --studio-gray-0 );
+	background: var( --studio-white );
 	color: var( --studio-gray-100 );
 
 	&:hover:not( :disabled ) {
 		background: var( --studio-gray-5 );
 		color: var( --studio-gray-100 );
-	}
-
-	@media ( max-width: $break-medium ) {
-		min-height: 44px;
 	}
 }
 
@@ -123,7 +127,6 @@
 	@media ( max-width: $break-medium ) {
 		order: 1;
 		padding-block-end: 0;
-		border: 0;
 	}
 }
 
@@ -183,6 +186,13 @@
 		flex: none;
 		min-height: 48px;
 		border-radius: 4px;
+		color: var( --studio-gray-100 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+		&:hover:not( :disabled ) {
+			background: var( --studio-gray-0 );
+			color: var( --studio-gray-100 );
+		}
 	}
 }
 
@@ -260,6 +270,35 @@
 
 	> :last-child {
 		margin-block-end: 0;
+	}
+
+	h3,
+	dt {
+		font-size: inherit;
+		font-weight: 600;
+	}
+
+	h3 {
+		margin-block-start: 32px;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: minmax( 120px, 1fr ) 3fr;
+		gap: 12px 24px;
+
+		@media ( max-width: $break-small ) {
+			grid-template-columns: 1fr;
+			gap: 4px;
+		}
+	}
+
+	dd {
+		margin: 0;
+
+		@media ( max-width: $break-small ) {
+			margin-block-end: 16px;
+		}
 	}
 
 	ul,

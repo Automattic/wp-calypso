@@ -1,0 +1,39 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-preview-dock {
+	position: absolute;
+	inset-inline-end: 24px;
+	inset-block-end: 24px;
+	display: flex;
+	flex-direction: column;
+	max-height: calc( 100% - 48px );
+	border-radius: 24px;
+	background: var( --studio-white );
+	box-shadow: 0 8px 32px color-mix( in srgb, var( --studio-black ) 18%, transparent );
+	font-family: $font-sf-pro-text;
+
+	@media ( max-width: $break-small ) {
+		inset-inline-end: 12px;
+		inset-block-end: 12px;
+	}
+}
+
+html.is-starter-preview-transition {
+	&::view-transition-group( starter-preview-dock ) {
+		animation-duration: 260ms;
+		animation-timing-function: ease-in-out;
+	}
+
+	&::view-transition-old( root ),
+	&::view-transition-new( root ) {
+		animation: none;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		&::view-transition-group( starter-preview-dock ) {
+			animation-duration: 0s;
+		}
+	}
+}

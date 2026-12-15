@@ -4,6 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { arrowLeft, close, settings } from '@wordpress/icons';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
+import { StarterPreviewDock } from 'calypso/site-starters/components/starter-preview-dock';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
 
 import './style.scss';
@@ -56,7 +57,7 @@ export function StarterFullPreview( {
 				) }
 			/>
 
-			<div
+			<StarterPreviewDock
 				className={
 					isCustomizing
 						? 'site-starter-full-preview__dock is-customizing'
@@ -103,7 +104,7 @@ export function StarterFullPreview( {
 						customization={ customization.values }
 					/>
 				</div>
-			</div>
+			</StarterPreviewDock>
 		</Modal>
 	);
 }

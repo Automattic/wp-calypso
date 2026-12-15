@@ -4,6 +4,7 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { fullscreen, settings } from '@wordpress/icons';
 import { useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
@@ -14,6 +15,7 @@ import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter
 import { StarterFullPreview } from 'calypso/site-starters/components/starter-full-preview';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
+import { StarterPreviewDock } from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -21,6 +23,7 @@ import {
 	getPreviewFrameUrl,
 	useStarterCustomization,
 } from 'calypso/site-starters/hooks/use-starter-customization';
+import { getDraftDescription } from 'calypso/site-starters/lib/draft-description';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
 
@@ -54,6 +57,8 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, preview_url, user_prompt } = starter;
+	const { locale } = useSiteStartersContext();
+	const description = getDraftDescription( slug, locale, content );
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization();
@@ -62,7 +67,25 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
 	const [ isFullPreviewOpen, setIsFullPreviewOpen ] = useState( false );
 	const [ isDrawerOpen, setIsDrawerOpen ] = useState( false );
-	const closeFullPreview = useCallback( () => setIsFullPreviewOpen( false ), [] );
+	const changeFullPreview = useCallback( ( isOpen: boolean ) => {
+		if (
+			document.startViewTransition &&
+			! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches
+		) {
+			document.documentElement.classList.add( 'is-starter-preview-transition' );
+			const transition = document.startViewTransition( () => {
+				flushSync( () => setIsFullPreviewOpen( isOpen ) );
+			} );
+			void transition.finished
+				.finally( () => {
+					document.documentElement.classList.remove( 'is-starter-preview-transition' );
+				} )
+				.catch( () => {} );
+		} else {
+			setIsFullPreviewOpen( isOpen );
+		}
+	}, [] );
+	const closeFullPreview = useCallback( () => changeFullPreview( false ), [ changeFullPreview ] );
 	const closeDrawer = useCallback( () => setIsDrawerOpen( false ), [] );
 
 	return (
@@ -84,20 +107,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								</>
 							) }
 						</nav>
-						{ previewSrc && (
-							<Button
-								__next40pxDefaultSize
-								className="site-starter-details__full-preview"
-								variant="secondary"
-								icon={ fullscreen }
-								onClick={ () => {
-									setIsFullPreviewOpen( true );
-									recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
-								} }
-							>
-								{ __( 'Full preview' ) }
-							</Button>
-						) }
 					</div>
 
 					<div className="site-starter-details__stage">
@@ -105,6 +114,22 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							<StarterPreview src={ previewSrc } title={ title } />
 						) : (
 							<StarterGallery images={ images } title={ title } />
+						) }
+						{ previewSrc && (
+							<StarterPreviewDock transitionActive={ ! isFullPreviewOpen }>
+								<Button
+									__next40pxDefaultSize
+									className="site-starter-details__full-preview"
+									variant="secondary"
+									icon={ fullscreen }
+									onClick={ () => {
+										changeFullPreview( true );
+										recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
+									} }
+								>
+									{ __( 'Full preview' ) }
+								</Button>
+							</StarterPreviewDock>
 						) }
 					</div>
 
@@ -138,7 +163,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 
 				<div className="site-starter-details__lower">
 					<div className="site-starter-details__about">
-						{ content && (
+						{ description && (
 							<section aria-labelledby="site-starter-details-description-heading">
 								<h2 id="site-starter-details-description-heading">{ __( 'About this site' ) }</h2>
 								<div
@@ -146,7 +171,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									// Rendered by WordPress from the starters content site, whose editors can't post
 									// unfiltered HTML, as the theme details page does with theme descriptions.
 									// eslint-disable-next-line react/no-danger
-									dangerouslySetInnerHTML={ { __html: content } }
+									dangerouslySetInnerHTML={ { __html: description } }
 								/>
 							</section>
 						) }

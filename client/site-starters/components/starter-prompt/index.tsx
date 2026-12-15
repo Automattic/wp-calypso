@@ -72,7 +72,15 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 				/>
 			</div>
 
-			<div className="site-starter-prompt-modal__copied">
+			<div
+				className="site-starter-prompt-modal__copied"
+				onKeyDownCapture={ ( event ) => {
+					if ( event.key === 'Escape' ) {
+						event.stopPropagation();
+						onClose();
+					}
+				} }
+			>
 				<div className="site-starter-prompt-modal__copied-bar">
 					<p className="site-starter-prompt-modal__status" role="status">
 						{ isCopied && <span className="site-starter-prompt-modal__check">{ check }</span> }
