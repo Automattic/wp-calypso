@@ -632,4 +632,130 @@ describe( 'usePersistentView', () => {
 			} );
 		} );
 	} );
+
+	describe( 'syncQueryParamFilters', () => {
+		const queryParamFilterFields: QueryParamFilterField[] = [
+			'site',
+			{ field: 'renewalPayment', operator: 'is' },
+		];
+
+		async function renderSyncedView( queryParams: Record< string, unknown > ) {
+			const { Wrapper, getRouter } = createTestWrapper();
+			const { result } = renderHook(
+				() =>
+					usePersistentView( {
+						slug,
+						defaultView,
+						queryParams,
+						queryParamFilterFields,
+						syncQueryParamFilters: true,
+					} ),
+				{ wrapper: Wrapper }
+			);
+			await waitFor( () => {
+				expect( result.current.updateView ).toBeTruthy();
+			} );
+			return { result, getRouter };
+		}
+
+		test( 'should write a chosen filter to the URL query params without persisting it', async () => {
+			mockGetCalypsoPreferences( {} );
+			const updatePreferences = mockUpdateCalypsoPreferences();
+
+			const { result, getRouter } = await renderSyncedView( { 'current-param': 'current-value' } );
+
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					filters: [
+						{ field: 'site', operator: 'isAny', value: [ '123' ] },
+						{ field: 'renewalPayment', operator: 'is', value: 'failed' },
+					],
+				} );
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( {
+					'current-param': 'current-value',
+					site: 123,
+					renewalPayment: 'failed',
+				} );
+			} );
+			expect( result.current.view.filters ).toEqual( [
+				{ field: 'site', operator: 'isAny', value: [ '123' ] },
+				{ field: 'renewalPayment', operator: 'is', value: 'failed' },
+			] );
+			expect( updatePreferences.isDone() ).toBe( false );
+		} );
+
+		test( 'should replace a filter value from the URL query params with the new one', async () => {
+			mockGetCalypsoPreferences( {} );
+
+			const { result, getRouter } = await renderSyncedView( { site: 123 } );
+
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					filters: [ { field: 'site', operator: 'isAny', value: [ '456' ] } ],
+				} );
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( { site: 456 } );
+			} );
+			expect( result.current.view.filters ).toEqual( [
+				{ field: 'site', operator: 'isAny', value: [ '456' ] },
+			] );
+		} );
+
+		test( 'should persist a filter on several values and remove its query param', async () => {
+			mockGetCalypsoPreferences( {} );
+			const expectedUpdatePreferences = mockUpdateCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': {
+					...defaultView,
+					filters: [ { field: 'site', operator: 'isAny', value: [ '123', '456' ] } ],
+				},
+			} );
+
+			const { result, getRouter } = await renderSyncedView( { site: 123 } );
+
+			act( () => {
+				result.current.updateView( {
+					...result.current.view,
+					filters: [ { field: 'site', operator: 'isAny', value: [ '123', '456' ] } ],
+				} );
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( {} );
+			} );
+			await waitFor( () => {
+				expect( expectedUpdatePreferences.isDone() ).toBe( true );
+			} );
+		} );
+
+		test( 'should offer a reset that clears the filters from the URL query params', async () => {
+			mockGetCalypsoPreferences( {} );
+			mockUpdateCalypsoPreferences();
+
+			const { result, getRouter } = await renderSyncedView( {
+				'current-param': 'current-value',
+				site: 123,
+			} );
+
+			await waitFor( () => {
+				expect( result.current.resetView ).toBeTruthy();
+			} );
+
+			act( () => {
+				result.current.resetView?.();
+			} );
+
+			await waitFor( () => {
+				expect( getRouter().state.location.search ).toEqual( {
+					'current-param': 'current-value',
+				} );
+			} );
+		} );
+	} );
 } );
