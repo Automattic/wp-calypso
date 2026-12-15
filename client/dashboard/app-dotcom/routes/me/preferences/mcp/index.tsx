@@ -288,7 +288,7 @@ function McpComponent() {
 						disabled={ siteToolsMutation.isPending }
 						label={ __( 'Enable site tools for AI agents' ) }
 						help={ __(
-							'AI agents in your browser, like ChatGPT, can work on the pages you open.'
+							'AI agents in your browser, like ChatGPT, can use WebMCP to work on the pages you open.'
 						) }
 						onChange={ handleSiteToolsToggle }
 					/>

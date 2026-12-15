@@ -288,7 +288,7 @@ function McpComponent( { path } ) {
 						onChange={ handleSiteToolsToggle }
 						label={ <Text weight="600">{ translate( 'Enable site tools for AI agents' ) }</Text> }
 						help={ translate(
-							'AI agents in your browser, like ChatGPT, can work on the pages you open.'
+							'AI agents in your browser, like ChatGPT, can use WebMCP to work on the pages you open.'
 						) }
 					/>
 				</Card>
