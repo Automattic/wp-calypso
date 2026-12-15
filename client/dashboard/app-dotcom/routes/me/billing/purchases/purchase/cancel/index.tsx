@@ -759,6 +759,7 @@ function CancelPurchaseInner() {
 		) {
 			recordEvent( 'calypso_purchases_cancel_options_eligible', {
 				cancellation_reason: state.questionOneText,
+				variation_shown: showCancelOptionsCards ? 'new_flow' : 'control',
 			} );
 		}
 		changeSurveyStep( nextStep( state.surveyStep ?? '', allSteps ) );
