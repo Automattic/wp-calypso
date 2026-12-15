@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
@@ -37,23 +38,16 @@ describe( 'maybeRedirectToMultiSiteDashboard', () => {
 		path: '/email/example.com/purchase/example.wordpress.com',
 	} );
 
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 	let next;
-	let locationReplace;
 
 	beforeEach( () => {
 		next = vi.fn();
-		locationReplace = vi.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: { replace: locationReplace },
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		dashboardLink.mockClear();
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'does not redirect when the flag is disabled and the user is not enrolled', () => {
@@ -62,14 +56,14 @@ describe( 'maybeRedirectToMultiSiteDashboard', () => {
 			next
 		);
 
-		expect( locationReplace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
 	} );
 
 	it( 'redirects to the flag target when the predicate returns true', () => {
 		maybeRedirectToMultiSiteDashboard( targetPath, () => true )( buildContext(), next );
 
-		expect( locationReplace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://my.wordpress.com/emails/choose-email-solution/example.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -81,7 +75,7 @@ describe( 'maybeRedirectToMultiSiteDashboard', () => {
 			next
 		);
 
-		expect( locationReplace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'https://my.wordpress.com/emails/choose-email-solution/example.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -89,19 +83,15 @@ describe( 'maybeRedirectToMultiSiteDashboard', () => {
 } );
 
 describe( 'redirectLoggedOut', () => {
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 	let next;
 
 	beforeEach( () => {
 		next = vi.fn();
-		Object.defineProperty( window, 'location', {
-			value: '',
-			writable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'redirects Woo-origin QR login requests back to the Woo mobile login fallback', async () => {
@@ -122,7 +112,9 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.test/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.test/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
@@ -144,7 +136,9 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.com/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.com/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
@@ -204,7 +198,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 			expect( next ).not.toHaveBeenCalled();
@@ -217,7 +211,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 		} );
@@ -225,7 +219,9 @@ describe( 'redirectLoggedOut', () => {
 		it( 'omits both parameters when neither the query nor the store has them', async () => {
 			await redirectLoggedOut( buildImmediateLoginContext(), next );
 
-			expect( window.location ).toBe( '/log-in?redirect_to=%2Fme%2Fpurchases' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				'/log-in?redirect_to=%2Fme%2Fpurchases'
+			);
 		} );
 	} );
 } );

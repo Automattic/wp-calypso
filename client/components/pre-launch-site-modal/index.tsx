@@ -1,5 +1,6 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { queryClient, siteByIdQuery, domainsQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
@@ -84,7 +85,7 @@ function PreLaunchSiteModalContent( {
 
 	useEffect( () => {
 		if ( decision === 'redirect' && launchUrl ) {
-			window.location.assign( launchUrl );
+			browserLocation.assign( launchUrl );
 		}
 	}, [ decision, launchUrl ] );
 
@@ -104,7 +105,7 @@ function PreLaunchSiteModalContent( {
 			onClose={ onClose }
 			onLaunch={ () => {
 				setIsRedirecting( true );
-				window.location.assign(
+				browserLocation.assign(
 					addQueryArgs( launchUrl, { launch_intent: createSiteLaunchIntent( site.ID ) } )
 				);
 			} }

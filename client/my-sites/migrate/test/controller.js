@@ -1,24 +1,19 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { redirectToMigrationFlow } from '../controller';
 
 describe( 'redirectToMigrationFlow', () => {
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 	let locationReplace;
 
 	beforeEach( () => {
-		locationReplace = vi.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: { replace: locationReplace },
-		} );
+		locationReplace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'passes a source site slug from the URL as the source address, but not a site ID', () => {

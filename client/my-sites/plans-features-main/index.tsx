@@ -36,6 +36,7 @@ import {
 	isEcommercePlan,
 } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button, Spinner } from '@automattic/components';
 import { WpcomPlansUI, AddOns, Plans } from '@automattic/data-stores';
 import { formatCurrency } from '@automattic/number-formatters';
@@ -630,7 +631,9 @@ const PlansFeaturesMain = ( {
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
-		window.location.href = addQueryArgs( checkoutQuery, `/checkout/${ siteSlug }/${ planPath }` );
+		browserLocation.assign(
+			addQueryArgs( checkoutQuery, `/checkout/${ siteSlug }/${ planPath }` )
+		);
 	};
 
 	// Delayed mode: schedule the downgrade for end-of-term via the API.
@@ -1078,9 +1081,8 @@ const PlansFeaturesMain = ( {
 		if ( typeof sourceTarget === 'string' && sourceTarget ) {
 			checkoutQuery.source = sourceTarget;
 		}
-		window.location.href = addQueryArgs(
-			checkoutQuery,
-			`/checkout/renew/${ currentPlanPurchaseId }`
+		browserLocation.assign(
+			addQueryArgs( checkoutQuery, `/checkout/renew/${ currentPlanPurchaseId }` )
 		);
 	};
 

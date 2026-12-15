@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { getCurrentUserEmail, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { isConfirmSubscriptionRedirect, isDifferentEmail } from './confirm-subscription';
 
@@ -72,7 +73,7 @@ export default function redirectLoggedIn( context, next, { allowSubscriptionAcco
 		if ( ! url || isBareRoot || isUnsafeInternalUrl( url ) || isExternalUrl( url ) ) {
 			url = '/home';
 		}
-		window.location = url;
+		browserLocation.assign( url );
 		return;
 	}
 

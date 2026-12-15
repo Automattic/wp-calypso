@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { hostingFeatures } from '../controller';
 import registerRoutes from '../index';
@@ -39,16 +40,14 @@ vi.mock( 'calypso/dashboard/utils/link', () => ( {
 } ) );
 vi.mock( 'calypso/lib/analytics/mc', () => ( { bumpStat: vi.fn() } ) );
 
-const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 let replace;
 
 beforeEach( () => {
 	vi.clearAllMocks();
-	replace = vi.fn();
-	Object.defineProperty( window, 'location', { configurable: true, value: { replace } } );
+	replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	registerRoutes();
 } );
-afterEach( () => Object.defineProperty( window, 'location', originalLocation ) );
+afterEach( () => vi.restoreAllMocks() );
 
 function visit( { site = {}, preference = 'forced-opt-in', query = {} } = {} ) {
 	const state = {

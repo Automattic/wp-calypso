@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -71,8 +72,7 @@ function mockConnectionDetails() {
 }
 
 describe( 'MastodonAccountView reauth gate', () => {
-	let assignMock: Mock;
-	let originalLocation: Location;
+	let assignMock: MockInstance;
 
 	beforeAll( () => {
 		global.IntersectionObserver = class IntersectionObserver {
@@ -96,31 +96,15 @@ describe( 'MastodonAccountView reauth gate', () => {
 			.spyOn( readerAnalytics, 'recordReaderTracksEvent' )
 			.mockImplementation( () => ( { type: '@@TEST/NOOP' } ) as never );
 
-		// Stub window.location so the reconnect button's window.location.assign()
-		// doesn't tear the JSDOM page down mid-test.
-		originalLocation = window.location;
-		assignMock = vi.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: {
-				...originalLocation,
-				pathname: '/reader/mastodon/42/timeline',
-				search: '',
-				assign: assignMock,
-			},
-		} );
+		window.history.replaceState( null, '', '/reader/mastodon/42/timeline' );
+		assignMock = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		window.sessionStorage.clear();
 	} );
 
 	afterEach( () => {
 		nock.cleanAll();
 		vi.restoreAllMocks();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: originalLocation,
-		} );
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'renders the gate overlay when auth-status reports needs_reauth: true', async () => {

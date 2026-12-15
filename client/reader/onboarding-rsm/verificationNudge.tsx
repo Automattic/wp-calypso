@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
 import React from 'react';
@@ -18,7 +19,7 @@ const VerificationNudge: React.FC< VerificationNudgeProps > = ( { reloadParam } 
 	return (
 		<EmailVerificationBanner
 			dialogCloseLabel={ translate( 'I just verified my email' ) }
-			dialogCloseAction={ () => window.location.replace( reloadLink ) }
+			dialogCloseAction={ () => browserLocation.replace( reloadLink ) }
 			customDescription={ translate(
 				'Verifying your email helps you secure your WordPress.com account and enables key features such as subscribing to sites. If necessary, please {{link}}click here{{/link}} to reload when complete.',
 				{
@@ -28,7 +29,7 @@ const VerificationNudge: React.FC< VerificationNudgeProps > = ( { reloadParam } 
 								href={ reloadLink }
 								onClick={ ( e ) => {
 									e.preventDefault();
-									window.location.replace( reloadLink );
+									browserLocation.replace( reloadLink );
 								} }
 							/>
 						),
