@@ -7,6 +7,7 @@ import {
 	connectHelpCenterEmbedApp,
 	isMemberSite,
 } from '@automattic/help-center/src/embed/app';
+import { openLinksInNewTab } from '@automattic/help-center/src/embed/links';
 import { getEmbedMode } from '@automattic/help-center/src/embed/protocol';
 import { useEmbeddedHelpCenter } from '@automattic/help-center/src/embed/use-embedded-help-center';
 import { isLocaleRtl, localizeUrl } from '@automattic/i18n-utils';
@@ -25,6 +26,8 @@ import './help-center-app.scss';
 
 // Before anything asynchronous: a page that frames this one waits for it.
 announceEmbeddedFrame();
+// Nothing else is on this page, so a link that loaded here would take the Help Center away.
+openLinksInNewTab();
 
 const mode = getEmbedMode();
 const params = new URLSearchParams( window.location.search );
