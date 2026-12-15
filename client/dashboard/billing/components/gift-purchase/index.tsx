@@ -59,7 +59,8 @@ export function ReceivedGiftPurchasedByCard( { purchase }: { purchase: Purchase 
 		<OverviewCard
 			icon={ gift }
 			title={ __( 'Purchased by' ) }
-			heading={ purchase.wpcom_gift_buyer_name }
+			// OverviewCard truncates a string heading to one line; a node lets a long name wrap.
+			heading={ <span>{ purchase.wpcom_gift_buyer_name }</span> }
 		/>
 	);
 }
