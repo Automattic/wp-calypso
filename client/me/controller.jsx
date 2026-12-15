@@ -7,6 +7,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
+import ConnectClaudeComponent from 'calypso/me/connect-claude';
 import McpComponent from 'calypso/me/mcp/main';
 import McpAddSiteComponent from 'calypso/me/mcp/mcp-add-site';
 import McpMcpSitesComponent from 'calypso/me/mcp/mcp-sites';
@@ -39,6 +40,11 @@ export async function profile( context, next ) {
 			<ProfileComponent path={ context.path } />
 		</>
 	);
+	next();
+}
+
+export function connectClaude( context, next ) {
+	context.primary = <ConnectClaudeComponent />;
 	next();
 }
 

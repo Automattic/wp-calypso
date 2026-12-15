@@ -7,6 +7,7 @@ import './style.scss';
 export interface ActionButtonsProps {
 	primaryLabel: ReactNode;
 	primaryOnClick?: () => void;
+	primaryHref?: string;
 	primaryType?: 'button' | 'submit';
 	primaryLoading?: boolean;
 	primaryDisabled?: boolean;
@@ -21,6 +22,7 @@ export interface ActionButtonsProps {
 	secondaryClassName?: string;
 	tertiaryLabel?: ReactNode;
 	tertiaryOnClick?: () => void;
+	tertiaryHref?: string;
 	className?: string;
 }
 
@@ -38,10 +40,18 @@ export interface ActionButtonsProps {
  *   tertiaryLabel="Sign in with another account"
  *   tertiaryOnClick={() => handleSignIn()}
  * />
+ * @example <caption>Actions that navigate render as links</caption>
+ * <ActionButtons
+ *   primaryLabel="Open the directory"
+ *   primaryHref="https://example.com/directory"
+ *   tertiaryLabel="Skip for now"
+ *   tertiaryHref="/"
+ * />
  */
 export function ActionButtons( {
 	primaryLabel,
 	primaryOnClick,
+	primaryHref,
 	primaryType = 'button',
 	primaryLoading = false,
 	primaryDisabled = false,
@@ -54,6 +64,7 @@ export function ActionButtons( {
 	secondaryClassName,
 	tertiaryLabel,
 	tertiaryOnClick,
+	tertiaryHref,
 	className,
 }: ActionButtonsProps ): JSX.Element {
 	return (
@@ -71,7 +82,7 @@ export function ActionButtons( {
 				) }
 				<Button
 					variant="primary"
-					type={ primaryType }
+					{ ...( primaryHref ? { href: primaryHref } : { type: primaryType } ) }
 					onClick={ primaryOnClick }
 					disabled={ primaryDisabled || primaryAriaDisabled || primaryLoading }
 					accessibleWhenDisabled={ primaryAriaDisabled && ! primaryDisabled && ! primaryLoading }
@@ -82,9 +93,10 @@ export function ActionButtons( {
 					{ ! primaryLoading && primaryLabel }
 				</Button>
 			</div>
-			{ tertiaryLabel && tertiaryOnClick && (
+			{ tertiaryLabel && ( tertiaryOnClick || tertiaryHref ) && (
 				<Button
 					variant="link"
+					{ ...( tertiaryHref && { href: tertiaryHref } ) }
 					onClick={ tertiaryOnClick }
 					className="connect-screen-action-buttons__tertiary"
 				>

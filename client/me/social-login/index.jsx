@@ -10,14 +10,18 @@ import Main from 'calypso/components/main';
 import NavigationHeader from 'calypso/components/navigation-header';
 import Notice from 'calypso/components/notice';
 import AppleIcon from 'calypso/components/social-icons/apple';
+import ClaudeIcon from 'calypso/components/social-icons/claude';
 import GitHubIcon from 'calypso/components/social-icons/github';
 import GoogleIcon from 'calypso/components/social-icons/google';
 import PayPalIcon from 'calypso/components/social-icons/paypal';
+import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import twoStepAuthorization from 'calypso/lib/two-step-authorization';
 import ReauthRequired from 'calypso/me/reauth-required';
 import SecuritySectionNav from 'calypso/me/security-section-nav';
 import { getRequestError } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
+import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import SocialLoginService from './service';
 
 import './style.scss';
@@ -28,15 +32,29 @@ class SocialLogin extends Component {
 	static propTypes = {
 		errorUpdatingSocialConnection: PropTypes.object,
 		path: PropTypes.string,
+		showClaude: PropTypes.bool,
 		socialService: PropTypes.string,
 		socialServiceResponse: PropTypes.object,
 		translate: PropTypes.func.isRequired,
 	};
 
-	renderContent() {
-		const { translate, errorUpdatingSocialConnection, path } = this.props;
+	renderRedirectService( service, icon, label, connectedLink ) {
+		const { path, socialService, socialServiceResponse } = this.props;
 
-		const redirectUri = typeof window !== 'undefined' ? window.location.origin + path : null;
+		return (
+			<SocialLoginService
+				service={ service }
+				label={ label }
+				icon={ icon }
+				connectedLink={ connectedLink }
+				redirectUri={ typeof window !== 'undefined' ? window.location.origin + path : null }
+				socialServiceResponse={ socialService === service ? socialServiceResponse : null }
+			/>
+		);
+	}
+
+	renderContent() {
+		const { translate, errorUpdatingSocialConnection, showClaude } = this.props;
 
 		return (
 			<div>
@@ -52,32 +70,23 @@ class SocialLogin extends Component {
 
 				<SocialLoginService service="google" icon={ <GoogleIcon /> } />
 
-				{ config.isEnabled( 'sign-in-with-apple' ) && (
-					<SocialLoginService
-						service="apple"
-						icon={ <AppleIcon /> }
-						redirectUri={ redirectUri }
-						socialServiceResponse={
-							this.props.socialService === 'apple' ? this.props.socialServiceResponse : null
-						}
-					/>
-				) }
+				{ config.isEnabled( 'sign-in-with-apple' ) &&
+					this.renderRedirectService( 'apple', <AppleIcon /> ) }
 
-				<SocialLoginService
-					service="github"
-					label="GitHub"
-					icon={ <GitHubIcon /> }
-					redirectUri={ redirectUri }
-				/>
+				{ showClaude &&
+					this.renderRedirectService(
+						'claude',
+						<ClaudeIcon />,
+						'Claude',
+						<a href="/me/connect-claude" target="_blank" rel="noopener noreferrer">
+							{ translate( 'Use Claude with your WordPress.com sites' ) }
+						</a>
+					) }
 
-				{ config.isEnabled( 'sign-in-with-paypal' ) && (
-					<SocialLoginService
-						service="paypal"
-						label="PayPal"
-						icon={ <PayPalIcon /> }
-						redirectUri={ redirectUri }
-					/>
-				) }
+				{ this.renderRedirectService( 'github', <GitHubIcon />, 'GitHub' ) }
+
+				{ config.isEnabled( 'sign-in-with-paypal' ) &&
+					this.renderRedirectService( 'paypal', <PayPalIcon />, 'PayPal' ) }
 			</div>
 		);
 	}
@@ -111,4 +120,8 @@ class SocialLogin extends Component {
 
 export default connect( ( state ) => ( {
 	errorUpdatingSocialConnection: getRequestError( state ),
+	showClaude: shouldShowSignInWithClaude(
+		getCurrentQueryArguments( state ),
+		getInitialQueryArguments( state )
+	),
 } ) )( localize( SocialLogin ) );
