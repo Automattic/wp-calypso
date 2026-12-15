@@ -339,3 +339,9 @@ $resource-brands: (
 .dashboard-resources-learn__modal-fade {
 	@include animation__fade-in( 0.15s, 0s, ease-out );
 }
+
+// Keeps the evenly split isBlock options wide enough for the longest label.
+.dashboard-resources-learn-stage-filter {
+	flex: none;
+	min-inline-size: 400px;
+}
