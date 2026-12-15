@@ -14,25 +14,20 @@ import { useSelect } from '@wordpress/data';
 import { Icon, info } from '@wordpress/icons';
 import { getQueryArg } from '@wordpress/url';
 import { TranslateResult, useTranslate } from 'i18n-calypso';
-import { useCallback, useMemo, useEffect, useState } from 'react';
+import { useCallback, useMemo, useEffect } from 'react';
 import {
 	A4A_MARKETPLACE_CHECKOUT_LINK,
 	A4A_MARKETPLACE_LINK,
-	A4A_PAYMENT_METHODS_ADD_LINK,
 	A4A_PAYMENT_METHODS_LINK,
 	A4A_CLIENT_PAYMENT_METHODS_LINK,
 	A4A_CLIENT_CHECKOUT,
 } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
-import useIssueAndAssignLicenses from 'calypso/a8c-for-agencies/sections/marketplace/products-overview/hooks/use-issue-and-assign-licenses';
-import { parseQueryStringProducts } from 'calypso/jetpack-cloud/sections/partner-portal/lib/querystring-products';
 import { addQueryArgs } from 'calypso/lib/url';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { errorNotice, removeNotice, successNotice } from 'calypso/state/notices/actions';
 import { creditCardStore } from 'calypso/state/partner-portal/credit-card-form';
-import { APIError } from 'calypso/state/partner-portal/types';
-import getSites from 'calypso/state/selectors/get-sites';
 import { useAssignNewCardProcessor } from '../../hooks/use-assign-new-card-processor';
 import { useCreateStoredCreditCardMethod } from '../../hooks/use-create-stored-credit-card';
 import usePaymentMethod from '../../hooks/use-payment-method';
@@ -93,55 +88,7 @@ function PaymentMethodForm() {
 		stripeConfiguration,
 	} );
 
-	const sites = useSelector( getSites );
-
 	const returnQueryArg = ( getQueryArg( window.location.href, 'return' ) ?? '' ).toString();
-	const products = ( getQueryArg( window.location.href, 'products' ) ?? '' ).toString();
-	const siteId = ( getQueryArg( window.location.href, 'site_id' ) ?? '' ).toString();
-
-	const source = useMemo(
-		() => ( getQueryArg( window.location.href, 'source' ) || '' ).toString(),
-		[]
-	);
-
-	const dispatch = useDispatch();
-
-	// Products in the URL are only issued after a card is added in this form, never on load.
-	const [ shouldIssueProducts, setShouldIssueProducts ] = useState( false );
-
-	const { issueAndAssignLicenses, isReady: isIssueAndAssignLicensesReady } =
-		useIssueAndAssignLicenses(
-			siteId ? sites.find( ( site ) => site?.ID === parseInt( siteId ) ) : null,
-			{
-				onIssueError: ( error: APIError ) => {
-					if ( error.code === 'missing_valid_payment_method' ) {
-						dispatch(
-							errorNotice(
-								translate(
-									'A primary payment method is required.{{br/}} {{a}}Try adding a new payment method{{/a}} or contact support.',
-									{
-										components: {
-											a: (
-												<a
-													href={ `${ A4A_PAYMENT_METHODS_ADD_LINK }?return=${ A4A_MARKETPLACE_LINK }` }
-												/>
-											),
-											br: <br />,
-										},
-									}
-								)
-							)
-						);
-
-						return;
-					}
-
-					dispatch( errorNotice( error.message ) );
-				},
-				onAssignError: ( error: Error ) =>
-					dispatch( errorNotice( error.message, { isPersistent: true } ) ),
-			}
-		);
 
 	useReturnUrl( { redirect: ! paymentMethodRequired } );
 
@@ -180,13 +127,7 @@ function PaymentMethodForm() {
 		// returnQueryArg - will make sure the license issuing flow will be resumed
 		// when the user already has a license issued but not assigned, and will
 		// assign the license after adding a payment method.
-		//
-		// product - will make sure there will be a license issuing for that product
-		//
-		if ( returnQueryArg || products ) {
-			if ( products ) {
-				setShouldIssueProducts( true );
-			}
+		if ( returnQueryArg ) {
 			refetchStoredCards();
 			// If the user is in the client view, we need to redirect to the client view
 			if ( isClientView() && returnQueryArg.startsWith( A4A_CLIENT_CHECKOUT ) ) {
@@ -207,27 +148,7 @@ function PaymentMethodForm() {
 		} else {
 			page( isClientView() ? A4A_CLIENT_PAYMENT_METHODS_LINK : A4A_PAYMENT_METHODS_LINK );
 		}
-	}, [ returnQueryArg, products, refetchStoredCards ] );
-
-	useEffect( () => {
-		if ( ! shouldIssueProducts || paymentMethodRequired || ! products ) {
-			return;
-		}
-
-		setShouldIssueProducts( false );
-
-		dispatch(
-			recordTracksEvent( 'calypso_a4a_issue_multiple_licenses_submit', {
-				products,
-			} )
-		);
-
-		const itemsToIssue = parseQueryStringProducts( products );
-		issueAndAssignLicenses( itemsToIssue );
-		// Do not update the dependency array with products since
-		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, shouldIssueProducts ] );
+	}, [ returnQueryArg, refetchStoredCards ] );
 
 	useEffect( () => {
 		if ( stripeLoadingError ) {
@@ -242,29 +163,8 @@ function PaymentMethodForm() {
 				? returnQueryArg
 				: A4A_CLIENT_PAYMENT_METHODS_LINK;
 		}
-		if ( products ) {
-			if ( source === 'sitesdashboard' ) {
-				const productsSlugs = products
-					.split( ',' )
-					.map( ( product ) => product.split( ':' )[ 0 ] )
-					.join( ',' );
-				return addQueryArgs(
-					{
-						product_slug: productsSlugs,
-						...( siteId && { site_id: siteId } ),
-						...( source && { source } ),
-					},
-					A4A_MARKETPLACE_CHECKOUT_LINK
-				);
-			}
-			return addQueryArgs(
-				{
-					products,
-					...( siteId && { site_id: siteId } ),
-					...( source && { source } ),
-				},
-				A4A_MARKETPLACE_LINK
-			);
+		if ( returnQueryArg.startsWith( A4A_MARKETPLACE_CHECKOUT_LINK ) ) {
+			return returnQueryArg;
 		}
 		if ( returnQueryArg.startsWith( A4A_MARKETPLACE_LINK ) ) {
 			return A4A_MARKETPLACE_LINK;
@@ -304,7 +204,7 @@ function PaymentMethodForm() {
 				/>
 
 				<PaymentMethodFormFooter
-					disableBackButton={ isStripeLoading || ! isIssueAndAssignLicensesReady }
+					disableBackButton={ isStripeLoading }
 					backButtonHref={ getPreviousPageLink() }
 				/>
 			</div>
