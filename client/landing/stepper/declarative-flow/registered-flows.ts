@@ -25,6 +25,7 @@ import {
 	EDUCATION_FLOW,
 	STUDENT_FLOW,
 	LAUNCH_SITE_FLOW,
+	IPSUM_PREVIEW_FLOW,
 } from '@automattic/onboarding';
 import type { Flow, FlowV2 } from '../declarative-flow/internals/types';
 
@@ -163,6 +164,16 @@ const aiSiteBuilderOnboardingFlows: Record< string, () => Promise< { default: Fl
 			),
 	};
 
+const ipsumPreviewFlow: Record< string, () => Promise< { default: FlowV2< any > } > > =
+	config.isEnabled( 'onboarding/ipsum-preview' )
+		? {
+				[ IPSUM_PREVIEW_FLOW ]: () =>
+					import(
+						/* webpackChunkName: "ipsum-preview-flow" */ './flows/ipsum-preview/ipsum-preview'
+					),
+			}
+		: {};
+
 const hundredYearDomainFlow: Record< string, () => Promise< { default: Flow } > > = {
 	[ HUNDRED_YEAR_DOMAIN_FLOW ]: () =>
 		import(
@@ -181,4 +192,5 @@ export default {
 	...aiSiteBuilderFlows,
 	...aiSiteBuilderOnboardingFlows,
 	...staticSiteImportFlow,
+	...ipsumPreviewFlow,
 };

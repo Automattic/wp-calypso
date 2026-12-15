@@ -368,6 +368,11 @@ export const STEPS = {
 		slug: 'zoom',
 		asyncComponent: () => import( './steps-repository/zoom-blueprint' ),
 	},
+
+	IPSUM_PREVIEW_CREATE: {
+		slug: 'create',
+		asyncComponent: () => import( './steps-repository/ipsum-preview-create' ),
+	},
 } as const;
 
 /**
