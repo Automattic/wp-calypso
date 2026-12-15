@@ -4,73 +4,54 @@
 @import '@automattic/components/src/styles/typography';
 
 .site-starters-category-nav {
-	display: flex;
-	flex-direction: column;
-	gap: 18px;
+	min-width: 0;
 	font-family: $font-sf-pro-text;
 
+	// One line of chips. When they don't fit, the row scrolls sideways instead of wrapping.
 	ul {
 		display: flex;
-		flex-direction: column;
-		gap: 0;
+		gap: 8px;
 		margin: 0;
+		padding: 2px;
 		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
 
-		@media ( max-width: $break-medium ) {
-			flex-direction: row;
-			flex-wrap: wrap;
-			gap: 8px;
+		&::-webkit-scrollbar {
+			display: none;
 		}
+	}
+
+	li {
+		flex: none;
 	}
 }
 
-.site-starters-category-nav__heading {
-	padding-block-end: 6px;
-	font-size: rem( 12px );
-	font-weight: 400;
-	color: var( --studio-gray-50 );
-}
-
-// The pill sticks out to the left, so the labels line up with the headings above them.
-.site-starters-category-nav__link {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-	margin-inline-start: -10px;
-	padding-block: 4px;
-	padding-inline: 10px;
-	border-radius: $radius-full;
-	font-size: rem( 13px );
-	line-height: 1.6;
+.site-starters-category-nav__chip {
+	display: block;
+	padding-block: 7px;
+	padding-inline: 14px;
+	border: 1px solid var( --studio-gray-10 );
+	border-radius: $radius-large;
+	background: var( --studio-white );
+	font-size: rem( 14px );
+	line-height: 1.4;
+	white-space: nowrap;
 	color: var( --studio-gray-100 );
 
-	// Only the selected category gets a background, so hovering never looks like selecting.
 	&:hover {
+		border-color: var( --studio-gray-30 );
 		color: var( --studio-gray-100 );
 	}
 
 	&:focus-visible {
 		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-		outline-offset: -2px;
+		outline-offset: 0;
 	}
 
 	&.is-active {
-		background: color-mix( in srgb, var( --studio-gray-5 ) 50%, var( --studio-white ) );
-		font-weight: 500;
+		border-color: var( --studio-wordpress-blue-50 );
+		background: var( --studio-wordpress-blue-0 );
+		color: var( --studio-wordpress-blue-50 );
 	}
-
-	@media ( max-width: $break-medium ) {
-		margin-inline-start: 0;
-		border: 1px solid var( --studio-gray-10 );
-		padding-inline: 14px;
-
-		&:hover {
-			border-color: var( --studio-gray-30 );
-		}
-	}
-}
-
-.site-starters-category-nav__count {
-	color: var( --studio-gray-50 );
-	font-variant-numeric: tabular-nums;
 }

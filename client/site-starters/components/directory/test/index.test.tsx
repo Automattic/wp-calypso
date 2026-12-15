@@ -87,12 +87,12 @@ describe( 'SiteStartersDirectory', () => {
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
 
-	it( 'shows the heading, the count and a card for each starter', () => {
+	it( 'shows the heading, the count for screen readers and a card for each starter', () => {
 		renderDirectory();
 
 		expect( screen.getByRole( 'heading', { level: 1, name: 'Starter projects' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { level: 2, name: 'All starters' } ) ).toBeInTheDocument();
-		expect( screen.getByText( '2 results' ) ).toBeVisible();
+		expect( screen.getByText( '2 results' ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) ).toHaveAttribute(
 			'href',
 			'/starters/neighbourhood-bakery'
@@ -111,13 +111,13 @@ describe( 'SiteStartersDirectory', () => {
 		expect(
 			screen.queryByRole( 'link', { name: /Neighbourhood bakery/ } )
 		).not.toBeInTheDocument();
-		expect( screen.getByText( '1 result' ) ).toBeVisible();
+		expect( screen.getByText( '1 result' ) ).toBeInTheDocument();
 
 		await userEvent.clear( searchField );
 		await userEvent.type( searchField, 'florist' );
 
 		expect( screen.getByText( 'No starters match your search. Try other words.' ) ).toBeVisible();
-		expect( screen.getByText( '0 results' ) ).toBeVisible();
+		expect( screen.getByText( '0 results' ) ).toBeInTheDocument();
 	} );
 
 	it( 'shows resized covers', () => {
@@ -136,7 +136,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect( image.getAttribute( 'srcset' ) ).toContain( 'bakery.png?w=1200 1200w' );
 	} );
 
-	it( 'lists the categories and every subcategory with their counts', () => {
+	it( 'shows a chip for each top-level category, without counts or subcategories', () => {
 		renderDirectory();
 
 		const nav = screen.getByRole( 'navigation', { name: 'Starter categories' } );
@@ -149,18 +149,17 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/starters'
 		);
-		expect( within( nav ).getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+		expect( within( nav ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
 			'href',
 			'/starters/category/local-business'
 		);
-		expect( within( nav ).getByRole( 'heading', { name: 'Subcategory' } ) ).toBeVisible();
-		expect( within( nav ).getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveAttribute(
-			'href',
-			'/starters/category/food-drink'
-		);
+		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
+		expect(
+			within( nav ).queryByRole( 'link', { name: 'Food and drink' } )
+		).not.toBeInTheDocument();
 	} );
 
-	it( 'shows only the subcategories of the selected category', () => {
+	it( 'highlights the parent chip on a subcategory page', () => {
 		renderDirectory( {
 			category: 'food-drink',
 			data: {
@@ -175,8 +174,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect(
 			screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } )
 		).toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveClass( 'is-active' );
-		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
@@ -196,14 +194,14 @@ describe( 'SiteStartersDirectory', () => {
 			},
 		} );
 
-		expect( screen.getByRole( 'link', { name: 'Orphan 1' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Orphan' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
 		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
-	it( 'highlights the ancestors of a nested category', () => {
+	it( 'highlights the top-level chip of a nested category', () => {
 		renderDirectory( {
 			category: 'vegan',
 			data: {
@@ -215,14 +213,11 @@ describe( 'SiteStartersDirectory', () => {
 			},
 		} );
 
-		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect( screen.getByRole( 'link', { name: 'Food and drink 1' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
-		);
+		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
 	it( 'adds the locale to the links', () => {
@@ -232,7 +227,7 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/es/starters/neighbourhood-bakery'
 		);
-		expect( screen.getByRole( 'link', { name: 'Local business 2' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
 			'href',
 			'/es/starters/category/local-business'
 		);
@@ -288,7 +283,7 @@ describe( 'SiteStartersDirectory', () => {
 		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
 		document.addEventListener( 'click', preventNavigation );
 
-		await userEvent.click( screen.getByRole( 'link', { name: 'Portfolio 0' } ) );
+		await userEvent.click( screen.getByRole( 'link', { name: 'Portfolio' } ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_category_click', {
 			slug: undefined,

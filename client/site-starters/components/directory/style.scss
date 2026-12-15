@@ -27,7 +27,7 @@
 	align-items: flex-end;
 	gap: 32px;
 	padding-block-start: 56px;
-	padding-block-end: 64px;
+	padding-block-end: 40px;
 
 	h1 {
 		margin-block-end: 12px;
@@ -43,7 +43,32 @@
 		align-items: stretch;
 		gap: 24px;
 		padding-block-start: 40px;
-		padding-block-end: 32px;
+		padding-block-end: 24px;
+	}
+}
+
+// The chips and the search, in one bar that stays under the site header while the grid scrolls.
+.site-starters-directory__filters {
+	position: sticky;
+	inset-block-start: var( --nav-2026-sticky-offset, 0px );
+	z-index: 2;
+	background: var( --studio-white );
+}
+
+.site-starters-directory__filters-inner {
+	@include site-starters-directory-width;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding-block: 16px;
+
+	// On a phone, the search sits on top and the chips scroll sideways under it.
+	@media ( max-width: $break-medium ) {
+		flex-direction: column-reverse;
+		align-items: stretch;
+		gap: 12px;
+		padding-block: 12px;
 	}
 }
 
@@ -59,6 +84,10 @@
 .site-starters-directory__search {
 	position: relative;
 	flex: 0 0 300px;
+
+	@media ( max-width: $break-large ) {
+		flex-basis: 220px;
+	}
 
 	svg {
 		position: absolute;
@@ -104,36 +133,12 @@
 
 .site-starters-directory__body {
 	@include site-starters-directory-width;
-	display: grid;
-	grid-template-columns: 160px minmax( 0, 1fr );
-	align-items: start;
-	gap: 48px;
+	padding-block-start: 16px;
 	padding-block-end: 96px;
 
 	@media ( max-width: $break-medium ) {
-		grid-template-columns: minmax( 0, 1fr );
-		gap: 32px;
 		padding-block-end: 48px;
 	}
-}
-
-.site-starters-directory__sidebar {
-	position: sticky;
-	inset-block-start: calc( var( --nav-2026-height, 0px ) + 24px );
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-
-	@media ( max-width: $break-medium ) {
-		position: static;
-	}
-}
-
-.site-starters-directory__count {
-	margin: 0;
-	font-family: $font-sf-pro-text;
-	font-size: rem( 14px );
-	font-weight: 600;
 }
 
 .site-starters-directory__grid {

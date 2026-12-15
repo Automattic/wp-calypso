@@ -1,4 +1,3 @@
-import { formatNumber } from '@automattic/number-formatters';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
@@ -13,52 +12,54 @@ type CategoryNavProps = {
 	currentCategory?: string;
 };
 
-type CategoryLinkProps = {
+type CategoryChipProps = {
 	href: string;
 	label: string;
-	count?: number;
 	isActive: boolean;
 	onClick: () => void;
 };
 
 /**
- * Returns the category and its ancestors, from the top-level category down. A category whose
- * parent isn't in the list counts as top-level.
+ * Returns the top-level category a category sits under, or the category itself when it is
+ * top-level. A category whose parent isn't in the list counts as top-level.
  */
-function getLineage( categories: SiteStarterCategory[], slug?: string ) {
-	const lineage: SiteStarterCategory[] = [];
+function getTopLevel( categories: SiteStarterCategory[], slug?: string ) {
+	const seen: SiteStarterCategory[] = [];
 	let current = categories.find( ( category ) => category.slug === slug );
 
-	while ( current && ! lineage.includes( current ) ) {
-		lineage.unshift( current );
+	while ( current && ! seen.includes( current ) ) {
+		seen.push( current );
 		const parentSlug = current.parent;
-		current = categories.find( ( category ) => category.slug === parentSlug );
+		const parent = categories.find( ( category ) => category.slug === parentSlug );
+
+		if ( ! parent ) {
+			return current;
+		}
+
+		current = parent;
 	}
 
-	return lineage;
+	return seen[ seen.length - 1 ];
 }
 
-function CategoryLink( { href, label, count, isActive, onClick }: CategoryLinkProps ) {
+function CategoryChip( { href, label, isActive, onClick }: CategoryChipProps ) {
 	return (
 		<li>
 			<LocalizedLink
 				href={ href }
-				className={ clsx( 'site-starters-category-nav__link', { 'is-active': isActive } ) }
+				className={ clsx( 'site-starters-category-nav__chip', { 'is-active': isActive } ) }
 				aria-current={ isActive ? 'page' : undefined }
 				onClick={ onClick }
 			>
-				<span>{ label }</span>
-				{ count !== undefined && (
-					<span className="site-starters-category-nav__count">{ formatNumber( count ) }</span>
-				) }
+				{ label }
 			</LocalizedLink>
 		</li>
 	);
 }
 
 /**
- * Top-level categories, then the subcategories of the selected one, or every subcategory when none
- * is selected. Every item is a link, so each view has its own URL.
+ * One row of chips: All, then the top-level categories. A subcategory's page highlights the chip
+ * of the category it sits under. Every chip is a link, so each view has its own URL.
  */
 export function CategoryNav( { categories, currentCategory }: CategoryNavProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -70,56 +71,31 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 	const isTopLevel = ( { parent }: SiteStarterCategory ) =>
 		! parent || ! categories.some( ( { slug } ) => slug === parent );
 
-	const [ selectedTop, selectedChild ] = getLineage( categories, currentCategory );
+	const selectedTop = getTopLevel( categories, currentCategory );
 	const topLevel = categories.filter( isTopLevel );
-	const subcategories = selectedTop
-		? categories.filter( ( { parent } ) => parent === selectedTop.slug )
-		: categories.filter( ( category ) => ! isTopLevel( category ) );
 
 	const recordClick = ( slug?: string ) => () =>
 		recordSiteStartersEvent( 'calypso_site_starters_category_click', { category: slug } );
 
 	return (
 		<nav className="site-starters-category-nav" aria-label={ __( 'Starter categories' ) }>
-			<div className="site-starters-category-nav__group">
-				<h2 className="site-starters-category-nav__heading">{ __( 'Category' ) }</h2>
-				<ul>
-					<CategoryLink
-						href={ getStartersPath( false ) }
-						label={ __( 'All' ) }
-						isActive={ ! selectedTop }
-						onClick={ recordClick() }
+			<ul>
+				<CategoryChip
+					href={ getStartersPath( false ) }
+					label={ __( 'All' ) }
+					isActive={ ! selectedTop }
+					onClick={ recordClick() }
+				/>
+				{ topLevel.map( ( { slug, name } ) => (
+					<CategoryChip
+						key={ slug }
+						href={ getCategoryPath( slug, false ) }
+						label={ name }
+						isActive={ slug === selectedTop?.slug }
+						onClick={ recordClick( slug ) }
 					/>
-					{ topLevel.map( ( { slug, name, count } ) => (
-						<CategoryLink
-							key={ slug }
-							href={ getCategoryPath( slug, false ) }
-							label={ name }
-							count={ count }
-							isActive={ slug === selectedTop?.slug }
-							onClick={ recordClick( slug ) }
-						/>
-					) ) }
-				</ul>
-			</div>
-
-			{ subcategories.length > 0 && (
-				<div className="site-starters-category-nav__group">
-					<h2 className="site-starters-category-nav__heading">{ __( 'Subcategory' ) }</h2>
-					<ul>
-						{ subcategories.map( ( { slug, name, count } ) => (
-							<CategoryLink
-								key={ slug }
-								href={ getCategoryPath( slug, false ) }
-								label={ name }
-								count={ count }
-								isActive={ slug === selectedChild?.slug }
-								onClick={ recordClick( slug ) }
-							/>
-						) ) }
-					</ul>
-				</div>
-			) }
+				) ) }
+			</ul>
 		</nav>
 	);
 }

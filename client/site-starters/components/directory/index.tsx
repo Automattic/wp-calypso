@@ -102,22 +102,25 @@ export function SiteStartersDirectory() {
 					<h1>{ __( 'Starter projects' ) }</h1>
 					<p className="site-starters-directory__description">{ preventWidows( description ) }</p>
 				</div>
-				<SearchField value={ searchTerm } onChange={ setSearchTerm } />
 			</header>
 
-			<div className="site-starters-directory__body">
-				<aside className="site-starters-directory__sidebar">
-					{ data && (
-						<p className="site-starters-directory__count" aria-live="polite">
-							{ sprintf(
-								/* translators: %s is the number of starters. */
-								_n( '%s result', '%s results', starters.length ),
-								formatNumber( starters.length )
-							) }
-						</p>
-					) }
+			<div className="site-starters-directory__filters">
+				<div className="site-starters-directory__filters-inner">
 					<CategoryNav categories={ categories } currentCategory={ category } />
-				</aside>
+					<SearchField value={ searchTerm } onChange={ setSearchTerm } />
+				</div>
+			</div>
+
+			<div className="site-starters-directory__body">
+				{ data && (
+					<VisuallyHidden as="p" aria-live="polite">
+						{ sprintf(
+							/* translators: %s is the number of starters. */
+							_n( '%s result', '%s results', starters.length ),
+							formatNumber( starters.length )
+						) }
+					</VisuallyHidden>
+				) }
 
 				<section
 					className="site-starters-directory__results"
