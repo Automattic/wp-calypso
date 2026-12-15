@@ -78,12 +78,32 @@ describe( 'ThemeSiteSelectorModal', () => {
 		} );
 	} );
 
-	it( 'shows why the site could not be made, and lets them try again', async () => {
-		vi.mocked( createSiteWithTheme ).mockRejectedValue(
-			Object.assign( new Error( 'You have 10 preview sites.' ), {
-				error: 'preview_site_limit_reached',
-			} )
+	it( 'hides their sites and keeps the modal open while the new one is made', async () => {
+		vi.mocked( createSiteWithTheme ).mockReturnValue( new Promise( () => {} ) );
+		const onClose = vi.fn();
+		renderWithProvider(
+			<ThemeSiteSelectorModal isOpen onClose={ onClose } newSiteTheme="pub/assembler" />,
+			{ initialState }
 		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+
+		expect( screen.getByRole( 'button', { name: 'Creating your site…' } ) ).toBeDisabled();
+		expect( screen.queryByTestId( 'site-selector' ) ).not.toBeInTheDocument();
+		await userEvent.keyboard( '{Escape}' );
+		expect( onClose ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows why the site could not be made, and lets them try again', async () => {
+		vi.mocked( createSiteWithTheme )
+			.mockRejectedValueOnce(
+				Object.assign( new Error( 'You have 10 preview sites.' ), {
+					error: 'preview_site_limit_reached',
+				} )
+			)
+			.mockResolvedValueOnce( { siteId: 43, siteSlug: 'again.wordpress.com' } );
 		const onTrack = vi.fn();
 		renderWithProvider(
 			<ThemeSiteSelectorModal
@@ -110,5 +130,15 @@ describe( 'ThemeSiteSelectorModal', () => {
 			theme: 'pub/assembler',
 			code: 'preview_site_limit_reached',
 		} );
+		expect( screen.getByTestId( 'site-selector' ) ).toBeVisible();
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+
+		await waitFor( () =>
+			expect( assign ).toHaveBeenCalledWith( '/site-editor/again.wordpress.com' )
+		);
+		expect( createSiteWithTheme ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

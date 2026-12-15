@@ -38,7 +38,14 @@ export default function ThemeSiteSelectorModal( {
 	const visibleSites = useSelector( ( state ) => getVisibleSites( state ) );
 	const hasNonVisibleSites = Object.keys( sites ).length !== visibleSites.length;
 
+	const [ isCreating, setIsCreating ] = useState( false );
+	const [ createError, setCreateError ] = useState( null );
+
 	const onSiteSelect = ( siteId ) => {
+		// A new site is on its way, and opening it is where they're headed.
+		if ( isCreating ) {
+			return;
+		}
 		const state = store.getState();
 
 		const siteSlug = getSiteSlug( state, siteId );
@@ -48,9 +55,6 @@ export default function ThemeSiteSelectorModal( {
 		navigateOnClose && navigate( pathWithSite );
 		onClose( { siteSlug, siteTitle } );
 	};
-
-	const [ isCreating, setIsCreating ] = useState( false );
-	const [ createError, setCreateError ] = useState( null );
 
 	const onCreateSite = async () => {
 		setIsCreating( true );
@@ -112,13 +116,17 @@ export default function ThemeSiteSelectorModal( {
 						) }
 					</div>
 				) }
-				{ hasNonVisibleSites && <p>{ translate( 'Some unsupported sites are hidden.' ) }</p> }
-				<SiteSelector
-					onSiteSelect={ onSiteSelect }
-					className="theme-site-selector-modal__selector"
-					// eslint-disable-next-line jsx-a11y/no-autofocus
-					autoFocus
-				/>
+				{ ! isCreating && (
+					<>
+						{ hasNonVisibleSites && <p>{ translate( 'Some unsupported sites are hidden.' ) }</p> }
+						<SiteSelector
+							onSiteSelect={ onSiteSelect }
+							className="theme-site-selector-modal__selector"
+							// eslint-disable-next-line jsx-a11y/no-autofocus
+							autoFocus
+						/>
+					</>
+				) }
 			</div>
 		</Modal>
 	);

@@ -18,6 +18,22 @@ export function canCreateSiteWithTheme( stylesheet?: string, themeTier?: string 
 const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 
 /**
+ * The request's answer, or a rejection once it has taken longer than `ms`.
+ * @param request The request.
+ * @param ms      How long to give it.
+ * @returns The answer.
+ */
+function withTimeout< T >( request: Promise< T >, ms: number ): Promise< T > {
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	return Promise.race( [
+		request,
+		new Promise< never >( ( resolve, reject ) => {
+			timer = setTimeout( () => reject( new Error( 'Timed out' ) ), ms );
+		} ),
+	] ).finally( () => clearTimeout( timer ) );
+}
+
+/**
  * Waits for the theme to be the site's active theme: WordPress.com switches a new preview to it a
  * few seconds after the site is ready. Out of time or out of luck, it returns anyway: the person is
  * better off on their new site than waiting on a spinner.
@@ -26,21 +42,25 @@ const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, 
  * @param options    How often and how many times to look.
  * @param options.intervalMs  Milliseconds between looks.
  * @param options.maxAttempts Looks before giving up.
+ * @param options.requestTimeoutMs How long one look may take: a stalled one counts as "not yet".
  * @returns Whether the theme is active.
  */
 export async function waitForActiveTheme(
 	siteSlug: string,
 	stylesheet: string,
-	{ intervalMs = 2000, maxAttempts = 30 }: { intervalMs?: number; maxAttempts?: number } = {}
+	{
+		intervalMs = 2000,
+		maxAttempts = 30,
+		requestTimeoutMs = 10000,
+	}: { intervalMs?: number; maxAttempts?: number; requestTimeoutMs?: number } = {}
 ): Promise< boolean > {
 	const themeId = stylesheet.split( '/' )[ 1 ];
 	for ( let attempt = 0; attempt < maxAttempts; attempt++ ) {
 		try {
-			const active = ( await wpcom.req.get( `/sites/${ siteSlug }/themes/mine`, {
-				apiVersion: '1.1',
-			} ) ) as {
-				id?: string;
-			};
+			const active = ( await withTimeout(
+				wpcom.req.get( `/sites/${ siteSlug }/themes/mine`, { apiVersion: '1.1' } ),
+				requestTimeoutMs
+			) ) as { id?: string };
 			if ( active?.id === themeId ) {
 				return true;
 			}

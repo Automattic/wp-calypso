@@ -36,7 +36,9 @@ describe( 'canCreateSiteWithTheme', () => {
 } );
 
 describe( 'waitForActiveTheme', () => {
-	beforeEach( () => get.mockReset() );
+	beforeEach( () => {
+		get.mockReset();
+	} );
 
 	it( 'resolves once the theme is the active one', async () => {
 		get
@@ -51,6 +53,19 @@ describe( 'waitForActiveTheme', () => {
 		expect( get ).toHaveBeenCalledWith( '/sites/new.wordpress.com/themes/mine', {
 			apiVersion: '1.1',
 		} );
+	} );
+
+	it( 'counts a stalled look as "not yet", and still gives up', async () => {
+		get.mockReturnValue( new Promise( () => {} ) );
+
+		await expect(
+			waitForActiveTheme( 'new.wordpress.com', 'pub/assembler', {
+				intervalMs: 0,
+				maxAttempts: 2,
+				requestTimeoutMs: 5,
+			} )
+		).resolves.toBe( false );
+		expect( get ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	it( 'gives up after its attempts', async () => {
