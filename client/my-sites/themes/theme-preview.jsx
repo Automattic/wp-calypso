@@ -64,11 +64,12 @@ class ThemePreview extends Component {
 
 	/**
 	 * "Try this theme" (or "Try in a new site" for a user with sites), for a visitor who gets it and a
-	 * theme that can be tried: from the demo, the way to a site of their own on the theme.
+	 * theme that can be tried: from the demo, the way to a site of their own on the theme. Not from a
+	 * Jetpack site's showcase, which doesn't offer it.
 	 */
 	renderTryButton() {
-		const { isTryThisThemeEnabled, options, siteId, themeId, themeOptions } = this.props;
-		if ( ! isTryThisThemeEnabled ) {
+		const { isJetpack, isTryThisThemeEnabled, options, siteId, themeId, themeOptions } = this.props;
+		if ( ! isTryThisThemeEnabled || isJetpack ) {
 			return null;
 		}
 		const option = [ options?.tryTheme, options?.tryThemeNewSite ].find(

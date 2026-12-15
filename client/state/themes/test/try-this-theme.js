@@ -120,5 +120,14 @@ describe( 'Try this theme', () => {
 			).toBe( false );
 			expect( isThemeTryable( stateWith( null ), 'astra' ) ).toBe( false );
 		} );
+
+		test( 'is false for a retired theme', () => {
+			expect(
+				isThemeTryable(
+					stateWith( { id: 'old', theme_tier: { slug: 'free' }, retired: true } ),
+					'old'
+				)
+			).toBe( false );
+		} );
 	} );
 } );
