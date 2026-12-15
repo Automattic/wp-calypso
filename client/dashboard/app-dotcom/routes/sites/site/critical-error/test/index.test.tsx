@@ -121,7 +121,7 @@ describe( '<SiteCriticalErrorScreen>', () => {
 						recovery_mode_email_last_sent: Math.floor( Date.now() / 1000 ),
 						recovery_session_errors: [
 							{
-								kind: 'plugins',
+								kind: 'plugin',
 								slug: 'broken-plugin',
 								errno: 1,
 								message:
@@ -147,5 +147,31 @@ describe( '<SiteCriticalErrorScreen>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Error details' } ) );
 
 		expect( screen.getByText( /#0 \{main\}/ ) ).toBeVisible();
+	} );
+
+	test( 'names the theme and offers to switch it when a theme caused the error', async () => {
+		renderCriticalError(
+			createSite( {
+				options: {
+					jetpack_recovery_mode_status: {
+						recovery_mode_email_last_sent: Math.floor( Date.now() / 1000 ),
+						recovery_session_errors: [
+							{
+								kind: 'theme',
+								slug: 'broken-theme',
+								errno: 1,
+								message: 'Uncaught Error: Call to undefined function foo()',
+								file: 'functions.php',
+								line: 3,
+							},
+						],
+					},
+				},
+			} as Partial< Site > )
+		);
+
+		expect( await screen.findByText( 'Suspected theme: broken-theme' ) ).toBeVisible();
+		expect( screen.getByText( 'Switch the theme' ) ).toBeVisible();
+		expect( screen.queryByText( 'Deactivate the plugin' ) ).not.toBeInTheDocument();
 	} );
 } );
