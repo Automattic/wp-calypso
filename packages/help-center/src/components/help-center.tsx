@@ -93,6 +93,7 @@ const HelpCenter: React.FC< Container > = ( {
 				<HelpCenterSmooch
 					enableAuth={ isHelpCenterShown || hasOpenZendeskConversations }
 					hasOpenZendeskChat={ hasOpenZendeskChat }
+					blinksTitle={ fullScreen }
 				/>
 			) }
 		</>,
