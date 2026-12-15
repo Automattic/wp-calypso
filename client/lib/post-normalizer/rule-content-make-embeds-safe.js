@@ -29,8 +29,10 @@ export default function makeEmbedsSafe( post, dom ) {
 	const iframes = dom.querySelectorAll( 'iframe' );
 
 	Array.from( iframes ).forEach( function ( iframe ) {
-		// An empty `src` resolves to the page's own URL, which would load the Reader inside the post.
-		if ( ! iframe.getAttribute( 'src' ) || ! iframe.src.startsWith( 'http' ) ) {
+		// A `src` that is empty or only a query or fragment resolves to the page's own URL, which
+		// would load the Reader inside the post. An `iframe` inside SVG has no `.src`.
+		const src = iframe.getAttribute( 'src' )?.trim() ?? '';
+		if ( ! src || /^[?#]/.test( src ) || ! ( iframe.src ?? '' ).startsWith( 'http' ) ) {
 			iframe.parentNode.removeChild( iframe );
 			return;
 		}
