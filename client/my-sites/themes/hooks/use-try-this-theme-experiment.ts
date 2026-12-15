@@ -13,8 +13,8 @@ export interface TryThisThemeExperiment {
 	/** Whether the visitor gets "Try this theme": a site of their own with the theme active to try. */
 	isTreatment: boolean;
 	/**
-	 * The visitor's arm, `treatment` or `control`, once they are assigned; null for a visitor who is
-	 * not in the experiment or not yet assigned.
+	 * The visitor's arm, `treatment` or `control`, once ExPlat assigns them one; null for a visitor
+	 * who is not in the experiment (a null variation) or not yet assigned.
 	 */
 	arm: TryThisThemeArm | null;
 }
@@ -53,11 +53,12 @@ export function useTryThisThemeExperiment(): TryThisThemeExperiment {
 	const [ isLoading, assignment ] = isLoggedIn ? loggedIn : loggedOut;
 
 	const isAssigned = isEligible && ! isLoading;
-	const isTreatment = isAssigned && assignment?.variationName === 'treatment';
-	let arm: TryThisThemeArm | null = null;
-	if ( isAssigned ) {
-		arm = isTreatment ? 'treatment' : 'control';
-	}
+	const variationName = isAssigned ? assignment?.variationName : null;
+	const isTreatment = variationName === 'treatment';
+	// Only a visitor ExPlat put in an arm. A null variation is someone outside the experiment (not
+	// running, ramped down, or the assignment failed): they see control, but aren't in it.
+	const arm: TryThisThemeArm | null =
+		variationName === 'treatment' || variationName === 'control' ? variationName : null;
 
 	return {
 		isLoading: isEligible && isLoading,

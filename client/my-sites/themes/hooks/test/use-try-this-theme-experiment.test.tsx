@@ -85,10 +85,24 @@ describe( 'useTryThisThemeExperiment', () => {
 	} );
 
 	test( 'keeps the showcase as it is for control', () => {
-		expect( setUp( { experiment: [ false, { variationName: null } ] } ) ).toEqual( {
+		expect( setUp( { experiment: [ false, { variationName: 'control' } ] } ) ).toEqual( {
 			isLoading: false,
 			isTreatment: false,
 			arm: 'control',
+		} );
+	} );
+
+	test( 'puts a visitor outside the experiment in no arm', () => {
+		// ExPlat's null variation: not running, ramped down, or the assignment failed.
+		expect( setUp( { experiment: [ false, { variationName: null } ] } ) ).toEqual( {
+			isLoading: false,
+			isTreatment: false,
+			arm: null,
+		} );
+		expect( setUp( { experiment: [ false, null ] } ) ).toEqual( {
+			isLoading: false,
+			isTreatment: false,
+			arm: null,
 		} );
 	} );
 
