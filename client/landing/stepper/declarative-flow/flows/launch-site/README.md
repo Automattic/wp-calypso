@@ -52,7 +52,7 @@ The site is launched **before** checkout, as in legacy `/start/launch-site`. The
 2. Go to `/setup/launch-site?siteSlug=<site>`.
 3. Pick a domain and a paid plan; the site launches and you land in checkout with both in the cart.
 4. Repeat with a new site, skipping the domain and keeping the free plan; the site launches and you land on My Home.
-5. Open the flow for an unpaid preview site, e.g. from `/setup/static-site-import-preview`. The plans step offers Personal to Commerce, with no Free link, Enterprise or **Skip**.
+5. Open the flow for an unpaid preview site, e.g. from `/setup/static-site-import-preview`. The plans step offers only paid plans, with no Free link, Enterprise or **Skip**.
 6. Open the flow for a site that isn't a preview; the plans step offers Free as a link under the heading, and Enterprise.
 7. Open the flow for an unlaunched site with a paid plan and a custom domain; it asks to launch the site and sends no launch request until you click **Launch site**.
 8. Launch that kind of site from the Launch task on My Home and confirm in the modal; the flow launches it without asking again.
