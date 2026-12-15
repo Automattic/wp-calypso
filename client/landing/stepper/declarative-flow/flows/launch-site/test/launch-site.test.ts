@@ -71,6 +71,12 @@ vi.mock( '@automattic/api-core', () =>
 	} )
 );
 
+vi.mock( '@automattic/i18n-utils', () =>
+	lazilyOverride( '@automattic/i18n-utils', {
+		useHasEnTranslation: () => () => true,
+	} )
+);
+
 vi.mock( '@tanstack/react-query', () =>
 	lazilyOverride( '@tanstack/react-query', {
 		useQuery: ( { enabled }: { enabled?: boolean } ) => ( {

@@ -1,6 +1,7 @@
 import { DomainProductSlugs, fetchShoppingCart, launchSite } from '@automattic/api-core';
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
 	addProductsToCart,
 	clearStepPersistedState,
@@ -292,6 +293,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 	useStepsProps() {
 		const launchParams = useLaunchParams();
 		const isPreviewSite = useIsPreviewSite();
+		const hasEnTranslation = useHasEnTranslation();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
@@ -307,7 +309,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...( isPreviewSite && {
 					intent: 'plans-ai-assembler-paid-only' as const,
 					headerText: __( 'Launch your site' ),
-					subHeaderText: __( 'Choose a plan to take your preview live.' ),
+					...( hasEnTranslation( 'Choose a plan to take your preview live.' ) && {
+						subHeaderText: __( 'Choose a plan to take your preview live.' ),
+					} ),
 				} ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
