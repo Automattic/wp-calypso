@@ -92,9 +92,9 @@ describe( 'Stepper bilmur-spa navigations', () => {
 		vi.clearAllMocks();
 		// The integration keeps its state at the module level, so each test gets a fresh copy of it.
 		vi.resetModules();
-		const actual = await vi.importActual<
-			typeof import( 'calypso/lib/bilmur-spa/react-router' )
-		>( 'calypso/lib/bilmur-spa/react-router' );
+		const actual = await vi.importActual< typeof import( 'calypso/lib/bilmur-spa/react-router' ) >(
+			'calypso/lib/bilmur-spa/react-router'
+		);
 		vi.mocked( trackNavigationStart ).mockImplementation( actual.trackNavigationStart );
 		vi.mocked( NavigationComplete ).mockImplementation( actual.NavigationComplete );
 	} );
