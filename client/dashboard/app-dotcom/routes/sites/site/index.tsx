@@ -263,9 +263,13 @@ export default function SiteOverviewScreen( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport && ! showImportProgress && ! showImportFailed && ! preview.expiresAt && (
-						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
-					) }
+					{ siteImport &&
+						! showImportProgress &&
+						! showImportFailed &&
+						! preview.isLoading &&
+						! preview.expiresAt && (
+							<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
+						) }
 					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
