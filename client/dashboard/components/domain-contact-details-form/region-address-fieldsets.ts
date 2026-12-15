@@ -88,8 +88,10 @@ export function RegionAddressFieldsets(
 				: {} ),
 			// The form requires a State when the country has a states list. That rule
 			// is a cross-field error in the form, not `required` here: useFormValidity
-			// does not re-run a field's rules when only the states list changes.
+			// does not re-run a field's rules when only the states list changes. The
+			// default `elements` rule is off for the same reason.
 			isValid: {
+				elements: false,
 				custom: createFieldAsyncValidator( 'state', asyncValidator ),
 			},
 		},
