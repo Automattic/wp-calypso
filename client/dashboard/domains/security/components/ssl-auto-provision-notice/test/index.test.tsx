@@ -163,6 +163,7 @@ describe( '<SslAutoProvisionNotice>', () => {
 
 	test.each< [ string, Partial< Domain > ] >( [
 		[ 'a pending registration', { pending_registration: true } ],
+		[ 'an expired domain', { expired: true, ssl_status: 'failed' } ],
 		[ 'a transfer', { subtype: { id: DomainSubtype.DOMAIN_TRANSFER, label: 'Domain Transfer' } } ],
 		[
 			'a completed transfer not pointing here',

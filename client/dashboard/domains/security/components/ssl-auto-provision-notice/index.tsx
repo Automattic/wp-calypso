@@ -14,10 +14,11 @@ import Notice from '../../../../components/notice';
 import { isCompletedTransferNotPointingToWpcom } from '../../../transfer/components/point-to-wpcom-notice';
 
 // Matches the domains DomainOverviewSslStatus gives a certificate badge to. The others have no
-// certificate for us to issue.
+// certificate for us to issue, and an expired domain must be renewed first.
 function isEligible( domain: Domain ) {
 	return (
 		!! domain.ssl_status &&
+		! domain.expired &&
 		domain.transfer_status !== DomainTransferStatus.PENDING_ASYNC &&
 		( domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
 			domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION ) &&
