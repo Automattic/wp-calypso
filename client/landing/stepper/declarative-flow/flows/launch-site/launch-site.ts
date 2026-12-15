@@ -309,9 +309,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...( isPreviewSite && {
 					intent: 'plans-ai-assembler-paid-only' as const,
 					headerText: __( 'Launch your site' ),
-					...( hasEnTranslation( 'Choose a plan to take your preview live.' ) && {
-						subHeaderText: __( 'Choose a plan to take your preview live.' ),
-					} ),
+					subHeaderText: hasEnTranslation( 'Choose a plan to take your preview live.' )
+						? __( 'Choose a plan to take your preview live.' )
+						: __( 'Pick a plan that fits your needs.' ),
 				} ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
