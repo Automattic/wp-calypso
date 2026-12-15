@@ -1,7 +1,13 @@
+@import '@wordpress/base-styles/breakpoints';
+
 .site-starter-preview {
 	position: relative;
 	overflow: hidden;
-	aspect-ratio: 4 / 3;
+	aspect-ratio: 16 / 10;
+
+	@media ( max-width: $break-small ) {
+		aspect-ratio: 3 / 4;
+	}
 	border-radius: 8px;
 	background: var( --studio-gray-0 );
 
@@ -25,27 +31,10 @@
 	max-width: none;
 	border: 0;
 	transform-origin: top left;
-	transform: translateY( 0 ) scale( var( --site-starter-preview-scale ) );
+	transform: scale( var( --site-starter-preview-scale ) );
 
 	// A picture of the site: the page scrolls over it and clicks pass through.
 	.site-starter-preview:not( .is-interactive ) & {
 		pointer-events: none;
-		// Back to the top when the pointer leaves: quicker than the way down, but still a glide.
-		transition: transform var( --site-starter-preview-return-duration ) ease-in-out;
-	}
-
-	// Hovering glides it slowly down the page, so the rest of the site shows without scrolling it.
-	.site-starter-preview:not( .is-interactive ):hover & {
-		transform: translateY( var( --site-starter-preview-scroll ) )
-			scale( var( --site-starter-preview-scale ) );
-		transition: transform var( --site-starter-preview-duration ) linear 0.3s;
-	}
-
-	@media ( prefers-reduced-motion: reduce ) {
-		.site-starter-preview:not( .is-interactive ) &,
-		.site-starter-preview:not( .is-interactive ):hover & {
-			transform: scale( var( --site-starter-preview-scale ) );
-			transition: none;
-		}
 	}
 }

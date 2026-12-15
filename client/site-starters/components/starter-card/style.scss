@@ -27,7 +27,7 @@
 
 .site-starters-card__image {
 	position: relative;
-	aspect-ratio: 4 / 3;
+	aspect-ratio: 16 / 10;
 	overflow: hidden;
 	border-radius: 16px;
 	background: var( --studio-gray-0 );
@@ -46,9 +46,8 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
+		object-fit: contain;
 		object-position: top center;
-		transition: object-position 0.9s ease-out;
 	}
 }
 
@@ -75,8 +74,7 @@
 	overflow: hidden;
 }
 
-// On devices that can hover, the title moves onto the thumbnail and shows on hover, while a tall
-// screenshot scrolls to its bottom. Touch devices keep the title under the thumbnail.
+// On devices that can hover, the title appears over the thumbnail. Touch devices keep it below.
 @media ( hover: hover ) {
 	.site-starters-card__meta {
 		position: absolute;
@@ -117,11 +115,6 @@
 			opacity: 1;
 			transform: none;
 		}
-	}
-
-	.site-starters-card:hover .site-starters-card__image img {
-		object-position: bottom center;
-		transition: object-position 4s cubic-bezier( 0.45, 0, 0.55, 1 );
 	}
 }
 

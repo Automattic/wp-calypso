@@ -45,7 +45,7 @@ $dock-width: 380px;
 .site-starter-full-preview__dock {
 	&.is-customizing {
 		width: $dock-width;
-		border-radius: 16px;
+		border-radius: 24px;
 	}
 
 	@media ( max-width: $break-small ) {
@@ -80,7 +80,7 @@ $dock-width: 380px;
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	padding: 6px;
+	padding: 2px;
 
 	.components-button.has-icon {
 		width: 44px;

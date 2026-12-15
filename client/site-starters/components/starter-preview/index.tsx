@@ -8,19 +8,13 @@ import './style.scss';
 const DESKTOP_WIDTH = 1280;
 // Below this, the preview shows the site's own phone layout at its real size.
 const PHONE_BREAKPOINT = 600;
-// How tall the site is drawn when it only scrolls on hover. The page behind can't see the site's
-// real height (it's another domain), so this is enough for the top few sections of a starter.
-const TALL_HEIGHT = 4000;
-// How fast it glides down on hover, and back up when the pointer leaves, in screen pixels a second.
-const HOVER_SCROLL_SPEED = 120;
-const RETURN_SCROLL_SPEED = 500;
 
 type StarterPreviewProps = {
 	src: string;
 	title: string;
 	className?: string;
 	/**
-	 * Off, the site is a picture: the page scrolls over it, and hovering glides it down and back.
+	 * Off, the site is a picture: the page scrolls over it.
 	 * On, it is the site, to scroll and click through.
 	 */
 	interactive?: boolean;
@@ -54,10 +48,7 @@ export function StarterPreview( {
 	const { width, height } = size;
 	const frameWidth = width && width < PHONE_BREAKPOINT ? width : DESKTOP_WIDTH;
 	const scale = width ? width / frameWidth : 0;
-	// How far it glides on hover, and how long that takes at a steady speed.
-	const scrollDistance = interactive ? 0 : Math.max( 0, TALL_HEIGHT * scale - height );
-	const scrollDuration = scrollDistance / HOVER_SCROLL_SPEED;
-	const returnDuration = Math.max( 1, scrollDistance / RETURN_SCROLL_SPEED );
+	const frameHeight = scale ? height / scale : 0;
 
 	return (
 		<div
@@ -68,9 +59,6 @@ export function StarterPreview( {
 			style={
 				{
 					'--site-starter-preview-scale': scale,
-					'--site-starter-preview-scroll': `${ -scrollDistance }px`,
-					'--site-starter-preview-duration': `${ scrollDuration }s`,
-					'--site-starter-preview-return-duration': `${ returnDuration }s`,
 				} as React.CSSProperties
 			}
 		>
@@ -88,7 +76,7 @@ export function StarterPreview( {
 					tabIndex={ interactive ? undefined : -1 }
 					style={ {
 						width: frameWidth,
-						height: interactive ? `${ 100 / scale }%` : TALL_HEIGHT,
+						height: frameHeight,
 					} }
 				/>
 			) }
