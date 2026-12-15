@@ -15,8 +15,25 @@ const cartOf = (
 const open = ( productAlias = 'personal', isEnabled = true ) =>
 	renderHook( () => useSignupCartMemory( { isEnabled, productAlias } ) ).result.current;
 
+let navigationType = 'reload';
+
 describe( 'useSignupCartMemory', () => {
-	beforeEach( () => window.sessionStorage.clear() );
+	beforeEach( () => {
+		window.sessionStorage.clear();
+		navigationType = 'reload';
+		Object.defineProperty( window.performance, 'getEntriesByType', {
+			configurable: true,
+			value: () => [ { type: navigationType } ],
+		} );
+	} );
+
+	it( 'starts from the address when a link opens checkout again', () => {
+		open().rememberCart( cartOf( [ planWithoutDomain ] ) );
+		navigationType = 'navigate';
+		expect( open().savedCart ).toBeUndefined();
+		navigationType = 'back_forward';
+		expect( open().savedCart ).toBeDefined();
+	} );
 
 	it( 'brings back the products and the coupon after a refresh', () => {
 		const first = open();
