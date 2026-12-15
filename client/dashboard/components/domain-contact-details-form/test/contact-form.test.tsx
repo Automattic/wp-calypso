@@ -486,7 +486,7 @@ describe( '<ContactForm>', () => {
 		expect( await screen.findByText( 'This field is required.' ) ).toBeVisible();
 		expect( save ).toBeDisabled();
 
-		await user.selectOptions( screen.getByRole( 'combobox', { name: /^Country/ } ), 'NZ' );
+		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Country' } ), 'NZ' );
 
 		await waitFor(
 			() => {
