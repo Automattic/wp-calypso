@@ -40,15 +40,16 @@ export default function Breadcrumbs( { length, onItemClick }: BreadcrumbsProps )
 	return (
 		<BreadcrumbsComponent
 			items={ items }
-			renderItemLink={ ( { href, label, ...rest } ) => (
+			renderItemLink={ ( { href, label, onClick, ...rest } ) => (
 				<Link
 					to={ href }
 					search={ getTransientQueryParamsAtPathname( href ) }
-					onClick={ () => onItemClick?.( href, label ) }
 					{ ...rest }
-				>
-					{ label }
-				</Link>
+					onClick={ ( event ) => {
+						onClick?.( event );
+						onItemClick?.( href, label );
+					} }
+				/>
 			) }
 		/>
 	);

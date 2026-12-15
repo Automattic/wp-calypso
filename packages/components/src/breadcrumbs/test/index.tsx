@@ -122,11 +122,7 @@ describe( 'Breadcrumbs', () => {
 						event.preventDefault();
 						consoleLog( `clicked ${ label }` );
 					};
-					return (
-						<a href={ href } { ...props } onClick={ onClick }>
-							{ label }
-						</a>
-					);
+					return <a href={ href } { ...props } onClick={ onClick } />;
 				} }
 				variant="compact"
 				showCurrentItem

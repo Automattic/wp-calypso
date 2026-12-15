@@ -8,12 +8,12 @@ import { useResizeObserver, useMergeRefs } from '@wordpress/compose';
 import { useI18n } from '@wordpress/react-i18n';
 import { Menu } from '@wordpress/ui';
 import clsx from 'clsx';
-import React, { cloneElement, useState, forwardRef, useRef, useMemo } from 'react';
+import React, { useState, forwardRef, useRef, useMemo } from 'react';
 import { BreadcrumbProps, BreadcrumbItemProps, Item } from './types';
 import './style.scss';
 
-function defaultRenderItemLink( props: BreadcrumbItemProps ) {
-	return <a { ...props }>{ props.label }</a>;
+function defaultRenderItemLink( { label, ...props }: BreadcrumbItemProps ) {
+	return <a { ...props } />;
 }
 
 function BreadcrumbsMenu( {
@@ -39,23 +39,7 @@ function BreadcrumbsMenu( {
 						<Menu.LinkItem
 							key={ `${ item.label }-${ index }` }
 							closeOnClick
-							render={ ( { children, onClick, ...props } ) => {
-								// Keep the link's own click handler, but show the menu item's content.
-								const link = renderItemLink( item ) as React.ReactElement<
-									React.ComponentProps< 'a' >
-								>;
-								return cloneElement(
-									link,
-									{
-										...props,
-										onClick: ( event: React.MouseEvent< HTMLAnchorElement > ) => {
-											link.props.onClick?.( event );
-											onClick?.( event );
-										},
-									},
-									children
-								);
-							} }
+							render={ ( props ) => renderItemLink( { ...item, ...props } ) }
 						>
 							<Menu.ItemLabel>{ item.label }</Menu.ItemLabel>
 						</Menu.LinkItem>
@@ -77,6 +61,7 @@ function BreadcrumbItem( {
 		() => ( {
 			...item,
 			className: 'a8c-components-breadcrumbs__item',
+			children: item.label,
 		} ),
 		[ item ]
 	);

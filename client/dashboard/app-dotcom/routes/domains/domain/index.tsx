@@ -98,11 +98,7 @@ export default function DomainOverview() {
 									{ label: __( 'Domains' ), href: '/domains' },
 									{ label: domain.domain, href: '' },
 								] }
-								renderItemLink={ ( { href, label, ...rest } ) => (
-									<Link to={ href } { ...rest }>
-										{ label }
-									</Link>
-								) }
+								renderItemLink={ ( { href, label, ...rest } ) => <Link to={ href } { ...rest } /> }
 							/>
 						}
 						title={ wrappableDomainName }
