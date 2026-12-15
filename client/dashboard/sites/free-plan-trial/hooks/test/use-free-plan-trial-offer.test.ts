@@ -9,9 +9,9 @@ import {
 	FREE_PLAN_TRIAL_EXPERIMENT,
 	FREE_PLAN_TRIAL_FLAG,
 	FREE_PLAN_TRIAL_FORCE_TREATMENT_FLAG,
-} from '../../utils';
+} from '../../constants';
 import { useFreePlanTrialOffer } from '../use-free-plan-trial-offer';
-import type { FreePlanTrialEligibilityInput } from '../../utils';
+import type { FreePlanTrialEligibilityInput } from '../../utils/eligibility';
 
 vi.mock( 'calypso/lib/explat', () => ( {
 	useExperiment: vi.fn(),

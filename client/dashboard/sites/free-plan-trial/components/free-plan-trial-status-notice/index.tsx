@@ -2,7 +2,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo } from 'react';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
 import { getCalendarDaysUntil } from '../../../../utils/datetime';
-import type { FreePlanTrialStage } from '../../utils';
+import type { FreePlanTrialStage } from '../../utils/trial-stage';
 
 interface FreePlanTrialStatusNoticeProps {
 	stage: FreePlanTrialStage;
