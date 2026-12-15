@@ -9,7 +9,6 @@ export const allowed = {
 	// Files where webpack-only code is guarded or deliberate.
 	leftovers: {
 		'client/components/async-load/index.tsx': '`require` is a prop',
-		'client/sections-middleware.js': 'guarded by `typeof module`, for webpack hot reloading',
 	},
 	// `<Vite file> | <webpack file>` in one install, by package path.
 	resolvedFiles: {
