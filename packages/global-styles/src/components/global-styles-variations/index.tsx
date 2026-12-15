@@ -47,10 +47,13 @@ const GlobalStylesVariation = ( {
 		const baseInlineCss = base.inline_css || '';
 		const merged = mergeBaseAndUserConfigs( base, globalStylesVariation );
 		// The preview shows no blocks, and their styles are most of each preview's stylesheet.
-		const { blocks: blockStyles, ...styles } = merged.styles;
-		const { blocks: blockSettings, ...settings } = merged.settings as typeof merged.settings & {
+		const { blocks: blockStyles, ...styles } = merged.styles ?? {};
+		const {
+			blocks: blockSettings,
+			...settings
+		}: GlobalStylesObject[ 'settings' ] & {
 			blocks?: unknown;
-		};
+		} = merged.settings ?? {};
 		return {
 			user: globalStylesVariation,
 			base,
