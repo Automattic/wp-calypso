@@ -26,6 +26,7 @@ import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import VerifyLoginCode from 'calypso/login/magic-login/verify-login-code';
 import GravPoweredLoginBlockHeader from 'calypso/login/wp-login/gravatar/grav-powered-login-block-header';
+import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { getCurrentUser, isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -257,9 +258,20 @@ class Login extends Component {
 		this.props.sendEmailLogin( this.state.isClaudeConnectPending ? { tokenType: 'code' } : {} );
 	};
 
+	resendPasswordlessLogin = () => {
+		this.props.recordTracksEvent( 'calypso_login_social_link_send_code', {
+			social_account_type: 'claude',
+			is_resend: true,
+		} );
+		this.sendPasswordlessLogin();
+	};
+
 	// A fresh login page, which still knows that Claude should be connected.
 	handleUseDifferentAccount = ( event ) => {
 		event?.preventDefault?.();
+		this.props.recordTracksEvent( 'calypso_login_social_link_use_different_account', {
+			social_account_type: 'claude',
+		} );
 		browserLocation.assign(
 			login( {
 				locale: this.props.locale,
@@ -570,7 +582,7 @@ class Login extends Component {
 						publicToken={ this.props.magicLoginPublicToken }
 						usernameOrEmail={ this.props.usernameOrEmail }
 						isNewAccount={ false }
-						onResendEmail={ this.sendPasswordlessLogin }
+						onResendEmail={ this.resendPasswordlessLogin }
 						onAuthenticated={ this.handleValidLogin }
 						onUseDifferentAccount={ this.handleUseDifferentAccount }
 					/>
@@ -774,6 +786,7 @@ export default connect(
 		sendEmailLogin,
 		redirectToLogout,
 		errorNoticeAction,
+		recordTracksEvent,
 	},
 	( stateProps, dispatchProps, ownProps ) => ( {
 		...ownProps,

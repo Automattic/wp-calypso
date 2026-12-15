@@ -319,11 +319,11 @@ describe( 'Claude sign-in without a matching account', () => {
 		function renderReturn( query ) {
 			const visits = stubLocation( `https://wordpress.com${ CALLBACK }` );
 			respond( { 'exchange-social-auth-code': succeed( { access_token: 'GRANT-2' } ) } );
-			const { store } = createLoginStore( { path: CALLBACK, query, currentUser } );
+			const { store, actions } = createLoginStore( { path: CALLBACK, query, currentUser } );
 			renderWithProvider( <Login socialService="claude" footer={ <p>Footer links</p> } />, {
 				store,
 			} );
-			return visits;
+			return { visits, actions };
 		}
 
 		// Catches the login form using the one-time code too, and "continue as" hiding the connect.
@@ -332,7 +332,7 @@ describe( 'Claude sign-in without a matching account', () => {
 			window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
 			mockWpcomPost.mockResolvedValue( { redirect_to: CONNECTOR_REDIRECT } );
 
-			const visits = renderReturn( CALLBACK_QUERY );
+			const { visits } = renderReturn( CALLBACK_QUERY );
 
 			await waitFor( () => expect( visits ).toEqual( [ CONNECTOR_REDIRECT ] ) );
 			expect( requestsFor( 'exchange-social-auth-code' ) ).toHaveLength( 1 );
@@ -349,11 +349,12 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( window.sessionStorage ).toHaveLength( 0 );
 		} );
 
-		// Catches a cancel at Claude stranding someone who is already logged in.
+		// Catches a cancel at Claude stranding someone who is already logged in, and their choice
+		// going unrecorded.
 		test( 'lets the person retry or go on after a cancel at Claude', async () => {
 			awaitClaudeConnectReturn( CONNECTOR_REDIRECT );
 
-			const visits = renderReturn( { service: 'claude', error: 'access_denied' } );
+			const { visits, actions } = renderReturn( { service: 'claude', error: 'access_denied' } );
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 			expect( visits ).toEqual( [ CLAUDE_START ] );
@@ -365,6 +366,14 @@ describe( 'Claude sign-in without a matching account', () => {
 			expect( visits ).toEqual( [ CLAUDE_START, CONNECTOR_REDIRECT ] );
 			expect( getClaudeConnectReturn() ).toBeNull();
 			expect( mockWpcomPost ).not.toHaveBeenCalled();
+			expect(
+				actions
+					.flatMap( ( action ) => action.meta?.analytics ?? [] )
+					.map( ( { payload } ) => [ payload.name, payload.properties ] )
+			).toEqual( [
+				[ 'calypso_login_social_connect_retry_click', { social_account_type: 'claude' } ],
+				[ 'calypso_login_social_connect_skip_click', { social_account_type: 'claude' } ],
+			] );
 		} );
 	} );
 

@@ -168,7 +168,17 @@ class ErrorNotice extends Component {
 		return (
 			<Notice status="is-error" showDismiss={ false } text={ message }>
 				{ canContinue && (
-					<NoticeAction href={ continueRedirectTo }>{ translate( 'Continue' ) }</NoticeAction>
+					<NoticeAction
+						href={ continueRedirectTo }
+						onClick={ () => {
+							this.props.recordTracksEvent( 'calypso_login_social_connect_error_continue_click', {
+								social_account_type: 'claude',
+								error_code: error.code,
+							} );
+						} }
+					>
+						{ translate( 'Continue' ) }
+					</NoticeAction>
 				) }
 			</Notice>
 		);

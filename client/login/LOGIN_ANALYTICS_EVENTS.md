@@ -125,6 +125,33 @@ Before the footer line existed, desktop clicks on the main login view reported `
 - `flow` (string): The stepper flow (`/setup/onboarding/user` only)
 - `step` (string): The stepper step (`/setup/onboarding/user` only)
 
+## Social Account Events
+
+These cover the screens between a social login and a connected account. Every event has `social_account_type` (string), the social login's service, such as `google` or `apple`.
+
+When no WordPress.com account matches the social login:
+
+- `calypso_login_social_no_account_create_click`: "Create an account"
+- `calypso_login_social_no_account_log_in_click`: "I already have an account"
+- `calypso_login_social_no_account_tos_link_click`: "Terms of Service"
+- `calypso_login_social_no_account_privacy_link_click`: "Privacy Policy"
+
+When the person proves that they own the matching account:
+
+- `calypso_login_social_link_send_code`: "Email me a code", or a resend from the code step. `is_resend` (boolean) tells them apart
+- `calypso_login_social_link_use_password`: "Use your password instead"
+- `calypso_login_social_link_use_code`: "Email me a code instead"
+- `calypso_login_social_link_use_different_account`: "Use a different account"
+- `calypso_login_social_link_code_success`: The code was right
+
+When the social login is connected to the account:
+
+- `calypso_login_social_connect_button_click`: "Connect". Some services connect on their own, without this click
+- `calypso_login_social_connect_success` and `calypso_login_social_connect_failure`: The result. `is_automatic` (boolean) marks a connection without a click, and `is_after_login` (boolean) one made on a second trip to the service after the login
+- `calypso_login_social_connect_retry_click`: "Try again" after a failure
+- `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure
+- `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
+
 ## Event Flow
 
 1. **Email Request**: `calypso_login_email_link_submit` → `calypso_login_email_link_success`/`calypso_login_email_link_failure`

@@ -51,8 +51,11 @@ export const SocialLinkConfirm = ( {
 		resetMagicLoginRequest();
 	}, [ resetMagicLoginRequest ] );
 
-	const sendCode = () => {
-		recordEvent( 'calypso_login_social_link_send_code', { social_account_type: service } );
+	const sendCode = ( { isResend = false } = {} ) => {
+		recordEvent( 'calypso_login_social_link_send_code', {
+			social_account_type: service,
+			is_resend: isResend,
+		} );
 		setHasRequestedCode( true );
 		sendEmail( email, {
 			redirectTo,
@@ -69,6 +72,7 @@ export const SocialLinkConfirm = ( {
 
 	const showCodeOption = ( event ) => {
 		event.preventDefault();
+		recordEvent( 'calypso_login_social_link_use_code', { social_account_type: service } );
 		setIsPasswordMode( false );
 	};
 
@@ -101,7 +105,7 @@ export const SocialLinkConfirm = ( {
 					usernameOrEmail={ email }
 					redirectTo={ redirectTo }
 					isNewAccount={ false }
-					onResendEmail={ sendCode }
+					onResendEmail={ () => sendCode( { isResend: true } ) }
 					onAuthenticated={ onCodeVerified }
 					onUseDifferentAccount={ useDifferentAccount }
 				/>
