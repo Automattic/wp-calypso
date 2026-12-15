@@ -14,12 +14,13 @@ import styled from '@emotion/styled';
 import { Elements, ExpressCheckoutElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { useI18n } from '@wordpress/react-i18n';
 import debugFactory from 'debug';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PaymentRequestOptions, StripeConfiguration } from '@automattic/calypso-stripe';
 import type { PaymentMethod, PaymentMethodSubmitButtonProps } from '@automattic/composite-checkout';
 import type { CartKey } from '@automattic/shopping-cart';
 import type {
 	Stripe,
+	StripeElementsOptionsMode,
 	StripeExpressCheckoutElementClickEvent,
 	StripeExpressCheckoutElementConfirmEvent,
 	StripeExpressCheckoutElementOptions,
@@ -36,6 +37,13 @@ const ElementWrapper = styled.div`
 		max-width: none;
 	}
 `;
+
+const ELEMENTS_OPTIONS = {
+	mode: 'payment',
+	setupFutureUsage: 'off_session',
+	paymentMethodCreation: 'manual',
+	paymentMethodTypes: [ 'card' ],
+} satisfies Partial< StripeElementsOptionsMode >;
 
 const EXPRESS_CHECKOUT_OPTIONS: StripeExpressCheckoutElementOptions = {
 	billingAddressRequired: true,
@@ -158,35 +166,31 @@ function ApplePayExpressButton( {
 		}
 	};
 
-	const submitPayment = async ( event: StripeExpressCheckoutElementConfirmEvent ) => {
-		const result = await createPaymentMethod( event );
-		if ( ! result ) {
-			return;
-		}
-
-		// Stripe has closed the sheet by now, with or without an error.
-		const { paymentMethod, error } = result;
-		const { onClick: processPayment } = latest.current;
-		if ( error || ! processPayment || ! canConfirm() ) {
-			showError( error?.message );
-			return;
-		}
-
-		await processPayment( {
-			stripe,
-			paymentMethodToken: paymentMethod.id,
-			name: event.billingDetails?.name ?? paymentMethod.billing_details.name ?? '',
-			stripeConfiguration,
-		} );
-	};
-
 	const handleConfirm = async ( event: StripeExpressCheckoutElementConfirmEvent ) => {
 		if ( isConfirming.current ) {
 			return;
 		}
 		isConfirming.current = true;
 		try {
-			await submitPayment( event );
+			const result = await createPaymentMethod( event );
+			if ( ! result ) {
+				return;
+			}
+
+			// Stripe has closed the sheet by now, with or without an error.
+			const { paymentMethod, error } = result;
+			const { onClick: processPayment } = latest.current;
+			if ( error || ! processPayment || ! canConfirm() ) {
+				showError( error?.message );
+				return;
+			}
+
+			await processPayment( {
+				stripe,
+				paymentMethodToken: paymentMethod.id,
+				name: event.billingDetails?.name ?? paymentMethod.billing_details.name ?? '',
+				stripeConfiguration,
+			} );
 		} catch ( error ) {
 			// `processPayment()` has already reported it.
 			debug( 'processing the payment failed', error );
@@ -236,25 +240,18 @@ function ApplePayExpressSubmitButton( {
 	const amount = paymentRequestOptions?.total.amount ?? 0;
 	const currency = paymentRequestOptions?.currency;
 
-	const elementsOptions = useMemo(
-		() => ( {
-			mode: 'payment' as const,
-			amount,
-			currency: currency ?? '',
-			setupFutureUsage: 'off_session' as const,
-			paymentMethodCreation: 'manual' as const,
-			paymentMethodTypes: [ 'card' ],
-		} ),
-		[ amount, currency ]
-	);
-
 	// Stripe doesn't accept a zero amount for a payment.
 	if ( ! paymentRequestOptions || ! currency || amount <= 0 ) {
 		return null;
 	}
 
+	// `Elements` compares options by value, so a new object each render is fine.
 	return (
-		<Elements key={ stripeConfiguration.public_key } stripe={ stripe } options={ elementsOptions }>
+		<Elements
+			key={ stripeConfiguration.public_key }
+			stripe={ stripe }
+			options={ { ...ELEMENTS_OPTIONS, amount, currency } }
+		>
 			<ApplePayExpressButton
 				stripeConfiguration={ stripeConfiguration }
 				paymentRequestOptions={ paymentRequestOptions }

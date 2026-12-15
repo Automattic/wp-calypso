@@ -189,14 +189,15 @@ function confirm() {
 	return { event, done };
 }
 
-async function confirmAndWait() {
-	let event;
+// Clicks the button, confirms the sheet and waits for the payment to finish.
+async function payAndWait() {
+	click();
+	let confirmation!: ReturnType< typeof confirm >;
 	await act( async () => {
-		const confirmation = confirm();
-		event = confirmation.event;
+		confirmation = confirm();
 		await confirmation.done;
 	} );
-	return event as unknown as ReturnType< typeof confirm >[ 'event' ];
+	return confirmation.event;
 }
 
 const activeButton = () => document.querySelector( '.checkout-submit-button--active button' );
@@ -275,8 +276,7 @@ describe( 'createApplePayExpressMethod', () => {
 
 	test( 'creates a payment method and sends it to the payment processor', async () => {
 		const { processor } = await renderWithApplePaySelected();
-		click();
-		const event = await confirmAndWait();
+		const event = await payAndWait();
 		expect( mocks.submit ).toHaveBeenCalledBefore( mocks.createPaymentMethod );
 		expect( processor ).toHaveBeenCalledTimes( 1 );
 		expect( processor ).toHaveBeenCalledWith( {
@@ -294,8 +294,7 @@ describe( 'createApplePayExpressMethod', () => {
 	] )( 'tells the sheet that payment failed when %s', async ( _, arrange ) => {
 		arrange();
 		const { processor, onPaymentError } = await renderWithApplePaySelected();
-		click();
-		const event = await confirmAndWait();
+		const event = await payAndWait();
 		expect( event.paymentFailed ).toHaveBeenCalledTimes( 1 );
 		expect( onPaymentError ).not.toHaveBeenCalled();
 		expect( processor ).not.toHaveBeenCalled();
@@ -304,8 +303,7 @@ describe( 'createApplePayExpressMethod', () => {
 	test( 'shows the error in checkout when Stripe refuses the payment method', async () => {
 		mocks.createPaymentMethod.mockResolvedValue( { error: { message: 'Card not supported' } } );
 		const { processor, onPaymentError } = await renderWithApplePaySelected();
-		click();
-		const event = await confirmAndWait();
+		const event = await payAndWait();
 		expect( event.paymentFailed ).not.toHaveBeenCalled();
 		expect( onPaymentError ).toHaveBeenCalledWith(
 			expect.objectContaining( { transactionError: 'Card not supported' } )
@@ -319,8 +317,7 @@ describe( 'createApplePayExpressMethod', () => {
 			.mockResolvedValueOnce( makeErrorResponse( 'Card declined' ) )
 			.mockResolvedValueOnce( makeSuccessResponse( {} ) );
 		const { onPaymentError } = await renderWithApplePaySelected( { processor } );
-		click();
-		const event = await confirmAndWait();
+		const event = await payAndWait();
 		expect( event.paymentFailed ).not.toHaveBeenCalled();
 		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
 		expect( onPaymentError ).toHaveBeenCalledWith(
@@ -328,8 +325,7 @@ describe( 'createApplePayExpressMethod', () => {
 		);
 
 		await waitFor( () => expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible() );
-		click();
-		await confirmAndWait();
+		await payAndWait();
 		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
 		expect( processor ).toHaveBeenCalledTimes( 2 );
 	} );
@@ -339,8 +335,7 @@ describe( 'createApplePayExpressMethod', () => {
 		click();
 		act( () => getElement().onCancel?.( { elementType: 'expressCheckout' } ) );
 		expect( screen.getByTestId( 'express-checkout-element' ) ).toBeVisible();
-		click();
-		await confirmAndWait();
+		await payAndWait();
 		expect( processor ).toHaveBeenCalledTimes( 1 );
 	} );
 
@@ -362,7 +357,7 @@ describe( 'createApplePayExpressMethod', () => {
 		const event = click();
 		expect( event.reject ).toHaveBeenCalled();
 		expect( event.resolve ).not.toHaveBeenCalled();
-		expect( ( await confirmAndWait() ).paymentFailed ).toHaveBeenCalled();
+		expect( ( await payAndWait() ).paymentFailed ).toHaveBeenCalled();
 		expect( processor ).not.toHaveBeenCalled();
 
 		setBlocked( false );
@@ -388,17 +383,17 @@ describe( 'createApplePayExpressMethod', () => {
 			let finish: ( value: unknown ) => void = () => {};
 			pendingCall.mockReturnValue( new Promise( ( resolve ) => ( finish = resolve ) ) );
 			click();
-			let confirmation: ReturnType< typeof confirm > | undefined;
+			let confirmation!: ReturnType< typeof confirm >;
 			await act( async () => {
 				confirmation = confirm();
 			} );
 			expect( pendingCall ).toHaveBeenCalledTimes( 1 );
 			return {
-				event: confirmation?.event,
+				event: confirmation.event,
 				finish: () =>
 					act( async () => {
 						finish( result );
-						await confirmation?.done;
+						await confirmation.done;
 					} ),
 			};
 		}
@@ -416,7 +411,7 @@ describe( 'createApplePayExpressMethod', () => {
 
 			// The sheet can only be told while it's open and the button is there.
 			const expectedSheetFailures = isStillShown ? sheetFailures : 0;
-			expect( event?.paymentFailed ).toHaveBeenCalledTimes( expectedSheetFailures );
+			expect( event.paymentFailed ).toHaveBeenCalledTimes( expectedSheetFailures );
 			expect( checkout.onPaymentError ).toHaveBeenCalledTimes( 1 - expectedSheetFailures );
 		} );
 
@@ -426,7 +421,7 @@ describe( 'createApplePayExpressMethod', () => {
 			checkout.unmount();
 			await finish();
 			expect( checkout.processor ).not.toHaveBeenCalled();
-			expect( event?.paymentFailed ).not.toHaveBeenCalled();
+			expect( event.paymentFailed ).not.toHaveBeenCalled();
 		} );
 	} );
 } );
