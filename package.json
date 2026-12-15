@@ -321,7 +321,6 @@
 		"css-what": "^8.1.0",
 		"immutable@npm:~3.7.4": "4.3.9",
 		"minimatch@npm:^9.0.3": "11.0.12",
-		"minimatch@npm:10.2.3": "11.0.12",
 		"minimatch@npm:^10.2.5": "11.0.12",
 		"node-gyp": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-npm-12.4.0-f7babd45bd.patch",
 		"tar": "^8.0.5",

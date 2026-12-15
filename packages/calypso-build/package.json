@@ -73,7 +73,7 @@
 		"webpack": "^5.113.0"
 	},
 	"peerDependencies": {
-		"postcss": "^8.5.35",
+		"postcss": "^8.5.34",
 		"webpack": "^5.101.0"
 	}
 }
