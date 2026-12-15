@@ -4,12 +4,15 @@ import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getActiveTheme } from 'calypso/state/themes/selectors/get-active-theme';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { useTryThisThemeExperiment } from './hooks/use-try-this-theme-experiment';
+import { useTryThisThemeImpression } from './hooks/use-try-this-theme-impression';
 import SingleSiteThemeShowcaseJetpack from './single-site-jetpack';
 import SingleSiteThemeShowcaseWpcom from './single-site-wpcom';
 
 const SingleSiteThemeShowcaseWithOptions = ( props ) => {
 	const { isJetpack, siteId, translate } = props;
-	const { isTreatment: isTryThisThemeEnabled } = useTryThisThemeExperiment();
+	const { isTreatment: isTryThisThemeEnabled, arm } = useTryThisThemeExperiment();
+	// A Jetpack site's showcase never offers Try this theme.
+	useTryThisThemeImpression( { source: 'showcase', arm, isEnabled: ! isJetpack } );
 
 	const getScreenshotOption = () => 'info';
 

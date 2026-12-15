@@ -12,7 +12,14 @@ export interface TryThisThemeExperiment {
 	isLoading: boolean;
 	/** Whether the visitor gets "Try this theme": a site of their own with the theme active to try. */
 	isTreatment: boolean;
+	/**
+	 * The visitor's arm, `treatment` or `control`, once they are assigned; null for a visitor who is
+	 * not in the experiment or not yet assigned.
+	 */
+	arm: TryThisThemeArm | null;
 }
+
+export type TryThisThemeArm = 'treatment' | 'control';
 
 /**
  * Whether a visitor to the theme showcase gets "Try this theme": a new site with the theme active
@@ -45,8 +52,16 @@ export function useTryThisThemeExperiment(): TryThisThemeExperiment {
 	} );
 	const [ isLoading, assignment ] = isLoggedIn ? loggedIn : loggedOut;
 
+	const isAssigned = isEligible && ! isLoading;
+	const isTreatment = isAssigned && assignment?.variationName === 'treatment';
+	let arm: TryThisThemeArm | null = null;
+	if ( isAssigned ) {
+		arm = isTreatment ? 'treatment' : 'control';
+	}
+
 	return {
 		isLoading: isEligible && isLoading,
-		isTreatment: isEligible && ! isLoading && assignment?.variationName === 'treatment',
+		isTreatment,
+		arm,
 	};
 }

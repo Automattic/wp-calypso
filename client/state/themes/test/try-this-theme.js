@@ -12,9 +12,15 @@ vi.mock( 'calypso/state/analytics/actions', () => ( {
 
 describe( 'Try this theme', () => {
 	describe( 'recordTryThemeClick()', () => {
-		const run = ( themeId, source, themePreviewOptions = {}, currentUser = { id: null } ) => {
+		const run = (
+			themeId,
+			source,
+			themePreviewOptions = {},
+			currentUser = { id: null },
+			queries = {}
+		) => {
 			const dispatch = vi.fn();
-			const getState = () => ( { themes: { themePreviewOptions }, currentUser } );
+			const getState = () => ( { themes: { themePreviewOptions, queries }, currentUser } );
 			recordTryThemeClick( themeId, undefined, source )( dispatch, getState );
 			return dispatch.mock.calls.map( ( [ action ] ) => action );
 		};
@@ -23,16 +29,25 @@ describe( 'Try this theme', () => {
 			expect( run( 'twentytwentyfive', 'showcase-sheet' ) ).toEqual( [
 				{
 					type: 'ANALYTICS_EVENT_RECORD',
-					name: 'calypso_themes_try_this_theme_click',
+					name: 'calypso_theme_try_click',
 					properties: {
 						theme: 'twentytwentyfive',
 						style_variation: undefined,
-						source: 'showcase-sheet',
+						source: 'sheet',
+						tier: undefined,
+						arm: 'treatment',
 						is_logged_in: false,
 						has_sites: false,
 					},
 				},
 			] );
+		} );
+
+		test( 'records the theme tier, and the demo preview as a source', () => {
+			const wpcom = { getItem: () => ( { id: 'assembler', theme_tier: { slug: 'personal' } } ) };
+			const [ tracks ] = run( 'assembler', 'preview', {}, { id: null }, { wpcom } );
+
+			expect( tracks.properties ).toMatchObject( { source: 'preview', tier: 'personal' } );
 		} );
 
 		test( 'records whether a logged-in user has sites', () => {

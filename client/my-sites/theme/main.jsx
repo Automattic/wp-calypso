@@ -68,6 +68,7 @@ import {
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
 import { useTryThisThemeExperiment } from 'calypso/my-sites/themes/hooks/use-try-this-theme-experiment';
+import { useTryThisThemeImpression } from 'calypso/my-sites/themes/hooks/use-try-this-theme-impression';
 import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
@@ -1503,6 +1504,15 @@ const ThemeSheetWithOptions = ( props ) => {
 	// Only for a theme WordPress.com can make a site on; any other keeps the sheet as it is.
 	const isTryable = useSelector( ( state ) => isThemeTryable( state, props.themeId ) );
 	const isTryThisThemeEnabled = tryThisTheme.isTreatment && isTryable;
+	// Exposure, in both arms, for the themes treatment would offer Try this theme on. Retired themes
+	// get neither button.
+	useTryThisThemeImpression( {
+		source: 'sheet',
+		arm: tryThisTheme.arm,
+		theme: props.themeId,
+		tier: themeTier?.slug,
+		isEnabled: isTryable && ! props.retired,
+	} );
 
 	if ( ! showTryAndCustomize ) {
 		secondaryOption = null;

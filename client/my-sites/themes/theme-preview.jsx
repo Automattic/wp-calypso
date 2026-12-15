@@ -8,6 +8,7 @@ import WebPreview from 'calypso/components/web-preview';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
 import { getSiteSlug, isJetpackSite } from 'calypso/state/sites/selectors';
 import { hideThemePreview } from 'calypso/state/themes/actions';
+import { recordTryThemeClick } from 'calypso/state/themes/actions/record-try-theme-click';
 import {
 	getThemeDemoUrl,
 	getThemePreviewThemeOptions,
@@ -83,7 +84,7 @@ class ThemePreview extends Component {
 				href={ option.getUrl( themeId, {
 					styleVariationSlug: themeOptions?.styleVariation?.slug,
 				} ) }
-				onClick={ () => option.action?.( themeId ) }
+				onClick={ () => this.props.recordTryThemeClick( themeId, siteId, 'preview' ) }
 			>
 				{ option.label }
 			</Button>
@@ -173,5 +174,5 @@ export default connect(
 			],
 		};
 	},
-	{ hideThemePreview }
+	{ hideThemePreview, recordTryThemeClick }
 )( localize( ThemePreviewWithTryThisTheme ) );

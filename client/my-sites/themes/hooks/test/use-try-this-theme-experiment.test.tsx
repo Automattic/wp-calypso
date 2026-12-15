@@ -65,7 +65,7 @@ describe( 'useTryThisThemeExperiment', () => {
 	} );
 
 	test( 'assigns a logged-out visitor in the logged-out experiment', () => {
-		expect( setUp() ).toEqual( { isLoading: false, isTreatment: true } );
+		expect( setUp() ).toEqual( { isLoading: false, isTreatment: true, arm: 'treatment' } );
 		expect( lastEligibility() ).toEqual( {
 			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: true,
 			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: false,
@@ -73,7 +73,11 @@ describe( 'useTryThisThemeExperiment', () => {
 	} );
 
 	test( 'assigns a logged-in user in the logged-in experiment', () => {
-		expect( setUp( { state: loggedIn } ) ).toEqual( { isLoading: false, isTreatment: true } );
+		expect( setUp( { state: loggedIn } ) ).toEqual( {
+			isLoading: false,
+			isTreatment: true,
+			arm: 'treatment',
+		} );
 		expect( lastEligibility() ).toEqual( {
 			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: false,
 			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: true,
@@ -84,6 +88,7 @@ describe( 'useTryThisThemeExperiment', () => {
 		expect( setUp( { experiment: [ false, { variationName: null } ] } ) ).toEqual( {
 			isLoading: false,
 			isTreatment: false,
+			arm: 'control',
 		} );
 	} );
 
@@ -91,11 +96,16 @@ describe( 'useTryThisThemeExperiment', () => {
 		expect( setUp( { experiment: [ true, null ] } ) ).toEqual( {
 			isLoading: true,
 			isTreatment: false,
+			arm: null,
 		} );
 	} );
 
 	test( 'does not assign anyone with the flag off', () => {
-		expect( setUp( { flag: false } ) ).toEqual( { isLoading: false, isTreatment: false } );
+		expect( setUp( { flag: false } ) ).toEqual( {
+			isLoading: false,
+			isTreatment: false,
+			arm: null,
+		} );
 		expect( lastEligibility() ).toEqual( {
 			[ TRY_THIS_THEME_LOGGED_OUT_EXPERIMENT ]: false,
 			[ TRY_THIS_THEME_LOGGED_IN_EXPERIMENT ]: false,
