@@ -12,8 +12,10 @@ import {
 import { useQueryClient, QueryClient } from '@tanstack/react-query';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
+import { __ } from '@wordpress/i18n';
 import Smooch from 'smooch';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { blinkTitleWhileAway } from '../embed/title';
 import { useChatStatus } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { HELP_CENTER_STORE } from '../stores';
@@ -81,10 +83,15 @@ const playNotificationSound = () => {
 	oscillator.stop( audioContext.currentTime + duration );
 };
 
-const HelpCenterSmooch: React.FC< { enableAuth: boolean; hasOpenZendeskChat?: boolean } > = ( {
-	enableAuth,
-	hasOpenZendeskChat = false,
-} ) => {
+const HelpCenterSmooch: React.FC< {
+	enableAuth: boolean;
+	hasOpenZendeskChat?: boolean;
+	/**
+	 * Blink the page's title when a message comes in while the person is away from the page. For
+	 * a page that shows only the Help Center, whose title is otherwise its own.
+	 */
+	blinksTitle?: boolean;
+} > = ( { enableAuth, hasOpenZendeskChat = false, blinksTitle = false } ) => {
 	const { isEligibleForChat } = useChatStatus();
 	const queryClient = useQueryClient();
 	const { currentUser, site } = useHelpCenterContext();
@@ -146,8 +153,16 @@ const HelpCenterSmooch: React.FC< { enableAuth: boolean; hasOpenZendeskChat?: bo
 
 	const getUnreadListener = useCallback(
 		( message: ZendeskMessage, data: { conversation: { id: string } } ) => {
-			if ( ! isZendeskIntroMessage( message ) && areSoundNotificationsEnabled ) {
-				playNotificationSound();
+			if ( ! isZendeskIntroMessage( message ) ) {
+				if ( areSoundNotificationsEnabled ) {
+					playNotificationSound();
+				}
+				if ( blinksTitle ) {
+					blinkTitleWhileAway(
+						/* translators: Title of the browser tab or window while a message from support waits to be seen. */
+						__( 'New message from support', __i18n_text_domain__ )
+					);
+				}
 			}
 
 			if ( isHelpCenterShown ) {
@@ -156,7 +171,7 @@ const HelpCenterSmooch: React.FC< { enableAuth: boolean; hasOpenZendeskChat?: bo
 
 			Smooch.getConversationById( data?.conversation?.id ).then( () => getUnreadNotifications() );
 		},
-		[ isHelpCenterShown, areSoundNotificationsEnabled, getUnreadNotifications ]
+		[ isHelpCenterShown, areSoundNotificationsEnabled, blinksTitle, getUnreadNotifications ]
 	);
 
 	const disconnectedListener = useCallback( () => {
