@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
@@ -49,7 +49,7 @@ describe( '/domains/contact-info', () => {
 		).toBeVisible();
 
 		// The form validates its initial data after a debounce.
-		await vi.advanceTimersByTimeAsync( 1000 );
+		await act( () => vi.advanceTimersByTimeAsync( 1000 ) );
 		await waitFor( () => expect( validation.isDone() ).toBe( true ) );
 	} );
 } );

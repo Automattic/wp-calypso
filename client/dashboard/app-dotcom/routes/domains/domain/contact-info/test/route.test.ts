@@ -65,7 +65,7 @@ describe( '/domains/$domainName/contact-info', () => {
 		expect( await screen.findByRole( 'heading', { name: 'Contact details' } ) ).toBeVisible();
 
 		// The form validates its initial data after a debounce.
-		await vi.advanceTimersByTimeAsync( 1000 );
+		await act( () => vi.advanceTimersByTimeAsync( 1000 ) );
 		await waitFor( () => expect( validation.isDone() ).toBe( true ) );
 	} );
 
