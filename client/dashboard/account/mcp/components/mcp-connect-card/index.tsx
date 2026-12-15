@@ -1,13 +1,11 @@
 import './style.scss';
 
-import { mcpConnectionsQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
-import { useQuery } from '@tanstack/react-query';
 import { speak } from '@wordpress/a11y';
 import { Button, Icon, TextareaControl, VisuallyHidden } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { arrowUpRight, connection, copy } from '@wordpress/icons';
-import { Badge, Stack } from '@wordpress/ui';
+import { arrowUpRight, copy } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import { useAnalytics } from '../../../../app/analytics';
@@ -23,39 +21,27 @@ const COPIED_DURATION_MS = 1600;
 
 function AgentTile( {
 	agent,
-	isConnected,
 	isCopied,
 	onOpen,
 	onCopy,
 }: {
 	agent: ConnectAgent;
-	isConnected: boolean;
 	isCopied: boolean;
 	onOpen: () => void;
 	onCopy: () => void;
 } ) {
 	const id = useId();
-	const actionLabel =
-		isConnected && agent.connectedActionLabel ? agent.connectedActionLabel : agent.actionLabel;
 	// The link or button holds only the name, so its markup stays valid, and the CSS
 	// stretches it over the whole Card. The description and the action describe it.
 	const targetProps = {
 		className: 'mcp-connect__tile-target',
-		'aria-describedby': `${ isConnected ? `${ id }-status ` : '' }${ id }-description ${ id }-action`,
+		'aria-describedby': `${ id }-description ${ id }-action`,
 	};
 
 	return (
 		<Card size="small" className="mcp-connect__tile">
 			<CardBody className="mcp-connect__tile-body">
 				<AgentLogo agent={ agent } />
-				{ isConnected && (
-					<Badge className="mcp-connect__status" intent="stable">
-						<Icon icon={ connection } size={ 20 } />
-						<VisuallyHidden id={ `${ id }-status` } as="span">
-							{ __( 'Connected' ) }
-						</VisuallyHidden>
-					</Badge>
-				) }
 				<span className="mcp-connect__text">
 					{ agent.href !== undefined ? (
 						<a
@@ -77,7 +63,7 @@ function AgentTile( {
 					</span>
 				</span>
 				<span id={ `${ id }-action` } className="mcp-connect__action">
-					<span>{ isCopied ? __( 'Copied' ) : actionLabel }</span>
+					<span>{ isCopied ? __( 'Copied' ) : agent.actionLabel }</span>
 					<Icon icon={ agent.href ? arrowUpRight : copy } size={ 12 } />
 					{ agent.href && (
 						<>
@@ -195,10 +181,6 @@ export default function McpConnectCard( {
 	const isSite = siteSlug !== undefined;
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
-	const { data: mcpConnections } = useQuery( { ...mcpConnectionsQuery(), enabled: ! isSite } );
-	const connectedAgents = Array.isArray( mcpConnections?.connections )
-		? mcpConnections.connections
-		: [];
 	const [ copiedKey, setCopiedKey ] = useState< string | null >( null );
 	const [ failedCopy, setFailedCopy ] = useState< { text: string } | null >( null );
 	const copiedTimeout = useRef< ReturnType< typeof setTimeout > >( undefined );
@@ -282,7 +264,6 @@ export default function McpConnectCard( {
 							<li key={ agent.key }>
 								<AgentTile
 									agent={ agent }
-									isConnected={ connectedAgents.includes( agent.key ) }
 									isCopied={ copiedKey === agent.key }
 									onOpen={ () => trackAgentClick( agent ) }
 									onCopy={ async () => {
