@@ -237,7 +237,8 @@ describe( '<SslAutoProvisionNotice>', () => {
 	test( 'shows nothing when the request fails', async () => {
 		const scope = interceptAutoProvision().reply( 500, { error: 'internal_error' } );
 		const domain = getMockedDomainData( { ssl_status: 'failed' } );
-		interceptDomain( domain );
+		// The mutation refetches the domain when it settles.
+		interceptDomain( domain ).persist();
 
 		const { recordTracksEvent } = renderNotice( domain );
 
