@@ -1,42 +1,49 @@
+import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { external } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import {
+	addCustomizationToUrl,
+	type StarterCustomization,
+} from 'calypso/site-starters/hooks/use-starter-customization';
 
 import './style.scss';
 
+/**
+ * Where "Start with this design" leads: signup, carrying the starter and what the visitor set.
+ * Nothing reads these yet, since making a site from a starter isn't built.
+ */
+export function getStartUrl(
+	slug: string,
+	customization: StarterCustomization,
+	locale: string
+): string {
+	const startUrl = new URL( localizeUrl( 'https://wordpress.com/start', locale ) );
+	startUrl.searchParams.set( 'starter', slug );
+
+	return addCustomizationToUrl( startUrl.toString(), customization, 'starter_' );
+}
+
 type StarterActionsProps = {
-	previewUrl: string;
+	slug: string;
+	customization: StarterCustomization;
+	className?: string;
 };
 
-/**
- * The calls to action. "Use this starter" will join the live preview here.
- */
-export function StarterActions( { previewUrl }: StarterActionsProps ) {
+export function StarterActions( { slug, customization, className }: StarterActionsProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-
-	if ( ! previewUrl ) {
-		return null;
-	}
+	const locale = useLocale();
 
 	return (
-		<div className="site-starter-actions">
-			<Button
-				__next40pxDefaultSize
-				className="site-starter-actions__button"
-				variant="primary"
-				href={ previewUrl }
-				target="_blank"
-				rel="noopener noreferrer"
-				icon={ external }
-				iconPosition="right"
-				onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_preview_click' ) }
-			>
-				{ __( 'Live preview' ) }
-			</Button>
-			<p className="site-starter-actions__note">
-				{ __( 'Browse the starter as a real WordPress.com site.' ) }
-			</p>
-		</div>
+		<Button
+			__next40pxDefaultSize
+			className={ clsx( 'site-starter-actions__start', className ) }
+			variant="primary"
+			href={ getStartUrl( slug, customization, locale ) }
+			onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_start_click' ) }
+		>
+			{ __( 'Start with this design' ) }
+		</Button>
 	);
 }

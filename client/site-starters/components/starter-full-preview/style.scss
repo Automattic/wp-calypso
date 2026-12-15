@@ -1,0 +1,108 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+$dock-width: 380px;
+
+// Modal's overlay and frame, with its own sizes, padding and corners taken off so the site fills
+// the window.
+.site-starter-full-preview__overlay.components-modal__screen-overlay {
+	z-index: 100000;
+	background: var( --studio-white );
+}
+
+.site-starter-full-preview.components-modal__frame {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: var( --studio-white );
+
+	.components-modal__content {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.components-modal__children-container {
+		flex: 1;
+		height: 100%;
+	}
+}
+
+.site-starter-full-preview__frame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+// The bar, with the Customize panel attached on top of it when open, in the bottom corner.
+.site-starter-full-preview__dock {
+	position: absolute;
+	inset-inline-end: 24px;
+	inset-block-end: 24px;
+	display: flex;
+	flex-direction: column;
+	max-height: calc( 100% - 48px );
+	border-radius: 16px;
+	background: var( --studio-white );
+	box-shadow: 0 8px 32px color-mix( in srgb, var( --studio-black ) 18%, transparent );
+	font-family: $font-sf-pro-text;
+
+	&.is-customizing {
+		width: $dock-width;
+	}
+
+	@media ( max-width: $break-small ) {
+		inset-inline: 12px;
+		inset-block-end: 12px;
+
+		&.is-customizing {
+			width: auto;
+		}
+	}
+}
+
+.site-starter-full-preview__panel {
+	overflow-y: auto;
+	padding: 16px;
+	border-block-end: 1px solid var( --studio-gray-5 );
+}
+
+.site-starter-full-preview__panel-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-block-end: 8px;
+
+	h2 {
+		font-size: rem( 14px );
+		font-weight: 600;
+	}
+}
+
+.site-starter-full-preview__bar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px;
+
+	.components-button.has-icon {
+		width: 44px;
+		height: 44px;
+		justify-content: center;
+		border-radius: 50%;
+	}
+}
+
+.site-starter-full-preview__start.components-button {
+	min-height: 44px;
+	margin-inline-start: auto;
+	padding-inline: 20px;
+	border-radius: 24px;
+}

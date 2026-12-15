@@ -1,14 +1,27 @@
 import { siteStarterQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { fullscreen, settings } from '@wordpress/icons';
+import { useCallback, useMemo, useState } from 'react';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
+import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
+import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter-customize-drawer';
+import { StarterFullPreview } from 'calypso/site-starters/components/starter-full-preview';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
+import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
+import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import {
+	getPreviewFrameUrl,
+	useStarterCustomization,
+} from 'calypso/site-starters/hooks/use-starter-customization';
+import { getStarterCustomizeOptions } from 'calypso/site-starters/lib/customize-options';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
 
@@ -41,8 +54,18 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 }
 
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { title, excerpt, content, images, categories, preview_url } = starter;
+	const { slug, title, excerpt, content, images, categories, preview_url, user_prompt } = starter;
 	const primaryCategory = categories[ 0 ];
+	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const options = useMemo( () => getStarterCustomizeOptions(), [] );
+	const customization = useStarterCustomization( options );
+	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
+	// would only flash it and lose the scroll position.
+	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
+	const [ isFullPreviewOpen, setIsFullPreviewOpen ] = useState( false );
+	const [ isDrawerOpen, setIsDrawerOpen ] = useState( false );
+	const closeFullPreview = useCallback( () => setIsFullPreviewOpen( false ), [] );
+	const closeDrawer = useCallback( () => setIsDrawerOpen( false ), [] );
 
 	return (
 		<div className="site-starter-details">
@@ -50,48 +73,123 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 			<SiteStartersPageViewTracker path="/starters/:slug" title="Site Starters > Starter" />
 
 			<div className="site-starter-details__page">
-				<nav className="site-starter-details__breadcrumb" aria-label={ __( 'Breadcrumb' ) }>
-					<LocalizedLink href={ getStartersPath( false ) }>{ __( 'Starters' ) }</LocalizedLink>
-					{ primaryCategory && (
-						<>
-							<span aria-hidden="true">/</span>
-							<LocalizedLink href={ getCategoryPath( primaryCategory.slug, false ) }>
-								{ primaryCategory.name }
-							</LocalizedLink>
-						</>
-					) }
-				</nav>
-
 				<div className="site-starter-details__main">
-					<StarterGallery images={ images } title={ title } />
+					<div className="site-starter-details__stage">
+						<div className="site-starter-details__stage-bar">
+							<nav className="site-starter-details__breadcrumb" aria-label={ __( 'Breadcrumb' ) }>
+								<LocalizedLink href={ getStartersPath( false ) }>
+									{ __( 'Starters' ) }
+								</LocalizedLink>
+								{ primaryCategory && (
+									<>
+										<span aria-hidden="true">/</span>
+										<LocalizedLink href={ getCategoryPath( primaryCategory.slug, false ) }>
+											{ primaryCategory.name }
+										</LocalizedLink>
+									</>
+								) }
+							</nav>
+							{ previewSrc && (
+								<Button
+									__next40pxDefaultSize
+									className="site-starter-details__full-preview"
+									variant="secondary"
+									icon={ fullscreen }
+									onClick={ () => {
+										setIsFullPreviewOpen( true );
+										recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
+									} }
+								>
+									{ __( 'Full preview' ) }
+								</Button>
+							) }
+						</div>
+
+						{ previewSrc ? (
+							<StarterPreview src={ previewSrc } title={ title } />
+						) : (
+							<StarterGallery images={ images } title={ title } />
+						) }
+					</div>
 
 					<aside className="site-starter-details__sidebar">
-						<h1 className="site-starter-details__title">{ title }</h1>
-						{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
-						<StarterActions previewUrl={ preview_url } />
-						<StarterCategories categories={ categories } />
+						<div className="site-starter-details__intro">
+							<h1 className="site-starter-details__title">{ title }</h1>
+							{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
+						</div>
+						<StarterCustomize
+							className="site-starter-details__customize"
+							options={ options }
+							customization={ customization }
+						/>
+						<div className="site-starter-details__actions">
+							<Button
+								__next40pxDefaultSize
+								className="site-starter-details__customize-toggle"
+								variant="secondary"
+								icon={ settings }
+								onClick={ () => {
+									setIsDrawerOpen( true );
+									recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
+								} }
+							>
+								{ __( 'Customize' ) }
+							</Button>
+							<StarterActions slug={ slug } customization={ customization.values } />
+						</div>
 					</aside>
 				</div>
 
-				{ content && (
-					<section
-						className="site-starter-details__description"
-						aria-labelledby="site-starter-details-description-heading"
-					>
-						<h2 id="site-starter-details-description-heading">{ __( 'About this starter' ) }</h2>
-						<div
-							className="site-starter-details__content"
-							// Rendered by WordPress from the starters content site, whose editors can't post
-							// unfiltered HTML, as the theme details page does with theme descriptions.
-							// eslint-disable-next-line react/no-danger
-							dangerouslySetInnerHTML={ { __html: content } }
-						/>
-					</section>
-				) }
+				<div className="site-starter-details__lower">
+					<div className="site-starter-details__about">
+						{ content && (
+							<section aria-labelledby="site-starter-details-description-heading">
+								<h2 id="site-starter-details-description-heading">{ __( 'About this site' ) }</h2>
+								<div
+									className="site-starter-details__content"
+									// Rendered by WordPress from the starters content site, whose editors can't post
+									// unfiltered HTML, as the theme details page does with theme descriptions.
+									// eslint-disable-next-line react/no-danger
+									dangerouslySetInnerHTML={ { __html: content } }
+								/>
+							</section>
+						) }
+						<StarterPrompt prompt={ user_prompt } />
+					</div>
+
+					{ categories.length > 0 && (
+						<div className="site-starter-details__facts">
+							<h2>{ __( 'Category' ) }</h2>
+							<StarterCategories categories={ categories } />
+						</div>
+					) }
+				</div>
 			</div>
 
 			{ primaryCategory && (
 				<RelatedStarters category={ primaryCategory } excludeSlug={ starter.slug } />
+			) }
+
+			{ isFullPreviewOpen && previewSrc && (
+				<StarterFullPreview
+					slug={ slug }
+					title={ title }
+					src={ previewSrc }
+					options={ options }
+					customization={ customization }
+					onClose={ closeFullPreview }
+				/>
+			) }
+
+			{ isDrawerOpen && (
+				<StarterCustomizeDrawer
+					slug={ slug }
+					title={ title }
+					previewSrc={ previewSrc }
+					options={ options }
+					customization={ customization }
+					onClose={ closeDrawer }
+				/>
 			) }
 		</div>
 	);
@@ -110,7 +208,8 @@ export function SiteStarterDetails() {
 
 	return (
 		<SiteStartersContext.Provider value={ { ...context, category: starter.categories[ 0 ]?.slug } }>
-			<StarterDetailsContent starter={ starter } />
+			{ /* A new starter starts fresh: nothing typed or picked carries over from the last one. */ }
+			<StarterDetailsContent key={ starter.slug } starter={ starter } />
 		</SiteStartersContext.Provider>
 	);
 }

@@ -1,0 +1,75 @@
+@import '@wordpress/base-styles/variables';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-prompt {
+	padding-block: 20px;
+	padding-inline: 24px;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+	font-family: $font-sf-pro-text;
+	font-size: rem( 16px );
+	line-height: 1.6;
+	color: var( --studio-gray-80 );
+}
+
+.site-starter-prompt__header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	margin-block-end: 8px;
+
+	h2 {
+		font-size: rem( 16px );
+		font-weight: 600;
+		line-height: 1.4;
+		color: var( --studio-gray-100 );
+	}
+}
+
+.site-starter-prompt__actions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.site-starter-prompt__tool.components-button {
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 4px;
+	background: var( --studio-white );
+
+	img {
+		display: block;
+	}
+}
+
+.site-starter-prompt__copy.components-button {
+	margin-inline-start: 4px;
+	background: var( --studio-white );
+}
+
+.site-starter-prompt__text {
+	margin: 0;
+	// Keeps the prompt's own line breaks.
+	white-space: pre-line;
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+
+	&.is-expanded {
+		display: block;
+	}
+}
+
+.site-starter-prompt__toggle.components-button {
+	margin-block-start: 8px;
+	min-height: 40px;
+	font-weight: 500;
+	text-decoration: none;
+}

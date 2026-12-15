@@ -126,32 +126,99 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
 	} );
 
-	it( 'never shows the user prompt', () => {
-		const { container } = renderDetails();
-
-		expect( container ).not.toHaveTextContent( 'Ask the owner for the bakery name.' );
-	} );
-
-	it( 'links to the live preview in a new tab and records the click', async () => {
+	it( 'shows the prompt for AI tools and opens it in Claude or ChatGPT', async () => {
 		renderDetails();
 
-		const link = screen.getByRole( 'link', { name: /Live preview/ } );
-		expect( link ).toHaveAttribute( 'href', 'https://neighbourhood-bakery-preview.wordpress.com' );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		const section = screen.getByRole( 'region', { name: 'Ask your AI to build it' } );
+		expect( within( section ).getByText( 'Ask the owner for the bakery name.' ) ).toBeVisible();
 
-		await userEvent.click( link );
+		const claude = within( section ).getByRole( 'link', { name: 'Open in Claude' } );
+		expect( claude ).toHaveAttribute(
+			'href',
+			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		);
+		expect( within( section ).getByRole( 'link', { name: 'Open in ChatGPT' } ) ).toHaveAttribute(
+			'href',
+			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		);
 
-		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_preview_click', {
+		await userEvent.click( claude );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			tool: 'claude',
+		} );
+	} );
+
+	it( 'hides the prompt box when the starter has no prompt', () => {
+		renderDetails( { data: { ...starter, user_prompt: '' } } );
+
+		expect(
+			screen.queryByRole( 'region', { name: 'Ask your AI to build it' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'opens the full preview without the admin bar, banners or plan badge, and closes it', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+
+		const dialog = screen.getByRole( 'dialog', { name: 'Full preview of Neighbourhood bakery' } );
+		const src = new URL(
+			within( dialog ).getByTitle( 'Preview of Neighbourhood bakery' ).getAttribute( 'src' ) ?? ''
+		);
+		expect( src.origin ).toBe( 'https://neighbourhood-bakery-preview.wordpress.com' );
+		[ 'iframe', 'preview', 'hide_banners', 'theme_preview', 'hide_claim' ].forEach( ( flag ) =>
+			expect( src.searchParams.get( flag ) ).toBe( 'true' )
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_full_preview_open', {
 			slug: 'neighbourhood-bakery',
 			category: 'food-drink',
 			locale: 'en',
 		} );
+
+		await userEvent.click(
+			within( dialog ).getByRole( 'button', { name: 'Back to Neighbourhood bakery' } )
+		);
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'hides the live preview without a preview URL', () => {
+	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {
 		renderDetails( { data: { ...starter, preview_url: '' } } );
 
-		expect( screen.queryByRole( 'link', { name: /Live preview/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Full preview' } ) ).not.toBeInTheDocument();
+
+		const frame = screen.getByRole( 'region', { name: 'Screenshot' } );
+		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute( 'alt', 'Bakery homepage' );
+
+		const menuThumbnail = screen.getByRole( 'button', { name: 'Menu section' } );
+		await userEvent.click( menuThumbnail );
+
+		expect( menuThumbnail ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute(
+			'src',
+			'https://example.files.wordpress.com/2026/12/menu.png?w=1200'
+		);
+	} );
+
+	it( 'starts with the site title and heading, but leaves the details out of the address', async () => {
+		renderDetails();
+
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site title' } ), 'Crumb' );
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Heading' } ), 'Fresh daily' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add more details' } ) );
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'More details' } ), 'Gluten free' );
+
+		const start = new URL(
+			screen.getByRole( 'link', { name: 'Start with this design' } ).getAttribute( 'href' ) ?? ''
+		);
+		expect( start.searchParams.get( 'starter' ) ).toBe( 'neighbourhood-bakery' );
+		expect( start.searchParams.get( 'starter_site_title' ) ).toBe( 'Crumb' );
+		expect( start.searchParams.get( 'starter_heading' ) ).toBe( 'Fresh daily' );
+		expect( start.toString() ).not.toContain( 'Gluten' );
 	} );
 
 	it( 'records a page view with the first category', () => {
@@ -162,24 +229,6 @@ describe( 'SiteStarterDetails', () => {
 			category: 'food-drink',
 			locale: 'en',
 		} );
-	} );
-
-	it( 'shows the cover first and switches screenshots', async () => {
-		renderDetails();
-
-		const frame = screen.getByRole( 'region', { name: 'Screenshot' } );
-		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute( 'alt', 'Bakery homepage' );
-
-		const menuThumbnail = screen.getByRole( 'button', { name: 'Menu section' } );
-		expect( menuThumbnail ).toHaveAttribute( 'aria-pressed', 'false' );
-
-		await userEvent.click( menuThumbnail );
-
-		expect( menuThumbnail ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( within( frame ).getByRole( 'img' ) ).toHaveAttribute(
-			'src',
-			'https://example.files.wordpress.com/2026/12/menu.png?w=1200'
-		);
 	} );
 
 	it( 'links each category to its page', () => {
@@ -195,7 +244,7 @@ describe( 'SiteStarterDetails', () => {
 	it( 'shows the other starters in the first category', () => {
 		renderDetails();
 
-		const section = screen.getByRole( 'region', { name: 'More Food and drink starters' } );
+		const section = screen.getByRole( 'region', { name: 'More like this' } );
 		expect( within( section ).getByRole( 'link', { name: /Coffee shop/ } ) ).toHaveAttribute(
 			'href',
 			'/starters/coffee-shop'

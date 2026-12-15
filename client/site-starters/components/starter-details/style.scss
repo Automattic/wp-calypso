@@ -13,15 +13,53 @@
 	@include patterns-page-width;
 	display: flex;
 	flex-direction: column;
-	gap: 32px;
-	padding-block-start: 40px;
-	padding-block-end: 80px;
+	gap: 48px;
+	padding-block-start: 32px;
+	padding-block-end: 64px;
 
 	@media ( max-width: $break-medium ) {
-		gap: 24px;
-		padding-block-start: 24px;
-		padding-block-end: 48px;
+		gap: 32px;
+		padding-block-start: 16px;
+		padding-block-end: 40px;
 	}
+}
+
+.site-starter-details__main {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) 360px;
+	align-items: start;
+	gap: 48px;
+
+	@media ( max-width: $break-large ) {
+		grid-template-columns: minmax( 0, 1fr ) 300px;
+		gap: 32px;
+	}
+
+	// On a phone: the title, then the preview, then Customize and Start.
+	@media ( max-width: $break-medium ) {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+}
+
+.site-starter-details__stage {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+
+	@media ( max-width: $break-medium ) {
+		order: 2;
+		align-self: stretch;
+	}
+}
+
+.site-starter-details__stage-bar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
 }
 
 .site-starter-details__breadcrumb {
@@ -43,19 +81,20 @@
 	}
 }
 
-.site-starter-details__main {
-	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) 340px;
-	align-items: start;
-	gap: 48px;
+.site-starter-details__full-preview.components-button {
+	flex: none;
+	border-radius: 4px;
+	box-shadow: none;
+	background: var( --studio-gray-0 );
+	color: var( --studio-gray-100 );
 
-	@media ( max-width: $break-large ) {
-		grid-template-columns: minmax( 0, 1fr ) 300px;
-		gap: 32px;
+	&:hover:not( :disabled ) {
+		background: var( --studio-gray-5 );
+		color: var( --studio-gray-100 );
 	}
 
 	@media ( max-width: $break-medium ) {
-		grid-template-columns: minmax( 0, 1fr );
+		min-height: 44px;
 	}
 }
 
@@ -64,12 +103,21 @@
 	inset-block-start: calc( var( --nav-2026-height, 0px ) + 24px );
 	display: flex;
 	flex-direction: column;
-	gap: 20px;
+	gap: 24px;
 
 	@media ( max-width: $break-medium ) {
-		position: static;
-		// The title and the call to action come before the screenshots on small screens.
-		order: -1;
+		display: contents;
+	}
+}
+
+.site-starter-details__intro {
+	padding-block-end: 24px;
+	border-block-end: 1px solid var( --studio-gray-5 );
+
+	@media ( max-width: $break-medium ) {
+		order: 1;
+		padding-block-end: 0;
+		border: 0;
 	}
 }
 
@@ -86,11 +134,82 @@
 }
 
 .site-starter-details__excerpt {
-	margin: 0;
+	margin-block: 12px 0;
 	font-family: $font-sf-pro-text;
 	font-size: rem( 16px );
 	line-height: 1.5;
 	color: var( --studio-gray-60 );
+}
+
+// On a phone, the fields and pickers live in the Customize drawer.
+.site-starter-details__customize {
+	@media ( max-width: $break-medium ) {
+		display: none;
+	}
+}
+
+.site-starter-details__actions {
+	display: flex;
+	flex-direction: column;
+
+	@media ( max-width: $break-medium ) {
+		order: 3;
+		flex-direction: row;
+		gap: 8px;
+
+		.site-starter-actions__start {
+			flex: 1;
+		}
+	}
+}
+
+.site-starter-details__customize-toggle.components-button {
+	display: none;
+
+	@media ( max-width: $break-medium ) {
+		display: inline-flex;
+		flex: none;
+		min-height: 48px;
+		border-radius: 4px;
+	}
+}
+
+.site-starter-details__lower {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) 360px;
+	align-items: start;
+	gap: 48px;
+	padding-block-start: 48px;
+	border-block-start: 1px solid var( --studio-gray-5 );
+	font-family: $font-sf-pro-text;
+
+	@media ( max-width: $break-large ) {
+		grid-template-columns: minmax( 0, 1fr ) 300px;
+		gap: 32px;
+	}
+
+	@media ( max-width: $break-medium ) {
+		grid-template-columns: minmax( 0, 1fr );
+		padding-block-start: 32px;
+	}
+
+	h2 {
+		margin-block-end: 12px;
+		font-family: $font-sf-pro-text;
+		font-size: rem( 18px );
+		font-weight: 600;
+		line-height: 1.4;
+	}
+}
+
+.site-starter-details__about {
+	display: flex;
+	flex-direction: column;
+	gap: 32px;
+}
+
+.site-starter-details__facts h2 {
+	font-size: rem( 16px );
 }
 
 .site-starter-details__categories {
@@ -107,9 +226,8 @@
 	padding-inline: 12px;
 	border: 1px solid var( --studio-gray-10 );
 	border-radius: $radius-full;
-	font-family: $font-sf-pro-text;
-	font-size: rem( 13px );
-	line-height: 1.4;
+	font-size: rem( 16px );
+	line-height: 1.5;
 	color: var( --studio-gray-90 );
 
 	&:hover,
@@ -119,20 +237,7 @@
 	}
 }
 
-.site-starter-details__description {
-	max-width: 720px;
-
-	h2 {
-		margin-block-end: 16px;
-		font-family: $font-sf-pro-display;
-		font-size: rem( 22px );
-		font-weight: 500;
-		line-height: 1.3;
-	}
-}
-
 .site-starter-details__content {
-	font-family: $font-sf-pro-text;
 	font-size: rem( 16px );
 	line-height: 1.6;
 	color: var( --studio-gray-80 );
