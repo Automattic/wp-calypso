@@ -66,6 +66,19 @@
 	height: 100%;
 }
 
+.mcp-connect__status {
+	position: absolute;
+	inset-block-start: $grid-unit-15;
+	inset-inline-end: $grid-unit-15;
+	padding: 6px;
+	border-radius: $radius-round;
+
+	svg {
+		display: block;
+		fill: currentColor;
+	}
+}
+
 .mcp-connect__text {
 	display: flex;
 	flex-direction: column;

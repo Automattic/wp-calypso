@@ -25,6 +25,7 @@ interface ConnectAgentBase {
 	description: string;
 	logo: string;
 	actionLabel: string;
+	connectedActionLabel?: string;
 }
 
 export type ConnectAgent = ConnectAgentBase &
@@ -40,6 +41,7 @@ export function getConnectAgents(): ConnectAgent[] {
 			description: __( 'OpenAI’s chat app' ),
 			logo: LOGO_BASE_URL + 'chatgpt.svg',
 			actionLabel: __( 'Add plugin' ),
+			connectedActionLabel: __( 'View plugin' ),
 			href: CHATGPT_PLUGIN_URL,
 		},
 		{
@@ -48,6 +50,7 @@ export function getConnectAgents(): ConnectAgent[] {
 			description: __( 'App and desktop' ),
 			logo: LOGO_BASE_URL + 'claude.svg',
 			actionLabel: __( 'Add connector' ),
+			connectedActionLabel: __( 'View connector' ),
 			href: CLAUDE_CONNECTOR_URL,
 		},
 		{

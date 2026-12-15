@@ -2,6 +2,7 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
 import McpConnectCard from '..';
@@ -9,9 +10,15 @@ import { render, queryClient } from '../../../../../test-utils';
 import { MCP_SERVER_NAME, MCP_SERVER_URL, HELPER_PROMPT } from '../../../utils/connect-agents';
 
 let writeText: Mock;
+let connections: string[];
 
 beforeEach( () => {
 	queryClient.setQueryData( isAutomatticianQuery().queryKey, false );
+	connections = [];
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/me/mcp-connections' )
+		.query( true )
+		.reply( 200, () => ( { connections, access_level: null, other_connections: 0 } ) );
 	writeText = vi.fn().mockResolvedValue( undefined );
 	Object.defineProperty( navigator, 'clipboard', { value: { writeText }, configurable: true } );
 } );
@@ -42,6 +49,18 @@ describe( '<McpConnectCard />', () => {
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveAccessibleDescription(
 			'OpenAI’s chat app Add plugin (opens in a new tab)'
 		);
+	} );
+
+	test( 'marks the tile of a connected agent, and no other', async () => {
+		connections = [ 'chatgpt' ];
+		renderCard();
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveAccessibleDescription(
+				'Connected OpenAI’s chat app View plugin (opens in a new tab)'
+			)
+		);
+		expect( screen.getAllByText( 'Connected' ) ).toHaveLength( 1 );
 	} );
 
 	test( 'links Cursor to the WordPress.com plugin on its Marketplace', () => {
