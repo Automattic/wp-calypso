@@ -96,3 +96,5 @@ export const setSelectedSiteIdByOrigin = () => {};
 export const redirectIfDuplicatedView = ( wpAdminPath ) => () => {};
 // eslint-disable-next-line no-unused-vars
 export const maybeRedirectToMultiSiteDashboard = ( path, shouldForceRedirect ) => () => {};
+// eslint-disable-next-line no-unused-vars
+export const redirectToMultiSiteDashboard = ( path, stat ) => () => {};

@@ -6,7 +6,11 @@ import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { maybeRedirectToMultiSiteDashboard, redirectLoggedOut } from '../index.web';
+import {
+	maybeRedirectToMultiSiteDashboard,
+	redirectLoggedOut,
+	redirectToMultiSiteDashboard,
+} from '../index.web';
 
 vi.mock( '@automattic/calypso-router' );
 vi.mock( 'wpcom-proxy-request', () =>
@@ -79,6 +83,33 @@ describe( 'maybeRedirectToMultiSiteDashboard', () => {
 			'https://my.wordpress.com/emails/choose-email-solution/example.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'redirectToMultiSiteDashboard', () => {
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	it( 'redirects to the given dashboard path', () => {
+		redirectToMultiSiteDashboard( '/emails', 'email-list' )( { params: {}, query: {} } );
+
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://my.wordpress.com/emails' );
+	} );
+
+	it( 'builds the dashboard path from the route params and keeps the query string', () => {
+		redirectToMultiSiteDashboard(
+			( params ) => `/domains/${ params.domain }?back_to=site-domains`,
+			'domain-page'
+		)( { params: { domain: 'example.com' }, query: { foo: 'bar' } } );
+
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
+			'https://my.wordpress.com/domains/example.com?back_to=site-domains&foo=bar'
+		);
 	} );
 } );
 

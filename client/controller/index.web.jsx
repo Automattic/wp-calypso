@@ -9,7 +9,7 @@ import {
 } from '@automattic/i18n-utils';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
-import { removeQueryArgs } from '@wordpress/url';
+import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { translate, fixMe } from 'i18n-calypso';
 import { Provider as ReduxProvider } from 'react-redux';
 import { isCookieAuthMissing } from 'wpcom-proxy-request';
@@ -567,3 +567,17 @@ export const maybeRedirectToMultiSiteDashboard =
 
 		next();
 	};
+
+/**
+ * Middleware that sends the user to a page of the multi-site dashboard, keeping the query
+ * string. Used for classic URLs whose screens now only live in the dashboard, so that old
+ * links keep working.
+ * @param {string|Function} path The dashboard path, or a function of the route params and query that returns it.
+ * @param {string} stat The `dashboard-redirect` stat to bump.
+ */
+export const redirectToMultiSiteDashboard = ( path, stat ) => ( context ) => {
+	const dashboardPath = typeof path === 'function' ? path( context.params, context.query ) : path;
+
+	bumpStat( 'dashboard-redirect', stat );
+	browserLocation.replace( dashboardLink( addQueryArgs( dashboardPath, context.query ) ) );
+};
