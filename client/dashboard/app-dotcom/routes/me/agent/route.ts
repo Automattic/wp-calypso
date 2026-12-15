@@ -1,23 +1,16 @@
-import { isAutomatticianQuery, queryClient } from '@automattic/api-queries';
-import { createRoute, createLazyRoute } from '@tanstack/react-router';
-import { __ } from '@wordpress/i18n';
+import { createRoute } from '@tanstack/react-router';
+import { dashboardRedirect } from '../../../../app/router/redirect';
 import { meRoute } from '../route';
 
-export const agentRoute = createRoute( {
-	head: () => ( {
-		meta: [
-			{
-				title: __( 'WordPress Agent' ),
-			},
-		],
-	} ),
+export const agentLegacyRedirectRoute = createRoute( {
 	getParentRoute: () => meRoute,
 	path: 'agent',
-	loader: async () => queryClient.ensureQueryData( isAutomatticianQuery() ),
-} ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agent' )( {
-			component: d.default,
-		} )
-	)
-);
+	beforeLoad: ( { location } ) => {
+		throw dashboardRedirect( {
+			to: '/me/agents/wordpress-agent',
+			search: true,
+			hash: location.hash,
+			replace: true,
+		} );
+	},
+} );

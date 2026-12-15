@@ -40,7 +40,15 @@ import { emailsMailboxesReadyRoute } from './emails/mailboxes-ready/domain/route
 import { emailsIndexRoute, emailsRoute } from './emails/route';
 import { emailsSetUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { accountRoute } from './me/account/route';
-import { agentRoute } from './me/agent/route';
+import { agentLegacyRedirectRoute } from './me/agent/route';
+import { agentsConnectRoute, agentsConnectIndexRoute } from './me/agents/connect/route';
+import { agentsConnectSetupRoute } from './me/agents/connect/setup/route';
+import { agentsMcpSitesRoute } from './me/agents/mcp/mcp-sites/route';
+import { agentsMcpReadRoute } from './me/agents/mcp/read/route';
+import { agentsMcpRoute, agentsMcpIndexRoute } from './me/agents/mcp/route';
+import { agentsMcpWriteRoute } from './me/agents/mcp/write/route';
+import { agentsRoute, agentsIndexRoute } from './me/agents/route';
+import { agentsWordPressAgentRoute } from './me/agents/wordpress-agent/route';
 import { appsRedirectRoute } from './me/apps/route';
 import { billingHistoryReceiptRoute } from './me/billing/history/receipt/route';
 import { billingHistoryRoute, billingHistoryIndexRoute } from './me/billing/history/route';
@@ -77,11 +85,10 @@ import { preferencesAppearanceRoute } from './me/preferences/appearance/route';
 import { preferencesBlockedSitesRoute } from './me/preferences/blocked-sites/route';
 import { preferencesDefaultsRoute } from './me/preferences/defaults/route';
 import { preferencesLanguageRoute } from './me/preferences/language/route';
-import { preferencesMcpSitesRoute } from './me/preferences/mcp/mcp-sites/route';
-import { preferencesMcpReadRoute } from './me/preferences/mcp/read/route';
-import { preferencesMcpRoute, preferencesMcpIndexRoute } from './me/preferences/mcp/route';
-import { preferencesMcpSetupRoute } from './me/preferences/mcp/setup/route';
-import { preferencesMcpWriteRoute } from './me/preferences/mcp/write/route';
+import {
+	preferencesMcpLegacyRedirectRoute,
+	preferencesMcpLegacySubpageRedirectRoute,
+} from './me/preferences/mcp/route';
 import { preferencesPrivacyRoute } from './me/preferences/privacy/route';
 import { preferencesReaderRoute } from './me/preferences/reader/route';
 import { preferencesRoute, preferencesIndexRoute } from './me/preferences/route';
@@ -274,23 +281,17 @@ export const createMeRoutes = () => {
 	if ( isEnabled( 'dark-mode' ) ) {
 		preferencesChildren.push( preferencesAppearanceRoute );
 	}
-	if ( isEnabled( 'mcp-settings' ) ) {
-		preferencesChildren.push(
-			preferencesMcpRoute.addChildren( [
-				preferencesMcpIndexRoute,
-				preferencesMcpSetupRoute,
-				preferencesMcpSitesRoute,
-				preferencesMcpReadRoute,
-				preferencesMcpWriteRoute,
-			] )
-		);
-	}
+	preferencesChildren.push(
+		preferencesMcpLegacyRedirectRoute,
+		preferencesMcpLegacySubpageRedirectRoute
+	);
 	const meRoutes: AnyRoute[] = [
 		meIndexRoute,
 		accountRoute,
 		preferencesRoute.addChildren( preferencesChildren ),
 		mcpLegacyRedirectRoute,
 		mcpLegacySubpageRedirectRoute,
+		agentLegacyRedirectRoute,
 		privacyLegacyRedirectRoute,
 		blockedSitesLegacyRedirectRoute,
 		profileLegacyRedirectRoute,
@@ -356,7 +357,19 @@ export const createMeRoutes = () => {
 	meRoutes.push( appsRedirectRoute, getAppsRedirectRoute );
 
 	if ( isEnabled( 'mcp-settings' ) ) {
-		meRoutes.push( agentRoute );
+		meRoutes.push(
+			agentsRoute.addChildren( [
+				agentsIndexRoute,
+				agentsWordPressAgentRoute,
+				agentsMcpRoute.addChildren( [
+					agentsMcpIndexRoute,
+					agentsMcpSitesRoute,
+					agentsMcpReadRoute,
+					agentsMcpWriteRoute,
+				] ),
+				agentsConnectRoute.addChildren( [ agentsConnectIndexRoute, agentsConnectSetupRoute ] ),
+			] )
+		);
 	}
 
 	return [ meRoute.addChildren( meRoutes ) ];

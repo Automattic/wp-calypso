@@ -16,7 +16,7 @@ import './style.scss';
 
 /**
  * A collapsible group card for MCP tool settings, mirroring the account-level
- * /me/preferences/mcp pages: collapsed by default, with a group intent toggle
+ * /me/agents/mcp pages: collapsed by default, with a group intent toggle
  * (unless `onEnableAll` is omitted) and a chevron that reveals the tools. `id`
  * anchors the card itself and `toolAnchors` the rows inside it, so a server
  * response can deep-link a group or a single tool: whenever the location hash

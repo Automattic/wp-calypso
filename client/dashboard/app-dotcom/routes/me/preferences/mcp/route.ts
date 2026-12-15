@@ -1,40 +1,20 @@
-import {
-	isAutomatticianQuery,
-	queryClient,
-	rawUserPreferencesQuery,
-	userSettingsQuery,
-} from '@automattic/api-queries';
-import { createRoute, createLazyRoute } from '@tanstack/react-router';
-import { __ } from '@wordpress/i18n';
+import { createRoute } from '@tanstack/react-router';
+import { dashboardRedirect } from '../../../../../app/router/redirect';
+import { getMcpLegacyRedirectPath } from '../../mcp/route';
 import { preferencesRoute } from '../route';
 
-export const preferencesMcpRoute = createRoute( {
-	head: () => ( {
-		meta: [
-			{
-				title: __( 'AI and MCP' ),
-			},
-		],
-	} ),
+export const preferencesMcpLegacyRedirectRoute = createRoute( {
 	getParentRoute: () => preferencesRoute,
 	path: 'mcp',
-	loader: async () => {
-		await Promise.all( [
-			queryClient.ensureQueryData( userSettingsQuery() ),
-			// The MCP Tracks audience props read Automattician status on first render (view events).
-			queryClient.ensureQueryData( isAutomatticianQuery() ),
-		] );
+	beforeLoad: () => {
+		throw dashboardRedirect( { to: getMcpLegacyRedirectPath() } );
 	},
 } );
 
-export const preferencesMcpIndexRoute = createRoute( {
-	getParentRoute: () => preferencesMcpRoute,
-	path: '/',
-	loader: () => queryClient.ensureQueryData( rawUserPreferencesQuery() ),
-} ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'preferences-mcp-index' )( {
-			component: d.default,
-		} )
-	)
-);
+export const preferencesMcpLegacySubpageRedirectRoute = createRoute( {
+	getParentRoute: () => preferencesRoute,
+	path: 'mcp/$',
+	beforeLoad: ( { params } ) => {
+		throw dashboardRedirect( { to: getMcpLegacyRedirectPath( params._splat ) } );
+	},
+} );

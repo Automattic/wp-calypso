@@ -2,11 +2,30 @@ import { createRoute } from '@tanstack/react-router';
 import { dashboardRedirect } from '../../../../app/router/redirect';
 import { meRoute } from '../route';
 
+/**
+ * Returns the current path of an MCP screen, given its path below a former MCP settings URL.
+ */
+export function getMcpLegacyRedirectPath( subpage?: string ) {
+	switch ( subpage ) {
+		case 'read':
+			return '/me/agents/mcp/read';
+		case 'write':
+			return '/me/agents/mcp/write';
+		case 'mcp-sites':
+		case 'add-site':
+			return '/me/agents/mcp/mcp-sites';
+		case 'setup':
+			return '/me/agents/connect/setup';
+		default:
+			return '/me/agents/mcp';
+	}
+}
+
 export const mcpLegacyRedirectRoute = createRoute( {
 	getParentRoute: () => meRoute,
 	path: 'mcp',
 	beforeLoad: () => {
-		throw dashboardRedirect( { to: '/me/preferences/mcp' } );
+		throw dashboardRedirect( { to: getMcpLegacyRedirectPath() } );
 	},
 } );
 
@@ -14,18 +33,6 @@ export const mcpLegacySubpageRedirectRoute = createRoute( {
 	getParentRoute: () => meRoute,
 	path: 'mcp/$',
 	beforeLoad: ( { params } ) => {
-		switch ( params._splat ) {
-			case 'read':
-				throw dashboardRedirect( { to: '/me/preferences/mcp/read' } );
-			case 'write':
-				throw dashboardRedirect( { to: '/me/preferences/mcp/write' } );
-			case 'mcp-sites':
-			case 'add-site':
-				throw dashboardRedirect( { to: '/me/preferences/mcp/mcp-sites' } );
-			case 'setup':
-				throw dashboardRedirect( { to: '/me/preferences/mcp/setup' } );
-			default:
-				throw dashboardRedirect( { to: '/me/preferences/mcp' } );
-		}
+		throw dashboardRedirect( { to: getMcpLegacyRedirectPath( params._splat ) } );
 	},
 } );

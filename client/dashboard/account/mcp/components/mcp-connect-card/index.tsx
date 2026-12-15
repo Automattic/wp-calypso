@@ -242,17 +242,13 @@ export default function McpConnectCard( {
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
-						title={
-							isSite
-								? __( 'Connect your AI tool to this site' )
-								: __( 'Connect an AI tool to your sites' )
-						}
+						title={ isSite ? __( 'Connect your AI tool to this site' ) : __( 'Connections' ) }
 						description={
 							isSite
 								? __(
 										'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
 									)
-								: __( 'Add WordPress.com to your agent, then sign in to approve the connection.' )
+								: undefined
 						}
 					/>
 					{ ! mcpEnabled && (
@@ -310,9 +306,7 @@ export default function McpConnectCard( {
 							variant="tertiary"
 							size="small"
 							to={
-								isSite
-									? `/sites/${ siteSlug }/settings/ai-tools/setup`
-									: '/me/preferences/mcp/setup'
+								isSite ? `/sites/${ siteSlug }/settings/ai-tools/setup` : '/me/agents/connect/setup'
 							}
 						>
 							{ __( 'Manual setup' ) }
