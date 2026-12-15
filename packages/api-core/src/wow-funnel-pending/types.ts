@@ -36,3 +36,13 @@ export interface WowFunnelPendingSite extends WowFunnelPreviewSites {
 
 export type WowFunnelPending =
 	WowFunnelPendingSite | ( { pending: false } & WowFunnelPreviewSites );
+
+/**
+ * A preview site the user has just claimed.
+ */
+export interface PreviewSiteClaim {
+	blog_id: number;
+	site_url: string;
+	/** Where the new owner picks a plan to launch it. */
+	launch_url: string;
+}

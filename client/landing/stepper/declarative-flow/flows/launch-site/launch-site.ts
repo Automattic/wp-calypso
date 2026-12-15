@@ -8,7 +8,7 @@ import {
 } from '@automattic/onboarding';
 import { useQuery as useApiQuery } from '@tanstack/react-query';
 import { resolveSelect, select, useDispatch, useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
@@ -44,8 +44,9 @@ import {
 	setSignupCompleteFlowName,
 	setSignupCompleteSlug,
 } from 'calypso/signup/storageUtils';
-import { useSelector } from 'calypso/state';
+import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { successNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors/get-products-list';
 import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
@@ -207,18 +208,25 @@ function getHostname( url: string | undefined ) {
 	}
 }
 
-function useLaunchParams(): LaunchParams {
+interface LaunchSiteParams extends LaunchParams {
+	siteName?: string;
+	// The user arrived straight from keeping an anonymous preview in the claim-preview flow.
+	isJustClaimed: boolean;
+}
+
+function useLaunchParams(): LaunchSiteParams {
 	const query = useQuery();
 	const siteSlug = query.get( 'siteSlug' ) ?? '';
-	const siteUrl = useSelect(
+	const site = useSelect(
 		( select ) =>
-			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug )?.URL : undefined,
+			siteSlug ? ( select( SITE_STORE ) as SiteSelect ).getSite( siteSlug ) : undefined,
 		[ siteSlug ]
 	);
 
 	return {
 		siteSlug,
-		siteUrl,
+		siteUrl: site?.URL,
+		siteName: site?.name,
 		backTo: query.get( 'back_to' ),
 		redirectTo: query.get( 'redirect_to' ),
 		ref: query.get( 'ref' ),
@@ -226,7 +234,32 @@ function useLaunchParams(): LaunchParams {
 		dashboard: query.get( 'dashboard' ),
 		checkoutSource: query.get( 'checkout_source' ),
 		hideFreePlan: query.get( 'hide_free_plan' ) === '1',
+		isJustClaimed: query.get( 'claimed' ) === '1',
 	};
+}
+
+/**
+ * Tells a user who has just kept a preview that it is theirs. The notice's ID keeps it to one.
+ */
+function useClaimedNotice( { isJustClaimed, siteSlug, siteName }: LaunchSiteParams ) {
+	const reduxDispatch = useReduxDispatch();
+
+	useEffect( () => {
+		if ( ! isJustClaimed || ! siteSlug ) {
+			return;
+		}
+
+		reduxDispatch(
+			successNotice(
+				sprintf(
+					/* translators: %s: the site's name, or its address when it has none. */
+					__( '%s is now in your account. It stays private until you launch.' ),
+					siteName || siteSlug
+				),
+				{ id: 'launch-site-claimed', duration: 8000, isPersistent: true }
+			)
+		);
+	}, [ isJustClaimed, siteName, siteSlug, reduxDispatch ] );
 }
 
 /**
@@ -261,9 +294,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useSideEffect( currentStepSlug ) {
 		const { resetOnboardStore, setSiteUrl } = useDispatch( ONBOARD_STORE ) as OnboardActions;
-		const { siteSlug, siteUrl } = useLaunchParams();
+		const launchParams = useLaunchParams();
+		const { siteSlug, siteUrl } = launchParams;
 
 		useQueryProductsList();
+		useClaimedNotice( launchParams );
 
 		// Only at the flow root: a mid-flow refresh must keep the user's selections.
 		useEffect( () => {
@@ -298,7 +333,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
-		const { hideFreePlan } = launchParams;
+		const { hideFreePlan, isJustClaimed } = launchParams;
 
 		return {
 			[ STEPS.UNIFIED_PLANS.slug ]: {
@@ -309,6 +344,8 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...( hideFreePlan && { hideFreePlan } ),
 				// A preview can be looked around without a plan, so it can leave the plans for now.
 				...( previewSite && { skippable: true } ),
+				// Someone who has just kept a preview hasn't decided to launch it yet.
+				...( previewSite && isJustClaimed && { skipLabel: __( 'I’ll launch later' ) } ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
 						goBack: () => browserLocation.assign( getLaunchReturnUrl( launchParams ) ),
@@ -526,11 +563,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 				case STEPS.UNIFIED_PLANS.slug: {
 					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
-					// Overview until its first build gives it a share link.
+					// Overview until its first build gives it a share link. A preview just kept is the user's
+					// own site now, so they go to its Overview.
 					if ( providedDependencies?.action === 'skip_plan' ) {
+						const overviewUrl = buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` );
+
 						return browserLocation.assign(
-							previewSite?.share_url ||
-								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
+							launchParams.isJustClaimed ? overviewUrl : previewSite?.share_url || overviewUrl
 						);
 					}
 
