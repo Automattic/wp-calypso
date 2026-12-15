@@ -22,6 +22,8 @@ vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: vi.fn(),
 } ) );
 
+vi.mock( 'calypso/reader/stats', () => ( { recordFollow: vi.fn(), recordUnfollow: vi.fn() } ) );
+
 vi.mock( 'calypso/reader/data/tags', () => ( {
 	useFollowedTags: () => ( { data: [ { slug: 'food' } ], isLoading: false } ),
 } ) );
