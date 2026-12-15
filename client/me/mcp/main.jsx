@@ -55,7 +55,7 @@ function McpComponent( { path } ) {
 		isLoading: isLoadingUserSettings,
 		error: userSettingsError,
 	} = useQuery( userSettingsQuery() );
-	const { data: siteToolsDisabled } = useQuery(
+	const { data: isWebMcpDisabled } = useQuery(
 		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
 	);
 	const { isLoading: isLoadingSites, error: sitesError } = useQuery(
@@ -85,15 +85,15 @@ function McpComponent( { path } ) {
 	} );
 
 	// Classic Calypso has its own query client, which the mutation's own cache update doesn't reach.
-	const siteToolsMutation = useMutation( {
+	const webMcpMutation = useMutation( {
 		...userPreferenceMutation( 'agents-manager-webmcp-disabled' ),
 		onSuccess: ( newData ) => {
 			queryClient.setQueryData( rawUserPreferencesQuery().queryKey, newData );
 		},
 	} );
 
-	const handleSiteToolsToggle = ( enabled ) => {
-		siteToolsMutation.mutate( ! enabled, {
+	const handleWebMcpToggle = ( enabled ) => {
+		webMcpMutation.mutate( ! enabled, {
 			onError: () => {
 				dispatch(
 					errorNotice( translate( 'Failed to save settings.' ), { id: 'mcp-settings-error' } )
@@ -279,13 +279,13 @@ function McpComponent( { path } ) {
 				) }
 			</Card>
 
-			{ siteToolsDisabled !== undefined && (
+			{ isWebMcpDisabled !== undefined && (
 				<Card className="mcp-hub__panel">
 					<ToggleControl
 						__nextHasNoMarginBottom
-						checked={ ! siteToolsDisabled }
-						disabled={ siteToolsMutation.isPending }
-						onChange={ handleSiteToolsToggle }
+						checked={ ! isWebMcpDisabled }
+						disabled={ webMcpMutation.isPending }
+						onChange={ handleWebMcpToggle }
 						label={ <Text weight="600">{ translate( 'Enable site tools for AI agents' ) }</Text> }
 						help={ translate(
 							'AI agents in your browser, like ChatGPT, can use WebMCP to work on the pages you open.'

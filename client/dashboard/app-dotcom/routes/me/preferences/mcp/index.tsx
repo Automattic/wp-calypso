@@ -89,7 +89,7 @@ function McpComponent() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
-	const { data: siteToolsDisabled } = useSuspenseQuery(
+	const { data: isWebMcpDisabled } = useSuspenseQuery(
 		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
 	);
 	const mcpAbilities = getAccountMcpAbilities( userSettings || {} );
@@ -140,15 +140,15 @@ function McpComponent() {
 		} )
 	);
 
-	const siteToolsMutation = useMutation(
+	const webMcpMutation = useMutation(
 		withSnackbar( userPreferenceMutation( 'agents-manager-webmcp-disabled' ), {
 			success: __( 'Settings saved.' ),
 			error: __( 'Failed to save settings.' ),
 		} )
 	);
 
-	const handleSiteToolsToggle = ( enabled: boolean ) => {
-		siteToolsMutation.mutate( ! enabled, {
+	const handleWebMcpToggle = ( enabled: boolean ) => {
+		webMcpMutation.mutate( ! enabled, {
 			onSuccess: () => {
 				recordTracksEvent( 'calypso_dashboard_mcp_site_tools_toggled', {
 					...tracksAudienceProps,
@@ -284,13 +284,13 @@ function McpComponent() {
 				<CardBody>
 					<ToggleControl
 						__nextHasNoMarginBottom
-						checked={ ! siteToolsDisabled }
-						disabled={ siteToolsMutation.isPending }
+						checked={ ! isWebMcpDisabled }
+						disabled={ webMcpMutation.isPending }
 						label={ __( 'Enable site tools for AI agents' ) }
 						help={ __(
 							'AI agents in your browser, like ChatGPT, can use WebMCP to work on the pages you open.'
 						) }
-						onChange={ handleSiteToolsToggle }
+						onChange={ handleWebMcpToggle }
 					/>
 				</CardBody>
 			</Card>
