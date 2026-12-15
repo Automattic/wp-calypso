@@ -2,6 +2,7 @@
 
 ## trunk
 
+- Changed: Update `sass-embedded` to 1.109.0. Since Sass 1.92.0, a declaration written after a nested rule stays after it in the CSS instead of moving before it, so a plain declaration after a nested media query now overrides the media query. Move such declarations before the nested rule to keep the earlier result. The webpack Sass loader no longer silences the `mixed-decls` deprecation, which no longer exists.
 - Changed: `shouldTranspileDependency` no longer matches the 23 packages it listed besides `calypso/`. Six are no longer installed, and Babel's `preset-env` leaves the rest unchanged for Calypso's browser targets. A build with older targets that relied on it to downlevel those packages needs its own `include`.
 - Removed: The duplicate package check and its `duplicate-package-checker-webpack-plugin` dependency. It only printed warnings, and `DISABLE_DUPLICATE_PACKAGE_CHECK` no longer has any effect.
 - Changed: Resolve `exports` with webpack's default conditions plus `calypso:src`, instead of a fixed list that included `require`. Imports of packages that list `require` before `import`, such as `date-fns` and `framer-motion`, now get their ES module build, which can be tree-shaken, and the `browser`, `development` and `production` conditions now apply. `import` stays in the list, so a `require()` of a package that lists `import` first still gets its ES module build. A package that lists `require` first now gives `import` and `require()` different builds, so code that both imports and `require()`s it bundles two copies.

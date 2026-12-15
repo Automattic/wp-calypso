@@ -78,7 +78,7 @@ function VersionManagement( { site }: { site: Site } ) {
 	);
 }
 
-export default function WordPressSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWordPressScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const renderContent = () => {

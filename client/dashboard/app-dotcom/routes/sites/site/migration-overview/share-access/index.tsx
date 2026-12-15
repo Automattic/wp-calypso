@@ -446,7 +446,11 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 	);
 }
 
-export default function ShareAccess( { siteSlug }: { siteSlug: string } ) {
+export default function SiteMigrationOverviewShareAccessScreen( {
+	siteSlug,
+}: {
+	siteSlug: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: migration } = useSuspenseQuery( siteWordPressMigrationStatusQuery( site.ID ) );
 	return (

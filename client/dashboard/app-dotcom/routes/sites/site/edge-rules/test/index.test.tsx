@@ -6,7 +6,7 @@ import { siteEdgeRulesQuery } from '@automattic/api-queries';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import EdgeRules from '..';
+import SiteEdgeRulesScreen from '..';
 import { render, queryClient } from '../../../../../../test-utils';
 import type { EdgeRule, EdgeRulesResponse, Site } from '@automattic/api-core';
 
@@ -87,12 +87,12 @@ const rulesResponse = {
 	quota: { site: { used: 2, limit: 20 } },
 };
 
-describe( '<EdgeRules>', () => {
+describe( '<SiteEdgeRulesScreen>', () => {
 	test( 'lists rules grouped by phase, in the order the edge runs them', async () => {
 		mockSite();
 		mockRules( rulesResponse );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect(
 			await screen.findByRole( 'heading', {
@@ -128,7 +128,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { rules: [], quota: { site: { used: 0, limit: 20 } } } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Your site has no edge rules yet.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).toHaveAttribute(
@@ -142,7 +142,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Skip the edge cache where the path is /wp-login.php' );
 
 		const disable = api()
@@ -168,7 +168,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Skip the edge cache where the path is /wp-login.php' );
 
 		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).not.toHaveAttribute(
@@ -202,7 +202,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { ...rulesResponse, rules: [ rewriteRule ] } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Serve /new where the path is /old' );
 
 		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
@@ -214,7 +214,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { ...rulesResponse, quota: { site: { used: 20, limit: 20 } } } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Rules used: 20 of 20' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toHaveAttribute(
@@ -228,7 +228,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( { ...rulesResponse, rules: [ cacheRule ] } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Skip the edge cache where the path is /wp-login.php' );
 
 		const remove = api()
@@ -250,7 +250,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( rulesResponse );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Rules used: 2 of 20' );
 
 		const suspend = api()
@@ -275,7 +275,7 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( rulesResponse );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByText( 'Rules used: 2 of 20' );
 
 		const restore = api()
@@ -298,7 +298,7 @@ describe( '<EdgeRules>', () => {
 			rules: [ { ...cacheRule, edge_state: 'invalid' } ],
 		} );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 		expect( await screen.findByText( 'Invalid' ) ).toBeVisible();
 
 		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
@@ -314,7 +314,7 @@ describe( '<EdgeRules>', () => {
 			rules: [ { ...cacheRule, scope: 'client', editable: false } ],
 		} );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect(
 			await screen.findByText( 'Cache bypass · Managed by WordPress.com · Added Nov 20, 2026' )
@@ -334,7 +334,7 @@ describe( '<EdgeRules>', () => {
 			.reply( 500, { code: 'error', message: 'Something broke' } );
 		queryClient.setQueryDefaults( siteEdgeRulesQuery( site.ID ).queryKey, { retry: false } );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'We couldn’t load your edge rules.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).not.toHaveAttribute(
@@ -358,7 +358,7 @@ describe( '<EdgeRules>', () => {
 			},
 		} as unknown as Site );
 
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByText( 'Control traffic at the edge' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();

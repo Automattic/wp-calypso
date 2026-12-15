@@ -88,7 +88,7 @@ function formatEnabledUntil( date: Date, locale: string, siteSettings?: SiteSett
 		: formatDateWithOffset( date, siteSettings.gmt_offset ?? 0, locale, options );
 }
 
-export default function DefensiveModeSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsDefensiveModeScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data } = useQuery( {
 		...siteDefensiveModeSettingsQuery( site.ID ),

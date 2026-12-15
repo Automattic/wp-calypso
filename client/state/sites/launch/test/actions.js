@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { SITE_LAUNCH } from 'calypso/state/action-types';
 import {
@@ -41,22 +42,12 @@ describe( 'actions', () => {
 	} );
 
 	describe( '#launchSiteOrRedirectToLaunchSignupFlow', () => {
-		const originalLocation = window.location;
-
-		beforeAll( () => {
-			Object.defineProperty( window, 'location', {
-				value: { ...originalLocation, href: '' },
-				writable: true,
-				configurable: true,
-			} );
+		beforeEach( () => {
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
-		afterAll( () => {
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				writable: true,
-				configurable: true,
-			} );
+		afterEach( () => {
+			vi.restoreAllMocks();
 		} );
 
 		test( 'should redirect an unlaunched free site to the Stepper launch-site flow', () => {
@@ -64,7 +55,11 @@ describe( 'actions', () => {
 
 			launchSiteOrRedirectToLaunchSignupFlow( 1, 'my-home', 'My Site' )( dispatch, () => ( {} ) );
 
-			const url = new URL( window.location.href, 'https://wordpress.com' );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			const url = new URL(
+				vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ],
+				'https://wordpress.com'
+			);
 			expect( url.pathname ).toBe( '/setup/launch-site' );
 			expect( url.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
 			expect( url.searchParams.get( 'source' ) ).toBe( 'my-home' );

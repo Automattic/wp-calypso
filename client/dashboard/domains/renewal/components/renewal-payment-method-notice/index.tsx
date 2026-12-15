@@ -1,8 +1,8 @@
 import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionLinkButton,
 	RouterNoticeActionLinkButton,
@@ -209,7 +209,7 @@ export default function RenewalPaymentMethodNotice( {
 
 			return (
 				<RouterNoticeActionLinkButton
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: purchase.ID } }
 					variant="solid"
 				>
@@ -220,7 +220,7 @@ export default function RenewalPaymentMethodNotice( {
 
 		return (
 			<RouterNoticeActionLinkButton
-				to={ changePaymentMethodRoute.fullPath }
+				to={ billingPurchasePaymentMethodChangeRoute.fullPath }
 				params={ { purchaseId: purchase.ID } }
 				variant="solid"
 			>

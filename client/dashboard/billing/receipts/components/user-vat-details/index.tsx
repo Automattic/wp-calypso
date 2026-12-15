@@ -7,8 +7,9 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { taxDetailsRoute } from '../../../../app-dotcom/routes/me/billing/tax-details/route';
+import { billingTaxDetailsRoute } from '../../../../app-dotcom/routes/me/billing/tax-details/route';
 import RouterLink from '../../../../components/router-link';
 import type { Receipt, TaxCustomerInfo } from '@automattic/api-core';
 
@@ -57,7 +58,7 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 	}
 
 	return (
-		<VStack spacing={ 1 } alignment="flex-start">
+		<Stack direction="column" gap="xs" align="flex-start">
 			<Text upperCase variant="muted" size={ 11 }>
 				{ __( 'VAT Details' ) }
 			</Text>
@@ -78,7 +79,7 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 							'You can edit your VAT details <vatDetailsLink>on this page</vatDetailsLink>. This is not an official VAT receipt. For an official VAT receipt, <emailReceiptButton>email yourself a copy</emailReceiptButton>.'
 						),
 						{
-							vatDetailsLink: <RouterLink to={ taxDetailsRoute.fullPath } />,
+							vatDetailsLink: <RouterLink to={ billingTaxDetailsRoute.fullPath } />,
 							emailReceiptButton: (
 								<Button
 									className="receipt-email-button"
@@ -91,6 +92,6 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 					) }
 				</Text>
 			</VStack>
-		</VStack>
+		</Stack>
 	);
 }

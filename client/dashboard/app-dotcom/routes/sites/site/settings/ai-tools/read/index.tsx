@@ -69,7 +69,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

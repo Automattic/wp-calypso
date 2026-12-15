@@ -11,7 +11,7 @@ import InboundTransfer from '../../../../../domains/transfer/components/inbound-
 import OutboundTransfer from '../../../../../domains/transfer/components/outbound-transfer';
 import { domainRoute } from '../route';
 
-export default function DomainTransfer() {
+export default function DomainTransferScreen() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const isInboundTransfer = domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER;

@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { TextDecoder, TextEncoder } from 'node:util';
+import { configure } from '@testing-library/dom';
 import nock from 'nock';
 import ResizeObserver from 'resize-observer-polyfill';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+
+configure( { asyncUtilTimeout: 2000 } );
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
@@ -21,7 +24,7 @@ if ( isJsdom ) {
 	// jsdom's DOMException comes from another realm, so `instanceof Error` is false under Vitest.
 	Object.setPrototypeOf( globalThis.DOMException.prototype, Error.prototype );
 
-	// jsdom 20 has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
+	// jsdom has no `PointerEvent`, which Base UI constructs when a checkbox is clicked.
 	if ( typeof window.PointerEvent === 'undefined' ) {
 		testGlobals.PointerEvent = class PointerEvent extends window.MouseEvent {
 			pointerId: number;

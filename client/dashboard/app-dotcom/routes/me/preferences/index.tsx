@@ -13,7 +13,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 
-export default function Preferences() {
+export default function PreferencesScreen() {
 	const { supports } = useAppContext();
 
 	return (

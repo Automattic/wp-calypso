@@ -13,10 +13,16 @@ import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbit
 import { hasHostingFeature } from '../../../../../utils/site-features';
 import { siteBackupDownloadRoute } from './backup/download/route';
 import { siteBackupRestoreRoute } from './backup/restore/route';
-import { siteBackupDetailRoute } from './backup/route';
+import { siteBackupRoute } from './backup/route';
 import { siteBackupsIndexRoute } from './route';
 
-function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?: string } ) {
+export default function SiteBackupsScreen( {
+	siteSlug,
+	rewindId,
+}: {
+	siteSlug: string;
+	rewindId?: string;
+} ) {
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
@@ -30,7 +36,7 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 			selectBackup: ( id ) =>
 				id
 					? router.navigate( {
-							to: siteBackupDetailRoute.fullPath,
+							to: siteBackupRoute.fullPath,
 							params: { siteSlug, rewindId: id },
 							search: ( query: Record< string, string > ) => query,
 						} )
@@ -78,5 +84,3 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 		/>
 	);
 }
-
-export default BackupsListPage;

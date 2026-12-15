@@ -16,7 +16,7 @@ import { domainRoute } from '../../route';
 import type { DnsRecordTypeFormData, DnsRecordFormData } from '../../../../../../domains/dns/types';
 import type { DnsRecord } from '@automattic/api-core';
 
-export default function DomainEditDNS() {
+export default function DomainDnsEditScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );

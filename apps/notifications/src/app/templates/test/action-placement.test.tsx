@@ -280,13 +280,13 @@ describe( 'comment action placement', () => {
 		const approve = () => screen.getByRole( 'button', { name: 'Approve comment' } );
 		const renderExpanded = ( expandedNote: never ) =>
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ expandedNote } goBack={ noop } />
 				</AppProvider>
 			);
 		const expanded = ( shown: never ) => (
 			<Provider store={ store }>
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ shown } goBack={ noop } />
 				</AppProvider>
 			</Provider>
@@ -395,7 +395,7 @@ describe( 'comment action placement', () => {
 			const goBack = vi.fn();
 			spamNote.mockResolvedValue( undefined );
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
 			);
@@ -411,7 +411,7 @@ describe( 'comment action placement', () => {
 			const goBack = vi.fn();
 			spamNote.mockRejectedValue( { status: 500 } );
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
 			);

@@ -7,7 +7,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import SiteDomains from '..';
+import SiteDomainsScreen from '..';
 import { SITE_CONTEXT_VIEW } from '../../../../../../domains/domain-list/dataviews/views';
 import { render } from '../../../../../../test-utils';
 import type { Site, User } from '@automattic/api-core';
@@ -186,14 +186,14 @@ const waitForSslDetails = ( queryClient: QueryClient, domainName: string ) =>
 		expect( queryClient.getQueryData( sslDetailsQuery( domainName ).queryKey ) ).toBeDefined()
 	);
 
-describe( '<SiteDomains>', () => {
+describe( '<SiteDomainsScreen>', () => {
 	beforeEach( () => {
 		mockHasEnTranslation = true;
 		mockApis();
 	} );
 
 	test( 'shows "Use a domain name I own" and "Add new domain" buttons for site owner', async () => {
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'heading', { name: 'Domains' } );
 
@@ -202,7 +202,7 @@ describe( '<SiteDomains>', () => {
 	} );
 
 	test( 'shows "Use a domain name I own" and "Add new domain" buttons for non-owner', async () => {
-		render( <SiteDomains siteSlug={ site.slug } />, { user: nonOwnerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: nonOwnerUser } );
 
 		await screen.findByRole( 'heading', { name: 'Domains' } );
 
@@ -213,7 +213,7 @@ describe( '<SiteDomains>', () => {
 	test( 'falls back to the previous copy until the new strings are translated', async () => {
 		mockHasEnTranslation = false;
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'heading', { name: 'Domains' } );
 
@@ -226,9 +226,12 @@ describe( '<SiteDomains>', () => {
 	} );
 
 	test( 'opens the change site address modal when deep linked', async () => {
-		render( <SiteDomains siteSlug={ site.slug } search={ { action: 'change-site-address' } } />, {
-			user: ownerUser,
-		} );
+		render(
+			<SiteDomainsScreen siteSlug={ site.slug } search={ { action: 'change-site-address' } } />,
+			{
+				user: ownerUser,
+			}
+		);
 
 		expect( await screen.findByRole( 'dialog', { name: 'Change site address' } ) ).toBeVisible();
 	} );
@@ -238,7 +241,7 @@ describe( '<SiteDomains>', () => {
 		nock.cleanAll();
 		mockApis( { domains: [ defaultAddressDomain ] } );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const card = await screen.findByRole( 'group', { name: defaultAddressDomain.domain } );
 		await user.click( within( card ).getByRole( 'button', { name: 'Rename address' } ) );
@@ -254,7 +257,7 @@ describe( '<SiteDomains>', () => {
 			preferences: { 'hosting-dashboard-dataviews-view-site-domains': SAVED_TABLE_VIEW },
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const table = await screen.findByRole( 'table' );
 		await user.click( within( table ).getByRole( 'button', { name: 'Rename address' } ) );
@@ -266,7 +269,7 @@ describe( '<SiteDomains>', () => {
 		nock.cleanAll();
 		mockApis( { domains: [ { ...defaultAddressDomain, is_suspended_site: true } ] } );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'group', { name: 'test-site.wordpress.com' } );
 
@@ -284,7 +287,7 @@ describe( '<SiteDomains>', () => {
 			},
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'group', { name: 'test-site.com' } );
 		expect(
@@ -298,7 +301,9 @@ describe( '<SiteDomains>', () => {
 			ssl: { domain: domain.domain, certificate_provisioned: true },
 		} );
 
-		const { queryClient } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { queryClient } = render( <SiteDomainsScreen siteSlug={ site.slug } />, {
+			user: ownerUser,
+		} );
 
 		await screen.findByRole( 'group', { name: domain.domain } );
 		await waitForSslDetails( queryClient, domain.domain );
@@ -306,7 +311,7 @@ describe( '<SiteDomains>', () => {
 	} );
 
 	test( 'shows the cards by default, with the actions on them', async () => {
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -326,7 +331,7 @@ describe( '<SiteDomains>', () => {
 			} ) ),
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'group', { name: 'domain0.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -343,7 +348,7 @@ describe( '<SiteDomains>', () => {
 			} ) ),
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		expect( await screen.findByRole( 'table' ) ).toBeVisible();
 		expect( screen.queryByRole( 'group', { name: 'domain0.com' } ) ).not.toBeInTheDocument();
@@ -353,7 +358,7 @@ describe( '<SiteDomains>', () => {
 		nock.cleanAll();
 		mockApis( { domains: [ { ...domain, primary_domain: true, primary_is_www: true } ] } );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const card = await screen.findByRole( 'group', { name: /test-site\.com$/ } );
 		expect( within( card ).getByRole( 'heading', { level: 3 } ) ).toHaveTextContent(
@@ -371,7 +376,7 @@ describe( '<SiteDomains>', () => {
 			domains: [ { ...domain, primary_domain: true, subtype: { id, label: 'From the API' } } ],
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
 		expect( within( card ).getByText( 'Primary site address' ) ).toBeVisible();
@@ -387,7 +392,7 @@ describe( '<SiteDomains>', () => {
 			domains: [ { ...domain, primary_domain: false, subtype: { id, label: 'From the API' } } ],
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
 		expect( within( card ).getByText( typeLabel ) ).toBeVisible();
@@ -404,7 +409,7 @@ describe( '<SiteDomains>', () => {
 			preferences: { 'hosting-dashboard-dataviews-view-site-domains': SAVED_TABLE_VIEW },
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const table = await screen.findByRole( 'table' );
 		expect( within( table ).getByText( 'Primary site address' ) ).toBeVisible();
@@ -413,7 +418,7 @@ describe( '<SiteDomains>', () => {
 
 	test( 'keeps the way back to this list when opening a domain’s settings', async () => {
 		const user = userEvent.setup();
-		const { router } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { router } = render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 		const navigate = vi.spyOn( router, 'navigate' );
 
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
@@ -433,7 +438,7 @@ describe( '<SiteDomains>', () => {
 			preferences: { 'hosting-dashboard-dataviews-view-site-domains': SAVED_TABLE_VIEW },
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const table = await screen.findByRole( 'table' );
 		expect(
@@ -451,7 +456,7 @@ describe( '<SiteDomains>', () => {
 			preferences: { 'hosting-dashboard-dataviews-layout-chosen-site-domains': true },
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'group', { name: domain.domain } );
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeVisible();
@@ -462,7 +467,7 @@ describe( '<SiteDomains>', () => {
 		mockApis( {
 			preferences: { 'hosting-dashboard-dataviews-view-site-domains': SAVED_TABLE_VIEW },
 		} );
-		const { unmount } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { unmount } = render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 		const defaultHeaderCount = within( await screen.findByRole( 'table' ) ).getAllByRole(
 			'columnheader'
 		).length;
@@ -477,7 +482,7 @@ describe( '<SiteDomains>', () => {
 				},
 			},
 		} );
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		expect(
 			within( await screen.findByRole( 'table' ) ).getAllByRole( 'columnheader' )
@@ -485,7 +490,7 @@ describe( '<SiteDomains>', () => {
 	} );
 
 	test( 'does not open a modal without the deep link', async () => {
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByRole( 'heading', { name: 'Domains' } );
 
@@ -501,7 +506,7 @@ describe( '<SiteDomains>', () => {
 				siteResponse: siteWithPrimaryDomainFeature,
 			} );
 
-			const { recordTracksEvent } = render( <SiteDomains siteSlug={ site.slug } />, {
+			const { recordTracksEvent } = render( <SiteDomainsScreen siteSlug={ site.slug } />, {
 				user: ownerUser,
 			} );
 
@@ -580,7 +585,7 @@ describe( '<SiteDomains>', () => {
 			ssl: { domain: domain.domain, certificate_provisioned: false, is_newly_registered: true },
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
@@ -595,7 +600,7 @@ describe( '<SiteDomains>', () => {
 		} );
 		const user = userEvent.setup();
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await user.hover( await screen.findByText( 'Activating' ) );
 
@@ -616,7 +621,7 @@ describe( '<SiteDomains>', () => {
 			.reply( 200, { ...domain, primary_domain: false, set_primary_domain_pending: true } )
 			.persist();
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
@@ -637,7 +642,9 @@ describe( '<SiteDomains>', () => {
 			.reply( 200, { ...domain, primary_domain: false, set_primary_domain_pending: true } )
 			.persist();
 
-		const { queryClient } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { queryClient } = render( <SiteDomainsScreen siteSlug={ site.slug } />, {
+			user: ownerUser,
+		} );
 
 		await waitForSslDetails( queryClient, domain.domain );
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
@@ -660,7 +667,9 @@ describe( '<SiteDomains>', () => {
 			ssl: { domain: domain.domain, certificate_provisioned: true, is_newly_registered: false },
 		} );
 
-		const { queryClient } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { queryClient } = render( <SiteDomainsScreen siteSlug={ site.slug } />, {
+			user: ownerUser,
+		} );
 
 		await waitForSslDetails( queryClient, domain.domain );
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
@@ -674,7 +683,9 @@ describe( '<SiteDomains>', () => {
 			ssl: { domain: domain.domain, certificate_provisioned: true, is_newly_registered: true },
 		} );
 
-		const { queryClient } = render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		const { queryClient } = render( <SiteDomainsScreen siteSlug={ site.slug } />, {
+			user: ownerUser,
+		} );
 
 		await waitForSslDetails( queryClient, domain.domain );
 		const card = await screen.findByRole( 'group', { name: domain.domain } );
@@ -690,9 +701,12 @@ describe( '<SiteDomains>', () => {
 			nock.cleanAll();
 			mockApis( { domains, siteResponse } );
 			const user = userEvent.setup();
-			const { recordTracksEvent, queryClient } = render( <SiteDomains siteSlug={ site.slug } />, {
-				user: ownerUser,
-			} );
+			const { recordTracksEvent, queryClient } = render(
+				<SiteDomainsScreen siteSlug={ site.slug } />,
+				{
+					user: ownerUser,
+				}
+			);
 			await user.click(
 				await screen.findByRole( 'button', { name: 'Change primary site address' } )
 			);
@@ -882,7 +896,7 @@ describe( '<SiteDomains>', () => {
 			nock.cleanAll();
 			mockApis( { domains: [ primaryCandidateDomain, domain ], siteResponse: atomicSite } );
 			const user = userEvent.setup();
-			render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+			render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 			const primaryCard = await screen.findByRole( 'group', { name: domain.domain } );
 			await user.click(
@@ -903,7 +917,7 @@ describe( '<SiteDomains>', () => {
 			siteResponse: siteWithPrimaryDomainFeature,
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		expect( await screen.findByText( 'Expired domain' ) ).toBeVisible();
 		expect( screen.getByText( /will be released if it is not renewed/ ) ).toBeVisible();
@@ -925,7 +939,7 @@ describe( '<SiteDomains>', () => {
 			siteResponse: siteWithPrimaryDomainFeature,
 		} );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		const primaryCard = await screen.findByRole( 'group', { name: domain.domain } );
 		await user.click(
@@ -943,7 +957,7 @@ describe( '<SiteDomains>', () => {
 		nock.cleanAll();
 		mockApis( { domains: [ expiredDomain, domain, defaultAddressDomain ] } );
 
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
 		await screen.findByText( 'Expired domain' );
 		await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );

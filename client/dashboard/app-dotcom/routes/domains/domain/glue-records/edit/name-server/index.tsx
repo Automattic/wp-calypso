@@ -12,7 +12,7 @@ import DomainGlueRecordsForm from '../../../../../../../domains/glue-records/com
 import { domainRoute } from '../../../route';
 import { domainGlueRecordsRoute } from '../../route';
 
-export default function EditDomainGlueRecords() {
+export default function DomainGlueRecordsEditScreen() {
 	const navigate = useNavigate();
 	const { domainName, nameServer } = domainRoute.useParams();
 	const { data: glueRecordsData } = useSuspenseQuery( domainGlueRecordsQuery( domainName ) );

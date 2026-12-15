@@ -17,6 +17,7 @@
 		{ "path": "../viewport" },
 		{ "path": "../support-articles" },
 		{ "path": "../calypso-analytics" },
+		{ "path": "../calypso-url" },
 		{ "path": "../components" },
 		{ "path": "../data-stores" },
 		{ "path": "../i18n-utils" },

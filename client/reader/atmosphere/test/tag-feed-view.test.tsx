@@ -19,7 +19,11 @@ vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
 	recordReaderTracksEvent: () => ( { type: '@@TEST/NOOP' } ),
 } ) );
 
-vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title }: { title: string } ) => (
+		<div data-testid="document-head-title">{ title }</div>
+	),
+} ) );
 
 vi.mock( '@automattic/calypso-router', () => ( {
 	__esModule: true,
@@ -91,5 +95,37 @@ describe( 'TagFeedView', () => {
 
 		await waitFor( () => expect( screen.getByRole( 'heading', { name: '#rust' } ) ).toBeVisible() );
 		expect( page.replace ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[ 'Bluesky', 'morel.us-east.host.bsky.network' ],
+		[ 'ATmosphere', 'pds.example.com' ],
+	] )( 'names %s in the browser title for the PDS host %s', async ( network, pdsHostname ) => {
+		nock( BASE )
+			.get( CONNECTIONS_PATH )
+			.reply( 200, {
+				connections: [
+					{
+						id: 42,
+						did: 'did:plc:viewer',
+						handle: 'viewer.bsky.social',
+						display_name: 'Viewer',
+						avatar: null,
+						pds_hostname: pdsHostname,
+					},
+				],
+			} );
+		nock( BASE )
+			.get( FEED_PATH )
+			.reply( 200, { items: [], cursor: null, tag: { name: 'rust' } } );
+
+		renderWithProvider( <TagFeedView connectionId={ 42 } hashtag="rust" /> );
+
+		await waitFor( () =>
+			expect( screen.getByTestId( 'document-head-title' ) ).toHaveTextContent(
+				`#rust ‹ ${ network } ‹ Reader`
+			)
+		);
+		await waitFor( () => expect( screen.getByRole( 'heading', { name: '#rust' } ) ).toBeVisible() );
 	} );
 } );

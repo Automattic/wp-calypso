@@ -1,10 +1,7 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { close, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { intlFormat } from 'date-fns';
 import { Text } from '../../../../components/text';
 import { DisplayVariant, isExpiredAndInGracePeriod } from '../../../../utils/purchase';
@@ -70,7 +67,7 @@ const CancelPurchaseFeatureList = ( {
 			: getCancelLossIntro( purchase, fullExpiryDate, inGracePeriod );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ lossItems.length === 1 ? (
 				<Text as="p">
 					{ displayVariant === 'remove'
@@ -79,12 +76,17 @@ const CancelPurchaseFeatureList = ( {
 				</Text>
 			) : (
 				lossItems.length > 0 && (
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<Text as="p">{ introCopy }</Text>
-						<VStack as="ul" spacing={ 1 } style={ { listStyle: 'none', padding: 0, margin: 0 } }>
+						<Stack
+							direction="column"
+							gap="xs"
+							render={ <ul /> }
+							style={ { listStyle: 'none', padding: 0, margin: 0 } }
+						>
 							{ lossItems.map( ( item ) => (
 								<li key={ item.key }>
-									<HStack alignment="topLeft">
+									<Stack gap="sm" align="flex-start" justify="flex-start">
 										<Icon
 											size={ 20 }
 											icon={ close }
@@ -94,24 +96,29 @@ const CancelPurchaseFeatureList = ( {
 											} }
 										/>
 										<span>{ item.title }</span>
-									</HStack>
+									</Stack>
 								</li>
 							) ) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				)
 			) }
 			{ cancellationChanges.length > 0 && (
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Text as="p">
 						{ purchase.is_plan
 							? __( 'We will also make these changes to your site:' )
 							: __( "Here's what will happen:" ) }
 					</Text>
-					<VStack as="ul" spacing={ 1 } style={ { listStyle: 'none', padding: 0, margin: 0 } }>
+					<Stack
+						direction="column"
+						gap="xs"
+						render={ <ul /> }
+						style={ { listStyle: 'none', padding: 0, margin: 0 } }
+					>
 						{ cancellationChanges.map( ( change ) => (
 							<li key={ change.getSlug() }>
-								<HStack alignment="topLeft">
+								<Stack gap="sm" align="flex-start" justify="flex-start">
 									<Icon
 										size={ 20 }
 										icon={ info }
@@ -121,13 +128,13 @@ const CancelPurchaseFeatureList = ( {
 										} }
 									/>
 									<span>{ change.getTitle() }</span>
-								</HStack>
+								</Stack>
 							</li>
 						) ) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			) }
-		</VStack>
+		</Stack>
 	);
 };
 

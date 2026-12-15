@@ -1,6 +1,10 @@
 import config, { isEnabled } from '@automattic/calypso-config';
 import { vi } from 'vitest';
-import { canOpenAgencyDashboardPage, needsPreviousAgencyDashboard } from '../dashboard-opt-in';
+import {
+	canOpenAgencyDashboardPage,
+	canSwitchAgencyDashboard,
+	needsPreviousAgencyDashboard,
+} from '../dashboard-opt-in';
 
 vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
@@ -70,4 +74,40 @@ describe( 'canOpenAgencyDashboardPage', () => {
 			} )
 		).toBe( false );
 	} );
+} );
+
+describe( 'canSwitchAgencyDashboard', () => {
+	beforeEach( () => {
+		mockedIsEnabled.mockReturnValue( true );
+	} );
+
+	test.each( [ 'opt-in', 'opt-out', 'unset' ] as const )( 'lets %s agencies switch', ( value ) => {
+		expect(
+			canSwitchAgencyDashboard( {
+				billing_system: 'billingdragon',
+				dashboard_opt_in: { value, updated_at: '' },
+			} )
+		).toBe( true );
+	} );
+
+	test( 'lets agencies moved by the rollout switch back', () => {
+		expect(
+			canSwitchAgencyDashboard( {
+				billing_system: 'billingdragon',
+				dashboard_opt_in: { value: 'forced-opt-in', updated_at: '', source: 'rollout' },
+			} )
+		).toBe( true );
+	} );
+
+	test.each( [ 'forced-opt-in', 'forced-opt-out' ] as const )(
+		'keeps agencies support set to %s locked',
+		( value ) => {
+			expect(
+				canSwitchAgencyDashboard( {
+					billing_system: 'billingdragon',
+					dashboard_opt_in: { value, updated_at: '', source: '' },
+				} )
+			).toBe( false );
+		}
+	);
 } );

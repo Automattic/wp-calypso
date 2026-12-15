@@ -6,7 +6,6 @@ import InlineSupportLink from 'calypso/components/inline-support-link';
 import NavigationHeader from 'calypso/components/navigation-header';
 import { preventWidows } from 'calypso/lib/formatting';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import HeroModern from './hero-modern';
 import { useIsThemeShowcaseModernEnabled } from './hooks/use-is-theme-showcase-modern-enabled';
@@ -36,9 +35,9 @@ export default function ThemeShowcaseHeader( {
 	const title = useThemeShowcaseTitle( { filter, tier, vertical } );
 	const loggedOutSeoContent = useThemeShowcaseLoggedOutSeoContent( filter, tier );
 	const isThemeShowcaseModern = useIsThemeShowcaseModernEnabled();
-	const dashboardOptIn = useSelector( ( state ) => hasDashboardOptIn( state ) );
-	const shouldUseLoggedInHeader =
-		isEnabled( 'themes/universal-header' ) && dashboardOptIn ? selectedSiteId : isLoggedIn;
+	const shouldUseLoggedInHeader = isEnabled( 'themes/universal-header' )
+		? selectedSiteId
+		: isLoggedIn;
 
 	const {
 		title: documentHeadTitle,

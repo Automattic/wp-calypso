@@ -1,9 +1,10 @@
-import { Spinner, __experimentalHStack as HStack } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 
 export const Loading = ( { style }: { style?: React.CSSProperties } ) => {
 	return (
-		<HStack style={ style } justify="center" alignment="center">
+		<Stack gap="sm" align="center" justify="center" style={ style }>
 			<Spinner />
-		</HStack>
+		</Stack>
 	);
 };

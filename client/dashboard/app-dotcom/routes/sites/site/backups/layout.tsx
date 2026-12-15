@@ -10,7 +10,7 @@ import illustrationDarkUrl from '../../../../../sites/backups/images/upsell-illu
 import illustrationUrl from '../../../../../sites/backups/images/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 
-function SiteBackups( { siteSlug }: { siteSlug: string } ) {
+export default function SiteBackupsLayout( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
@@ -32,5 +32,3 @@ function SiteBackups( { siteSlug }: { siteSlug: string } ) {
 		</HostingFeatureGatedWithCallout>
 	);
 }
-
-export default SiteBackups;

@@ -1,12 +1,9 @@
 import { resendIcannVerificationEmailMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -165,7 +162,7 @@ export default function IcannSuspensionNotice( { domain }: { domain: Domain } ) 
 			variant="error"
 			title={ isSuspended ? __( 'Domain suspended' ) : __( 'Email verification required' ) }
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ sentences.map( ( sentence, index ) => (
 						<span key={ index }>
@@ -181,7 +178,7 @@ export default function IcannSuspensionNotice( { domain }: { domain: Domain } ) 
 				>
 					{ resendIcannVerificationEmail.isPending ? __( 'Sending…' ) : __( 'Resend email' ) }
 				</Button>
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

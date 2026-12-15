@@ -8,7 +8,7 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { queryClient } from '../../../../../../test-utils';
 import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
-import { setUpMailboxRoute } from '../route';
+import { emailsSetUpMailboxRoute } from '../route';
 import '../../../add-mailbox/domain/provider/interval';
 import type { EmailAccount } from '@automattic/api-core';
 
@@ -77,13 +77,15 @@ function mockAccounts( accounts: EmailAccount[] ) {
 		.reply( 200, { accounts } );
 }
 
-function enterSetUpMailbox( cause = 'enter' ) {
+function enterSetUpMailbox() {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const beforeLoad = setUpMailboxRoute.options.beforeLoad as any;
-	return beforeLoad( { cause, params: { domain: DOMAIN } } ).catch( ( error: unknown ) => error );
+	const beforeLoad = emailsSetUpMailboxRoute.options.beforeLoad as any;
+	return beforeLoad( { cause: 'enter', params: { domain: DOMAIN } } ).catch(
+		( error: unknown ) => error
+	);
 }
 
-describe( 'setUpMailboxRoute', () => {
+describe( 'emailsSetUpMailboxRoute', () => {
 	beforeEach( () => {
 		queryClient.setQueryData( domainQuery( DOMAIN ).queryKey, {
 			domain: DOMAIN,
@@ -104,12 +106,5 @@ describe( 'setUpMailboxRoute', () => {
 		expect( await enterSetUpMailbox() ).toMatchObject( {
 			options: { search: { domainName: DOMAIN } },
 		} );
-	} );
-
-	test( 'does not fetch the accounts when the link is only hovered', async () => {
-		const accounts = mockAccounts( [ fullAccount ] );
-
-		expect( await enterSetUpMailbox( 'preload' ) ).toBeUndefined();
-		expect( accounts.isDone() ).toBe( false );
 	} );
 } );

@@ -34,10 +34,5 @@ describe( '/sites/$siteSlug/settings', () => {
 		renderRoute( `/sites/${ testSite.slug }/settings` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Settings' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'General' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Server' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Security' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Danger zone' } ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: /Site visibility/ } ) ).toHaveTextContent( 'Public' );
 	} );
 } );

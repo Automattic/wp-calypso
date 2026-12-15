@@ -13,7 +13,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 
-function Security() {
+export default function SecurityScreen() {
 	const { supports } = useAppContext();
 	const supportsSecurity = supports.me && supports.me.security;
 
@@ -45,5 +45,3 @@ function Security() {
 		</PageLayout>
 	);
 }
-
-export default Security;

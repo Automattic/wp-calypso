@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 import { vi } from 'vitest';
 import { getCreditsLabel, isCreditsExhausted } from '../credits';
 import {
@@ -59,7 +60,7 @@ describe( 'getCreditsPurchaseLink', () => {
 
 	afterEach( () => {
 		window.history.replaceState( {}, '', '/' );
-		vi.unstubAllGlobals();
+		jsdom.reconfigure( { url: 'http://localhost/' } );
 	} );
 
 	it.each( [ 'personal', 'premium' ] as const )( 'sends %s to the plans page', ( planTier ) => {
@@ -89,7 +90,7 @@ describe( 'getCreditsPurchaseLink', () => {
 
 		/** The return parameters of the Add credits link built on `href` for `site`. */
 		const returnsFrom = ( href: string, site: string | number = SITE ) => {
-			vi.stubGlobal( 'location', new URL( href ) );
+			jsdom.reconfigure( { url: href } );
 			const { source, ...returns } = partsOf( getTopUpPurchaseLink( site ).url ).query;
 			return returns;
 		};
@@ -179,7 +180,7 @@ describe( 'getCreditsPurchaseLink', () => {
 		);
 
 		it( 'gives Upgrade no return address', () => {
-			vi.stubGlobal( 'location', new URL( SITE_EDITOR ) );
+			jsdom.reconfigure( { url: SITE_EDITOR } );
 			expect( partsOf( getCreditsPurchaseLink( statusOn( 'premium' ), SITE )?.url ) ).toEqual( {
 				page: `https://wordpress.com/plans/${ SITE }`,
 				query: { source: 'wp_ai_credits' },

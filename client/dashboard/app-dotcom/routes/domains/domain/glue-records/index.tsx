@@ -36,7 +36,7 @@ const DEFAULT_LAYOUTS = {
 	list: {},
 };
 
-function DomainGlueRecords() {
+export default function DomainGlueRecordsScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainRoute.useParams();
 	const { data: glueRecordsData, isLoading } = useSuspenseQuery(
@@ -154,5 +154,3 @@ function DomainGlueRecords() {
 		</DomainGlueRecordsLayout>
 	);
 }
-
-export default DomainGlueRecords;

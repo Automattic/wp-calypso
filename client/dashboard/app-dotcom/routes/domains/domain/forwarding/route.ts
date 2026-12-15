@@ -27,7 +27,7 @@ export const domainForwardingIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domain-forwarding' )( {
+		createLazyRoute( 'domain-forwarding-index' )( {
 			component: d.default,
 		} )
 	)

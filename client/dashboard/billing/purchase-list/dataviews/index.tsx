@@ -1,17 +1,17 @@
 import { JETPACK_CONTACT_SUPPORT } from '@automattic/urls';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, Icon, Popover, Button } from '@wordpress/components';
+import { Icon, Popover, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { brush, cloud, code, envelope, globe, info, plugins, wordpress } from '@wordpress/icons';
-import { Link as UILink } from '@wordpress/ui';
+import { Link as UILink, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
 import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
-import { paymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
-import { purchaseSettingsRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPaymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
+import { billingPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import {
@@ -200,7 +200,7 @@ function BackupPaymentMethodNotice() {
 	const noticeText = createInterpolateElement(
 		__( 'If the renewal fails, a <link>backup payment method</link> may be used.' ),
 		{
-			link: <RouterLink to={ paymentMethodsRoute.fullPath } />,
+			link: <RouterLink to={ billingPaymentMethodsRoute.fullPath } />,
 		}
 	);
 	return <BillingPurchaseInfoPopover>{ noticeText }</BillingPurchaseInfoPopover>;
@@ -276,7 +276,7 @@ function PurchaseSettingLink( {
 	return (
 		<Link
 			{ ...props }
-			to={ purchaseSettingsRoute.fullPath }
+			to={ billingPurchaseRoute.fullPath }
 			params={ Object.assign( {}, props.params, { purchaseId: purchase.ID } ) }
 			title={ __( 'Manage purchase' ) }
 			disabled={ disabled }
@@ -368,7 +368,7 @@ export function getFields( {
 			render: ( { item }: { item: Purchase } ) => {
 				const isTransferred = isTransferredOwnership( item.ID, transferredPurchases );
 				return (
-					<HStack justify="flex-start" spacing={ 1 }>
+					<Stack gap="xs" align="center" justify="flex-start">
 						<PurchaseSettingLink purchase={ item } disabled={ isTransferred }>
 							{ isGiftedPlanPurchase( item ) ? (
 								<GiftPurchaseTitle purchase={ item } />
@@ -378,7 +378,7 @@ export function getFields( {
 						</PurchaseSettingLink>
 						<ReceivedGiftBadge purchase={ item } />
 						<OwnerInfo purchase={ item } isTransferredOwnership={ isTransferred } />
-					</HStack>
+					</Stack>
 				);
 			},
 		},

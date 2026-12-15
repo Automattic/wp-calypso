@@ -1,7 +1,8 @@
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useRouter } from '@tanstack/react-router';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
@@ -98,7 +99,7 @@ function AddDomainButtons( {
 	};
 
 	return (
-		<HStack spacing={ 2 } wrap>
+		<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 			<Button
 				variant="tertiary"
 				__next40pxDefaultSize
@@ -121,7 +122,7 @@ function AddDomainButtons( {
 			>
 				{ hasEnTranslation( 'Add new domain' ) ? __( 'Add new domain' ) : __( 'Add domain name' ) }
 			</Button>
-		</HStack>
+		</Stack>
 	);
 }
 

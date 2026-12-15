@@ -18,18 +18,20 @@ export function isOnNewAgencyDashboard( agency: OptInAgency ): boolean {
 }
 
 /**
- * Whether the agency can switch dashboards itself. Forced values change only through support.
+ * Whether the agency can switch dashboards itself. Forced values change only through support,
+ * except for agencies the full rollout moved here, which can still switch back.
  */
 export function canSwitchAgencyDashboard( agency: OptInAgency ): boolean {
-	const value = agency?.dashboard_opt_in?.value;
-	return (
-		canUseNewAgencyDashboard( agency ) && value !== 'forced-opt-in' && value !== 'forced-opt-out'
-	);
+	const optIn = agency?.dashboard_opt_in;
+	const isLocked =
+		optIn?.value === 'forced-opt-out' ||
+		( optIn?.value === 'forced-opt-in' && optIn.source !== 'rollout' );
+	return canUseNewAgencyDashboard( agency ) && ! isLocked;
 }
 
 /**
- * Whether the agency can open Agency > Classic dashboard. Agencies placed on the new dashboard
- * can't switch, but still use the page to send feedback.
+ * Whether the agency can open Agency > Classic dashboard. Agencies that support placed on the new
+ * dashboard can't switch, but still use the page to send feedback.
  */
 export function canOpenAgencyDashboardPage( agency: OptInAgency ): boolean {
 	return canSwitchAgencyDashboard( agency ) || isOnNewAgencyDashboard( agency );

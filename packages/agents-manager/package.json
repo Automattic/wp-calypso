@@ -51,6 +51,7 @@
 		"@automattic/agenttic-ui": "workspace:^",
 		"@automattic/ai-ui-renderer": "workspace:^",
 		"@automattic/calypso-analytics": "workspace:^",
+		"@automattic/calypso-url": "workspace:^",
 		"@automattic/components": "workspace:^",
 		"@automattic/data-stores": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",

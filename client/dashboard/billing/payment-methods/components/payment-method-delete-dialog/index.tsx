@@ -2,11 +2,10 @@ import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -49,7 +48,7 @@ export const PaymentMethodDeleteDialog = ( {
 			onConfirm={ onConfirm }
 			onCancel={ onCancel }
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Heading level={ 2 } size={ 20 } weight={ 500 }>
 					{ __( 'Remove payment method' ) }
 				</Heading>
@@ -59,20 +58,21 @@ export const PaymentMethodDeleteDialog = ( {
 					) }
 				</Text>
 
-				<HStack justify="flex-start">
-					<VStack>
+				<Stack gap="sm" align="center" justify="flex-start">
+					<Stack direction="column" gap="sm">
 						<Text weight={ 500 }>{ paymentMethod.name }</Text>
 						<PaymentMethodDetails paymentMethod={ paymentMethod } />
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 
 				{ associatedSubscriptions.length > 0 && (
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<Heading level={ 3 } size={ 18 } weight={ 500 }>
 							{ __( 'Associated subscriptions' ) }
 						</Heading>
-						<VStack
-							spacing={ 6 }
+						<Stack
+							direction="column"
+							gap="xl"
 							style={
 								// Make the list scrollable because it could be very large.
 								// FIXME: this scrolling is not very elegant
@@ -80,11 +80,11 @@ export const PaymentMethodDeleteDialog = ( {
 							}
 						>
 							{ associatedSubscriptions.map( ( purchase: Purchase ) => (
-								<HStack key={ purchase.ID }>
-									<VStack>
+								<Stack gap="sm" align="center" justify="space-between" key={ purchase.ID }>
+									<Stack direction="column" gap="sm">
 										<Text weight={ 500 }>{ purchase.product_name }</Text>
 										<Text>{ purchase.meta || purchase.domain }</Text>
-									</VStack>
+									</Stack>
 									<Text>
 										{ purchase.renew_date
 											? sprintf(
@@ -98,9 +98,9 @@ export const PaymentMethodDeleteDialog = ( {
 												)
 											: __( 'Pending renewal' ) }
 									</Text>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
+						</Stack>
 						<Notice variant="warning">
 							<Text>
 								{ 1 === associatedSubscriptions.length
@@ -112,9 +112,9 @@ export const PaymentMethodDeleteDialog = ( {
 										) }
 							</Text>
 						</Notice>
-					</VStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 		</ConfirmDialog>
 	);
 };

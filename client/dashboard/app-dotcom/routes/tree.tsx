@@ -30,62 +30,62 @@ import { domainTransferToOtherUserRoute } from './domains/domain/transfer/other-
 import { domainTransferRoute, domainTransferIndexRoute } from './domains/domain/transfer/route';
 import { domainsIndexRoute, domainsRoute } from './domains/route';
 import { emailRedirectRoute } from './email/route';
-import { addEmailForwarderRoute } from './emails/add-forwarder/route';
-import { addMailboxRoute } from './emails/add-mailbox/domain/provider/interval/route';
-import { chooseDomainRoute } from './emails/choose-domain/route';
-import { chooseEmailSolutionRoute } from './emails/choose-email-solution/domain/route';
-import { chooseEmailPlanRoute } from './emails/choose-email-solution/route';
+import { emailsAddForwarderRoute } from './emails/add-forwarder/route';
+import { emailsAddMailboxRoute } from './emails/add-mailbox/domain/provider/interval/route';
+import { emailsChooseDomainRoute } from './emails/choose-domain/route';
+import { emailsChooseEmailSolutionDomainRoute } from './emails/choose-email-solution/domain/route';
+import { emailsChooseEmailSolutionRoute } from './emails/choose-email-solution/route';
 import { emailsDomainRedirectRoute } from './emails/domain/route';
-import { mailboxesReadyRoute } from './emails/mailboxes-ready/domain/route';
+import { emailsMailboxesReadyRoute } from './emails/mailboxes-ready/domain/route';
 import { emailsIndexRoute, emailsRoute } from './emails/route';
-import { setUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
+import { emailsSetUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { accountRoute } from './me/account/route';
 import { agentRoute } from './me/agent/route';
 import { appsRedirectRoute } from './me/apps/route';
-import { receiptRoute } from './me/billing/history/receipt/route';
+import { billingHistoryReceiptRoute } from './me/billing/history/receipt/route';
 import { billingHistoryRoute, billingHistoryIndexRoute } from './me/billing/history/route';
 import {
-	monetizeSubscriptionsRoute,
-	monetizeSubscriptionsIndexRoute,
+	billingMonetizeSubscriptionsRoute,
+	billingMonetizeSubscriptionsIndexRoute,
 } from './me/billing/monetize-subscriptions/route';
-import { monetizeSubscriptionRoute } from './me/billing/monetize-subscriptions/subscription/route';
-import { addPaymentMethodRoute } from './me/billing/payment-methods/add/route';
-import { paymentMethodsRoute, paymentMethodsIndexRoute } from './me/billing/payment-methods/route';
-import { cancelPurchaseRoute } from './me/billing/purchases/purchase/cancel/route';
-import { movePurchaseRoute } from './me/billing/purchases/purchase/move/route';
-import { changePaymentMethodRoute } from './me/billing/purchases/purchase/payment-method/change/route';
+import { billingMonetizeSubscriptionRoute } from './me/billing/monetize-subscriptions/subscription/route';
+import { billingPaymentMethodsAddRoute } from './me/billing/payment-methods/add/route';
 import {
-	purchaseSettingsRoute,
-	purchaseSettingsIndexRoute,
+	billingPaymentMethodsRoute,
+	billingPaymentMethodsIndexRoute,
+} from './me/billing/payment-methods/route';
+import { billingPurchaseCancelRoute } from './me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseMoveRoute } from './me/billing/purchases/purchase/move/route';
+import { billingPurchasePaymentMethodChangeRoute } from './me/billing/purchases/purchase/payment-method/change/route';
+import {
+	billingPurchaseRoute,
+	billingPurchaseIndexRoute,
 } from './me/billing/purchases/purchase/route';
-import { siteActionsRoute } from './me/billing/purchases/purchase/site-actions/action/route';
-import { purchasesRoute, purchasesIndexRoute } from './me/billing/purchases/route';
+import { billingPurchaseSiteActionsRoute } from './me/billing/purchases/purchase/site-actions/action/route';
+import { billingPurchasesRoute, billingPurchasesIndexRoute } from './me/billing/purchases/route';
 import { billingRoute, billingIndexRoute } from './me/billing/route';
-import { taxDetailsRoute } from './me/billing/tax-details/route';
+import { billingTaxDetailsRoute } from './me/billing/tax-details/route';
 import { blockedSitesLegacyRedirectRoute } from './me/blocked-sites/route';
 import { getAppsRedirectRoute } from './me/get-apps/route';
 import { mcpLegacySubpageRedirectRoute, mcpLegacyRedirectRoute } from './me/mcp/route';
-import { notificationsCommentsRoute } from './me/notifications/comments/route';
-import { notificationsEmailsRoute } from './me/notifications/emails/route';
-import { notificationsExtrasRoute } from './me/notifications/extras/route';
-import {
-	notificationsRoute as meNotificationsRoute,
-	notificationsIndexRoute,
-} from './me/notifications/route';
-import { notificationsSitesRoute } from './me/notifications/sites/route';
-import { appearanceRoute } from './me/preferences/appearance/route';
-import { blockedSitesRoute } from './me/preferences/blocked-sites/route';
-import { wordpressDefaultsRoute } from './me/preferences/defaults/route';
-import { languageRoute } from './me/preferences/language/route';
-import { mcpMcpSitesRoute } from './me/preferences/mcp/mcp-sites/route';
-import { mcpReadRoute } from './me/preferences/mcp/read/route';
-import { mcpRoute, mcpIndexRoute } from './me/preferences/mcp/route';
-import { mcpSetupRoute } from './me/preferences/mcp/setup/route';
-import { mcpWriteRoute } from './me/preferences/mcp/write/route';
-import { privacyRoute } from './me/preferences/privacy/route';
+import { meNotificationsCommentsRoute } from './me/notifications/comments/route';
+import { meNotificationsEmailsRoute } from './me/notifications/emails/route';
+import { meNotificationsExtrasRoute } from './me/notifications/extras/route';
+import { meNotificationsRoute, meNotificationsIndexRoute } from './me/notifications/route';
+import { meNotificationsSitesRoute } from './me/notifications/sites/route';
+import { preferencesAppearanceRoute } from './me/preferences/appearance/route';
+import { preferencesBlockedSitesRoute } from './me/preferences/blocked-sites/route';
+import { preferencesDefaultsRoute } from './me/preferences/defaults/route';
+import { preferencesLanguageRoute } from './me/preferences/language/route';
+import { preferencesMcpSitesRoute } from './me/preferences/mcp/mcp-sites/route';
+import { preferencesMcpReadRoute } from './me/preferences/mcp/read/route';
+import { preferencesMcpRoute, preferencesMcpIndexRoute } from './me/preferences/mcp/route';
+import { preferencesMcpSetupRoute } from './me/preferences/mcp/setup/route';
+import { preferencesMcpWriteRoute } from './me/preferences/mcp/write/route';
+import { preferencesPrivacyRoute } from './me/preferences/privacy/route';
 import { preferencesReaderRoute } from './me/preferences/reader/route';
 import { preferencesRoute, preferencesIndexRoute } from './me/preferences/route';
-import { wordpressLabsRoute } from './me/preferences/wordpress-labs/route';
+import { preferencesWordPressLabsRoute } from './me/preferences/wordpress-labs/route';
 import { privacyLegacyRedirectRoute } from './me/privacy/route';
 import { profileLegacyRedirectRoute } from './me/profile/route';
 import { meRoute, meIndexRoute } from './me/route';
@@ -106,9 +106,9 @@ import {
 	securityTwoStepAuthRoute,
 	securityTwoStepAuthIndexRoute,
 } from './me/security/two-step-auth/route';
-import { securityTwoStepAuthSMSRoute } from './me/security/two-step-auth/sms/route';
+import { securityTwoStepAuthSmsRoute } from './me/security/two-step-auth/sms/route';
 import { notificationsRoute } from './notifications/route';
-import { pluginRoute } from './plugins/manage/plugin/route';
+import { pluginsManagePluginRoute } from './plugins/manage/plugin/route';
 import { pluginsManageIndexRoute, pluginsManageRoute } from './plugins/manage/route';
 import { pluginsIndexRoute, pluginsRoute } from './plugins/route';
 import { pluginsScheduledUpdatesEditRoute } from './plugins/scheduled-updates/edit/schedule/route';
@@ -120,13 +120,10 @@ import {
 import { sitesRoute } from './sites/route';
 import { siteBackupDownloadRoute } from './sites/site/backups/backup/download/route';
 import { siteBackupRestoreRoute } from './sites/site/backups/backup/restore/route';
-import {
-	siteBackupDetailRoute,
-	siteBackupDetailIndexRoute,
-} from './sites/site/backups/backup/route';
+import { siteBackupRoute, siteBackupIndexRoute } from './sites/site/backups/backup/route';
 import { siteBackupsRoute, siteBackupsIndexRoute } from './sites/site/backups/route';
 import { siteCriticalErrorRoute } from './sites/site/critical-error/route';
-import { siteDeploymentsRoute, siteDeploymentsListRoute } from './sites/site/deployments/route';
+import { siteDeploymentsRoute, siteDeploymentsIndexRoute } from './sites/site/deployments/route';
 import { siteDomainsRoute } from './sites/site/domains/route';
 import { siteEdgeRulesAddRoute } from './sites/site/edge-rules/add/route';
 import { siteEdgeRulesRoute, siteEdgeRulesIndexRoute } from './sites/site/edge-rules/route';
@@ -135,13 +132,13 @@ import { siteLogsActivityRoute } from './sites/site/logs/activity/route';
 import { siteLogsPhpRoute } from './sites/site/logs/php/route';
 import { siteLogsRoute, siteLogsIndexRoute } from './sites/site/logs/route';
 import { siteLogsServerRoute } from './sites/site/logs/server/route';
-import { siteMigrationAssistedIntroRoute } from './sites/site/migration-overview/assisted/route';
+import { siteMigrationOverviewAssistedRoute } from './sites/site/migration-overview/assisted/route';
 import { siteMigrationOverviewRoute } from './sites/site/migration-overview/route';
-import { siteMigrationShareAccessRoute } from './sites/site/migration-overview/share-access/route';
+import { siteMigrationOverviewShareAccessRoute } from './sites/site/migration-overview/share-access/route';
 import { siteMonitoringRoute } from './sites/site/monitoring/route';
 import { sitePerformanceBackendDatabaseRoute } from './sites/site/performance/backend/database/route';
 import { sitePerformanceBackendExternalRequestsRoute } from './sites/site/performance/backend/external-requests/route';
-import { sitePerformanceBackendRequestDetailRoute } from './sites/site/performance/backend/requests/route';
+import { sitePerformanceBackendRequestsRoute } from './sites/site/performance/backend/requests/route';
 import {
 	sitePerformanceBackendRoute,
 	sitePerformanceBackendIndexRoute,
@@ -152,7 +149,7 @@ import { sitePerformanceFrontendRoute } from './sites/site/performance/frontend/
 import { sitePerformanceRoute, sitePerformanceIndexRoute } from './sites/site/performance/route';
 import { sitePlansRoute } from './sites/site/plans/route';
 import { siteRoute, siteOverviewRoute } from './sites/site/route';
-import { siteScanActiveThreatsRoute } from './sites/site/scan/active/route';
+import { siteScanActiveRoute } from './sites/site/scan/active/route';
 import { siteScanHistoryRoute } from './sites/site/scan/history/route';
 import { siteScanRoute, siteScanIndexRoute } from './sites/site/scan/route';
 import { siteSettingsAgencyRoute } from './sites/site/settings/agency/route';
@@ -174,7 +171,7 @@ import {
 import { siteSettingsDatabaseRoute } from './sites/site/settings/database/route';
 import { siteSettingsDefensiveModeRoute } from './sites/site/settings/defensive-mode/route';
 import { siteSettingsHundredYearPlanRoute } from './sites/site/settings/hundred-year-plan/route';
-import { siteSettingsPHPRoute } from './sites/site/settings/php/route';
+import { siteSettingsPhpRoute } from './sites/site/settings/php/route';
 import { siteSettingsPrimaryDataCenterRoute } from './sites/site/settings/primary-data-center/route';
 import { siteSettingsRepositoriesConnectRoute } from './sites/site/settings/repositories/connect/route';
 import { siteSettingsRepositoriesManageRoute } from './sites/site/settings/repositories/manage/deployment/route';
@@ -184,7 +181,7 @@ import {
 } from './sites/site/settings/repositories/route';
 import { siteSettingsRoute, siteSettingsIndexRoute } from './sites/site/settings/route';
 import { siteSettingsSftpSshRoute } from './sites/site/settings/sftp-ssh/route';
-import { siteSettingsRedirectRoute } from './sites/site/settings/site-redirect/route';
+import { siteSettingsSiteRedirectRoute } from './sites/site/settings/site-redirect/route';
 import { siteSettingsSiteVisibilityRoute } from './sites/site/settings/site-visibility/route';
 import { siteSettingsStaticFile404Route } from './sites/site/settings/static-file-404/route';
 import { siteSettingsSubscriptionGiftingRoute } from './sites/site/settings/subscription-gifting/route';
@@ -192,7 +189,7 @@ import { siteSettingsTransferSiteRoute } from './sites/site/settings/transfer-si
 import { siteSettingsWebApplicationFirewallRoute } from './sites/site/settings/web-application-firewall/route';
 import { siteSettingsWordPressRoute } from './sites/site/settings/wordpress/route';
 import { siteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
-import { siteDifmLiteInProgressRoute } from './sites/site/site-building-in-progress/route';
+import { siteBuildingInProgressRoute } from './sites/site/site-building-in-progress/route';
 import { siteTrialEndedRoute } from './sites/site/trial-ended/route';
 import type { AppConfig } from '../../app/context';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -200,7 +197,7 @@ import type { AnyRoute } from '@tanstack/react-router';
 export const createPluginsRoutes = () => {
 	const childRoutes: AnyRoute[] = [
 		pluginsIndexRoute,
-		pluginsManageRoute.addChildren( [ pluginsManageIndexRoute, pluginRoute ] ),
+		pluginsManageRoute.addChildren( [ pluginsManageIndexRoute, pluginsManagePluginRoute ] ),
 		pluginsScheduledUpdatesRoute.addChildren( [
 			pluginsScheduledUpdatesIndexRoute,
 			pluginsScheduledUpdatesNewRoute,
@@ -218,13 +215,13 @@ export const createEmailsRoutes = () => {
 		emailRedirectRoute,
 		emailsRoute.addChildren( [
 			emailsIndexRoute,
-			chooseDomainRoute,
-			chooseEmailPlanRoute,
-			chooseEmailSolutionRoute,
-			addMailboxRoute,
-			setUpMailboxRoute,
-			addEmailForwarderRoute,
-			mailboxesReadyRoute,
+			emailsChooseDomainRoute,
+			emailsChooseEmailSolutionRoute,
+			emailsChooseEmailSolutionDomainRoute,
+			emailsAddMailboxRoute,
+			emailsSetUpMailboxRoute,
+			emailsAddForwarderRoute,
+			emailsMailboxesReadyRoute,
 			emailsDomainRedirectRoute,
 		] ),
 	];
@@ -270,28 +267,28 @@ export const createMeRoutes = ( config: AppConfig ) => {
 
 	const preferencesChildren: AnyRoute[] = [
 		preferencesIndexRoute,
-		privacyRoute,
-		languageRoute,
-		wordpressDefaultsRoute,
+		preferencesPrivacyRoute,
+		preferencesLanguageRoute,
+		preferencesDefaultsRoute,
 	];
 	if ( config.supports.reader ) {
-		preferencesChildren.push( blockedSitesRoute );
+		preferencesChildren.push( preferencesBlockedSitesRoute );
 		preferencesChildren.push( preferencesReaderRoute );
 	}
 	if ( isEnabled( 'wordpress-labs' ) ) {
-		preferencesChildren.push( wordpressLabsRoute );
+		preferencesChildren.push( preferencesWordPressLabsRoute );
 	}
 	if ( config.supports.darkMode && config.supports.colorScheme ) {
-		preferencesChildren.push( appearanceRoute );
+		preferencesChildren.push( preferencesAppearanceRoute );
 	}
 	if ( isEnabled( 'mcp-settings' ) ) {
 		preferencesChildren.push(
-			mcpRoute.addChildren( [
-				mcpIndexRoute,
-				mcpSetupRoute,
-				mcpMcpSitesRoute,
-				mcpReadRoute,
-				mcpWriteRoute,
+			preferencesMcpRoute.addChildren( [
+				preferencesMcpIndexRoute,
+				preferencesMcpSetupRoute,
+				preferencesMcpSitesRoute,
+				preferencesMcpReadRoute,
+				preferencesMcpWriteRoute,
 			] )
 		);
 	}
@@ -311,27 +308,30 @@ export const createMeRoutes = ( config: AppConfig ) => {
 	meRoutes.push(
 		billingRoute.addChildren( [
 			billingIndexRoute,
-			billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, receiptRoute ] ),
+			billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, billingHistoryReceiptRoute ] ),
 			...( config.supports.me.billing && config.supports.me.billing.monetizeSubscriptions
 				? [
-						monetizeSubscriptionsRoute.addChildren( [
-							monetizeSubscriptionsIndexRoute,
-							monetizeSubscriptionRoute,
+						billingMonetizeSubscriptionsRoute.addChildren( [
+							billingMonetizeSubscriptionsIndexRoute,
+							billingMonetizeSubscriptionRoute,
 						] ),
 					]
 				: [] ),
-			purchasesRoute.addChildren( [
-				purchasesIndexRoute,
-				purchaseSettingsRoute.addChildren( [
-					purchaseSettingsIndexRoute,
-					changePaymentMethodRoute,
-					cancelPurchaseRoute,
-					siteActionsRoute,
-					...( isEnabled( 'purchases/site-transfer' ) ? [ movePurchaseRoute ] : [] ),
+			billingPurchasesRoute.addChildren( [
+				billingPurchasesIndexRoute,
+				billingPurchaseRoute.addChildren( [
+					billingPurchaseIndexRoute,
+					billingPurchasePaymentMethodChangeRoute,
+					billingPurchaseCancelRoute,
+					billingPurchaseSiteActionsRoute,
+					...( isEnabled( 'purchases/site-transfer' ) ? [ billingPurchaseMoveRoute ] : [] ),
 				] ),
 			] ),
-			paymentMethodsRoute.addChildren( [ paymentMethodsIndexRoute, addPaymentMethodRoute ] ),
-			taxDetailsRoute,
+			billingPaymentMethodsRoute.addChildren( [
+				billingPaymentMethodsIndexRoute,
+				billingPaymentMethodsAddRoute,
+			] ),
+			billingTaxDetailsRoute,
 		] )
 	);
 
@@ -343,7 +343,7 @@ export const createMeRoutes = ( config: AppConfig ) => {
 			securityTwoStepAuthRoute.addChildren( [
 				securityTwoStepAuthIndexRoute,
 				securityTwoStepAuthAppRoute,
-				securityTwoStepAuthSMSRoute,
+				securityTwoStepAuthSmsRoute,
 				securityTwoStepAuthBackupCodesRoute,
 			] ),
 			...( config.supports.me.security && config.supports.me.security.sshKey
@@ -360,11 +360,11 @@ export const createMeRoutes = ( config: AppConfig ) => {
 
 	meRoutes.push(
 		meNotificationsRoute.addChildren( [
-			notificationsIndexRoute,
-			notificationsSitesRoute,
-			notificationsEmailsRoute,
-			notificationsCommentsRoute,
-			notificationsExtrasRoute,
+			meNotificationsIndexRoute,
+			meNotificationsSitesRoute,
+			meNotificationsEmailsRoute,
+			meNotificationsCommentsRoute,
+			meNotificationsExtrasRoute,
 		] )
 	);
 
@@ -388,10 +388,10 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteOverviewRoute,
 		siteCriticalErrorRoute,
 		siteTrialEndedRoute,
-		siteDifmLiteInProgressRoute,
+		siteBuildingInProgressRoute,
 		siteMigrationOverviewRoute,
-		siteMigrationAssistedIntroRoute,
-		siteMigrationShareAccessRoute,
+		siteMigrationOverviewAssistedRoute,
+		siteMigrationOverviewShareAccessRoute,
 		...( isEnabled( 'hosting/edge-rules' )
 			? [
 					siteEdgeRulesRoute.addChildren( [
@@ -401,7 +401,7 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 					] ),
 				]
 			: [] ),
-		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
+		siteDeploymentsRoute.addChildren( [ siteDeploymentsIndexRoute ] ),
 		sitePerformanceRoute.addChildren( [
 			sitePerformanceIndexRoute,
 			sitePerformanceFrontendRoute,
@@ -413,7 +413,7 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 							sitePerformanceBackendWordPressRoute,
 							sitePerformanceBackendDatabaseRoute,
 							sitePerformanceBackendExternalRequestsRoute,
-							sitePerformanceBackendRequestDetailRoute,
+							sitePerformanceBackendRequestsRoute,
 						] ),
 					]
 				: [] ),
@@ -427,17 +427,13 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		] ),
 		siteBackupsRoute.addChildren( [
 			siteBackupsIndexRoute,
-			siteBackupDetailRoute.addChildren( [
-				siteBackupDetailIndexRoute,
+			siteBackupRoute.addChildren( [
+				siteBackupIndexRoute,
 				siteBackupRestoreRoute,
 				siteBackupDownloadRoute,
 			] ),
 		] ),
-		siteScanRoute.addChildren( [
-			siteScanIndexRoute,
-			siteScanActiveThreatsRoute,
-			siteScanHistoryRoute,
-		] ),
+		siteScanRoute.addChildren( [ siteScanIndexRoute, siteScanActiveRoute, siteScanHistoryRoute ] ),
 		siteDomainsRoute,
 		sitePlansRoute,
 	];
@@ -457,11 +453,11 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteSettingsSubscriptionGiftingRoute,
 		siteSettingsAgencyRoute,
 		siteSettingsHundredYearPlanRoute,
-		siteSettingsRedirectRoute,
+		siteSettingsSiteRedirectRoute,
 
 		// Server
 		siteSettingsWordPressRoute,
-		siteSettingsPHPRoute,
+		siteSettingsPhpRoute,
 		siteSettingsSftpSshRoute,
 		siteSettingsCrontabRoute.addChildren( [
 			siteSettingsCrontabIndexRoute,

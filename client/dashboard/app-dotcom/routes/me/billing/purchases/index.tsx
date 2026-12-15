@@ -37,10 +37,10 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 import { billingHistoryRoute } from '../history/route';
-import { monetizeSubscriptionsRoute } from '../monetize-subscriptions/route';
-import { purchasesRoute } from './route';
+import { billingMonetizeSubscriptionsRoute } from '../monetize-subscriptions/route';
+import { billingPurchasesRoute } from './route';
 
-export default function PurchasesList() {
+export default function BillingPurchasesScreen() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
@@ -49,7 +49,7 @@ export default function PurchasesList() {
 		supports.me && supports.me.billing && supports.me.billing.monetizeSubscriptions
 	);
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
-	const currentSearchParams = purchasesRoute.useSearch();
+	const currentSearchParams = billingPurchasesRoute.useSearch();
 
 	const { data: purchases = [], isLoading: isLoadingPurchases } = useQuery( userPurchasesQuery() );
 	const [ isRemovedNoticeHidden, setIsRemovedNoticeHidden ] = useState( false );
@@ -166,7 +166,12 @@ export default function PurchasesList() {
 										'View and manage your active plans and purchases. Purchases from other WordPress.com sites are in <link>Memberships & donations</link>.'
 									),
 									{
-										link: <RouterLinkButton variant="link" to={ monetizeSubscriptionsRoute.to } />,
+										link: (
+											<RouterLinkButton
+												variant="link"
+												to={ billingMonetizeSubscriptionsRoute.to }
+											/>
+										),
 									}
 								)
 							: __( 'View and manage your active plans and purchases.' )

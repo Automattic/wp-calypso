@@ -42,7 +42,7 @@ const renderWithSharedClient = ( domain: Domain ) => {
 const interceptDomainDetails = () =>
 	nock( 'https://public-api.wordpress.com' ).get( `/rest/v1.2/domain-details/${ domainName }/` );
 
-// Mirrors how DomainOverview feeds the notice: the domain comes from the query,
+// Mirrors how DomainOverviewScreen feeds the notice: the domain comes from the query,
 // so a successful mutation is only visible once the refetch lands.
 function PointToWpcomNoticeFromQuery() {
 	const { data: domain } = useQuery( domainQuery( domainName ) );

@@ -1,14 +1,13 @@
 import { checkDomainAuthCode, startDomainInboundTransfer } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	Button,
 	__experimentalText as Text,
 	__experimentalHeading as Heading,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import Notice from '../../../../components/notice';
@@ -64,11 +63,11 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ error && <Notice variant="error">{ error }</Notice> }
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Heading level="3">
 							{ sprintf(
 								/* translators: %s: the domain name that is being transferred (ex.: example.com) */
@@ -100,7 +99,7 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 							) }
 						</Text>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								variant="primary"
 								onClick={ handleValidate }
@@ -109,10 +108,10 @@ export function TransferAuthCode( { domainName, siteId }: TransferStepComponentP
 							>
 								{ __( 'Initiate domain name transfer' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

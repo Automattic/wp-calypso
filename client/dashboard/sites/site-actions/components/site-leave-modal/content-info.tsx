@@ -17,8 +17,8 @@ import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
@@ -78,7 +78,7 @@ function ContentHasPurchasesCancelable( {
 			return (
 				<RouterLinkButton
 					{ ...managePurchasesButtonProps }
-					to={ purchaseSettingsRoute.fullPath }
+					to={ billingPurchaseRoute.fullPath }
 					params={ { purchaseId: purchase.ID } }
 				/>
 			);
@@ -87,7 +87,7 @@ function ContentHasPurchasesCancelable( {
 		return (
 			<RouterLinkButton
 				{ ...managePurchasesButtonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			/>
 		);

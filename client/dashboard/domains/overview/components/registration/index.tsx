@@ -1,6 +1,6 @@
 import { DomainSubtype, type Domain, type Purchase } from '@automattic/api-core';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import DomainContactDetailsSettingsSummary from '../../../contact-details/components/domain-contact-details-summary';
 import DomainRenewalSettingsSummary, {
@@ -28,7 +28,7 @@ export default function DomainOverviewRegistration( {
 	}
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<DomainOverviewSectionHeader title={ __( 'Registration' ) } />
 			<SummaryButtonList>
 				{ showRenewal ? (
@@ -45,6 +45,6 @@ export default function DomainOverviewRegistration( {
 					onClick={ () => trackItem( 'contact-details' ) }
 				/>
 			</SummaryButtonList>
-		</VStack>
+		</Stack>
 	);
 }

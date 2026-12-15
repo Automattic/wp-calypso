@@ -152,7 +152,7 @@ function ApmDashboard( {
 	);
 }
 
-export default function SitePerformanceBackend( {
+export default function SitePerformanceBackendScreen( {
 	siteSlug,
 	tab = 'overview',
 }: {

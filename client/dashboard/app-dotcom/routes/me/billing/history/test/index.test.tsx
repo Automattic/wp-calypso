@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../app/context';
 import { render } from '../../../../../../test-utils';
-import BillingHistory from '../index';
+import BillingHistoryScreen from '../index';
 import type { AppConfig } from '../../../../../../app/context';
 import type { Receipt, Site, User } from '@automattic/api-core';
 
@@ -122,10 +122,10 @@ function mockEndpoints( {
 		.reply( 200, [] );
 }
 
-describe( '<BillingHistory>', () => {
+describe( '<BillingHistoryScreen>', () => {
 	test( 'shows receipts for every site', async () => {
 		mockEndpoints();
-		render( <BillingHistory />, { user: testUser } );
+		render( <BillingHistoryScreen />, { user: testUser } );
 
 		const table = await screen.findByRole( 'table' );
 		expect( within( table ).getByText( 'Site A Personal Plan' ) ).toBeVisible();
@@ -135,7 +135,7 @@ describe( '<BillingHistory>', () => {
 	test( 'offers a site filter when the user has more than one site', async () => {
 		mockEndpoints();
 		const user = userEvent.setup();
-		render( <BillingHistory />, { user: testUser, config: configWithMeSection } );
+		render( <BillingHistoryScreen />, { user: testUser, config: configWithMeSection } );
 
 		await screen.findByRole( 'table' );
 		await user.click( screen.getByRole( 'button', { name: 'Add filter' } ) );
@@ -146,7 +146,7 @@ describe( '<BillingHistory>', () => {
 	test( 'does not offer a site filter when the user only has one site', async () => {
 		mockEndpoints( { siteList: [ sites[ 0 ] ] } );
 		const user = userEvent.setup();
-		render( <BillingHistory />, { user: testUser, config: configWithMeSection } );
+		render( <BillingHistoryScreen />, { user: testUser, config: configWithMeSection } );
 
 		await screen.findByRole( 'table' );
 		await user.click( screen.getByRole( 'button', { name: 'Add filter' } ) );
@@ -157,7 +157,7 @@ describe( '<BillingHistory>', () => {
 	test( 'does not offer a site filter when the host scopes the screen to one site', async () => {
 		mockEndpoints();
 		const user = userEvent.setup();
-		render( <BillingHistory />, { user: testUser } );
+		render( <BillingHistoryScreen />, { user: testUser } );
 
 		await screen.findByRole( 'table' );
 		await user.click( screen.getByRole( 'button', { name: 'Add filter' } ) );
@@ -175,7 +175,7 @@ describe( '<BillingHistory>', () => {
 				},
 			},
 		} );
-		render( <BillingHistory />, { user: testUser } );
+		render( <BillingHistoryScreen />, { user: testUser } );
 
 		const table = await screen.findByRole( 'table' );
 		const receiptLinks = within( table ).getAllByRole( 'link', { name: 'View receipt' } );

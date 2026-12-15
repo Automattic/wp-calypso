@@ -33,7 +33,7 @@ function formatBucketLabel( entry: ApmDetailEntry ): string {
 	);
 }
 
-export default function RequestDetail( {
+export default function SitePerformanceBackendRequestsScreen( {
 	siteSlug,
 	method,
 	route,

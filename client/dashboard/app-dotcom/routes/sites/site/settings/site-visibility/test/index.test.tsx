@@ -7,7 +7,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import SiteVisibilitySettings from '..';
+import SiteSettingsSiteVisibilityScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../../app/context';
 import { render } from '../../../../../../../test-utils';
 import { isDashboardBackport } from '../../../../../../../utils/is-dashboard-backport';
@@ -97,7 +97,7 @@ function mockSettingsSaved( settings: SiteSettings ) {
 	return { scope, release };
 }
 
-describe( '<SiteVisibilitySettings>', () => {
+describe( '<SiteSettingsSiteVisibilityScreen>', () => {
 	describe( 'Launched site', () => {
 		test( 'hides search engine and 3rd party checkboxes when private', async () => {
 			mockSite( site );
@@ -107,7 +107,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Private' } ) ).toBeChecked();
@@ -124,7 +124,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Coming soon' } ) ).toBeChecked();
@@ -143,7 +143,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -179,7 +179,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: true,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -222,7 +222,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -258,7 +258,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0, // Legacy coming soon should always be set to 0
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -295,7 +295,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Coming soon' } ) ).toBeChecked();
@@ -341,7 +341,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Private' } ) ).toBeChecked();
@@ -388,7 +388,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug={ site.slug } /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -425,7 +425,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -452,7 +452,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -480,7 +480,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="site.wpcomstaging.com" />, {
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" />, {
 				config: {
 					...APP_CONTEXT_DEFAULT_CONFIG,
 					supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, domains: false },
@@ -519,7 +519,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="staging-site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="staging-site.wpcomstaging.com" /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -550,7 +550,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_data_sharing_opt_out: false,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
@@ -589,7 +589,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_coming_soon: 0,
 			} );
 
-			render( <SiteVisibilitySettings siteSlug="site.wpcomstaging.com" /> );
+			render( <SiteSettingsSiteVisibilityScreen siteSlug="site.wpcomstaging.com" /> );
 
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Private' } ) ).toBeChecked();

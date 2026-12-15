@@ -63,3 +63,49 @@ const obj = {
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
+
+### Iframe clipping
+
+The standalone app sends `supportsPanelInsets: true` on `iFrameReady`. Hosts
+should keep the legacy responsive widths until the current frame advertises
+support. An outside click should activate the underlying control once and
+dismiss the panel without moving focus back to the bell.
+
+While the panel is open, the standalone app sends the visible bounds of its
+panes and floating controls through the existing JSON message transport:
+
+```js
+const message = {
+	type: 'notesIframeMessage',
+	action: 'panelInsets',
+	top: 0,
+	right: 0,
+	bottom: 0,
+	left: 816,
+};
+```
+
+All four insets are physical CSS-pixel distances from the iframe edges. A
+supporting parent clips its wrapper so clicks outside reach the underlying page.
+The child sends four zeros while a confirmation is displayed and measures the
+panes again when it closes. Reporting starts on the existing opening
+`togglePanel` message. Older parents ignore the insets.
+
+## Standalone app features
+
+`NotificationApp`, `NotificationsInbox`, and `AppProvider` share a `features` object with `viewSettings`,
+`markAsUnread`, `markAllAsRead`, `fullView`, `expandedActions`, and
+`navigationShortcuts` booleans. Only navigation shortcuts default to true. The host supplies
+`onOpenFullView` separately to choose where the full view opens.
+
+When the host supplies the `features` query parameter, the standalone app uses
+only the listed flags (`view-settings`, `full-view`, `mark-as-unread`, and
+`mark-all-as-read`) and skips the membership request. An explicit `features=`
+disables all four. `view-settings` enables the simplified layout and requests
+`note_context` from the first fetch.
+
+When the parameter is absent, the standalone app requests `/read/teams` as soon
+as the API client is ready. Rendering and the iframe-ready message proceed
+immediately. The panel enables full view, mark as unread, and mark all as read
+in place if the request confirms `a8c` membership. All four flags stay disabled
+for other users and on lookup failure. Dashboard and Reader keep their own flags.

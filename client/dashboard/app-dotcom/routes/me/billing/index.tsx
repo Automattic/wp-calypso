@@ -9,12 +9,12 @@ import PageLayout from '../../../../components/page-layout';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import { billingHistoryRoute } from './history/route';
-import { monetizeSubscriptionsRoute } from './monetize-subscriptions/route';
-import { paymentMethodsRoute } from './payment-methods/route';
-import { purchasesRoute } from './purchases/route';
-import { taxDetailsRoute } from './tax-details/route';
+import { billingMonetizeSubscriptionsRoute } from './monetize-subscriptions/route';
+import { billingPaymentMethodsRoute } from './payment-methods/route';
+import { billingPurchasesRoute } from './purchases/route';
+import { billingTaxDetailsRoute } from './tax-details/route';
 
-function Billing() {
+export default function BillingScreen() {
 	const { supports } = useAppContext();
 	const supportsBilling = supports.me && supports.me.billing;
 
@@ -39,14 +39,14 @@ function Billing() {
 						'View your current plan and usage as well as other active purchases.'
 					) }
 					decoration={ <Icon icon={ receipt } /> }
-					to={ purchasesRoute.to }
+					to={ billingPurchasesRoute.to }
 				/>
 				{ supportsBilling.monetizeSubscriptions ? (
 					<RouterLinkSummaryButton
 						title={ getMonetizeSubscriptionsPageTitle() }
 						description={ __( 'Manage memberships and donations from other WordPress.com sites.' ) }
 						decoration={ <Icon icon={ currencyDollar } /> }
-						to={ monetizeSubscriptionsRoute.to }
+						to={ billingMonetizeSubscriptionsRoute.to }
 					/>
 				) : null }
 				<RouterLinkSummaryButton
@@ -59,18 +59,16 @@ function Billing() {
 					title={ __( 'Payment methods' ) }
 					description={ __( 'Manage credit cards saved to your account.' ) }
 					decoration={ <Icon icon={ payment } /> }
-					to={ paymentMethodsRoute.to }
+					to={ billingPaymentMethodsRoute.to }
 				/>
 				<RouterLinkSummaryButton
 					title={ __( 'Tax details' ) }
 					description={ __( 'Configure tax details (VAT/GST/CT) to be included on all receipts.' ) }
 					decoration={ <Icon icon={ institution } /> }
-					to={ taxDetailsRoute.to }
+					to={ billingTaxDetailsRoute.to }
 				/>
 			</SummaryButtonList>
 			<PerformanceTrackerStop />
 		</PageLayout>
 	);
 }
-
-export default Billing;

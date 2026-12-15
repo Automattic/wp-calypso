@@ -12,7 +12,7 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import type { DataCenterOption } from '@automattic/api-core';
 
-export default function PrimaryDataCenterSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsPrimaryDataCenterScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: primaryDataCenter } = useSuspenseQuery( sitePrimaryDataCenterQuery( site.ID ) );
 

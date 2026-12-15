@@ -7,7 +7,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
-import Domains from '..';
+import DomainsScreen from '..';
 import { DOMAINS_LIST_DEFAULT_VIEW } from '../../../../domains/domain-list/dataviews/views';
 import { render, queryClient as apiQueryClient } from '../../../../test-utils';
 import type { View } from '@wordpress/dataviews';
@@ -38,7 +38,7 @@ vi.mock( '../../me/billing/purchases/purchase/route', async () => {
 	>( '../../me/billing/purchases/purchase/route' );
 	return {
 		...actual,
-		purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
+		billingPurchaseRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
 	};
 } );
 
@@ -114,7 +114,7 @@ async function renderDomains(
 		queryClient.ensureQueryData( sitesQuery() ),
 		queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 	] );
-	return render( <Domains />, { queryClient } );
+	return render( <DomainsScreen />, { queryClient } );
 }
 
 // Media queries are read once and cached, so the answer has to change behind the same object.
@@ -148,7 +148,7 @@ const SAVED_TABLE_VIEW = {
 	'hosting-dashboard-dataviews-view-domains': { type: 'table', titleField: 'domain', perPage: 12 },
 };
 
-describe( '<Domains>', () => {
+describe( '<DomainsScreen>', () => {
 	beforeEach( () => {
 		mockSearch.current = {};
 	} );
@@ -579,7 +579,7 @@ describe( '<Domains>', () => {
 			const { savedPreferences } = mockApis( mockDomains( 2 ), savedViewPreference( 'table' ) );
 			const user = userEvent.setup();
 
-			render( <Domains /> );
+			render( <DomainsScreen /> );
 
 			await screen.findByRole( 'group', { name: 'domain00.com' } );
 			await user.click( screen.getByRole( 'button', { name: 'View options' } ) );

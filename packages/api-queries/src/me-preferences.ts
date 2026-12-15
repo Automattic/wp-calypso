@@ -101,6 +101,7 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'hosting-dashboard-domain-dns-default-cname-notice-dismissed': 'dnscnam',
 	'cancel-flow-start': 'cncstrt',
 	'free-plan-trial-notice-dismissed': 'trialnt',
+	'free-plan-trial-offer-dismissed': 'trialof',
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',

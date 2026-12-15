@@ -3,7 +3,13 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import CrontabForm from '../../../../../../../../sites/crontab/components/crontab-form';
 
-export default function EditCrontab( { siteSlug, cronId }: { siteSlug: string; cronId: number } ) {
+export default function SiteSettingsCrontabEditScreen( {
+	siteSlug,
+	cronId,
+}: {
+	siteSlug: string;
+	cronId: number;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 

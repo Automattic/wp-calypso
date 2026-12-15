@@ -12,6 +12,7 @@ import {
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
 import { renderStep } from '../../test/helpers';
@@ -28,7 +29,6 @@ vi.mock( '@automattic/calypso-config', async () => {
 	} );
 	return { ...actual, default: config, isEnabled: config.isEnabled };
 } );
-vi.mock( 'calypso/state/dashboard/selectors', () => ( { hasDashboardOptIn: () => false } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../results-experiment', () => ( {
 	useDomainSearchResultsExperiment: () => ( { isLoading: false, variation: 'control' } ),
@@ -168,7 +168,7 @@ describe( 'DomainSearchStep back button', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Back to sites' } ) ).toHaveAttribute(
 			'href',
-			'/sites'
+			dashboardLink( '/sites' )
 		);
 	} );
 
@@ -209,7 +209,7 @@ describe( 'DomainSearchStep back button', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Back to sites' } ) ).toHaveAttribute(
 			'href',
-			'/sites'
+			dashboardLink( '/sites' )
 		);
 	} );
 

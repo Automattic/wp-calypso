@@ -75,6 +75,8 @@ import { ThemedIllustration } from '../../../../../../components/themed-illustra
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
+import { FreePlanTrialOfferNotice } from '../../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
@@ -262,11 +264,12 @@ function EmailAssistantCard( {
 	);
 }
 
-export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: pluginStatus } = useSuspenseQuery( bigSkyPluginQuery( site.ID ) );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const isEnabled = pluginStatus?.enabled ?? false;
 	const isAvailable = pluginStatus?.available ?? false;
@@ -500,7 +503,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 						</Card>
 					</>
 				) }
-				{ ! isAvailable && (
+				{ ! isAvailable && showFreePlanTrialOffer && (
+					<FreePlanTrialOfferNotice site={ site } surface="ai-tools" />
+				) }
+				{ ! isAvailable && ! showFreePlanTrialOffer && (
 					<UpsellCallout
 						site={ site }
 						feature={ HostingFeatures.BIG_SKY }

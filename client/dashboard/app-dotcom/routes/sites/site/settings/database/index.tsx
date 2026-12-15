@@ -27,7 +27,7 @@ import upsellIllustrationUrl from '../../../../../../sites/database/images/upsel
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasPlanFeature } from '../../../../../../utils/site-features';
 
-export default function SiteDatabaseSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { recordTracksEvent } = useAnalytics();
 	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );

@@ -45,10 +45,19 @@ const GlobalStylesVariation = ( {
 	const context = useMemo( () => {
 		const { inline_css: globalStylesVariationInlineCss = '' } = globalStylesVariation;
 		const baseInlineCss = base.inline_css || '';
+		const merged = mergeBaseAndUserConfigs( base, globalStylesVariation );
+		// The preview shows no blocks, and their styles are most of each preview's stylesheet.
+		const { blocks: blockStyles, ...styles } = merged.styles ?? {};
+		const {
+			blocks: blockSettings,
+			...settings
+		}: GlobalStylesObject[ 'settings' ] & {
+			blocks?: unknown;
+		} = merged.settings ?? {};
 		return {
 			user: globalStylesVariation,
 			base,
-			merged: mergeBaseAndUserConfigs( base, globalStylesVariation ),
+			merged: { ...merged, styles, settings },
 			inline_css: baseInlineCss + globalStylesVariationInlineCss,
 		};
 	}, [ globalStylesVariation.slug, base ] );

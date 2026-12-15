@@ -37,8 +37,8 @@ vi.mock( '../../../../../app-dotcom/routes/me/billing/purchases/purchase/route',
 	>( '../../../../../app-dotcom/routes/me/billing/purchases/purchase/route' );
 	return {
 		...actual,
-		purchaseSettingsRoute: {
-			...actual.purchaseSettingsRoute,
+		billingPurchaseRoute: {
+			...actual.billingPurchaseRoute,
 			// The test router has only a root route, so read its parsed search directly.
 			useSearch: () =>
 				useRouterState( {

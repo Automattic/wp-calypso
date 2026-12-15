@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { DisplayVariant } from '../../../../utils/purchase';
 import { useDomainReturnLocation } from '../../hooks/use-domain-return-location';
 import { getButtonLabels } from '../../utils/get-confirmation-copy';
@@ -32,7 +32,7 @@ export default function KeepSubscriptionButton( {
 				if ( domainReturnLocation ) {
 					navigate( domainReturnLocation );
 				} else {
-					navigate( { to: purchaseSettingsRoute.fullPath, params: { purchaseId: purchase.ID } } );
+					navigate( { to: billingPurchaseRoute.fullPath, params: { purchaseId: purchase.ID } } );
 				}
 				onKeepSubscriptionClick();
 			} }

@@ -9,17 +9,15 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	__experimentalHStack as HStack,
 	__experimentalInputControl as InputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	SelectControl,
 } from '@wordpress/components';
 import { DataForm, type DataFormControlProps, type Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -290,7 +288,7 @@ export default function UserTaxForm() {
 	const fallbackTaxName = genericTaxName;
 	return (
 		<form onSubmit={ onSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<UserTaxFieldContext.Provider
 					value={ { isDisabled, isVatAlreadySet, canUserEdit, taxName } }
 				>
@@ -359,7 +357,7 @@ export default function UserTaxForm() {
 					) }
 				</Text>
 
-				<HStack justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Button
 						__next40pxDefaultSize
 						disabled={ isDisabled }
@@ -369,8 +367,8 @@ export default function UserTaxForm() {
 					>
 						{ __( 'Save' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</form>
 	);
 }

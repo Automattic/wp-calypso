@@ -8,7 +8,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../../test-utils';
-import PurchasesList from '../index';
+import BillingPurchasesScreen from '../index';
 import type { Purchase } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -29,8 +29,8 @@ vi.mock( '../route', async () => {
 	const actual = await vi.importActual< typeof import( '../route' ) >( '../route' );
 	return {
 		...actual,
-		purchasesRoute: {
-			...actual.purchasesRoute,
+		billingPurchasesRoute: {
+			...actual.billingPurchasesRoute,
 			// The test router has only a root route, so read its parsed search directly.
 			useSearch: () =>
 				useRouterState( {
@@ -54,7 +54,7 @@ function PurchasesListAfterNavigation() {
 	const hasArrived = useRouterState( {
 		select: ( state ) => state.location.pathname !== '/',
 	} );
-	return hasArrived ? <PurchasesList /> : null;
+	return hasArrived ? <BillingPurchasesScreen /> : null;
 }
 
 function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0 ) {
@@ -73,7 +73,7 @@ function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0
 		.persist();
 }
 
-describe( '<PurchasesList>', () => {
+describe( '<BillingPurchasesScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
@@ -86,7 +86,7 @@ describe( '<PurchasesList>', () => {
 			'/me/billing/purchases?removed=plan&removedId=5&removedDomain=example.com&page=2'
 		);
 
-		render( <PurchasesList /> );
+		render( <BillingPurchasesScreen /> );
 
 		expect( await screen.findByText( /Your plan has been removed/ ) ).toBeVisible();
 		await waitFor( () => expect( window.location.search ).toBe( '?page=2' ) );
@@ -100,7 +100,7 @@ describe( '<PurchasesList>', () => {
 		mockRequests( [ { ...PURCHASE, ID: '5', blog_id: '1', user_id: '1' } as never ], 200 );
 		window.history.replaceState( null, '', '/me/billing/purchases?removed=plan&removedId=5' );
 
-		render( <PurchasesList /> );
+		render( <BillingPurchasesScreen /> );
 
 		expect( await screen.findByText( /Your plan has been removed/ ) ).toBeVisible();
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );

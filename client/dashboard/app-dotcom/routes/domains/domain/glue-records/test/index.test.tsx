@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainGlueRecords from '..';
+import DomainGlueRecordsScreen from '..';
 import { render } from '../../../../../../test-utils';
 
 const domainName = 'example.com';
@@ -44,7 +44,7 @@ const mockFetchDomainGlueRecordsApiRequest = ( {
 test( 'renders glue records table with data', async () => {
 	mockFetchDomainGlueRecordsApiRequest();
 
-	render( <DomainGlueRecords /> );
+	render( <DomainGlueRecordsScreen /> );
 
 	expect( await screen.findByRole( 'link', { name: 'Add glue record' } ) ).toBeInTheDocument();
 
@@ -60,7 +60,7 @@ test( 'renders glue records table with data', async () => {
 test( 'renders empty state when no glue records exist', async () => {
 	mockFetchDomainGlueRecordsApiRequest( { data: [] } );
 
-	render( <DomainGlueRecords /> );
+	render( <DomainGlueRecordsScreen /> );
 
 	expect( await screen.findByRole( 'link', { name: 'Add glue record' } ) ).toBeInTheDocument();
 	expect( screen.getByText( 'Register your own name servers' ) ).toBeInTheDocument();
@@ -71,7 +71,7 @@ test( 'renders actions when the actions menu is clicked', async () => {
 
 	mockFetchDomainGlueRecordsApiRequest();
 
-	render( <DomainGlueRecords /> );
+	render( <DomainGlueRecordsScreen /> );
 
 	const actions = await screen.findAllByLabelText( 'Actions' );
 	await user.click( actions[ 0 ] );

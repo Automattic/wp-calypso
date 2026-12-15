@@ -18,21 +18,21 @@ import RouterLinkButton from '../../../../../components/router-link-button';
 import { formatDate } from '../../../../../utils/datetime';
 import { hasGSuiteWithUs, hasTitanMailWithUs } from '../../../../../utils/domain';
 import { wpcomLink } from '../../../../../utils/link';
-import { chooseDomainRoute } from '../../../emails/choose-domain/route';
-import { chooseEmailSolutionRoute } from '../../../emails/choose-email-solution/domain/route';
+import { emailsChooseDomainRoute } from '../../../emails/choose-domain/route';
+import { emailsChooseEmailSolutionDomainRoute } from '../../../emails/choose-email-solution/domain/route';
 import { emailsRoute } from '../../../emails/route';
 import type { Domain, Site } from '@automattic/api-core';
 
 function getEmailLinkProps( domain: Domain | undefined, hasEmailWithUs: boolean ) {
 	if ( ! domain ) {
-		return { to: chooseDomainRoute.fullPath };
+		return { to: emailsChooseDomainRoute.fullPath };
 	}
 
 	if ( hasEmailWithUs ) {
 		return { to: emailsRoute.fullPath, search: { domainName: domain.domain } };
 	}
 
-	return { to: chooseEmailSolutionRoute.fullPath, params: { domain: domain.domain } };
+	return { to: emailsChooseEmailSolutionDomainRoute.fullPath, params: { domain: domain.domain } };
 }
 
 function WebsiteContentSubmitted( { site }: { site: Site } ) {
@@ -150,7 +150,7 @@ function WebsiteContentSubmissionPending( { site }: { site: Site } ) {
 	);
 }
 
-export default function SiteDifmLiteInProgress( { siteSlug }: { siteSlug: string } ) {
+export default function SiteBuildingInProgressScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: isSubmitted } = useSuspenseQuery( {
 		...siteDifmWebsiteContentQuery( site.ID ),

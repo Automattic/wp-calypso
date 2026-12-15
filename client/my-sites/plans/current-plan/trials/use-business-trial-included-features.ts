@@ -1,4 +1,5 @@
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useTranslate } from 'i18n-calypso';
 import advancedDesignTools from 'calypso/assets/images/plans/wpcom/business-trial/advanced-design-tools.svg';
@@ -94,7 +95,7 @@ export default function useBusinessTrialIncludedFeatures(
 			buttonText: translate( 'Increase visibility' ),
 			buttonClick: () =>
 				seoPageAvailable && siteAdminUrl
-					? ( location.href = siteAdminUrl + 'admin.php?page=jetpack-seo' )
+					? browserLocation.assign( siteAdminUrl + 'admin.php?page=jetpack-seo' )
 					: page( `/marketing/traffic/${ siteSlug }` ),
 		},
 		{

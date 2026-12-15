@@ -9,7 +9,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
-import AddEmailForwarder from '../index';
+import EmailsAddForwarderScreen from '../index';
 import type { EmailAccount } from '@automattic/api-core';
 
 const DOMAIN = 'example.com';
@@ -38,7 +38,7 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 		.persist();
 }
 
-describe( '<AddEmailForwarder>', () => {
+describe( '<EmailsAddForwarderScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
@@ -46,7 +46,7 @@ describe( '<AddEmailForwarder>', () => {
 	// DOTMSD-1342
 	test( 'keeps Save disabled and shows a required-fields hint for an empty form', async () => {
 		mockApi();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		// The form renders once the eligible domain loads.
 		expect( await screen.findByLabelText( 'Forward to' ) ).toBeVisible();
@@ -59,7 +59,7 @@ describe( '<AddEmailForwarder>', () => {
 	test( 'rejects an invalid email in the Forward to field', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
 		await user.type( forwardTo, 'notanemail{Enter}' );
@@ -78,7 +78,7 @@ describe( '<AddEmailForwarder>', () => {
 	test( 'accepts multiple valid forwarding addresses', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		const forwardTo = await screen.findByLabelText( 'Forward to' );
 		await user.type( forwardTo, 'first@example.com{Enter}second@example.com{Enter}' );
@@ -99,7 +99,7 @@ describe( '<AddEmailForwarder>', () => {
 				} as EmailAccount,
 			],
 		} );
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		expect( await screen.findByLabelText( 'Forward to' ) ).toBeVisible();
 		expect( screen.getByRole( 'option', { name: DOMAIN } ) ).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe( '<AddEmailForwarder>', () => {
 		const user = userEvent.setup();
 		render(
 			<>
-				<AddEmailForwarder />
+				<EmailsAddForwarderScreen />
 				<Snackbars />
 			</>
 		);
@@ -150,7 +150,7 @@ describe( '<AddEmailForwarder>', () => {
 
 	test( 'keeps the empty state when no domain supports forwarding', async () => {
 		mockApi( { accounts: [] } );
-		render( <AddEmailForwarder /> );
+		render( <EmailsAddForwarderScreen /> );
 
 		expect(
 			await screen.findByText( 'You do not have any domains eligible for email forwarding.' )

@@ -12,7 +12,7 @@ import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
 
-function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
@@ -73,5 +73,3 @@ function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 		</PageLayout>
 	);
 }
-
-export default SiteAIToolsSetup;

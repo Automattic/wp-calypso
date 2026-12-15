@@ -1,11 +1,8 @@
 import { domainForwardingDeleteMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -56,7 +53,7 @@ const DomainForwardingDeleteModal = ( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>{ __( 'Are you sure you want to delete this domain forwarding rule?' ) }</Text>
 			<ButtonStack justify="flex-end">
 				<Button onClick={ onClose } disabled={ deleteMutation.isPending }>
@@ -71,7 +68,7 @@ const DomainForwardingDeleteModal = ( {
 					{ __( 'Delete' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 };
 

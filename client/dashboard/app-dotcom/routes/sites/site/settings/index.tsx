@@ -33,9 +33,8 @@ import SiteVisibilitySettingsSummary from '../../../../../sites/visibility/compo
 import WebApplicationFirewallSettingsSummary from '../../../../../sites/web-application-firewall/components/web-application-firewall-summary';
 import WordPressSettingsSummary from '../../../../../sites/wordpress-version/components/wordpress-version-summary';
 import WpcomLoginSettingsSummary from '../../../../../sites/wpcom-login/components/wpcom-login-summary';
-import type { SiteSettings } from '@automattic/api-core';
 
-export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: settings } = useSuspenseQuery( siteSettingsQuery( site.ID ) );
 	const siteTypeSupports = getSiteTypeFeatureSupports( site );

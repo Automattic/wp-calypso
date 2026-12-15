@@ -9,14 +9,12 @@ import { receiveProductsList, requestProductsList } from '../actions';
 
 describe( 'actions', () => {
 	let spy;
+	let location;
 
 	beforeEach( () => {
 		spy = vi.fn();
-		global.window = {
-			location: {
-				search: '',
-			},
-		};
+		location = { search: '' };
+		global.window = { location };
 	} );
 
 	const businessPlan = {
@@ -104,7 +102,7 @@ describe( 'actions', () => {
 			[ '?site=x%2F..%2F..%2Fother', [ '/rest/v1.1/products' ] ],
 			[ '?site=x%5C..%5C..%5Cother', [ '/rest/v1.1/products' ] ],
 		] )( 'for %s, requests %j', async ( search, expectedPaths ) => {
-			window.location.search = search;
+			location.search = search;
 
 			await requestProductsList()( spy );
 

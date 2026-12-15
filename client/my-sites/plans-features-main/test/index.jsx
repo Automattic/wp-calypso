@@ -19,6 +19,7 @@ import {
 	PLAN_PERSONAL_2_YEARS,
 	PLAN_ENTERPRISE_GRID_WPCOM,
 } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { Plans } from '@automattic/data-stores';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -461,7 +462,7 @@ describe( 'PlansFeaturesMain', () => {
 		};
 
 		beforeEach( () => {
-			global.document.location.search = '';
+			window.history.replaceState( null, '', window.location.pathname );
 		} );
 
 		test( 'Should render <PlanFeatures /> with tab picker when requested', () => {
@@ -664,7 +665,6 @@ describe( 'PlansFeaturesMain', () => {
 		} );
 	} );
 	describe( 'PlansFeaturesMain. Checkout links built outside submit()', () => {
-		const originalLocation = window.location;
 		const siteState = {
 			sites: {
 				items: { 123: { ID: 123, URL: 'https://example.wordpress.com' } },
@@ -709,10 +709,12 @@ describe( 'PlansFeaturesMain', () => {
 
 		beforeEach( () => {
 			Plans.useCurrentPlan.mockImplementation( () => ( { planSlug: PLAN_BUSINESS } ) );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+			vi.restoreAllMocks();
+			window.history.replaceState( null, '', '/' );
 		} );
 
 		test.each( [
@@ -725,24 +727,18 @@ describe( 'PlansFeaturesMain', () => {
 		] )( '%s: carries source from the URL, and omits it when absent', async ( _, open, path ) => {
 			const search = '?cancel_to=%2Fplans&source=my-jetpack';
 			const stubLocation = ( query ) =>
-				Object.defineProperty( window, 'location', {
-					configurable: true,
-					writable: true,
-					value: {
-						href: `https://wordpress.com/setup/plan-upgrade${ query }`,
-						search: query,
-						pathname: '/setup/plan-upgrade',
-					},
-				} );
+				window.history.replaceState( null, '', `/setup/plan-upgrade${ query }` );
 
 			stubLocation( search );
 			await open();
-			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans&source=my-jetpack` );
+			expect( browserLocation.assign ).toHaveBeenLastCalledWith(
+				`${ path }?cancel_to=%2Fplans&source=my-jetpack`
+			);
 
 			cleanup();
 			stubLocation( '?cancel_to=%2Fplans' );
 			await open();
-			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans` );
+			expect( browserLocation.assign ).toHaveBeenLastCalledWith( `${ path }?cancel_to=%2Fplans` );
 		} );
 	} );
 } );
