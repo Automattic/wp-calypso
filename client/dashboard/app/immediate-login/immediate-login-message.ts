@@ -8,10 +8,7 @@ import { takeImmediateLogin } from './capture-immediate-login';
 
 const normalizeEmail = ( email: string ) => email.trim().toLowerCase();
 
-/**
- * Rendered in the app shell (`app/root`) so an email's immediate-login link can land on any
- * page. Tells the user the link logged them in, once the router has settled on the page.
- */
+/** Rendered in `app/root`: tells the user an immediate-login link logged them in, once the router is idle. */
 export function ImmediateLoginMessage() {
 	const { user } = useAuth();
 	const { createSuccessNotice } = useDispatch( noticesStore );
@@ -22,8 +19,7 @@ export function ImmediateLoginMessage() {
 			return;
 		}
 		const login = takeImmediateLogin();
-		// A failed attempt only has its params removed, as in classic Calypso. An OAuth dashboard
-		// can run as another account than the one the link logged in, which gets no notice.
+		// An OAuth dashboard can run as another account than the one the link logged in.
 		if ( ! login?.isSuccess || normalizeEmail( login.email ) !== normalizeEmail( user.email ) ) {
 			return;
 		}

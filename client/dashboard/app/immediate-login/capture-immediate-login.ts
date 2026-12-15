@@ -14,10 +14,7 @@ export interface ImmediateLogin {
 
 let captured: ImmediateLogin | null = null;
 
-/**
- * Reads the immediate-login params and removes them from the URL. Runs once at boot, before the
- * router starts: a redirect, a 404 or a root error would otherwise drop them or leave them in.
- */
+// Runs at boot, before any redirect can drop the params or a 404 or error page can keep them.
 export function captureImmediateLogin(): void {
 	const { pathname, search, hash } = window.location;
 	const params = new URLSearchParams( search );
