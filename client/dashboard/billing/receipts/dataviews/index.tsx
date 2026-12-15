@@ -412,7 +412,7 @@ function renderServiceNameDescription( receipt: Receipt ) {
 					{ termLabel }
 				</Text>
 			) }
-			{ receiptItem.licensed_quantity && (
+			{ !! receiptItem.licensed_quantity && (
 				<Text isBlock variant="muted" size="12">
 					{ renderTransactionQuantitySummary( receiptItem ) }
 				</Text>
