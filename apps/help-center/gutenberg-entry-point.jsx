@@ -1,7 +1,9 @@
-import { HelpIcon } from '@automattic/help-center';
+// Not `HelpIcon`, which registers the Help Center's store: this page doesn't run the Help Center.
+import HelpIcon from '@automattic/help-center/src/components/help-icon-image';
 import { Button, Fill } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
-import { useEffect, useReducer } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
+import { useEffect, useReducer, useState } from '@wordpress/element';
 import { registerPlugin } from '@wordpress/plugins';
 import ReactDOM from 'react-dom';
 import { useCanvasMode } from './hooks/use-canvas-mode';
@@ -15,6 +17,35 @@ function HelpCenterContent() {
 	const sidebarActionsContainer = document.querySelector( '.edit-site-site-hub__actions' );
 	// Set by the page when it shows the Help Center embedded, in a frame or in its own window.
 	const embed = window.helpCenterEmbed;
+	// The embedded Help Center can't see the editor, so it is told which block to pick guides for.
+	const selectedBlock = useSelect( ( select ) => {
+		const block = select( 'core/block-editor' )?.getSelectedBlock();
+		const type = block && select( 'core/blocks' )?.getBlockType( block.name );
+
+		return type?.title || type?.name || '';
+	}, [] );
+
+	useEffect( () => {
+		window.helpCenterEmbedHost?.setContext( { selectedBlock } );
+	}, [ selectedBlock ] );
+
+	// Where the admin bar shows in the editor, its Help icon is the entry point, as it is where
+	// the Help Center runs on the page. Read once, so the button stays put as editor modes hide it.
+	const [ adminBarEntry ] = useState( () => {
+		const isAdminBarInEditor =
+			!! window.__experimentalAdminBarInEditor ||
+			document.body.classList.contains( 'has-admin-bar-in-editor' ) ||
+			( document.getElementById( 'wpadminbar' )?.offsetHeight ?? 0 ) > 0;
+
+		return isAdminBarInEditor ? document.getElementById( 'wp-admin-bar-help-center' ) : null;
+	} );
+
+	useEffect( () => {
+		// The page hides it on wide screens, where the toolbar's button would be its double.
+		adminBarEntry?.style.setProperty( 'display', 'block', 'important' );
+
+		return () => adminBarEntry?.style.removeProperty( 'display' );
+	}, [ adminBarEntry ] );
 
 	const content = (
 		<>
@@ -46,7 +77,7 @@ function HelpCenterContent() {
 		return sidebarActionsContainer && ReactDOM.createPortal( content, sidebarActionsContainer );
 	}
 
-	return isDesktop && <Fill name="PinnedItems/core">{ content }</Fill>;
+	return isDesktop && ! adminBarEntry && <Fill name="PinnedItems/core">{ content }</Fill>;
 }
 
 /**

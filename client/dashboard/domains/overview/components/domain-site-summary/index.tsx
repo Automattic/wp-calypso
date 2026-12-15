@@ -1,13 +1,16 @@
 import { Domain } from '@automattic/api-core';
 import { siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { getTransientQueryParamsAtPathname } from '../../../../app/transient-query-params';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SiteIcon from '../../../../components/site-icon';
 import SummaryItem from '../../../../components/summary-item';
 import { Text } from '../../../../components/text';
 import { getSiteDisplayName } from '../../../../utils/site-name';
+import { canManageSite } from '../../../../utils/site-permissions';
 
 export default function DomainSiteSettingsSummary( {
 	domain,
@@ -17,6 +20,11 @@ export default function DomainSiteSettingsSummary( {
 	onClick?: () => void;
 } ) {
 	const { data: site } = useQuery( siteByIdQuery( domain.blog_id ) );
+	const { back_to: backToParam } = useSearch( { strict: false } ) as { back_to?: string };
+	// The sidebar remembers `back_to` while the user stays in the domain.
+	const isFromSite = !! (
+		backToParam ?? getTransientQueryParamsAtPathname( `/domains/${ domain.domain }` )?.back_to
+	);
 
 	const shouldShowAttachSite =
 		domain.is_domain_only_site &&
@@ -35,19 +43,27 @@ export default function DomainSiteSettingsSummary( {
 		);
 	}
 
-	// Not a link: the site already leads to this page, so linking back would be circular.
+	const siteSummary = site ? (
+		<HStack as="span" spacing={ 2 } expanded={ false }>
+			<SiteIcon site={ site } size={ 16 } />
+			<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
+		</HStack>
+	) : undefined;
+
+	// Coming from the site, a link back to it would be circular. A domain-only site has no site
+	// overview worth visiting, and the site route rejects sites the user can't manage here, such
+	// as a P2 or one where they aren't an administrator.
+	if ( isFromSite || domain.is_domain_only_site || ! site || ! canManageSite( site ) ) {
+		return <SummaryItem title={ __( 'Site' ) } suffix={ siteSummary } density="medium" />;
+	}
+
 	return (
-		<SummaryItem
+		<RouterLinkSummaryButton
+			to={ `/sites/${ site.slug }` }
 			title={ __( 'Site' ) }
-			suffix={
-				site ? (
-					<HStack as="span" spacing={ 2 } expanded={ false }>
-						<SiteIcon site={ site } size={ 16 } />
-						<Text weight={ 400 }>{ getSiteDisplayName( site ) }</Text>
-					</HStack>
-				) : undefined
-			}
+			suffix={ siteSummary }
 			density="medium"
+			onClick={ onClick }
 		/>
 	);
 }

@@ -3,9 +3,11 @@ import config from '@automattic/calypso-config';
 import { Onboard } from '@automattic/data-stores';
 import { getAssemblerDesign } from '@automattic/design-picker';
 import { Step } from '@automattic/onboarding';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useCallback, useEffect, FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, FormEvent } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
@@ -14,6 +16,7 @@ import { logToLogstash } from 'calypso/lib/logstash';
 import wpcom from 'calypso/lib/wp';
 import { useIsBigSkyEligible } from '../../../../hooks/use-is-site-big-sky-eligible';
 import { useSiteData } from '../../../../hooks/use-site-data';
+import { clearLaunchBigSkyHandoff, isLaunchBigSkyHandoff } from './handoff';
 import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
 import '../processing-step/style.scss';
@@ -77,6 +80,9 @@ const LaunchBigSky: StepType = function ( props ) {
 	const urlQuery = useQuery();
 	const ref = urlQuery.get( 'ref' );
 	const { isEligible } = useIsBigSkyEligible( flow );
+	const [ isConfirmed, setIsConfirmed ] = useState( () =>
+		isLaunchBigSkyHandoff( urlQuery.get( 'siteSlug' ) )
+	);
 	const { setDesignOnSite, setStaticHomepageOnSite, setGoalsOnSite, setIntentOnSite } =
 		useDispatch( SITE_STORE );
 	const goals = useSelect(
@@ -194,9 +200,13 @@ const LaunchBigSky: StepType = function ( props ) {
 		]
 	);
 
+	// The run changes the site, which re-creates onSubmit; it must still start only once.
+	const hasStartedRef = useRef( false );
+
 	const onSubmit = useCallback(
 		async ( event: FormEvent ) => {
 			event.preventDefault();
+			clearLaunchBigSkyHandoff();
 			await Promise.all( [
 				setIntentOnSite( siteSlug, SiteIntent.AIAssembler ),
 				updateBigSkyPlugin( siteId, { enable: true, setup_assembler_theme: true } ),
@@ -211,9 +221,10 @@ const LaunchBigSky: StepType = function ( props ) {
 	);
 
 	useEffect( () => {
-		if ( ! isEligible ) {
+		if ( ! isEligible || ! isConfirmed || hasStartedRef.current ) {
 			return;
 		}
+		hasStartedRef.current = true;
 		const syntheticEvent = {
 			preventDefault: () => {},
 			target: {
@@ -221,10 +232,47 @@ const LaunchBigSky: StepType = function ( props ) {
 			},
 		} as unknown as FormEvent;
 		onSubmit( syntheticEvent );
-	}, [ isEligible, onSubmit ] );
+	}, [ isEligible, isConfirmed, onSubmit ] );
 
 	if ( ! isEligible ) {
 		return null;
+	}
+
+	if ( ! isConfirmed ) {
+		return (
+			<Step.CenteredColumnLayout
+				className="launch-big-sky__confirmation"
+				columnWidth={ 5 }
+				verticalAlign="center"
+				topBar={ <Step.TopBar /> }
+				heading={
+					<Step.Heading
+						text={ __( 'Build this site with AI?' ) }
+						subText={ sprintf(
+							/* translators: %s is the site address, such as example.wordpress.com. */
+							__(
+								'This switches %s to a new theme, replaces its homepage and moves its first page to the trash.'
+							),
+							siteSlug
+						) }
+					/>
+				}
+			>
+				<HStack justify="center" spacing={ 3 }>
+					<Button
+						variant="primary"
+						__next40pxDefaultSize
+						disabled={ ! siteId }
+						onClick={ () => setIsConfirmed( true ) }
+					>
+						{ __( 'Build with AI' ) }
+					</Button>
+					<Button variant="secondary" __next40pxDefaultSize href={ `/home/${ siteSlug }` }>
+						{ __( 'Go to dashboard' ) }
+					</Button>
+				</HStack>
+			</Step.CenteredColumnLayout>
+		);
 	}
 
 	return (

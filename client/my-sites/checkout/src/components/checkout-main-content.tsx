@@ -766,9 +766,13 @@ export default function CheckoutMainContent( {
 
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
-	// Variant 1 on a phone: "Checkout" above the folded summary.
+	// Variant 1 on a phone: "Checkout" above the folded summary. Onboarding's
+	// layout keeps its own heading.
 	const isPhoneTitleInSummary =
-		redesignIdeas.hasRedesignCopy && ! redesignIdeas.hasStepScreens && ! isLargeViewport;
+		! isStepContainerV2 &&
+		redesignIdeas.hasRedesignCopy &&
+		! redesignIdeas.hasStepScreens &&
+		! isLargeViewport;
 	// Variant 2 names its second step as the form in it is named.
 	const contactStepLabel = String(
 		contactDetailsType === 'domain'
@@ -1084,7 +1088,9 @@ export default function CheckoutMainContent( {
 				<DIFMOfferRequestNotice responseCart={ responseCart } />
 				{ isStepContainerV2 ? (
 					<Step.Heading
-						text={ translate( 'Checkout' ) }
+						text={
+							redesignIdeas.hasStepScreens ? translate( 'Your cart' ) : translate( 'Checkout' )
+						}
 						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
@@ -1521,7 +1527,16 @@ export default function CheckoutMainContent( {
 
 	return (
 		<SubmitButtonSlotContext.Provider value={ submitButtonSlotValue }>
-			<StepContainerV2CheckoutFixer isLargeViewport={ isLargeViewport }>
+			<StepContainerV2CheckoutFixer
+				className={ clsx(
+					getCheckoutRedesignClassName( checkoutRedesignVariant ) && [
+						'checkout-wrapper',
+						'is-step-container-v2',
+						getCheckoutRedesignClassName( checkoutRedesignVariant ),
+					]
+				) }
+				isLargeViewport={ isLargeViewport }
+			>
 				<Step.TwoColumnLayout
 					firstColumnWidth={ 8 }
 					secondColumnWidth={ 4 }
@@ -1570,10 +1585,11 @@ export default function CheckoutMainContent( {
 							return <div className="checkout-top-bar-wrapper">{ topBar }</div>;
 						}
 
+						// Variant 2's summary carries the step's button, so it follows the step.
 						return (
 							<>
 								{ topBar }
-								{ checkoutSummary }
+								{ ! redesignIdeas.hasStepScreens && checkoutSummary }
 							</>
 						);
 					} }
@@ -1588,7 +1604,12 @@ export default function CheckoutMainContent( {
 							);
 						}
 
-						return checkoutMainContent;
+						return (
+							<>
+								{ checkoutMainContent }
+								{ redesignIdeas.hasStepScreens && checkoutSummary }
+							</>
+						);
 					} }
 				</Step.TwoColumnLayout>
 				<LeaveCheckoutModal { ...leaveModalProps } />

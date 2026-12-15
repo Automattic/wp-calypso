@@ -4,6 +4,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
 import { vi } from 'vitest';
+import {
+	rememberRequestedLink,
+	wasLinkRequested,
+} from 'calypso/state/login/magic-login/requested-links';
 import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
 
 const mockIsWebAuthnSupported = vi.fn();
@@ -200,7 +204,10 @@ describe( 'HandleEmailedLinkForm view tracking', () => {
 
 		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			'calypso_login_email_link_handle_click_view'
+			'calypso_login_email_link_handle_click_view',
+			{
+				needs_confirmation: true,
+			}
 		);
 	} );
 
@@ -249,6 +256,8 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.localStorage.clear();
+		rememberRequestedLink( 'bob@example.com' );
 	} );
 
 	it( 'renders the mismatch warning without auto-submitting and authenticates on confirmation', async () => {
@@ -294,5 +303,60 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		expect(
 			screen.queryByRole( 'heading', { name: 'You’re signed in to a different account' } )
 		).not.toBeInTheDocument();
+	} );
+
+	it( 'logs in without a click only once per request', () => {
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledTimes( 1 );
+		expect( mismatchProps.recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_login_email_link_handle_click_view',
+			{ needs_confirmation: false }
+		);
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( false );
+	} );
+
+	it( 'keeps the requested link when the URL has no token', () => {
+		render(
+			<HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } token={ undefined } />
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( wasLinkRequested( 'bob@example.com' ) ).toBe( true );
+	} );
+
+	it( 'names the account on the Gravatar confirmation screen', () => {
+		window.localStorage.clear();
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				oauth2Client={ { id: 1854, icon: 'https://example.com/icon.png', title: 'Gravatar' } }
+			/>
+		);
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		expect( screen.getByText( 'Logging in as bob@example.com' ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+	} );
+
+	it( 'waits for a click when this browser did not request the link', async () => {
+		const user = userEvent.setup();
+		window.localStorage.clear();
+
+		render( <HandleEmailedLinkForm { ...mismatchProps } currentUser={ null } /> );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
+		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
+		expect( button ).toBeVisible();
+
+		await user.click( button );
+
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
+			'a-token',
+			redirectTo,
+			null
+		);
 	} );
 } );

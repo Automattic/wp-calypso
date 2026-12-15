@@ -43,6 +43,7 @@
 		"me/email-tracking-consent": true,
 		"notifications/full-view": true,
 		"notifications/mark-all-as-read": true,
+		"notifications/mark-as-unread": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,
 		"notifications/view-settings": true,

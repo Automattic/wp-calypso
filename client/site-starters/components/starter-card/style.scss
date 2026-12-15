@@ -1,0 +1,67 @@
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starters-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	color: var( --studio-gray-100 );
+
+	&:hover,
+	&:focus-visible {
+		color: var( --studio-gray-100 );
+
+		.site-starters-card__image {
+			box-shadow:
+				0 0 0 1px var( --studio-gray-10 ),
+				0 4px 16px color-mix( in srgb, var( --studio-black ) 8%, transparent );
+		}
+
+		.site-starters-card__title {
+			text-decoration: underline;
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: 4px;
+		border-radius: 4px;
+	}
+}
+
+.site-starters-card__image {
+	aspect-ratio: 16 / 10;
+	margin-block-end: 8px;
+	overflow: hidden;
+	border-radius: 4px;
+	background: var( --studio-gray-0 );
+	box-shadow: 0 0 0 1px var( --studio-gray-5 );
+	transition: box-shadow 0.15s ease-out;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+	}
+}
+
+.site-starters-card__title {
+	font-family: $font-sf-pro-display;
+	font-size: rem( 18px );
+	font-weight: 500;
+	line-height: 1.3;
+}
+
+.site-starters-card__excerpt {
+	margin: 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}

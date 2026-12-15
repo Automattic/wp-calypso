@@ -83,8 +83,8 @@ export function toCheckoutRedesignVariant(
 }
 
 /**
- * The redesign covers WordPress.com checkout in the classic layout only. Other
- * brands, gifts, renewals, the onboarding (StepContainerV2) layout, the
+ * The redesign covers WordPress.com checkout, in the classic layout and in
+ * onboarding's (StepContainerV2). Other brands, gifts, renewals, the
  * WooCommerce app (which hides removing and changing items), the copy-site and
  * onboarding-pm flows, and carts whose
  * items today's checkout shows together (a domain bundle, merged identical
@@ -95,7 +95,6 @@ export function isEligibleForCheckoutRedesign( {
 	sitelessCheckoutType,
 	isJetpackNotAtomic,
 	isGravatarDomain,
-	isStepContainerV2,
 	isWooMobileApp = false,
 	signupFlowName,
 	includeGiftsAndRenewals = false,
@@ -104,14 +103,13 @@ export function isEligibleForCheckoutRedesign( {
 	sitelessCheckoutType?: SitelessCheckoutType;
 	isJetpackNotAtomic: boolean;
 	isGravatarDomain: boolean;
-	isStepContainerV2: boolean;
 	isWooMobileApp?: boolean;
 	/** The flow that sent the shopper, from the host. */
 	signupFlowName?: string | null;
 	/** QA previews only (`canPreviewGiftsAndRenewals`): lifts just the gift and renewal rule. */
 	includeGiftsAndRenewals?: boolean;
 } ): boolean {
-	if ( isStepContainerV2 || isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
+	if ( isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
 		return false;
 	}
 	// Flows whose rules today's line items carry: copying a site keeps its

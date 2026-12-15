@@ -16,7 +16,6 @@ import DOMPurify from 'dompurify';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-migration/use-checkout-migration-introductory-offer-sticker';
-import { useInitialIsInStepContainerV2FlowContext } from 'calypso/layout/utils';
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -493,7 +492,6 @@ export default function CheckoutMain( {
 		} );
 	} );
 
-	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const checkoutRedesign = useCheckoutRedesignVariant( {
 		// Jetpack eligibility comes from the site, which loads separately.
 		isEligibilityLoading: isInitialCartLoading || isSiteLoading,
@@ -506,7 +504,6 @@ export default function CheckoutMain( {
 				sitelessCheckoutType: resolvedSitelessCheckoutType,
 				isJetpackNotAtomic,
 				isGravatarDomain,
-				isStepContainerV2,
 				isWooMobileApp: isWcMobileApp(),
 				signupFlowName: signupFlow?.name,
 				includeGiftsAndRenewals: !! checkoutRedesignPreview?.includeGiftsAndRenewals,

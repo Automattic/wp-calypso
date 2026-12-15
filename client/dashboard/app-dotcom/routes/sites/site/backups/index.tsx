@@ -2,7 +2,9 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
+import Notice from '../../../../../components/notice';
 import {
 	BackupsPage,
 	type BackupsNavigation,
@@ -62,7 +64,17 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 			navigation={ navigation }
 			rewindId={ rewindId }
 			hasBackups={ hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) }
-			extraNotices={ <SitesNoticeArbiter /> }
+			extraNotices={
+				<SitesNoticeArbiter>
+					{ site.__inaccessible_jetpack_error && (
+						<Notice variant="warning">
+							{ __(
+								'Your site’s time zone setting is currently unavailable. Dates and times on this page are displayed in UTC instead.'
+							) }
+						</Notice>
+					) }
+				</SitesNoticeArbiter>
+			}
 		/>
 	);
 }

@@ -4,9 +4,11 @@ import { browserLocation } from '@automattic/calypso-url';
 import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
+import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import SitePreview from 'calypso/dashboard/sites/components/site-preview';
 import { isSitePlanPaid, getSitePlanDisplayName } from 'calypso/dashboard/utils/site-plan';
+import { createSiteLaunchIntent } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-launch/intent';
 
 import './style.scss';
 
@@ -24,9 +26,10 @@ interface PreLaunchSiteModalProps {
 /**
  * Gates the classic "launch site" surfaces behind the pre-launch modal.
  *
- * A paid plan + custom domain makes the launch flow auto-skip its steps and
- * launch immediately, so those sites get a confirmation modal first (on confirm
- * we redirect to `launchUrl`). Every other site goes straight to `launchUrl`.
+ * A paid plan + custom domain leaves the launch flow nothing to pick, so those
+ * sites confirm here instead (on confirm we redirect to `launchUrl` with a
+ * one-time launch intent, which lets the flow launch without asking again).
+ * Every other site goes straight to `launchUrl`.
  */
 function PreLaunchSiteModalContent( {
 	siteId,
@@ -102,7 +105,9 @@ function PreLaunchSiteModalContent( {
 			onClose={ onClose }
 			onLaunch={ () => {
 				setIsRedirecting( true );
-				browserLocation.assign( launchUrl );
+				browserLocation.assign(
+					addQueryArgs( launchUrl, { launch_intent: createSiteLaunchIntent( site.ID ) } )
+				);
 			} }
 			preview={
 				site.URL ? (
