@@ -230,23 +230,25 @@ export default function PartnerOffers( {
 						__nextHasNoMarginBottom
 					/>
 				) : (
-					<ToggleGroupControl
-						label={ __( 'Offer type' ) }
-						value={ filter }
-						hideLabelFromVision
-						isBlock={ false }
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-						onChange={ handleFilterChange }
-					>
-						{ options.map( ( option ) => (
-							<ToggleGroupControlOption
-								key={ option.value }
-								value={ option.value }
-								label={ option.label }
-							/>
-						) ) }
-					</ToggleGroupControl>
+					<div className="exclusive-offers-filter">
+						<ToggleGroupControl
+							label={ __( 'Offer type' ) }
+							value={ filter }
+							hideLabelFromVision
+							isBlock
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							onChange={ handleFilterChange }
+						>
+							{ options.map( ( option ) => (
+								<ToggleGroupControlOption
+									key={ option.value }
+									value={ option.value }
+									label={ option.label }
+								/>
+							) ) }
+						</ToggleGroupControl>
+					</div>
 				) }
 			</HStack>
 			<VStack spacing={ 12 }>
