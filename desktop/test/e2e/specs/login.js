@@ -139,9 +139,11 @@ describe( 'User Can log in', () => {
 		const loginButton = await mainWindow.waitForSelector(
 			'a:has-text("Log in with WordPress.com")'
 		);
-		const href = await loginButton.getAttribute( 'href' );
+		const url = new URL( await loginButton.getAttribute( 'href' ), BASE_URL );
 		// eslint-disable-next-line jest/no-standalone-expect
-		expect( href ).toBe( '/desktop-start-login' );
+		expect( url.pathname ).toBe( '/desktop-start-login' );
+		// eslint-disable-next-line jest/no-standalone-expect
+		expect( url.searchParams.get( 'state' ) ).toBeTruthy();
 	} );
 
 	skipIfOAuthLogin( 'Log in with username and password', async function () {
