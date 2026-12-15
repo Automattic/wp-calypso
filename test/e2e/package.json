@@ -44,6 +44,7 @@
 		"@playwright/browser-chromium": "1.57.0",
 		"@playwright/test": "1.57.0",
 		"@zip.js/zip.js": "2.8.17",
+		"dotenv": "^18.0.10",
 		"mailosaur": "^8.4.0",
 		"playwright": "1.57.0",
 		"playwright-ctrf-json-reporter": "^0.0.27"

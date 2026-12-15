@@ -1,15 +1,12 @@
 // This has to be done in a separate file so we can ensure the environment
 // variables get loaded before `@automattic/calypso-e2e` is imported.
-import { existsSync } from 'fs';
 import { resolve } from 'path';
+import { config } from 'dotenv';
 import { getWorktreePort } from '../../client/server/config/default-port';
 
 const repoRoot = resolve( __dirname, '../..' );
 
-const envFile = resolve( repoRoot, '.env' );
-if ( existsSync( envFile ) ) {
-	process.loadEnvFile( envFile );
-}
+config( { path: resolve( repoRoot, '.env' ), quiet: true } );
 
 // The local dev server of a linked git worktree listens on its own default port.
 const worktreePort = getWorktreePort( repoRoot );

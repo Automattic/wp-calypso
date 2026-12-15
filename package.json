@@ -258,6 +258,7 @@
 		"babel-loader": "^10.1.1",
 		"chalk": "^4.1.2",
 		"chroma-js": "^2.6.0",
+		"dotenv": "^18.0.10",
 		"dotenv-webpack": "^10.0.0",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.2.0",

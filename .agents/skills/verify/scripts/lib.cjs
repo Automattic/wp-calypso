@@ -7,10 +7,7 @@ const path = require( 'node:path' );
 const REPO_ROOT = path.resolve( __dirname, '../../../..' );
 const e2eRequire = createRequire( path.join( REPO_ROOT, 'test/e2e/package.json' ) );
 
-const ENV_FILE = path.join( REPO_ROOT, '.env' );
-if ( fs.existsSync( ENV_FILE ) ) {
-	process.loadEnvFile( ENV_FILE );
-}
+e2eRequire( 'dotenv' ).config( { path: path.join( REPO_ROOT, '.env' ), quiet: true } );
 
 const { getDefaultPort } = require(
 	path.join( REPO_ROOT, 'client/server/config/default-port.js' )
