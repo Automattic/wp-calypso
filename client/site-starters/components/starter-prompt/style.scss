@@ -27,23 +27,40 @@
 	}
 }
 
+// Pinned near the top on larger screens, so opening the prompt grows the dialog downward
+// instead of moving it.
+.site-starter-prompt-modal__overlay {
+	@media ( min-width: $break-small ) {
+		align-items: flex-start;
+		padding-block-start: 12vh;
+
+		.site-starter-prompt-modal {
+			margin-block-start: 0;
+		}
+	}
+}
+
+// Spacing: 8 inside a group, 12 between a marker and its text, 24 between groups, 32 round the edge.
 .site-starter-prompt-modal {
-	width: 560px;
+	width: 520px;
 	border-radius: 16px;
 	font-family: $font-sf-pro-text;
+	color: var( --studio-gray-80 );
+
+	.components-modal__content {
+		margin: 0;
+		padding: 32px;
+	}
 
 	// On a phone, a sheet across the bottom of the screen.
 	@media ( max-width: $break-small ) {
 		width: 100%;
 		border-end-start-radius: 0;
 		border-end-end-radius: 0;
-	}
 
-	.components-modal__content {
-		padding: 32px;
-
-		@media ( max-width: $break-small ) {
+		.components-modal__content {
 			padding: 24px;
+			padding-block-end: calc( 24px + env( safe-area-inset-bottom ) );
 		}
 	}
 }
@@ -51,50 +68,57 @@
 .site-starter-prompt-modal__header {
 	display: flex;
 	justify-content: space-between;
-	align-items: flex-start;
+	align-items: center;
 	gap: 16px;
 	margin-block-end: 24px;
 
 	h2 {
 		font-family: $font-recoleta;
-		font-size: rem( 32px );
+		font-size: rem( 28px );
 		font-weight: 400;
-		line-height: 1.15;
-		letter-spacing: -0.5px;
+		line-height: 1.2;
 		color: var( --studio-gray-100 );
 	}
 }
 
 .site-starter-prompt-modal__close.components-button {
 	flex: none;
-	border-radius: 50%;
-	background: var( --studio-gray-0 );
+	margin-inline-end: -8px;
+
+	@media ( max-width: $break-small ) {
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		margin-inline-end: -12px;
+	}
 }
 
 .site-starter-prompt-modal__steps {
 	display: flex;
 	flex-direction: column;
-	gap: 28px;
+	gap: 24px;
 	margin: 0;
 	list-style: none;
 }
 
+// The marker sits on the heading's line, and everything under it lines up with the heading.
 .site-starter-prompt-modal__step {
-	display: flex;
-	gap: 16px;
+	display: grid;
+	grid-template-columns: 24px minmax( 0, 1fr );
+	column-gap: 12px;
 }
 
 .site-starter-prompt-modal__marker {
 	display: grid;
-	flex: none;
 	place-items: center;
-	width: 32px;
-	height: 32px;
+	width: 24px;
+	height: 24px;
 	border-radius: 50%;
 	background: var( --studio-gray-0 );
-	font-size: rem( 15px );
+	font-size: rem( 12px );
 	font-weight: 600;
-	color: var( --studio-gray-90 );
+	line-height: 1;
+	color: var( --studio-gray-80 );
 
 	&.is-done {
 		background: var( --studio-green-5 );
@@ -103,76 +127,93 @@
 
 .site-starter-prompt-modal__check svg {
 	display: block;
-	width: 20px;
-	height: 20px;
+	width: 18px;
+	height: 18px;
 	fill: var( --studio-green-60 );
 }
 
 .site-starter-prompt-modal__step-body {
 	display: flex;
-	flex: 1;
 	flex-direction: column;
 	gap: 8px;
-	min-width: 0;
-	padding-block-start: 4px;
 
 	h3 {
-		font-size: rem( 18px );
+		font-size: rem( 16px );
 		font-weight: 600;
-		line-height: 1.3;
+		line-height: 24px;
 		color: var( --studio-gray-100 );
+	}
+
+	p {
+		margin: 0;
 	}
 }
 
 .site-starter-prompt-modal__links {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px 20px;
+	gap: 16px;
 
+	// A little wider than their text, so the focus ring has room, without moving the text.
 	.components-button.is-link {
-		font-size: rem( 15px );
+		margin-inline: -2px;
+		padding-inline: 2px;
+		font-size: rem( 14px );
 		font-weight: 500;
 		text-decoration: none;
-	}
-}
 
-.site-starter-prompt-modal__tool {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	font-size: rem( 15px );
-	font-weight: 500;
-	color: var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-	text-decoration: none;
-
-	&:hover {
-		text-decoration: underline;
+		// Taller on a phone, for a finger.
+		@media ( max-width: $break-small ) {
+			margin-block: -12px;
+			padding-block: 12px;
+		}
 	}
 }
 
 .site-starter-prompt-modal__prompt {
 	overflow-y: auto;
-	max-height: 200px;
+	max-height: min( 320px, 40vh );
 	padding: 12px;
 	border-radius: 8px;
 	background: var( --studio-gray-0 );
 	font-size: rem( 14px );
 	line-height: 1.5;
-	color: var( --studio-gray-80 );
 	white-space: pre-line;
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: 2px;
+	}
 }
 
-.site-starter-prompt-modal__note {
+.site-starter-prompt-modal__tools {
+	display: grid;
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	gap: 8px;
+}
+
+.site-starter-prompt-modal__tool.components-button {
+	justify-content: center;
+	min-height: 48px;
+	gap: 8px;
+	border-radius: 4px;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
+}
+
+.site-starter-prompt-modal__note,
+.site-starter-prompt-modal__footer {
 	font-size: rem( 14px );
 	line-height: 1.5;
 	color: var( --studio-gray-60 );
 }
 
 .site-starter-prompt-modal__footer {
-	margin-block-start: 28px;
-	padding-block-start: 20px;
-	border-block-start: 1px solid var( --studio-gray-5 );
-	font-size: rem( 15px );
-	line-height: 1.5;
-	color: var( --studio-gray-70 );
+	margin-block-start: 24px;
+	margin-block-end: 0;
 }

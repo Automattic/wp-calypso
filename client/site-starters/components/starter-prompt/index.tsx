@@ -1,13 +1,15 @@
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button, Modal } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
-import { createInterpolateElement, useId, useState } from '@wordpress/element';
+import { createInterpolateElement, useEffect, useId, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, close } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
+
+const COPIED_DURATION_MS = 2000;
 
 // The same logos as the AI tools on the MCP settings page.
 const LOGO_BASE_URL = 'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/assets/home/agents/';
@@ -31,6 +33,7 @@ const AI_TOOLS = [
 type PromptModalProps = {
 	prompt: string;
 	isCopied: boolean;
+	justCopied: boolean;
 	copyRef: React.Ref< HTMLButtonElement >;
 	onClose: () => void;
 };
@@ -38,8 +41,14 @@ type PromptModalProps = {
 /**
  * What to do with the copied prompt: open it in an agent, or paste it into another one.
  */
-function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps ) {
+function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: PromptModalProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const getCopyLabel = () => {
+		if ( justCopied ) {
+			return __( 'Copied' );
+		}
+		return isCopied ? __( 'Copy again' ) : __( 'Copy prompt' );
+	};
 	const locale = useLocale();
 	const [ isPromptShown, setIsPromptShown ] = useState( false );
 	const promptId = useId();
@@ -47,6 +56,7 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 	return (
 		<Modal
 			className="site-starter-prompt-modal"
+			overlayClassName="site-starter-prompt-modal__overlay"
 			__experimentalHideHeader
 			contentLabel={ __( 'Build with your agent' ) }
 			onRequestClose={ onClose }
@@ -55,6 +65,7 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 				<h2>{ __( 'Build with your agent' ) }</h2>
 				<Button
 					className="site-starter-prompt-modal__close"
+					size="compact"
 					icon={ close }
 					label={ __( 'Close' ) }
 					onClick={ onClose }
@@ -73,7 +84,7 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 						<h3>{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }</h3>
 						<div className="site-starter-prompt-modal__links">
 							<Button ref={ copyRef } variant="link">
-								{ isCopied ? __( 'Copy again' ) : __( 'Copy prompt' ) }
+								{ getCopyLabel() }
 							</Button>
 							<Button
 								variant="link"
@@ -85,7 +96,14 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 							</Button>
 						</div>
 						{ isPromptShown && (
-							<p id={ promptId } className="site-starter-prompt-modal__prompt">
+							<p
+								id={ promptId }
+								className="site-starter-prompt-modal__prompt"
+								// It scrolls, so it takes focus: the keyboard can scroll it too.
+								// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+								tabIndex={ 0 }
+								aria-label={ __( 'Prompt' ) }
+							>
 								{ prompt }
 							</p>
 						) }
@@ -98,11 +116,13 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 					</span>
 					<div className="site-starter-prompt-modal__step-body">
 						<h3>{ __( 'Continue with your agent' ) }</h3>
-						<div className="site-starter-prompt-modal__links">
+						<div className="site-starter-prompt-modal__tools">
 							{ AI_TOOLS.map( ( tool ) => (
-								<a
+								<Button
+									__next40pxDefaultSize
 									key={ tool.key }
 									className="site-starter-prompt-modal__tool"
+									variant="secondary"
 									href={ tool.getUrl( prompt ) }
 									target="_blank"
 									rel="noopener noreferrer"
@@ -114,7 +134,7 @@ function PromptModal( { prompt, isCopied, copyRef, onClose }: PromptModalProps )
 								>
 									<img src={ tool.logo } alt="" width={ 20 } height={ 20 } />
 									{ tool.name }
-								</a>
+								</Button>
 							) ) }
 						</div>
 						<p className="site-starter-prompt-modal__note">
@@ -153,6 +173,15 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ isOpen, setIsOpen ] = useState( false );
 	const [ isCopied, setIsCopied ] = useState( false );
+	// Copy again says "Copied" for a moment, so a second copy shows it worked too.
+	const [ justCopied, setJustCopied ] = useState( false );
+
+	useEffect( () => {
+		if ( justCopied ) {
+			const timeout = setTimeout( () => setJustCopied( false ), COPIED_DURATION_MS );
+			return () => clearTimeout( timeout );
+		}
+	}, [ justCopied ] );
 
 	const onCopied = () => {
 		setIsCopied( true );
@@ -160,7 +189,10 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 	};
 	// The button copies the prompt as it opens the modal, so step one is already done.
 	const buttonCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, onCopied );
-	const modalCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, onCopied );
+	const modalCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, () => {
+		onCopied();
+		setJustCopied( true );
+	} );
 
 	if ( ! prompt ) {
 		return null;
@@ -190,6 +222,7 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 				<PromptModal
 					prompt={ prompt }
 					isCopied={ isCopied }
+					justCopied={ justCopied }
 					copyRef={ modalCopyRef }
 					onClose={ () => setIsOpen( false ) }
 				/>
