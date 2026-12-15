@@ -116,8 +116,10 @@ describe( 'Claude sign-in without a matching account', () => {
 	const originalFetch = window.fetch;
 	const originalScrollTo = window.scrollTo;
 
-	beforeAll( () => {
+	// The second factor form loads on demand, which can outlast the wait for its field.
+	beforeAll( async () => {
 		config.disable( 'blackbox' );
+		await import( 'calypso/blocks/login/two-factor-authentication/two-factor-content' );
 	} );
 
 	beforeEach( () => {
