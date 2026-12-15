@@ -72,12 +72,6 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 				/>
 			</div>
 
-			<p className="site-starter-prompt-modal__intro">
-				{ __(
-					'Paste the prompt into your AI app. It asks a few questions about you and your business, then builds a site like this one on WordPress.com.'
-				) }
-			</p>
-
 			<div className="site-starter-prompt-modal__copied">
 				<div className="site-starter-prompt-modal__copied-bar">
 					<p className="site-starter-prompt-modal__status">
@@ -111,6 +105,12 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 					</p>
 				) }
 			</div>
+
+			<p className="site-starter-prompt-modal__intro">
+				{ __(
+					'Paste the prompt into your AI app. It asks a few questions about you and your business, then builds a site like this one on WordPress.com.'
+				) }
+			</p>
 
 			<section className="site-starter-prompt-modal__agents">
 				<div className="site-starter-prompt-modal__tools">

@@ -96,7 +96,6 @@
 // The copied prompt: a quiet bar saying so, which opens to show the prompt itself.
 .site-starter-prompt-modal__copied {
 	overflow: hidden;
-	margin-block-end: 24px;
 	border-radius: 8px;
 	background: var( --studio-gray-0 );
 }
@@ -107,7 +106,9 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 8px 16px;
-	padding-block: 12px;
+	// As tall as the buttons under it.
+	min-height: 48px;
+	padding-block: 8px;
 	padding-inline: 16px;
 }
 
@@ -134,10 +135,7 @@
 }
 
 .site-starter-prompt-modal__intro {
-	margin-block: -8px 24px;
-	font-size: rem( 16px );
-	line-height: 1.5;
-	color: var( --studio-gray-70 );
+	margin-block: 8px 24px;
 }
 
 .site-starter-prompt-modal__links {
@@ -207,6 +205,7 @@
 	}
 }
 
+.site-starter-prompt-modal__intro,
 .site-starter-prompt-modal__note,
 .site-starter-prompt-modal__footer {
 	font-size: rem( 14px );
