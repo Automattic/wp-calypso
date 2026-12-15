@@ -19,7 +19,13 @@ export function getClaimedLaunchUrl( launchUrl: string ): string {
 
 function initialize() {
 	// Before the redirect to `/start`, which drops the fragment.
-	stashClaimSecretFromUrl();
+	const hasSecret = stashClaimSecretFromUrl();
+
+	// The link someone was given shows them their site, with no account. The site's own "Keep this
+	// site" link, which has no secret, is the one that claims it.
+	if ( hasSecret || window.location.pathname.endsWith( `/${ STEPS.OPEN_CLAIM_PREVIEW.slug }` ) ) {
+		return [ STEPS.OPEN_CLAIM_PREVIEW ];
+	}
 
 	return stepsWithRequiredLogin( [ STEPS.CLAIM_PREVIEW ] );
 }

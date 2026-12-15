@@ -14,13 +14,14 @@ export function getClaimBlogId( search: string = window.location.search ): numbe
 /**
  * Moves the secret from the address into session storage, keyed by the preview, and strips it from
  * the address. Runs on every load of the flow; a load without a secret keeps the stored one.
+ * @returns Whether the address carried a secret.
  */
-export function stashClaimSecretFromUrl() {
+export function stashClaimSecretFromUrl(): boolean {
 	const hash = new URLSearchParams( window.location.hash.replace( /^#/, '' ) );
 	const secret = hash.get( 'claim' );
 
 	if ( secret === null ) {
-		return;
+		return false;
 	}
 
 	const blogId = getClaimBlogId();
@@ -41,6 +42,8 @@ export function stashClaimSecretFromUrl() {
 		'',
 		window.location.pathname + window.location.search + ( rest ? `#${ rest }` : '' )
 	);
+
+	return true;
 }
 
 export function getClaimSecret( blogId: number ): string | null {

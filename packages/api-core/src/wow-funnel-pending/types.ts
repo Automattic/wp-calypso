@@ -38,6 +38,17 @@ export type WowFunnelPending =
 	WowFunnelPendingSite | ( { pending: false } & WowFunnelPreviewSites );
 
 /**
+ * A preview site opened from its claim link.
+ */
+export interface OpenedPreviewSite {
+	blog_id: number;
+	/** The address that lets visitors past Coming Soon; null while the site is being set up. */
+	preview_url: string | null;
+	/** When the preview is deleted unless someone keeps it, as an ISO 8601 date. */
+	expires_at: string | null;
+}
+
+/**
  * A preview site the user has just claimed.
  */
 export interface PreviewSiteClaim {

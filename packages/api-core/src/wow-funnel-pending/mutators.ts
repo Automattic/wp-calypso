@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { PreviewSiteClaim } from './types';
+import type { OpenedPreviewSite, PreviewSiteClaim } from './types';
 
 /**
  * Deletes one of the user's unbought preview sites. WordPress.com tears it down in the
@@ -13,6 +13,25 @@ export async function discardPreviewSite( blogId: number ): Promise< { discarded
 			apiNamespace: 'wpcom/v2',
 		},
 		{ blog_id: blogId }
+	);
+}
+
+/**
+ * Opens a preview site from its claim link, signed in or not. WordPress.com saves the claim secret in a
+ * cookie that scripts can't read, so the preview's own "Keep this site" link works without it.
+ * @param blogId The preview site, from the claim link.
+ * @param claimSecret The claim secret, from the claim link. Without it, the request succeeds only if this browser kept the cookie.
+ */
+export async function openPreviewSite(
+	blogId: number,
+	claimSecret?: string | null
+): Promise< OpenedPreviewSite > {
+	return wpcom.req.post(
+		{
+			path: `/wow-funnel/preview-sites/${ blogId }/open`,
+			apiNamespace: 'wpcom/v2',
+		},
+		{ ...( claimSecret && { claim_secret: claimSecret } ) }
 	);
 }
 

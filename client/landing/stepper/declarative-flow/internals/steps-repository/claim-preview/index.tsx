@@ -55,7 +55,7 @@ async function requestClaim(
 			claim: await claimPreviewSiteWithSession( blogId, claimSecret, getTracksAnonymousUserId() ),
 		};
 	} catch ( error ) {
-		const code = ( error as { error?: string } | null )?.error;
+		const code = ( error as { code?: string } | null )?.code;
 
 		if ( code && RETRYABLE_ERRORS.includes( code ) ) {
 			return undefined;
@@ -71,8 +71,9 @@ function recordClaimEvent( name: string, props: Record< string, unknown > = {} )
 }
 
 /**
- * Keeps an anonymous preview site for the signed-in person, with the secret its claim link
- * carried. There is no confirm step: the claim runs as soon as the person is signed in.
+ * Keeps an anonymous preview site for the signed-in person, with the secret its claim link saved in
+ * this browser. They get here by choosing "Keep this site", so the claim runs as soon as they are
+ * signed in.
  */
 const ClaimPreview: StepType< {
 	submits: { launchUrl: string };
