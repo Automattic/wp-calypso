@@ -119,6 +119,9 @@ const SocialLoginItem = ( {
 	};
 
 	const disconnectSocialLogin = () => {
+		recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_click', {
+			social_account_type: lowerCaseService,
+		} );
 		disconnectSocialUser( lowerCaseService, {
 			onSettled: () => {
 				setIsRemoveDialogOpen( false );
@@ -151,7 +154,9 @@ const SocialLoginItem = ( {
 					isConnected,
 					responseHandler,
 					handleDisconnect: () => {
-						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open' );
+						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open', {
+							social_account_type: lowerCaseService,
+						} );
 						setIsRemoveDialogOpen( true );
 					},
 					isLoading: isConnectingSocialUser,
@@ -178,6 +183,7 @@ const SocialLoginItem = ( {
 };
 
 export default function SecuritySocialLoginsScreen() {
+	const { recordTracksEvent } = useAnalytics();
 	const redirectUri =
 		typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
 	// Connecting clears the query, and the row has to stay to show the result.
@@ -233,6 +239,12 @@ export default function SecuritySocialLoginsScreen() {
 								href={ wpcomLink( '/me/connect-claude' ) }
 								openInNewTab
 								rel="noopener noreferrer"
+								onClick={ () =>
+									recordTracksEvent(
+										'calypso_dashboard_security_social_logins_connector_link_click',
+										{ social_account_type: 'claude' }
+									)
+								}
 							>
 								{ __( 'Use Claude with your WordPress.com sites' ) }
 							</Link>
