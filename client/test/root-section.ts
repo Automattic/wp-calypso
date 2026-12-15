@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { isEnabled } from '@automattic/calypso-config';
 import pageLibrary from '@automattic/calypso-router';
 import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/dom';
@@ -35,17 +34,15 @@ function initRouter( { state }: { state: any } ) {
 }
 
 describe( 'Logged In Landing Page', () => {
-	if ( isEnabled( 'dashboard/enable-percentage-rollout' ) ) {
-		test( 'rollout cohort user with no sites goes to Sites Dashboard', async () => {
-			const state = { currentUser: { id: 1 }, sites: { items: {} }, ui: {} };
-			const { page } = initRouter( { state } );
-			const assign = mockLocationAssign();
+	test( 'user with no sites goes to Sites Dashboard', async () => {
+		const state = { currentUser: { id: 1 }, sites: { items: {} }, ui: {} };
+		const { page } = initRouter( { state } );
+		const assign = mockLocationAssign();
 
-			page( '/' );
+		page( '/' );
 
-			await waitFor( () => expect( assign ).toHaveBeenCalledWith( dashboardLink( '/sites' ) ) );
-		} );
-	}
+		await waitFor( () => expect( assign ).toHaveBeenCalledWith( dashboardLink( '/sites' ) ) );
+	} );
 
 	test( 'user with a primary site but no permissions goes to day stats', async () => {
 		const state = {
@@ -108,43 +105,41 @@ describe( 'Logged In Landing Page', () => {
 		await waitFor( () => expect( page.current ).toBe( '/stats/day/test.jurassic.ninja' ) );
 	} );
 
-	if ( isEnabled( 'dashboard/enable-percentage-rollout' ) ) {
-		test( 'rollout cohort user who opts in goes to sites page', async () => {
-			const state = {
-				currentUser: {
-					id: 1,
-					capabilities: { 1: { edit_posts: true } },
-					user: { primary_blog: 1, site_count: 2 },
+	test( 'user who opts in goes to sites page', async () => {
+		const state = {
+			currentUser: {
+				id: 1,
+				capabilities: { 1: { edit_posts: true } },
+				user: { primary_blog: 1, site_count: 2 },
+			},
+			preferences: {
+				localValues: {
+					'sites-landing-page': { useSitesAsLandingPage: true, updatedAt: 1111 },
+					'reader-landing-page': { useReaderAsLandingPage: false, updatedAt: 1111 },
 				},
-				preferences: {
-					localValues: {
-						'sites-landing-page': { useSitesAsLandingPage: true, updatedAt: 1111 },
-						'reader-landing-page': { useReaderAsLandingPage: false, updatedAt: 1111 },
+			},
+			ui: {},
+			sites: {
+				items: {
+					1: {
+						ID: 1,
+						URL: 'https://test.wordpress.com',
+					},
+					2: {
+						ID: 2,
+						URL: 'https://test.jurassic.ninja',
+						jetpack: true,
 					},
 				},
-				ui: {},
-				sites: {
-					items: {
-						1: {
-							ID: 1,
-							URL: 'https://test.wordpress.com',
-						},
-						2: {
-							ID: 2,
-							URL: 'https://test.jurassic.ninja',
-							jetpack: true,
-						},
-					},
-				},
-			};
-			const { page } = initRouter( { state } );
-			const assign = mockLocationAssign();
+			},
+		};
+		const { page } = initRouter( { state } );
+		const assign = mockLocationAssign();
 
-			page( '/' );
+		page( '/' );
 
-			await waitFor( () => expect( assign ).toHaveBeenCalledWith( dashboardLink( '/sites' ) ) );
-		} );
-	}
+		await waitFor( () => expect( assign ).toHaveBeenCalledWith( dashboardLink( '/sites' ) ) );
+	} );
 
 	test( 'user who opts in goes to reader page', async () => {
 		const state = {

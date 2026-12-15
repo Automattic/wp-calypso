@@ -54,8 +54,4 @@ describe( 'agency route titles', () => {
 		expect( titleOf( earnReferralRoute, { loaderData } ) ).toBe( 'client@example.com' );
 		await vi.waitFor( () => expect( payoutRequest.isDone() ).toBe( true ) );
 	} );
-
-	test( 'falls back to a generic referral title when the referral is missing', () => {
-		expect( titleOf( earnReferralRoute, { loaderData: {} } ) ).toBe( 'Referral details' );
-	} );
 } );

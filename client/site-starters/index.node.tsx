@@ -12,6 +12,7 @@ import {
 	renderDirectory,
 	renderStarter,
 } from 'calypso/site-starters/controller';
+import type { QueryClient } from '@tanstack/react-query';
 import type { RouterContext, RouterNext } from 'calypso/site-starters/types';
 
 // The query options retry failed requests for the client; the server answers without waiting.
@@ -53,10 +54,29 @@ function fetchStarter( context: RouterContext, next: RouterNext ) {
 		return;
 	}
 
+	const locale = getLocale( context );
+
 	queryClient
-		.fetchQuery( { ...siteStarterQuery( getLocale( context ), params.slug ), retry: false } )
+		.fetchQuery( { ...siteStarterQuery( locale, params.slug ), retry: false } )
+		.then( ( starter ) =>
+			fetchRelatedStarters( queryClient, locale, starter.categories[ 0 ]?.slug )
+		)
 		.then( () => next() )
 		.catch( ( error ) => next( isNotFoundError( error ) ? createNotFoundError() : error ) );
+}
+
+/**
+ * Loads the starters that share the starter's first category, so the related starters render on the
+ * server. Without them, the page still renders and the client loads them.
+ */
+function fetchRelatedStarters( queryClient: QueryClient, locale: string, category?: string ) {
+	if ( ! category ) {
+		return;
+	}
+
+	return queryClient
+		.fetchQuery( { ...siteStartersQuery( locale, category ), retry: false } )
+		.catch( () => {} );
 }
 
 export default function ( router: ReturnType< typeof serverRouter > ) {

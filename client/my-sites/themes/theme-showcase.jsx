@@ -26,7 +26,6 @@ import ShowcaseThemeCollection from 'calypso/my-sites/themes/collections/showcas
 import ThemeCollectionViewHeader from 'calypso/my-sites/themes/collections/theme-collection-view-header';
 import FilterBarModern from 'calypso/my-sites/themes/filter-bar-modern';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import getSiteEditorUrl from 'calypso/state/selectors/get-site-editor-url';
 import getSiteFeaturesById from 'calypso/state/selectors/get-site-features';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
@@ -923,7 +922,6 @@ const mapStateToProps = ( state, { siteId, filter, isSiteRoute } ) => {
 		isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 			isSiteRoute,
 			isLoggedIn,
-			dashboardOptIn: hasDashboardOptIn( state ),
 		} ),
 	};
 };
