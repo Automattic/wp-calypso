@@ -13,6 +13,10 @@ yarn start-a8c-for-agencies:vite
 
 `yarn start-jetpack-cloud:vite` serves Jetpack Cloud on `http://jetpack.cloud.localhost:3000`, and `yarn start-a8c-for-agencies:vite` serves A4A on `http://agencies.localhost:3000`. Like their webpack counterparts, both need port 3000 for sign-in: run them with `PORT=3000` in a worktree, which otherwise gets a port of its own.
 
+### Usage stat
+
+Each start counts once in the `calypso-vite-start` stats group, to show how much the Vite scripts are used. The request to `pixel.wp.com` names the config env and nothing else. It's skipped in CI, and when `DO_NOT_TRACK=1` is set.
+
 ### Known differences
 
 - Logged-out, server-rendered pages such as `/themes` show unstyled content for a moment: the server links the global stylesheet, and the section's styles arrive with its JavaScript.
