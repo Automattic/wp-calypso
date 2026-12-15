@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { login } from 'calypso/lib/paths';
 import { isWpccFlow } from 'calypso/signup/is-flow';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -16,12 +15,6 @@ export type LoginAllowedService = SocialService | 'magic-login' | 'qr-code' | 'e
 
 /** All service identifiers that can appear in allowedSocialServices lists. */
 export type AllowedSocialService = SignupAllowedService | LoginAllowedService;
-
-/** The post-auth destination when nothing else asked for a redirect. */
-export const getSocialLandingPath = < T >( service: string | undefined, fallback: T ) =>
-	service === 'claude' && config.isEnabled( 'sign-in-with-claude' )
-		? '/me/connect-claude'
-		: fallback;
 
 export const getUxMode = ( state: AppState ) => {
 	const currentRoute = getCurrentRoute( state );

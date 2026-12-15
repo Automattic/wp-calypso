@@ -173,7 +173,7 @@ describe( 'Claude sign-in without a matching account', () => {
 		);
 		await waitFor( () =>
 			expect( container.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue(
-				'https://wordpress.com/me/connect-claude'
+				'https://wordpress.com/home'
 			)
 		);
 	} );

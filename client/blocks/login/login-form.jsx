@@ -28,7 +28,7 @@ import { withBlackboxProtection } from 'calypso/blocks/login/with-blackbox-prote
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
-import { getRedirectUri, getSocialLandingPath } from 'calypso/components/social-buttons/utils';
+import { getRedirectUri } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
 import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
@@ -1025,11 +1025,6 @@ export class LoginForm extends Component {
 			}
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
-
-			// A WPCC signup returns through the login callback and keeps its target under `signup_redirect_to`.
-			if ( ! redirectTo && ! hasSignupRedirect ) {
-				redirectTo = getSocialLandingPath( result.service, redirectTo );
-			}
 		}
 
 		this.props.loginSocialUser( result, redirectTo ).then(

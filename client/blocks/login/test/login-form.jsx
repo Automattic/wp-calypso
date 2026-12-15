@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
-import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
@@ -23,12 +22,9 @@ import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
-const mockFlags = vi.hoisted( () => ( { claude: true } ) );
-
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
 	const actual = await importOriginal();
-	const isEnabled = ( flag ) =>
-		flag === 'sign-in-with-claude' ? mockFlags.claude : actual.isEnabled( flag );
+	const isEnabled = ( flag ) => flag === 'sign-in-with-claude' || actual.isEnabled( flag );
 	const mocked = Object.assign( ( key ) => actual.default( key ), actual.default, { isEnabled } );
 	return { ...actual, default: mocked, isEnabled };
 } );
@@ -378,12 +374,10 @@ describe( 'LoginForm', () => {
 		const mockFetch = vi.fn();
 
 		beforeEach( () => {
-			mockFlags.claude = true;
 			window.fetch = mockFetch;
 		} );
 
 		afterEach( () => {
-			mockFlags.claude = true;
 			window.fetch = originalFetch;
 			mockFetch.mockReset();
 			window.sessionStorage.clear();
@@ -391,59 +385,20 @@ describe( 'LoginForm', () => {
 
 		test.each( [
 			[ 'passes the query redirect_to to loginSocialUser for Claude', { prop: resume }, resume ],
-			[
-				'sends a Claude login with no redirect to the Connect to Claude page',
-				{},
-				'/me/connect-claude',
-			],
+			// An empty redirect_to sends the user to the normal post-login destination.
+			[ 'sends a Claude login with no redirect to the normal destination', {}, '' ],
 			[ 'keeps the redirectTo prop after a Claude login', { prop: '/me', stored: '/read' }, '/me' ],
 			[ 'keeps the stored redirect after a Claude login', { stored: '/read' }, '/read' ],
-			[
-				'does not send other social logins to the Connect to Claude page',
-				{ service: 'google' },
-				'',
-			],
-			[
-				'does not send a Claude login to the Connect to Claude page when the flag is off',
-				{ flagTurnsOff: true },
-				'',
-			],
-			[
-				'does not send a Claude login to the Connect to Claude page while a signup redirect is stored',
-				{ signupStored: resume },
-				'',
-			],
-			[
-				'sends a Claude login to the Connect to Claude page after a stale signup redirect',
-				{ signupStored: resume, clickFirst: true },
-				'/me/connect-claude',
-			],
 		] )( '%s', async ( name, options, expected ) => {
-			const { service = 'claude', prop, stored, signupStored, flagTurnsOff, clickFirst } = options;
+			const { service = 'claude', prop, stored } = options;
 			if ( stored ) {
 				window.sessionStorage.setItem( 'login_redirect_to', stored );
 			}
-			if ( signupStored ) {
-				window.sessionStorage.setItem( 'signup_redirect_to', signupStored );
-			}
 			mockFetch.mockImplementation( async ( url ) => {
 				const isExchange = url.includes( 'action=exchange-social-auth-code' );
-				// The flag-off case needs the button mounted to produce a Claude result.
-				if ( isExchange && flagTurnsOff ) {
-					mockFlags.claude = false;
-				}
 				const data = isExchange ? { access_token: 'GRANT', wpcom_user_id: null } : {};
 				return { ok: true, json: async () => ( { success: true, data } ) };
 			} );
-			if ( clickFirst ) {
-				const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
-				const { unmount } = render( <LoginForm />, {
-					initialState: { route: { query: { current: { signin_claude: '1' }, initial: {} } } },
-				} );
-				await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
-				unmount();
-				assign.mockRestore();
-			}
 			const onSuccess = vi.fn();
 
 			render( <LoginForm onSuccess={ onSuccess } />, {
