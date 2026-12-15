@@ -34,10 +34,11 @@ const pageMeta = {
  * @param  {string}  options.entry        entry point
  * @param  {string}  options.outputPath   output path
  * @param  {string}  options.publicPath   public path used in the generated HTML
+ * @param  {boolean} [options.rtlDocument] whether the RTL entry uses logical layout properties
  * @param  {boolean} options.withStats    whether to emit bundle stats for this entry
  * @returns {Object}                      webpack config
  */
-function buildConfig( env, { entry, outputPath, publicPath, withStats } ) {
+function buildConfig( env, { entry, outputPath, publicPath, rtlDocument = false, withStats } ) {
 	const webpackConfig = getBaseWebpackConfig( env, {
 		entry,
 		'output-filename': 'build.min.js',
@@ -65,6 +66,7 @@ function buildConfig( env, { entry, outputPath, publicPath, withStats } ) {
 			} ),
 			new HtmlWebpackPlugin( {
 				filename: path.join( outputPath, 'rtl.html' ),
+				rtlDocument,
 				template: path.join( __dirname, 'src', 'index.ejs' ),
 				publicPath,
 				hash: true,
@@ -118,6 +120,7 @@ function getWebpackConfig( env = {} ) {
 		} ),
 		buildConfig( env, {
 			entry: path.join( __dirname, 'src', 'standalone-app' ),
+			rtlDocument: true,
 			outputPath: path.join( __dirname, 'dist', 'app' ),
 			publicPath: 'https://widgets.wp.com/notifications/app/',
 			withStats: false,
