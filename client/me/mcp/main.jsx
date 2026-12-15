@@ -89,18 +89,18 @@ function McpComponent( { path } ) {
 		...userPreferenceMutation( 'agents-manager-webmcp-disabled' ),
 		onSuccess: ( newData ) => {
 			queryClient.setQueryData( rawUserPreferencesQuery().queryKey, newData );
+			dispatch( successNotice( translate( 'Settings saved.' ), { id: 'mcp-settings-saved' } ) );
+		},
+		onError: () => {
+			dispatch(
+				errorNotice( translate( 'Failed to save settings.' ), { id: 'mcp-settings-error' } )
+			);
 		},
 	} );
 
 	const handleWebMcpToggle = ( enabled ) => {
 		webMcpMutation.mutate( ! enabled, {
-			onError: () => {
-				dispatch(
-					errorNotice( translate( 'Failed to save settings.' ), { id: 'mcp-settings-error' } )
-				);
-			},
 			onSuccess: () => {
-				dispatch( successNotice( translate( 'Settings saved.' ), { id: 'mcp-settings-saved' } ) );
 				recordTracksEvent( 'calypso_dashboard_mcp_site_tools_toggled', {
 					...tracksAudienceProps,
 					path,
