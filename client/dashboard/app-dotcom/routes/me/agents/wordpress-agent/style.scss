@@ -5,11 +5,18 @@
 	gap: 24px;
 }
 
-.wordpress-agent-slack__loading,
-.wordpress-agent-email__loading {
+.wordpress-agent-slack__loading {
 	display: flex;
 	justify-content: center;
 	padding-block: 48px;
+}
+
+.wordpress-agent-email__loading {
+	display: flex;
+
+	.components-spinner {
+		margin: 0;
+	}
 }
 
 .wordpress-agent-email__address-row {
