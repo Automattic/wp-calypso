@@ -98,10 +98,10 @@ function Root() {
 		}
 	);
 
-	const { routeMeta, isNavigating, isInitialLoad, pathname, isFullscreen } = useRouterState( {
+	const { routeMeta, pendingHref, isInitialLoad, pathname, isFullscreen } = useRouterState( {
 		select: ( state ) => ( {
 			routeMeta: state.matches.map( ( match ) => match.meta! ).filter( Boolean ),
-			isNavigating: state.status === 'pending',
+			pendingHref: state.status === 'pending' ? state.location.href : null,
 			pathname: state.location.pathname,
 			isFullscreen: state.matches.some( ( match ) => match.staticData?.isFullscreen ),
 
@@ -120,6 +120,7 @@ function Root() {
 		[ router ]
 	);
 
+	const isNavigating = pendingHref !== null;
 	const [ navigationTime, setNavigationTime ] = useState< 'none' | 'slow' | 'veryslow' >( 'none' );
 	const isSlowNavigation = isNavigating && navigationTime === 'slow';
 	const isVerySlowNavigation = isNavigating && navigationTime === 'veryslow';
@@ -129,7 +130,14 @@ function Root() {
 	useEffect( () => {
 		let slowTimeout: NodeJS.Timeout;
 		let verySlowTimeout: NodeJS.Timeout;
-		if ( isNavigating ) {
+		if ( stalledNavigationStart.current !== null ) {
+			recordTracksEvent( 'calypso_dashboard_navigation_stalled_end', {
+				duration_ms: Date.now() - stalledNavigationStart.current,
+				outcome: pendingHref === null ? 'finished' : 'superseded',
+			} );
+			stalledNavigationStart.current = null;
+		}
+		if ( pendingHref !== null ) {
 			const startedAt = Date.now();
 			slowTimeout = setTimeout( () => setNavigationTime( 'slow' ), SLOW_THRESHOLD_MS );
 			verySlowTimeout = setTimeout( () => {
@@ -157,19 +165,13 @@ function Root() {
 				);
 			}, VERY_SLOW_THRESHOLD_MS );
 		} else {
-			if ( stalledNavigationStart.current !== null ) {
-				recordTracksEvent( 'calypso_dashboard_navigation_stalled_end', {
-					duration_ms: Date.now() - stalledNavigationStart.current,
-				} );
-				stalledNavigationStart.current = null;
-			}
 			setNavigationTime( 'none' );
 		}
 		return () => {
 			clearTimeout( slowTimeout );
 			clearTimeout( verySlowTimeout );
 		};
-	}, [ isNavigating, router, queryClient, recordTracksEvent ] );
+	}, [ pendingHref, router, queryClient, recordTracksEvent ] );
 
 	const title = useMemo( () => {
 		return routeMeta
