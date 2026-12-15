@@ -132,11 +132,11 @@ describe( 'SiteStarterDetails', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Ask your AI' } ) );
 
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with your agent' } );
-		expect( within( dialog ).getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveAttribute(
+		expect( within( dialog ).getByRole( 'link', { name: 'Open in ChatGPT' } ) ).toHaveAttribute(
 			'href',
 			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
 		);
-		const claude = within( dialog ).getByRole( 'link', { name: 'Claude' } );
+		const claude = within( dialog ).getByRole( 'link', { name: 'Open in Claude' } );
 		expect( claude ).toHaveAttribute(
 			'href',
 			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'

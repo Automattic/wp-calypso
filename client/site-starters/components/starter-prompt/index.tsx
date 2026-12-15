@@ -2,7 +2,7 @@ import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button, Modal } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { createInterpolateElement, useEffect, useId, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { check, close } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -72,79 +72,76 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 				/>
 			</div>
 
-			<ol className="site-starter-prompt-modal__steps">
-				<li className="site-starter-prompt-modal__step">
-					<span
-						className={ clsx( 'site-starter-prompt-modal__marker', { 'is-done': isCopied } ) }
-						aria-hidden="true"
-					>
-						{ isCopied ? <span className="site-starter-prompt-modal__check">{ check }</span> : '1' }
-					</span>
-					<div className="site-starter-prompt-modal__step-body">
-						<h3>{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }</h3>
-						<div className="site-starter-prompt-modal__links">
-							<Button ref={ copyRef } variant="link">
-								{ getCopyLabel() }
-							</Button>
-							<Button
-								variant="link"
-								aria-expanded={ isPromptShown }
-								aria-controls={ promptId }
-								onClick={ () => setIsPromptShown( ! isPromptShown ) }
-							>
-								{ isPromptShown ? __( 'Hide prompt' ) : __( 'View prompt' ) }
-							</Button>
-						</div>
-						{ isPromptShown && (
-							<p
-								id={ promptId }
-								className="site-starter-prompt-modal__prompt"
-								// It scrolls, so it takes focus: the keyboard can scroll it too.
-								// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-								tabIndex={ 0 }
-								aria-label={ __( 'Prompt' ) }
-							>
-								{ prompt }
-							</p>
-						) }
-					</div>
-				</li>
+			<p className="site-starter-prompt-modal__intro">
+				{ __(
+					'Paste the prompt into your AI app. It asks a few questions about you and your business, then builds a site like this one on WordPress.com.'
+				) }
+			</p>
 
-				<li className="site-starter-prompt-modal__step">
-					<span className="site-starter-prompt-modal__marker" aria-hidden="true">
-						2
-					</span>
-					<div className="site-starter-prompt-modal__step-body">
-						<h3>{ __( 'Continue with your agent' ) }</h3>
-						<div className="site-starter-prompt-modal__tools">
-							{ AI_TOOLS.map( ( tool ) => (
-								<Button
-									__next40pxDefaultSize
-									key={ tool.key }
-									className="site-starter-prompt-modal__tool"
-									variant="secondary"
-									href={ tool.getUrl( prompt ) }
-									target="_blank"
-									rel="noopener noreferrer"
-									onClick={ () =>
-										recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
-											tool: tool.key,
-										} )
-									}
-								>
-									<img src={ tool.logo } alt="" width={ 20 } height={ 20 } />
-									{ tool.name }
-								</Button>
-							) ) }
-						</div>
-						<p className="site-starter-prompt-modal__note">
-							{ __(
-								'Each link includes your prompt. ChatGPT may send it right away. If you use another app, paste your prompt there.'
-							) }
-						</p>
+			<div className="site-starter-prompt-modal__copied">
+				<div className="site-starter-prompt-modal__copied-bar">
+					<p className="site-starter-prompt-modal__status">
+						{ isCopied && <span className="site-starter-prompt-modal__check">{ check }</span> }
+						{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
+					</p>
+					<div className="site-starter-prompt-modal__links">
+						<Button ref={ copyRef } variant="link">
+							{ getCopyLabel() }
+						</Button>
+						<Button
+							variant="link"
+							aria-expanded={ isPromptShown }
+							aria-controls={ promptId }
+							onClick={ () => setIsPromptShown( ! isPromptShown ) }
+						>
+							{ isPromptShown ? __( 'Hide prompt' ) : __( 'View prompt' ) }
+						</Button>
 					</div>
-				</li>
-			</ol>
+				</div>
+				{ isPromptShown && (
+					<p
+						id={ promptId }
+						className="site-starter-prompt-modal__prompt"
+						// It scrolls, so it takes focus: the keyboard can scroll it too.
+						// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+						tabIndex={ 0 }
+						aria-label={ __( 'Prompt' ) }
+					>
+						{ prompt }
+					</p>
+				) }
+			</div>
+
+			<section className="site-starter-prompt-modal__agents">
+				<div className="site-starter-prompt-modal__tools">
+					{ AI_TOOLS.map( ( tool ) => (
+						<Button
+							__next40pxDefaultSize
+							key={ tool.key }
+							className="site-starter-prompt-modal__tool"
+							variant="secondary"
+							href={ tool.getUrl( prompt ) }
+							target="_blank"
+							rel="noopener noreferrer"
+							onClick={ () =>
+								recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
+									tool: tool.key,
+								} )
+							}
+						>
+							<img src={ tool.logo } alt="" width={ 20 } height={ 20 } />
+							{ sprintf(
+								/* translators: %s: an AI tool's name, ChatGPT or Claude. */
+								__( 'Open in %s' ),
+								tool.name
+							) }
+						</Button>
+					) ) }
+				</div>
+				<p className="site-starter-prompt-modal__note">
+					{ __( 'Both open with the prompt filled in. ChatGPT may send it straight away.' ) }
+				</p>
+			</section>
 
 			<p className="site-starter-prompt-modal__footer">
 				{ createInterpolateElement(
