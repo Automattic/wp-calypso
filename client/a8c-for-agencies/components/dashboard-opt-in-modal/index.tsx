@@ -104,7 +104,7 @@ export default function DashboardOptInModal( { onClose, onError = onClose, sourc
 					</Heading>
 					<Text>
 						{ __(
-							'The new dashboard comes to every agency in December, and you can start using it today. It’s faster, with improved navigation, easier site management, and simpler ways to track commissions and agency health.'
+							'The new dashboard is faster, with improved navigation, easier site management, and simpler ways to track commissions and agency health.'
 						) }
 					</Text>
 					<Text>
