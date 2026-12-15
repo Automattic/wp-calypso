@@ -12,7 +12,7 @@ import {
 	Spinner,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { getMcpBulkHelp, McpToolToggle } from '../../../../../me/mcp/opt-in-controls';
+import { McpToolToggle } from '../../../../../me/mcp/opt-in-controls';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import {
 	getRemoteAbilityCategory,
@@ -169,6 +169,7 @@ export default function RemoteAbilitiesSection( {
 		query,
 	} );
 	const namespaces = collectNamespaces( filteredAbilities, savedGroups, category );
+	const allNamespaces = collectNamespaces( abilities, savedGroups, category );
 	if ( query ) {
 		// A saved-only card (no catalog abilities to match against) stays only
 		// when its own name matches the query.
@@ -239,9 +240,15 @@ export default function RemoteAbilitiesSection( {
 				) }
 			</VStack>
 			{ [ ...namespaces.entries() ].map( ( [ namespace, group ] ) => {
-				const intentKeys = getRemoteBulkKeys( group, remoteOptIn );
-				const optInCount = group.abilities.filter( ( ability ) =>
-					isRemoteAbilityOptIn( ability.name, remoteOptIn )
+				const allAbilities = allNamespaces.get( namespace )?.abilities ?? group.abilities;
+				const enabledCount = allAbilities.filter( ( ability ) =>
+					isRemoteAbilityEnabled(
+						savedGroups,
+						ability.name,
+						ability.meta?.annotations,
+						defaultEnabled,
+						remoteOptIn
+					)
 				).length;
 				return (
 					<McpGroupCard
@@ -249,15 +256,9 @@ export default function RemoteAbilitiesSection( {
 						id={ namespace }
 						title={ formatNamespace( namespace ) }
 						toolAnchors={ group.abilities.map( ( ability ) => ability.name ) }
-						allEnabled={ isRemoteBulkEnabled( group, savedGroups, defaultEnabled, remoteOptIn ) }
-						enableAllHelp={ getMcpBulkHelp( optInCount ) }
-						disabled={ mutation.isPending }
+						enabledCount={ enabledCount }
+						toolCount={ allAbilities.length }
 						forceOpen={ query.length > 0 }
-						onEnableAll={
-							intentKeys.length > 0
-								? ( checked ) => saveGroups( intentKeys, checked, `${ category }:${ namespace }` )
-								: undefined
-						}
 					>
 						{ group.abilities.length > 0 ? (
 							<VStack spacing={ 4 }>

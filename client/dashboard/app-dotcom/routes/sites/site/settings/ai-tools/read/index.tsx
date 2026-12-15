@@ -126,6 +126,11 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 		( { toolId, tool } ) => [ toolId, tool ] as [ string, McpAbility ]
 	);
 	const groups = groupToolsByGroup( filteredTools, groupDescriptors ) as ToolGroup[];
+	const fullGroups = new Map(
+		( groupToolsByGroup( allTools, groupDescriptors ) as ToolGroup[] ).map(
+			( { group, tools } ) => [ group?.name ?? '__other__', tools ]
+		)
+	);
 
 	// Site-published abilities on this page, for the page-level toggle and its
 	// state, cached with the section's own query.
@@ -183,26 +188,6 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 					{
 						blog_id: site.ID,
 						abilities: buildAbilities( { [ toolId ]: enabled } ),
-					},
-				],
-			},
-		} );
-	};
-
-	const handleGroupEnableAll = (
-		groupTools: Array< [ string, McpAbility ] >,
-		enabled: boolean
-	) => {
-		const overrides: Record< string, boolean > = {};
-		groupTools.forEach( ( [ toolId ] ) => {
-			overrides[ toolId ] = enabled;
-		} );
-		mutation.mutate( {
-			mcp_abilities: {
-				sites: [
-					{
-						blog_id: site.ID,
-						abilities: buildAbilities( overrides ),
 					},
 				],
 			},
@@ -321,7 +306,7 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 				</McpToolsToolbar>
 				{ groups.map( ( { group: descriptor, label, tools: groupTools } ) => {
 					const groupKey = descriptor?.name ?? '__other__';
-					const ordinaryGroupTools = getOrdinaryTools( groupTools );
+					const fullGroupTools = fullGroups.get( groupKey ) ?? groupTools;
 
 					return (
 						<McpGroupCard
@@ -330,15 +315,9 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 							title={ label }
 							description={ descriptor?.description }
 							toolAnchors={ groupTools.map( ( [ toolId ] ) => toolId ) }
-							allEnabled={ ordinaryGroupTools.every( ( [ , tool ] ) => tool.enabled ) }
-							enableAllHelp={ getMcpBulkHelp( groupTools.length - ordinaryGroupTools.length ) }
-							disabled={ mutation.isPending }
+							enabledCount={ fullGroupTools.filter( ( [ , tool ] ) => tool.enabled ).length }
+							toolCount={ fullGroupTools.length }
 							forceOpen={ query.length > 0 }
-							onEnableAll={
-								ordinaryGroupTools.length > 0
-									? ( checked ) => handleGroupEnableAll( ordinaryGroupTools, checked )
-									: undefined
-							}
 						>
 							{ renderToolsContent( groupTools ) }
 						</McpGroupCard>

@@ -77,18 +77,19 @@ describe( '<SiteSettingsAIToolsWriteScreen>', () => {
 		seedReadOnlyAccount();
 		render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
-		// Page, WordPress.com group and site-published group, in document order.
-		const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
-		expect( toggles ).toHaveLength( 3 );
-		toggles.forEach( ( toggle ) => expect( toggle ).not.toBeChecked() );
+		expect( screen.getByRole( 'checkbox', { name: 'Enable all' } ) ).not.toBeChecked();
+		// The WordPress.com group, then the site-published group.
+		expect(
+			screen.getAllByText( /^\(\d+ of \d+ enabled\)$/ ).map( ( count ) => count.textContent )
+		).toEqual( [ '(0 of 2 enabled)', '(0 of 1 enabled)' ] );
 	} );
 
 	test.each( [
-		{ writeIntent: undefined, groupOn: true },
-		{ writeIntent: false, groupOn: false },
+		{ writeIntent: undefined, count: '(1 of 1 enabled)' },
+		{ writeIntent: false, count: '(0 of 1 enabled)' },
 	] )(
 		'unsaved site-published abilities on a site with every write tool saved on are on unless the account turned Write off (write: $writeIntent)',
-		( { writeIntent, groupOn } ) => {
+		( { writeIntent, count } ) => {
 			seedReadOnlyAccount(
 				[
 					{
@@ -100,8 +101,8 @@ describe( '<SiteSettingsAIToolsWriteScreen>', () => {
 			);
 			render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
-			const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
-			expect( toggles[ 2 ] ).toHaveProperty( 'checked', groupOn );
+			const counts = screen.getAllByText( /^\(\d+ of \d+ enabled\)$/ );
+			expect( counts[ 1 ].textContent ).toBe( count );
 		}
 	);
 
