@@ -3,7 +3,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Button, Modal, Notice } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
 import { navigate } from 'calypso/lib/navigate';
 import { addSiteFragment } from 'calypso/lib/route';
@@ -43,6 +43,13 @@ export default function ThemeSiteSelectorModal( {
 	// Bumped when a creation starts or the modal closes: a creation answers only while it's current,
 	// so one they walked away from can't send them anywhere.
 	const creationRef = useRef( 0 );
+	useEffect(
+		() => () => {
+			// Gone from the page (Back, another route): a late answer can't pull them away.
+			creationRef.current++;
+		},
+		[]
+	);
 
 	const onSiteSelect = ( siteId ) => {
 		// A new site is on its way, and opening it is where they're headed.
