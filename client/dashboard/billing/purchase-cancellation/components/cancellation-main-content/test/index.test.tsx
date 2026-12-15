@@ -357,6 +357,42 @@ describe( '<CancellationMainContent />', () => {
 		} );
 	} );
 
+	test( 'features show their loss description but not their description', () => {
+		render(
+			<CancellationMainContent
+				{ ...defaultProps }
+				purchase={ makePurchase() }
+				purchaseCancelFeatures={ {
+					subscription_id: 123,
+					product_id: 1008,
+					product_slug: 'business-bundle',
+					is_change_to_monthly: false,
+					features: [
+						{
+							feature_id: 'treatment-business-domain',
+							title: 'mycustomdomain.com as your primary domain',
+							description: '',
+							loss_description:
+								'Your site address will change to example.wordpress.com, and visitors will be redirected.',
+						},
+						{
+							feature_id: 'treatment-business-storage',
+							title: '50 GB of storage',
+							description: 'Room for all your media.',
+						},
+					],
+				} }
+			/>
+		);
+
+		expect(
+			screen.getByText(
+				'Your site address will change to example.wordpress.com, and visitors will be redirected.'
+			)
+		).toBeVisible();
+		expect( screen.queryByText( 'Room for all your media.' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'Atomic items still render regardless of flag', () => {
 		mockedIsEnabled.mockImplementation( () => false );
 
