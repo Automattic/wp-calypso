@@ -4,7 +4,9 @@
 
 // Single-page signup's own styles, on top of Variant 1's. Every rule stays
 // inside `is-single-page-signup`, so the experiment's arms never get them.
-.checkout-wrapper.checkout-redesign.is-single-page-signup {
+// `:not( .is-step-container-v2 )` matches Variant 1's page rules, so these
+// still win over them. Signup never runs in the onboarding layout.
+.checkout-wrapper.checkout-redesign.is-single-page-signup:not( .is-step-container-v2 ) {
 	// The summary's first card starts level with the top of the letters of the
 	// form's first heading.
 	@media (min-width: #{ $break-large }) {
