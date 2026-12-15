@@ -2,7 +2,9 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { sendVerificationSignal } from 'calypso/lib/user/verification-checker';
 import emailVerification from '..';
 
@@ -12,23 +14,14 @@ vi.mock( 'calypso/lib/user/verification-checker', () =>
 	} )
 );
 
-// Opting out keeps the result on this dashboard, which is where the notices below are shown.
-const OPTED_OUT = {
-	fetching: false,
-	remoteValues: { 'hosting-dashboard-opt-in': { value: 'forced-opt-out' } },
-};
-// A cold load, before the preference that decides which dashboard has been read.
-const UNRESOLVED = { fetching: false, remoteValues: null };
-
-const contextFor = ( pathname, query, preferences = OPTED_OUT ) => ( {
+const contextFor = ( pathname, query ) => ( {
 	pathname,
 	canonicalPath: pathname,
 	query,
 	page: { replace: vi.fn() },
 	store: {
-		getState: () => ( { preferences } ),
+		getState: () => ( {} ),
 		dispatch: vi.fn(),
-		subscribe: vi.fn( () => vi.fn() ),
 	},
 } );
 
@@ -36,46 +29,60 @@ const noticesFrom = ( context ) =>
 	context.store.dispatch.mock.calls.filter( ( [ action ] ) => action?.type === 'NOTICE_CREATE' );
 
 describe( 'emailVerification', () => {
-	beforeEach( () => vi.useFakeTimers() );
-	afterEach( () => vi.useRealTimers() );
+	let assign;
 
-	// Announcing on both this route and the one it forwards to leaves two identical notices.
-	it( 'leaves an email change result to the route it is forwarded to', () => {
-		const context = contextFor( '/settings/account', { new_email_result: '0' } );
+	beforeEach( () => {
+		vi.useFakeTimers();
+		assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	} );
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
+
+	it.each( [ '/me/account', '/settings/account' ] )(
+		'sends a verification result on %s to the Dashboard’s account page',
+		( pathname ) => {
+			const context = contextFor( pathname, { verified: '1' } );
+			const next = vi.fn();
+
+			emailVerification( context, next );
+			vi.runAllTimers();
+
+			expect( assign ).toHaveBeenCalledWith( dashboardLink( '/me/account?verified=1' ) );
+			expect( next ).not.toHaveBeenCalled();
+			expect( noticesFrom( context ) ).toHaveLength( 0 );
+		}
+	);
+
+	it( 'carries an email change result and its reason to the Dashboard', () => {
+		const context = contextFor( '/me/account', {
+			new_email_result: '0',
+			new_email_error: 'email_in_use',
+		} );
+
+		emailVerification( context, vi.fn() );
+
+		expect( assign ).toHaveBeenCalledWith(
+			dashboardLink( '/me/account?new_email_result=0&new_email_error=email_in_use' )
+		);
+	} );
+
+	it( 'hands the route on without a result to report', () => {
+		const context = contextFor( '/me/account', {} );
 		const next = vi.fn();
 
 		emailVerification( context, next );
-		vi.runAllTimers();
 
-		expect( noticesFrom( context ) ).toHaveLength( 0 );
-		expect( context.page.replace ).not.toHaveBeenCalled();
-		// A second hand-off carries the chain past the redirect that forwards this result.
+		expect( assign ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'hands the route on once when the dashboard preference has not been read', () => {
-		const context = contextFor( '/me/account', { new_email_result: '0' }, UNRESOLVED );
-		const next = vi.fn();
-
-		emailVerification( context, next );
-
-		expect( next ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	// Only the forwarding route is held back; anywhere else has to speak, or nothing does.
-	it( 'still reports an email change result anywhere else it lands', () => {
+	it( 'reports a failed email change on any other route', () => {
 		const context = contextFor( '/home', { new_email_result: '0' } );
+		const next = vi.fn();
 
-		emailVerification( context, vi.fn() );
-		vi.runAllTimers();
-
-		expect( noticesFrom( context ) ).toHaveLength( 1 );
-	} );
-
-	it( 'reports a failed email change once it reaches that route', () => {
-		const context = contextFor( '/me/account', { new_email_result: '0' } );
-
-		emailVerification( context, vi.fn() );
+		emailVerification( context, next );
 		// Notices dispatched during the page load are cleared by it, so this one waits.
 		expect( noticesFrom( context ) ).toHaveLength( 0 );
 
@@ -84,11 +91,12 @@ describe( 'emailVerification', () => {
 		const [ [ action ] ] = noticesFrom( context );
 		expect( action.notice.status ).toBe( 'is-error' );
 		expect( action.notice.text ).toMatch( /invalid or has expired/ );
-		expect( context.page.replace ).toHaveBeenCalledWith( '/me/account' );
+		expect( context.page.replace ).toHaveBeenCalledWith( '/home' );
+		expect( next ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'names a taken address rather than blaming the link', () => {
-		const context = contextFor( '/me/account', {
+		const context = contextFor( '/home', {
 			new_email_result: '0',
 			new_email_error: 'email_in_use',
 		} );
@@ -102,7 +110,7 @@ describe( 'emailVerification', () => {
 
 	// The reason is optional, so an unrecognised one has to read as before rather than as nothing.
 	it( 'falls back to the generic message for a reason it does not know', () => {
-		const context = contextFor( '/me/account', {
+		const context = contextFor( '/home', {
 			new_email_result: '0',
 			new_email_error: 'something_new',
 		} );
@@ -115,7 +123,7 @@ describe( 'emailVerification', () => {
 	} );
 
 	it( 'confirms an email change that worked', () => {
-		const context = contextFor( '/me/account', { new_email_result: '1' } );
+		const context = contextFor( '/home', { new_email_result: '1' } );
 
 		emailVerification( context, vi.fn() );
 		vi.runAllTimers();
@@ -123,12 +131,12 @@ describe( 'emailVerification', () => {
 		const [ [ action ] ] = noticesFrom( context );
 		expect( action.notice.status ).toBe( 'is-success' );
 		expect( action.notice.text ).toMatch( /Email address updated/ );
-		expect( context.page.replace ).toHaveBeenCalledWith( '/me/account' );
+		expect( context.page.replace ).toHaveBeenCalledWith( '/home' );
 	} );
 
 	// A failed verification link is otherwise silent, the same dead end as a failed change.
 	it( 'reports a verification link that did not work', () => {
-		const context = contextFor( '/me/account', { verified: '0' } );
+		const context = contextFor( '/home', { verified: '0' } );
 
 		emailVerification( context, vi.fn() );
 		vi.runAllTimers();
@@ -136,7 +144,7 @@ describe( 'emailVerification', () => {
 		const [ [ action ] ] = noticesFrom( context );
 		expect( action.notice.status ).toBe( 'is-error' );
 		expect( action.notice.text ).toMatch( /invalid or has expired/ );
-		expect( context.page.replace ).toHaveBeenCalledWith( '/me/account' );
+		expect( context.page.replace ).toHaveBeenCalledWith( '/home' );
 	} );
 
 	// Storage throws when it is disabled or full, and this only tells other tabs.
@@ -144,19 +152,9 @@ describe( 'emailVerification', () => {
 		sendVerificationSignal.mockImplementationOnce( () => {
 			throw new Error( 'storage disabled' );
 		} );
-		const context = contextFor( '/me/account', { verified: '1' } );
+		const context = contextFor( '/home', { verified: '1' } );
 
 		expect( () => emailVerification( context, vi.fn() ) ).not.toThrow();
-		vi.runAllTimers();
-
-		expect( noticesFrom( context ) ).toHaveLength( 1 );
-	} );
-
-	// Verification arrives on its own argument, which that path does not forward.
-	it( 'still reports a verified email on the route it lands on', () => {
-		const context = contextFor( '/settings/account', { verified: '1' } );
-
-		emailVerification( context, vi.fn() );
 		vi.runAllTimers();
 
 		expect( noticesFrom( context ) ).toHaveLength( 1 );

@@ -1,10 +1,10 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import i18n from 'i18n-calypso';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { bumpStat } from 'calypso/lib/analytics/mc';
 import { sendVerificationSignal } from 'calypso/lib/user/verification-checker';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 
 /**
@@ -44,7 +44,8 @@ export default function emailVerification( context, next ) {
 		return;
 	}
 
-	if ( redirectToOptedInDashboard( context, params ) ) {
+	if ( [ '/me/account', '/settings/account' ].includes( context.pathname ) ) {
+		browserLocation.assign( buildDashboardRedirectUrl( params ) );
 		return;
 	}
 
@@ -70,48 +71,6 @@ function buildDashboardRedirectUrl( { verified, newEmailResult, newEmailError } 
 	return redirectUrl;
 }
 
-/**
- * Sends the result to the dashboard the user has opted in to, if they have. Returns true when it
- * has done so, and the result is no longer this dashboard's to show.
- *
- * /me/account?verified=1 → <the dashboard they are on>/me/account?verified=1
- */
-function redirectToOptedInDashboard( context, params ) {
-	if ( ! [ '/me/account', '/settings/account' ].includes( context.pathname ) ) {
-		return false;
-	}
-
-	let state = context.store.getState();
-
-	const arePreferencesLoaded = ( storeState ) =>
-		! storeState.preferences.fetching && storeState.preferences.remoteValues !== null;
-
-	if ( ! arePreferencesLoaded( state ) ) {
-		const unsubscribe = context.store.subscribe( () => {
-			state = context.store.getState();
-
-			if ( arePreferencesLoaded( state ) ) {
-				unsubscribe();
-
-				if ( hasDashboardOptIn( state ) ) {
-					window.location.href = buildDashboardRedirectUrl( params );
-				}
-			}
-		} );
-
-		setTimeout( () => unsubscribe(), 10000 ); // 10 seconds
-
-		return false;
-	}
-
-	if ( hasDashboardOptIn( state ) ) {
-		window.location.href = buildDashboardRedirectUrl( params );
-		return true;
-	}
-
-	return false;
-}
-
 // The notice state seems to be cleared on page load, so it is dispatched a moment afterwards.
 const announce = ( context, notice ) => {
 	setTimeout( () => context.store.dispatch( notice ), 500 );
@@ -133,11 +92,6 @@ function emailChangeFailureMessage( newEmailError ) {
 }
 
 function handleV1Logic( context, params ) {
-	// This path forwards these on rather than consuming them; announcing here too says it twice.
-	if ( params.newEmailResult && context.pathname === '/settings/account' ) {
-		return;
-	}
-
 	if ( params.isEmailVerificationComplete ) {
 		context.page.replace( removeQueryArgs( context.canonicalPath, 'verified' ) );
 		try {
