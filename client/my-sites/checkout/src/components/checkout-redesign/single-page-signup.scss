@@ -241,13 +241,7 @@
 		}
 	}
 
-	// The plan's term menu, as far under its item as a domain's: 12px, where the
-	// card's own gap is 16.
-	.checkout-redesign-cart-cards__card > .checkout-redesign-cart-cards__item-choice {
-		margin-block-start: -4px;
-	}
-
-	// The plan's and the domains' menus at one width, so their edges line up.
+	// The domains' length menus at one width, so their edges line up.
 	.checkout-redesign-cart-cards__select.form-select {
 		min-width: 200px;
 	}

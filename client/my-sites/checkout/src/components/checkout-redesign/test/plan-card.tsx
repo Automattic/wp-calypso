@@ -75,72 +75,22 @@ describe( 'PlanCard term picks', () => {
 	} );
 } );
 
-describe( 'PlanCard terms as a menu', () => {
-	beforeEach( () => termPickPendingStore.reset() );
-
-	function renderMenu() {
-		const onChangeSelection = vi.fn();
-		const card = ( isDisabled: boolean, product = planWithoutDomain ) => (
+describe( 'PlanCard terms in single-page signup', () => {
+	it( 'are Variant 1’s radios, not a menu', () => {
+		render(
 			<CheckoutRedesignIdeasContext.Provider
 				value={ getCheckoutRedesignIdeas( 'single_page_signup' ) }
 			>
 				<PlanCard
-					product={ product }
+					product={ planWithoutDomain }
 					hasDomainInCart={ false }
-					onChangeSelection={ onChangeSelection }
-					isDisabled={ isDisabled }
+					onChangeSelection={ vi.fn() }
+					isDisabled={ false }
 				/>
 			</CheckoutRedesignIdeasContext.Provider>
 		);
-		const view = render( card( false ) );
-		return {
-			onChangeSelection,
-			update: ( isDisabled: boolean, product = planWithoutDomain ) =>
-				view.rerender( card( isDisabled, product ) ),
-		};
-	}
-	const menu = () => screen.getByRole( 'combobox' ) as HTMLSelectElement;
-	const shownTerm = () => menu().selectedOptions[ 0 ].textContent;
-
-	it( 'replaces the radios, with what each term costs in all', () => {
-		renderMenu();
-		expect( screen.queryByRole( 'radio' ) ).not.toBeInTheDocument();
-		expect( [ ...menu().options ].map( ( option ) => option.textContent ) ).toEqual( [
-			expect.stringMatching( /^One year, .*48$/ ),
-			expect.stringMatching( /^Two years, .*78$/ ),
-		] );
-	} );
-
-	it( 'shows a pick and its saving at once, and holds Pay until the cart has it', async () => {
-		const { onChangeSelection, update } = renderMenu();
-		expect( screen.queryByText( /^Save \d+%$/ ) ).not.toBeInTheDocument();
-		await userEvent.selectOptions( menu(), menu().options[ 1 ] );
-		expect( onChangeSelection ).toHaveBeenCalledWith(
-			planWithoutDomain.uuid,
-			twoYears.productSlug,
-			twoYears.productId,
-			1
-		);
-		expect( shownTerm() ).toContain( 'Two years' );
-		expect( screen.getByText( 'Save 50%' ) ).toBeInTheDocument();
-		expect( termPickPendingStore.get() ).toBe( true );
-		update( true );
-		update( false, {
-			...planWithoutDomain,
-			product_id: twoYears.productId,
-			product_slug: twoYears.productSlug,
-		} );
-		expect( shownTerm() ).toContain( 'Two years' );
-		expect( termPickPendingStore.get() ).toBe( false );
-	} );
-
-	it( 'goes back to the cart’s term when the cart turns the pick down', async () => {
-		const { update } = renderMenu();
-		await userEvent.selectOptions( menu(), menu().options[ 1 ] );
-		update( true );
-		update( false );
-		expect( shownTerm() ).toContain( 'One year' );
-		expect( termPickPendingStore.get() ).toBe( false );
+		expect( screen.getAllByRole( 'radio' ) ).toHaveLength( 2 );
+		expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
 	} );
 } );
 

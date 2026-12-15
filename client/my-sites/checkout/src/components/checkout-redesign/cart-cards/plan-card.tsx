@@ -11,12 +11,11 @@ import { Tick } from '../tick';
 import { CartCard, ProductTile } from './item';
 import { PlanExtras } from './plan-extras';
 import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
-import { TermSelect } from './term-select';
 import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
-// Signup uses a term menu and lists included extras. The experiment uses radios.
+// Signup also lists what the plan includes.
 export function PlanCard( {
 	product,
 	hasDomainInCart,
@@ -85,8 +84,6 @@ export function PlanCard( {
 	}, [ chosen, product.product_id ] );
 	useLayoutEffect( () => () => termPickPendingStore.set( false ), [] );
 
-	const shown = chosen ?? current;
-	const shownSaving = shown ? getSavingPercent( shown, variants[ 0 ] ) : 0;
 	const twoYearSaving = current && twoYears ? getSavingPercent( twoYears, current ) : 0;
 	// The title's price is what this term costs today, as the cart charges it,
 	// so the cards add up to the subtotal; the terms below give it by the month.
@@ -132,45 +129,7 @@ export function PlanCard( {
 				</div>
 			</div>
 
-			{ isSignup && variants.length > 1 && onChangeSelection && (
-				<div className="checkout-redesign-cart-cards__item-choice">
-					<TermSelect
-						product={ product }
-						variants={ variants }
-						selected={ shown }
-						label={ String(
-							translate( 'Billing term for %(product)s', {
-								args: { product: product.product_name },
-							} )
-						) }
-						optionLabel={ ( variant ) =>
-							translate( '%(length)s, %(price)s', {
-								args: {
-									length: variant.variantLabel.noun,
-									price: formatPrice( variant.priceInteger, currency ),
-								},
-								comment: 'A billing term in a menu and what it costs in all, e.g. "Two years, $78"',
-							} )
-						}
-						onChangeSelection={ ( uuid, productSlug, productId ) => {
-							const variant = variants.find( ( option ) => option.productId === productId );
-							if ( variant ) {
-								choose( variant );
-							}
-						} }
-						// Open while the cart updates, as the radios are: a pick in that
-						// moment waits for it (`choose`).
-						isDisabled={ false }
-					/>
-					{ shownSaving > 0 && (
-						<span className="checkout-redesign-cart-cards__deal">
-							{ translate( 'Save %(percent)s%%', { args: { percent: shownSaving } } ) }
-						</span>
-					) }
-				</div>
-			) }
-
-			{ ! isSignup && variants.length > 1 && onChangeSelection && (
+			{ variants.length > 1 && onChangeSelection && (
 				<div
 					className="checkout-redesign-cart-cards__terms"
 					role="radiogroup"
