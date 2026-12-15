@@ -280,7 +280,7 @@ describe( 'Region Address Fieldsets', () => {
 			expect( stateField.isValid?.required ).toBeUndefined();
 		} );
 
-		test( 'should offer the states list as required elements when one is provided', () => {
+		test( 'should offer the states list as elements when one is provided', () => {
 			const fields = RegionAddressFieldsets( mockStatesListUS, 'US', asyncValidator );
 			const stateField = fields.find( ( f ) => f.id === 'state' )!;
 
@@ -290,7 +290,7 @@ describe( 'Region Address Fieldsets', () => {
 				{ label: 'California', value: 'CA' },
 				{ label: 'New York', value: 'NY' },
 			] );
-			expect( stateField.isValid?.required ).toBe( true );
+			expect( stateField.isValid?.required ).toBeUndefined();
 		} );
 
 		test( 'should use correct state label for Canada', () => {

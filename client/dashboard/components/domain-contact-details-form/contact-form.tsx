@@ -273,8 +273,11 @@ export default function ContactForm( {
 		if ( frOrganizationError ) {
 			errors.organization = frOrganizationError;
 		}
+		if ( statesList && statesList.length > 0 && ! normalizedFormData.state ) {
+			errors.state = __( 'This field is required.' );
+		}
 		return errors;
-	}, [ needsFrFields, normalizedFormData ] );
+	}, [ needsFrFields, normalizedFormData, statesList ] );
 
 	const fieldErrors = useMemo(
 		() => ( { ...serverFieldErrors, ...crossFieldErrors } ),

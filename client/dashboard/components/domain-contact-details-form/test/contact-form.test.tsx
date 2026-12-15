@@ -454,10 +454,11 @@ describe( '<ContactForm>', () => {
 
 		const save = await screen.findByRole( 'button', { name: 'Save' } );
 		const province = await screen.findByRole( 'combobox', { name: /^Select Province/ } );
-		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'x' );
+		// A field outside the State row, so the State row's own values do not change.
+		await user.type( screen.getByRole( 'textbox', { name: 'Address' } ), 'x' );
 		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
 
-		expect( province ).toBeRequired();
+		expect( await screen.findByText( 'This field is required.' ) ).toBeVisible();
 		expect( save ).toBeDisabled();
 
 		// Picking a province is the only change that unblocks Save.

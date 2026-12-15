@@ -86,8 +86,10 @@ export function RegionAddressFieldsets(
 			...( hasStates
 				? { Edit: 'combobox', elements: stateElements, placeholder: stateLabel }
 				: {} ),
+			// The form requires a State when the country has a states list. That rule
+			// is a cross-field error in the form, not `required` here: useFormValidity
+			// does not re-run a field's rules when only the states list changes.
 			isValid: {
-				...( hasStates ? { required: true } : {} ),
 				custom: createFieldAsyncValidator( 'state', asyncValidator ),
 			},
 		},
