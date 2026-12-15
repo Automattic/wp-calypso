@@ -1,6 +1,5 @@
 @import './variables';
 
-// `@wordpress/ui` keeps its styles in a cascade layer, so these rules win over them.
 .omnibar__popover {
 	--wp-ui-menu-popup-padding: 4px 0;
 

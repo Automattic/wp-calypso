@@ -11,8 +11,11 @@ import './omnibar-menu.scss';
  */
 const AreItemsTabbableContext = createContext( false );
 
-/** Lets the pointer cut the corner between a trigger and its menu. */
-const HOVER_CLOSE_DELAY = 150;
+/**
+ * Lets the pointer cut the corner between a trigger and its menu. The WP Admin bar waits as long
+ * before it closes a menu.
+ */
+const HOVER_CLOSE_DELAY = 180;
 
 /**
  * The last focused element outside the menus. They share it, because the pointer can move the
@@ -148,12 +151,15 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 		);
 	}
 
-	// A mouse opens the menu by hovering, so a click follows the trigger's link. Touch and the
-	// keyboard can't hover, so there a press only opens or closes the menu.
+	// A mouse opens the menu by hovering, so a click follows the trigger's link. Touch, a pen and
+	// the keyboard don't open it by hovering, so there a press only opens or closes the menu.
 	const handleClick = ( event: React.MouseEvent ) => {
 		const pressedWith = pressedWithRef.current;
 		pressedWithRef.current = undefined;
-		if ( node.href && ( pressedWith === 'touch' || pressedWith === 'keyboard' ) ) {
+		if (
+			node.href &&
+			( pressedWith === 'touch' || pressedWith === 'pen' || pressedWith === 'keyboard' )
+		) {
 			event.preventDefault();
 			return;
 		}
