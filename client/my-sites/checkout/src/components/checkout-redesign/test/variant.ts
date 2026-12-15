@@ -48,14 +48,17 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=control' ) ).toBe( 'control' );
 	} );
 
-	it.each( [ 'development', 'wpcalypso' ] )( 'allows signup independently in %s', ( env ) => {
-		mockIsEnabled.mockReturnValue( false );
-		mockConfig.mockReturnValueOnce( env );
-		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
-			'single_page_signup'
-		);
-	} );
-	it.each( [ 'production', 'stage', 'horizon', 'test' ] )(
+	it.each( [ 'development', 'wpcalypso', 'stage' ] )(
+		'allows signup independently in %s',
+		( env ) => {
+			mockIsEnabled.mockReturnValue( false );
+			mockConfig.mockReturnValueOnce( env );
+			expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
+				'single_page_signup'
+			);
+		}
+	);
+	it.each( [ 'production', 'horizon', 'test' ] )(
 		'blocks signup in %s even with the redesign flag',
 		( env ) => {
 			mockIsEnabled.mockReturnValue( true );

@@ -77,7 +77,7 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 
 ## Single-page signup (preview only, not in the experiment)
 
-`single_page_signup` is a separate option built from the same components, for someone with no account who has already picked a plan. Open `/checkout/unified/<plan>?checkout_redesign=signup` signed out in development or wpcalypso. This URL works with either setting of `checkout/redesign-2026`. Use a single Personal, Premium, Business or Commerce plan without a flow parameter. Gift and renewal QA overrides do not apply. ExPlat never assigns it, and it covers the logged-out plan checkout (`unified`) and nothing else; the two arms still leave that checkout on control.
+`single_page_signup` is a separate option built from the same components, for someone with no account who has already picked a plan. Open `/checkout/unified/<plan>?checkout_redesign=signup` signed out in development, wpcalypso or staging. This URL works with either setting of `checkout/redesign-2026`. Use a single Personal, Premium, Business or Commerce plan without a flow parameter. Gift and renewal QA overrides do not apply. ExPlat never assigns it, and it covers the logged-out plan checkout (`unified`) and nothing else; the two arms still leave that checkout on control.
 
 The `isSignup` setting builds on Variant 1. Desktop shows domain search and contact details on the left, with the plan, totals and Pay in the summary. On phones the plan sits above the form and Pay comes last. Both sizes use the payment list and Variant 1's billing term radios.
 

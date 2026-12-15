@@ -65,7 +65,7 @@ describe( 'useCheckoutRedesignVariant', () => {
 		'previews signup independently with redesign enabled = %s',
 		( enabled ) => {
 			mockIsEnabled.mockReturnValue( enabled );
-			mockConfig.mockReturnValue( 'wpcalypso' );
+			mockConfig.mockReturnValue( 'stage' );
 			const { result } = renderVariant( {
 				isEligibilityLoading: false,
 				isEligible: true,

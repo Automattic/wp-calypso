@@ -52,7 +52,7 @@ const VARIANTS_BY_QUERY_VALUE: Record< string, CheckoutRedesignVariant > = {
 
 export function canPreviewSignup() {
 	const env = config( 'env_id' );
-	return env === 'development' || env === 'wpcalypso';
+	return env === 'development' || env === 'wpcalypso' || env === 'stage';
 }
 
 /**
