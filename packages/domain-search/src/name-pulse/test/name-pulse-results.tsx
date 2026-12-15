@@ -61,6 +61,7 @@ const NamePulseTestSearch = ( {
 	showContinueCtaInCart = false,
 	showSelectCta = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
+	bundleSuggestion,
 	skippable = false,
 	skipSuggestionPlacement,
 	allowedTlds,
@@ -83,6 +84,7 @@ const NamePulseTestSearch = ( {
 	showContinueCtaInCart?: boolean;
 	showSelectCta?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+	bundleSuggestion?: ( query: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
 	allowedTlds?: string[];
@@ -134,6 +136,7 @@ const NamePulseTestSearch = ( {
 					tlds: tldsResponse,
 					domainAvailability,
 					bundleForDomain,
+					bundleSuggestion,
 				} ) }
 			>
 				<NamePulseResults />
@@ -1687,6 +1690,108 @@ describe( 'NamePulseResults', () => {
 			);
 
 			expect( bundleForDomain ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		describe( 'when no anchor has one', () => {
+			// icecream.com is taken, so neither the typed domain nor a Top result
+			// (blog, org, net) is a `.com` to anchor a bundle on.
+			const takenComProps = {
+				query: 'icecream.com',
+				showBundleSuggestions: true,
+				availability: async ( domainNames: string[] ) => ( {
+					...buildNamePulseAvailabilityResponse( domainNames ),
+					'icecream.com': { is_available: false },
+				} ),
+				domainAvailability: async ( domainName: string ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER,
+					} ),
+			};
+
+			const buildSearchBundle = ( primary: string, companions: string[] ) => {
+				const bundle = buildNamePulseBundle( 'icecream.com' ) as BundleSuggestion;
+
+				return {
+					...bundle,
+					domains: [ primary, ...companions ].map( ( domain, index ) => ( {
+						...bundle.domains[ 0 ],
+						domain,
+						role: index === 0 ? ( 'primary' as const ) : ( 'companion' as const ),
+					} ) ),
+					bundle_group_id: `${ primary }-search-group`,
+				};
+			};
+
+			it( 'shows the bundle for the whole search under Top results', async () => {
+				const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.site', 'icecream.dev' ] )
+				);
+
+				render(
+					<NamePulseTestSearch
+						{ ...takenComProps }
+						bundleForDomain={ bundleForDomain }
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				const bundle = await findBundleCard();
+
+				expect( isAfterTopResults( bundle ) ).toBe( true );
+				expect( bundle.querySelector( '.name-pulse-bundle-card__tlds' ) ).toHaveTextContent(
+					'.tech+.site+.dev'
+				);
+				expect( bundleSuggestion ).toHaveBeenCalledWith( 'icecream.com' );
+				expect( bundleForDomain ).not.toHaveBeenCalled();
+			} );
+
+			it( 'skips the bundle for the whole search when its primary is not listed', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecreamery.tech', [ 'icecream.site' ] )
+				);
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'skips the bundle for the whole search when a member was found taken', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.online' ] )
+				);
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'is not asked for when an anchor has a bundle', async () => {
+				const bundleSuggestion = vi.fn( async () => null );
+
+				render(
+					<NamePulseTestSearch
+						query="icecream"
+						showBundleSuggestions
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				await findBundleCard();
+
+				expect( bundleSuggestion ).not.toHaveBeenCalled();
+			} );
 		} );
 
 		it( 'holds its place under Top results while the bundle loads', async () => {
