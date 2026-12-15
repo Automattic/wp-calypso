@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -14,18 +13,17 @@ import {
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
 import { isFormDisabled as isFormDisabledSelector } from 'calypso/state/login/selectors';
-import { getErrorFromHTTPError, postLoginRequest } from 'calypso/state/login/utils';
+import { getErrorFromHTTPError } from 'calypso/state/login/utils';
 import { errorNotice } from 'calypso/state/notices/actions';
+import {
+	exchangeSocialAuthCode,
+	type ExchangeCodeForTokenResponse,
+} from './exchange-social-auth-code';
 import { getRedirectUri, SocialService } from './utils';
 import type { AppState } from 'calypso/types';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
-
-type ExchangeCodeForTokenResponse = {
-	service: string;
-	access_token: string;
-};
 
 export type SocialLoginButtonProps = {
 	children?: ReactNode;
@@ -34,9 +32,12 @@ export type SocialLoginButtonProps = {
 	icon: ( props: { isDisabled: boolean } ) => ReactNode;
 	responseHandler: ( response: ExchangeCodeForTokenResponse ) => void;
 	onClick?: ( event: MouseEvent< HTMLButtonElement >, redirectUri: string ) => void;
+	onError?: () => boolean | void;
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
 	overrideRedirectUri?: string;
+	/** Exchange failures whose server message replaces the generic notice. */
+	serverMessageErrorCodes?: readonly string[];
 };
 
 // This common component was extracted from ./github.tsx, so check that file's history if you need to.
@@ -47,9 +48,11 @@ export const SocialLoginButton = ( {
 	icon,
 	responseHandler,
 	onClick,
+	onError,
 	userHasDisconnected,
 	isLogin,
 	overrideRedirectUri,
+	serverMessageErrorCodes,
 }: SocialLoginButtonProps ) => {
 	const translate = useTranslate();
 	const redirectUri = useSelector(
@@ -97,17 +100,11 @@ export const SocialLoginButton = ( {
 
 	const exchangeCodeForToken = useCallback(
 		async ( auth_code: string, auth_state: string ) => {
-			let response;
+			let socialInfo;
 			try {
-				response = await postLoginRequest( 'exchange-social-auth-code', {
-					service,
-					auth_code,
-					state: auth_state,
-					client_id: config( 'wpcom_signup_id' ),
-					client_secret: config( 'wpcom_signup_key' ),
-				} );
+				socialInfo = await exchangeSocialAuthCode( service, auth_code, auth_state );
 			} catch ( httpError ) {
-				const { code: error_code } = getErrorFromHTTPError( httpError as object );
+				const { code: error_code, message } = getErrorFromHTTPError( httpError as object );
 
 				if ( error_code ) {
 					dispatch(
@@ -120,7 +117,20 @@ export const SocialLoginButton = ( {
 					);
 				}
 
-				handleError();
+				if ( onError?.() ) {
+					return;
+				}
+
+				if (
+					error_code &&
+					serverMessageErrorCodes?.includes( error_code ) &&
+					typeof message === 'string' &&
+					message
+				) {
+					dispatch( errorNotice( message ) );
+				} else {
+					handleError();
+				}
 				return;
 			}
 
@@ -131,10 +141,9 @@ export const SocialLoginButton = ( {
 					//starting_point: this.props.startingPoint,
 				} )
 			);
-			const { access_token } = response?.body?.data as ExchangeCodeForTokenResponse;
-			responseHandler( { access_token, service } );
+			responseHandler( socialInfo );
 		},
-		[ dispatch, handleError, service, responseHandler ]
+		[ dispatch, handleError, onError, service, responseHandler, serverMessageErrorCodes ]
 	);
 
 	const stripQueryString = ( url: string ) => {
@@ -150,9 +159,12 @@ export const SocialLoginButton = ( {
 
 	useEffect( () => {
 		if ( requestService === service && authError ) {
+			if ( onError?.() ) {
+				return;
+			}
 			handleError();
 		}
-	}, [ authError, requestService, service, handleError ] );
+	}, [ authError, requestService, service, handleError, onError ] );
 
 	const handleClick = ( e: MouseEvent< HTMLButtonElement > ) => {
 		errorRef.current = e.currentTarget;

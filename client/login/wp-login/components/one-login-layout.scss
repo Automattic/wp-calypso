@@ -71,6 +71,8 @@
 
 .wp-login__one-login-layout-heading-subtext {
 	text-wrap: balance;
+	// A long email address must wrap on a narrow screen.
+	overflow-wrap: anywhere;
 }
 
 .wp-login__one-login-header-client-name {

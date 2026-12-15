@@ -45,7 +45,7 @@ export class GoogleSocialButton extends Component {
 	componentDidMount() {
 		if (
 			this.props.authCodeFromRedirect &&
-			[ 'github', 'paypal' ].indexOf( this.props.serviceFromRedirect ) === -1
+			[ 'github', 'paypal', 'claude' ].indexOf( this.props.serviceFromRedirect ) === -1
 		) {
 			this.handleAuthorizationCode( {
 				auth_code: this.props.authCodeFromRedirect,

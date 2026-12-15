@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import fs from 'fs';
 import path from 'path';
 import { isEmpty } from '@automattic/js-utils';
@@ -35,6 +38,32 @@ vi.mock( '@automattic/calypso-config', () =>
 );
 
 describe( 'index', () => {
+	const resume = 'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+	const claude = { social_service: 'claude' };
+
+	test.each( [
+		[ 'sends a Claude signup with no redirect to /', [ [ 'account', claude, '/' ] ] ],
+		[
+			'keeps the redirect after a Claude signup',
+			[
+				[ 'account', { ...claude, redirect: '/read' }, '/read' ],
+				[ 'account', { ...claude, oauth2_redirect: resume }, resume ],
+			],
+		],
+	] )( '%s', ( name, cases ) => {
+		for ( const [ flowName, dependencies, expected ] of cases ) {
+			const destination = flows.getFlow( flowName ).destination( {
+				flowName,
+				username: 'newuser',
+				bearer_token: 'token',
+				is_new_account: true,
+				...dependencies,
+			} );
+
+			expect( destination ).toBe( expected );
+		}
+	} );
+
 	// eslint-disable-next-line vitest/expect-expect
 	test( 'should not have overlapping step/flow names', () => {
 		const flowNames = Object.keys( flows.getFlows() );
