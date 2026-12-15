@@ -1055,6 +1055,13 @@ export class LoginForm extends Component {
 				this.props.onSuccess();
 			},
 			( error ) => {
+				const isNoAccountError = error.code === 'unknown_user' || error.code === 'user_exists';
+				if ( isNoAccountError ) {
+					this.recordSocialLoginEvent( 'calypso_login_social_login_no_account', result.service, {
+						error_code: error.code,
+					} );
+				}
+
 				if ( error.code === 'unknown_user' && isClaudeConnector && ! isSignup ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.setState( {
@@ -1070,7 +1077,7 @@ export class LoginForm extends Component {
 					return;
 				}
 
-				if ( error.code === 'user_exists' || error.code === 'unknown_user' ) {
+				if ( isNoAccountError ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.props.createSocialUserFailed( result, error, 'login' );
 					this.settleClaudeReturn();

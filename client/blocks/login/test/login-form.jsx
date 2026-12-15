@@ -419,6 +419,62 @@ describe( 'LoginForm', () => {
 			expect( logins[ 0 ].get( 'redirect_to' ) ).toBe( expected );
 		} );
 
+		test.each( [
+			[ 'google', 'unknown_user', 'no_account' ],
+			[ 'google', 'user_exists', 'no_account' ],
+			[ 'claude', 'unknown_user', 'no_account' ],
+			[ 'google', 'invalid_token', 'failure' ],
+		] )( 'records the %s social login outcome for %s', async ( service, code, outcome ) => {
+			mockFetch.mockImplementation( async ( url ) => {
+				if ( url.includes( 'action=exchange-social-auth-code' ) ) {
+					return {
+						ok: true,
+						json: async () => ( { success: true, data: { access_token: 'GRANT' } } ),
+					};
+				}
+				return {
+					ok: false,
+					status: 400,
+					text: async () =>
+						JSON.stringify( {
+							success: false,
+							data: { errors: [ { code, message: 'Server rejected login' } ] },
+						} ),
+				};
+			} );
+
+			const events = [];
+			const recordLoginOutcomes = () => ( next ) => ( action ) => {
+				for ( const { payload } of action.meta?.analytics ?? [] ) {
+					if ( payload.name?.startsWith( 'calypso_login_social_login_' ) ) {
+						events.push( payload );
+					}
+				}
+				return next( action );
+			};
+			const store = createStore(
+				initialReducer
+					.addReducer( [ 'login' ], loginReducer )
+					.addReducer( [ 'route' ], routeReducer ),
+				{ route: { query: { current: {}, initial: { service, code: 'HC', state: 'SS' } } } },
+				applyMiddleware( thunk, recordLoginOutcomes )
+			);
+			renderWithProvider( <LoginForm />, { store } );
+
+			await waitFor( () =>
+				expect( events ).toEqual( [
+					expect.objectContaining( {
+						name: `calypso_login_social_login_${ outcome }`,
+						properties: {
+							social_account_type: service,
+							error_code: code,
+							...( outcome === 'failure' ? { error_message: 'Server rejected login' } : {} ),
+						},
+					} ),
+				] )
+			);
+		} );
+
 		const renderLinkingError = ( {
 			redirectTo,
 			code = 'claude_grant_invalid',
