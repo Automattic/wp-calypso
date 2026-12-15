@@ -1,9 +1,5 @@
-import {
-	getDomainYears,
-	getSignupProductAlias,
-	withRegistrationYears,
-	withSignupMarker,
-} from '../signup-defaults';
+import { getDomainYears, withRegistrationYears, withSignupMarker } from '../signup-defaults';
+import { getSignupProductAlias } from '../signup-plans';
 
 describe( 'getSignupProductAlias', () => {
 	it.each( [
