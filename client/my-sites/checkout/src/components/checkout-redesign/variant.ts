@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
-import type { ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
+import { hasSignupProducts, isSignupPlan } from './signup-plans';
+import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 
 export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
 
@@ -13,10 +14,12 @@ export const CHECKOUT_REDESIGN_QA_QUERY_ARG = 'checkout_redesign_qa';
 
 /** Gifts and renewals previewed in an arm (see `CHECKOUT_REDESIGN_QA_FLAG`). */
 export function canPreviewGiftsAndRenewals( search: string ): boolean {
+	const variant = getRequestedCheckoutRedesignVariant( search );
 	return (
+		variant !== null &&
+		variant !== 'single_page_signup' &&
 		config.isEnabled( CHECKOUT_REDESIGN_QA_FLAG ) &&
-		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1' &&
-		getRequestedCheckoutRedesignVariant( search ) !== null
+		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1'
 	);
 }
 
@@ -45,21 +48,28 @@ const VARIANTS_BY_QUERY_VALUE: Record< string, CheckoutRedesignVariant > = {
 	control: 'control',
 	v1: 'faster_to_pay',
 	v2: 'price_clarity',
-	signup: 'single_page_signup',
 };
 
+export function canPreviewSignup() {
+	const env = config( 'env_id' );
+	return env === 'development' || env === 'wpcalypso';
+}
+
 /**
- * The arm a preview asks for, or null when there's none, the flag is off, or
- * this is production (where only ExPlat picks the arm).
+ * Signup has its own environment check. The experiment flag governs the other previews.
  */
 export function getRequestedCheckoutRedesignVariant(
 	search: string
 ): CheckoutRedesignVariant | null {
+	const values = new URLSearchParams( search ).getAll( CHECKOUT_REDESIGN_QUERY_ARG );
+	const value = values[ 0 ];
+	if ( value === 'signup' ) {
+		return values.length === 1 && canPreviewSignup() ? 'single_page_signup' : null;
+	}
 	if ( ! config.isEnabled( CHECKOUT_REDESIGN_FLAG ) || config( 'env_id' ) === 'production' ) {
 		return null;
 	}
-	const value = new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QUERY_ARG ) ?? '';
-	return VARIANTS_BY_QUERY_VALUE[ value ] ?? null;
+	return Object.hasOwn( VARIANTS_BY_QUERY_VALUE, value ) ? VARIANTS_BY_QUERY_VALUE[ value ] : null;
 }
 
 /** A preview the host read from its URL (see `getCheckoutRedesignPreview`). */
@@ -79,6 +89,36 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 		return null;
 	}
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
+}
+
+// Cart preparation runs before the server can confirm the contents of the cart.
+export function isSignupRequest( request: {
+	preview: CheckoutRedesignPreview | null;
+	cartKey: CartKey;
+	isLoggedOutCart?: boolean;
+	sitelessCheckoutType?: SitelessCheckoutType;
+	productAlias?: string;
+	purchaseId?: number | string;
+	isGiftPurchase?: boolean;
+	isJetpackNotAtomic: boolean;
+	isGravatarDomain: boolean;
+	isWooMobileApp: boolean;
+	signupFlowName?: string | null;
+} ): boolean {
+	return (
+		request.preview?.variant === 'single_page_signup' &&
+		canPreviewSignup() &&
+		request.sitelessCheckoutType === 'unified' &&
+		request.cartKey === 'no-user' &&
+		!! request.isLoggedOutCart &&
+		! request.purchaseId &&
+		! request.isGiftPurchase &&
+		! request.isJetpackNotAtomic &&
+		! request.isGravatarDomain &&
+		! request.isWooMobileApp &&
+		! request.signupFlowName &&
+		isSignupPlan( request.productAlias )
+	);
 }
 
 /** ExPlat's variation name as an arm. Anything else, no assignment included, is control. */
@@ -130,7 +170,12 @@ export function isEligibleForCheckoutRedesign( {
 		return false;
 	}
 	if ( previewVariant === 'single_page_signup' ) {
-		if ( sitelessCheckoutType !== 'unified' ) {
+		if (
+			sitelessCheckoutType !== 'unified' ||
+			signupFlowName ||
+			! hasSignupProducts( responseCart.products ) ||
+			responseCart.products.some( ( product ) => product.is_gift_purchase )
+		) {
 			return false;
 		}
 	} else if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
@@ -147,7 +192,7 @@ export function isEligibleForCheckoutRedesign( {
 	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
-	if ( includeGiftsAndRenewals ) {
+	if ( includeGiftsAndRenewals && previewVariant !== 'single_page_signup' ) {
 		return true;
 	}
 	if ( responseCart.is_gift_purchase ) {
