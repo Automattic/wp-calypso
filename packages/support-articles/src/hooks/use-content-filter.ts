@@ -29,7 +29,14 @@ function ensureProtocolAndParse( url: string, baseUrl?: string ) {
 	return canParse( url, baseUrl ) || canParse( 'https://' + url, baseUrl );
 }
 
-export const useContentFilter = ( node: HTMLDivElement | null, currentSiteDomain: string ) => {
+export const useContentFilter = (
+	node: HTMLDivElement | null,
+	currentSiteDomain: string,
+	/**
+	 * Set where a link can't load in place of the page, as on the Help Center's own page.
+	 */
+	openLinksInNewTab = false
+) => {
 	const navigate = useNavigate();
 	const [ searchParams ] = useSearchParams();
 	const link = searchParams.get( 'link' ) || '';
@@ -143,6 +150,18 @@ export const useContentFilter = ( node: HTMLDivElement | null, currentSiteDomain
 				},
 			},
 			/**
+			 * Where a link can't load in place of the page, make it open in a new tab.
+			 */
+			{
+				pattern: 'a[href]:not([target="_blank"])',
+				action: ( element: HTMLAnchorElement ) => {
+					// Links the filters above open here keep doing so; `mailto:` and such load no page.
+					if ( openLinksInNewTab && ! element.onclick && /^https?:$/.test( element.protocol ) ) {
+						element.setAttribute( 'target', '_blank' );
+					}
+				},
+			},
+			/**
 			 * Add external link icons to links that open in new tabs.
 			 */
 			{
@@ -160,7 +179,7 @@ export const useContentFilter = ( node: HTMLDivElement | null, currentSiteDomain
 
 					// Support sites add `target="_blank"` to Calypso links.
 					// We should remove that in the context of Calypso.
-					if ( isSameOrigin( href ) ) {
+					if ( isSameOrigin( href ) && ! openLinksInNewTab ) {
 						element.removeAttribute( 'target' );
 						// On mobile, clicking a local link in the Help Center means the user wants to
 						// interact with that linked page, the Help Center should tuck itself away
@@ -197,7 +216,7 @@ export const useContentFilter = ( node: HTMLDivElement | null, currentSiteDomain
 				},
 			},
 		],
-		[ navigate, link, node, currentSiteDomain, setIsMinimized, isDesktop ]
+		[ navigate, link, node, currentSiteDomain, setIsMinimized, isDesktop, openLinksInNewTab ]
 	);
 
 	useEffect( () => {
