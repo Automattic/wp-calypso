@@ -1,7 +1,7 @@
 import { apiFetch } from '@wordpress/data-controls';
 import { type MockedFunction, vi } from 'vitest';
 import { canAccessWpcomApis } from '../../wpcom-request';
-import { setHasLoaded, setIsLoading } from '../actions';
+import { setHasLoaded, setIsLoading, setIsWebMcpDisabled } from '../actions';
 import { getAgentsManagerState } from '../resolvers';
 
 vi.mock( '../../wpcom-request', () => ( {
@@ -38,5 +38,30 @@ describe( 'Agents Manager resolvers', () => {
 				path: '/agents-manager/open-state',
 			} )
 		);
+	} );
+
+	it.each( [
+		[ 'the user turned them off', true, { agents_manager_webmcp_disabled: true }, true ],
+		[ 'WordPress.com has no setting saved', true, {}, false ],
+		[ 'an older Jetpack drops the setting', false, {}, true ],
+	] )(
+		'sets whether the WebMCP site tools are off when %s',
+		( _case, isFromWpcom, state, isWebMcpDisabled ) => {
+			mockCanAccessWpcomApis.mockReturnValue( isFromWpcom );
+			const resolver = getAgentsManagerState( () => true );
+			resolver.next();
+			resolver.next();
+
+			expect( resolver.next( state ).value ).toEqual( setIsWebMcpDisabled( isWebMcpDisabled ) );
+		}
+	);
+
+	it( 'turns the WebMCP site tools off when the state request fails', () => {
+		mockCanAccessWpcomApis.mockReturnValue( false );
+		const resolver = getAgentsManagerState( () => true );
+		resolver.next();
+		resolver.next();
+
+		expect( resolver.throw( new Error( 'Offline' ) ).value ).toEqual( setIsWebMcpDisabled( true ) );
 	} );
 } );

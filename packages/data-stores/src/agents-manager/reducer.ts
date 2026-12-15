@@ -42,6 +42,14 @@ const hasLoaded: Reducer< boolean, AgentsManagerAction > = ( state = false, acti
 	return state;
 };
 
+const isWebMcpDisabled: Reducer< boolean, AgentsManagerAction > = ( state = false, action ) => {
+	switch ( action.type ) {
+		case 'AGENTS_MANAGER_SET_WEBMCP_DISABLED':
+			return action.isWebMcpDisabled;
+	}
+	return state;
+};
+
 const floatingPosition: Reducer< 'left' | 'right', AgentsManagerAction > = (
 	state = 'right',
 	action
@@ -94,6 +102,7 @@ const reducer = combineReducers( {
 	isMinimized,
 	isLoading,
 	hasLoaded,
+	isWebMcpDisabled,
 	floatingPosition,
 	freeDragPosition,
 	floatingSize,

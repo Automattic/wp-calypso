@@ -54,15 +54,12 @@ describe( 'useWebMcpTools', () => {
 	beforeEach( () => {
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( [] );
 		document.body.className = 'site-editor-php';
-		window.history.replaceState( {}, '', '/' );
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
+		window.pagenow = 'site-editor';
 		Object.defineProperty( navigator, 'modelContext', { configurable: true, value: undefined } );
 	} );
 
 	afterEach( () => {
-		delete ( globalThis as { agentsManagerData?: unknown } ).agentsManagerData;
+		delete window.pagenow;
 		Object.defineProperty( document, 'modelContext', { configurable: true, value: undefined } );
 	} );
 
@@ -82,7 +79,7 @@ describe( 'useWebMcpTools', () => {
 		};
 
 		const { rerender, unmount } = renderHook(
-			( { scope } ) => useWebMcpTools( { providers: { toolProvider }, scope } ),
+			( { scope } ) => useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope } ),
 			{ initialProps: { scope: 'site-1' } }
 		);
 
@@ -114,7 +111,7 @@ describe( 'useWebMcpTools', () => {
 			executeAbility: vi.fn(),
 		};
 		const { unmount } = renderHook( () =>
-			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
+			useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope: 'site-1' } )
 		);
 		onTestFinished( () => {
 			unmount();
@@ -157,7 +154,7 @@ describe( 'useWebMcpTools', () => {
 			meta: { webmcp: { public: true } },
 		} );
 		const { rerender, unmount } = renderHook(
-			( { providers } ) => useWebMcpTools( { providers, scope: 'site-1' } ),
+			( { providers } ) => useWebMcpTools( { isDisabled: false, providers, scope: 'site-1' } ),
 			{ initialProps: { providers: null as { toolProvider?: ToolProvider } | null } }
 		);
 		onTestFinished( () => {
@@ -197,12 +194,9 @@ describe( 'useWebMcpTools', () => {
 		};
 		document.body.className = 'wp-admin';
 		window.pagenow = 'woocommerce_page_wc-orders';
-		onTestFinished( () => {
-			delete window.pagenow;
-		} );
 
 		const { unmount } = renderHook( () =>
-			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
+			useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope: 'site-1' } )
 		);
 		onTestFinished( unmount );
 
@@ -224,7 +218,7 @@ describe( 'useWebMcpTools', () => {
 			executeAbility: vi.fn(),
 		};
 		const { unmount } = renderHook( () =>
-			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
+			useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope: 'site-1' } )
 		);
 		onTestFinished( unmount );
 		await waitFor( () => expect( tools ).toHaveLength( 1 ) );
@@ -253,7 +247,7 @@ describe( 'useWebMcpTools', () => {
 				.mockResolvedValue( { result: { success: true, details: { blocks: [] } } } ),
 		};
 		const { rerender, unmount } = renderHook(
-			( { scope } ) => useWebMcpTools( { providers: { toolProvider }, scope } ),
+			( { scope } ) => useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope } ),
 			{ initialProps: { scope: 'site-1' } }
 		);
 		onTestFinished( unmount );
@@ -285,7 +279,7 @@ describe( 'useWebMcpTools', () => {
 			executeAbility: vi.fn().mockResolvedValue( { result: { details: { blocks: [] } } } ),
 		};
 		const { unmount } = renderHook( () =>
-			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
+			useWebMcpTools( { isDisabled: false, providers: { toolProvider }, scope: 'site-1' } )
 		);
 		onTestFinished( unmount );
 		await waitFor( () => expect( tools ).toHaveLength( 2 ) );
@@ -303,10 +297,11 @@ describe( 'useWebMcpTools', () => {
 		);
 	} );
 
-	it( 'does not load tools outside development mode', async () => {
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: false,
-		};
+	it.each< [ string, boolean, string | undefined ] >( [
+		[ 'turned off', true, 'site-editor' ],
+		[ 'outside wp-admin', false, undefined ],
+	] )( 'does not load tools %s', async ( _case, isDisabled, pagenow ) => {
+		window.pagenow = pagenow;
 		const registerTool = vi.fn();
 		Object.defineProperty( document, 'modelContext', {
 			configurable: true,
@@ -316,14 +311,14 @@ describe( 'useWebMcpTools', () => {
 			getAbilities: vi.fn( async () => [ ability ] ),
 			executeAbility: vi.fn(),
 		};
-
 		const { unmount } = renderHook( () =>
-			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
+			useWebMcpTools( { isDisabled, providers: { toolProvider }, scope: 'site-1' } )
 		);
-		await Promise.resolve();
+		onTestFinished( unmount );
 
+		await new Promise( ( resolve ) => setTimeout( resolve ) );
+
+		expect( toolProvider.getAbilities ).not.toHaveBeenCalled();
 		expect( registerTool ).not.toHaveBeenCalled();
-
-		unmount();
 	} );
 } );

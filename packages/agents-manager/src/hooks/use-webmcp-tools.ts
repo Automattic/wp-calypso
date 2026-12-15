@@ -1,5 +1,5 @@
 import { useEffect } from '@wordpress/element';
-import { canExposeWebMcpTools, getWebMcpModelContext } from '../webmcp/eligibility';
+import { getWebMcpModelContext, isWpAdminScreen } from '../webmcp/eligibility';
 import type { ToolProvider } from '../extension-types';
 import type { LoadedProviders } from '../utils/load-external-providers';
 
@@ -12,14 +12,17 @@ const NO_TOOL_PROVIDER: ToolProvider = {
 };
 
 export default function useWebMcpTools( {
+	isDisabled,
 	providers,
 	scope,
 }: {
+	isDisabled: boolean;
 	providers: Pick< LoadedProviders, 'toolProvider' > | null;
 	scope: string;
 } ): void {
 	useEffect( () => {
-		if ( ! providers || ! canExposeWebMcpTools() ) {
+		// Every tool belongs to a wp-admin screen.
+		if ( isDisabled || ! providers || ! isWpAdminScreen() ) {
 			return;
 		}
 
@@ -74,7 +77,7 @@ export default function useWebMcpTools( {
 			)
 			.catch( ( error ) => {
 				// eslint-disable-next-line no-console
-				console.warn( '[AgentsManager] Failed to load the WebMCP experiment:', error );
+				console.warn( '[AgentsManager] Failed to load the WebMCP tools:', error );
 			} );
 
 		return () => {
@@ -82,5 +85,5 @@ export default function useWebMcpTools( {
 			unsubscribe?.();
 			adapter?.dispose();
 		};
-	}, [ scope, providers ] );
+	}, [ isDisabled, scope, providers ] );
 }

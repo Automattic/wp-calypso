@@ -174,7 +174,7 @@ function AgentSetup( {
 
 	// Mirrors `AgentDock`'s visibility: with an AI entry button the chat
 	// unmounts on close, so closing must count as leaving the chat view.
-	const { isOpen } = useSelect( ( select ) => {
+	const { isOpen, isWebMcpDisabled } = useSelect( ( select ) => {
 		const store: AgentsManagerSelect = select( AGENTS_MANAGER_STORE );
 		return store.getAgentsManagerState();
 	}, [] );
@@ -207,6 +207,7 @@ function AgentSetup( {
 	}
 
 	useWebMcpTools( {
+		isDisabled: isWebMcpDisabled,
 		providers: loadedProvidersRef.current,
 		scope: `${ siteKey }:${ currentRoute ?? '' }`,
 	} );

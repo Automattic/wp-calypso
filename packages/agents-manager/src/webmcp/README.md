@@ -1,12 +1,15 @@
-# Experimental WebMCP tools
+# WebMCP tools
 
 Agents Manager exposes abilities to browser agents through the draft WebMCP API. The browser agent
 supplies the model, so a tool call never reaches the Agents Manager chat or the WordPress.com AI
 orchestrator.
 
-This is a staff-testing proof of concept. It turns on only when the Agents Manager inline data
-reports `isDevMode: true`, in a browser that implements `document.modelContext.registerTool` (or the
-older `navigator.modelContext`).
+The tools are on wherever Agents Manager loads on a wp-admin screen, in a browser that implements
+`document.modelContext.registerTool` (or the older `navigator.modelContext`). A user turns them off
+with **Enable site tools for AI agents** under **Me → Preferences → AI and MCP**, which saves the
+`agents_manager_webmcp_disabled` preference. It applies from the next page load. Until Agents Manager
+knows the user's choice, the tools stay off: when the preference request fails, and on a site whose
+Jetpack predates the preference.
 
 ## Adding a tool
 
@@ -52,13 +55,13 @@ must be read-only and listed at the site's `/wp-abilities/v1/abilities`. It runs
 input in the query string, so keep the input small. Its `meta.instructions` are added to its
 description.
 
-Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither `isDevMode` nor
-`pagenow`. To add them, give `isWebMcpExperimentEnabled()` a dev-mode source there, and let
-`isAbilityOnCurrentScreen()` match `screens` against the app's own prefixed screen ID, such as
-`calypso:plugins`.
+Calypso and the Dashboard don't offer WebMCP tools yet, because they don't set `pagenow`. To add them,
+let `useWebMcpTools()` run there, and let `isAbilityOnCurrentScreen()` match `screens` against the app's
+own prefixed screen ID, such as `calypso:plugins`.
 
 ### When a tool doesn't show up
 
+- **Turned off**: the user turned off the site tools, so there are none.
 - **Wrong screen**: a tool is hidden, without a warning, on a screen it doesn't belong to.
 - **Refused flag**: a flagged ability that has no client callback, or is registered on the server, logs
   an `[AgentsManager]` console warning that says why.
@@ -100,14 +103,12 @@ What the code doesn't make obvious:
   record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
   the chat's edits don't count, nor does a title, excerpt, featured image or site logo the user replaced.
   Any other field, such as the content, holds many edits, so it counts even if the user changed it again.
-  While WebMCP is dev-mode only, the event always has `is_test: true`.
 - **Call tracking**: every WebMCP tool call, server abilities included, records one
   `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
   `success` or `error` (a reported failure, a throw, or an abort before the call runs). An error also
   has an `error_type`, listed in `error-type.ts`: `ability_error` is any other failure, an ability's
-  own refusals included. The event has `is_test: true` while WebMCP is dev-mode only. A call to a
-  provider ability also records the chat's `calypso_agents_manager_ability_completed`, so count WebMCP
-  calls with this event alone.
+  own refusals included. A call to a provider ability also records the chat's
+  `calypso_agents_manager_ability_completed`, so count WebMCP calls with this event alone.
 
 ## The tools
 
@@ -142,9 +143,9 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 ## Testing
 
 Sandbox `widgets.wp.com` and run `yarn dev --sync` from `apps/agents-manager`. Use Chrome with
-`chrome://flags/#enable-webmcp-testing` on, or an agent's browser that supports WebMCP. On a Simple test
-site, open the editor where the inline Agents Manager data has `isDevMode: true`, for example on the
-Automattic proxy. Don't use the chat before the steps, and discard the changes afterwards.
+`chrome://flags/#enable-webmcp-testing` on, or an agent's browser that supports WebMCP. Open the editor
+of a Simple test site where Agents Manager loads. Don't use the chat before the steps, and discard the
+changes afterwards.
 
 ### With a browser agent
 
@@ -191,5 +192,5 @@ is no other.
    register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the twelve
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.
 7. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
-8. Reload with `isDevMode: false` in the inline data, for example with a DevTools local override or off
-   the proxy. Confirm there are no tools.
+8. Turn off **Enable site tools for AI agents** under **Me → Preferences → AI and MCP**, and reload the
+   editor. Confirm there are no tools. Turn it back on afterwards.
