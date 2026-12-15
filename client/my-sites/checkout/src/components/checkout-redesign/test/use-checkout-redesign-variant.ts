@@ -64,7 +64,9 @@ describe( 'useCheckoutRedesignVariant', () => {
 	it.each( [ true, false ] )(
 		'previews signup independently with redesign enabled = %s',
 		( enabled ) => {
-			mockIsEnabled.mockReturnValue( enabled );
+			mockIsEnabled.mockImplementation(
+				( flag ) => flag === 'checkout/single-page-signup' || enabled
+			);
 			mockConfig.mockReturnValue( 'stage' );
 			const { result } = renderVariant( {
 				isEligibilityLoading: false,
@@ -75,7 +77,8 @@ describe( 'useCheckoutRedesignVariant', () => {
 			expect( askedExPlat() ).toBe( false );
 		}
 	);
-	it( 'rejects a signup preview passed directly in production', () => {
+	it( 'rejects a signup preview passed directly while its flag is off', () => {
+		mockIsEnabled.mockImplementation( ( flag ) => flag !== 'checkout/single-page-signup' );
 		const { result } = renderVariant( {
 			isEligibilityLoading: false,
 			isEligible: true,

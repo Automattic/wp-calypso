@@ -4,6 +4,9 @@ import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/sh
 
 export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
 
+/** Turns on single-page signup's preview. Separate from `CHECKOUT_REDESIGN_FLAG`. */
+export const SINGLE_PAGE_SIGNUP_FLAG = 'checkout/single-page-signup';
+
 /**
  * QA only, never production: with `?checkout_redesign_qa=1` beside a preview
  * arm, gifts and renewals get that arm too, so their designs can be checked.
@@ -51,12 +54,11 @@ const VARIANTS_BY_QUERY_VALUE: Record< string, CheckoutRedesignVariant > = {
 };
 
 export function canPreviewSignup() {
-	const env = config( 'env_id' );
-	return env === 'development' || env === 'wpcalypso' || env === 'stage';
+	return config.isEnabled( SINGLE_PAGE_SIGNUP_FLAG );
 }
 
 /**
- * Signup has its own environment check. The experiment flag governs the other previews.
+ * Signup has its own flag. The experiment flag governs the other previews.
  */
 export function getRequestedCheckoutRedesignVariant(
 	search: string

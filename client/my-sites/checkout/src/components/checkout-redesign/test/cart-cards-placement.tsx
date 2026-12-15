@@ -24,17 +24,6 @@ import type { CheckoutRedesignVariant } from '../variant';
 import type { SetCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 import type { ComponentType, ReactNode } from 'react';
 
-vi.mock( import( '@automattic/calypso-config' ), async ( importOriginal ) => {
-	const actual = await importOriginal();
-	return {
-		...actual,
-		default: new Proxy( actual.default, {
-			apply( target, thisArg, args ) {
-				return args[ 0 ] === 'env_id' ? 'development' : Reflect.apply( target, thisArg, args );
-			},
-		} ),
-	};
-} );
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site', () => ( {
 	getPlansBySiteId: () => ( { data: getActivePersonalPlanDataForType( 'yearly' ) } ),
 } ) );
@@ -95,7 +84,10 @@ describe( 'Where the cart cards go', () => {
 		window.sessionStorage.clear();
 		const isEnabled = config.isEnabled;
 		vi.spyOn( config, 'isEnabled' ).mockImplementation(
-			( flag ) => flag === 'checkout/redesign-2026' || isEnabled( flag )
+			( flag ) =>
+				flag === 'checkout/redesign-2026' ||
+				flag === 'checkout/single-page-signup' ||
+				isEnabled( flag )
 		);
 		mockGetSiteDomainsEndpoint( [] );
 		mockGetPaymentMethodsEndpoint( [] );

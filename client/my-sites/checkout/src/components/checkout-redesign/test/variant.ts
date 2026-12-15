@@ -48,25 +48,17 @@ describe( 'getRequestedCheckoutRedesignVariant', () => {
 		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=control' ) ).toBe( 'control' );
 	} );
 
-	it.each( [ 'development', 'wpcalypso', 'stage' ] )(
-		'allows signup independently in %s',
-		( env ) => {
-			mockIsEnabled.mockReturnValue( false );
-			mockConfig.mockReturnValueOnce( env );
-			expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
-				'single_page_signup'
-			);
-		}
-	);
-	it.each( [ 'production', 'horizon', 'test' ] )(
-		'blocks signup in %s even with the redesign flag',
-		( env ) => {
-			mockIsEnabled.mockReturnValue( true );
-			mockConfig.mockReturnValueOnce( env );
-			expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBeNull();
-		}
-	);
+	it( 'previews signup by its own flag, whatever the redesign flag says', () => {
+		mockIsEnabled.mockImplementation( ( flag ) => flag === 'checkout/single-page-signup' );
+		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBe(
+			'single_page_signup'
+		);
+		mockIsEnabled.mockImplementation( ( flag ) => flag !== 'checkout/single-page-signup' );
+		expect( getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup' ) ).toBeNull();
+	} );
+
 	it( 'rejects ambiguous signup previews', () => {
+		mockIsEnabled.mockReturnValue( true );
 		expect(
 			getRequestedCheckoutRedesignVariant( '?checkout_redesign=signup&checkout_redesign=v1' )
 		).toBeNull();
@@ -111,6 +103,15 @@ describe( 'getRequestedSignupPlan', () => {
 		isWooMobileApp: false,
 		isGravatarDomain: false,
 	} as const;
+
+	beforeEach( () => {
+		mockIsEnabled.mockReturnValue( true );
+	} );
+
+	it( 'has no plan while the signup flag is off', () => {
+		mockIsEnabled.mockReturnValue( false );
+		expect( getRequestedSignupPlan( request ) ).toBeUndefined();
+	} );
 	it.each( [ 'personal', 'premium-2y', 'business-bundle-3y', 'ecommerce-monthly' ] )(
 		'accepts a direct signed-out purchase of %s',
 		( productAlias ) => {
