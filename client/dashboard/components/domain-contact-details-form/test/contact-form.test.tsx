@@ -812,4 +812,35 @@ describe( '<ContactForm>', () => {
 			{ timeout: 3000 }
 		);
 	} );
+	test( 'keeps the endpoint’s rejection of a .fr organization name once the registrant type changes', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( ( item: DomainContactDetails ) =>
+			Promise.resolve(
+				item.organization === 'A.'
+					? { success: false, messages: { organization: [ 'Invalid organization.' ] } }
+					: { success: true }
+			)
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ { ...frIndividualContact, extra: {} } }
+				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		await user.type( await screen.findByRole( 'textbox', { name: /Organization/ } ), 'A.' );
+		expect( await screen.findByText( 'Invalid organization.', {} ) ).toBeVisible();
+		await user.selectOptions( registrantType, 'organization' );
+
+		expect( screen.getByText( 'Invalid organization.' ) ).toBeVisible();
+		expect( save ).toBeDisabled();
+	} );
 } );

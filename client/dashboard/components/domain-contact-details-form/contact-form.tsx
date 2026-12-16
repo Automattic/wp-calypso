@@ -279,17 +279,19 @@ export default function ContactForm( {
 		const errors = mapValidationMessagesToFieldErrors(
 			lastValidation && ! lastValidation.result.success ? lastValidation.result.messages : undefined
 		);
-		// The endpoint's verdict on the organization depends on the .fr registrant
-		// type, and changing that type doesn't request a new validation.
+		// Keep the endpoint's verdict on the organization only for the name it was
+		// given. It rejects a missing name only for the .fr registrant type, which
+		// the cross-field rule below derives from the current data, and nothing
+		// requests a new validation when the name is cleared or that type changes.
 		if (
 			errors.organization &&
-			lastValidation &&
-			getFrExtra( lastValidation.item ).registrantType !== frRegistrantType
+			( ! lastValidation?.item.organization ||
+				lastValidation.item.organization !== normalizedFormData.organization )
 		) {
 			delete errors.organization;
 		}
 		return errors;
-	}, [ lastValidation, frRegistrantType ] );
+	}, [ lastValidation, normalizedFormData.organization ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
