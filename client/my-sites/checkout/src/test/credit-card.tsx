@@ -9,15 +9,17 @@ import {
 	PaymentMethodStep,
 	makeSuccessResponse,
 	CheckoutFormSubmit,
+	useTogglePaymentMethod,
 } from '@automattic/composite-checkout';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { vi } from 'vitest';
 import GlobalNotices from 'calypso/components/global-notices';
 import { useCalypsoCheckoutNotices } from 'calypso/my-sites/checkout/calypso-checkout-notices';
+import { PaymentTabs } from 'calypso/my-sites/checkout/src/components/checkout-redesign/payment-tabs';
 import { CheckoutHostProvider } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	createCreditCardPaymentMethodStore,
@@ -25,6 +27,10 @@ import {
 } from 'calypso/my-sites/checkout/src/payment-methods/credit-card';
 import { createTestReduxStore, fetchStripeConfiguration, stripeConfiguration } from './util';
 import type { CardStoreType } from 'calypso/my-sites/checkout/src/payment-methods/credit-card/types';
+
+// Stripe's card fields are iframes: they report focus and typing only through
+// their onFocus and onChange props, which tests call from here.
+const stripeFields = vi.hoisted( () => ( {} ) );
 
 vi.mock( '@stripe/react-stripe-js', async () => {
 	const mockUseElements = () => ( {
@@ -41,14 +47,47 @@ vi.mock( '@stripe/react-stripe-js', async () => {
 		},
 	} );
 
+	const mockStripeField = ( name: string ) => ( props ) => {
+		stripeFields[ name ] = props;
+		return null;
+	};
+
 	const stripe =
 		await vi.importActual< typeof import( '@stripe/react-stripe-js' ) >(
 			'@stripe/react-stripe-js'
 		);
-	return { ...stripe, useElements: mockUseElements };
+	return {
+		...stripe,
+		useElements: mockUseElements,
+		CardNumberElement: mockStripeField( 'CardNumberElement' ),
+		CardExpiryElement: mockStripeField( 'CardExpiryElement' ),
+		CardCvcElement: mockStripeField( 'CardCvcElement' ),
+	};
 } );
 
-function TestWrapper( { paymentProcessors = undefined, additionalMethodArgs = undefined } ) {
+const mockMethod = ( id: string, label: string ) => ( {
+	id,
+	paymentProcessorId: id,
+	label,
+	submitButton: <button>Pay with { label }</button>,
+	inactiveContent: label,
+	getAriaLabel: () => label,
+} );
+const lateWallet = { ...mockMethod( 'google-pay', 'Google Pay' ), isInitiallyDisabled: true };
+const otherMethod = mockMethod( 'paypal-js', 'PayPal' );
+
+function EnableLateWallet() {
+	const togglePaymentMethod = useTogglePaymentMethod();
+	return <button onClick={ () => togglePaymentMethod( 'google-pay', true ) }>Enable wallet</button>;
+}
+
+function TestWrapper( {
+	paymentProcessors = undefined,
+	additionalMethodArgs = undefined,
+	withLateWallet = false,
+	withPaymentTabs = false,
+	isList = false,
+} ) {
 	const [ store ] = useState( () => createTestReduxStore() );
 	const [ queryClient ] = useState( () => new QueryClient() );
 
@@ -58,13 +97,22 @@ function TestWrapper( { paymentProcessors = undefined, additionalMethodArgs = un
 				<TestWrapperInner
 					paymentProcessors={ paymentProcessors }
 					additionalMethodArgs={ additionalMethodArgs }
+					withLateWallet={ withLateWallet }
+					withPaymentTabs={ withPaymentTabs }
+					isList={ isList }
 				/>
 			</QueryClientProvider>
 		</ReduxProvider>
 	);
 }
 
-function TestWrapperInner( { paymentProcessors = undefined, additionalMethodArgs = undefined } ) {
+function TestWrapperInner( {
+	paymentProcessors = undefined,
+	additionalMethodArgs = undefined,
+	withLateWallet = false,
+	withPaymentTabs = false,
+	isList = false,
+} ) {
 	const creditCardStore = useCreateCreditCardStore();
 	const paymentMethod = useCreateCreditCardMethod( creditCardStore, additionalMethodArgs );
 	const notices = useCalypsoCheckoutNotices();
@@ -87,15 +135,22 @@ function TestWrapperInner( { paymentProcessors = undefined, additionalMethodArgs
 			<GlobalNotices />
 			<StripeHookProvider fetchStripeConfiguration={ fetchStripeConfiguration }>
 				<CheckoutProvider
-					paymentMethods={ [ paymentMethod ] }
+					paymentMethods={
+						withLateWallet ? [ lateWallet, paymentMethod, otherMethod ] : [ paymentMethod ]
+					}
 					selectFirstAvailablePaymentMethod
 					paymentProcessors={ paymentProcessors ?? {} }
 				>
-					<CheckoutStepGroup>
-						<CompleteCreditCardFields store={ creditCardStore } />
-						<PaymentMethodStep />
-						<CheckoutFormSubmit />
-					</CheckoutStepGroup>
+					{ withPaymentTabs ? (
+						<PaymentTabs isList={ isList } />
+					) : (
+						<CheckoutStepGroup>
+							<CompleteCreditCardFields store={ creditCardStore } />
+							<PaymentMethodStep />
+							<CheckoutFormSubmit />
+						</CheckoutStepGroup>
+					) }
+					<EnableLateWallet />
 				</CheckoutProvider>
 			</StripeHookProvider>
 		</CheckoutHostProvider>
@@ -250,4 +305,165 @@ describe( 'Credit card payment method', () => {
 		expect( element ).not.toBeFalsy();
 		expect( processorFunction ).not.toHaveBeenCalled();
 	} );
+} );
+
+describe( 'Credit card payment method, when a wallet becomes available later', () => {
+	const renderWithLateWallet = async ( additionalMethodArgs = undefined, wrapperProps = {} ) => {
+		const user = userEvent.setup();
+		const succeed = () => makeSuccessResponse( 'ok' );
+		render(
+			<TestWrapper
+				withLateWallet
+				additionalMethodArgs={ additionalMethodArgs }
+				paymentProcessors={ { card: succeed, 'google-pay': succeed, 'paypal-js': succeed } }
+				{ ...wrapperProps }
+			/>
+		);
+		expect( await screen.findByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+		return user;
+	};
+
+	const showCardFields = () => act( () => stripeFields.CardNumberElement.onReady() );
+
+	it( 'selects the wallet when the buyer has not used the card form', async () => {
+		const user = await renderWithLateWallet();
+
+		await user.click( screen.getByText( 'Enable wallet' ) );
+
+		expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).toBeChecked();
+	} );
+
+	it( 'keeps the card when the buyer focused the cardholder name', async () => {
+		const user = await renderWithLateWallet();
+		await user.click( screen.getAllByLabelText( /Cardholder name/i )[ 1 ] );
+
+		await user.click( screen.getByText( 'Enable wallet' ) );
+
+		expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+	} );
+
+	it.each( [ 'CardNumberElement', 'CardExpiryElement', 'CardCvcElement' ] )(
+		'keeps the card when the buyer focused the Stripe %s',
+		async ( field ) => {
+			const user = await renderWithLateWallet();
+			act( () => stripeFields[ field ].onFocus() );
+
+			await user.click( screen.getByText( 'Enable wallet' ) );
+
+			expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).not.toBeChecked();
+			expect( screen.getByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+		}
+	);
+
+	it( 'keeps the card when the buyer typed in the Stripe card number', async () => {
+		const user = await renderWithLateWallet();
+		act( () =>
+			stripeFields.CardNumberElement.onChange( {
+				elementType: 'cardNumber',
+				complete: false,
+				empty: false,
+				brand: 'visa',
+			} )
+		);
+
+		await user.click( screen.getByText( 'Enable wallet' ) );
+
+		expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+	} );
+
+	it( 'keeps the card when the buyer focused the cardholder name in the Ebanx form', async () => {
+		const user = await renderWithLateWallet( { shouldUseEbanx: true } );
+		await user.click( screen.getByLabelText( /Cardholder name/i ) );
+
+		await user.click( screen.getByText( 'Enable wallet' ) );
+
+		expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+	} );
+
+	it( 'does not select the card when its form gets focus after another method was picked', async () => {
+		const user = await renderWithLateWallet();
+		await user.click( screen.getByRole( 'radio', { name: 'PayPal' } ) );
+
+		await user.click( screen.getAllByLabelText( /Cardholder name/i )[ 1 ] );
+
+		expect( screen.getByRole( 'radio', { name: 'PayPal' } ) ).toBeChecked();
+	} );
+
+	it( 'does not select the card when Stripe reports a card number change after another method was picked', async () => {
+		const user = await renderWithLateWallet();
+		showCardFields();
+		expect( screen.getByText( 'Card number' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'radio', { name: 'PayPal' } ) );
+
+		act( () =>
+			stripeFields.CardNumberElement.onChange( {
+				elementType: 'cardNumber',
+				complete: false,
+				empty: false,
+				brand: 'visa',
+			} )
+		);
+
+		expect( screen.getByRole( 'radio', { name: 'PayPal' } ) ).toBeChecked();
+	} );
+
+	it.each( [
+		[ 'CardExpiryElement', 'cardExpiry', 'Expiry date' ],
+		[ 'CardCvcElement', 'cardCvc', 'Security code' ],
+	] )(
+		'keeps the card when the buyer typed in the Stripe %s',
+		async ( field, elementType, label ) => {
+			const user = await renderWithLateWallet();
+			showCardFields();
+			expect( screen.getByText( label ) ).toBeVisible();
+			act( () =>
+				stripeFields[ field ].onChange( {
+					elementType,
+					complete: false,
+					empty: false,
+				} )
+			);
+
+			await user.click( screen.getByText( 'Enable wallet' ) );
+
+			expect( await screen.findByRole( 'radio', { name: 'Google Pay' } ) ).not.toBeChecked();
+			expect( screen.getByRole( 'radio', { name: 'Credit Card' } ) ).toBeChecked();
+		}
+	);
+
+	it.each( [
+		[ 'tiles', false ],
+		[ 'list', true ],
+	] )(
+		'does not re-select the card when its folding form gets focus in %s layout',
+		async ( _layout, isList ) => {
+			const user = await renderWithLateWallet( undefined, {
+				withPaymentTabs: true,
+				isList,
+			} );
+			showCardFields();
+			const cardholderName = screen.getByLabelText( /Cardholder name/i );
+			expect( cardholderName ).toBeVisible();
+
+			const originalAnimate = Element.prototype.animate;
+			Element.prototype.animate = vi.fn( () => ( { cancel: vi.fn() } ) );
+			try {
+				await user.click( screen.getByRole( 'radio', { name: 'PayPal' } ) );
+				expect( screen.getByRole( 'radio', { name: 'PayPal' } ) ).toBeChecked();
+
+				await user.click( cardholderName );
+
+				expect( screen.getByRole( 'radio', { name: 'PayPal' } ) ).toBeChecked();
+			} finally {
+				if ( originalAnimate ) {
+					Element.prototype.animate = originalAnimate;
+				} else {
+					delete Element.prototype.animate;
+				}
+			}
+		}
+	);
 } );

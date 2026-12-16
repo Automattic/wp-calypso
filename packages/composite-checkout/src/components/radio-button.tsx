@@ -264,6 +264,7 @@ interface RadioButtonProps {
 	checked?: boolean;
 	value: string;
 	onChange?: () => void;
+	onClick?: () => void;
 	ariaLabel?: string;
 	children?: React.ReactNode;
 	highlighted?: boolean;
@@ -278,6 +279,7 @@ RadioButton.propTypes = {
 	checked: PropTypes.bool,
 	value: PropTypes.string.isRequired,
 	onChange: PropTypes.func,
+	onClick: PropTypes.func,
 	ariaLabel: PropTypes.string,
 	highlighted: PropTypes.bool,
 	compact: PropTypes.bool,

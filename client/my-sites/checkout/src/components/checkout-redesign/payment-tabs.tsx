@@ -147,7 +147,10 @@ export function PaymentTabs( {
 	const cardMethod = methods.find( ( method ) => method.id === 'card' );
 
 	const pick = ( id: string ) => {
+		// Picking the selected method again still makes it the buyer's choice,
+		// so a wallet that becomes available later does not replace it.
 		if ( id === selectedId ) {
+			setSelectedId( id );
 			return;
 		}
 		// The same events as checkout's own list (`handlePaymentMethodChanged`).
@@ -227,6 +230,7 @@ export function PaymentTabs( {
 											disabled={ isDisabled || isLeaving }
 											aria-label={ method.getAriaLabel( ( text: string ) => text ) }
 											onChange={ () => pick( method.id ) }
+											onClick={ isSelected ? () => pick( method.id ) : undefined }
 										/>
 										<span className="checkout-redesign-payment-list__name">
 											{ nameOf( method ) }

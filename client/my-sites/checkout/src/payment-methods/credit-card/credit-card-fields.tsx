@@ -1,4 +1,4 @@
-import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
+import { FormStatus, useFormStatus, usePaymentMethodId } from '@automattic/composite-checkout';
 import { useTheme } from '@emotion/react';
 import styled from '@emotion/styled';
 import { useI18n } from '@wordpress/react-i18n';
@@ -107,7 +107,18 @@ export default function CreditCardFields( {
 		? cardholderNameErrorMessages[ 0 ]
 		: null;
 
+	// Filling in the card form makes card the buyer's choice, so a wallet that
+	// becomes available later does not replace it. Only while card is selected:
+	// a form still folding away after another pick must not select card again.
+	const [ selectedPaymentMethodId, setPaymentMethodId ] = usePaymentMethodId();
+	const keepCardSelected = () => {
+		if ( selectedPaymentMethodId === 'card' ) {
+			setPaymentMethodId( 'card' );
+		}
+	};
+
 	const handleStripeFieldChange = ( input: StripeFieldChangeInput ) => {
+		keepCardSelected();
 		setCardDataComplete( input.elementType, input.complete );
 		if ( input.elementType === 'cardNumber' ) {
 			changeBrand( input.brand );
@@ -195,7 +206,7 @@ export default function CreditCardFields( {
 	// Render VGS form for Ebanx payments
 	if ( shouldUseEbanx && ! vgsFormError ) {
 		return (
-			<CreditCardFormFields className="vgs-credit-card-form-fields">
+			<CreditCardFormFields className="vgs-credit-card-form-fields" onFocus={ keepCardSelected }>
 				<CreditCardFieldsWrapper isLoaded>
 					<div className="credit-card-fields-inner-wrapper">
 						<CreditCardField
@@ -254,7 +265,7 @@ export default function CreditCardFields( {
 
 	/* eslint-disable wpcalypso/jsx-classname-namespace */
 	return (
-		<CreditCardFormFields className="credit-card-form-fields">
+		<CreditCardFormFields className="credit-card-form-fields" onFocus={ keepCardSelected }>
 			{ ! isLoaded && <LoadingFields /> }
 
 			<CreditCardFieldsWrapper isLoaded={ isLoaded }>
@@ -280,6 +291,7 @@ export default function CreditCardFields( {
 							store={ store }
 							setIsStripeFullyLoaded={ setIsStripeFullyLoaded }
 							handleStripeFieldChange={ handleStripeFieldChange }
+							handleStripeFieldFocus={ keepCardSelected }
 							stripeElementStyle={ stripeElementStyle }
 							shouldUseEbanx={ shouldUseEbanx }
 							getErrorMessagesForField={ getErrorMessagesForField }
@@ -292,6 +304,7 @@ export default function CreditCardFields( {
 								<CreditCardExpiryField
 									store={ store }
 									handleStripeFieldChange={ handleStripeFieldChange }
+									handleStripeFieldFocus={ keepCardSelected }
 									stripeElementStyle={ stripeElementStyle }
 									shouldUseEbanx={ shouldUseEbanx }
 									getErrorMessagesForField={ getErrorMessagesForField }
@@ -303,6 +316,7 @@ export default function CreditCardFields( {
 								<CreditCardCvvField
 									store={ store }
 									handleStripeFieldChange={ handleStripeFieldChange }
+									handleStripeFieldFocus={ keepCardSelected }
 									stripeElementStyle={ stripeElementStyle }
 									shouldUseEbanx={ shouldUseEbanx }
 									getErrorMessagesForField={ getErrorMessagesForField }

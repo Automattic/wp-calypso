@@ -232,7 +232,12 @@ function PaymentMethod( {
 }: PaymentMethodProps ) {
 	const availablePaymentMethodIds = useAvailablePaymentMethodIds();
 	const { formStatus } = useFormStatus();
+	const [ , setPaymentMethodId ] = usePaymentMethodId();
 	const isSinglePaymentMethod = availablePaymentMethodIds.length === 1;
+
+	// Clicking the selected method still makes it the buyer's choice, so a
+	// method that becomes available later does not replace it.
+	const keepSelection = () => setPaymentMethodId( id );
 
 	if ( summary ) {
 		return <>{ inactiveContent && inactiveContent }</>;
@@ -259,6 +264,7 @@ function PaymentMethod( {
 			disabled={ formStatus !== FormStatus.READY }
 			hidden={ ! availablePaymentMethodIds.includes( id ) }
 			onChange={ onClick ? () => onClick( id ) : undefined }
+			onClick={ checked ? keepSelection : undefined }
 			ariaLabel={ ariaLabel }
 			label={ label }
 		>

@@ -110,6 +110,52 @@ describe( 'Checkout', () => {
 			} );
 		} );
 
+		describe( 'when a method listed before the selected one becomes available', function () {
+			const lateMethod = { ...createMockMethod(), isInitiallyDisabled: true };
+			const mockMethod = createMockMethod( {
+				activeContent: <div data-testid="first-available-form" />,
+			} );
+			const otherMethod = createMockMethod();
+			const { items } = createMockItems();
+
+			const MyCheckout = () => (
+				<CheckoutProvider
+					paymentMethods={ [ lateMethod, mockMethod, otherMethod ] }
+					paymentProcessors={ getMockPaymentProcessors() }
+					selectFirstAvailablePaymentMethod
+				>
+					<DefaultCheckoutSteps items={ items } />
+					<TogglePaymentMethodBlock mockMethod={ lateMethod } />
+				</CheckoutProvider>
+			);
+
+			const renderAtPaymentStep = async () => {
+				const view = render( <MyCheckout /> );
+				const user = userEvent.setup();
+				await user.click( view.getAllByText( 'Continue' )[ 0 ] );
+				expect( await view.findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+				return { ...view, user };
+			};
+
+			it( 'selects it when the user has not chosen a method', async () => {
+				const { getByText, findByLabelText, user } = await renderAtPaymentStep();
+
+				await user.click( getByText( 'Enable Payment Method' ) );
+
+				expect( await findByLabelText( lateMethod.inactiveContent ) ).toBeChecked();
+			} );
+
+			it( 'keeps the selected method when the user clicked it', async () => {
+				const { getByText, findByLabelText, getByTestId, user } = await renderAtPaymentStep();
+				await user.click( await findByLabelText( mockMethod.inactiveContent ) );
+
+				await user.click( getByText( 'Enable Payment Method' ) );
+
+				expect( await findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+				expect( getByTestId( 'first-available-form' ) ).toBeVisible();
+			} );
+		} );
+
 		describe( 'using other defaults', function () {
 			let MyCheckout;
 			const mockMethod = createMockMethod();

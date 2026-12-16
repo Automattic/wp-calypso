@@ -10,6 +10,7 @@ import type { StripeElementStyle } from '@stripe/stripe-js';
 export default function CreditCardExpiryField( {
 	store,
 	handleStripeFieldChange,
+	handleStripeFieldFocus,
 	stripeElementStyle,
 	shouldUseEbanx,
 	getErrorMessagesForField,
@@ -18,6 +19,7 @@ export default function CreditCardExpiryField( {
 }: {
 	store: CardStoreType;
 	handleStripeFieldChange: ( change: StripeFieldChangeInput ) => void;
+	handleStripeFieldFocus: () => void;
 	stripeElementStyle: StripeElementStyle;
 	shouldUseEbanx?: boolean;
 	getErrorMessagesForField: ( key: string ) => string[];
@@ -75,6 +77,7 @@ export default function CreditCardExpiryField( {
 					onChange={ ( input ) => {
 						handleStripeFieldChange( input );
 					} }
+					onFocus={ handleStripeFieldFocus }
 				/>
 			</StripeFieldWrapper>
 			{ cardExpiryError && <StripeErrorMessage>{ cardExpiryError }</StripeErrorMessage> }

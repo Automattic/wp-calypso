@@ -16,6 +16,7 @@ export default function CreditCardNumberField( {
 	store,
 	setIsStripeFullyLoaded,
 	handleStripeFieldChange,
+	handleStripeFieldFocus,
 	stripeElementStyle,
 	shouldUseEbanx = false,
 	getErrorMessagesForField,
@@ -25,6 +26,7 @@ export default function CreditCardNumberField( {
 	store: CardStoreType;
 	setIsStripeFullyLoaded: ( isLoaded: boolean ) => void;
 	handleStripeFieldChange: ( input: StripeFieldChangeInput ) => void;
+	handleStripeFieldFocus: () => void;
 	stripeElementStyle: StripeElementStyle;
 	shouldUseEbanx?: boolean;
 	getErrorMessagesForField: ( key: string ) => string[];
@@ -90,6 +92,7 @@ export default function CreditCardNumberField( {
 					onChange={ ( input ) => {
 						handleStripeFieldChange( input );
 					} }
+					onFocus={ handleStripeFieldFocus }
 				/>
 				{ hasRedesignCopy && <CardBrandLogos /> }
 

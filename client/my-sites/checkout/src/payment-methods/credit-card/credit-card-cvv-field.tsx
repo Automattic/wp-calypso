@@ -18,6 +18,7 @@ import type { StripeElementStyle } from '@stripe/stripe-js';
 export default function CreditCardCvvField( {
 	store,
 	handleStripeFieldChange,
+	handleStripeFieldFocus,
 	stripeElementStyle,
 	shouldUseEbanx,
 	getErrorMessagesForField,
@@ -26,6 +27,7 @@ export default function CreditCardCvvField( {
 }: {
 	store: CardStoreType;
 	handleStripeFieldChange: ( change: StripeFieldChangeInput ) => void;
+	handleStripeFieldFocus: () => void;
 	stripeElementStyle: StripeElementStyle;
 	shouldUseEbanx?: boolean;
 	getErrorMessagesForField: ( key: string ) => string[];
@@ -72,6 +74,7 @@ export default function CreditCardCvvField( {
 				onChange={ ( input ) => {
 					handleStripeFieldChange( input );
 				} }
+				onFocus={ handleStripeFieldFocus }
 			/>
 		</StripeFieldWrapper>
 	);
