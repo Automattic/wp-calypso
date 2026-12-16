@@ -238,6 +238,11 @@ export interface DomainSearchConfig {
 	/** Name Pulse only. Type example searches into the empty search input. */
 	showNamePulseTypedExamples: boolean;
 	/**
+	 * Name Pulse only. Leave premium names out of every list, for flows whose free domain credit
+	 * does not cover them. A typed premium domain still gets its card.
+	 */
+	hidePremiumSuggestions: boolean;
+	/**
 	 * Name Pulse only. Where to manage a domain the user already owns. Without it, the notice
 	 * about such a domain has no link.
 	 */

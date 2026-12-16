@@ -258,6 +258,7 @@ const DomainSearchStep: StepType< {
 			includeOwnedDomainInSuggestions: true,
 			showNamePulseSearch,
 			showNamePulseTypedExamples: showNamePulseSearch,
+			hidePremiumSuggestions: showNamePulseSearch,
 			getDomainManagementUrl: ( domainName: string ) => dashboardLink( `/domains/${ domainName }` ),
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
