@@ -1777,6 +1777,64 @@ describe( 'NamePulseResults', () => {
 				);
 			} );
 
+			it( 'skips the bundle for the whole search when its unlisted primary has no role', async () => {
+				const bundle = buildSearchBundle( 'icecreamery.tech', [ 'icecream.site' ] );
+				const bundleSuggestion = vi.fn( async () => ( {
+					...bundle,
+					domains: bundle.domains.map( ( domain ) => ( { ...domain, role: undefined } ) ),
+				} ) );
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'skips the bundle for the whole search when a companion has an ending the page does not allow', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.dev' ] )
+				);
+
+				render(
+					<NamePulseTestSearch
+						{ ...takenComProps }
+						allowedTlds={ [ 'com', 'tech', 'site' ] }
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'shows the bundle for the whole search when an available .com has none', async () => {
+				const bundleForDomain = vi.fn( async () => null );
+
+				render(
+					<NamePulseTestSearch
+						query="icecream"
+						showBundleSuggestions
+						bundleForDomain={ bundleForDomain }
+						bundleSuggestion={ async () =>
+							buildSearchBundle( 'icecream.tech', [ 'icecream.site' ] )
+						}
+					/>
+				);
+
+				const bundle = await findBundleCard();
+
+				expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' );
+				expect( bundle.querySelector( '.name-pulse-bundle-card__tlds' ) ).toHaveTextContent(
+					'.tech+.site'
+				);
+			} );
+
 			it( 'is not asked for when an anchor has a bundle', async () => {
 				const bundleSuggestion = vi.fn( async () => null );
 

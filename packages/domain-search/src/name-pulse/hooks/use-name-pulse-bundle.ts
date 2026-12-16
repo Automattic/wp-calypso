@@ -1,4 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { getBundlePrimaryDomain } from '../../helpers/get-bundle-primary-domain';
 import { getTld } from '../../helpers/get-tld';
 import { useDomainSearch } from '../../page/context';
 import type { BundleSuggestion } from '@automattic/api-core';
@@ -24,15 +25,18 @@ const isOffered = (
 	bundle: BundleSuggestion,
 	listedNames: ReadonlyMap< string, boolean >,
 	allowedTlds: readonly string[]
-) =>
-	bundle.domains.every( ( { domain, role } ) => {
-		const isTaken = listedNames.get( domain.toLowerCase() );
+) => {
+	const primary = getBundlePrimaryDomain( bundle );
+
+	return bundle.domains.every( ( member ) => {
+		const isTaken = listedNames.get( member.domain.toLowerCase() );
 
 		return (
-			( role === 'primary' ? isTaken === false : isTaken !== true ) &&
-			( allowedTlds.length === 0 || allowedTlds.includes( getTld( domain ) ) )
+			( member === primary ? isTaken === false : isTaken !== true ) &&
+			( allowedTlds.length === 0 || allowedTlds.includes( getTld( member.domain ) ) )
 		);
 	} );
+};
 
 /**
  * The backend only anchors a bundle on a trigger TLD (`.com` today), and only
