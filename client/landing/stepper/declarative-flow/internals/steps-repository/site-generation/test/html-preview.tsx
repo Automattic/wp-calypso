@@ -2,10 +2,11 @@
 
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { BuildHtmlPreview, humanizeRoute, isDirectStream } from '../stream/html-preview';
+import { BuildHtmlPreview, isDirectStream } from '../stream/html-preview';
 import { htmlPreviewDocument, preparePreviewDocument } from '../stream/html-preview-document';
 import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview-frame';
 import * as previewAssetLoader from '../stream/preview-asset-loader';
+import { humanizeRoute } from '../stream/preview-routes';
 import { applyStreamEvent, initialStreamState, stateFromSnapshot } from '../stream/reducer';
 import { parseStreamInfo } from '../stream/types';
 import { STALLED_DIRECT_LOAD_MS, useBuildHtmlPreview } from '../stream/use-build-html-preview';
@@ -461,13 +462,39 @@ it( 'loads the homepage and named companion routes concurrently without a picker
 	expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
 } );
 
+it( 'keeps a stylesheet that holds an inline SVG', () => {
+	const html =
+		'<!doctype html><html><head><style>.mask{mask-image:url(\'data:image/svg+xml;utf8,<svg viewBox="0 0 1 1"><circle r="1"/></svg>\')}.hero{color:teal}</style></head><body><h1>Harbor</h1></body></html>';
+	const output = new DOMParser().parseFromString( htmlPreviewDocument( html ), 'text/html' );
+
+	expect( output.querySelector( 'style' )?.textContent ).toBe(
+		'.mask{mask-image:none}.hero{color:teal}'
+	);
+	expect( output.querySelector( 'svg, circle' ) ).toBeNull();
+} );
+
+it( 'does not let a stylesheet close itself early', () => {
+	const html =
+		'<!doctype html><html><head></head><body><svg><style>a{content:"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;"}</style></svg><h1>Harbor</h1></body></html>';
+	const output = new DOMParser().parseFromString( htmlPreviewDocument( html ), 'text/html' );
+
+	expect( output.querySelector( 'img, [onerror], script' ) ).toBeNull();
+	expect( output.querySelector( 'h1' )?.textContent ).toBe( 'Harbor' );
+} );
+
 describe( 'Direct pages before homepage readiness', () => {
 	// A Direct journal holds documents for planned pages, a discarded draft, and
 	// template and listing routes. Only the plan decides which of them show.
 	const previews = Object.fromEntries(
-		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/', '/shop/' ].map(
-			( route ) => [ route, { ...reference, route } ]
-		)
+		[
+			'/',
+			'/community/',
+			'/pastries/',
+			'/_templates/single/',
+			'/blog/',
+			'/shop/',
+			'/classes/Yin-%26-restore/',
+		].map( ( route ) => [ route, { ...reference, route } ] )
 	);
 	const confirmed: StreamPlan = {
 		status: 'developing',
@@ -493,6 +520,20 @@ describe( 'Direct pages before homepage readiness', () => {
 		[ { graph: undefined, mode: undefined }, false ],
 	] )( 'treats only a DSL run in Direct mode as Direct (%o)', ( info, expected ) => {
 		expect( isDirectStream( info ) ).toBe( expected );
+	} );
+
+	it( 'shows every page of a starter, which no plan names', async () => {
+		expect( isDirectStream( { graph: 'starter', mode: undefined } ) ).toBe( false );
+		expect( await requestedRoutes( { graph: 'starter', mode: undefined }, null ) ).toEqual(
+			new Set( [
+				'/',
+				'/community/',
+				'/pastries/',
+				'/blog/',
+				'/shop/',
+				'/classes/Yin-%26-restore/',
+			] )
+		);
 	} );
 
 	async function requestedRoutes(
@@ -589,7 +630,9 @@ describe( 'Direct pages before homepage readiness', () => {
 		[ '/our-story/', 'Our story' ],
 		[ '/faq_page/', 'Faq page' ],
 		[ '/blog/', 'Blog' ],
-	] )( 'titles an unnamed Direct page %s as %s', ( route, title ) => {
+		[ '/classes/Yin-%26-restore/', 'Yin & restore' ],
+		[ '/100%-yoga/', '100% yoga' ],
+	] )( 'titles an unnamed page %s as %s', ( route, title ) => {
 		expect( humanizeRoute( route ) ).toBe( title );
 	} );
 
@@ -645,6 +688,27 @@ describe( 'Direct pages before homepage readiness', () => {
 			expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
 		}
 	);
+} );
+
+it.each( [
+	[ 'starter', true ],
+	[ 'dsl', false ],
+] )( 'in a %s build, the finishing phase keeps the scene: %s', async ( graph, isKept ) => {
+	global.fetch = vi.fn().mockResolvedValue( { ok: true, json: async () => payload } );
+	const view = ( phases: Record< string, number > ) => ( {
+		...stream,
+		info: { ...stream.info, graph },
+		state: { ...stream.state, phases },
+	} );
+	const scene = ( phases: Record< string, number > ) => (
+		<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( phases ) } />
+	);
+	const { rerender } = render( scene( { prepare: 1 } ) );
+	const frame = await screen.findByTitle( 'Site preview' );
+	rerender( scene( { prepare: 1, finish_apply: 1 } ) );
+	expect( ( await screen.findByTitle( 'Site preview' ) ) === frame ).toBe( isKept );
+	rerender( scene( { prepare: 1, finish_apply: 2 } ) );
+	expect( await screen.findByTitle( 'Site preview' ) ).not.toBe( frame );
 } );
 
 it( 'keeps the first non-home route from becoming the homepage', async () => {

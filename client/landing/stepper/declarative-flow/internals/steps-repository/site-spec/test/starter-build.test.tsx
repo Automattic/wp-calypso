@@ -13,6 +13,11 @@ vi.mock( 'calypso/landing/stepper/utils/build-wow', async ( importOriginal ) => 
 	...( await importOriginal< typeof import( 'calypso/landing/stepper/utils/build-wow' ) >() ),
 	requestStarterBuild: vi.fn(),
 } ) );
+vi.mock( '../../site-generation', () => ( {
+	SiteGenerationScreen: ( { steps }: { steps: { label: string }[] } ) => (
+		<p data-first-step={ steps[ 0 ].label }>Generating { window.location.search }</p>
+	),
+} ) );
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 
 const request = vi.mocked( requestStarterBuild );
@@ -45,6 +50,7 @@ describe( 'StarterBuild', () => {
 		vi.useRealTimers();
 		vi.restoreAllMocks();
 		window.sessionStorage.clear();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'opens the generation screen once the copy is ready and its build is queued', async () => {
@@ -63,10 +69,27 @@ describe( 'StarterBuild', () => {
 			expect.objectContaining( { answers, prompt: 'Keep it calm', siteId: null } )
 		);
 		expect( request ).toHaveBeenNthCalledWith( 2, expect.objectContaining( { siteId: 42 } ) );
-		expect( browserLocation.replace ).toHaveBeenCalledWith(
-			expect.stringMatching( /^\/setup\/ai-site-builder-spec\/site-generation\?.*siteId=42/ )
-		);
+		expect( screen.getByText( /^Generating .*siteId=42/ ) ).toBeVisible();
+		expect( window.location.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ).toBeNull();
+	} );
+
+	it( 'counts the time of the copy toward the first step', async () => {
+		store();
+		const startedAt = Date.now();
+		request
+			.mockResolvedValueOnce( response( 'copying' ) )
+			.mockResolvedValueOnce( response( 'building' ) );
+
+		renderBuild();
+		await act( () => vi.advanceTimersByTimeAsync( 5000 ) );
+
+		const observedAt = window.sessionStorage.getItem(
+			'site-generation-step-timer-v1:42:observed-at'
+		);
+		expect( Number( observedAt ) ).toBeGreaterThanOrEqual( startedAt );
+		expect( Number( observedAt ) ).toBeLessThan( startedAt + 1000 );
 	} );
 
 	it( 'continues with the same copy after a reload', async () => {

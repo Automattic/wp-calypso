@@ -1,6 +1,6 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { requestStarterBuild } from 'calypso/landing/stepper/utils/build-wow';
 import {
@@ -8,7 +8,9 @@ import {
 	readStarterHandoff,
 	saveStarterHandoff,
 } from 'calypso/landing/stepper/utils/starter-handoff';
+import { SiteGenerationScreen } from '../site-generation';
 import { getSiteGenerationUrl } from '../site-generation/editor-url';
+import { startStepTimer } from '../site-generation/use-site-generation';
 import { SiteGenerationView } from '../site-generation/view';
 import type { SiteGenerationState } from '../site-generation/use-site-generation';
 
@@ -19,7 +21,8 @@ const DEFAULT_RETRY_AFTER_SECONDS = 5;
 
 /**
  * Starts the build that the starter's form asked for. Looks like the generation screen, which takes
- * over as soon as the build is queued.
+ * over as soon as the build is queued. This flow has no generation step for a starter's URL, so the
+ * screen is shown from here, and only the address changes.
  */
 export default function StarterBuild( {
 	starter,
@@ -29,8 +32,21 @@ export default function StarterBuild( {
 	queryParams: URLSearchParams;
 } ) {
 	const translate = useTranslate();
+	// Keep the IDs and labels aligned with the server's checklist for a starter build.
+	const steps = useMemo(
+		() => [
+			{ id: 'prepare', label: translate( 'Setting up your site' ) },
+			{ id: 'details', label: translate( 'Adding your details' ) },
+			{ id: 'pages', label: translate( 'Writing your pages' ) },
+			{ id: 'images', label: translate( 'Adding your photos' ) },
+			{ id: 'polish', label: translate( 'Putting it all together' ) },
+			{ id: 'publish', label: translate( 'Doing final checks' ) },
+		],
+		[ translate ]
+	);
 	const [ startedAt, setStartedAt ] = useState( Date.now );
 	const [ failureDetail, setFailureDetail ] = useState< string | null >( null );
+	const [ isBuilding, setIsBuilding ] = useState( false );
 	const abortRef = useRef< AbortController | null >( null );
 	const ref = queryParams.get( 'ref' );
 	const source = queryParams.get( 'source' );
@@ -44,11 +60,12 @@ export default function StarterBuild( {
 		abortRef.current?.abort();
 		const abort = new AbortController();
 		abortRef.current = abort;
-		const deadline = Date.now() + COPY_TIMEOUT_MS;
+		const requestedAt = Date.now();
+		const deadline = requestedAt + COPY_TIMEOUT_MS;
 		let { siteId } = handoff;
 
 		setFailureDetail( null );
-		setStartedAt( Date.now() );
+		setStartedAt( requestedAt );
 		saveStarterHandoff( { ...handoff, isStarted: true } );
 
 		try {
@@ -59,9 +76,13 @@ export default function StarterBuild( {
 				if ( response.state === 'building' ) {
 					clearStarterDetails();
 					if ( ! abort.signal.aborted ) {
-						browserLocation.replace(
+						startStepTimer( String( siteId ), 'prepare', requestedAt );
+						window.history.replaceState(
+							window.history.state,
+							'',
 							getSiteGenerationUrl( { siteId, siteSlug: response.site_slug, ref, source } )
 						);
+						setIsBuilding( true );
 					}
 					return;
 				}
@@ -100,14 +121,10 @@ export default function StarterBuild( {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [] );
 
-	const steps = [
-		{ id: 'prepare', label: translate( 'Preparing your site' ) },
-		{ id: 'design', label: translate( 'Creating your design' ) },
-		{ id: 'pages', label: translate( 'Building your pages' ) },
-		{ id: 'images', label: translate( 'Adding your images' ) },
-		{ id: 'polish', label: translate( 'Polishing your site' ) },
-		{ id: 'publish', label: translate( 'Doing final checks' ) },
-	];
+	if ( isBuilding ) {
+		return <SiteGenerationScreen steps={ steps } />;
+	}
+
 	const hasFailed = failureDetail !== null;
 	const state: SiteGenerationState = {
 		status: hasFailed ? 'failed' : 'working',

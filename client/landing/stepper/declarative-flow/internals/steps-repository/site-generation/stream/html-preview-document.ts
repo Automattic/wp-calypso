@@ -6,7 +6,7 @@ export const MAX_PREVIEW_HTML_BYTES = 262144;
 export type PreviewAsset = { id: string; mime_type: string; url: string };
 export type PreviewAssets = Record< string, PreviewAsset >;
 export const IMAGE_MIMES = [ 'image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif' ];
-export const FONT_MIMES = [ 'font/woff2', 'font/woff' ];
+export const FONT_MIMES = [ 'font/woff2', 'font/woff', 'font/ttf', 'application/vnd.ms-opentype' ];
 
 /**
  * Keeps the assets a preview document may load. They must be served by the same
@@ -84,8 +84,13 @@ function rewriteCssAssets(
 	assets: PreviewAssets,
 	preserveImageSlots = false
 ): string {
+	// An inline mask never arrives as an asset, and an empty mask hides the whole element.
+	const unmasked = css.replace(
+		/(\bmask(?:-image)?\s*:\s*)url\(\s*(?:"data:[^"\n]*"|'data:[^'\n]*'|data:[^\s)]*)\s*\)/gi,
+		'$1none'
+	);
 	// The engine emits ordinary url(...) references. CSP also blocks unrecognized URL syntax.
-	return css.replace(
+	return unmasked.replace(
 		/url\(\s*(?:"([^"\n]*)"|'([^'\n]*)'|([^\s)'";]+))\s*\)/gi,
 		( _match, doubleQuoted, singleQuoted, unquoted ) => {
 			const source = doubleQuoted ?? singleQuoted ?? unquoted;
@@ -132,9 +137,22 @@ const SVG_REFERENCE_ELEMENTS = [ 'image', 'use', 'feimage' ];
 const SVG_REFERENCE_ATTRIBUTES = [ 'href', 'xlink:href' ];
 const MAX_DROP_PASSES = 4;
 
+/**
+ * DOMPurify removes a whole <style> whose text holds something like a tag, and
+ * WordPress's image block has an inline SVG in a data URL. The CSS escape means
+ * the same inside a string.
+ */
+function withoutTagsInStyles( html: string ): string {
+	const root = new DOMParser().parseFromString( html, 'text/html' );
+	for ( const style of root.querySelectorAll( 'style' ) ) {
+		style.textContent = ( style.textContent ?? '' ).replace( /<(?=[/\w!])/g, '\\3c ' );
+	}
+	return '<!doctype html>' + root.documentElement.outerHTML;
+}
+
 function parseWithoutDropped( html: string ): Document {
 	const root = new DOMParser().parseFromString(
-		DOMPurify.sanitize( html, SANITIZER_CONFIG ),
+		DOMPurify.sanitize( withoutTagsInStyles( html ), SANITIZER_CONFIG ),
 		'text/html'
 	);
 	root.querySelectorAll( DROPPED_ELEMENTS ).forEach( ( node ) => node.remove() );

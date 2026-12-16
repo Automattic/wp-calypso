@@ -24,7 +24,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const timers = new Set();
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let port = null, active = false, complete = false, finishing = false, early = false;
+  let port = null, active = false, complete = false, finishing = false, early = false, continues = false;
   let version = 0, bytes = 0, frame = 0, disposed = false;
   let waitingText = '', imageErrorText = '';
   let homeReady = false, homeTimer = null;
@@ -116,12 +116,12 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   // Direct composes inner pages alongside the homepage: a planned page joins the
   // building scene once it has content, without waiting for homepage readiness.
-  // A page from an earlier epoch waits for its own new document.
+  // After a retry, a page of the earlier attempt waits for its own new document.
   function releaseEarlyPages() {
     const home=pages.get('/');
     if (!early || complete || presentation!=='building' || !home || !home.meaningful) return;
     pages.forEach(page=>{
-      if (page.route==='/' || page.epoch!==home.epoch || !page.meaningful || page.revealed) return;
+      if (page.route==='/' || (page.epoch!==home.epoch && !isFinishOf(home.epoch,page.epoch) && !isFinishOf(page.epoch,home.epoch)) || !page.meaningful || page.revealed) return;
       page.revealed=true;page.position.hidden=false;
     });
   }
@@ -380,10 +380,16 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (image.complete) reveal();
     });
   }
+  // An epoch counts the starts of the writing and the finishing phase, such as 1:0.
+  function isFinishOf(epoch, earlier) {
+    const counts=epoch.split(':');
+    return continues && counts[1]==='1' && earlier===counts[0]+':0';
+  }
   function updatePage(packet, arrivals) {
     let page = pages.get(packet.route);
-    if (page && page.epoch !== packet.epoch) { removePage(page); page=null; }
+    if (page && page.epoch !== packet.epoch && !isFinishOf(packet.epoch,page.epoch)) { removePage(page); page=null; }
     if (!page) page=makePage(packet.route,packet.title,packet.epoch);
+    page.epoch=packet.epoch;
     page.title=packet.title; page.label.textContent=packet.title;page.ready=page.ready || packet.ready===true;
     if (page.html === packet.html) { page.revision=packet.revision; return; }
     const next=parse(packet.html);
@@ -687,7 +693,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     let incoming=0;
     const rejected=[];
     batch.forEach(asset => {
-      if (!asset || !/^[a-f0-9]{64}$/.test(asset.id) || !/^(?:image\/(?:png|jpeg|webp|gif|avif)|font\/woff2?)$/.test(asset.mimeType) || !(asset.bytes instanceof ArrayBuffer) || !asset.bytes.byteLength || asset.bytes.byteLength>8388608) return;
+      if (!asset || !/^[a-f0-9]{64}$/.test(asset.id) || !/^(?:image\/(?:png|jpeg|webp|gif|avif)|font\/(?:woff2?|ttf)|application\/vnd\.ms-opentype)$/.test(asset.mimeType) || !(asset.bytes instanceof ArrayBuffer) || !asset.bytes.byteLength || asset.bytes.byteLength>8388608) return;
       incoming+=asset.bytes.byteLength;
       if (resources.has(asset.id)) return;
       if (incoming>MAX_BYTES) { rejected.push(asset.id); return; }
@@ -843,7 +849,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (typeof data.active!=='boolean' || typeof data.generating!=='boolean' || typeof data.complete!=='boolean') return;
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
-    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true;
+    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true; continues=data.continues===true;
     if (complete || !active || (wasFinishing && !finishing)) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
     if (finishing && !complete && active) setTimeout(startTour,600);
@@ -864,7 +870,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (typeof data.route!=='string' || data.route.length>200 || !/^\/[^\s?#\\]*$/.test(data.route) || typeof data.epoch!=='string' || !/^\d+:\d+$/.test(data.epoch) || !Number.isSafeInteger(data.revision) || data.revision<1 || typeof data.html!=='string' || !data.html.length || data.html.length>MAX_HTML || typeof data.title!=='string' || data.title.length>100 || (!pages.has(data.route) && !pending.has(data.route) && pages.size+pending.size>=24))return;
       const previous=pending.get(data.route)||pages.get(data.route);
       if(previous){const a=previous.epoch.split(':').map(Number),b=data.epoch.split(':').map(Number);if(b[0]<a[0] || (b[0]===a[0] && b[1]<a[1]) || (data.epoch===previous.epoch && data.revision<=previous.revision))return;}
-      if(previous && data.epoch!==previous.epoch)cancelMotion();
+      if(previous && data.epoch!==previous.epoch && !isFinishOf(data.epoch,previous.epoch))cancelMotion();
       pending.set(data.route,data);if(!active || document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;flush();}else if(!frame)frame=requestAnimationFrame(flush);
     } else if(data.type==='assets')addAssets(data.assets);
     else if(data.type==='config')config(data);

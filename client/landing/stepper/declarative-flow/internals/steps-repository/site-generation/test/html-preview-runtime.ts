@@ -142,6 +142,54 @@ it( 'preserves existing sections when shared chrome arrives, and rejects stale r
 	expect( roots ).toHaveLength( 2 );
 } );
 
+it( 'updates a starter’s page in place when the finishing phase sends it again', () => {
+	connect();
+	send( { type: 'config', active: false, generating: true, complete: false, continues: true } );
+	render( 3, first, '1:0' );
+	const section = roots[ 0 ].querySelector( '#welcome' );
+	render( 1, first.replace( 'Real generated', 'Finished' ), '1:1' );
+	expect( roots ).toHaveLength( 1 );
+	expect( roots[ 0 ].querySelector( '#welcome' ) ).toBe( section );
+	expect( section?.textContent ).toContain( 'Finished content' );
+	render( 4, first, '1:0' );
+	expect( section?.textContent ).toContain( 'Finished content' );
+} );
+
+it.each( [
+	[ '1:1', '1:0' ],
+	[ '1:0', '1:1' ],
+] )(
+	'shows a starter’s pages together when the homepage is at %s and another is at %s',
+	( home, other ) => {
+		connect();
+		send( {
+			type: 'config',
+			active: false,
+			generating: true,
+			complete: false,
+			early: true,
+			continues: true,
+		} );
+		render( 1, first, home );
+		send( {
+			type: 'render',
+			route: '/about/',
+			title: 'About',
+			epoch: other,
+			revision: 1,
+			html: preparePreviewDocument( first )!.html,
+		} );
+		expect( document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ].hidden ).toBe( false );
+	}
+);
+
+it( 'starts any other page over when the finishing phase sends it again', () => {
+	connect();
+	render( 3, first, '1:0' );
+	render( 1, first.replace( 'Real generated', 'Finished' ), '1:1' );
+	expect( roots ).toHaveLength( 2 );
+} );
+
 it( 'keeps an image slot in place as its asset becomes available, without replacing the section', () => {
 	connect();
 	const source = '/wp-content/themes/test/assets/bread.png';

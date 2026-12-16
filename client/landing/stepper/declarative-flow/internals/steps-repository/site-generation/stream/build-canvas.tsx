@@ -5,6 +5,7 @@ import { check } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import { BuildHtmlPreview } from './html-preview';
+import { keepsPagesInFinish } from './types';
 import { useBuildImagePreview } from './use-build-image-preview';
 import { ViewSwitch } from './view-switch';
 import type {
@@ -629,6 +630,12 @@ function previewEpoch( stream: BuildWowStreamView | null ): string | null {
 	return previews[ '/' ]?.epoch ?? Object.values( previews )[ 0 ]?.epoch ?? null;
 }
 
+/** An epoch counts the starts of the writing and the finishing phase, such as `1:0`. */
+function isFinishOf( epoch: string, earlier: string ): boolean {
+	const [ prepare, finish ] = epoch.split( ':' );
+	return finish === '1' && earlier === `${ prepare }:0`;
+}
+
 function imagesSettled( stream: BuildWowStreamView | null ): boolean {
 	const planned = stream?.state.plan?.images?.length ?? 0;
 	// The site mark is drawn alongside the plan's images but is not one of them.
@@ -661,8 +668,13 @@ function Canvas( {
 	const epoch = previewEpoch( stream );
 	const [ seenEpoch, setSeenEpoch ] = useState( epoch );
 	if ( epoch !== null && epoch !== seenEpoch ) {
+		const continues =
+			seenEpoch !== null &&
+			stream !== null &&
+			keepsPagesInFinish( stream.info ) &&
+			isFinishOf( epoch, seenEpoch );
 		// A later epoch starts a new build and restores the design brief.
-		if ( seenEpoch !== null ) {
+		if ( seenEpoch !== null && ! continues ) {
 			setHandedOff( false );
 			setHomeRendered( false );
 			setChosenView( null );
