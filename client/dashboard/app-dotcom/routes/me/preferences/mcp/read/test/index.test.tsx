@@ -94,6 +94,21 @@ beforeEach( () => {
 	} );
 } );
 
+describe( '<PreferencesMcpReadScreen> group enabled count', () => {
+	test( 'counts every tool in the group, also while a search hides some of them', async () => {
+		const user = userEvent.setup();
+		seed();
+		render( <PreferencesMcpReadScreen />, { queryClient } );
+
+		expect( screen.getByText( '(1 of 2 enabled)' ) ).toBeVisible();
+
+		await user.type( screen.getByRole( 'searchbox' ), 'pages' );
+
+		expect( await screen.findByRole( 'checkbox', { name: 'List pages' } ) ).toBeVisible();
+		expect( screen.getByText( '(1 of 2 enabled)' ) ).toBeVisible();
+	} );
+} );
+
 describe( '<PreferencesMcpReadScreen> search and anchors', () => {
 	test( 'search filters tools and renders groups open', async () => {
 		const user = userEvent.setup();

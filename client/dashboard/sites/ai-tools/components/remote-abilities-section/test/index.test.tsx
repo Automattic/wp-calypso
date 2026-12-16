@@ -126,8 +126,8 @@ function getPluginCard( plugin: string ): HTMLElement {
 	return card as HTMLElement;
 }
 
-function getPluginIntent( plugin: string ) {
-	return within( getPluginCard( plugin ) ).getByRole( 'checkbox', { name: 'Enable all' } );
+function getPluginCount( plugin: string ) {
+	return within( getPluginCard( plugin ) ).getByText( /^\(\d+ of \d+ enabled\)$/ ).textContent;
 }
 
 function getPluginExpander( plugin: string ) {
@@ -161,7 +161,7 @@ describe( '<RemoteAbilitiesSection>', () => {
 		render( <RemoteAbilitiesSection site={ JETPACK_SITE } category="read" />, { queryClient } );
 
 		expect( screen.getByRole( 'heading', { name: 'Site-published abilities' } ) ).toBeVisible();
-		expect( getPluginIntent( 'Jetpack Forms' ) ).toBeChecked();
+		expect( getPluginCount( 'Jetpack Forms' ) ).toBe( '(1 of 1 enabled)' );
 		expect( screen.queryByRole( 'checkbox', { name: 'Get form' } ) ).not.toBeInTheDocument();
 
 		await user.click( getPluginExpander( 'Jetpack Forms' ) );
@@ -177,8 +177,8 @@ describe( '<RemoteAbilitiesSection>', () => {
 		seed( { abilities: catalog, remoteGroups: { 'write:akismet': true } } );
 		render( <RemoteAbilitiesSection site={ JETPACK_SITE } category="write" />, { queryClient } );
 
-		expect( getPluginIntent( 'Akismet' ) ).toBeChecked();
-		expect( getPluginIntent( 'Jetpack Forms' ) ).not.toBeChecked();
+		expect( getPluginCount( 'Akismet' ) ).toBe( '(2 of 2 enabled)' );
+		expect( getPluginCount( 'Jetpack Forms' ) ).toBe( '(0 of 2 enabled)' );
 
 		await user.click( getPluginExpander( 'Jetpack Forms' ) );
 		expect( screen.getByRole( 'checkbox', { name: 'Update form' } ) ).toBeVisible();
@@ -254,51 +254,6 @@ describe( '<RemoteAbilitiesSection>', () => {
 		expect( screen.queryByText( 'Destructive' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'a plugin intent enables every group key the plugin has on the page', async () => {
-		const user = userEvent.setup();
-		seed( { abilities: catalog } );
-		render( <RemoteAbilitiesSection site={ JETPACK_SITE } category="write" />, { queryClient } );
-
-		const saveScope = mockRemoteGroupsSave( JETPACK_SITE, {
-			'write:jetpack-forms': true,
-			'destructive:jetpack-forms': true,
-		} );
-		await user.click( getPluginIntent( 'Jetpack Forms' ) );
-
-		await waitFor( () => {
-			expect( saveScope.isDone() ).toBe( true );
-		} );
-		await waitFor( () => {
-			expect( getPluginIntent( 'Jetpack Forms' ) ).toBeChecked();
-		} );
-	} );
-
-	test( 'a plugin intent disable clears the group keys and any saved ability-level keys', async () => {
-		const user = userEvent.setup();
-		seed( {
-			abilities: catalog,
-			remoteGroups: {
-				'write:akismet': true,
-				'write:akismet/check-comment': true,
-				'write:akismet/delete-spam': true,
-			},
-		} );
-		render( <RemoteAbilitiesSection site={ JETPACK_SITE } category="write" />, { queryClient } );
-
-		expect( getPluginIntent( 'Akismet' ) ).toBeChecked();
-
-		const saveScope = mockRemoteGroupsSave( JETPACK_SITE, {
-			'write:akismet': false,
-			'write:akismet/check-comment': false,
-			'write:akismet/delete-spam': false,
-		} );
-		await user.click( getPluginIntent( 'Akismet' ) );
-
-		await waitFor( () => {
-			expect( saveScope.isDone() ).toBe( true );
-		} );
-	} );
-
 	test( 'a plugin anchor hash opens that card on load', () => {
 		window.location.hash = '#jetpack-forms';
 		seed( { abilities: catalog } );
@@ -341,8 +296,8 @@ describe( '<RemoteAbilitiesSection>', () => {
 			queryClient,
 		} );
 
-		expect( getPluginIntent( 'Akismet' ) ).toBeChecked();
-		expect( getPluginIntent( 'Jetpack Forms' ) ).toBeChecked();
+		expect( getPluginCount( 'Akismet' ) ).toBe( '(2 of 2 enabled)' );
+		expect( getPluginCount( 'Jetpack Forms' ) ).toBe( '(2 of 2 enabled)' );
 	} );
 
 	test( 'a saved choice beats the default', () => {
@@ -351,8 +306,8 @@ describe( '<RemoteAbilitiesSection>', () => {
 			queryClient,
 		} );
 
-		expect( getPluginIntent( 'Akismet' ) ).toBeChecked();
-		expect( getPluginIntent( 'Jetpack Forms' ) ).not.toBeChecked();
+		expect( getPluginCount( 'Akismet' ) ).toBe( '(2 of 2 enabled)' );
+		expect( getPluginCount( 'Jetpack Forms' ) ).toBe( '(1 of 2 enabled)' );
 	} );
 
 	test( 'search filters abilities and opens matching cards without expanding', () => {
@@ -397,7 +352,6 @@ describe( '<RemoteAbilitiesSection>', () => {
 		render( <RemoteAbilitiesSection site={ JETPACK_SITE } category="write" />, { queryClient } );
 
 		expect( await screen.findByText( /can’t be loaded right now/ ) ).toBeVisible();
-		expect( getPluginIntent( 'Akismet' ) ).toBeChecked();
 		// Nothing published locally, so there is nothing to expand.
 		expect(
 			within( getPluginCard( 'Akismet' ) ).queryByRole( 'button', { name: 'Show operations' } )
