@@ -19,13 +19,12 @@ const deLegalAgreements = [
 	},
 ];
 
-const createDomain = ( overrides: Partial< AgreementSource > = {} ): AgreementSource =>
-	( {
-		domain: 'example.com',
-		domain_registration_agreement_url: AUTOMATTIC_AGREEMENT_URL,
-		legal_agreements: [],
-		...overrides,
-	} );
+const createDomain = ( overrides: Partial< AgreementSource > = {} ): AgreementSource => ( {
+	domain: 'example.com',
+	domain_registration_agreement_url: AUTOMATTIC_AGREEMENT_URL,
+	legal_agreements: [],
+	...overrides,
+} );
 
 const deDomain = createDomain( {
 	domain: 'example.de',

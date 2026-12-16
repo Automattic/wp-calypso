@@ -307,7 +307,7 @@ export default function ContactForm( {
 								<Text as="p" variant="muted">
 									{ createInterpolateElement(
 										__(
-											'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink>Domain Registration Agreement</agreementlink> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
+											'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink /> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
 										),
 										{
 											strong: <strong />,

@@ -172,6 +172,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ validate }
