@@ -573,6 +573,7 @@ describe( 'Claude connector login flow', () => {
 		} );
 		expect( JSON.stringify( mockRecordRegistration.mock.calls ) ).not.toContain( GRANT );
 		expect( window.sessionStorage.getItem( 'signup_email_tracking_consent' ) ).toBeNull();
+		expect( submitSpy ).toHaveBeenCalledTimes( 1 );
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
 		assertGrantNotStoredOrInLocation();
