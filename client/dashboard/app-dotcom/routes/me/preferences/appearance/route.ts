@@ -16,12 +16,8 @@ export const preferencesAppearanceRoute = createRoute( {
 	} ),
 	getParentRoute: () => preferencesRoute,
 	path: 'appearance',
-	beforeLoad: async ( { context } ) => {
-		if (
-			! context.config.supports.darkMode ||
-			! context.config.supports.colorScheme ||
-			isDashboardBackport()
-		) {
+	beforeLoad: async () => {
+		if ( isDashboardBackport() ) {
 			throw dashboardRedirect( { to: '/me/preferences', replace: true } );
 		}
 

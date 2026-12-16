@@ -34,7 +34,7 @@ export default function BillingHistoryScreen() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
 	// so the site filter is theirs to set rather than the visitor's.
-	const supportsMe = Boolean( supports.me );
+	const supportsMe = supports.me;
 	const { data: receipts = emptyReceipts, isLoading: isLoadingReceipts } =
 		useQuery( userReceiptsQuery() );
 	const { data: countryList = [] } = useQuery( countryListQuery() );

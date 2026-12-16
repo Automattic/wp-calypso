@@ -128,7 +128,7 @@ describe( '<SiteOverviewScreen>', () => {
 				...APP_CONTEXT_DEFAULT_CONFIG,
 				supports: {
 					...APP_CONTEXT_DEFAULT_CONFIG.supports,
-					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
+					me: true,
 				},
 			};
 			mockSiteOverview( site );

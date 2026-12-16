@@ -131,7 +131,7 @@ const AddSshKeyButton = () => {
 
 	// The SSH key settings page only exists in dashboards that register the
 	// `/me/security` routes.
-	if ( ! ( supports.me && supports.me.security ) ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 

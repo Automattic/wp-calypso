@@ -34,14 +34,8 @@ const defaultConfig: AppConfig = {
 		domains: true,
 		plugins: true,
 		emails: true,
-		reader: true,
-		me: {
-			billing: { monetizeSubscriptions: true },
-			security: { sshKey: true },
-			apps: true,
-		},
+		me: true,
 		colorScheme: true,
-		darkMode: true,
 	},
 };
 

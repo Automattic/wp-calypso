@@ -16,7 +16,7 @@ const API_BASE = 'https://public-api.wordpress.com';
 // real route tree. The router is never navigated.
 beforeAll( () => {
 	createRouter( {
-		routeTree: rootRoute.addChildren( createMeRoutes( APP_CONTEXT_DEFAULT_CONFIG ) ),
+		routeTree: rootRoute.addChildren( createMeRoutes() ),
 		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 } );

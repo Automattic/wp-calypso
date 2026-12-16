@@ -59,7 +59,7 @@ function SitePlanStats( { site }: { site: Site } ) {
 
 function useHasBillingRoutes() {
 	const { supports } = useAppContext();
-	return !! supports.me && !! supports.me.billing;
+	return supports.me;
 }
 
 // Without billing routes, every plan link leaves the app, onboarding ones included,

@@ -32,7 +32,6 @@ const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		reader: true,
 		help: true,
 		notifications: true,
 		commandPalette: true,
