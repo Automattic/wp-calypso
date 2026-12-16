@@ -14,12 +14,9 @@ import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 	getSubtotalBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { isNewPlan } from './cart-cards';
 import { getDomainDeal } from './cart-cards/domain-deal';
-import { PlanExtrasSaving } from './cart-cards/plan-extras';
 import { formatTotal } from './cart-cards/prices';
 import { Flash } from './flash';
-import { useCheckoutRedesignIdeas } from './ideas-context';
 import { InfoTip } from './info-tip';
 import { SummaryRenewals } from './summary-renewals';
 import { useIsTaxPending } from './use-form-tax-location';
@@ -28,8 +25,7 @@ import type { ResponseCartProduct } from '@automattic/shopping-cart';
 /**
  * The summary's totals under the cart cards: subtotal, tax and credits, then
  * what's due today with the saving under it. The saving is worked out as
- * today's summary works out its discount; in signup it's what the
- * plan's extras are worth instead. Compact, in the phone receipt:
+ * today's summary works out its discount. Compact, in the phone receipt:
  * tighter rules and a smaller Due today.
  */
 export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) {
@@ -39,7 +35,6 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 	const { formStatus } = useFormStatus();
 	const monthlyPrices = useEquivalentMonthlyTotals( responseCart.products );
 	const { currency } = responseCart;
-	const { isSignup } = useCheckoutRedesignIdeas();
 
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
 	// The line items drop a whole amount's cents; here every amount keeps them.
@@ -197,14 +192,7 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 					</Flash>
 				</span>
 			</div>
-			{ isSignup ? (
-				<PlanExtrasSaving
-					product={ responseCart.products.find( isNewPlan ) }
-					fallback={ savingLine }
-				/>
-			) : (
-				savingLine
-			) }
+			{ savingLine }
 			<SummaryRenewals />
 		</div>
 	);
