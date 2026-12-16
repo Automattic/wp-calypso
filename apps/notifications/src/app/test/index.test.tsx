@@ -1,10 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { listNotes } from '../../panel/rest-client/wpcom';
-import { store, init as initState } from '../../panel/state';
-import actions from '../../panel/state/actions';
+import { resetInbox } from '../../testing-library/reset-inbox';
+import { listen } from '../events';
+import { inboxData } from '../inbox-cache';
 import NotificationApp from '../index';
+import { init as initWpcom } from '../requests';
 import type { Mock } from 'vitest';
 
 vi.mock( '../../panel/rest-client', () => ( {
@@ -21,27 +22,36 @@ vi.mock( '../../panel/rest-client', () => ( {
 } ) );
 // Each comment request the note's actions make, by what it does.
 const { commentRequests } = vi.hoisted( () => ( { commentRequests: [] as string[] } ) );
-vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: () => listNotes() } } } ) );
-vi.mock( '../../panel/rest-client/wpcom', () => ( {
-	init: vi.fn(),
-	fetchSuggestions: vi.fn(),
-	listNotes: vi.fn( async () => ( { notes: [] } ) ),
-	markReadStatus: vi.fn(),
-	markPostAsSeen: vi.fn(),
-	wpcom: () => ( {
-		site: () => ( {
-			comment: () => ( {
-				get: async () => commentRequests.push( 'read for spam' ) && {},
-				update: ( { status }: { status: string } ) => commentRequests.push( status ),
-				del: async () => commentRequests.push( 'delete' ),
-			} ),
-		} ),
+const listNotes = vi.hoisted( () =>
+	vi.fn( async (): Promise< { notes: { id: number }[] } > => ( { notes: [] } ) )
+);
+vi.mock( '../requests', async ( importOriginal ) => {
+	const api = await importOriginal< typeof import( '../requests' ) >();
+	const provider = {
 		req: {
+			get: async ( { path }: { path: string } ) => {
+				if ( path === '/users/suggest' ) {
+					return { suggestions: [] };
+				}
+				if ( path === '/notifications/' ) {
+					return listNotes();
+				}
+				commentRequests.push( 'read for spam' );
+				return {};
+			},
 			post: async () => commentRequests.push( 'like' ),
+			put: async ( _path: string, _query: unknown, { status }: { status: string } ) =>
+				commentRequests.push( status ),
 			del: async () => commentRequests.push( 'unlike' ),
 		},
-	} ),
-} ) );
+	};
+	return {
+		...api,
+		init: () => api.init( provider ),
+		markReadStatus: vi.fn(),
+		markPostAsSeen: vi.fn(),
+	};
+} );
 
 const makeNote = ( id: number, label: string ) => ( {
 	id,
@@ -102,15 +112,16 @@ describe( 'NotificationApp', () => {
 	} );
 
 	beforeEach( () => {
-		initState();
+		initWpcom( {} );
+		resetInbox();
 		commentRequests.length = 0;
 		vi.mocked( listNotes ).mockClear();
 	} );
 
 	it( 'closes the open note when the tab changes', async () => {
 		const user = userEvent.setup();
-		store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
-		store.dispatch( actions.ui.loadedNotes() );
+		inboxData.addNotes( [ makeNote( 801, 'First comment' ) ] );
+		inboxData.loadedNotes();
 		render( <NotificationApp wpcom={ {} } /> );
 
 		await user.click( await screen.findByRole( 'button', { name: 'First comment' } ) );
@@ -128,8 +139,8 @@ describe( 'NotificationApp', () => {
 
 	it( 'goes back to the list from the note title below the two-pane width', async () => {
 		const user = userEvent.setup();
-		store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
-		store.dispatch( actions.ui.loadedNotes() );
+		inboxData.addNotes( [ makeNote( 801, 'First comment' ) ] );
+		inboxData.loadedNotes();
 		render( <NotificationApp wpcom={ {} } /> );
 
 		await user.click( await screen.findByRole( 'button', { name: 'First comment' } ) );
@@ -151,10 +162,8 @@ describe( 'NotificationApp', () => {
 		'keeps the focus in the note when `j` opens the next one (view settings %s)',
 		async ( isViewSettingsEnabled ) => {
 			const user = userEvent.setup();
-			store.dispatch(
-				actions.notes.addNotes( [ makeComment( 802, 'Eve' ), makeComment( 801, 'Ada' ) ] )
-			);
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.addNotes( [ makeComment( 802, 'Eve' ), makeComment( 801, 'Ada' ) ] );
+			inboxData.loadedNotes();
 			render(
 				<NotificationApp wpcom={ {} } features={ { viewSettings: isViewSettingsEnabled } } />
 			);
@@ -174,8 +183,8 @@ describe( 'NotificationApp', () => {
 		'turns a closed note’s shortcuts off while it slides out (view settings %s)',
 		async ( isViewSettingsEnabled ) => {
 			const user = userEvent.setup();
-			store.dispatch( actions.notes.addNotes( [ makePendingComment( 801, 'Ben' ) ] ) );
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.addNotes( [ makePendingComment( 801, 'Ben' ) ] );
+			inboxData.loadedNotes();
 			render(
 				<NotificationApp wpcom={ {} } features={ { viewSettings: isViewSettingsEnabled } } />
 			);
@@ -213,13 +222,8 @@ describe( 'NotificationApp', () => {
 
 	it( 'leaves typing in a field outside it alone, such as the command palette’s search', async () => {
 		const user = userEvent.setup();
-		store.dispatch(
-			actions.notes.addNotes( [
-				makePendingComment( 802, 'Eve' ),
-				makePendingComment( 801, 'Ben' ),
-			] )
-		);
-		store.dispatch( actions.ui.loadedNotes() );
+		inboxData.addNotes( [ makePendingComment( 802, 'Eve' ), makePendingComment( 801, 'Ben' ) ] );
+		inboxData.loadedNotes();
 		render(
 			<>
 				<input aria-label="Search commands" />
@@ -227,7 +231,11 @@ describe( 'NotificationApp', () => {
 			</>
 		);
 		const search = screen.getByRole( 'textbox', { name: 'Search commands' } );
-		const dispatch = vi.spyOn( store, 'dispatch' );
+		const onShortcut = vi.fn();
+		const stop = listen( {
+			CLOSE_PANEL: [ onShortcut ],
+			TOGGLE_SHORTCUTS_POPOVER: [ onShortcut ],
+		} );
 
 		// With no note open: the tab letters, `n`, `i` and the list's Down arrow.
 		await user.type( search, 'lucas ni{ArrowDown}' );
@@ -235,9 +243,8 @@ describe( 'NotificationApp', () => {
 		expect( search ).toHaveValue( 'lucas ni' );
 		expect( search ).toHaveFocus();
 		expect( screen.getByRole( 'tab', { name: 'All', selected: true } ) ).toBeVisible();
-		expect( dispatch ).not.toHaveBeenCalledWith( actions.ui.closePanel() );
-		expect( dispatch ).not.toHaveBeenCalledWith( actions.ui.toggleShortcutsPopover() );
-		dispatch.mockRestore();
+		expect( onShortcut ).not.toHaveBeenCalled();
+		stop();
 
 		// With a note open: its actions, and moving to the next note or back to the list.
 		await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
@@ -253,8 +260,8 @@ describe( 'NotificationApp', () => {
 
 	it( 'ignores a click, or Enter, on a closed note’s buttons while it slides out', async () => {
 		const user = userEvent.setup();
-		store.dispatch( actions.notes.addNotes( [ makePendingComment( 801, 'Ben' ) ] ) );
-		store.dispatch( actions.ui.loadedNotes() );
+		inboxData.addNotes( [ makePendingComment( 801, 'Ben' ) ] );
+		inboxData.loadedNotes();
 		render( <NotificationApp wpcom={ {} } /> );
 		await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
 		const pane = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
@@ -278,8 +285,8 @@ describe( 'NotificationApp', () => {
 			[ 'shows', true ],
 			[ 'leaves out', false ],
 		] )( '%s the link under the tabs as the host says', async ( _, isMarkAllAsReadEnabled ) => {
-			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.addNotes( [ makeNote( 801, 'First comment' ) ] );
+			inboxData.loadedNotes();
 			render(
 				<NotificationApp wpcom={ {} } features={ { markAllAsRead: isMarkAllAsReadEnabled } } />
 			);
@@ -311,8 +318,8 @@ describe( 'NotificationApp', () => {
 				const closePanel = vi.fn();
 				const ids = Array.from( { length: 21 }, ( _, index ) => 801 + index );
 				vi.mocked( listNotes ).mockResolvedValueOnce( { notes: ids.map( ( id ) => ( { id } ) ) } );
-				store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
-				store.dispatch( actions.ui.loadedNotes() );
+				inboxData.addNotes( [ makeNote( 801, 'First comment' ) ] );
+				inboxData.loadedNotes();
 				render(
 					<NotificationApp
 						wpcom={ {} }

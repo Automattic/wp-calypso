@@ -1,9 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
-import { spamNote } from '../../panel/state/notes/thunks';
 import ActionButton from './action-button';
-import usePendingNotes from './use-pending-notes';
+import { useRemoveNote } from './use-note-mutations';
 
 // The `caution` icon's exclamation mark in a circle, with its 1.5px stroke, drawn 15px across
 // instead of 16px so it matches the other actions' icons rather than outweighing them.
@@ -22,24 +20,8 @@ const caution = (
 	</svg>
 );
 
-// eslint-disable-next-line no-shadow
-const SpamButton = ( { isMinimal, note, spamNote, goBack } ) => {
-	const { isPending, start, finish } = usePendingNotes();
-	const isBusy = isPending( note.id );
-
-	const handleSpam = async () => {
-		if ( isBusy ) {
-			return;
-		}
-		start( note.id );
-		try {
-			await spamNote( note, true );
-		} catch {
-			finish( note.id );
-			return;
-		}
-		goBack();
-	};
+const SpamButton = ( { isMinimal, note, goBack } ) => {
+	const { isBusy, remove } = useRemoveNote( note, goBack );
 
 	return (
 		<ActionButton
@@ -51,7 +33,7 @@ const SpamButton = ( { isMinimal, note, spamNote, goBack } ) => {
 			isMinimal={ isMinimal }
 			isBusy={ isBusy }
 			hotkey="s"
-			onToggle={ handleSpam }
+			onToggle={ () => remove( 'spam' ) }
 			text={ __( 'Spam' ) }
 			title={ __( 'Mark comment as spam' ) }
 		/>
@@ -64,4 +46,4 @@ SpamButton.propTypes = {
 	goBack: PropTypes.func.isRequired,
 };
 
-export default connect( null, { spamNote } )( SpamButton );
+export default SpamButton;

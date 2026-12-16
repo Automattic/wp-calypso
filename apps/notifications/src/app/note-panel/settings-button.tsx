@@ -1,18 +1,15 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { cog } from '@wordpress/icons';
-import { useDispatch } from 'react-redux';
 import { recordTracksEvent } from '../../panel/helpers/stats';
-import actions from '../../panel/state/actions';
+import { emit } from '../events';
 
 export default function NoteSettingsButton( {
 	onViewSettings,
 }: {
-	/** Opens the settings without the store's action, which every host's handler answers. */
+	/** Opens the settings without notifying every host. */
 	onViewSettings?: () => void;
 } ) {
-	const dispatch = useDispatch();
-
 	return (
 		<Button
 			size="small"
@@ -23,7 +20,7 @@ export default function NoteSettingsButton( {
 				if ( onViewSettings ) {
 					onViewSettings();
 				} else {
-					dispatch( actions.ui.viewSettings() );
+					emit( { type: 'VIEW_SETTINGS' } );
 				}
 			} }
 		/>

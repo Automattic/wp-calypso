@@ -6,15 +6,16 @@ import {
 } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useSelector } from 'react-redux';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getFilteredLoading from '../../panel/state/selectors/get-filtered-loading';
 import getFilteredNoteIds from '../../panel/state/selectors/get-filtered-note-ids';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
 import getIsLoading from '../../panel/state/selectors/get-is-loading';
+import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import hasLoadFailed from '../../panel/state/selectors/has-load-failed';
-import { getFilters } from '../../panel/templates/filters';
+import { getFilters } from '../../shared/filters';
 import { useAppContext } from '../context';
+import { useInboxQuery } from '../use-inbox-query';
 import { getFields, SelectedNoteIdContext } from './dataviews';
 import { useNoteListFocusOnNoteClose, useNoteListNavigationKeyboardShortcuts } from './hooks';
 import LoadError from './load-error';
@@ -78,23 +79,23 @@ const NoteList = ( {
 }: NoteListProps ) => {
 	const filter = getFilters()[ filterName ];
 	const isAllTab = filterName === 'all';
-	const allNotes = useSelector( ( state ) => getAllNotes( state ) || [] ) as Note[];
-	// This tab's cached id list, keyed by tab name, or undefined until its first
-	// fetch. A tab never reads the previous tab's list.
-	const cachedNoteIds = useSelector( ( state ) => getFilteredNoteIds( state, filterName ) ) as
-		number[] | undefined;
-	const hiddenNoteIds = useSelector( ( state ) => getHiddenNoteIds( state ) );
-	const isLoading = useSelector( ( state ) => getIsLoading( state ) );
-	const filteredLoading = useSelector( ( state ) => getFilteredLoading( state ) );
-	const loadFailed = useSelector( ( state ) => hasLoadFailed( state, filterName ) );
+	const inbox = useInboxQuery( ( state ) => state );
+	const allNotes = getAllNotes( inbox ) as Note[];
+	const cachedNoteIds = getFilteredNoteIds( inbox, filterName ) as number[] | undefined;
+	const hiddenNoteIds = getHiddenNoteIds( inbox );
+	const isLoading = getIsLoading( inbox );
+	const filteredLoading = getFilteredLoading( inbox );
+	const loadFailed = hasLoadFailed( inbox, filterName );
 	const { client, features } = useAppContext();
 
 	// Everything the render needs that depends on which tab is active, derived in
 	// one place so the All-vs-filtered split lives here and nowhere else.
 	const tab = useMemo( () => {
-		const { filter: matches } = getFilters()[ filterName ];
+		const { filter: matches } = getFilters( ( note ) => getIsNoteRead( inbox, note ) )[
+			filterName
+		];
 
-		// The All tab renders the whole store; a filtered tab renders the server's
+		// The All tab renders the whole cache. A filtered tab renders the server's
 		// id list for its filter. `matches` still runs on top so an in-app change
 		// (e.g. reading a note on Unread) drops it out before a refetch.
 		const notesById = new Map( allNotes.map( ( note ) => [ note.id, note ] ) );
@@ -116,7 +117,16 @@ const NoteList = ( {
 		const hasInitiallyLoaded = isAllTab ? ! loading : cachedNoteIds !== undefined;
 
 		return { notes, isLoading: loading, hasInitiallyLoaded, hasLoadFailed: loadFailed };
-	}, [ isAllTab, allNotes, cachedNoteIds, isLoading, filteredLoading, filterName, loadFailed ] );
+	}, [
+		inbox,
+		isAllTab,
+		allNotes,
+		cachedNoteIds,
+		isLoading,
+		filteredLoading,
+		filterName,
+		loadFailed,
+	] );
 
 	const notes = keepSelectedNote( tab.notes, allNotes, selectedNoteId );
 

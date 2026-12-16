@@ -2,8 +2,7 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { init as initStore } from '../../../panel/state';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
 import SimplifiedNote from '../index';
 import type { Block, Note } from '../../types';
@@ -42,12 +41,14 @@ const makeNote = ( note: Partial< Note > ): Note => ( {
 
 const renderNote = ( note: Note ) =>
 	render(
-		<Provider store={ initStore() }>
-			<AppProvider client={ null } locale="en">
-				<SimplifiedNote note={ note } />
-			</AppProvider>
-		</Provider>
+		<AppProvider client={ null } locale="en">
+			<SimplifiedNote note={ note } />
+		</AppProvider>
 	);
+
+beforeEach( () => {
+	resetInbox();
+} );
 
 describe( 'SimplifiedNote', () => {
 	it( 'shows a reply under the comment it answers, each with its author', () => {

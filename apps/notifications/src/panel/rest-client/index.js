@@ -1,14 +1,11 @@
 import debugFactory from 'debug';
+import { getFilters } from '../../shared/filters';
 import repliesCache from '../comment-replies-cache';
 import { reportRequestError } from '../helpers/log-error';
 import { getTracksSurface, recordTracksEvent } from '../helpers/stats';
-import { store } from '../state';
-import actions from '../state/actions';
 import getAllNotes from '../state/selectors/get-all-notes';
 import getFilteredNoteIds from '../state/selectors/get-filtered-note-ids';
 import getStoredNotes from '../state/selectors/get-notes';
-import { getFilters } from '../templates/filters';
-import { fetchNote, listNotes, sendLastSeenTime, subscribeToNoteStream } from './wpcom';
 
 const debug = debugFactory( 'notifications:rest-client' );
 
@@ -27,7 +24,8 @@ const settings = {
 };
 
 export class Client {
-	constructor( { includeNoteContext = false } = {} ) {
+	constructor( data, { includeNoteContext = false } = {} ) {
+		this.data = data;
 		this.noteList = [];
 		this.notesRequest = null;
 		this.pendingNotesRequest = null;
@@ -63,9 +61,17 @@ export class Client {
 		this.includeNoteContext = includeNoteContext;
 		this.inbox = [];
 
-		window.addEventListener( 'storage', handleStorageEvent.bind( this ) );
+		this.handleStorage = handleStorageEvent.bind( this );
+		window.addEventListener( 'storage', this.handleStorage );
 
 		this.main( this );
+	}
+
+	dispose() {
+		clearTimeout( this.timeout );
+		clearTimeout( this.loadMoreTimer );
+		clearTimeout( this.subscriptionTimer );
+		window.removeEventListener( 'storage', this.handleStorage );
 	}
 }
 
@@ -75,11 +81,11 @@ function main() {
 		if ( this.subscribeTry < this.subscribeTries ) {
 			debug( 'main: trying to subscribe' );
 			this.subscribing = true;
-			subscribeToNoteStream( pinghubCallback.bind( this ) );
+			this.data.requests.subscribeToNoteStream( pinghubCallback.bind( this ) );
 		} else if ( this.subscribeTry === this.subscribeTries ) {
 			const sub_retry_ms = 120000;
 			debug( 'main: polling until next subscribe attempt', 'sub_retry_ms =', sub_retry_ms );
-			setTimeout( () => {
+			this.subscriptionTimer = setTimeout( () => {
 				this.subscribeTry = 0;
 			}, sub_retry_ms );
 		}
@@ -87,7 +93,7 @@ function main() {
 	}
 
 	// subscribers call main() when the subscription delivers a message
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 	if ( notes.length && this.subscribed && this.listLoaded && ! this.inbox.length ) {
 		return debug( 'main: subscribed, no new messages; sleeping' );
 	}
@@ -207,7 +213,7 @@ function getNote( note_id, livePushMessage ) {
 	let resolveFound;
 	const found = new Promise( ( resolve ) => ( resolveFound = resolve ) );
 
-	fetchNote( note_id, parameters, ( error, data ) => {
+	this.data.requests.fetchNote( note_id, parameters, ( error, data ) => {
 		if ( error ) {
 			reportRequestError( 'load-note', error, {
 				request: 'getNote',
@@ -222,12 +228,12 @@ function getNote( note_id, livePushMessage ) {
 		// The server answers with no notes for one it no longer has, so stop asking.
 		if (
 			! data.notes.length &&
-			getStoredNotes( store.getState() ).noteReads[ note_id ] === false
+			getStoredNotes( this.data.getInbox() ).noteReads[ note_id ] === false
 		) {
-			store.dispatch( actions.notes.resetLocalRead( note_id ) );
+			this.data.resetLocalRead( note_id );
 		}
-		const previousNotes = getAllNotes( store.getState() );
-		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
+		const previousNotes = getAllNotes( this.data.getInbox() );
+		this.data.addNotes( data.notes, requestedAt );
 		ready.call( this, getLiveFollowCandidates( data.notes, [ livePushMessage ], previousNotes ) );
 		resolveFound( data.notes.length > 0 );
 	} );
@@ -268,7 +274,7 @@ function getNotes( before, livePushMessages = [] ) {
 	}
 	this.notesRequest = before ? 'older' : 'head';
 
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 	// Cap older pages by this view's own loaded count (`noteList`), matching
 	// hasMoreNotes — a filtered fetch can inflate the shared store, which would
 	// otherwise shrink the request to zero while the view still has a gap.
@@ -291,13 +297,13 @@ function getNotes( before, livePushMessages = [] ) {
 	// Show the loading state while paging older notes (`before`) and until the
 	// first head window has filled; a steady-state background poll stays silent.
 	if ( before || notes.length < settings.initial_limit ) {
-		store.dispatch( actions.ui.loadNotes() );
+		this.data.loadNotes();
 	}
 
 	const requestedAt = Date.now();
 	const tracksSurface = getTracksSurface();
 
-	listNotes( parameters, ( error, data ) => {
+	this.data.requests.listNotes( parameters, ( error, data ) => {
 		finishNotesRequest.call( this );
 
 		if ( error ) {
@@ -313,7 +319,7 @@ function getNotes( before, livePushMessages = [] ) {
 			// Load-more: clear the spinner, leave state untouched; retry after a backoff.
 			if ( before ) {
 				scheduleLoadMoreRetry.call( this, 'all' );
-				store.dispatch( actions.ui.loadedNotes() );
+				this.data.loadedNotes();
 				return;
 			}
 			/*
@@ -330,15 +336,15 @@ function getNotes( before, livePushMessages = [] ) {
 			debug( 'getNotes error, using backoff_ms=%d', backoff_ms );
 			this.noteList = [];
 			if ( this.listLoaded ) {
-				store.dispatch( actions.ui.loadedNotes() );
+				this.data.loadedNotes();
 			} else {
-				store.dispatch( actions.ui.loadNotesFailed() );
+				this.data.loadNotesFailed();
 			}
 			this.reschedule( backoff_ms );
 			return;
 		}
 
-		const previousNotes = getAllNotes( store.getState() );
+		const previousNotes = getAllNotes( this.data.getInbox() );
 		if ( ! before && ! this.listLoaded ) {
 			this.listLoaded = true;
 			// Stop the polling that retried the first load, now live updates can take over.
@@ -346,7 +352,7 @@ function getNotes( before, livePushMessages = [] ) {
 				this.reschedule();
 			}
 		}
-		store.dispatch( actions.ui.loadedNotes() );
+		this.data.loadedNotes();
 
 		// Short page (fewer than requested) means the server has nothing more.
 		if ( data.notes.length < parameters.number ) {
@@ -358,7 +364,7 @@ function getNotes( before, livePushMessages = [] ) {
 			// Stop when an older page adds nothing new (an inclusive `before` can
 			// echo back just the anchor). Compare against the view's own window so
 			// a note already cached by a filtered fetch still counts as new.
-			const viewNotes = this.noteList.length ? this.noteList : getAllNotes( store.getState() );
+			const viewNotes = this.noteList.length ? this.noteList : getAllNotes( this.data.getInbox() );
 			const knownIds = new Set( viewNotes.map( ( n ) => n.id ) );
 			if ( ! data.notes.some( ( n ) => ! knownIds.has( n.id ) ) ) {
 				this.allNotesLoaded = true;
@@ -370,7 +376,7 @@ function getNotes( before, livePushMessages = [] ) {
 				? Date.parse( data.notes[ data.notes.length - 1 ].timestamp )
 				: -Infinity;
 			const newIds = new Set( data.notes.map( ( n ) => n.id ) );
-			const stale = getAllNotes( store.getState() )
+			const stale = getAllNotes( this.data.getInbox() )
 				.filter( ( n ) => Date.parse( n.timestamp ) >= headFloor && ! newIds.has( n.id ) )
 				.map( ( n ) => n.id );
 			// Skip pruning while a server-side filter is active: the filtered fetch
@@ -378,7 +384,7 @@ function getNotes( before, livePushMessages = [] ) {
 			// from under the filtered view. Pruning resumes on the unfiltered tab.
 			if ( stale.length && ! this.filter ) {
 				this.allNotesLoaded = false;
-				store.dispatch( actions.notes.removeNotes( stale ) );
+				this.data.removeNotes( stale );
 				removedIds = stale;
 			}
 		}
@@ -400,7 +406,7 @@ function getNotes( before, livePushMessages = [] ) {
 			this.noteList = pageList.concat( tail );
 		}
 
-		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
+		this.data.addNotes( data.notes, requestedAt );
 		this.updateLastSeenTime( Number( data.last_seen_time ) );
 
 		if ( this.allNotesLoaded ) {
@@ -425,7 +431,7 @@ function getNotes( before, livePushMessages = [] ) {
 }
 
 function getNotesList( { fromPanel = false } = {} ) {
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 	// make sure we have some notes before we run this
 	if ( ! notes.length ) {
 		return;
@@ -442,7 +448,7 @@ function getNotesList( { fromPanel = false } = {} ) {
 	};
 
 	const requestedAt = Date.now();
-	listNotes( parameters, ( error, data ) => {
+	this.data.requests.listNotes( parameters, ( error, data ) => {
 		debug( 'getNotesList callback:', error, data );
 		finishNotesRequest.call( this );
 		if ( error ) {
@@ -463,7 +469,7 @@ function getNotesList( { fromPanel = false } = {} ) {
 			// Notes from a filtered tab or a push can start this poll before the list
 			// ever loaded. Its failure then ends a "Try again" like getNotes' does.
 			if ( ! this.listLoaded ) {
-				store.dispatch( actions.ui.loadNotesFailed() );
+				this.data.loadNotesFailed();
 			}
 			return this.reschedule( backoff_ms );
 		}
@@ -504,7 +510,7 @@ function getNotesList( { fromPanel = false } = {} ) {
 		// re-page these, so clear allNotesLoaded.
 		if ( notesToRemove.length && ! this.filter ) {
 			this.allNotesLoaded = false;
-			store.dispatch( actions.notes.removeNotes( notesToRemove ) );
+			this.data.removeNotes( notesToRemove );
 		}
 
 		// Merge the head over the window, keeping the older paged-in tail.
@@ -561,7 +567,7 @@ function getFilteredNotes( before ) {
 	const filter = this.filter;
 	const key = this.filterName;
 
-	const filteredIds = getFilteredNoteIds( store.getState(), key ) ?? [];
+	const filteredIds = getFilteredNoteIds( this.data.getInbox(), key ) ?? [];
 
 	const parameters = {
 		fields: getNoteFields.call( this ),
@@ -582,14 +588,14 @@ function getFilteredNotes( before ) {
 	// it has no cached list yet) and while paging older notes (`before` → the
 	// list's load-more indicator); a refresh over a cached list stays silent so the
 	// previous result keeps showing.
-	if ( before || getFilteredNoteIds( store.getState(), key ) === undefined ) {
-		store.dispatch( actions.ui.loadNotes( { filter: key } ) );
+	if ( before || getFilteredNoteIds( this.data.getInbox(), key ) === undefined ) {
+		this.data.loadNotes( { filter: key } );
 	}
 
 	const requestedAt = Date.now();
 	const tracksSurface = getTracksSurface();
 
-	listNotes( parameters, ( error, data ) => {
+	this.data.requests.listNotes( parameters, ( error, data ) => {
 		this.gettingFilteredNotes = false;
 
 		// A tab switch while this was in flight left the newly-active tab's own
@@ -613,11 +619,11 @@ function getFilteredNotes( before ) {
 			if ( before ) {
 				scheduleLoadMoreRetry.call( this, key );
 			}
-			const isFirstLoad = ! before && getFilteredNoteIds( store.getState(), key ) === undefined;
+			const isFirstLoad = ! before && getFilteredNoteIds( this.data.getInbox(), key ) === undefined;
 			if ( isFirstLoad ) {
-				store.dispatch( actions.ui.loadNotesFailed( { filter: key } ) );
+				this.data.loadNotesFailed( { filter: key } );
 			} else {
-				store.dispatch( actions.ui.loadedNotes( { filter: key } ) );
+				this.data.loadedNotes( { filter: key } );
 			}
 			if ( activeTabNeedsFetch ) {
 				this.getFilteredNotes();
@@ -625,7 +631,7 @@ function getFilteredNotes( before ) {
 			return;
 		}
 
-		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
+		this.data.addNotes( data.notes, requestedAt );
 
 		// Apply the response to the tab it was fetched for (`key`), never the tab
 		// that happens to be active now. A response that lands after a switch away
@@ -634,11 +640,11 @@ function getFilteredNotes( before ) {
 		if ( before ) {
 			// Append the older page to the view's id list, de-duped — a filtered
 			// fetch can return notes an earlier page already loaded.
-			const current = getFilteredNoteIds( store.getState(), key ) ?? [];
+			const current = getFilteredNoteIds( this.data.getInbox(), key ) ?? [];
 			const known = new Set( current );
 			const fresh = pageIds.filter( ( id ) => ! known.has( id ) );
 			const appended = current.concat( fresh );
-			store.dispatch( actions.notes.setFilteredNoteIds( key, appended ) );
+			this.data.setFilteredNoteIds( key, appended );
 
 			// More only while the page is full, adds new ids (an inclusive
 			// `before` can echo the anchor), and the list is under the cap.
@@ -652,7 +658,7 @@ function getFilteredNotes( before ) {
 		} else {
 			// Merge the head over the list, keeping the older paged-in tail. Drop
 			// within-head ids the server no longer returns (read/deleted elsewhere).
-			const current = getFilteredNoteIds( store.getState(), key ) ?? [];
+			const current = getFilteredNoteIds( this.data.getInbox(), key ) ?? [];
 			const serverIdSet = new Set( pageIds );
 			const oldestServerId = pageIds[ pageIds.length - 1 ];
 			const boundary = current.findIndex( ( id ) => id === oldestServerId );
@@ -660,7 +666,7 @@ function getFilteredNotes( before ) {
 				boundary >= 0 ? current.slice( boundary + 1 ) : current.slice( pageIds.length )
 			).filter( ( id ) => ! serverIdSet.has( id ) );
 			const merged = pageIds.concat( tail );
-			store.dispatch( actions.notes.setFilteredNoteIds( key, merged ) );
+			this.data.setFilteredNoteIds( key, merged );
 
 			// First page: a full head implies more older notes. Later refreshes keep
 			// the load-more exhaustion state instead of resetting it from the head.
@@ -672,7 +678,7 @@ function getFilteredNotes( before ) {
 
 		// Clear loading only after the notes and ids are in the store, so the list
 		// never flashes empty between "loaded" and the ids landing.
-		store.dispatch( actions.ui.loadedNotes( { filter: key } ) );
+		this.data.loadedNotes( { filter: key } );
 
 		if ( activeTabNeedsFetch ) {
 			this.getFilteredNotes();
@@ -752,7 +758,7 @@ function getLiveFollowCandidates( notes, pushMessages = [], previousNotes = [] )
 }
 
 function ready( subscriberNotifications = [] ) {
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 
 	const newNotes = notes.filter(
 		( note ) => Date.parse( note.timestamp ) / 1000 > this.lastSeenTime
@@ -765,7 +771,7 @@ function ready( subscriberNotifications = [] ) {
 	}
 
 	const latestType = notes.slice( -1 )[ 0 ]?.type ?? null;
-	store.dispatch( {
+	this.data.emit( {
 		type: 'APP_RENDER_NOTES',
 		newNoteCount,
 		latestType,
@@ -785,7 +791,7 @@ const safelyRemoveKey = ( key ) => {
 };
 
 function cleanupLocalCache() {
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 	const currentNoteIds = notes.map( ( n ) => n.id );
 
 	Object.keys( localStorage )
@@ -827,7 +833,7 @@ function updateLastSeenTime( proposedTime, fromStorage ) {
 		return true;
 	}
 
-	const notes = getAllNotes( store.getState() );
+	const notes = getAllNotes( this.data.getInbox() );
 	if ( notes.length ) {
 		mostRecentNoteTime = Date.parse( notes[ 0 ].timestamp ) / 1000;
 	}
@@ -866,7 +872,9 @@ function updateLastSeenTime( proposedTime, fromStorage ) {
 	// Update the database only if an unseen note has become visible.
 	if ( fromNote ) {
 		debug( 'updateLastSeenTime 3', this.lastSeenTime );
-		sendLastSeenTime( this.lastSeenTime ).catch( ( error ) => reportRequestError( 'seen', error ) );
+		this.data.requests
+			.sendLastSeenTime( this.lastSeenTime )
+			.catch( ( error ) => reportRequestError( 'seen', error ) );
 	}
 
 	return true;
@@ -894,7 +902,7 @@ function handleStorageEvent( event ) {
 		try {
 			const lastSeenTime = Number( event.newValue );
 			if ( updateLastSeenTime.call( this, lastSeenTime, true ) ) {
-				store.dispatch( {
+				this.data.emit( {
 					type: 'APP_RENDER_NOTES',
 					newNoteCount: 0,
 				} );
@@ -907,10 +915,10 @@ function handleStorageEvent( event ) {
 		const noteId = parseInt( event.key.slice( 17 ), 10 );
 
 		if ( event.newValue === '1' ) {
-			return store.dispatch( actions.notes.readNote( noteId ) );
+			return this.data.readNote( noteId );
 		}
 		if ( event.newValue === '0' ) {
-			return store.dispatch( actions.notes.unreadNote( noteId ) );
+			return this.data.unreadNote( noteId );
 		}
 	}
 }
@@ -971,9 +979,10 @@ function loadMore() {
 		}
 		// Page older notes additively, anchored on the view's oldest. `before` is
 		// epoch seconds, not the ISO timestamp.
-		const filteredIds = getFilteredNoteIds( store.getState(), key ) ?? [];
+		const filteredIds = getFilteredNoteIds( this.data.getInbox(), key ) ?? [];
 		const oldestId = filteredIds[ filteredIds.length - 1 ];
-		const oldest = oldestId && getAllNotes( store.getState() ).find( ( n ) => n.id === oldestId );
+		const oldest =
+			oldestId && getAllNotes( this.data.getInbox() ).find( ( n ) => n.id === oldestId );
 		if ( ! oldest ) {
 			return;
 		}
@@ -1001,7 +1010,7 @@ function loadMore() {
 	// Anchor on the view's own window (`noteList`), not the shared store: a
 	// filtered fetch seeds the store with older notes, so pacing `before` off it
 	// could skip notes this view hasn't loaded. Fall back to the store only first.
-	const allNotes = getAllNotes( store.getState() );
+	const allNotes = getAllNotes( this.data.getInbox() );
 	const oldestId = this.noteList.length
 		? this.noteList[ this.noteList.length - 1 ].id
 		: allNotes[ allNotes.length - 1 ]?.id;
@@ -1042,14 +1051,14 @@ function hasMoreNotes( filterName = this.filterName ) {
 	}
 	// Measure this view's own window (`noteList`), not the shared store, which a
 	// filtered fetch can inflate to the cap with notes outside this window.
-	const loaded = this.noteList.length || getAllNotes( store.getState() ).length;
+	const loaded = this.noteList.length || getAllNotes( this.data.getInbox() ).length;
 	return ! this.allNotesLoaded && loaded < settings.max_limit;
 }
 
 // A note marked as unread here keeps that status until the server sends the
 // note again, which it does not do on its own while the live connection is up.
 function refreshLocalUnreads() {
-	const { allNotes, noteReads } = getStoredNotes( store.getState() );
+	const { allNotes, noteReads } = getStoredNotes( this.data.getInbox() );
 
 	Object.keys( noteReads )
 		.filter( ( noteId ) => noteReads[ noteId ] === false && allNotes[ noteId ] )
@@ -1117,12 +1126,12 @@ function setVisibility( { isShowing, isVisible } ) {
  */
 function retryLoad( filterName = 'all' ) {
 	if ( ! getFilters()[ filterName ]?.query ) {
-		store.dispatch( actions.ui.loadNotes() );
+		this.data.loadNotes();
 		this.getNotes();
 		return;
 	}
 
-	store.dispatch( actions.ui.loadNotes( { filter: filterName } ) );
+	this.data.loadNotes( { filter: filterName } );
 	// Another surface sharing this client, like the panel opened over the full
 	// page, may have made a different tab active since this one failed.
 	if ( filterName !== this.filterName ) {

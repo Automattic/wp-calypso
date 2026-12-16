@@ -2,10 +2,9 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { init as initStore } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
+import { inboxData } from '../../inbox-cache';
 import NoteList from '../index';
 import type { FilterName } from '../../types';
 
@@ -84,24 +83,22 @@ const renderList = ( {
 	isViewSettingsEnabled = true,
 	note = noteAboutAPost(),
 }: { isViewSettingsEnabled?: boolean; note?: ReturnType< typeof noteAboutAPost > } = {} ) => {
-	const store = initStore();
-	store.dispatch( actions.notes.addNotes( [ note ] ) );
-	store.dispatch( actions.ui.loadedNotes() );
+	resetInbox();
+	inboxData.addNotes( [ note ] );
+	inboxData.loadedNotes();
 
 	return render(
-		<Provider store={ store }>
-			<AppProvider
-				client={ client as never }
-				locale="en"
-				features={ { viewSettings: isViewSettingsEnabled } }
-			>
-				<NoteList
-					filterName={ 'all' as FilterName }
-					selectedNoteId={ undefined }
-					setSelectedNoteId={ noop }
-				/>
-			</AppProvider>
-		</Provider>
+		<AppProvider
+			client={ client as never }
+			locale="en"
+			features={ { viewSettings: isViewSettingsEnabled } }
+		>
+			<NoteList
+				filterName={ 'all' as FilterName }
+				selectedNoteId={ undefined }
+				setSelectedNoteId={ noop }
+			/>
+		</AppProvider>
 	);
 };
 

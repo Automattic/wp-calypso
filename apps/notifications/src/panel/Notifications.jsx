@@ -10,6 +10,7 @@ import { init as initStore, store } from './state';
 import { SET_IS_SHOWING } from './state/action-types';
 import actions from './state/actions';
 import { addListeners, removeListeners } from './state/create-listener-middleware';
+import { legacyData } from './state/legacy-data';
 import Layout from './templates';
 
 import './boot/stylesheets/style.scss';
@@ -102,7 +103,7 @@ export class Notifications extends PureComponent {
 
 		initAPI( wpcom );
 
-		client = new RestClient();
+		client = new RestClient( legacyData );
 		client.global = globalData;
 		client.sendMessage = receiveMessage;
 

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createContext, useContext, useMemo, type RefObject } from 'react';
+import { createContext, useContext, useMemo, useState, type RefObject } from 'react';
 import { recordTracksEvent } from '../panel/helpers/stats';
 import { queryClient } from './query-client';
 import type { Client, FilterName } from './types';
@@ -30,6 +30,8 @@ const DEFAULT_FEATURES = {
 };
 
 export type AppContextData = {
+	keyboardShortcutsEnabled: boolean;
+	setKeyboardShortcutsEnabled: ( enabled: boolean ) => void;
 	client: Client | null;
 	locale: string;
 	features: Required< NotificationFeatures >;
@@ -39,6 +41,8 @@ export type AppContextData = {
 };
 
 const AppContext = createContext< AppContextData >( {
+	keyboardShortcutsEnabled: true,
+	setKeyboardShortcutsEnabled: () => {},
 	client: null,
 	locale: 'en',
 	features: DEFAULT_FEATURES,
@@ -59,15 +63,18 @@ export const AppProvider = ( {
 	onOpenFullView?: ( view: FullView ) => void;
 	children: React.ReactNode;
 } ) => {
+	const [ keyboardShortcutsEnabled, setKeyboardShortcutsEnabled ] = useState( true );
 	const value = useMemo(
 		() => ( {
+			keyboardShortcutsEnabled,
+			setKeyboardShortcutsEnabled,
 			client,
 			locale,
 			features: { ...DEFAULT_FEATURES, ...features },
 			shortcutScope,
 			onOpenFullView,
 		} ),
-		[ client, locale, features, shortcutScope, onOpenFullView ]
+		[ keyboardShortcutsEnabled, client, locale, features, shortcutScope, onOpenFullView ]
 	);
 
 	return (

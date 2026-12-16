@@ -3,9 +3,8 @@ import { __ } from '@wordpress/i18n';
 import { keyboard } from '@wordpress/icons';
 import { Popover } from '@wordpress/ui';
 import { useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import actions from '../../panel/state/actions';
-import getIsShortcutsPopoverOpen from '../../panel/state/selectors/get-is-shortcuts-popover-open';
+import { emit } from '../events';
+import { useShortcutsPopoverOpen } from '../use-shortcuts';
 
 import './style.scss';
 
@@ -27,8 +26,7 @@ const getShortcuts = () => [
  * Renders the keyboard shortcuts button and the popover listing the panel's shortcuts.
  */
 export default function NoteShortcuts() {
-	const dispatch = useDispatch();
-	const isOpen = useSelector( getIsShortcutsPopoverOpen );
+	const isOpen = useShortcutsPopoverOpen();
 	const containerRef = useRef< HTMLDivElement >( null );
 
 	return (
@@ -41,7 +39,7 @@ export default function NoteShortcuts() {
 					event.relatedTarget &&
 					! event.currentTarget.contains( event.relatedTarget )
 				) {
-					dispatch( actions.ui.closeShortcutsPopover() );
+					emit( { type: 'CLOSE_SHORTCUTS_POPOVER' } );
 				}
 			} }
 		>
@@ -49,7 +47,7 @@ export default function NoteShortcuts() {
 				open={ isOpen }
 				onOpenChange={ ( willOpen: boolean ) => {
 					if ( willOpen !== isOpen ) {
-						dispatch( actions.ui.toggleShortcutsPopover() );
+						emit( { type: 'TOGGLE_SHORTCUTS_POPOVER' } );
 					}
 				} }
 			>

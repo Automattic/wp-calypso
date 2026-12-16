@@ -2,8 +2,7 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { init as initStore } from '../../../panel/state';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
 import SimplifiedNote from '../index';
 import { getTemporaryNoteTitle } from '../labels';
@@ -40,12 +39,14 @@ const reply = ( id: number, extra: Partial< Note > = {} ) =>
 	} ) as Note;
 
 const panel = ( note: Note ) => (
-	<Provider store={ initStore() }>
-		<AppProvider client={ null } locale="en">
-			<SimplifiedNote note={ note } />
-		</AppProvider>
-	</Provider>
+	<AppProvider client={ null } locale="en">
+		<SimplifiedNote note={ note } />
+	</AppProvider>
 );
+
+beforeEach( () => {
+	resetInbox();
+} );
 
 describe( 'ThreadParent', () => {
 	it( 'tells screen readers which comment the reply answers', () => {

@@ -2,11 +2,11 @@ import { CardFooter, __experimentalHStack as HStack } from '@wordpress/component
 import { useResizeObserver, useViewportMatch } from '@wordpress/compose';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSelector } from 'react-redux';
 import { getActions, getReferenceId } from '../../panel/helpers/notes';
 import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
 import getIsNoteLiked from '../../panel/state/selectors/get-is-note-liked';
 import { useAppContext } from '../context';
+import { useInboxQuery } from '../use-inbox-query';
 import { getInitialReplyValue } from './actions';
 import ActionsMenu from './actions-menu';
 import AnswerPromptButton from './button-answer-prompt';
@@ -29,8 +29,8 @@ export const NoteReply = ( { note }: { note: Note } ) => (
 );
 
 export default function SimplifiedActions( { note, goBack }: { note: Note; goBack: () => void } ) {
-	const isApproved = useSelector( ( state ) => getIsNoteApproved( state, note ) );
-	const isLiked = useSelector( ( state ) => getIsNoteLiked( state, note ) );
+	const isApproved = useInboxQuery( ( state ) => getIsNoteApproved( state, note ) );
+	const isLiked = useInboxQuery( ( state ) => getIsNoteLiked( state, note ) );
 	const { features } = useAppContext();
 	const isLargeScreen = useViewportMatch( 'large' );
 	const [ footerWidth, setFooterWidth ] = useState< number >();

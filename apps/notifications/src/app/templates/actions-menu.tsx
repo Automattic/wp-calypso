@@ -2,16 +2,11 @@ import { Dropdown, MenuGroup, MenuItem, NavigableMenu } from '@wordpress/compone
 import { __ } from '@wordpress/i18n';
 import { chevronDown } from '@wordpress/icons';
 import { Button } from '@wordpress/ui';
-import { useDispatch } from 'react-redux';
-import { getEditCommentLink, getReferenceId } from '../../panel/helpers/notes';
-import { setApproveStatus, spamNote, trashNote } from '../../panel/state/notes/thunks';
-import { editComment } from '../../panel/state/ui/actions';
-import { useAppContext } from '../context';
+import { getEditCommentLink } from '../../panel/helpers/notes';
+import { emit } from '../events';
 import HotkeyContainer from './container-hotkey';
-import usePendingNotes from './use-pending-notes';
+import { useApproveNote, useRemoveNote } from './use-note-mutations';
 import type { Note } from '../types';
-import type { UnknownAction } from 'redux';
-import type { ThunkDispatch } from 'redux-thunk';
 
 type MenuAction = {
 	hotkey: string;
@@ -19,8 +14,6 @@ type MenuAction = {
 	isDestructive?: boolean;
 	action: () => void;
 };
-
-type RemoveNote = typeof spamNote | typeof trashNote;
 
 export default function ActionsMenu( {
 	hasAction,
@@ -33,25 +26,10 @@ export default function ActionsMenu( {
 	note: Note;
 	goBack: () => void;
 } ) {
-	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
-	const { client } = useAppContext();
-	const { isPending, start, finish } = usePendingNotes();
-	const isBusy = isPending( note.id );
-	const { site: siteId, post: postId, comment: commentId } = note.meta?.ids ?? {};
+	const approve = useApproveNote( note );
+	const { isBusy, remove } = useRemoveNote( note, goBack );
 
-	const removeWith = ( remove: RemoveNote ) => async () => {
-		if ( isBusy ) {
-			return;
-		}
-		start( note.id );
-		try {
-			await dispatch( remove( note, true ) );
-		} catch {
-			finish( note.id );
-			return;
-		}
-		goBack();
-	};
+	const { site: siteId, post: postId, comment: commentId } = note.meta?.ids ?? {};
 
 	const canUnapprove = isApproved && hasAction( 'approve-comment' );
 	const safeActions: ( MenuAction | false )[] = [
@@ -59,35 +37,31 @@ export default function ActionsMenu( {
 			hotkey: 'e',
 			label: __( 'Edit' ),
 			action: () =>
-				dispatch( editComment( siteId, postId, commentId, getEditCommentLink( note ) ) ),
+				emit( {
+					type: 'EDIT_COMMENT',
+					siteId,
+					postId,
+					commentId,
+					href: getEditCommentLink( note ),
+				} ),
 		},
 		canUnapprove && {
 			hotkey: 'a',
 			label: __( 'Unapprove' ),
-			action: () =>
-				dispatch(
-					setApproveStatus(
-						note.id,
-						getReferenceId( note, 'site' ),
-						getReferenceId( note, 'comment' ),
-						! isApproved,
-						note.type,
-						client
-					)
-				),
+			action: () => approve( ! isApproved ),
 		},
 	];
 	const removeActions: ( MenuAction | false )[] = [
 		hasAction( 'spam-comment' ) && {
 			hotkey: 's',
 			label: __( 'Mark as spam' ),
-			action: removeWith( spamNote ),
+			action: () => remove( 'spam' ),
 		},
 		hasAction( 'trash-comment' ) && {
 			hotkey: 't',
 			label: __( 'Move to trash' ),
 			isDestructive: true,
-			action: removeWith( trashNote ),
+			action: () => remove( 'trash' ),
 		},
 	];
 	const groups = [ safeActions, removeActions ]

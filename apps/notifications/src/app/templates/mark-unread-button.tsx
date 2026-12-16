@@ -1,15 +1,15 @@
+import { notificationReadStatusMutation } from '@automattic/api-queries';
+import { useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { bell } from '@wordpress/icons';
-import { useDispatch } from 'react-redux';
-import { markUnread } from '../../panel/state/notes/thunks';
+import { markUnread } from '../../shared/read-status';
 import { useAppContext } from '../context';
+import { inboxData } from '../inbox-cache';
 import type { Note } from '../types';
-import type { UnknownAction } from 'redux';
-import type { ThunkDispatch } from 'redux-thunk';
 
 const MarkUnreadButton = ( { note, goBack }: { note: Note; goBack: () => void } ) => {
-	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
+	const { mutateAsync } = useMutation( notificationReadStatusMutation( note.id ) );
 	const { client, features } = useAppContext();
 
 	if ( ! features.markAsUnread ) {
@@ -17,7 +17,14 @@ const MarkUnreadButton = ( { note, goBack }: { note: Note; goBack: () => void } 
 	}
 
 	const handleMarkUnread = () => {
-		dispatch( markUnread( note, client ) );
+		markUnread(
+			note,
+			client,
+			( read: boolean ) =>
+				read ? inboxData.readNote( note.id ) : inboxData.unreadNote( note.id ),
+			( done: ( error: unknown, response?: unknown ) => void ) =>
+				mutateAsync( false ).then( ( response ) => done( null, response ), done )
+		);
 		goBack();
 	};
 

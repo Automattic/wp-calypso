@@ -79,11 +79,10 @@ vi.mock( 'calypso/lib/wp', () => {
 	};
 	return { default: provider };
 } );
-vi.mock( '../../panel/rest-client/wpcom', () => ( {
+vi.mock( '../../app/requests', () => ( {
 	init: vi.fn(),
 	markReadStatus: vi.fn(),
 	markPostAsSeen: vi.fn(),
-	fetchSuggestions: vi.fn(),
 } ) );
 
 // Booting a fresh copy of the whole app can take seconds while the rest of the suite runs alongside.
@@ -119,23 +118,20 @@ const openPanel = async (
 	window.history.replaceState( {}, '', features === undefined ? '/' : `/?features=${ features }` );
 	document.body.innerHTML = '<div class="wpnc__main"></div>';
 
-	const { store } = await import( '../../panel/state' );
-	const { default: actions } = await import( '../../panel/state/actions' );
-	store.dispatch(
-		actions.notes.addNotes( [
-			{
-				id: 801,
-				type: 'comment',
-				read: 1,
-				noticon: '',
-				timestamp: '2026-06-01T00:00:00+00:00',
-				title: 'First comment title',
-				subject: [ { text: 'First comment', ranges: [], media: [] } ],
-				body: [],
-			},
-		] )
-	);
-	store.dispatch( actions.ui.loadedNotes() );
+	const { inboxData } = await import( '../../app/inbox-cache' );
+	inboxData.addNotes( [
+		{
+			id: 801,
+			type: 'comment',
+			read: 1,
+			noticon: '',
+			timestamp: '2026-06-01T00:00:00+00:00',
+			title: 'First comment title',
+			subject: [ { text: 'First comment', ranges: [], media: [] } ],
+			body: [],
+		},
+	] );
+	inboxData.loadedNotes();
 
 	await act( () => import( '../index' ) );
 	await waitFor( () => expect( host.received ).toContain( 'iFrameReady' ), BOOT_WAIT );
@@ -233,7 +229,8 @@ describe( 'Notifications iframe app', () => {
 			expect( host.startup ).toEqual( [ 'tracks', 'render' ] );
 
 			const { default: RestClient } = await import( '../../panel/rest-client' );
-			expect( RestClient ).toHaveBeenCalledWith( {
+			const { inboxData } = await import( '../../app/inbox-cache' );
+			expect( RestClient ).toHaveBeenCalledWith( inboxData, {
 				includeNoteContext: features.includes( 'view-settings' ),
 			} );
 			expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe(

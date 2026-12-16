@@ -2,19 +2,20 @@ import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useConstrainedTabbing } from '@wordpress/compose';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState, type MouseEvent, type TransitionEvent } from 'react';
-import { Provider } from 'react-redux';
 import repliesCache from '../panel/comment-replies-cache';
 import { isTyping, modifierKeyIsActive } from '../panel/helpers/input';
 import { logError } from '../panel/helpers/log-error';
-import { store } from '../panel/state';
-import actions from '../panel/state/actions';
-import { addListeners, removeListeners } from '../panel/state/create-listener-middleware';
-import getIsPanelOpen from '../panel/state/selectors/get-is-panel-open';
-import getKeyboardShortcutsEnabled from '../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { interceptLinks } from '../panel/utils/link-interceptor';
 import { getClient, initClient, showNotes } from './client';
-import { AppProvider, NoteOpenContext, type FullView, type NotificationFeatures } from './context';
+import {
+	useAppContext,
+	AppProvider,
+	NoteOpenContext,
+	type FullView,
+	type NotificationFeatures,
+} from './context';
 import ErrorBoundary from './error-boundary';
+import { emit, listen } from './events';
 import Note from './note';
 import { useNoteNavigation } from './note/hooks';
 import NotePanel from './note-panel';
@@ -31,29 +32,6 @@ repliesCache.cleanup();
  */
 export const refreshNotes = () => getClient()?.refreshNotes();
 
-const defaultHandlers = {
-	APP_REFRESH_NOTES: [
-		( _store: any, action: any ) => {
-			const client = getClient();
-			if ( ! client ) {
-				return;
-			}
-
-			if ( 'boolean' === typeof action.isVisible ) {
-				// Use this.props instead of destructuring isShowing, so that this uses
-				// the value on props at any given time and not only the value that was
-				// present on initial mount.
-				client.setVisibility.call( client, {
-					isShowing: getIsPanelOpen( _store.getState() ),
-					isVisible: action.isVisible,
-				} );
-			}
-
-			client.refreshNotes.call( client );
-		},
-	],
-};
-
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
@@ -61,6 +39,38 @@ const NotificationContent = ( {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
 } ) => {
+	const { keyboardShortcutsEnabled } = useAppContext();
+	useEffect( () => {
+		const stopEvent = ( event: KeyboardEvent ) => {
+			event.stopPropagation();
+			event.preventDefault();
+		};
+
+		const handleKeyDown = ( event: KeyboardEvent ) => {
+			if ( ! keyboardShortcutsEnabled ) {
+				return;
+			}
+			if ( modifierKeyIsActive( event ) || isTyping( event ) ) {
+				return;
+			}
+			switch ( event.key ) {
+				case 'n':
+					stopEvent( event );
+					emit( { type: 'CLOSE_PANEL' } );
+					break;
+				case 'i':
+					stopEvent( event );
+					emit( { type: 'TOGGLE_SHORTCUTS_POPOVER' } );
+					break;
+			}
+		};
+
+		window.addEventListener( 'keydown', handleKeyDown, false );
+		return () => {
+			window.removeEventListener( 'keydown', handleKeyDown, false );
+		};
+	}, [ keyboardShortcutsEnabled ] );
+
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
@@ -109,9 +119,7 @@ const NotificationContent = ( {
 			className="wpnc-app"
 			spacing={ 0 }
 			alignment="stretch"
-			onClick={ ( event: MouseEvent< HTMLDivElement > ) =>
-				store.dispatch( interceptLinks( event ) )
-			}
+			onClick={ ( event: MouseEvent< HTMLDivElement > ) => interceptLinks( event )( emit ) }
 		>
 			<div
 				className={ clsx( 'wpnc-app__detail-pane', { 'is-open': isDetailOpen } ) }
@@ -172,38 +180,25 @@ const NotificationApp = ( {
 	actionHandlers?: any;
 	wpcom: any;
 } ) => {
-	const [ isReady, setIsReady ] = useState( !! getClient() );
+	const [ readyProvider, setReadyProvider ] = useState< unknown >( null );
+	const isReady = readyProvider === wpcom;
 
 	useTracksSurface( tracksSurface );
 
 	useEffect( () => {
 		initClient( wpcom, { includeNoteContext: features.viewSettings } );
-		setIsReady( true );
-
-		store.dispatch( { type: 'APP_IS_READY' } );
+		setReadyProvider( () => wpcom );
 
 		return showNotes();
 	}, [ wpcom, features.viewSettings ] );
 
 	useEffect( () => {
 		getClient()?.setLocale( locale );
-	}, [ locale ] );
+	}, [ wpcom, locale ] );
 
-	useEffect( () => {
-		store.dispatch( addListeners( actionHandlers ) );
-		store.dispatch( addListeners( defaultHandlers ) );
+	useEffect( () => listen( actionHandlers ), [ actionHandlers ] );
 
-		return () => {
-			store.dispatch( removeListeners( actionHandlers ) );
-			store.dispatch( removeListeners( defaultHandlers ) );
-		};
-	}, [ actionHandlers ] );
-
-	useEffect( () => {
-		store.dispatch( actions.ui.enableKeyboardShortcuts() );
-
-		return markPanelMounted();
-	}, [] );
+	useEffect( markPanelMounted, [] );
 
 	useEffect( () => {
 		const handleError = ( event: ErrorEvent ) => {
@@ -221,56 +216,23 @@ const NotificationApp = ( {
 		};
 	}, [] );
 
-	useEffect( () => {
-		const stopEvent = ( event: KeyboardEvent ) => {
-			event.stopPropagation();
-			event.preventDefault();
-		};
-
-		const handleKeyDown = ( event: KeyboardEvent ) => {
-			if ( ! getKeyboardShortcutsEnabled( store.getState() ) ) {
-				return;
-			}
-			if ( modifierKeyIsActive( event ) || isTyping( event ) ) {
-				return;
-			}
-			switch ( event.key ) {
-				case 'n':
-					stopEvent( event );
-					store.dispatch( actions.ui.closePanel() );
-					break;
-				case 'i':
-					stopEvent( event );
-					store.dispatch( actions.ui.toggleShortcutsPopover() );
-					break;
-			}
-		};
-
-		window.addEventListener( 'keydown', handleKeyDown, false );
-		return () => {
-			window.removeEventListener( 'keydown', handleKeyDown, false );
-		};
-	}, [] );
-
 	if ( ! isReady ) {
 		return null;
 	}
 
 	return (
 		<ErrorBoundary>
-			<Provider store={ store }>
-				<AppProvider
-					client={ getClient() }
-					locale={ locale }
-					features={ features }
-					onOpenFullView={ onOpenFullView }
-				>
-					<NotificationContent
-						isDismissible={ isDismissible }
-						constrainTabbing={ constrainTabbing }
-					/>
-				</AppProvider>
-			</Provider>
+			<AppProvider
+				client={ getClient() }
+				locale={ locale }
+				features={ features }
+				onOpenFullView={ onOpenFullView }
+			>
+				<NotificationContent
+					isDismissible={ isDismissible }
+					constrainTabbing={ constrainTabbing }
+				/>
+			</AppProvider>
 		</ErrorBoundary>
 	);
 };

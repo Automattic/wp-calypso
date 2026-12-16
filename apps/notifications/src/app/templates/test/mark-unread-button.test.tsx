@@ -4,12 +4,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { init as initWpcom } from '../../../panel/rest-client/wpcom';
-import { store } from '../../../panel/state';
 import getIsNoteRead from '../../../panel/state/selectors/get-is-note-read';
-import { renderWithProvider } from '../../../testing-library';
+import { renderWithInbox } from '../../../testing-library';
 import { AppProvider } from '../../context';
+import { getInbox } from '../../inbox-cache';
 import NotificationApp from '../../index';
+import { init as initWpcom } from '../../requests';
 import MarkUnreadButton from '../mark-unread-button';
 import type { Note } from '../../types';
 
@@ -22,12 +22,12 @@ describe( 'MarkUnreadButton', () => {
 
 	beforeEach( () => {
 		localStorage.clear();
-		post = vi.fn();
+		post = vi.fn().mockResolvedValue( { success: true } );
 		initWpcom( { req: { post } } );
 	} );
 
 	it( 'renders nothing while the feature is off', () => {
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<MarkUnreadButton note={ note } goBack={ vi.fn() } />
 			</AppProvider>
@@ -38,7 +38,7 @@ describe( 'MarkUnreadButton', () => {
 
 	it( 'marks the note as unread and closes it', async () => {
 		const goBack = vi.fn();
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en" features={ { markAsUnread: true } }>
 				<MarkUnreadButton note={ note } goBack={ goBack } />
 			</AppProvider>
@@ -46,20 +46,22 @@ describe( 'MarkUnreadButton', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Mark as unread' } ) );
 
-		expect( post ).toHaveBeenCalledWith(
-			{ path: '/notifications/read' },
-			null,
-			{ counts: { 5: -1 } },
-			expect.any( Function )
-		);
+		expect( post ).toHaveBeenCalledWith( { path: '/notifications/read' }, null, {
+			counts: { 5: -1 },
+		} );
 		expect( goBack ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'restores the read status after the unread request fails and the note closes', async () => {
-		const isRead = () => getIsNoteRead( store.getState(), note );
+		const isRead = () => getIsNoteRead( getInbox(), note );
 		const goBack = vi.fn();
-
-		const panel = renderWithProvider(
+		let fail!: ( error: Error ) => void;
+		post.mockReturnValueOnce(
+			new Promise( ( resolve, reject ) => {
+				fail = reject;
+			} )
+		);
+		const panel = renderWithInbox(
 			<AppProvider client={ null } locale="en" features={ { markAsUnread: true } }>
 				<MarkUnreadButton note={ note } goBack={ goBack } />
 			</AppProvider>
@@ -68,7 +70,7 @@ describe( 'MarkUnreadButton', () => {
 		expect( goBack ).toHaveBeenCalledTimes( 1 );
 		expect( isRead() ).toBe( false );
 		panel.unmount();
-		post.mock.calls[ 0 ][ 3 ]( new Error( 'Offline' ) );
+		fail( new Error( 'Offline' ) );
 		await waitFor( () => expect( isRead() ).toBe( true ) );
 		expect( localStorage.getItem( 'note_read_status_5' ) ).toBe( '1' );
 	} );
@@ -92,20 +94,24 @@ describe( 'MarkUnreadButton', () => {
 		const wpcom = {
 			pinghub: { connect },
 			req: {
-				get: vi.fn( ( { path }, query, callback ) => {
+				get: async ( { path }: { path: string } ) => {
 					const id = Number( path.split( '/' ).pop() );
-					const page = id ? notes.filter( ( item ) => item.id === id ) : notes;
-					queueMicrotask( () => callback( null, { notes: page, last_seen_time: 1 } ) );
-				} ),
-				post: vi.fn( ( { path }, query, body, callback ) => {
+					return {
+						notes: id ? notes.filter( ( item ) => item.id === id ) : notes,
+						last_seen_time: 1,
+					};
+				},
+				post: vi.fn( ( { path }, query, body ) => {
 					if ( path !== '/notifications/read' ) {
 						return Promise.resolve( { success: true } );
 					}
 					const { counts } = body;
-					writes.push( {
-						counts,
-						finish: () => callback( null, { success: true, updated: Object.keys( counts ) } ),
-					} );
+					return new Promise( ( resolve ) =>
+						writes.push( {
+							counts,
+							finish: () => resolve( { success: true, updated: Object.keys( counts ) } ),
+						} )
+					);
 				} ),
 			},
 		};

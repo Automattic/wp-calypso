@@ -1,4 +1,4 @@
-import type { getFilters } from '../panel/templates/filters';
+import type { getFilters } from '../shared/filters';
 
 export type FilterName = keyof ReturnType< typeof getFilters >;
 

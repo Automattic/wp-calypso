@@ -10,16 +10,15 @@ import { send } from '@wordpress/icons';
 import { IconButton } from '@wordpress/ui';
 import debugModule from 'debug';
 import { useRef, useState, useEffect, useLayoutEffect, useCallback } from 'react';
-import { useDispatch } from 'react-redux';
 import repliesCache from '../../panel/comment-replies-cache';
 import { reportRequestError } from '../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../panel/helpers/stats';
 import { bumpStat } from '../../panel/rest-client/bump-stat';
-import actions from '../../panel/state/actions';
-import Suggestions from '../../panel/suggestions';
 import { getReplyAfterPaste, insertIntoTextarea } from '../../shared/paste-links';
 import { useAppContext } from '../context';
+import { approveNote } from '../inbox-cache';
 import HotkeyContainer from './container-hotkey';
+import Suggestions from './suggestions';
 import type { Note } from '../types';
 import type { ClipboardEvent, FormEvent } from 'react';
 
@@ -53,8 +52,7 @@ function getRowCount( textareaElement: HTMLTextAreaElement | null ) {
 // 1. Handle the response of the reply
 // 2. Route back to list after successful comment post (should we?)
 const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: string } ) => {
-	const dispatch = useDispatch();
-	const { client } = useAppContext();
+	const { client, setKeyboardShortcutsEnabled } = useAppContext();
 
 	const formRef = useRef< HTMLFormElement | null >( null );
 	const replyInputRef = useRef< HTMLTextAreaElement | null >( null );
@@ -109,7 +107,7 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 			}
 
 			if ( commentId ) {
-				dispatch( actions.notes.approveNote( note.id, true ) );
+				approveNote( note.id, true );
 				client?.getNote( note.id );
 			}
 			const currentDraft = repliesCache.getItem( savedReplyKey );
@@ -121,7 +119,7 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 				setValue( '' );
 			}
 		},
-		[ client, note, savedReplyKey, isSubmitting, sendReply, dispatch ]
+		[ client, note, savedReplyKey, isSubmitting, sendReply ]
 	);
 
 	const handleChange = ( value: string ) => {
@@ -164,11 +162,11 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 	}, [ value ] );
 
 	const handleFocus = () => {
-		dispatch( actions.ui.disableKeyboardShortcuts() );
+		setKeyboardShortcutsEnabled( false );
 	};
 
 	const handleBlur = () => {
-		dispatch( actions.ui.enableKeyboardShortcuts() );
+		setKeyboardShortcutsEnabled( true );
 
 		// Reset the field if there's no valid user input
 		// The regex strips whitespace

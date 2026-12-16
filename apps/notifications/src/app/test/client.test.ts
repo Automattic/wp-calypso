@@ -1,18 +1,18 @@
 import { vi } from 'vitest';
-import { store, init as initState } from '../../panel/state';
-import getIsPanelOpen from '../../panel/state/selectors/get-is-panel-open';
-import { getClient, initClient, showNotes, subscribeUnseenCount } from '../client';
+import { resetInbox } from '../../testing-library/reset-inbox';
+import { isShowingNotes, getClient, initClient, showNotes, subscribeUnseenCount } from '../client';
+import { emit } from '../events';
 
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
 		return { setVisibility: vi.fn() };
 	} ),
 } ) );
-vi.mock( '../../panel/rest-client/wpcom', () => ( { init: vi.fn() } ) );
+vi.mock( '../requests', () => ( { init: vi.fn() } ) );
 
 describe( 'subscribeUnseenCount', () => {
 	beforeEach( () => {
-		initState();
+		resetInbox();
 	} );
 
 	it( 'keeps one count callback and forwards each live subscriber candidate', () => {
@@ -24,7 +24,7 @@ describe( 'subscribeUnseenCount', () => {
 		];
 		const unsubscribe = subscribeUnseenCount( {}, onCount, onSubscriberNotification );
 
-		store.dispatch( {
+		emit( {
 			type: 'APP_RENDER_NOTES',
 			newNoteCount: 2,
 			subscriberNotifications,
@@ -36,7 +36,7 @@ describe( 'subscribeUnseenCount', () => {
 		expect( onSubscriberNotification ).toHaveBeenNthCalledWith( 2, subscriberNotifications[ 1 ] );
 
 		unsubscribe();
-		store.dispatch( {
+		emit( {
 			type: 'APP_RENDER_NOTES',
 			newNoteCount: 1,
 			subscriberNotifications,
@@ -52,7 +52,7 @@ describe( 'subscribeUnseenCount', () => {
 		const unsubscribe = subscribeUnseenCount( {}, onCount );
 		const unsubscribeWithCallback = subscribeUnseenCount( {}, vi.fn(), onSubscriberNotification );
 
-		store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount: 0 } );
+		emit( { type: 'APP_RENDER_NOTES', newNoteCount: 0 } );
 
 		expect( onCount ).toHaveBeenCalledWith( 0 );
 		expect( onSubscriberNotification ).not.toHaveBeenCalled();
@@ -64,7 +64,7 @@ describe( 'subscribeUnseenCount', () => {
 
 describe( 'showNotes', () => {
 	beforeEach( () => {
-		initState();
+		resetInbox();
 		initClient( {} );
 		vi.mocked( getClient().setVisibility ).mockClear();
 	} );
@@ -72,14 +72,14 @@ describe( 'showNotes', () => {
 	it( 'marks the notes as showing until it is undone', () => {
 		const hideNotes = showNotes();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( true );
+		expect( isShowingNotes() ).toBe( true );
 		expect( getClient().setVisibility ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { isShowing: true } )
 		);
 
 		hideNotes();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( false );
+		expect( isShowingNotes() ).toBe( false );
 		expect( getClient().setVisibility ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { isShowing: false } )
 		);
@@ -91,13 +91,13 @@ describe( 'showNotes', () => {
 
 		hidePanel();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( true );
+		expect( isShowingNotes() ).toBe( true );
 		expect( getClient().setVisibility ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { isShowing: true } )
 		);
 
 		hideInbox();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( false );
+		expect( isShowingNotes() ).toBe( false );
 	} );
 } );

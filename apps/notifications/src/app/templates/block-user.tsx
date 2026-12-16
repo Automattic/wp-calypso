@@ -6,11 +6,11 @@ import {
 } from '@wordpress/components';
 import clsx from 'clsx';
 import { Fragment } from 'react';
-import { useSelector } from 'react-redux';
 import { isPeopleListNote } from '../../panel/helpers/notes';
 import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
 import { useAppContext } from '../context';
 import NoteIcon from '../note-icon';
+import { useInboxQuery } from '../use-inbox-query';
 import FollowLink, { followStatTypes } from './follow-link';
 import type { Note, Block } from '../types';
 import type { ReactElement } from 'react';
@@ -51,7 +51,7 @@ function formatDate( timestamp: string, locale: string ) {
 
 export default function UserBlock( { note, block }: { note: Note; block: Block } ) {
 	const { locale } = useAppContext();
-	const isApproved = useSelector( ( state ) => getIsNoteApproved( state, note ) );
+	const isApproved = useInboxQuery( ( state ) => getIsNoteApproved( state, note ) );
 	const homeLink = block.meta?.links?.home || '';
 	const media = block.media?.[ 0 ];
 	const userId = block?.meta?.ids?.user;
