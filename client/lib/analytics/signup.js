@@ -55,6 +55,8 @@ export function recordSignupComplete(
 		elapsedTimeSinceStart = null,
 		framework,
 		goals,
+		blueprint,
+		hasZoomBookingUrl,
 	},
 	now
 ) {
@@ -82,6 +84,8 @@ export function recordSignupComplete(
 				signupDomainOrigin,
 				framework,
 				goals,
+				blueprint,
+				hasZoomBookingUrl,
 			},
 			true
 		);
@@ -109,6 +113,8 @@ export function recordSignupComplete(
 		signup_domain_origin: signupDomainOrigin,
 		framework,
 		goals,
+		blueprint,
+		has_zoom_booking_url: hasZoomBookingUrl,
 	} );
 
 	// Google Analytics
