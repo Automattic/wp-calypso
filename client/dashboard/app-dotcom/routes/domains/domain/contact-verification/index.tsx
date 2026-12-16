@@ -161,7 +161,11 @@ export default function DomainContactVerificationScreen() {
 				<Stack
 					direction="column"
 					gap="xs"
-					style={ { backgroundColor: '#f0f0f0', padding: '16px' } }
+					style={ {
+						backgroundColor:
+							'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
+						padding: '16px',
+					} }
 				>
 					<Text as="p">
 						{ registrantWhoisData.fname } { registrantWhoisData.lname }
