@@ -369,7 +369,9 @@ const TryThemeBuild: StepType< {
 			<Step.CenteredColumnLayout
 				columnWidth={ 6 }
 				topBar={ <Step.TopBar /> }
-				heading={ <Step.Heading text={ heading } subText={ subText } /> }
+				verticalAlign="center"
+				className="try-theme-build__message"
+				heading={ <Step.Heading text={ heading } subText={ subText } align="center" /> }
 			>
 				<HStack justify="center">{ actions }</HStack>
 			</Step.CenteredColumnLayout>

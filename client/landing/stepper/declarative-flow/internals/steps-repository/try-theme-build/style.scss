@@ -15,7 +15,7 @@
 	background: #fff;
 }
 
-.step-container-v2__content-wrapper:has( .try-theme-loading ) {
+.step-container-v2__content-wrapper:has( .try-theme-loading, .try-theme-build__message ) {
 	justify-content: center;
 }
 
