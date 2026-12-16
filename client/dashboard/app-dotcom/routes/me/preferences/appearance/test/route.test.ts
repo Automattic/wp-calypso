@@ -21,10 +21,12 @@ vi.mock( '../../../../../../utils/is-dashboard-backport', () => ( {
 
 describe( '/me/preferences/appearance', () => {
 	beforeEach( () => {
+		config.enable( 'dark-mode' );
 		config.enable( 'dashboard/dark-mode-rollout' );
 	} );
 
 	afterEach( () => {
+		config.disable( 'dark-mode' );
 		config.disable( 'dashboard/dark-mode-rollout' );
 		vi.mocked( isDashboardBackport ).mockReturnValue( false );
 	} );
@@ -51,13 +53,4 @@ describe( '/me/preferences/appearance', () => {
 		expect( await screen.findByRole( 'heading', { name: 'Preferences' } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe( '/me/preferences' );
 	} );
-
-	test.each( [ 'darkMode', 'colorScheme' ] )(
-		'shows the not found page when the app doesn’t support %s',
-		async ( feature ) => {
-			renderRoute( '/me/preferences/appearance', { supports: { [ feature ]: false } } );
-
-			expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
-		}
-	);
 } );

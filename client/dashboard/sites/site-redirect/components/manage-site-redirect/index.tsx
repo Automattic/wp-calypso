@@ -42,7 +42,7 @@ export default function ManageSiteRedirect( { siteId, currentRedirect }: ManageS
 						isSubmitting={ isPending }
 						disableWhenUnchanged
 					/>
-					{ purchase && !! ( supports.me && supports.me.billing ) && (
+					{ purchase && supports.me && (
 						<Text>
 							{ createInterpolateElement( __( '<link>Manage</link> your site redirect upgrade.' ), {
 								link: (

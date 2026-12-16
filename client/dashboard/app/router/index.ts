@@ -90,7 +90,7 @@ export const createRouteTree = ( config: AppConfig ) => {
 	}
 
 	if ( config.supports.sites ) {
-		children.push( ...createSitesRoutes( config ) );
+		children.push( ...createSitesRoutes() );
 	}
 
 	if ( config.supports.plugins ) {
@@ -106,7 +106,7 @@ export const createRouteTree = ( config: AppConfig ) => {
 	}
 
 	if ( config.supports.me ) {
-		children.push( ...createMeRoutes( config ) );
+		children.push( ...createMeRoutes() );
 	}
 
 	if ( config.supports.notifications ) {
