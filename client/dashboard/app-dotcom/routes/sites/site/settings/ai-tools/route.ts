@@ -13,7 +13,7 @@ export function getSiteAIToolsLegacyRedirectPath( siteSlug: string, subpage?: st
 		case 'setup':
 			return `/sites/${ siteSlug }/settings/ai-agents/connect/setup`;
 		default:
-			return `/sites/${ siteSlug }/settings`;
+			return `/sites/${ siteSlug }/settings/ai-agents/wordpress-agent`;
 	}
 }
 

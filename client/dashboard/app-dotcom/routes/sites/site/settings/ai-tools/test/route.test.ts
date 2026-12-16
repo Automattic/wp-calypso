@@ -14,6 +14,7 @@ import {
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '../../ai-agents/connect/setup';
+import '../../ai-agents/wordpress-agent';
 import '../../ai-agents/permissions/read';
 import '../../../layout';
 
@@ -46,12 +47,13 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 	} );
 
 	test.each( [
+		[ '', '/settings/ai-agents/wordpress-agent', 'WordPress Agent' ],
 		[ '/read', '/settings/ai-agents/permissions/read', 'Read' ],
 		[ '/setup', '/settings/ai-agents/connect/setup', 'Connect AI agent' ],
 	] )( 'redirects settings/ai-tools%s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( `/sites/${ testSite.slug }/settings/ai-tools${ from }` );
 
-		expect( await screen.findByRole( 'heading', { name: heading } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: heading, level: 1 } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }${ to }` );
 	} );
 } );
