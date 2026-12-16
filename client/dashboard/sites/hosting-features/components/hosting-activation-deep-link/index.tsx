@@ -91,7 +91,7 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 				size="medium"
 			>
 				<Stack direction="column" gap="xl">
-					<Text as="p" variant="muted">
+					<Text muted render={ <p /> }>
 						{ __( 'Upgrade to a paid plan to access these tools for your site.' ) }
 					</Text>
 					<Stack

@@ -48,12 +48,7 @@ function getDefaultFields( { viewType }: { viewType?: string } ): Field< Site >[
 				const value = field.getValue( { item } );
 				if ( viewType === 'list' ) {
 					return (
-						<Text
-							variant="muted"
-							truncate
-							numberOfLines={ 1 }
-							style={ { marginInlineEnd: '24px' } }
-						>
+						<Text muted truncate style={ { marginInlineEnd: '24px' } }>
 							{ value }
 						</Text>
 					);

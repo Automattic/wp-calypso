@@ -3,6 +3,7 @@ import { Button, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
+import { Heading } from '../../../../components/heading';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
 import GoogleLogo from '../../../../images/google-logo.svg';
@@ -91,9 +92,9 @@ export function EmailProviderCards( {
 					key={ `provider-${ providerId }` }
 				>
 					<Icon icon={ provider.logo } size={ 30 } className="email-provider-logo" />
-					<Text as="h2" size={ 28 } lineHeight="40px" className="email-provider-name">
+					<Heading level={ 2 } variant="heading-2xl" className="email-provider-name">
 						{ provider.name }
-					</Text>
+					</Heading>
 					<Text>{ provider.description }</Text>
 					<Stack
 						direction="column"
@@ -116,7 +117,7 @@ export function EmailProviderCards( {
 										/>
 									) }
 								</Stack>
-								<Text variant="muted">
+								<Text muted>
 									{ interval === IntervalLength.Annually
 										? __( 'per year, per mailbox, excl. taxes.' )
 										: __( 'per month, per mailbox, excl. taxes.' ) }
@@ -134,9 +135,7 @@ export function EmailProviderCards( {
 								) }
 							</>
 						) : (
-							<Text size={ 20 } weight={ 500 }>
-								{ __( 'Not available for this domain name' ) }
-							</Text>
+							<Text variant="heading-xl">{ __( 'Not available for this domain name' ) }</Text>
 						) }
 					</Stack>
 					<Button

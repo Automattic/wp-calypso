@@ -113,7 +113,7 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<Badge intent={ intent }>{ node.category }</Badge>
 						<Text
-							weight={ 500 }
+							variant="heading-md"
 							style={ {
 								overflow: 'hidden',
 								textOverflow: 'ellipsis',
@@ -125,16 +125,16 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 					</Stack>
 					<SpanBar fraction={ fraction } />
 					{ subtitleParts.length > 0 && (
-						<Text variant="muted" size={ 12 }>
+						<Text variant="body-sm" muted>
 							{ subtitleParts.join( ' · ' ) }
 						</Text>
 					) }
 				</Stack>
 			</div>
 			<Stack direction="column" align="flex-end" style={ { minWidth: 110 } }>
-				<Text weight={ 500 }>{ formatMs( totalMs ) }</Text>
+				<Text variant="heading-md">{ formatMs( totalMs ) }</Text>
 				{ showSelf && (
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" muted>
 						{ sprintf(
 							/* translators: %s is a duration like "20 ms". */
 							__( 'self %s' ),
@@ -143,7 +143,7 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 					</Text>
 				) }
 				{ showCalls && (
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" muted>
 						{ sprintf(
 							/* translators: %s is a count, possibly fractional (an average across transactions in the bucket). */
 							__( '%s calls/tx' ),
@@ -158,7 +158,7 @@ function SpanRowContent( { node, rootMaxMs }: { node: SpanNode; rootMaxMs: numbe
 
 function PrunedChildrenContent( { pruned }: { pruned: ApmDetailSpanPrunedChildren } ) {
 	return (
-		<Text variant="muted" size={ 12 }>
+		<Text variant="body-sm" muted>
 			{ sprintf(
 				/* translators: 1: number of child spans hidden, 2: total time those spans took. */
 				__( '+ %1$s more child spans (%2$s total)' ),
@@ -206,7 +206,7 @@ export default function SpanTree( {
 	const rootMaxMs = tree.reduce( ( max, n ) => Math.max( max, avgTotalMsPerTx( n ) ), 0 );
 
 	if ( tree.length === 0 ) {
-		return <Text variant="muted">{ __( 'No spans were captured for this minute.' ) }</Text>;
+		return <Text muted>{ __( 'No spans were captured for this minute.' ) }</Text>;
 	}
 
 	return (
@@ -218,7 +218,7 @@ export default function SpanTree( {
 			</ul>
 			{ pruned && pruned.node_count > 0 && (
 				<div style={ { paddingBlockStart: 12 } }>
-					<Text variant="muted" size={ 12 }>
+					<Text variant="body-sm" muted>
 						{ sprintf(
 							/* translators: 1: number of additional spans not shown, 2: total self time. */
 							__( '+ %1$s additional spans pruned from the tree (%2$s self time)' ),

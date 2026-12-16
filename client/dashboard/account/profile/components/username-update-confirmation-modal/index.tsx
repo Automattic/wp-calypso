@@ -38,7 +38,7 @@ export default function UsernameUpdateConfirmationModal( {
 			isDismissible={ false }
 		>
 			<Stack direction="column" gap="md">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						__(
 							'Your username will change from <currentUsername /> to <newUsername />. This can’t be undone.'
@@ -49,13 +49,13 @@ export default function UsernameUpdateConfirmationModal( {
 						}
 					) }
 				</Text>
-				<Text as="p">{ __( 'What changes:' ) }</Text>
+				<Text render={ <p /> }>{ __( 'What changes:' ) }</Text>
 				<ul className="dashboard-username-change-list">
 					<li>{ __( 'Links to your old author page and Reader profile stop working.' ) }</li>
 					<li>{ __( '@mentions of your old username no longer reach you.' ) }</li>
 					<li>{ __( 'Your Gravatar profile address changes.' ) }</li>
 				</ul>
-				<Text as="p" variant="muted">
+				<Text muted render={ <p /> }>
 					{ __(
 						'If you only want to change the name people see, edit your display name instead.'
 					) }

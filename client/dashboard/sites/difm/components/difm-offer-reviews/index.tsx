@@ -64,28 +64,16 @@ function ReviewCard( {
 					) }
 				</VisuallyHidden>
 			</div>
-			<Text
-				as="p"
-				className="difm-offer-reviews__title"
-				size={ 15 }
-				weight={ 600 }
-				lineHeight="20px"
-			>
+			<Text variant="heading-lg" render={ <p /> } className="difm-offer-reviews__title">
 				{ review.title }
 			</Text>
 			<blockquote className="difm-offer-reviews__quote">
-				<Text as="p" size={ 13 } weight={ 500 } lineHeight="20px">
+				<Text variant="heading-md" render={ <p /> }>
 					{ review.quote }
 				</Text>
 			</blockquote>
 			<figcaption className="difm-offer-reviews__source">
-				<Text
-					className="difm-offer-reviews__reviewer"
-					variant="muted"
-					size={ 11 }
-					weight={ 400 }
-					lineHeight="16px"
-				>
+				<Text variant="body-sm" muted className="difm-offer-reviews__reviewer">
 					{ review.reviewer }
 				</Text>
 				{ review.url ? (
@@ -104,9 +92,7 @@ function ReviewCard( {
 						Trustpilot
 					</a>
 				) : (
-					<Text size={ 12 } lineHeight="16px">
-						Trustpilot
-					</Text>
+					<Text variant="body-sm">Trustpilot</Text>
 				) }
 			</figcaption>
 		</figure>

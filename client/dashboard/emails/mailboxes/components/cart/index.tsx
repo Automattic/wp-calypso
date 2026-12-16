@@ -56,7 +56,7 @@ export const Cart = ( {
 					<div className="cart">
 						<Stack gap="sm" align="center" justify="space-between" className="cart__content">
 							<Stack direction="column" gap="sm" align="flex-start" justify="center">
-								<Text size="footnote">{ mailboxCount }</Text>
+								<Text variant="body-sm">{ mailboxCount }</Text>
 								<Text className="cart-summary__total">{ totalPrice }</Text>
 							</Stack>
 

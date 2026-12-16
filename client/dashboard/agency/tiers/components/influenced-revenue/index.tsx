@@ -29,7 +29,7 @@ function InfluencedRevenueStrapline( {
 
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
-			<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+			<Text variant="heading-sm" muted>
 				{ __( 'Influenced revenue' ) }
 			</Text>
 			<Button
@@ -47,17 +47,17 @@ function InfluencedRevenueStrapline( {
 					onClose={ () => setShowPopover( false ) }
 				>
 					<Stack direction="column" gap="md" style={ { width: '280px', padding: '8px' } }>
-						<Text size={ 13 } lineHeight="20px">
+						<Text>
 							{ __(
 								'Influenced revenue is revenue connected to your agency’s direct influence through referrals, client purchases, and managed sites using Automattic products.'
 							) }
 						</Text>
-						<Text size={ 13 } lineHeight="20px">
+						<Text>
 							{ __(
 								'Earn commissions by referring Automattic products to your clients, receive revenue share from WooPayments transactions, and unlock savings through volume discounts on bulk purchases.'
 							) }
 						</Text>
-						<Text size={ 13 } lineHeight="20px">
+						<Text>
 							<InlineSupportLink
 								supportLink={ LEARN_MORE_URL }
 								forceOpenInHelpCenter
@@ -156,7 +156,7 @@ export default function InfluencedRevenue( {
 	return (
 		<Stack direction="column" gap="sm">
 			<InfluencedRevenueStrapline recordTracksEvent={ recordTracksEvent } />
-			<Text size={ 15 } weight={ 500 } lineHeight="20px" style={ { textWrap: 'balance' } }>
+			<Text variant="heading-lg" style={ { textWrap: 'balance' } }>
 				{ headline }
 			</Text>
 			<Progress.Root
@@ -168,7 +168,7 @@ export default function InfluencedRevenue( {
 					<Progress.Indicator color="color-mix( in srgb, var( --wp-admin-theme-color ) 90%, transparent )" />
 				</Progress.Track>
 			</Progress.Root>
-			<Text variant="muted" size={ 12 } lineHeight="20px" style={ { textWrap: 'balance' } }>
+			<Text variant="body-sm" muted style={ { textWrap: 'balance' } }>
 				{ caption }
 			</Text>
 		</Stack>

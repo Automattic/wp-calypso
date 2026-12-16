@@ -69,10 +69,10 @@ function SiteBackupDownloadProgress( {
 					width={ 408 }
 					height={ 280 }
 				/>
-				<Text id={ labelId } size={ 20 }>
+				<Text variant="body-xl" id={ labelId }>
 					{ __( 'Initializing the download process' ) }
 				</Text>
-				<Text size={ 13 } variant="muted">
+				<Text muted>
 					{ sprintf(
 						/* translators: %d is the download completion percentage. */
 						__( '%d%% completed' ),

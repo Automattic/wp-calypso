@@ -1,13 +1,15 @@
 import { getCurrencyObject } from '@automattic/number-formatters';
 import { __experimentalHStack as HStack } from '@wordpress/components';
+import clsx from 'clsx';
 import { Text } from '../text';
+
+import './style.scss';
 
 function Currency( { symbol, discounted }: { symbol: string; discounted: boolean } ) {
 	return (
 		<Text
-			variant={ discounted ? 'muted' : undefined }
-			size={ discounted ? 8 : 14 }
-			lineHeight={ discounted ? '20px' : '24px' }
+			muted={ discounted }
+			className={ clsx( 'dashboard-price-display__currency', { 'is-discounted': discounted } ) }
 		>
 			{ symbol }
 		</Text>
@@ -31,11 +33,8 @@ export function PriceDisplay( {
 				<Currency symbol={ priceObj.symbol } discounted={ discounted } />
 			) : null }
 			<Text
-				as={ discounted ? 's' : 'span' }
-				variant={ discounted ? 'muted' : undefined }
-				size={ discounted ? 20 : 40 }
-				lineHeight={ discounted ? '26px' : '40px' }
-				weight={ 400 }
+				muted={ discounted }
+				className={ clsx( 'dashboard-price-display__amount', { 'is-discounted': discounted } ) }
 			>
 				{ priceObj.integer }
 				{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }

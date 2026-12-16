@@ -23,7 +23,7 @@ export function ImagePreview( { item, multipleImages = false }: ImagePreviewProp
 					style={ { width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' } }
 				/>
 			</a>
-			{ multipleImages && <Text weight={ 500 }>{ image.name }</Text> }
+			{ multipleImages && <Text variant="heading-md">{ image.name }</Text> }
 		</Stack>
 	);
 }

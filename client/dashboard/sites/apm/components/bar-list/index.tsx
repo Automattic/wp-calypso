@@ -76,7 +76,7 @@ export default function BarList( {
 				return (
 					<Stack gap="lg" align="center" justify="center" key={ row.id }>
 						{ linkedBar }
-						<Text variant="muted" style={ { minWidth: 80, textAlign: 'end' } }>
+						<Text muted style={ { minWidth: 80, textAlign: 'end' } }>
 							{ valueFormatter( row.value ) }
 						</Text>
 					</Stack>

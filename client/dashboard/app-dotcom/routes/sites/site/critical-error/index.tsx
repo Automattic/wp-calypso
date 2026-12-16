@@ -83,7 +83,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 					</Collapsible.Trigger>
 					<Collapsible.Panel>
 						<Stack direction="column" gap="xs">
-							<Text variant="muted">
+							<Text muted>
 								{ sprintf(
 									/* translators: 1: file path, 2: line number */
 									__( '%1$s:%2$d' ),

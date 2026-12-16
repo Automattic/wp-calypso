@@ -73,7 +73,7 @@ const CancelPurchaseFeatureList = ( {
 	return (
 		<Stack direction="column" gap="xl">
 			{ lossItems.length === 1 ? (
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ displayVariant === 'remove'
 						? getSingleItemRemoveCopy( purchase )
 						: getSingleItemCancelCopy( purchase, fullExpiryDate, inGracePeriod ) }
@@ -81,7 +81,7 @@ const CancelPurchaseFeatureList = ( {
 			) : (
 				lossItems.length > 0 && (
 					<Stack direction="column" gap="sm">
-						<Text as="p">{ introCopy }</Text>
+						<Text render={ <p /> }>{ introCopy }</Text>
 						<Stack
 							direction="column"
 							gap="xs"
@@ -101,9 +101,7 @@ const CancelPurchaseFeatureList = ( {
 										/>
 										<Stack direction="column" gap="xs">
 											<span>{ item.title }</span>
-											{ item.lossDescription && (
-												<Text variant="muted">{ item.lossDescription }</Text>
-											) }
+											{ item.lossDescription && <Text muted>{ item.lossDescription }</Text> }
 										</Stack>
 									</Stack>
 								</li>
@@ -114,7 +112,7 @@ const CancelPurchaseFeatureList = ( {
 			) }
 			{ cancellationChanges.length > 0 && (
 				<Stack direction="column" gap="sm">
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ purchase.is_plan
 							? __( 'We will also make these changes to your site:' )
 							: __( "Here's what will happen:" ) }

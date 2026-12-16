@@ -8,7 +8,7 @@ export default function FieldError( { id, message }: { id?: string; message?: st
 		return null;
 	}
 	return (
-		<Text id={ id } as="p" intent="error" size={ 12 }>
+		<Text variant="body-sm" render={ <p /> } id={ id } intent="error">
 			{ message }
 		</Text>
 	);

@@ -147,7 +147,7 @@ function ExtensionsList( { licenseKey }: { licenseKey: string } ) {
 						title={
 							<Stack gap="sm" align="center" justify="flex-start">
 								<span>{ extension.name }</span>
-								<Text variant="muted">v{ extension.version }</Text>
+								<Text muted>v{ extension.version }</Text>
 							</Stack>
 						}
 						description={

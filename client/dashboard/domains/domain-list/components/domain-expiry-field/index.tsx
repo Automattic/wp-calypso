@@ -74,7 +74,7 @@ export const DomainExpiryField = ( {
 						)
 					: value }
 			</Text>
-			{ ! domain.expired && renewLabel && <Text variant="muted">{ renewLabel }</Text> }
+			{ ! domain.expired && renewLabel && <Text muted>{ renewLabel }</Text> }
 		</Stack>
 	);
 };

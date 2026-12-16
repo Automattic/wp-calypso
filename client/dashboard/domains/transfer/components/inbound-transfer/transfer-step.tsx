@@ -46,10 +46,10 @@ export const InboundTransferStep = ( {
 					<Stack direction="column" gap="md">
 						<Stack gap="sm" align="center" justify="flex-start">
 							{ icon }
-							<Text size={ 15 }>{ title }</Text>
+							<Text variant="body-lg">{ title }</Text>
 							{ badge }
 						</Stack>
-						{ subtitle && <Text variant="muted">{ subtitle }</Text> }
+						{ subtitle && <Text muted>{ subtitle }</Text> }
 					</Stack>
 					<SegmentedBar
 						style={ {
@@ -69,9 +69,7 @@ export const InboundTransferStep = ( {
 					/>
 					<div>{ children }</div>
 					<Stack direction="column" gap="lg">
-						<Text size="medium" weight={ 500 }>
-							{ __( 'Need help?' ) }
-						</Text>
+						<Text variant="heading-md">{ __( 'Need help?' ) }</Text>
 						<Stack direction="column" gap="sm">
 							<InlineSupportLink supportContext="transfer-domain-name-to-wordpress-com">
 								{ __( 'Domain name transfer guide' ) }

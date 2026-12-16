@@ -193,7 +193,7 @@ function SiteBackupGranularRestoreForm( {
 						{ _n( 'Restore selected file', 'Restore selected files', browserCheckList.totalItems ) }
 					</Button>
 					{ awaitingAcknowledgement && (
-						<Text variant="muted" id={ acknowledgementHintId }>
+						<Text muted id={ acknowledgementHintId }>
 							{ acknowledgementHint }
 						</Text>
 					) }

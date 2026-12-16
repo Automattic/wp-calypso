@@ -155,7 +155,7 @@ export default function ReferralSummary( {
 									<Stack direction="column">
 										<Text>{ getLineName( product, priceInfo.isFree ? item.quantity : 1 ) }</Text>
 										{ ! priceInfo.isFree && item.quantity > 1 && (
-											<Text variant="muted" size={ 12 }>
+											<Text variant="body-sm" muted>
 												<TextBlur isBlurred={ ! isTotalReady }>
 													{ getLicenseCountText( {
 														quantity: item.quantity,
@@ -178,7 +178,7 @@ export default function ReferralSummary( {
 							</Stack>
 						) ) }
 						{ siteUrl && (
-							<Text variant="muted" size={ 12 }>
+							<Text variant="body-sm" muted>
 								{ sprintf(
 									/* translators: %s is the address of the site the plan is for. */
 									__( 'Site: %s' ),
@@ -191,7 +191,7 @@ export default function ReferralSummary( {
 					{ ! isFreeOnly && (
 						<>
 							<Stack gap="sm" align="baseline" justify="space-between">
-								<Text weight={ 500 }>{ __( 'Total your client will pay' ) }</Text>
+								<Text variant="heading-md">{ __( 'Total your client will pay' ) }</Text>
 								<Heading level={ 3 } size={ 20 }>
 									<TextBlur isBlurred={ ! isTotalReady }>
 										{ formatCurrency( total, currency ) + suffix }
@@ -200,8 +200,8 @@ export default function ReferralSummary( {
 							</Stack>
 							{ commission > 0 && (
 								<Stack gap="sm" align="center" justify="space-between">
-									<Text variant="muted">{ __( 'Your estimated commission' ) }</Text>
-									<Text variant="muted">
+									<Text muted>{ __( 'Your estimated commission' ) }</Text>
+									<Text muted>
 										<TextBlur isBlurred={ ! isTotalReady }>
 											{ formatCurrency( commission, currency ) + suffix }
 										</TextBlur>
@@ -222,7 +222,7 @@ export default function ReferralSummary( {
 						actions
 					) }
 					{ isUserUnverified && (
-						<Text variant="muted" size={ 12 }>
+						<Text variant="body-sm" muted>
 							{ createInterpolateElement(
 								__(
 									'Please verify your <a>account’s email</a> in order to begin referring products to clients.'
@@ -235,15 +235,15 @@ export default function ReferralSummary( {
 						<>
 							<CardDivider />
 							<Stack direction="column" gap="sm">
-								<Text weight={ 500 } size={ 12 }>
+								<Text variant="body-sm" className="referral-checkout__share-heading">
 									{ __( 'When you share this payment request:' ) }
 								</Text>
-								<Text variant="muted" size={ 12 }>
+								<Text variant="body-sm" muted>
 									{ __(
 										'Your client will receive instructions to create a WordPress.com account and complete their purchase. Once their payment is successful, they’ll be enrolled in an automatically renewing subscription (monthly or annual, based on checkout). They can cancel anytime.'
 									) }
 								</Text>
-								<Text variant="muted" size={ 12 }>
+								<Text variant="body-sm" muted>
 									{ __(
 										'After their purchase, you’ll be able to manage the products on your client’s behalf.'
 									) }

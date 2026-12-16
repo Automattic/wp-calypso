@@ -33,9 +33,7 @@ export const InboundTransferInProgress = ( { domain }: { domain: Domain } ) => {
 					) }
 				</Notice>
 				<Stack direction="column" gap="lg">
-					<Text size="large" weight={ 500 }>
-						{ __( 'Transfer in progress' ) }
-					</Text>
+					<Text variant="heading-xl">{ __( 'Transfer in progress' ) }</Text>
 					<Text>
 						{ sprintf(
 							// translators: %(domainName)s is the domain name, %(registrar)s is the domain name provider
@@ -51,9 +49,7 @@ export const InboundTransferInProgress = ( { domain }: { domain: Domain } ) => {
 					</Text>
 				</Stack>
 				<Stack direction="column" gap="lg">
-					<Text size="medium" weight={ 500 }>
-						{ __( 'While you wait' ) }
-					</Text>
+					<Text variant="heading-md">{ __( 'While you wait' ) }</Text>
 					<RouterLinkSummaryButton
 						to={ siteOverviewRoute.fullPath }
 						params={ { siteSlug } }

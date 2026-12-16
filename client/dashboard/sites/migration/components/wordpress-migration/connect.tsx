@@ -190,7 +190,7 @@ export function Connect( {
 					className="wordpress-migration__connect-help wordpress-migration__list"
 				>
 					{ steps.map( ( step, index ) => (
-						<Text as="li" variant="muted" key={ index }>
+						<Text muted render={ <li /> } key={ index }>
 							{ step }
 						</Text>
 					) ) }
@@ -221,7 +221,7 @@ export function Connect( {
 								className="wordpress-migration__list"
 							>
 								{ fallbacks.map( ( fallback, index ) => (
-									<Text as="li" variant="muted" key={ index }>
+									<Text muted render={ <li /> } key={ index }>
 										{ fallback }
 									</Text>
 								) ) }

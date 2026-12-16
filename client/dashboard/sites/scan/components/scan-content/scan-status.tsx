@@ -46,10 +46,10 @@ export function ScanStatus( { scanState }: ScanStatusProps ) {
 					width={ 408 }
 					height={ 280 }
 				/>
-				<Text id={ titleId } weight={ 500 } size={ 20 }>
+				<Text variant="heading-xl" id={ titleId }>
 					{ title }
 				</Text>
-				<Text variant="muted">{ description }</Text>
+				<Text muted>{ description }</Text>
 				{ status === 'running' && (
 					<Progress.Root
 						aria-labelledby={ titleId }

@@ -123,14 +123,7 @@ export default function OverviewCard( {
 				<Stack gap="sm" align="center" justify="space-between">
 					<Stack gap="sm" align="center" justify="center">
 						{ icon && <Icon className="dashboard-overview-card__icon" icon={ icon } /> }
-						<Text
-							className="dashboard-overview-card__title"
-							variant="muted"
-							lineHeight="16px"
-							size={ 11 }
-							weight={ 500 }
-							upperCase
-						>
+						<Text variant="heading-sm" muted className="dashboard-overview-card__title">
 							{ title }
 						</Text>
 					</Stack>
@@ -165,11 +158,10 @@ export default function OverviewCard( {
 							</TextBlur>
 						</Heading>
 						<Text
+							variant="body-sm"
+							muted={ ! ( intent === 'warning' || intent === 'error' ) }
 							id={ descriptionId }
 							intent={ intent === 'warning' || intent === 'error' ? intent : undefined }
-							variant={ intent === 'warning' || intent === 'error' ? undefined : 'muted' }
-							lineHeight="16px"
-							size={ 12 }
 						>
 							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
 								{ description }
@@ -188,11 +180,7 @@ export default function OverviewCard( {
 					strokeColor="var(--wp-admin-theme-color)"
 					strokeWidth={ 1.5 }
 					variant={ progress.variant }
-					customText={
-						<Text lineHeight="20px" size={ 15 } weight={ 500 }>
-							{ progress.label }
-						</Text>
-					}
+					customText={ <Text variant="heading-lg">{ progress.label }</Text> }
 				/>
 			) }
 		</Stack>

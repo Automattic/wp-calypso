@@ -8,6 +8,7 @@ import { Link, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
+import { Heading } from '../../../../components/heading';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
@@ -148,9 +149,9 @@ export function RequestStep( {
 		<form className="difm-offer-modal__body is-request-step" onSubmit={ handleSubmit }>
 			<Stack direction="column" gap="lg">
 				<Stack direction="column" gap="md">
-					<Text id={ titleId } as="h1" size={ 20 } weight={ 600 } lineHeight="24px">
+					<Heading level={ 1 } variant="heading-xl" id={ titleId }>
 						{ __( 'Tell us about your site' ) }
-					</Text>
+					</Heading>
 					<Text>{ __( 'We’ll be in touch within 24 hours to go over your needs.' ) }</Text>
 				</Stack>
 				{ errorMessage && <Notice variant="error">{ errorMessage }</Notice> }

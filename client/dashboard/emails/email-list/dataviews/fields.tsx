@@ -35,7 +35,7 @@ const emailAddressField: Field< Email > = {
 				) : (
 					<Stack direction="column" gap="sm" justify="flex-start" className="email-redirect-field">
 						<span>{ item.emailAddress }</span>
-						<Text variant="muted">
+						<Text muted>
 							{ sprintf(
 								/* translators: %s is the email messages will be forwarded to. */
 								__( 'forwards to %s' ),

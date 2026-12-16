@@ -96,7 +96,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const bulkFixableSection = (
 		<>
-			<Text variant="muted">
+			<Text muted>
 				{ 1 === bulkFixableThreats.length
 					? __( 'Jetpack will be fixing the selected threat and low risk item:' )
 					: __( 'Jetpack will be fixing the selected threats and low risk items:' ) }
@@ -107,7 +107,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const remainingThreatsSection = (
 		<>
-			<Text variant="muted">
+			<Text muted>
 				{ 1 === remainingThreats.length
 					? __( 'This threat cannot be fixed in bulk because individual confirmation is required:' )
 					: __(

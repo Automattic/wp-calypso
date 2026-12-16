@@ -37,13 +37,13 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 
 		return (
 			<>
-				<Text variant="muted">
+				<Text muted>
 					{
 						/* translators: filename follows in separate line; e.g. "PHP.Injection.5 in: `post.php`" */
 						__( 'Threat found in file:' )
 					}
 				</Text>
-				<Text as="pre">{ filename }</Text>
+				<Text render={ <pre /> }>{ filename }</Text>
 			</>
 		);
 	};
@@ -72,7 +72,7 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 						table
 					) }
 				</Text>
-				<Text as="pre">{ content }</Text>
+				<Text render={ <pre /> }>{ content }</Text>
 			</>
 		);
 	};
@@ -98,21 +98,21 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 			return (
 				<>
 					{ ! threat.rows && (
-						<Text variant="muted">
+						<Text muted>
 							{ __(
 								'Jetpack Scan cannot automatically fix this threat. We suggest that you resolve the threat manually: ensure that WordPress, your theme, and all of your plugins are up to date, and remove the offending code, theme, or plugin from your site.'
 							) }
 						</Text>
 					) }
 					{ threat.rows && (
-						<Text variant="muted">
+						<Text muted>
 							{ __(
 								'Jetpack Scan cannot automatically fix this threat. We suggest that you resolve the threat manually: ensure that WordPress, your theme, and all of your plugins are up to date, and remove or edit the offending post from your site.'
 							) }
 						</Text>
 					) }
 					{ 'current' === threat.status && isSelfHostedJetpackConnected( site ) && (
-						<Text variant="muted">
+						<Text muted>
 							{ createInterpolateElement(
 								__(
 									'If you need more help to resolve this threat, we recommend <codeable />, a trusted freelancer marketplace of highly vetted WordPress experts. They have identified a select group of security experts to help with these projects. Pricing ranges from $70–120/hour, and you can get a free estimate with no obligation to hire.'
@@ -137,8 +137,8 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 
 		return (
 			<>
-				<Text variant="muted">{ getFixMessage() }</Text>
-				<Text variant="muted">{ threat.fix_description }</Text>
+				<Text muted>{ getFixMessage() }</Text>
+				<Text muted>{ threat.fix_description }</Text>
 			</>
 		);
 	};
@@ -146,7 +146,7 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 	return (
 		<Stack direction="column" gap="lg">
 			{ /* Do not show the threat summarized description if the source is present, it's redundant */ }
-			{ ! threat.source && <Text variant="muted">{ threat.description }</Text> }
+			{ ! threat.source && <Text muted>{ threat.description }</Text> }
 			{ threat.payload_description && <Text>{ threat.payload_description }</Text> }
 			{ threat.source && (
 				<Link openInNewTab href={ threat.source }>
@@ -154,18 +154,12 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 				</Link>
 			) }
 			{ ( threat.filename || threat.context || threat.diff || threat.rows ) && (
-				<Text size="medium" weight={ 500 }>
-					{ __( 'The technical details' ) }
-				</Text>
+				<Text variant="heading-md">{ __( 'The technical details' ) }</Text>
 			) }
 			{ renderFilename() }
 			{ renderDatabaseRows() }
 			{ threat.context && <MarkedLines context={ threat.context } /> }
-			{ threat.status !== 'fixed' && (
-				<Text size="medium" weight={ 500 }>
-					{ renderFixTitle() }
-				</Text>
-			) }
+			{ threat.status !== 'fixed' && <Text variant="heading-md">{ renderFixTitle() }</Text> }
 			{ renderFix() }
 		</Stack>
 	);

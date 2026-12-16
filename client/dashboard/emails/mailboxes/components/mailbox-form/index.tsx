@@ -129,7 +129,7 @@ export const MailboxForm = ( {
 				lowerCaseChangeValue
 				suffix={
 					<InputControlSuffixWrapper>
-						<Text variant="muted">{ `@${ domainName }` }</Text>
+						<Text muted>{ `@${ domainName }` }</Text>
 					</InputControlSuffixWrapper>
 				}
 				onBlur={ onBlur }
@@ -165,7 +165,7 @@ export const MailboxForm = ( {
 				/>
 
 				{ ! showPasswordResetEmailField && (
-					<Text variant="muted">
+					<Text muted>
 						{ createInterpolateElement(
 							sprintf(
 								// Translators: %(userEmail)s is the email address that the user has currently configured as their password reset email.

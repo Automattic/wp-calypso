@@ -110,7 +110,7 @@ export default function ReferralsEmptyState( { agencyId }: { agencyId: number } 
 								}
 								description={
 									// Keyed so React swaps the whole node, which avoids a Google Translate DOM crash (react/react#11538).
-									<Text key={ accountStatus?.statusReason ? 'reason' : 'tipalti' } variant="muted">
+									<Text muted key={ accountStatus?.statusReason ? 'reason' : 'tipalti' }>
 										{ accountStatus?.statusReason ??
 											createInterpolateElement( __( 'With <a>Tipalti</a>, our secure platform.' ), {
 												a: <Link openInNewTab href="https://tipalti.com/" children={ null } />,

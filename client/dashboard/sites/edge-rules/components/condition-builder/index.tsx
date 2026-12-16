@@ -66,7 +66,7 @@ function ConditionRow( {
 	return (
 		<Stack direction="column" gap="md">
 			<Stack gap="sm" align="center" justify="space-between">
-				<Text weight={ 500 }>
+				<Text variant="heading-md">
 					{ sprintf(
 						/* translators: %d: condition number, e.g. 2 */
 						__( 'Condition %d' ),

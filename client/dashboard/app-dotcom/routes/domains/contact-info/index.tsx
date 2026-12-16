@@ -258,7 +258,7 @@ export default function DomainsContactInfoScreen() {
 						<Text>{ __( 'Updates may take a few minutes to appear.' ) }</Text>
 						{ domainsWithUnmodifiableContactInfo.length > 0 && (
 							<>
-								<Text weight="bold">
+								<Text variant="heading-md">
 									{ __( 'The following domain fields will not be updated:' ) }
 								</Text>
 								<ul style={ { paddingLeft: 0 } }>

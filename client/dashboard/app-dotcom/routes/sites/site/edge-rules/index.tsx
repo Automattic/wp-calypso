@@ -59,7 +59,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 			return (
 				<Card>
 					<CardBody>
-						<Text variant="muted">{ __( 'Your site has no edge rules yet.' ) }</Text>
+						<Text muted>{ __( 'Your site has no edge rules yet.' ) }</Text>
 					</CardBody>
 				</Card>
 			);
@@ -72,7 +72,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 						<Heading level={ 2 } size={ 15 } weight={ 500 }>
 							{ group.label }
 						</Heading>
-						<Text variant="muted">{ getPhaseDescription( group.phase ) }</Text>
+						<Text muted>{ getPhaseDescription( group.phase ) }</Text>
 					</Stack>
 				</CardHeader>
 				<CardBody>
@@ -103,7 +103,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 					actions={
 						<Stack gap="lg" align="center" justify="flex-end">
 							{ quota && (
-								<Text id="edge-rules-quota" variant="muted">
+								<Text muted id="edge-rules-quota">
 									{ sprintf(
 										/* translators: %1$d: number of rules the site has, %2$d: the most rules it can have */
 										__( 'Rules used: %1$d of %2$d' ),

@@ -10,7 +10,7 @@ import type { Field } from '@wordpress/dataviews';
 // a self-hosted Jetpack site.
 
 function Unavailable() {
-	return <Text variant="muted">-</Text>;
+	return <Text muted>-</Text>;
 }
 
 export function getWpVersionField(): Field< AgencySite > {

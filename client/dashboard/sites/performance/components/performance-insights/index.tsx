@@ -5,6 +5,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
 import { metricsNames } from '../../utils';
@@ -154,10 +155,10 @@ export default function PerformanceInsights( {
 				wrap="wrap"
 			>
 				<Stack direction="column" gap="sm">
-					<Text size={ 15 } weight={ 500 } as="h2">
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Personalized recommendations' ) }
-					</Text>
-					<Text variant="muted">{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
+					</Heading>
+					<Text muted>{ getSubtitleText( selectedFilter, filteredAudits.length ) }</Text>
 				</Stack>
 				<div style={ { width: isDesktop ? '250px' : '100%' } }>
 					<CustomSelectControl

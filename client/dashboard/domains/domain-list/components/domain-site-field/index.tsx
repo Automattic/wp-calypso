@@ -35,14 +35,8 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 				params={ { siteSlug: domain?.site_slug } }
 				style={ { textDecoration: 'none' } }
 			>
-				<Text
-					title={ value }
-					ellipsizeMode="tail"
-					limit={ 32 }
-					truncate
-					style={ { whiteSpace: 'nowrap' } }
-				>
-					{ value }
+				<Text title={ value } style={ { whiteSpace: 'nowrap' } }>
+					{ value.length > 32 ? `${ value.slice( 0, 32 ) }…` : value }
 				</Text>
 			</Link>
 		</Stack>

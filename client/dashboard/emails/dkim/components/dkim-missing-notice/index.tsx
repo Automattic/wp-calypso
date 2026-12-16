@@ -75,7 +75,7 @@ const DkimMissingNotice = ( {
 			}
 		>
 			<Stack direction="column" gap="md">
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement( description, {
 						learnMoreLink: (
 							<Link openInNewTab href={ ADDING_TITAN_TO_YOUR_SITE } children={ null } />
@@ -83,7 +83,7 @@ const DkimMissingNotice = ( {
 					} ) }
 				</Text>
 				{ showTryLater && (
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ isSingleDomain
 							? __(
 									'We have not found the record yet. DNS changes can take a few hours to show, so try again later.'

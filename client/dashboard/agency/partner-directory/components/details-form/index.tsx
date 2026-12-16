@@ -250,7 +250,7 @@ export default function PartnerDirectoryDetailsContent( {
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.name && <Text intent="error">{ validationError.name }</Text> }
-									<Text variant="muted">
+									<Text muted>
 										{ __(
 											'Include only your company name; save any descriptors for the Company bio section.'
 										) }
@@ -272,9 +272,7 @@ export default function PartnerDirectoryDetailsContent( {
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.email && <Text intent="error">{ validationError.email }</Text> }
-									<Text variant="muted">
-										{ __( 'Client inquiries and leads will go to this email.' ) }
-									</Text>
+									<Text muted>{ __( 'Client inquiries and leads will go to this email.' ) }</Text>
 								</Stack>
 							}
 						/>
@@ -308,7 +306,7 @@ export default function PartnerDirectoryDetailsContent( {
 									{ validationError.landingPage && (
 										<Text intent="error">{ validationError.landingPage }</Text>
 									) }
-									<Text variant="muted">
+									<Text muted>
 										{ __(
 											'Include your custom landing page for leads from Automattic platforms. We’ll direct clients to this page.'
 										) }
@@ -328,7 +326,7 @@ export default function PartnerDirectoryDetailsContent( {
 							help={
 								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.bio && <Text intent="error">{ validationError.bio }</Text> }
-									<Text variant="muted">
+									<Text muted>
 										{ createInterpolateElement(
 											__( 'Basic Markdown syntax is supported. <a>Learn more about Markdown.</a>' ),
 											{
@@ -360,7 +358,7 @@ export default function PartnerDirectoryDetailsContent( {
 								<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 									{ __( 'Company logo (optional)' ) }
 								</BaseControl.VisualLabel>
-								<Text variant="muted">
+								<Text muted>
 									{ __(
 										'Upload your agency logo sized at 800px by 320px. Format allowed: JPG, PNG'
 									) }
@@ -370,7 +368,7 @@ export default function PartnerDirectoryDetailsContent( {
 								logo={ logoPreviewUrl ?? formData.logoUrl }
 								onPick={ ( file ) => setLogoFile( file ) }
 							/>
-							<Text variant="muted">
+							<Text muted>
 								{ createInterpolateElement( __( 'Need help? <a>View our logo guidelines.</a>' ), {
 									a: supportGuideLink( LOGO_GUIDELINES_URL ),
 								} ) }

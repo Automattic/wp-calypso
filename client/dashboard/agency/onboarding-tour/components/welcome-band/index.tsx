@@ -61,7 +61,6 @@ export function useWelcomeBandVisibility(
 type StepId = 'call' | 'referrals' | 'woopayments';
 
 // The muted grey that still reads on the blue field; the components' muted grey is under AA there.
-const MUTED_ON_FIELD = 'var( --a4a-welcome-band-muted )';
 
 interface WelcomeBandProps {
 	/** Under review, referring and WooPayments unlock on activation. */
@@ -196,7 +195,7 @@ export default function WelcomeBand( {
 									: __( 'Your account is ready' ) }
 							</Heading>
 							{ isPending && (
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ createInterpolateElement(
 										__(
 											'<strong>We’re reviewing your account</strong>, and <strong>you can book your advisor call now</strong>. Most are approved within one business day.'
@@ -205,7 +204,7 @@ export default function WelcomeBand( {
 									) }
 								</Text>
 							) }
-							<Text lineHeight="20px">
+							<Text>
 								<Button
 									variant="link"
 									onClick={ () => {
@@ -241,14 +240,12 @@ export default function WelcomeBand( {
 										>
 											{ step.title }
 										</Heading>
-										<Text size={ 13 } lineHeight="18px" color={ MUTED_ON_FIELD }>
-											{ step.description }
-										</Text>
+										<Text className="a4a-welcome-band-muted">{ step.description }</Text>
 									</VStack>
 								</div>
 								<div className="a4a-welcome-band-action">
 									{ step.isLocked ? (
-										<Text size={ 12 } lineHeight="16px" color={ MUTED_ON_FIELD }>
+										<Text variant="body-sm" className="a4a-welcome-band-muted">
 											{ __( 'Unlocks when your account is approved' ) }
 										</Text>
 									) : (

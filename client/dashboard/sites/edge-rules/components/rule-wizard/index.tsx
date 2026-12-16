@@ -399,7 +399,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						<CardBody>
 							<Stack direction="column" gap="lg">
 								<Stack direction="column" gap="xs">
-									<Text variant="muted" size={ 12 }>
+									<Text variant="body-sm" muted>
 										{ sprintf(
 											/* translators: %1$d: current step number, %2$d: number of steps */
 											__( 'Step %1$d of %2$d' ),

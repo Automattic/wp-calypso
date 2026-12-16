@@ -279,7 +279,7 @@ export default function Notifications( {
 			renderContent={ () => (
 				<Suspense
 					fallback={
-						<Text variant="muted" style={ { display: 'block', padding: '8px 12px' } }>
+						<Text muted style={ { display: 'block', padding: '8px 12px' } }>
 							{ __( 'Loading…' ) }
 						</Text>
 					}

@@ -152,13 +152,11 @@ export function BackupDetails( {
 			</CardHeader>
 			<CardBody style={ { minHeight: '300px' } }>
 				<Stack direction="column" gap="sm">
-					<Text size={ 14 } weight={ 500 }>
-						{ backup.content.text }
-					</Text>
+					<Text variant="heading-md">{ backup.content.text }</Text>
 					<Stack gap="xs" align="center" justify="flex-start">
-						<Text variant="muted">{ formattedTime }</Text>
+						<Text muted>{ formattedTime }</Text>
 						{ backup.actor?.name && (
-							<Text variant="muted">
+							<Text muted>
 								{
 									/* translators: %s is the name of the person/system who performed the backup */
 									sprintf( __( 'by %s' ), backup.actor.name )

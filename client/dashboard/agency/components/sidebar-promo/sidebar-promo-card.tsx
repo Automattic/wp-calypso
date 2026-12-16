@@ -75,24 +75,17 @@ export default function SidebarPromoCard( {
 				{ icon && <span className="a4a-sidebar-promo-card__icon">{ icon }</span> }
 				<Stack direction="column" gap="xs" render={ <span /> }>
 					<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
-						<Text color="inherit" size={ 13 } weight={ 500 } lineHeight="20px">
-							{ title }
-						</Text>
+						<Text variant="heading-md">{ title }</Text>
 						{ badge && (
 							<Badge intent="stable" className="a4a-sidebar-promo-card__badge">
 								{ badge }
 							</Badge>
 						) }
 					</Stack>
-					<Text
-						variant="muted"
-						size={ 12 }
-						lineHeight="16px"
-						className="a4a-sidebar-promo-card__description"
-					>
+					<Text variant="body-sm" muted className="a4a-sidebar-promo-card__description">
 						{ description }
 					</Text>
-					<Text color="inherit" size={ 12 } weight={ 500 } lineHeight="16px">
+					<Text variant="body-sm" className="a4a-sidebar-promo-card__label">
 						{ isExternal ? <NewTabLabel justify="flex-start">{ label }</NewTabLabel> : label }
 					</Text>
 				</Stack>

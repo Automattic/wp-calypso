@@ -131,11 +131,11 @@ export function ApprovalGate( { kind, onClose }: { kind: ApprovalGateKind; onClo
 					titleAs="h2"
 					description={
 						isRejected ? (
-							<Text variant="muted">{ getRejectedDescription( kind ) }</Text>
+							<Text muted>{ getRejectedDescription( kind ) }</Text>
 						) : (
 							<>
-								<Text variant="muted">{ getBenefit( kind ) }</Text>
-								<Text variant="muted">
+								<Text muted>{ getBenefit( kind ) }</Text>
+								<Text muted>
 									{ __(
 										'We’re reviewing your application. Most are reviewed within a few hours.'
 									) }

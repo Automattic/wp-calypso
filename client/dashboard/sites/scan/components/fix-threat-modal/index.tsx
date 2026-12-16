@@ -70,7 +70,7 @@ export function FixThreatModal( { items, closeModal, site }: FixThreatModalProps
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Text variant="muted">{ __( 'Jetpack will be fixing the following threat:' ) }</Text>
+			<Text muted>{ __( 'Jetpack will be fixing the following threat:' ) }</Text>
 			<ThreatsDetailCard threats={ items } />
 
 			{ isExtensionDeleteFixer ? (

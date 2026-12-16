@@ -53,7 +53,7 @@ export function Running( {
 			}
 			note={
 				// Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538).
-				<Text key={ email ? 'email' : 'background' } variant="muted">
+				<Text muted key={ email ? 'email' : 'background' }>
 					{ email
 						? createInterpolateElement(
 								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
@@ -81,7 +81,7 @@ export function Running( {
 									<Progress.Indicator />
 								</Progress.Track>
 							</Progress.Root>
-							<Text variant="muted">{ label }</Text>
+							<Text muted>{ label }</Text>
 						</Stack>
 					);
 				} ) }
@@ -107,9 +107,9 @@ function ProgressMessage( { message }: { message: string } ) {
 				( line ) =>
 					line && (
 						<Text
+							muted
 							key={ line }
 							aria-hidden={ line === leaving || undefined }
-							variant="muted"
 							className={ clsx( 'wordpress-migration__progress-message-line', {
 								'is-leaving': line === leaving,
 								// Only a message replacing another rolls in; the first one is just there.

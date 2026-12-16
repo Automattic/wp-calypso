@@ -55,10 +55,10 @@ export function HostingCards() {
 				<Card key={ card.title }>
 					<CardBody>
 						<Stack direction="column" gap="sm">
-							<Text as="p" size="15px" weight={ 500 } lineHeight="20px">
+							<Text variant="heading-lg" render={ <p /> }>
 								{ card.title }
 							</Text>
-							<Text as="p" variant="muted">
+							<Text muted render={ <p /> }>
 								{ card.description }
 							</Text>
 						</Stack>

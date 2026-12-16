@@ -78,7 +78,7 @@ export default function SiteScreenshot( {
 	}, [ baseSrc, src, attempt, ready ] );
 	const statusText = failed ? __( 'Preview unavailable' ) : __( 'Preparing preview…' );
 	const placeholder = decorative ? null : (
-		<Text size={ 11 } variant="muted">
+		<Text variant="body-sm" muted>
 			{ statusText }
 		</Text>
 	);

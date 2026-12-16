@@ -41,7 +41,7 @@ export default function HostingFeatureList( { site }: { site: Site } ) {
 		.filter( ( { feature } ) => hasPlanFeature( site, feature ) )
 		.slice( 0, 5 )
 		.map( ( { text } ) => (
-			<Text as="li" key={ text } variant="muted">
+			<Text muted render={ <li /> } key={ text }>
 				{ text }
 			</Text>
 		) );
