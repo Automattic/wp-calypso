@@ -62,6 +62,7 @@ import { useShowOnboardingProgress } from '../components/onboarding-progress/use
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
 import { useDomainSearchResultsExperiment } from './results-experiment';
+import { useDomainSearchSkipStepExperiment } from './skip-step-experiment';
 import type { Step as StepType } from '../../types';
 import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
 import type { HelpCenterSelect, OnboardSelect } from '@automattic/data-stores';
@@ -164,6 +165,7 @@ const DomainSearchStep: StepType< {
 	const stepCounter = useOnboardingStepCounter( flow, 'domains' );
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
+	const isSkipStepVariation = useDomainSearchSkipStepExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
 	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
 	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
@@ -504,8 +506,30 @@ const DomainSearchStep: StepType< {
 	const showFreeDomainPromo =
 		! hideFreeDomainPromo && ( isFirstDomainFreeForFirstYear || flow === LAUNCH_SITE_FLOW );
 
+	// Before the user searches, the skip-step experiment offers to choose a domain later,
+	// centered below the search bar.
+	const showSkipBelowSearch = isSkipStepVariation && !! config.skippable;
+
 	const slots = useMemo( () => {
 		return {
+			AfterInitialSearchForm: showSkipBelowSearch
+				? () => (
+						<p className="domain-search--skip-step">
+							{ createInterpolateElement(
+								// translators: Shown below the domain search. <button> skips the domain step.
+								__( 'Or <button>start building now</button>' ),
+								{
+									button: (
+										<Step.SkipButton
+											className="domain-search--skip-step__button"
+											onClick={ () => events.onSkip() }
+										/>
+									),
+								}
+							) }
+						</p>
+					)
+				: undefined,
 			BeforeResults: () => {
 				if ( ! showFreeDomainPromo ) {
 					return null;
@@ -554,6 +578,8 @@ const DomainSearchStep: StepType< {
 		freeDomainPromoTitle,
 		freeDomainPromoSubtitle,
 		isCustomDomainBannerCopyVariation,
+		showSkipBelowSearch,
+		events,
 		__,
 	] );
 

@@ -13,6 +13,22 @@
 	}
 }
 
+.domain-search--skip-step {
+	margin: 20px 0 0;
+	text-align: center;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	color: var( --color-text-subtle, #757575 );
+
+	.domain-search--skip-step__button.components-button {
+		height: auto;
+		padding: 0;
+		color: inherit;
+		font-weight: 400;
+		vertical-align: baseline;
+	}
+}
+
 .domain-search--step-container {
 	--domain-search-content-max-width: 1040px;
 	--domain-search-mini-cart-inline-padding: 16px;

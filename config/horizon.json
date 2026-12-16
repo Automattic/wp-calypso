@@ -51,6 +51,7 @@
 		"dolly/telegram": true,
 		"domain-bundling": true,
 		"domain-search/name-pulse-onboarding": false,
+		"domain-search/onboarding-skip-step": false,
 		"domain-transfer-redesign": true,
 		"email-accounts/enabled": true,
 		"emails/titan-tiers": true,

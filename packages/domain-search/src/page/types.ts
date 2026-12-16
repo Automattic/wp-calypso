@@ -247,6 +247,8 @@ export interface DomainSearchConfig {
 export interface DomainSearchProps {
 	slots?: {
 		BeforeResults?: ComponentType;
+		/** Rendered directly below the search form in the initial (pre-search) state. */
+		AfterInitialSearchForm?: ComponentType;
 		BeforeFullCartItems?: ComponentType;
 	};
 	cart: DomainSearchCart;
