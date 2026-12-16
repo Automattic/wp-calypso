@@ -1,9 +1,9 @@
 import { agencySiteQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, shield } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../../components/card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -19,10 +19,10 @@ export default function AgencySiteScan() {
 			<PageLayout header={ <PageHeader title={ __( 'Scan' ) } /> }>
 				<Card>
 					<CardBody>
-						<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Icon icon={ shield } />
 							<Text variant="muted">{ __( 'Scan isn’t enabled for this site.' ) }</Text>
-						</HStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>

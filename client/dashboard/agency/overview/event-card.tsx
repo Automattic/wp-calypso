@@ -1,11 +1,7 @@
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
+import { Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
@@ -33,10 +29,10 @@ export function SingleEventCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<HStack spacing={ 3 } justify="flex-start" alignment="center">
+				<Stack direction="column" gap="lg">
+					<Stack gap="md" align="center" justify="flex-start">
 						{ logo && <img src={ logo } alt={ logoAlt ?? '' } width={ 64 } height={ 64 } /> }
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							{ when && (
 								<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 									{ when }
@@ -50,15 +46,15 @@ export function SingleEventCard( {
 									{ subtitle }
 								</Text>
 							) }
-						</VStack>
-					</HStack>
-					<VStack spacing={ 4 }>
+						</Stack>
+					</Stack>
+					<Stack direction="column" gap="lg">
 						{ description.map( ( paragraph ) => (
 							<Text key={ paragraph } size={ 13 } lineHeight="20px">
 								{ createInterpolateElement( paragraph, DESCRIPTION_TAGS ) }
 							</Text>
 						) ) }
-					</VStack>
+					</Stack>
 					<ButtonStack justify="flex-start" wrap>
 						{ ctas.map( ( cta ) => {
 							const trackClick = () =>
@@ -114,7 +110,7 @@ export function SingleEventCard( {
 							);
 						} ) }
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

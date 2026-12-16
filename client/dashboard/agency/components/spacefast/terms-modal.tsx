@@ -1,9 +1,6 @@
-import {
-	Modal,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Modal, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 
 import './terms-modal.scss';
 
@@ -31,13 +28,13 @@ export default function SpacefastTermsModal( { onClose }: { onClose: () => void 
 
 	return (
 		<Modal title={ __( 'Spacefast offer terms' ) } size="medium" onRequestClose={ onClose }>
-			<VStack as="ul" spacing={ 3 } className="a4a-spacefast-terms">
+			<Stack direction="column" gap="md" render={ <ul /> } className="a4a-spacefast-terms">
 				{ terms.map( ( term ) => (
 					<Text as="li" key={ term } size={ 15 } lineHeight="24px">
 						{ term }
 					</Text>
 				) ) }
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

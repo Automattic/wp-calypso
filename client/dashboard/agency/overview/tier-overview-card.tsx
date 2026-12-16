@@ -1,11 +1,7 @@
-import {
-	Button,
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { commentAuthorAvatar, published } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import OverviewCard from '../../components/overview-card';
 import { Text } from '../../components/text';
@@ -52,17 +48,17 @@ function PartnerManagerAvatar( { avatarUrl }: { avatarUrl?: string | null } ) {
 
 function PartnerManagerTitle( { partnerManager }: { partnerManager: AgencyPartnerManager } ) {
 	return (
-		<HStack spacing={ 3 } justify="flex-start" alignment="center" expanded={ false }>
+		<Stack gap="md" align="center" justify="flex-start">
 			<PartnerManagerAvatar avatarUrl={ partnerManager.avatar_url } />
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				<Text size={ 13 } weight={ 500 } lineHeight="20px">
 					{ partnerManager.name }
 				</Text>
 				<Text variant="muted" size={ 12 } lineHeight="16px">
 					{ __( 'Get strategic guidance from your partner manager.' ) }
 				</Text>
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -76,11 +72,11 @@ function TierFooterSection( {
 	action: ReactNode;
 } ) {
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 				{ label }
 			</Text>
-			<HStack justify="space-between" alignment="center" wrap>
+			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 				{ typeof title === 'string' ? (
 					<Text size={ 13 } lineHeight="20px">
 						{ title }
@@ -89,8 +85,8 @@ function TierFooterSection( {
 					title
 				) }
 				{ action }
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -128,7 +124,7 @@ export default function TierOverviewCard( {
 				} )
 			}
 			bottom={
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<InfluencedRevenue
 						currentAgencyTierId={ tierId }
 						totalInfluencedRevenue={ influencedRevenue }
@@ -183,7 +179,7 @@ export default function TierOverviewCard( {
 							}
 						/>
 					) }
-				</VStack>
+				</Stack>
 			}
 		/>
 	);

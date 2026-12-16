@@ -1,9 +1,6 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import devSiteBanner from 'calypso/assets/images/a8c-for-agencies/dev-site-banner.svg';
 import { Card, CardBody } from '../../../components/card';
@@ -32,17 +29,17 @@ export default function DevSiteCard( {
 		<Card isBorderless variant="secondary">
 			{ isGateOpen && <ApprovalGate kind="dev-site" onClose={ () => setIsGateOpen( false ) } /> }
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<img src={ devSiteBanner } alt="" />
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<Text size="title">{ __( 'Start building for free' ) }</Text>
 						<Text variant="muted" as="p">
 							{ __(
 								'Develop WordPress.com sites for as long as you need, with free development sites. Only pay when you launch!'
 							) }
 						</Text>
-					</VStack>
-					<VStack spacing={ 1 } alignment="left">
+					</Stack>
+					<Stack direction="column" gap="xs" align="flex-start" justify="center">
 						<Text variant="muted">
 							<TextBlur isBlurred={ ! isCountKnown } length={ 20 }>
 								{ sprintf(
@@ -63,8 +60,8 @@ export default function DevSiteCard( {
 						>
 							{ __( 'Create a site now' ) }
 						</Button>
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
