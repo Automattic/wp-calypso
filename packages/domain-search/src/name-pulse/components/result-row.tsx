@@ -75,8 +75,8 @@ const Price = ( {
 				)
 			: null;
 
-	// A card has room for the whole offer on one line: the regular price struck
-	// through, the sale price, and the renewal price after it.
+	// A card shows the whole offer on one line when it fits: the regular price
+	// struck through, the sale price, and the renewal price after it.
 	if ( variant === 'card' ) {
 		return (
 			<span className="name-pulse-row__price name-pulse-row__price--card">
@@ -96,7 +96,7 @@ const Price = ( {
 					{ isSale ? __( '/first year' ) : __( '/year' ) }
 				</Text>
 				{ renewal && (
-					<Text size={ 11 } lineHeight="20px" variant="muted">
+					<Text className="name-pulse-row__renewal" size={ 11 } lineHeight="20px" variant="muted">
 						{ renewal }
 					</Text>
 				) }
