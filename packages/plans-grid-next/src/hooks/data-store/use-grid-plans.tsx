@@ -561,10 +561,10 @@ const useGridPlans: UseGridPlansType = ( {
 			tagline =
 				i18n.getLocaleSlug()?.startsWith( 'en' ) ||
 				i18n.hasTranslation(
-					'For businesses and developers who need tools, priority support, and more ways to earn.'
+					'For businesses and developers who need advanced tools, digital sales, and priority support.'
 				)
 					? translate(
-							'For businesses and developers who need tools, priority support, and more ways to earn.'
+							'For businesses and developers who need advanced tools, digital sales, and priority support.'
 						)
 					: existingTagline;
 		}

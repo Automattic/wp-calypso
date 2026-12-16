@@ -3,7 +3,7 @@
  */
 
 import {
-	FEATURE_PAYMENT_BUTTONS_JP,
+	FEATURE_PAYPAL_JP,
 	FEATURE_SIMPLE_PAYMENTS,
 	FEATURE_WOO_BUNDLE_BOOKINGS,
 	FEATURE_WOO_BUNDLE_PAYMENTS,
@@ -63,25 +63,14 @@ describe( 'woo_on_business experiment variant', () => {
 			}
 		);
 
-		it( 'marks the Business payments line as new', () => {
+		it( 'marks the Business bookings line as new', () => {
 			const features = cardFeatures( PLAN_BUSINESS, true );
 			const badgeFor = ( slug: string ) =>
 				features.find( ( feature ) => feature.getSlug() === slug )?.badgeText;
 
-			expect( badgeFor( FEATURE_WOO_BUNDLE_PAYMENTS ) ).toBe( 'New' );
-			expect( badgeFor( FEATURE_WOO_BUNDLE_BOOKINGS ) ).toBeUndefined();
+			expect( badgeFor( FEATURE_WOO_BUNDLE_BOOKINGS ) ).toBe( 'New' );
+			expect( badgeFor( FEATURE_WOO_BUNDLE_PAYMENTS ) ).toBeUndefined();
 		} );
-
-		it.each( [ PLAN_BUSINESS, PLAN_ECOMMERCE ] )(
-			'keeps the payment buttons in the payments line on %s',
-			( planSlug ) => {
-				const paymentsFeature = cardFeatures( planSlug, true ).find(
-					( feature ) => feature.getSlug() === FEATURE_WOO_BUNDLE_PAYMENTS
-				);
-
-				expect( paymentsFeature?.getTitle() ).toBe( 'Subscriptions, tickets, and payment buttons' );
-			}
-		);
 
 		it( 'does not badge the Commerce lines', () => {
 			const features = cardFeatures( PLAN_ECOMMERCE, true );
@@ -104,21 +93,13 @@ describe( 'woo_on_business experiment variant', () => {
 	} );
 
 	describe( 'comparison grid', () => {
-		it( 'has the payments and bookings rows after the payment buttons in the variant only', () => {
+		it( 'has the payments and bookings rows after the PayPal row in the variant only', () => {
 			const rows = comparisonRows( true );
-			const paymentButtonsIndex = rows.indexOf( FEATURE_PAYMENT_BUTTONS_JP );
+			const payPalIndex = rows.indexOf( FEATURE_PAYPAL_JP );
 
-			expect( rows.slice( paymentButtonsIndex + 1, paymentButtonsIndex + 3 ) ).toEqual(
-				WOO_BUNDLE_FEATURES
-			);
+			expect( rows.slice( payPalIndex + 1, payPalIndex + 3 ) ).toEqual( WOO_BUNDLE_FEATURES );
 			WOO_BUNDLE_FEATURES.forEach( ( slug ) =>
 				expect( comparisonRows( false ) ).not.toContain( slug )
-			);
-		} );
-
-		it( 'titles the payments row without the payment buttons, which have their own row', () => {
-			expect( getFeaturesList()[ FEATURE_WOO_BUNDLE_PAYMENTS ].getTitle() ).toBe(
-				'Sell subscriptions and tickets'
 			);
 		} );
 

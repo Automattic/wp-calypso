@@ -3307,19 +3307,16 @@ const FEATURES_LIST: FeatureList = {
 	},
 	[ FEATURE_WOO_BUNDLE_PAYMENTS ]: {
 		getSlug: () => FEATURE_WOO_BUNDLE_PAYMENTS,
-		getTitle: () => i18n.translate( 'Sell subscriptions and tickets' ),
+		getTitle: () => i18n.translate( 'Sell event tickets and subscriptions with quick checkout' ),
 		getDescription: () =>
 			i18n.translate(
-				'Sell subscriptions and event tickets with WooCommerce Subscriptions and Box Office, included in your plan. Collect one-time payments and donations with PayPal and Stripe.'
+				'Get the WooCommerce Box Office, Subscriptions, and One Page Checkout extensions for free.'
 			),
 	},
 	[ FEATURE_WOO_BUNDLE_BOOKINGS ]: {
 		getSlug: () => FEATURE_WOO_BUNDLE_BOOKINGS,
-		getTitle: () => i18n.translate( 'Accept bookings and appointments' ),
-		getDescription: () =>
-			i18n.translate(
-				'Take bookings for appointments, classes, and rentals with WooCommerce Bookings, included in your plan.'
-			),
+		getTitle: () => i18n.translate( 'Take bookings and appointments' ),
+		getDescription: () => i18n.translate( 'Get the WooCommerce Bookings extension for free.' ),
 	},
 	[ FEATURE_AI_WRITER_DESIGNER ]: {
 		getSlug: () => FEATURE_AI_WRITER_DESIGNER,

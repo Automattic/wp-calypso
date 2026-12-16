@@ -58,7 +58,7 @@ function getPricingDifferentiationFeatureBadgeText(
 	if ( isPremiumPlan( planSlug ) && featureSlug === FEATURE_SIMPLE_PAYMENTS ) {
 		return translate( 'New' );
 	}
-	if ( isBusinessPlan( planSlug ) && featureSlug === FEATURE_WOO_BUNDLE_PAYMENTS ) {
+	if ( isBusinessPlan( planSlug ) && featureSlug === FEATURE_WOO_BUNDLE_BOOKINGS ) {
 		return translate( 'New' );
 	}
 	if (
@@ -205,9 +205,6 @@ function getPlansGridRedesignFeatureTitleOverride(
 	}
 	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_SITE_STAGING_SITES ) {
 		return translate( 'Staging site' );
-	}
-	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_WOO_BUNDLE_PAYMENTS ) {
-		return translate( 'Subscriptions, tickets, and payment buttons' );
 	}
 	return undefined;
 }
