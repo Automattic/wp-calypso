@@ -72,6 +72,17 @@ describe( 'try-theme', () => {
 				themes: [ 'premium/lather' ],
 			} );
 		} );
+
+		it( 'asks for the style variation, but not the default one', () => {
+			expect( getTryThemeFunnelArgs( 'pub/assembler', 'dawn' ) ).toEqual( {
+				source: 'blank',
+				themes: [ 'pub/assembler' ],
+				style_variation: 'dawn',
+			} );
+			expect( getTryThemeFunnelArgs( 'pub/assembler', 'default' ) ).not.toHaveProperty(
+				'style_variation'
+			);
+		} );
 	} );
 
 	describe( 'getTryThemeStylesheet', () => {
@@ -98,15 +109,13 @@ describe( 'try-theme', () => {
 				siteSlug: 'try.wpcomstaging.com',
 			} );
 
-			const expected = {
+			await createTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } );
+			expect( createWowFunnelSite ).toHaveBeenLastCalledWith( {
 				funnelSlug: 'preview',
-				funnelArgs: { source: 'blank', themes: [ 'pub/assembler' ] },
+				funnelArgs: { source: 'blank', themes: [ 'pub/assembler' ], style_variation: 'dark' },
 				fromWfm: true,
 				aiLaunchpadEnabled: false,
-			};
-			// The server takes no style variation: none is sent even when the visitor picked one.
-			await createTryThemeSite( { theme: 'assembler', styleVariation: 'dark' } );
-			expect( createWowFunnelSite ).toHaveBeenLastCalledWith( expected );
+			} );
 			forgetTryThemeSite();
 			await createTryThemeSite( { theme: 'assembler' } );
 
@@ -239,13 +248,18 @@ describe( 'try-theme', () => {
 
 		it( 'asks for a preview of the theme, tagged for the showcase, and remembers it', async () => {
 			mockPost.mockReset().mockResolvedValue( reply );
-			const request = { theme: 'assembler' };
+			const request = { theme: 'assembler', styleVariation: 'dawn' };
 
 			const preview = await createAnonymousTryThemeSite( request );
 
 			expect( mockPost ).toHaveBeenCalledWith(
 				{ path: '/wow-funnel/preview-sites/anonymous', apiNamespace: 'wpcom/v2' },
-				{ themes: [ 'pub/assembler' ], entry: 'theme-showcase', anon_id: 'anon-123' }
+				{
+					themes: [ 'pub/assembler' ],
+					style_variation: 'dawn',
+					entry: 'theme-showcase',
+					anon_id: 'anon-123',
+				}
 			);
 			expect( preview ).toMatchObject( {
 				blogId: 9,

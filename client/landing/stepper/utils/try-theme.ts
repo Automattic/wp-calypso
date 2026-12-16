@@ -165,15 +165,27 @@ export async function getTryThemeDetails( theme: string ): Promise< TryThemeDeta
 }
 
 /**
- * The preview funnel's args: a blank preview, switched to the first of `themes` once it's built.
- *
- * The style variation is not sent: the server doesn't take one. It stays on the request for
- * Tracks.
+ * The style variation to send when making the preview: the request's, unless it is the theme's
+ * default, which needs nothing applied.
+ * @param styleVariation The variation's slug from the request, if any.
+ * @returns Args holding `style_variation`, or none.
+ */
+function getStyleVariationArgs( styleVariation?: string ): { style_variation?: string } {
+	return styleVariation && styleVariation !== 'default' ? { style_variation: styleVariation } : {};
+}
+
+/**
+ * The preview funnel's args: a blank preview, switched to the first of `themes` once it's built,
+ * in the style variation asked for.
  * @param stylesheet The theme's stylesheet (getTryThemeStylesheet()).
+ * @param styleVariation The style variation's slug, if any.
  * @returns Args for /sites/new's `wow_funnel_args`.
  */
-export function getTryThemeFunnelArgs( stylesheet: string ): Record< string, string | string[] > {
-	return { source: 'blank', themes: [ stylesheet ] };
+export function getTryThemeFunnelArgs(
+	stylesheet: string,
+	styleVariation?: string
+): Record< string, string | string[] > {
+	return { source: 'blank', themes: [ stylesheet ], ...getStyleVariationArgs( styleVariation ) };
 }
 
 const getRequestKey = ( { theme, styleVariation = '' }: TryThemeRequest ) =>
@@ -239,7 +251,7 @@ export async function createTryThemeSite( request: TryThemeRequest ): Promise< T
 	const stylesheet = await getTryThemeStylesheet( request.theme );
 	const created = await createWowFunnelSite( {
 		funnelSlug: PREVIEW_FUNNEL,
-		funnelArgs: getTryThemeFunnelArgs( stylesheet ),
+		funnelArgs: getTryThemeFunnelArgs( stylesheet, request.styleVariation ),
 		fromWfm: true,
 		// The theme is the point: no AI launchpad over it.
 		aiLaunchpadEnabled: false,
@@ -492,6 +504,7 @@ export async function createAnonymousTryThemeSite(
 		{ path: '/wow-funnel/preview-sites/anonymous', apiNamespace: 'wpcom/v2' },
 		{
 			themes: [ stylesheet ],
+			...getStyleVariationArgs( request.styleVariation ),
 			entry: TRY_THEME_ENTRY,
 			// Links this visit to the account that keeps the preview.
 			...( anonId ? { anon_id: anonId } : {} ),
