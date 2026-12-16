@@ -107,6 +107,6 @@ export interface UserPreferences {
 	'a4a-crossover-dismissed'?: string[];
 	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
 	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
-	/** Set when the user turns off the site tools Agents Manager offers to AI agents in their browser. */
+	/** `true` when the user turned off the site tools Agents Manager offers to AI agents in their browser. */
 	'agents-manager-webmcp-disabled'?: boolean;
 }
