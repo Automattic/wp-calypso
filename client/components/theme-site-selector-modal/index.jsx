@@ -1,7 +1,6 @@
 import './style.scss';
 import { browserLocation } from '@automattic/calypso-url';
-import { Button, Modal, Notice } from '@wordpress/components';
-import { plus } from '@wordpress/icons';
+import { Modal, Notice, Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
@@ -120,38 +119,42 @@ export default function ThemeSiteSelectorModal( {
 			overlayClassName="theme-site-selector-modal"
 			onRequestClose={ onRequestClose }
 			size="medium"
-			title={ translate( 'Select a site', {
-				comment: 'Title for a modal dialog that lists all the user sites',
-			} ) }
+			title={
+				isCreating
+					? translate( 'Creating your site' )
+					: translate( 'Select a site', {
+							comment: 'Title for a modal dialog that lists all the user sites',
+						} )
+			}
 		>
 			<div className="theme-site-selector-modal__content">
-				{ newSiteTheme && (
-					<div className="theme-site-selector-modal__new-site">
-						<Button
-							__next40pxDefaultSize
-							variant="secondary"
-							icon={ plus }
-							isBusy={ isCreating }
-							disabled={ isCreating }
-							onClick={ onCreateSite }
-						>
-							{ isCreating
-								? translate( 'Creating your site…' )
-								: translate( 'Create a new site with this theme' ) }
-						</Button>
+				{ isCreating ? (
+					<div className="theme-site-selector-modal__creating" role="status">
+						<Spinner />
+						<p>
+							{ translate(
+								"We're setting up a new site with this theme. You'll go to the editor as soon as it's ready."
+							) }
+						</p>
+					</div>
+				) : (
+					<>
 						{ createError && (
-							<Notice status="error" isDismissible={ false }>
+							<Notice
+								className="theme-site-selector-modal__error"
+								status="error"
+								isDismissible={ false }
+							>
 								{ createError }
 							</Notice>
 						) }
-					</div>
-				) }
-				{ ! isCreating && (
-					<>
 						{ hasNonVisibleSites && <p>{ translate( 'Some unsupported sites are hidden.' ) }</p> }
 						<SiteSelector
 							onSiteSelect={ onSiteSelect }
 							className="theme-site-selector-modal__selector"
+							showAddNewSite={ !! newSiteTheme }
+							addNewSiteLabel={ translate( 'Create a new site with this theme' ) }
+							onAddNewSite={ onCreateSite }
 							// eslint-disable-next-line jsx-a11y/no-autofocus
 							autoFocus
 						/>

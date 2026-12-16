@@ -12,7 +12,16 @@ import ThemeSiteSelectorModal from '../index';
 
 vi.mock( 'calypso/lib/navigate', () => ( { navigate: vi.fn() } ) );
 vi.mock( 'calypso/components/site-selector', () => ( {
-	default: () => <div data-testid="site-selector" />,
+	// Its own add-site action, as SiteSelector renders it from these props.
+	default: ( { showAddNewSite, addNewSiteLabel, onAddNewSite } ) => (
+		<div data-testid="site-selector">
+			{ showAddNewSite && (
+				<button type="button" onClick={ onAddNewSite }>
+					{ addNewSiteLabel }
+				</button>
+			) }
+		</div>
+	),
 } ) );
 vi.mock( '../create-site-with-theme', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -45,7 +54,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	it( 'offers a new site first, and opens it in the Site Editor once ready', async () => {
+	it( "offers a new site as the site list's add-site action, and opens it in the Site Editor once ready", async () => {
 		vi.mocked( createSiteWithTheme ).mockResolvedValue( {
 			siteId: 42,
 			siteSlug: 'new.wordpress.com',
@@ -62,10 +71,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 		);
 
 		const button = screen.getByRole( 'button', { name: 'Create a new site with this theme' } );
-		expect(
-			button.compareDocumentPosition( screen.getByTestId( 'site-selector' ) ) &
-				Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
+		expect( screen.getByTestId( 'site-selector' ) ).toContainElement( button );
 
 		await userEvent.click( button );
 
@@ -93,8 +99,14 @@ describe( 'ThemeSiteSelectorModal', () => {
 			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
 		);
 
-		expect( screen.getByRole( 'button', { name: 'Creating your site…' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'heading', { name: 'Creating your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'status' ) ).toHaveTextContent(
+			"We're setting up a new site with this theme."
+		);
 		expect( screen.queryByTestId( 'site-selector' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Create a new site with this theme' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'lets them close it mid-creation, and then goes nowhere', async () => {

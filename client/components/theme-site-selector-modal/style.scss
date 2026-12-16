@@ -18,14 +18,21 @@
 	}
 }
 
-.theme-site-selector-modal__new-site {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	margin-bottom: 16px;
+.theme-site-selector-modal__error {
+	margin: 0 0 16px;
+}
 
-	.components-button {
-		justify-content: center;
-		width: 100%;
+.theme-site-selector-modal__creating {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+
+	.components-spinner {
+		flex-shrink: 0;
+		margin: 0;
+	}
+
+	p {
+		margin: 0;
 	}
 }

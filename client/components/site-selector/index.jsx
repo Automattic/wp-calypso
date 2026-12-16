@@ -43,6 +43,8 @@ export class SiteSelector extends Component {
 		siteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
 		wpcomSiteBasePath: PropTypes.oneOfType( [ PropTypes.string, PropTypes.bool ] ),
 		showAddNewSite: PropTypes.bool,
+		addNewSiteLabel: PropTypes.string,
+		onAddNewSite: PropTypes.func,
 		showAllSites: PropTypes.bool,
 		indicator: PropTypes.bool,
 		autoFocus: PropTypes.bool,
@@ -515,7 +517,10 @@ export class SiteSelector extends Component {
 									}
 								/>
 							) : (
-								<SiteSelectorAddSite />
+								<SiteSelectorAddSite
+									label={ this.props.addNewSiteLabel }
+									onClick={ this.props.onAddNewSite }
+								/>
 							) ) }
 					</div>
 				) }
