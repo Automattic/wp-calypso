@@ -2,7 +2,7 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../app/breadcrumbs';
-import { agencySiteBackupRestoreRoute } from '../../../app/router/agency';
+import { agencySiteBackupRestoreRoute } from '../../../app-a4a/routes/sites/site/backups/backup/restore/route';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { BackupRestoreFlow } from '../../../sites/backups/components/backup-restore-flow';

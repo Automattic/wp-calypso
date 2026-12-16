@@ -1,6 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agencySiteRoute } from '../../../app/router/agency';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import FlashMessage from '../../../components/flash-message';
 import { PageNoticesProvider } from '../../../components/page-layout';
 

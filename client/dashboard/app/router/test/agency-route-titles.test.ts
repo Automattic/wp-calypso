@@ -10,8 +10,9 @@ import {
 } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { earnReferralRoute } from '../../../app-a4a/routes/referrals/referral/route';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import { queryClient } from '../../../test-utils';
-import { agencySiteRoute, earnReferralRoute } from '../agency';
 import type { Agency, Referral, Site } from '@automattic/api-core';
 
 type Head = ( context: unknown ) => { meta: Array< { title?: string } > };

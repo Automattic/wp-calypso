@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
-import { earnWooPaymentsSetupRoute } from '../../../../app/router/agency';
+import { earnWooPaymentsSetupRoute } from '../../../../app-a4a/routes/woopayments/setup/site/route';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { TextSkeleton } from '../../../../components/text-skeleton';

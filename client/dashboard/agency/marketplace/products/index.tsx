@@ -11,7 +11,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useIntlLocale } from '../../../app/locale';
-import { marketplaceProductsRoute } from '../../../app/router/agency';
+import { marketplaceProductsRoute } from '../../../app-a4a/routes/products/route';
 import Grid from '../../../components/grid';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';

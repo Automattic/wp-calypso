@@ -25,6 +25,8 @@ Everything else a screen uses lives in an area.
 
 `app-dotcom/routes/tree.tsx` puts the routes together.
 
+A4A's routes live in `app-a4a/routes/`, in folders that follow the URL the same way, and `app-a4a/routes/tree.ts` puts them together. Their screens are still in `agency/` and `agency-client/`.
+
 ### Naming
 
 - A route is named for its URL, with the segments in order, the action last and `Route` at the end: `/sites/$siteSlug/settings/crontab/add` is `siteSettingsCrontabAddRoute`. The first segment names the area: `site`, `domain`, `emails`, `plugins`. Under `/me` the section does instead: `billing`, `preferences`, `security`. The exception is `meNotifications`, which would otherwise clash with `/notifications`.

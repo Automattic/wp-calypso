@@ -15,7 +15,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
-import { marketplacePurchasesCrmDownloadsRoute } from '../../../../app/router/agency';
+import { marketplacePurchasesCrmDownloadsRoute } from '../../../../app-a4a/routes/purchases/crm-downloads/license/route';
 import { ActionList } from '../../../../components/action-list';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';

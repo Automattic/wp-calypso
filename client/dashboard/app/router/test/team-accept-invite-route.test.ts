@@ -5,7 +5,7 @@
 import { createRouter } from '@tanstack/react-router';
 import nock from 'nock';
 import '../../../test-utils';
-import { createAgencyRoutes } from '../agency';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
 import { rootRoute } from '../root';
 
 const API_ROOT = 'https://public-api.wordpress.com';
