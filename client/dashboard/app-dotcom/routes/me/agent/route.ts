@@ -7,7 +7,7 @@ export const agentLegacyRedirectRoute = createRoute( {
 	path: 'agent',
 	beforeLoad: ( { location } ) => {
 		throw dashboardRedirect( {
-			to: '/me/agents/wordpress-agent',
+			to: '/me/ai-agents/wordpress-agent',
 			search: true,
 			hash: location.hash,
 			replace: true,

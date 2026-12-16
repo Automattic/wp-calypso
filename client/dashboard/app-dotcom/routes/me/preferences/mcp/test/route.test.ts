@@ -10,11 +10,11 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
-import '../../../agents/connect/setup';
-import '../../../agents/permissions';
-import '../../../agents/permissions/sites';
-import '../../../agents/permissions/read';
-import '../../../agents/permissions/write';
+import '../../../ai-agents/connect/setup';
+import '../../../ai-agents/permissions';
+import '../../../ai-agents/permissions/sites';
+import '../../../ai-agents/permissions/read';
+import '../../../ai-agents/permissions/write';
 
 describe( '/me/preferences/mcp', () => {
 	beforeEach( () => {
@@ -32,9 +32,9 @@ describe( '/me/preferences/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/preferences/mcp', '/me/agents/permissions', 'Permissions' ],
-		[ '/me/preferences/mcp/write', '/me/agents/permissions/write', 'Write' ],
-		[ '/me/preferences/mcp/setup', '/me/agents/connect/setup', 'Connect AI agent' ],
+		[ '/me/preferences/mcp', '/me/ai-agents/permissions', 'Permissions' ],
+		[ '/me/preferences/mcp/write', '/me/ai-agents/permissions/write', 'Write' ],
+		[ '/me/preferences/mcp/setup', '/me/ai-agents/connect/setup', 'Connect AI agent' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );
 

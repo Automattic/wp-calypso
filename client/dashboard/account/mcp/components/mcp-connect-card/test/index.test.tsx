@@ -192,7 +192,7 @@ describe( '<McpConnectCard />', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
-			'/me/agents/connect/setup'
+			'/me/ai-agents/connect/setup'
 		);
 	} );
 

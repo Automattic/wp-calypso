@@ -11,7 +11,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../test-utils/render-route';
-import '../../agents/wordpress-agent';
+import '../../ai-agents/wordpress-agent';
 
 describe( '/me/agent', () => {
 	beforeEach( () => {
@@ -35,7 +35,7 @@ describe( '/me/agent', () => {
 		const { router } = renderRoute( '/me/agent?slack=connected' );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress Agent' } ) ).toBeVisible();
-		expect( router.state.location.pathname ).toBe( '/me/agents/wordpress-agent' );
+		expect( router.state.location.pathname ).toBe( '/me/ai-agents/wordpress-agent' );
 		expect(
 			await screen.findAllByText( 'WordPress Agent was installed successfully.' )
 		).not.toHaveLength( 0 );

@@ -41,14 +41,17 @@ import { emailsIndexRoute, emailsRoute } from './emails/route';
 import { emailsSetUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { accountRoute } from './me/account/route';
 import { agentLegacyRedirectRoute } from './me/agent/route';
-import { agentsConnectRoute, agentsConnectIndexRoute } from './me/agents/connect/route';
-import { agentsConnectSetupRoute } from './me/agents/connect/setup/route';
-import { agentsPermissionsReadRoute } from './me/agents/permissions/read/route';
-import { agentsPermissionsRoute, agentsPermissionsIndexRoute } from './me/agents/permissions/route';
-import { agentsPermissionsSitesRoute } from './me/agents/permissions/sites/route';
-import { agentsPermissionsWriteRoute } from './me/agents/permissions/write/route';
-import { agentsRoute, agentsIndexRoute } from './me/agents/route';
-import { agentsWordPressAgentRoute } from './me/agents/wordpress-agent/route';
+import { aiAgentsConnectRoute, aiAgentsConnectIndexRoute } from './me/ai-agents/connect/route';
+import { aiAgentsConnectSetupRoute } from './me/ai-agents/connect/setup/route';
+import { aiAgentsPermissionsReadRoute } from './me/ai-agents/permissions/read/route';
+import {
+	aiAgentsPermissionsRoute,
+	aiAgentsPermissionsIndexRoute,
+} from './me/ai-agents/permissions/route';
+import { aiAgentsPermissionsSitesRoute } from './me/ai-agents/permissions/sites/route';
+import { aiAgentsPermissionsWriteRoute } from './me/ai-agents/permissions/write/route';
+import { aiAgentsRoute, aiAgentsIndexRoute } from './me/ai-agents/route';
+import { aiAgentsWordPressAgentRoute } from './me/ai-agents/wordpress-agent/route';
 import { appsRedirectRoute } from './me/apps/route';
 import { billingHistoryReceiptRoute } from './me/billing/history/receipt/route';
 import { billingHistoryRoute, billingHistoryIndexRoute } from './me/billing/history/route';
@@ -358,16 +361,19 @@ export const createMeRoutes = () => {
 
 	if ( isEnabled( 'mcp-settings' ) ) {
 		meRoutes.push(
-			agentsRoute.addChildren( [
-				agentsIndexRoute,
-				agentsWordPressAgentRoute,
-				agentsPermissionsRoute.addChildren( [
-					agentsPermissionsIndexRoute,
-					agentsPermissionsSitesRoute,
-					agentsPermissionsReadRoute,
-					agentsPermissionsWriteRoute,
+			aiAgentsRoute.addChildren( [
+				aiAgentsIndexRoute,
+				aiAgentsWordPressAgentRoute,
+				aiAgentsPermissionsRoute.addChildren( [
+					aiAgentsPermissionsIndexRoute,
+					aiAgentsPermissionsSitesRoute,
+					aiAgentsPermissionsReadRoute,
+					aiAgentsPermissionsWriteRoute,
 				] ),
-				agentsConnectRoute.addChildren( [ agentsConnectIndexRoute, agentsConnectSetupRoute ] ),
+				aiAgentsConnectRoute.addChildren( [
+					aiAgentsConnectIndexRoute,
+					aiAgentsConnectSetupRoute,
+				] ),
 			] )
 		);
 	}

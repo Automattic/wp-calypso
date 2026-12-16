@@ -68,7 +68,7 @@ function MeMenuSidebar() {
 			<SidebarMenuItem
 				icon={ <BigSkyLogo.CentralLogo heartless size={ 20 } fill="currentColor" /> }
 				suffix={ <AgentLogoStack /> }
-				to="/me/agents"
+				to="/me/ai-agents"
 			>
 				{ __( 'AI agents' ) }
 			</SidebarMenuItem>

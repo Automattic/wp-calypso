@@ -126,7 +126,7 @@ function UpgradeRequiredBadge() {
 	);
 }
 
-const TELEGRAM_CONNECTION_PATH = '/me/agents/wordpress-agent';
+const TELEGRAM_CONNECTION_PATH = '/me/ai-agents/wordpress-agent';
 
 function EmailAssistantCard( {
 	site,

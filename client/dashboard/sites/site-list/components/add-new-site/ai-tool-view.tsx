@@ -44,7 +44,7 @@ function getChatUrl( tool: AiTool ) {
 	} );
 }
 
-const MCP_WRITE_SETTINGS_PATH = '/me/agents/permissions/write';
+const MCP_WRITE_SETTINGS_PATH = '/me/ai-agents/permissions/write';
 
 const COPIED_DURATION_MS = 1600;
 

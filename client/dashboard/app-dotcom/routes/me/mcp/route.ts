@@ -8,16 +8,16 @@ import { meRoute } from '../route';
 export function getMcpLegacyRedirectPath( subpage?: string ) {
 	switch ( subpage ) {
 		case 'read':
-			return '/me/agents/permissions/read';
+			return '/me/ai-agents/permissions/read';
 		case 'write':
-			return '/me/agents/permissions/write';
+			return '/me/ai-agents/permissions/write';
 		case 'mcp-sites':
 		case 'add-site':
-			return '/me/agents/permissions/sites';
+			return '/me/ai-agents/permissions/sites';
 		case 'setup':
-			return '/me/agents/connect/setup';
+			return '/me/ai-agents/connect/setup';
 		default:
-			return '/me/agents/permissions';
+			return '/me/ai-agents/permissions';
 	}
 }
 

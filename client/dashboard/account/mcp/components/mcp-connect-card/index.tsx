@@ -302,7 +302,9 @@ export default function McpConnectCard( {
 							variant="tertiary"
 							size="small"
 							to={
-								isSite ? `/sites/${ siteSlug }/settings/ai-tools/setup` : '/me/agents/connect/setup'
+								isSite
+									? `/sites/${ siteSlug }/settings/ai-tools/setup`
+									: '/me/ai-agents/connect/setup'
 							}
 						>
 							{ __( 'Manual setup' ) }
