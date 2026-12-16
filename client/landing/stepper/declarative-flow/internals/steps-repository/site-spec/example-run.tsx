@@ -486,7 +486,7 @@ function ExampleRunActive( {
 				exampleKey: params.exampleKey,
 				intent: params.intent,
 				answers: starterDetails.answers,
-				notes: starterDetails.notes,
+				prompt: starterDetails.prompt,
 				...( params.siteId !== null ? { siteId: params.siteId } : {} ),
 			} );
 

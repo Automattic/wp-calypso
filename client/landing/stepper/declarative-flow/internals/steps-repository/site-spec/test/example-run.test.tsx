@@ -376,14 +376,14 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 	} );
 
-	it( 'starts the run with the answers and notes from the starter page', async () => {
+	it( 'starts the run with the answers and prompt from the starter page', async () => {
 		const answers = [
 			{ title: 'What’s your bakery called?', answer: 'Crumbs' },
 			{ title: 'Tell us your story', answer: 'We bake.\nEvery day.' },
 		];
 		window.sessionStorage.setItem(
 			STARTER_HANDOFF_STORAGE_KEY,
-			JSON.stringify( { starter: 'talks-test', answers, notes: 'Warm and simple' } )
+			JSON.stringify( { starter: 'talks-test', answers, prompt: 'Warm and simple' } )
 		);
 		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
@@ -399,7 +399,7 @@ describe( 'SiteSpec example-run mode', () => {
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await screen.findByRole( 'alert' );
 		const lostBody = mockPost.mock.calls[ 1 ][ 1 ];
-		expect( lostBody ).toMatchObject( { answers, notes: 'Warm and simple' } );
+		expect( lostBody ).toMatchObject( { answers, prompt: 'Warm and simple' } );
 		first.unmount();
 
 		// A reload after a lost response repeats the same request.
@@ -831,7 +831,7 @@ describe( 'SiteSpec example-run mode', () => {
 				siteId: null,
 				operationId: firstStartBody.operation_id,
 				intent: firstStartBody.intent,
-				details: { answers: [], notes: '' },
+				details: { answers: [], prompt: '' },
 			} )
 		);
 
@@ -861,7 +861,7 @@ describe( 'SiteSpec example-run mode', () => {
 				siteId: null,
 				operationId: firstStartBody.operation_id,
 				intent: firstStartBody.intent,
-				details: { answers: [], notes: '' },
+				details: { answers: [], prompt: '' },
 			} )
 		);
 		setUrl( '?starter=talks-test' );

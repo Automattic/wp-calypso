@@ -7,7 +7,7 @@ export interface StarterAnswer {
 
 export interface StarterDetails {
 	answers: StarterAnswer[];
-	notes: string;
+	prompt: string;
 }
 
 function toText( value: unknown ): string {
@@ -18,7 +18,7 @@ function toText( value: unknown ): string {
  * The starter decides what it asks, so any title is accepted. Only unusable entries are dropped.
  */
 export function normalizeStarterDetails( input: unknown ): StarterDetails {
-	const { answers, notes } = ( input ?? {} ) as { answers?: unknown; notes?: unknown };
+	const { answers, prompt } = ( input ?? {} ) as { answers?: unknown; prompt?: unknown };
 
 	// A form body with many or sparse indexes is parsed into an object instead of an array.
 	const entries = answers && typeof answers === 'object' ? Object.values( answers ) : [];
@@ -30,7 +30,7 @@ export function normalizeStarterDetails( input: unknown ): StarterDetails {
 				answer: toText( entry?.answer ),
 			} ) )
 			.filter( ( { title, answer } ) => title && answer ),
-		notes: toText( notes ),
+		prompt: toText( prompt ),
 	};
 }
 

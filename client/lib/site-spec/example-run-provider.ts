@@ -424,7 +424,7 @@ export async function startExampleRun( input: {
 	intent: string;
 	siteId?: number | null;
 	answers?: ExampleRunStartAnswer[];
-	notes?: string;
+	prompt?: string;
 } ): Promise< ExampleRunSnapshot > {
 	const body: Record< string, unknown > = {
 		operation_id: input.operationId,
@@ -437,8 +437,8 @@ export async function startExampleRun( input: {
 	if ( input.answers?.length ) {
 		body.answers = input.answers;
 	}
-	if ( input.notes ) {
-		body.notes = input.notes;
+	if ( input.prompt ) {
+		body.prompt = input.prompt;
 	}
 
 	try {

@@ -68,7 +68,7 @@ describe( 'starter handoff', () => {
 			'answers[1][answer]': 'We bake.\r\nEvery day.',
 			'answers[2][title]': 'Left empty',
 			'answers[2][answer]': ' ',
-			notes: 'Warm and simple',
+			prompt: 'Warm and simple',
 		} );
 
 		expect( response.headers.get( 'cache-control' ) ).toBe( 'no-store' );
@@ -82,7 +82,7 @@ describe( 'starter handoff', () => {
 					},
 					{ title: 'Your story', answer: 'We bake.\nEvery day.' },
 				],
-				notes: 'Warm and simple',
+				prompt: 'Warm and simple',
 			},
 			url: `${ PATH }/es?ref=starters&starter=neighbourhood-bakery`,
 		} );
@@ -106,7 +106,7 @@ describe( 'starter handoff', () => {
 		async ( foreignOrigin ) => {
 			const response = await post(
 				PATH,
-				{ starter: 'bakery', notes: 'Add my link' },
+				{ starter: 'bakery', prompt: 'Add my link' },
 				{ origin: foreignOrigin }
 			);
 

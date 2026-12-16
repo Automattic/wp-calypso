@@ -29,7 +29,7 @@ function getRedirectUrl( request, starter ) {
 
 /**
  * Accepts a starter with the visitor's answers as a form POST:
- * `starter`, `answers[0][title]`, `answers[0][answer]`, … and an optional `notes`.
+ * `starter`, `answers[0][title]`, `answers[0][answer]`, … and an optional `prompt`.
  *
  * The response keeps the answers in the tab's session storage and replaces itself with the GET page.
  * The POST then isn't in the history, so a reload never asks to send the form again, and what the
