@@ -294,7 +294,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		const connectHeading = screen.getByRole( 'heading', {
 			name: 'Connect your AI tool to this site',
 		} );
-		const accessHeading = screen.getByRole( 'checkbox', { name: 'Allow connected agents' } );
+		const accessHeading = screen.getByRole( 'checkbox', { name: 'Allow access' } );
 		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
 		expect( connectHeading.compareDocumentPosition( accessHeading ) ).toBe(
 			Node.DOCUMENT_POSITION_FOLLOWING
@@ -305,7 +305,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect( agentUpsell.compareDocumentPosition( agentHeading ) ).toBe(
 			Node.DOCUMENT_POSITION_FOLLOWING
 		);
-		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
 		expect( connectHeading ).toBeVisible();
 		expect( accessHeading ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
@@ -323,7 +323,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
-		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent' } ) ).toBeDisabled();
 	} );
 
@@ -331,8 +331,8 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		renderAIToolsSettings( '', true, site, true, true );
 
 		expect( await screen.findByText( 'Learn more' ) ).toBeVisible();
-		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeVisible();
-		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeVisible();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
 		expect(
@@ -390,7 +390,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			} );
 
 			const control = initiallyEnabled
-				? screen.getByRole( 'checkbox', { name: 'Allow connected agents' } )
+				? screen.getByRole( 'checkbox', { name: 'Allow access' } )
 				: screen.getByRole( 'button', { name: 'Turn on access' } );
 			await user.click( control );
 			await waitFor( () => expect( scope.isDone() ).toBe( true ) );

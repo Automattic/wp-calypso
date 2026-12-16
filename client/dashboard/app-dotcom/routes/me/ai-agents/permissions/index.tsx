@@ -140,7 +140,7 @@ export default function AgentsPermissionsScreen() {
 						__nextHasNoMarginBottom
 						checked={ mcpEnabled }
 						disabled={ isSaving }
-						label={ __( 'Allow connected agents' ) }
+						label={ __( 'Allow access' ) }
 						onChange={ ( checked ) => setMcpEnabled( checked ) }
 					/>
 				</CardBody>

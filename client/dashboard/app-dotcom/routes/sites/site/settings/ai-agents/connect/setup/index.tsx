@@ -46,7 +46,7 @@ export default function SiteSettingsAIToolsSetupScreen( {
 									{ __( 'Connected agents can’t access this site yet.' ) }
 								</Text>
 								<Text as="p" variant="muted">
-									{ __( 'Allow connected agents in Permissions before connecting your AI agent.' ) }
+									{ __( 'Allow access in Permissions before connecting your AI agent.' ) }
 								</Text>
 								<RouterLinkButton
 									to={ permissionsPath }

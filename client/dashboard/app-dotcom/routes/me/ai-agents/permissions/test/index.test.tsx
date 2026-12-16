@@ -82,7 +82,7 @@ describe( '<AgentsPermissionsScreen>', () => {
 				return {};
 			} );
 
-		await user.click( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) );
+		await user.click( screen.getByRole( 'checkbox', { name: 'Allow access' } ) );
 
 		await waitFor( () => {
 			expect( saveScope.isDone() ).toBe( true );

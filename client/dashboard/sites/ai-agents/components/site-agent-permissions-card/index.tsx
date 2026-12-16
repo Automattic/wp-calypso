@@ -26,7 +26,7 @@ export default function SiteAgentPermissionsCard( {
 					__nextHasNoMarginBottom
 					checked={ isMcpEnabled }
 					disabled={ isSaving }
-					label={ __( 'Allow connected agents' ) }
+					label={ __( 'Allow access' ) }
 					onChange={ setMcpEnabled }
 				/>
 			</CardBody>
