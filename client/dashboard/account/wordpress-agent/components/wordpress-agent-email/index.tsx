@@ -234,7 +234,7 @@ export default function WordPressAgentEmail() {
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Email' ) }
+						title={ __( 'Chat via email' ) }
 						description={ __(
 							'Send your agent instructions, questions, or content to publish. Each site’s agent has a unique, private email address.'
 						) }

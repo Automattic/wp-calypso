@@ -105,7 +105,7 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect( screen.getByRole( 'heading', { name: 'Email' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Chat via email' } ) ).toBeVisible();
 		expect( screen.getByRole( 'combobox', { name: 'Select site' } ) ).toHaveValue(
 			'Email Agent — email-agent.wordpress.com'
 		);

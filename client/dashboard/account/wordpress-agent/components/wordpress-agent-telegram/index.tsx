@@ -298,7 +298,7 @@ export default function WordPressAgentTelegram( {
 				<CardBody className="wordpress-agent-connection__row">
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Telegram' ) }
+						title={ __( 'Message on Telegram' ) }
 						description={ __( 'Message your agent from Telegram for quick updates on the go.' ) }
 					/>
 					<div className="wordpress-agent-telegram__action">

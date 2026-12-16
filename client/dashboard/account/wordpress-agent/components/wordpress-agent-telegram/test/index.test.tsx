@@ -35,7 +35,7 @@ describe( '<WordPressAgentTelegram />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentTelegram />, { user: USER } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Telegram' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Message on Telegram' } ) ).toBeVisible();
 		await waitFor( () => {
 			expect( document.querySelector( 'script[data-telegram-login]' ) ).toBeInTheDocument();
 		} );
@@ -43,7 +43,9 @@ describe( '<WordPressAgentTelegram />', () => {
 		act( () => window.wordpressAgentOnTelegramAuth?.( TELEGRAM_USER ) );
 
 		expect( screen.getByText( 'Telegram account: @telegram-user (ID: 123)' ) ).toBeVisible();
-		expect( screen.queryByRole( 'heading', { name: 'Telegram' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'heading', { name: 'Message on Telegram' } )
+		).not.toBeInTheDocument();
 		expect( connectRequest.isDone() ).toBe( false );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
 
@@ -68,7 +70,7 @@ describe( '<WordPressAgentTelegram />', () => {
 		act( () => window.wordpressAgentOnTelegramAuth?.( TELEGRAM_USER ) );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 		expect( screen.queryByRole( 'button', { name: 'Connect' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'heading', { name: 'Telegram' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Message on Telegram' } ) ).toBeVisible();
 		await waitFor( () =>
 			expect( document.querySelector( 'script[data-telegram-login]' ) ).toBeInTheDocument()
 		);
@@ -124,7 +126,7 @@ describe( '<WordPressAgentTelegram />', () => {
 		} );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
 		expect( tokenRequest.isDone() ).toBe( false );
-		expect( screen.getByRole( 'heading', { name: 'Telegram' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Message on Telegram' } ) ).toBeVisible();
 		await waitFor( () =>
 			expect( document.querySelector( 'script[data-telegram-login]' ) ).toBeInTheDocument()
 		);
@@ -181,7 +183,9 @@ describe( '<WordPressAgentTelegram />', () => {
 			} )
 		).toBeVisible();
 		expect( tokenRequest.isDone() ).toBe( false );
-		expect( screen.queryByRole( 'heading', { name: 'Telegram' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'heading', { name: 'Message on Telegram' } )
+		).not.toBeInTheDocument();
 		expect( window.wordpressAgentOnTelegramAuth ).toBeUndefined();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
 

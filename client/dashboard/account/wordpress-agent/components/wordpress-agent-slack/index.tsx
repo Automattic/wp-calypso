@@ -52,7 +52,7 @@ export default function WordPressAgentSlack( {
 				username
 			)
 		: __( 'Connect your WordPress.com account to this Slack workspace?' );
-	const installTitle = __( 'Slack' );
+	const installTitle = __( 'Chat in Slack' );
 	const installDescription = pairToken
 		? __( 'This is a separate step for adding WordPress Agent to a different Slack workspace.' )
 		: __( 'Manage your sites from Slack.' );
