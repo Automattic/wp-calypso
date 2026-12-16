@@ -64,14 +64,6 @@ function MemberCell( { member }: { member: TeamMember } ) {
 	);
 }
 
-function getStatusElements(): { value: TeamMemberStatus; label: string }[] {
-	return [
-		{ value: 'active', label: __( 'Active' ) },
-		{ value: 'pending', label: __( 'Invite pending' ) },
-		{ value: 'expired', label: __( 'Invite expired' ) },
-	];
-}
-
 function formatAddedDate( value: string | undefined, locale: string ): string | null {
 	if ( ! value ) {
 		return null;
@@ -110,7 +102,11 @@ export function useTeamFields(): Field< TeamMember >[] {
 			label: __( 'Status' ),
 			enableSorting: false,
 			getValue: ( { item } ) => item.status,
-			elements: getStatusElements(),
+			elements: [
+				{ value: 'active', label: __( 'Active' ) },
+				{ value: 'pending', label: __( 'Invite pending' ) },
+				{ value: 'expired', label: __( 'Invite expired' ) },
+			],
 			filterBy: { operators: [ 'isAny' as Operator ] },
 			render: ( { item } ) => <StatusBadge status={ item.status } />,
 		},

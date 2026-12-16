@@ -18,24 +18,8 @@ export const DEFAULT_VIEW: View = {
 	titleField: 'name',
 	fields: [ 'role', 'status', 'added' ],
 	filters: [],
+	layout: {
+		// Wide enough for the longest status badge, translations included, on one line.
+		styles: { status: { minWidth: 140 } },
+	},
 };
-
-// Wide enough for the longest status badge, translations included, on one line.
-const STATUS_COLUMN_MIN_WIDTH = 140;
-
-// Applied on top of the saved view, which replaces the default view rather than merging with it.
-export function withTeamColumnStyles( view: View ): View {
-	if ( view.type !== 'table' ) {
-		return view;
-	}
-	return {
-		...view,
-		layout: {
-			...view.layout,
-			styles: {
-				...view.layout?.styles,
-				status: { ...view.layout?.styles?.status, minWidth: STATUS_COLUMN_MIN_WIDTH },
-			},
-		},
-	};
-}
