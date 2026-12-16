@@ -62,21 +62,9 @@
 	align-items: center;
 	gap: 16px;
 	padding: 16px;
-	border: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
 	border-radius: 4px;
-	background: var( --wpds-color-background-surface-neutral-weak );
-}
-
-.wordpress-agent-slack__workspace-avatar {
-	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	width: 40px;
-	height: 40px;
-	border-radius: 50%;
-	background: var( --wpds-color-background-surface-neutral-strong );
-	font-weight: 500;
+	background: var( --wpds-color-background-surface-neutral );
 }
 
 .wordpress-agent-slack__workspace-details {

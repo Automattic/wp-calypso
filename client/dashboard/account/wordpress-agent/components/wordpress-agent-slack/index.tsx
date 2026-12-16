@@ -113,9 +113,6 @@ export default function WordPressAgentSlack( {
 	} else if ( connectionsQuery.data?.length ) {
 		connectionsContent = connectionsQuery.data.map( ( connection ) => (
 			<div key={ connection.team_id } className="wordpress-agent-slack__workspace">
-				<span className="wordpress-agent-slack__workspace-avatar" aria-hidden="true">
-					{ connection.team_name.charAt( 0 ).toUpperCase() }
-				</span>
 				<div className="wordpress-agent-slack__workspace-details">
 					<Stack direction="row" align="center" gap="sm">
 						<h4 className="wordpress-agent-slack__workspace-name">{ connection.team_name }</h4>
