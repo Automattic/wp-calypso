@@ -12,16 +12,7 @@ import ThemeSiteSelectorModal from '../index';
 
 vi.mock( 'calypso/lib/navigate', () => ( { navigate: vi.fn() } ) );
 vi.mock( 'calypso/components/site-selector', () => ( {
-	// Its own add-site action, as SiteSelector renders it from these props.
-	default: ( { showAddNewSite, addNewSiteLabel, onAddNewSite } ) => (
-		<div data-testid="site-selector">
-			{ showAddNewSite && (
-				<button type="button" onClick={ onAddNewSite }>
-					{ addNewSiteLabel }
-				</button>
-			) }
-		</div>
-	),
+	default: () => <div data-testid="site-selector" />,
 } ) );
 vi.mock( '../create-site-with-theme', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -49,12 +40,10 @@ describe( 'ThemeSiteSelectorModal', () => {
 		} );
 
 		expect( screen.getByTestId( 'site-selector' ) ).toBeVisible();
-		expect(
-			screen.queryByRole( 'button', { name: 'Create a new site with this theme' } )
-		).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Create new site' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( "offers a new site as the site list's add-site action, and opens it in the Site Editor once ready", async () => {
+	it( 'offers a new site, and opens it in the Site Editor once ready', async () => {
 		vi.mocked( createSiteWithTheme ).mockResolvedValue( {
 			siteId: 42,
 			siteSlug: 'new.wordpress.com',
@@ -70,8 +59,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		const button = screen.getByRole( 'button', { name: 'Create a new site with this theme' } );
-		expect( screen.getByTestId( 'site-selector' ) ).toContainElement( button );
+		const button = screen.getByRole( 'button', { name: 'Create new site' } );
 
 		await userEvent.click( button );
 
@@ -97,18 +85,14 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 
 		expect( screen.getByRole( 'heading', { name: 'Creating your site' } ) ).toBeVisible();
 		expect( screen.getByRole( 'status' ) ).toHaveTextContent(
 			"We're setting up a new site with this theme."
 		);
 		expect( screen.queryByTestId( 'site-selector' ) ).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole( 'button', { name: 'Create a new site with this theme' } )
-		).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Create new site' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'lets them close it mid-creation, and then goes nowhere', async () => {
@@ -130,9 +114,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		expect( onClose ).toHaveBeenCalled();
 		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_abandoned', {
@@ -156,9 +138,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 		expect( createSiteWithTheme ).toHaveBeenCalledWith( 'pub/assembler', {
 			styleVariation: 'dawn',
 		} );
@@ -176,9 +156,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 		rerender(
 			<ThemeSiteSelectorModal isOpen={ false } onClose={ vi.fn() } newSiteTheme="pub/assembler" />
 		);
@@ -187,9 +165,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 		expect( assign ).not.toHaveBeenCalled();
 
 		rerender( <ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/assembler" /> );
-		expect(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: 'Create new site' } ) ).toBeEnabled();
 	} );
 
 	it( 'goes nowhere when the page has moved on before the site is ready', async () => {
@@ -204,9 +180,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 		unmount();
 
 		finish( { siteId: 42, siteSlug: 'new.wordpress.com' } );
@@ -226,14 +200,10 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 		rerender( <ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/issue" /> );
 
-		expect(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: 'Create new site' } ) ).toBeEnabled();
 		finish( { siteId: 42, siteSlug: 'new.wordpress.com' } );
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 		expect( assign ).not.toHaveBeenCalled();
@@ -258,16 +228,12 @@ describe( 'ThemeSiteSelectorModal', () => {
 			{ initialState }
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 
 		expect( ( await screen.findAllByText( 'You have 10 preview sites.' ) ).length ).toBeGreaterThan(
 			0
 		);
-		expect(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: 'Create new site' } ) ).toBeEnabled();
 		expect( assign ).not.toHaveBeenCalled();
 		expect( onTrack ).toHaveBeenCalledWith( 'calypso_theme_site_selector_new_site_failed', {
 			theme: 'pub/assembler',
@@ -275,9 +241,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 		} );
 		expect( screen.getByTestId( 'site-selector' ) ).toBeVisible();
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Create new site' } ) );
 
 		await waitFor( () =>
 			expect( assign ).toHaveBeenCalledWith( '/site-editor/again.wordpress.com' )

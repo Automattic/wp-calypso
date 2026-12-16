@@ -7,18 +7,7 @@ import { useAddNewSiteUrl } from 'calypso/lib/paths/use-add-new-site-url';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 
-interface Props {
-	/**
-	 * The button's text, instead of "Add new site".
-	 */
-	label?: string;
-	/**
-	 * Adds the site in place, instead of linking to the new-site flow.
-	 */
-	onClick?: () => void;
-}
-
-const SiteSelectorAddSite: FunctionComponent< Props > = ( { label, onClick } ) => {
+const SiteSelectorAddSite: FunctionComponent = () => {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 
@@ -41,17 +30,9 @@ const SiteSelectorAddSite: FunctionComponent< Props > = ( { label, onClick } ) =
 		source: source,
 	} );
 
-	if ( onClick ) {
-		return (
-			<Button primary onClick={ onClick }>
-				{ label ?? translate( 'Add new site' ) }
-			</Button>
-		);
-	}
-
 	return (
 		<Button primary href={ addNewSiteUrl } onClick={ recordAddNewSite }>
-			{ label ?? translate( 'Add new site' ) }
+			{ translate( 'Add new site' ) }
 		</Button>
 	);
 };

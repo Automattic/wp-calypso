@@ -1,6 +1,16 @@
 import './style.scss';
 import { browserLocation } from '@automattic/calypso-url';
-import { Modal, Notice, Spinner } from '@wordpress/components';
+import {
+	Button,
+	Card,
+	CardBody,
+	Modal,
+	Notice,
+	Spinner,
+	__experimentalHeading as Heading,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
+import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
@@ -143,27 +153,51 @@ export default function ThemeSiteSelectorModal( {
 						</p>
 					</div>
 				) : (
-					<>
+					<VStack spacing={ 6 }>
 						{ createError && (
-							<Notice
-								className="theme-site-selector-modal__error"
-								status="error"
-								isDismissible={ false }
-							>
+							<Notice status="error" isDismissible={ false }>
 								{ createError }
 							</Notice>
 						) }
-						{ hasNonVisibleSites && <p>{ translate( 'Some unsupported sites are hidden.' ) }</p> }
-						<SiteSelector
-							onSiteSelect={ onSiteSelect }
-							className="theme-site-selector-modal__selector"
-							showAddNewSite={ !! newSiteTheme }
-							addNewSiteLabel={ translate( 'Create a new site with this theme' ) }
-							onAddNewSite={ onCreateSite }
-							// eslint-disable-next-line jsx-a11y/no-autofocus
-							autoFocus
-						/>
-					</>
+						{ newSiteTheme && (
+							<Card className="theme-site-selector-modal__new-site">
+								<CardBody>
+									<VStack spacing={ 4 }>
+										<Heading level={ 2 } size={ 15 } weight={ 500 }>
+											{ translate( 'Want a new site with this theme?' ) }
+										</Heading>
+										<Button
+											__next40pxDefaultSize
+											className="theme-site-selector-modal__new-site-button"
+											variant="primary"
+											icon={ plus }
+											onClick={ onCreateSite }
+										>
+											{ translate( 'Create new site' ) }
+										</Button>
+									</VStack>
+								</CardBody>
+							</Card>
+						) }
+						<VStack spacing={ 2 }>
+							{ newSiteTheme && (
+								<Heading level={ 2 } size={ 15 } weight={ 500 }>
+									{ translate( 'Or apply to an existing site' ) }
+								</Heading>
+							) }
+							<SiteSelector
+								onSiteSelect={ onSiteSelect }
+								className="theme-site-selector-modal__selector"
+								// eslint-disable-next-line jsx-a11y/no-autofocus
+								autoFocus
+							/>
+							{ hasNonVisibleSites && (
+								<p className="theme-site-selector-modal__hidden-sites">
+									{ translate( 'Some unsupported sites are hidden.' ) }
+								</p>
+							) }
+						</VStack>
+					</VStack>
 				) }
 			</div>
 		</Modal>

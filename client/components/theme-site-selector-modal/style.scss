@@ -18,8 +18,31 @@
 	}
 }
 
-.theme-site-selector-modal__error {
-	margin: 0 0 16px;
+.theme-site-selector-modal__new-site-button {
+	align-self: flex-start;
+}
+
+.site-selector.theme-site-selector-modal__selector {
+	.search-component {
+		height: 40px;
+		margin-bottom: 8px;
+		border: 1px solid var(--color-neutral-10);
+		border-radius: 2px;
+
+		&.has-focus {
+			border-color: var(--color-primary);
+			box-shadow: 0 0 0 1px var(--color-primary);
+		}
+	}
+
+	&.is-large .site-selector__sites {
+		border-top: none;
+	}
+}
+
+.theme-site-selector-modal__hidden-sites {
+	margin: 0;
+	color: var(--color-text-subtle);
 }
 
 .theme-site-selector-modal__creating {
