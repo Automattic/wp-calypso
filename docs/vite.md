@@ -9,7 +9,7 @@ yarn start-jetpack-cloud:vite
 yarn start-a8c-for-agencies:vite
 ```
 
-`yarn start:vite` serves all of Calypso, like `yarn start`. `yarn start-dashboard:vite` serves the dotcom Dashboard on `http://my.localhost:<port>` and the A4A Dashboard on `http://my.a4a.localhost:<port>`, plus the classic flows the Dashboard links into: Stepper (`/setup`), signup (`/start`), checkout and A4A signup. A4A sign-in only works on port 3000.
+`yarn start:vite` serves all of Calypso, like `yarn start`, including the dotcom Dashboard on `http://my.localhost:<port>` and the A4A Dashboard on `http://my.a4a.localhost:<port>`. `yarn start-dashboard:vite` serves the dotcom Dashboard on `http://my.localhost:<port>` and the A4A Dashboard on `http://my.a4a.localhost:<port>`, plus the classic flows the Dashboard links into: Stepper (`/setup`), signup (`/start`), checkout and A4A signup. A4A sign-in only works on port 3000.
 
 `yarn start-jetpack-cloud:vite` serves Jetpack Cloud on `http://jetpack.cloud.localhost:3000`, and `yarn start-a8c-for-agencies:vite` serves A4A on `http://agencies.localhost:3000`. Like their webpack counterparts, both need port 3000 for sign-in: run them with `PORT=3000` in a worktree, which otherwise gets a port of its own.
 
