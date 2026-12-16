@@ -153,6 +153,74 @@ describe( 'webPayProcessor', () => {
 		);
 	} );
 
+	it( 'records the revenue and Apple Pay flow when the transaction succeeds', async () => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		mockTransactionsEndpoint( mockTransactionsSuccessResponse );
+		const submitData = {
+			stripe,
+			stripeConfiguration,
+			paymentMethodToken: 'web-pay-token',
+			name: 'test name',
+			applePayFlow: 'qr_code',
+		};
+		await webPayProcessor( 'apple-pay', submitData, {
+			...options,
+			responseCart: { ...cart, total_cost_integer: 4800, currency: 'USD' },
+			contactDetails: { countryCode, postalCode },
+		} );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_checkout_web_pay_transaction_success',
+			{
+				payment_method: 'apple-pay',
+				total_cost_integer: 4800,
+				currency: 'USD',
+				total_cost_usd: 48,
+				apple_pay_flow: 'qr_code',
+			}
+		);
+	} );
+
+	it( 'records a Google Pay success without an Apple Pay flow', async () => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		mockTransactionsEndpoint( mockTransactionsSuccessResponse );
+		const submitData = {
+			stripe,
+			stripeConfiguration,
+			paymentMethodToken: 'web-pay-token',
+			name: 'test name',
+		};
+		await webPayProcessor( 'google-pay', submitData, {
+			...options,
+			responseCart: { ...cart, total_cost_integer: 1000, currency: 'XYZ' },
+			contactDetails: { countryCode, postalCode },
+		} );
+		// No USD estimate for a currency without an exchange rate.
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_checkout_web_pay_transaction_success',
+			{ payment_method: 'google-pay', total_cost_integer: 1000, currency: 'XYZ' }
+		);
+	} );
+
+	it( 'does not record a success when the transaction fails', async () => {
+		vi.mocked( recordTracksEvent ).mockClear();
+		mockTransactionsEndpoint( () => [ 400, { error: 'test_error', message: 'test error' } ] );
+		const submitData = {
+			stripe,
+			stripeConfiguration,
+			paymentMethodToken: 'web-pay-token',
+			name: 'test name',
+			applePayFlow: 'qr_code',
+		};
+		await webPayProcessor( 'apple-pay', submitData, {
+			...options,
+			contactDetails: { countryCode, postalCode },
+		} );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_checkout_web_pay_transaction_success',
+			expect.anything()
+		);
+	} );
+
 	it( 'returns an explicit error response if the transaction fails', async () => {
 		mockTransactionsEndpoint( () => [
 			400,
