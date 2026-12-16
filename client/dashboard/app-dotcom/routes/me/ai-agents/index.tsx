@@ -40,7 +40,7 @@ export default function AgentsScreen() {
 				/>
 				<RouterLinkSummaryButton
 					to="/me/ai-agents/connect"
-					title={ __( 'Connected agents' ) }
+					title={ __( 'Connect an agent' ) }
 					decoration={ <Icon icon={ plugins } size={ 24 } /> }
 				/>
 				<RouterLinkSummaryButton
