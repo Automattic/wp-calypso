@@ -141,7 +141,7 @@ export default function AgentsMcpScreen() {
 					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
-							title={ __( 'Connect agent' ) }
+							title={ __( 'Connected agent access' ) }
 							description={ __(
 								'Allow connected agents to access your WordPress.com account and sites via MCP.'
 							) }
