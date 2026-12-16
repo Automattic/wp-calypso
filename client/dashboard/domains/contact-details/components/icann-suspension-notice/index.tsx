@@ -15,9 +15,9 @@ import { formatDate } from '../../../../utils/datetime';
 import type { Domain } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
-function getContactAddressHint() {
+function getChangeAddressSentence() {
 	return __(
-		'This is your domain’s contact address, which may differ from your WordPress.com account email.'
+		'If you no longer have access to that address, change it and we’ll send a new verification email.'
 	);
 }
 
@@ -56,22 +56,8 @@ function getPendingSentences( domain: Domain, formattedDeadline: string ) {
 		);
 	}
 
-	if ( domain.domain_registrant_email ) {
-		sentences.push( getContactAddressHint() );
-	}
-
-	sentences.push(
-		__(
-			'If the address is correct but you can’t find the email, use the button below to resend it.'
-		)
-	);
-
 	if ( domain.current_user_is_owner ) {
-		sentences.push(
-			__(
-				'If you no longer have access to it, change the contact email address and we’ll send a new verification email.'
-			)
-		);
+		sentences.push( getChangeAddressSentence() );
 	}
 
 	return sentences;
@@ -103,11 +89,7 @@ function getSuspendedSentences( domain: Domain ) {
 	}
 
 	if ( domain.current_user_is_owner ) {
-		sentences.push(
-			__(
-				'If you no longer have access to that address, change it and we’ll send a new verification email.'
-			)
-		);
+		sentences.push( getChangeAddressSentence() );
 	}
 
 	return sentences;
