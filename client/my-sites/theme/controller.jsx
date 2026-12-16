@@ -30,7 +30,7 @@ export function redirectToLowerCaseThemeSlug( context, next ) {
 		return context.res.redirect( 301, canonicalPath );
 	}
 
-	page.redirect( canonicalPath );
+	page.redirect( context.hash ? `${ canonicalPath }#${ context.hash }` : canonicalPath );
 }
 
 export function fetchThemeDetailsData( context, next ) {

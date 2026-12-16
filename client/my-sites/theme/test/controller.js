@@ -42,6 +42,11 @@ describe( 'redirectToLowerCaseThemeSlug', () => {
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
+	test( 'keeps the hash on the client, where the router splits it off the path', () => {
+		redirectToLowerCaseThemeSlug( { path: '/theme/Russell?a=1', hash: 'reviews' }, vi.fn() );
+		expect( page.redirect ).toHaveBeenCalledWith( '/theme/russell?a=1#reviews' );
+	} );
+
 	test( 'redirects on the server with a permanent redirect', () => {
 		const next = vi.fn();
 		const res = { redirect: vi.fn() };
