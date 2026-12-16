@@ -23,6 +23,7 @@ import {
 	getTryThemeDetails,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
+	getTryThemeVariationPreviewUrl,
 	waitForTryThemeInstall,
 	type AnonymousTryThemePreview,
 	type TryThemeDetails,
@@ -250,6 +251,14 @@ const TryThemeBuild: StepType< {
 		};
 	}, [ theme ] );
 	const themeDetails = details && details.theme === theme ? details : null;
+	const variation =
+		styleVariation && styleVariation !== 'default'
+			? themeDetails?.styleVariations?.find( ( { slug } ) => slug === styleVariation )
+			: undefined;
+	const variationPreviewUrl =
+		themeDetails && variation
+			? getTryThemeVariationPreviewUrl( themeDetails.stylesheet, variation.title )
+			: undefined;
 	const isFallbackReady = !! themeDetails;
 
 	const tryAgain = () => {
@@ -264,6 +273,7 @@ const TryThemeBuild: StepType< {
 				stage={ stage }
 				themeName={ themeDetails?.name }
 				screenshot={ themeDetails?.screenshot }
+				variationPreviewUrl={ variationPreviewUrl }
 				isLoggedIn={ isLoggedIn }
 			/>
 		);
@@ -278,6 +288,7 @@ const TryThemeBuild: StepType< {
 				eventProps={ outcome.eventProps }
 				themeName={ themeDetails?.name }
 				screenshot={ themeDetails?.screenshot }
+				variationPreviewUrl={ variationPreviewUrl }
 			/>
 		);
 	}

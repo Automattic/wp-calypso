@@ -1,4 +1,5 @@
 import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
+import { addQueryArgs } from '@wordpress/url';
 import wpcom from 'calypso/lib/wp';
 import { pollUntil } from './poll-until';
 import { createWowFunnelSite } from './wow-funnel-site';
@@ -128,6 +129,8 @@ export interface TryThemeDetails {
 	name?: string;
 	/** Its screenshot's URL, when the API gave one. */
 	screenshot?: string;
+	/** Its style variations' slugs and titles, when the API gave any. */
+	styleVariations?: { slug: string; title: string }[];
 }
 
 /**
@@ -143,6 +146,7 @@ export async function getTryThemeDetails( theme: string ): Promise< TryThemeDeta
 			theme_tier: themeTier,
 			name,
 			screenshot,
+			style_variations: styleVariations,
 		} = ( await wpcom.req.get( `/themes/${ encodeURIComponent( theme ) }`, {
 			apiVersion: '1.2',
 		} ) ) as {
@@ -150,18 +154,47 @@ export async function getTryThemeDetails( theme: string ): Promise< TryThemeDeta
 			theme_tier?: { slug?: unknown };
 			name?: unknown;
 			screenshot?: unknown;
+			style_variations?: unknown;
 		};
+		const variations = Array.isArray( styleVariations )
+			? styleVariations.filter(
+					( variation ): variation is { slug: string; title: string } =>
+						typeof variation?.slug === 'string' && typeof variation?.title === 'string'
+				)
+			: [];
 		const tier = typeof themeTier?.slug === 'string' && themeTier.slug ? themeTier.slug : undefined;
 		return {
 			stylesheet: stylesheet && WPCOM_STYLESHEET.test( stylesheet ) ? stylesheet : `pub/${ theme }`,
 			...( tier ? { tier } : {} ),
 			...( typeof name === 'string' && name ? { name } : {} ),
 			...( typeof screenshot === 'string' && screenshot ? { screenshot } : {} ),
+			...( variations.length
+				? { styleVariations: variations.map( ( { slug, title } ) => ( { slug, title } ) ) }
+				: {} ),
 		};
 	} catch {
 		// Fall through: the server says if the theme isn't one it can use.
 	}
 	return { stylesheet: `pub/${ theme }` };
+}
+
+/**
+ * The URL of a rendered preview of a theme in one of its style variations, as the theme showcase
+ * shows it, for mShots to take a screenshot of.
+ * @param stylesheet     The theme's stylesheet (getTryThemeStylesheet()).
+ * @param variationTitle The style variation's title.
+ * @returns The block previews URL.
+ */
+export function getTryThemeVariationPreviewUrl(
+	stylesheet: string,
+	variationTitle: string
+): string {
+	return addQueryArgs( 'https://public-api.wordpress.com/wpcom/v2/block-previews/site', {
+		stylesheet,
+		style_variation: variationTitle,
+		use_screenshot_overrides: true,
+		viewport_height: 1040,
+	} );
 }
 
 /**

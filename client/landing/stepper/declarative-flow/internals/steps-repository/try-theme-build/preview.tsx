@@ -35,6 +35,7 @@ export function TryThemePreview( {
 	eventProps = { theme, logged_in: false },
 	themeName,
 	screenshot,
+	variationPreviewUrl,
 }: {
 	preview: AnonymousTryThemePreview;
 	theme: string;
@@ -42,6 +43,8 @@ export function TryThemePreview( {
 	themeName?: string;
 	/** The theme's screenshot URL, when known. */
 	screenshot?: string;
+	/** A preview of the theme in the style variation asked for, when there is one. */
+	variationPreviewUrl?: string;
 	/** When the visitor started on this preview, if it was made just now: then it is recorded ready. */
 	readyFrom?: number | null;
 	/** The flow's props for every event: theme, style variation, attempt and logged_in. */
@@ -89,6 +92,7 @@ export function TryThemePreview( {
 				stage="theme"
 				themeName={ themeName }
 				screenshot={ screenshot }
+				variationPreviewUrl={ variationPreviewUrl }
 				isLoggedIn={ false }
 			/>
 		);
