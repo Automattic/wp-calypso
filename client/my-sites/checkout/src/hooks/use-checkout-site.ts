@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { Site } from '@automattic/api-core';
 
 /**
- * Checkout reads the site from about twenty components, many mounting after the
- * first fetch settles; with the default `staleTime: 0` each late mount refetched
- * it. Purchases still invalidate the site, which refetches regardless.
+ * How long checkout reuses the site it already fetched. Many checkout
+ * components mount after the first fetch settles, and with the default
+ * `staleTime: 0` each of them fetched the site again.
  */
 export const CHECKOUT_SITE_STALE_TIME = 30 * 1000;
 

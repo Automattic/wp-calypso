@@ -150,7 +150,9 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 			debug( 'transactionResult was', transactionResult );
 
 			reduxDispatch( clearPurchases() );
-			// Help Center reads support status from Calypso's QueryClient, not checkout's.
+			// The Help Center reads support status from Calypso's QueryClient, and
+			// checkout and its masterbar read it from checkout's.
+			queryClient.invalidateQueries( { queryKey: SUPPORT_STATUS_QUERY_KEY } );
 			getCalypsoQueryClient()?.invalidateQueries( { queryKey: SUPPORT_STATUS_QUERY_KEY } );
 
 			// Removes the destination cookie only if redirecting to the signup destination.
