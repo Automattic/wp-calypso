@@ -1,7 +1,7 @@
 import { siteStarterQuery } from '@automattic/api-queries';
 import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -25,12 +25,8 @@ import {
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
-import {
-	getPreviewFrameUrl,
-	useStarterCustomization,
-} from 'calypso/site-starters/hooks/use-starter-customization';
-import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
-import { getDraftDescription } from 'calypso/site-starters/lib/draft-description';
+import { useStarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
+import { getPreviewFrameUrl } from 'calypso/site-starters/lib/preview-frame-url';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -71,33 +67,6 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 	);
 }
 
-function StarterHighlights( { slug }: { slug: string } ) {
-	const { locale } = useSiteStartersContext();
-	const highlights = getDemoHighlights( slug, locale );
-	if ( ! highlights.length ) {
-		return null;
-	}
-
-	return (
-		<section
-			className="site-starter-details__highlights"
-			aria-labelledby="site-starter-highlights-heading"
-		>
-			<Heading level={ 2 } size={ 16 } id="site-starter-highlights-heading">
-				{ __( 'Highlights' ) }
-			</Heading>
-			<ul>
-				{ highlights.map( ( { icon, label } ) => (
-					<li key={ label }>
-						<Icon icon={ icon } size={ 20 } aria-hidden="true" />
-						{ label }
-					</li>
-				) ) }
-			</ul>
-		</section>
-	);
-}
-
 function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const localizeUrl = useLocalizeUrl();
@@ -130,8 +99,6 @@ function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url, user_prompt } =
 		starter;
-	const { locale } = useSiteStartersContext();
-	const description = getDraftDescription( slug, locale, content );
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization( starter.questions );
@@ -228,10 +195,13 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											setIsPreviewHovered( event.pointerType === 'mouse' )
 										}
 										onPointerLeave={ () => setIsPreviewHovered( false ) }
-										onClick={ async () => {
+										onClick={ () => {
 											recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
-											// Load the dialog before capturing the toolbar's view transition.
-											changeFullPreview( await loadPreview() );
+											// Load the dialog before capturing the toolbar's view transition. If its
+											// chunk is gone, say after a deploy, the site opens in a new tab instead.
+											loadPreview().then( changeFullPreview, () =>
+												window.open( preview_url, '_blank', 'noopener,noreferrer' )
+											);
 										} }
 									>
 										<Icon icon={ fullscreen } size={ 18 } />
@@ -282,17 +252,16 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ showFields && (
 								<>
 									<StarterCustomize customization={ customization } />
-									<StarterActions slug={ slug } customization={ customization.values } />
+									<StarterActions slug={ slug } />
 								</>
 							) }
-							<StarterHighlights slug={ slug } />
 						</div>
 					</aside>
 				</div>
 
 				<div className="site-starter-details__lower">
 					<div className="site-starter-details__about">
-						{ description && (
+						{ content && (
 							<section aria-labelledby="site-starter-details-description-heading">
 								<h2 id="site-starter-details-description-heading">{ __( 'About this site' ) }</h2>
 								<div
@@ -300,7 +269,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									// Rendered by WordPress from the starters content site, whose editors can't post
 									// unfiltered HTML, as the theme details page does with theme descriptions.
 									// eslint-disable-next-line react/no-danger
-									dangerouslySetInnerHTML={ { __html: description } }
+									dangerouslySetInnerHTML={ { __html: content } }
 								/>
 							</section>
 						) }
@@ -328,7 +297,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					prompt={ prompt }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
-					customization={ customization.values }
 					onClose={ closeFullPreview }
 				/>
 			) }

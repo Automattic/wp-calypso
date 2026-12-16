@@ -7,11 +7,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useReducedMotion } from '@wordpress/compose';
-import { calendar } from '@wordpress/icons';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
-import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStartersDirectory } from '../index';
 import type { SiteStartersResponse } from '@automattic/api-core';
@@ -19,9 +17,6 @@ import type { SiteStartersResponse } from '@automattic/api-core';
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
 	useReducedMotion: vi.fn( () => false ),
-} ) );
-vi.mock( 'calypso/site-starters/lib/demo-highlights', () => ( {
-	getDemoHighlights: vi.fn( () => [] ),
 } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
@@ -103,7 +98,6 @@ function getMeta() {
 
 describe( 'SiteStartersDirectory', () => {
 	beforeEach( () => {
-		vi.mocked( getDemoHighlights ).mockReset();
 		vi.mocked( useReducedMotion ).mockReturnValue( false );
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
@@ -113,7 +107,7 @@ describe( 'SiteStartersDirectory', () => {
 
 		expect( screen.getByRole( 'heading', { level: 1, name: 'Starter projects' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { level: 2, name: 'All starters' } ) ).toBeInTheDocument();
-		expect( screen.getByText( '2 results' ) ).toBeInTheDocument();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) ).toHaveAttribute(
 			'href',
 			'/starters/neighbourhood-bakery'
@@ -132,28 +126,19 @@ describe( 'SiteStartersDirectory', () => {
 		expect(
 			screen.queryByRole( 'link', { name: /Neighbourhood bakery/ } )
 		).not.toBeInTheDocument();
-		expect( screen.getByText( '1 result' ) ).toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
 
 		await userEvent.clear( searchField );
 		await userEvent.type( searchField, 'florist' );
 
 		expect( screen.getByText( 'No starters match your search. Try other words.' ) ).toBeVisible();
-		expect( screen.getByText( '0 results' ) ).toBeInTheDocument();
+		expect( screen.getByText( '0 results' ) ).toBeVisible();
 	} );
 
-	it( 'shows descriptions and keeps highlight terms searchable without listing them on cards', async () => {
-		vi.mocked( getDemoHighlights ).mockImplementation( ( slug ) =>
-			slug === 'yoga-studio' ? [ { icon: calendar, label: 'Workshops and retreats' } ] : []
-		);
+	it( 'shows descriptions on cards', () => {
 		renderDirectory();
-		expect( screen.queryByText( 'Workshops and retreats' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( response.starters[ 1 ].excerpt ) ).toBeVisible();
 		expect( screen.getByText( response.starters[ 0 ].excerpt ) ).toBeVisible();
-		await userEvent.type( screen.getByRole( 'searchbox' ), 'WORKSHOPS' );
-		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
-		expect(
-			screen.queryByRole( 'link', { name: /Neighbourhood bakery/ } )
-		).not.toBeInTheDocument();
 	} );
 
 	function renderWithScreenshots( shots = [ 'Home', 'Menu', 'Visit' ] ) {
@@ -356,7 +341,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect( menu ).not.toBeVisible();
 		fireEvent.keyDown( card, { key: 'ArrowRight' } );
 		fireEvent.load( visit );
-		expect( await screen.findByText( 'Screenshot 3 of 3. Visit' ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Screenshot 3 of 3. Visit' ) ).toBeVisible();
 		await act( async () => {
 			finishDecode();
 			await decoding;
@@ -372,7 +357,7 @@ describe( 'SiteStartersDirectory', () => {
 		fireEvent.keyDown( card, { key: 'ArrowRight' } );
 		const [ , menu, visit ] = card.querySelectorAll( 'img' );
 		fireEvent.load( menu );
-		expect( await screen.findByText( 'Screenshot 2 of 3. Menu' ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Screenshot 2 of 3. Menu' ) ).toBeVisible();
 		fireEvent.keyDown( card, { key: 'ArrowRight' } );
 		fireEvent.error( visit );
 		expect( menu ).toBeVisible();
@@ -384,7 +369,7 @@ describe( 'SiteStartersDirectory', () => {
 		fireEvent.keyDown( card, { key: 'ArrowRight' } );
 		const menu = card.querySelectorAll( 'img' )[ 1 ];
 		fireEvent.load( menu );
-		expect( await screen.findByText( 'Screenshot 2 of 3. Menu' ) ).toBeInTheDocument();
+		expect( await screen.findByText( 'Screenshot 2 of 3. Menu' ) ).toBeVisible();
 		expect( menu ).toBeVisible();
 		fireEvent.keyDown( card, { key: 'ArrowLeft' } );
 		expect( menu ).not.toBeVisible();
@@ -404,7 +389,7 @@ describe( 'SiteStartersDirectory', () => {
 
 		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
 		expect( searchField ).toHaveValue( 'bookings' );
-		expect( screen.getByText( '1 result' ) ).toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
 
 		await userEvent.clear( searchField );
 		await userEvent.type( searchField, 'bakery' );

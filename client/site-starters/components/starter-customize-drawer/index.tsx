@@ -61,7 +61,7 @@ export function StarterCustomizeDrawer( {
 					<StarterCustomize customization={ customization } />
 				</div>
 				<div className="site-starter-customize-drawer__footer">
-					<StarterActions slug={ slug } customization={ customization.values } />
+					<StarterActions slug={ slug } />
 				</div>
 			</div>
 		</Modal>

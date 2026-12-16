@@ -7,12 +7,10 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMediaQuery } from '@wordpress/compose';
-import { calendar, list, mapMarker } from '@wordpress/icons';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
-import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
@@ -20,9 +18,6 @@ import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@au
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
 	useMediaQuery: vi.fn( () => false ),
-} ) );
-vi.mock( 'calypso/site-starters/lib/demo-highlights', () => ( {
-	getDemoHighlights: vi.fn( () => [] ),
 } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
@@ -157,30 +152,6 @@ describe( 'SiteStarterDetails', () => {
 			screen.getByText( 'A warm homepage with menu, opening hours and online orders.' )
 		).toBeVisible();
 		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
-	} );
-
-	it( 'shows the starter highlights below the build buttons in the sidebar', () => {
-		vi.mocked( getDemoHighlights ).mockReturnValueOnce( [
-			{ icon: list, label: 'Daily menu' },
-			{ icon: calendar, label: 'Pickup times' },
-			{ icon: mapMarker, label: 'Bakery map' },
-		] );
-		renderDetails();
-		const sidebar = within( screen.getByRole( 'complementary' ) );
-		const highlights = sidebar.getByRole( 'region', { name: 'Highlights' } );
-		expect( sidebar.getByRole( 'button', { name: 'Build on WordPress.com' } ) ).toAppearBefore(
-			highlights
-		);
-		expect(
-			within( highlights )
-				.getAllByRole( 'listitem' )
-				.map( ( item ) => item.textContent )
-		).toEqual( [ 'Daily menu', 'Pickup times', 'Bakery map' ] );
-	} );
-
-	it( 'omits the section when no highlights are available', () => {
-		renderDetails();
-		expect( screen.queryByRole( 'heading', { name: 'Highlights' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'copies the same brief the app links use and keeps the prompt collapsed', async () => {
@@ -537,7 +508,6 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build on WordPress.com' } );
-		expect( within( dialog ).getByRole( 'textbox', { name: 'Site title' } ) ).toBeVisible();
 		expect( within( dialog ).getByRole( 'textbox', { name: nameQuestion.label } ) ).toBeVisible();
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
@@ -563,34 +533,27 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
-	it( 'starts with the site title and heading, but leaves the details out of the address', async () => {
+	it( 'starts with only the starter and keeps the answers out of the address', async () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
-		expect( screen.queryByRole( 'textbox', { name: 'Site title' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
 		await userEvent.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Private' );
-		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site title' } ), 'Crumb' );
-		await userEvent.type( screen.getByRole( 'textbox', { name: 'Heading' } ), 'Fresh daily' );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Add more details' } ) );
-		await userEvent.type( screen.getByRole( 'textbox', { name: 'More details' } ), 'Gluten free' );
 
 		const start = new URL(
 			screen.getByRole( 'link', { name: 'Start with this design' } ).getAttribute( 'href' ) ?? ''
 		);
 		expect( start.searchParams.get( 'starter' ) ).toBe( 'neighbourhood-bakery' );
-		expect( start.searchParams.get( 'starter_site_title' ) ).toBe( 'Crumb' );
-		expect( start.searchParams.get( 'starter_heading' ) ).toBe( 'Fresh daily' );
-		expect( start.toString() ).not.toMatch( /Gluten|Private/ );
+		expect( [ ...start.searchParams.keys() ] ).toEqual( [ 'starter' ] );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Back to options' } ) );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
-		expect( link.getAttribute( 'href' ) ).not.toMatch( /Gluten|Crumb|Private/ );
+		expect( link.getAttribute( 'href' ) ).not.toMatch( /Private/ );
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
-		expect( screen.getByRole( 'textbox', { name: 'More details' } ) ).toHaveValue( 'Gluten free' );
 	} );
 
 	it( 'asks the starter’s questions without a preview URL or AI prompt', () => {

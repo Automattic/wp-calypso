@@ -71,22 +71,22 @@
 			transform: translate( -13.5%, -11% ) rotate( -5deg ) scale( 0.62 );
 		}
 
-		.site-starter-deck__page[data-slot="2"] {
+		.site-starter-deck__page[data-slot='2'] {
 			z-index: 1;
 			transform: translate( 25%, -20% ) rotate( 7deg ) scale( 0.395 );
 		}
 
-		.site-starter-deck__page[data-slot="3"] {
+		.site-starter-deck__page[data-slot='3'] {
 			z-index: 3;
 			transform: translate( -23.5%, 22% ) rotate( 5deg ) scale( 0.41 );
 		}
 
-		.site-starter-deck__page[data-slot="4"] {
+		.site-starter-deck__page[data-slot='4'] {
 			z-index: 4;
 			transform: translate( 8%, 21% ) rotate( -4deg ) scale( 0.445 );
 		}
 
-		.site-starter-deck__page[data-slot="5"] {
+		.site-starter-deck__page[data-slot='5'] {
 			z-index: 5;
 			transform: translate( 25%, 8% ) rotate( 8deg ) scale( 0.375 );
 		}
@@ -97,26 +97,26 @@
 	}
 
 	// Open with a broad fan. Keep the two corners distinct as more pages arrive.
-	&[data-deck-size="2"] {
+	&[data-deck-size='2'] {
 		.site-starter-deck__cover {
 			transform: translate( -11%, -8% ) rotate( -5deg ) scale( 0.67 );
 		}
 
-		.site-starter-deck__page[data-slot="2"] {
+		.site-starter-deck__page[data-slot='2'] {
 			transform: translate( 13%, 11% ) rotate( 6deg ) scale( 0.61 );
 		}
 	}
 
-	&[data-deck-size="3"] {
+	&[data-deck-size='3'] {
 		.site-starter-deck__cover {
 			transform: translate( -13%, -11% ) rotate( -4deg ) scale( 0.62 );
 		}
 
-		.site-starter-deck__page[data-slot="2"] {
+		.site-starter-deck__page[data-slot='2'] {
 			transform: translate( 20%, -11% ) rotate( 8deg ) scale( 0.48 );
 		}
 
-		.site-starter-deck__page[data-slot="3"] {
+		.site-starter-deck__page[data-slot='3'] {
 			transform: translate( -4%, 16% ) rotate( 2deg ) scale( 0.54 );
 		}
 	}
@@ -128,7 +128,7 @@
 	position: absolute;
 	z-index: 5;
 	top: 57%;
-	left: 82%;
+	inset-inline-start: 82%;
 	height: 54.5%;
 	aspect-ratio: 368 / 794;
 	overflow: hidden;

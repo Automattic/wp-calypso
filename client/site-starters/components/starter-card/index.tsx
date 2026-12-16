@@ -1,5 +1,6 @@
 import { siteStarterQuery } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
+import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { VisuallyHidden } from '@wordpress/components';
 import { useReducedMotion } from '@wordpress/compose';
@@ -19,7 +20,7 @@ import type { SiteStarterSummary } from '@automattic/api-core';
 
 import './style.scss';
 
-export const CARD_IMAGE_WIDTHS = [ 400, 800, 1200 ];
+const CARD_IMAGE_WIDTHS = [ 400, 800, 1200 ];
 
 // Matches the grid columns in the directory's style.scss.
 const CARD_IMAGE_SIZES =
@@ -212,106 +213,110 @@ export function StarterCard( { starter, isAboveTheFold = false }: StarterCardPro
 			: [];
 
 	return (
-		<LocalizedLink
-			{ ...linkProps }
-			className="site-starters-card"
-			href={ getStarterPath( slug, false ) }
-			onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_starter_click', { slug } ) }
-		>
-			<StarterDeck
-				className={ clsx( 'site-starters-card__image', { 'is-browsing': browsing } ) }
-				size={ dealt.length + 1 }
-				cover={
-					image && imageUrl
-						? {
-								src: imageUrl,
-								srcSet: getResizedImageSrcSet( image.url, CARD_IMAGE_WIDTHS ),
-								sizes: CARD_IMAGE_SIZES,
-								width: image.width,
-								height: image.height,
-								// The title next to it names the link.
-								alt: '',
-								loading: isAboveTheFold ? 'eager' : 'lazy',
-								decoding: 'async',
-							}
-						: undefined
-				}
-				{ ...imageProps }
+		<>
+			<LocalizedLink
+				{ ...linkProps }
+				className="site-starters-card"
+				href={ getStarterPath( slug, false ) }
+				onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_starter_click', { slug } ) }
 			>
-				{ images.map( ( screenshot, i ) => {
-					// Load the remaining shots together once the initial pair is showing.
-					const preload = preloadDeck && i > index && i < MAX_DECK_SIZE;
-					if (
-						i === 0 ||
-						( ! browsing &&
-							! preload &&
-							i !== index &&
-							imageStates.get( screenshot.url ) !== 'decoded' )
-					) {
-						return null;
+				<StarterDeck
+					className={ clsx( 'site-starters-card__image', { 'is-browsing': browsing } ) }
+					size={ dealt.length + 1 }
+					cover={
+						image && imageUrl
+							? {
+									src: imageUrl,
+									srcSet: getResizedImageSrcSet( image.url, CARD_IMAGE_WIDTHS ),
+									sizes: CARD_IMAGE_SIZES,
+									width: image.width,
+									height: image.height,
+									// The title next to it names the link.
+									alt: '',
+									loading: isAboveTheFold ? 'eager' : 'lazy',
+									decoding: 'async',
+								}
+							: undefined
 					}
-					const phoneUrl = getPhoneScreenshotUrl( screenshot );
-					const src = phoneUrl ?? getResizedImageUrl( screenshot.url, CARD_IMAGE_WIDTHS[ 1 ] );
-					if ( ! src ) {
-						return null;
-					}
+					{ ...imageProps }
+				>
+					{ images.map( ( screenshot, i ) => {
+						// Load the remaining shots together once the initial pair is showing.
+						const preload = preloadDeck && i > index && i < MAX_DECK_SIZE;
+						if (
+							i === 0 ||
+							( ! browsing &&
+								! preload &&
+								i !== index &&
+								imageStates.get( screenshot.url ) !== 'decoded' )
+						) {
+							return null;
+						}
+						const phoneUrl = getPhoneScreenshotUrl( screenshot );
+						const src = phoneUrl ?? getResizedImageUrl( screenshot.url, CARD_IMAGE_WIDTHS[ 1 ] );
+						if ( ! src ) {
+							return null;
+						}
 
-					const slot = dealt.indexOf( screenshot );
-					const slotNumber = slot >= 0 ? slot + 2 : undefined;
-					const screenshotProps = {
-						src,
-						hidden: browsing && i !== visible,
-						onLoad: ( event: React.SyntheticEvent< HTMLImageElement > ) =>
-							markReady( event.currentTarget, screenshot.url ),
-						onError: () => markImage( screenshot.url, 'failed' ),
-					};
-					if ( phoneUrl && ! browsing ) {
+						const slot = dealt.indexOf( screenshot );
+						const slotNumber = slot >= 0 ? slot + 2 : undefined;
+						const screenshotProps = {
+							src,
+							hidden: browsing && i !== visible,
+							onLoad: ( event: React.SyntheticEvent< HTMLImageElement > ) =>
+								markReady( event.currentTarget, screenshot.url ),
+							onError: () => markImage( screenshot.url, 'failed' ),
+						};
+						if ( phoneUrl && ! browsing ) {
+							return (
+								<div
+									key={ screenshot.url }
+									className="site-starter-deck__phone"
+									data-slot={ slotNumber }
+								>
+									<img { ...screenshotProps } alt="" decoding="async" />
+								</div>
+							);
+						}
+
 						return (
-							<div
+							<img
 								key={ screenshot.url }
-								className="site-starter-deck__phone"
+								{ ...screenshotProps }
+								alt=""
+								className="site-starter-deck__page"
 								data-slot={ slotNumber }
-							>
-								<img { ...screenshotProps } alt="" decoding="async" />
-							</div>
+								fetchPriority={ i === index ? 'high' : 'auto' }
+								decoding="async"
+							/>
 						);
-					}
-
-					return (
-						<img
-							key={ screenshot.url }
-							{ ...screenshotProps }
-							alt=""
-							className="site-starter-deck__page"
-							data-slot={ slotNumber }
-							fetchPriority={ i === index ? 'high' : 'auto' }
-							decoding="async"
-						/>
-					);
-				} ) }
-				{ browsing && images.length > 1 && (
-					<>
+					} ) }
+					{ browsing && images.length > 1 && (
 						<span className="site-starters-card__dots" aria-hidden="true">
 							{ images.map( ( item, i ) => (
 								<span key={ item.id } className={ i === visible ? 'is-current' : undefined } />
 							) ) }
 						</span>
-						<VisuallyHidden aria-live="polite">
-							{ sprintf(
-								/* translators: 1: screenshot number, 2: screenshot count, 3: description. */
-								__( 'Screenshot %1$d of %2$d. %3$s' ),
-								visible + 1,
-								images.length,
-								images[ visible ]?.alt ?? ''
-							) }
-						</VisuallyHidden>
-					</>
-				) }
-			</StarterDeck>
-			<div className="site-starters-card__meta">
-				<h3 className="site-starters-card__title">{ title }</h3>
-				{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
-			</div>
-		</LocalizedLink>
+					) }
+				</StarterDeck>
+				<div className="site-starters-card__meta">
+					<h3 className="site-starters-card__title">{ title }</h3>
+					{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
+				</div>
+			</LocalizedLink>
+			{ /* Outside the link, so it isn't read as part of the link's name, and always there, so
+			screen readers pick up its first announcement. */ }
+			<VisuallyHidden aria-live="polite">
+				{ browsing && images.length > 1
+					? sprintf(
+							/* translators: 1: screenshot number, 2: screenshot count, 3: description. */
+							__( 'Screenshot %1$s of %2$s. %3$s' ),
+							formatNumber( visible + 1 ),
+							formatNumber( images.length ),
+							images[ visible ]?.alt ?? ''
+						)
+					: '' }
+			</VisuallyHidden>
+		</>
 	);
 }

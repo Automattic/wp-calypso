@@ -1,6 +1,5 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { Dropdown } from '@wordpress/components';
-import { useEffect, useRef, useState } from '@wordpress/element';
+import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, chevronDown } from '@wordpress/icons';
 import clsx from 'clsx';
@@ -10,32 +9,6 @@ import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarterCategory } from '@automattic/api-core';
 
 import './style.scss';
-
-// Temporary, for trying the layout with many categories: the verticals from the templates
-// research, in its priority order. Only on in development; remove before this ships.
-const DEMO_CATEGORIES: SiteStarterCategory[] = [
-	'Creative portfolios',
-	'Writers, newsletters and podcasts',
-	'Trades and home services',
-	'Professional firms and agents',
-	'Small product brands and makers',
-	'Weddings and events',
-	'Health, wellness and beauty by appointment',
-	'Launch and waitlist pages',
-	'Coaches, consultants and solo experts',
-	'Nonprofits, churches and clubs',
-	'Classes, lessons and workshops',
-	'Restaurants, cafes and food makers',
-	'Small stays and hosted experiences',
-].map( ( name ) => ( {
-	slug: name
-		.toLowerCase()
-		.replace( /[^a-z]+/g, '-' )
-		.replace( /^-|-$/g, '' ),
-	name,
-	parent: null,
-	count: 0,
-} ) );
 
 // Matches the gap between chips in style.scss.
 const CHIP_GAP = 8;
@@ -122,30 +95,23 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 	const measureRef = useRef< HTMLDivElement >( null );
 	const [ visibleCount, setVisibleCount ] = useState( Infinity );
 
-	const allCategories = isEnabled( 'site-starters/demo-categories' )
-		? [
-				...categories,
-				...DEMO_CATEGORIES.filter(
-					( demo ) => ! categories.some( ( { slug } ) => slug === demo.slug )
-				),
-			]
-		: categories;
-
 	const isTopLevel = ( { parent }: SiteStarterCategory ) =>
-		! parent || ! allCategories.some( ( { slug } ) => slug === parent );
+		! parent || ! categories.some( ( { slug } ) => slug === parent );
 
-	const selectedTop = getTopLevel( allCategories, currentCategory );
+	const selectedTop = getTopLevel( categories, currentCategory );
 	const chips: Chip[] = [
 		{ label: __( 'All' ), href: getStartersPath( false ) },
-		...allCategories
+		...categories
 			.filter( isTopLevel )
 			.sort( ( a, b ) => b.count - a.count )
 			.map( ( { slug, name } ) => ( { slug, label: name, href: getCategoryPath( slug, false ) } ) ),
 	];
 	const selectedIndex = chips.findIndex( ( chip ) => chip.slug === selectedTop?.slug );
 	const selectedLabel = chips[ selectedIndex ]?.label ?? '';
+	const chipLabels = chips.map( ( { label } ) => label ).join( '\n' );
 
-	useEffect( () => {
+	// Before paint, so a client-side visit doesn't show every chip and then fold some into More.
+	useLayoutEffect( () => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
 
@@ -175,7 +141,7 @@ export function CategoryNav( { categories, currentCategory }: CategoryNavProps )
 		update();
 
 		return () => observer.disconnect();
-	}, [ chips.length, selectedIndex, selectedLabel ] );
+	}, [ chipLabels, chips.length, selectedIndex ] );
 
 	if ( ! categories.length ) {
 		return null;

@@ -11,7 +11,6 @@ import { SearchField } from 'calypso/site-starters/components/search-field';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterCard } from 'calypso/site-starters/components/starter-card';
 import { useSiteStartersContext } from 'calypso/site-starters/context';
-import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import type { SiteStarterSummary } from '@automattic/api-core';
 
 import './style.scss';
@@ -19,18 +18,11 @@ import './style.scss';
 // The first row of the widest grid.
 const ABOVE_THE_FOLD_COUNT = 3;
 
-function matchesSearch(
-	{ title, excerpt, slug }: SiteStarterSummary,
-	normalizedTerm: string,
-	locale: string
-) {
+function matchesSearch( { title, excerpt }: SiteStarterSummary, normalizedTerm: string ) {
 	return (
 		! normalizedTerm ||
 		title.toLocaleLowerCase().includes( normalizedTerm ) ||
-		excerpt.toLocaleLowerCase().includes( normalizedTerm ) ||
-		getDemoHighlights( slug, locale ).some( ( { label } ) =>
-			label.toLocaleLowerCase().includes( normalizedTerm )
-		)
+		excerpt.toLocaleLowerCase().includes( normalizedTerm )
 	);
 }
 
@@ -57,9 +49,7 @@ export function SiteStartersDirectory() {
 
 	const allStarters = data?.starters ?? [];
 	const normalizedTerm = deferredSearchTerm.trim().toLocaleLowerCase();
-	const starters = allStarters.filter( ( starter ) =>
-		matchesSearch( starter, normalizedTerm, locale )
-	);
+	const starters = allStarters.filter( ( starter ) => matchesSearch( starter, normalizedTerm ) );
 	const categories = data?.categories ?? [];
 	const currentCategory = categories.find( ( { slug } ) => slug === category );
 

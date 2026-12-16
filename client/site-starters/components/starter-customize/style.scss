@@ -37,30 +37,4 @@
 		min-height: 48px;
 		padding-inline: 12px;
 	}
-
-	.components-textarea-control__input {
-		padding: 12px;
-		line-height: 1.5;
-	}
-}
-
-.site-starter-customize__add-details.components-button {
-	align-self: flex-start;
-	gap: 4px;
-	font-weight: 500;
-	text-decoration: none;
-	color: var( --studio-gray-80 );
-	min-height: 44px;
-	margin-block: -4px;
-	padding-inline: 0;
-
-	&:hover {
-		color: var( --studio-gray-100 );
-		text-decoration: underline;
-	}
-
-	svg {
-		width: 18px;
-		height: 18px;
-	}
 }

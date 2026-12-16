@@ -11,7 +11,6 @@ import {
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
-import type { StarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
 
 import './style.scss';
 
@@ -23,7 +22,6 @@ type StarterPreviewModalProps = {
 	prompt: string;
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
-	customization: StarterCustomization;
 	onClose: () => void;
 };
 
@@ -39,7 +37,6 @@ export function StarterPreviewModal( {
 	prompt,
 	device,
 	onDeviceChange,
-	customization,
 	onClose,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
@@ -112,11 +109,7 @@ export function StarterPreviewModal( {
 						/>
 					</div>
 					<StarterPrompt className="site-starter-preview-modal__ask" prompt={ prompt } />
-					<StarterActions
-						className="site-starter-preview-modal__start"
-						slug={ slug }
-						customization={ customization }
-					/>
+					<StarterActions className="site-starter-preview-modal__start" slug={ slug } />
 				</div>
 			</StarterPreviewDock>
 		</Modal>

@@ -235,12 +235,7 @@ const UniversalNavbarHeader = ( {
 				} );
 
 				const activeElement = document.activeElement;
-				if (
-					activeElement &&
-					activeElement.closest( '[role="menu"], .x-dropdown-content' ) &&
-					// A section's own control (a search box) keeps focus: Escape there is the field's.
-					! activeElement.closest( '.x-nav-item__actions' )
-				) {
+				if ( activeElement && activeElement.closest( '[role="menu"], .x-dropdown-content' ) ) {
 					if ( activeElement instanceof HTMLElement ) {
 						activeElement.blur();
 					}
@@ -408,7 +403,17 @@ const UniversalNavbarHeader = ( {
 										</>
 									) }
 								</ul>
-								<ul className="x-nav-list x-nav-list__right" role="menu">
+								{ actions && (
+									// Outside the menu lists: a search box isn't a menu item, and hovering those
+									// items blurs what's focused in them, which would drop a search mid-word.
+									<div className="x-nav-actions">{ actions }</div>
+								) }
+								<ul
+									className={ clsx( 'x-nav-list x-nav-list__right', {
+										'is-without-cta': hideGetStartedCta,
+									} ) }
+									role="menu"
+								>
 									{ ! isLoggedIn && (
 										<ClickableItem
 											className="x-nav-item x-nav-item__wide"
@@ -428,19 +433,6 @@ const UniversalNavbarHeader = ( {
 											}
 											onItemFocus={ nav2026 ? () => setActiveDropdown( null ) : undefined }
 										/>
-									) }
-									{ actions && (
-										<li
-											// Not `x-nav-item__wide`: hovering the other items blurs whatever is focused in
-											// those, which would drop a search box mid-word. Shown at every width; the
-											// section's control picks its own phone layout.
-											className={ clsx( 'x-nav-item x-nav-item__actions', {
-												'is-last': hideGetStartedCta,
-											} ) }
-											role="none"
-										>
-											{ actions }
-										</li>
 									) }
 									{ ! hideGetStartedCta && (
 										<ClickableItem

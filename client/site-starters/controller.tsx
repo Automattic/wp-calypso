@@ -41,7 +41,9 @@ function renderPage( context: RouterContext, page: React.ReactNode ) {
 }
 
 export function renderDirectory( context: RouterContext, next: RouterNext ) {
-	renderPage( context, <SiteStartersDirectory /> );
+	// Each address starts its own search: a category chip clears it, a header search replaces it.
+	const key = `${ context.params.category ?? '' }?${ context.query?.q ?? '' }`;
+	renderPage( context, <SiteStartersDirectory key={ key } /> );
 	next();
 }
 
