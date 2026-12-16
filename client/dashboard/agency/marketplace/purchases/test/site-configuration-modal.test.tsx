@@ -222,9 +222,7 @@ describe( '<SiteConfigurationModal>', () => {
 			await user.clear( input );
 			await user.paste( 'takenname' );
 
-			expect(
-				await screen.findByRole( 'button', { name: 'ramblingthoughts' }, { timeout: 3000 } )
-			).toBeVisible();
+			expect( await screen.findByRole( 'button', { name: 'ramblingthoughts' } ) ).toBeVisible();
 			await waitFor( () => expect( input ).toBeInvalid() );
 			expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
 		},
@@ -253,12 +251,10 @@ describe( '<SiteConfigurationModal>', () => {
 			await user.paste( 'uncheckedname' );
 
 			expect( await screen.findByText( 'Checking availability…' ) ).toBeVisible();
-			await waitFor(
-				() =>
-					expect(
-						screen.getByText( 'You can connect a custom domain once the site is created.' )
-					).toBeVisible(),
-				{ timeout: 3000 }
+			await waitFor( () =>
+				expect(
+					screen.getByText( 'You can connect a custom domain once the site is created.' )
+				).toBeVisible()
 			);
 
 			expect( scope.isDone() ).toBe( true );
@@ -301,9 +297,7 @@ describe( '<SiteConfigurationModal>', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Create site' } ) );
 
-		expect(
-			await screen.findByRole( 'button', { name: 'ramblingthoughts2' }, { timeout: 3000 } )
-		).toBeVisible();
+		expect( await screen.findByRole( 'button', { name: 'ramblingthoughts2' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
 	} );
 
@@ -477,9 +471,7 @@ describe( '<DevSiteConfigurationModal>', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Create site' } ) );
 
-		expect(
-			await screen.findByRole( 'button', { name: 'ramblingthoughts2' }, { timeout: 3000 } )
-		).toBeVisible();
+		expect( await screen.findByRole( 'button', { name: 'ramblingthoughts2' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
 		expect( getProvisioningSiteIds() ).toEqual( [] );
 	} );

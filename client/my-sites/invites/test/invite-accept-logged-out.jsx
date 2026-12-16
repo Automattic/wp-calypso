@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
@@ -234,15 +235,17 @@ describe( 'InviteAcceptLoggedOut footer links', () => {
 	} );
 
 	describe( 'when the log-in link is clicked', () => {
-		const originalLocation = window.location;
+		let originalUrl;
 
 		beforeEach( () => {
-			delete window.location;
-			window.location = { href: 'https://wordpress.com/accept-invite/abc123' };
+			originalUrl = window.location.href;
+			jsdom.reconfigure( { url: 'https://wordpress.com/accept-invite/abc123' } );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			window.location = originalLocation;
+			vi.restoreAllMocks();
+			jsdom.reconfigure( { url: originalUrl } );
 		} );
 
 		test( 'records the click and sends the user to log in', async () => {
@@ -262,7 +265,7 @@ describe( 'InviteAcceptLoggedOut footer links', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_invite_accept_logged_out_sign_in_link_click'
 			);
-			expect( window.location ).toBe( '/log-in' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/log-in' );
 		} );
 
 		test( 'sends P2 users to the P2 log-in', async () => {
@@ -280,7 +283,7 @@ describe( 'InviteAcceptLoggedOut footer links', () => {
 				redirectTo: 'https://wordpress.com/accept-invite/abc123',
 				from: 'p2',
 			} );
-			expect( window.location ).toBe( '/log-in' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/log-in' );
 		} );
 	} );
 } );

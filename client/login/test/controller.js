@@ -121,6 +121,7 @@ describe( 'login', () => {
 			store: {
 				getState: vi.fn().mockReturnValue( state ),
 				dispatch: vi.fn(),
+				subscribe: vi.fn(),
 			},
 			params: {
 				flow: 'login',

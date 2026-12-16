@@ -1,5 +1,6 @@
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import AvalaraLogo from './images/avalara.svg';
 import CheckoutComLogo from './images/checkout-com.svg';
@@ -60,17 +61,12 @@ export const getPartnerOffers = ( links: PartnerOfferLinks ): PartnerOffer[] => 
 		product: 'pressable',
 		productType: 'hosting',
 		logo: (
-			<HStack
-				spacing={ 1 }
-				justify="flex-start"
-				alignment="center"
-				style={ { width: 'fit-content' } }
-			>
+			<Stack gap="xs" align="center" justify="flex-start" style={ { width: 'fit-content' } }>
 				<img src={ PressableLogo } alt="Pressable" />
 				<Text weight={ 500 } size={ 13 }>
 					{ __( 'Premium' ) }
 				</Text>
-			</HStack>
+			</Stack>
 		),
 		title: __( '20% recurring commission' ),
 		description: __(

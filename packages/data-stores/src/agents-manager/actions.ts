@@ -138,8 +138,16 @@ export function setHasLoaded( hasLoaded: boolean ) {
 	} as const;
 }
 
+export function setIsWebMcpDisabled( isWebMcpDisabled: boolean ) {
+	return {
+		type: 'AGENTS_MANAGER_SET_WEBMCP_DISABLED',
+		isWebMcpDisabled,
+	} as const;
+}
+
 export type AgentsManagerAction =
 	| ReturnType< typeof setIsLoading >
+	| ReturnType< typeof setIsWebMcpDisabled >
 	| ReturnType< typeof setHasLoaded >
 	| ReturnType< typeof setIsSplitScreen >
 	| ReturnType< typeof setFreeDragPosition >

@@ -2,7 +2,7 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -16,7 +16,7 @@ import {
 	help,
 	wordpress,
 } from '@wordpress/icons';
-import { Collapsible } from '@wordpress/ui';
+import { Collapsible, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useHelpCenter } from '../../../../../app/help-center';
@@ -59,14 +59,14 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 		<Notice
 			variant="error"
 			title={
-				error.kind === 'themes'
+				error.kind === 'theme'
 					? /* translators: %s: theme name and version */
 						sprintf( __( 'Suspected theme: %s' ), name )
 					: /* translators: %s: plugin name and version */
 						sprintf( __( 'Suspected plugin: %s' ), name )
 			}
 		>
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<Text>{ summary }</Text>
 				<Collapsible.Root open={ isOpen } onOpenChange={ setIsOpen }>
 					<Collapsible.Trigger
@@ -82,7 +82,7 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 						{ __( 'Error details' ) }
 					</Collapsible.Trigger>
 					<Collapsible.Panel>
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text variant="muted">
 								{ sprintf(
 									/* translators: 1: file path, 2: line number */
@@ -102,15 +102,15 @@ const RecoveryErrorNotice = ( { error }: { error: JetpackRecoverySessionError } 
 									{ trace }
 								</div>
 							) }
-						</VStack>
+						</Stack>
 					</Collapsible.Panel>
 				</Collapsible.Root>
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 };
 
-const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
+export default function SiteCriticalErrorScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( {
 		...siteBySlugQuery( siteSlug ),
 		refetchInterval: RECOVERY_POLL_INTERVAL_MS,
@@ -149,7 +149,7 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 
 	const recoveryErrors = isAdmin ? getJetpackRecoverySessionErrors( site ) : [];
 	const culprit = recoveryErrors[ 0 ];
-	const isTheme = culprit?.kind === 'themes';
+	const isTheme = culprit?.kind === 'theme';
 
 	let description: ReactNode = getJetpackCriticalErrorMessage( site );
 	if ( culprit ) {
@@ -180,8 +180,8 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 			}
 			size="small"
 		>
-			<VStack spacing={ 6 }>
-				<VStack spacing={ 3 }>
+			<Stack direction="column" gap="xl">
+				<Stack direction="column" gap="md">
 					<SectionHeader level={ 3 } title={ __( 'Get your site back online' ) } />
 					<ActionList>
 						{ canRestoreFromBackup && (
@@ -247,9 +247,9 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 							}
 						/>
 					</ActionList>
-				</VStack>
+				</Stack>
 				{ showDevelopers && (
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<SectionHeader level={ 3 } title={ __( 'For developers' ) } />
 						{ recoveryErrors.map( ( error, index ) => (
 							<RecoveryErrorNotice
@@ -299,11 +299,9 @@ const SiteCriticalError = ( { siteSlug }: { siteSlug: string } ) => {
 								) }
 							</ActionList>
 						) }
-					</VStack>
+					</Stack>
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
-};
-
-export default SiteCriticalError;
+}

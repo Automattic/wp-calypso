@@ -23,12 +23,6 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge' );
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
-Object.defineProperty( window, 'location', {
-	value: {
-		origin: 'https://example.com',
-	},
-} );
-
 describe( 'LostPasswordForm', () => {
 	afterEach( () => {
 		mockFetch.mockClear();

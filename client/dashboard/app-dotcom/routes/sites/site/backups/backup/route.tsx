@@ -2,7 +2,7 @@ import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { siteBackupsRoute } from '../route';
 
-export const siteBackupDetailRoute = createRoute( {
+export const siteBackupRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -14,14 +14,14 @@ export const siteBackupDetailRoute = createRoute( {
 	path: '$rewindId',
 } );
 
-export const siteBackupDetailIndexRoute = createRoute( {
-	getParentRoute: () => siteBackupDetailRoute,
+export const siteBackupIndexRoute = createRoute( {
+	getParentRoute: () => siteBackupRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '..' ).then( ( d ) =>
-		createLazyRoute( 'site-backup-detail' )( {
+		createLazyRoute( 'site-backup-index' )( {
 			component: () => {
-				const { siteSlug, rewindId } = siteBackupDetailRoute.useParams();
+				const { siteSlug, rewindId } = siteBackupRoute.useParams();
 				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
 			},
 		} )

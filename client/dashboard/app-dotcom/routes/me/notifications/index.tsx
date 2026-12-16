@@ -7,7 +7,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 
-function Notifications() {
+export default function MeNotificationsScreen() {
 	return (
 		<PageLayout
 			size="small"
@@ -29,5 +29,3 @@ function Notifications() {
 		</PageLayout>
 	);
 }
-
-export default Notifications;

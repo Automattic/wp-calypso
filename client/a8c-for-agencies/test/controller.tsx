@@ -3,6 +3,7 @@
  */
 
 import { isEnabled } from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { type Mock, vi } from 'vitest';
 import { redirectToNewDashboardContext, requireAccessContext } from '../controller';
 import { isPathAllowed } from '../lib/permission';
@@ -28,7 +29,15 @@ vi.mock( '../lib/permission', () => ( {
 } ) );
 vi.mock( '../sections/agency-tier/tier-permission-error', () => ( { default: () => null } ) );
 
-const replace = vi.fn();
+let replace: ReturnType< typeof vi.spyOn >;
+
+beforeEach( () => {
+	replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+} );
 
 function buildContext(
 	pathname: string,
@@ -46,13 +55,6 @@ function buildContext(
 }
 
 describe( 'requireAccessContext', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...window.location, replace },
-			writable: true,
-		} );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		( isEnabled as Mock ).mockReturnValue( true );

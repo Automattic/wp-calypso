@@ -1,9 +1,6 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
 
@@ -34,13 +31,13 @@ const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
 
 	return (
 		<Notice variant="info" title={ title }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text as="p">
 					{ __( 'Create your mailbox now and start using your custom email address.' ) }
 				</Text>
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					{ domains.map( ( { domain } ) => (
-						<HStack key={ domain }>
+						<Stack gap="sm" align="center" justify="space-between" key={ domain }>
 							<RouterLink to="/emails/set-up-mailbox/$domain" params={ { domain } }>
 								{ sprintf(
 									// translators: %s is a domain name
@@ -48,10 +45,10 @@ const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
 									domain
 								) }
 							</RouterLink>
-						</HStack>
+						</Stack>
 					) ) }
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Notice>
 	);
 };

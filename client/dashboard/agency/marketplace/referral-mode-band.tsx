@@ -2,13 +2,12 @@ import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automatt
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	Button,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { Card, CardBody } from '../../components/card';
@@ -110,14 +109,14 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 		return (
 			<Card className="referral-mode-band" size="small">
 				<CardBody>
-					<HStack spacing={ 3 } justify="flex-start" wrap>
+					<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
 						<Text className="referral-mode-band__status">
 							{ createInterpolateElement( copy.summary, { strong: <strong /> } ) }
 						</Text>
 						<Button ref={ howItWorksRef } variant="link" onClick={ () => toggleFolded( false ) }>
 							{ __( 'How it works' ) }
 						</Button>
-					</HStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);
@@ -132,7 +131,13 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 	return (
 		<Card className="referral-mode-band">
 			<div className="referral-mode-band__layout">
-				<VStack spacing={ 3 } alignment="topLeft" className="referral-mode-band__intro">
+				<Stack
+					direction="column"
+					gap="md"
+					align="flex-start"
+					justify="flex-start"
+					className="referral-mode-band__intro"
+				>
 					<Text
 						className="referral-mode-band__status"
 						size={ 12 }
@@ -144,7 +149,7 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 					<Heading level={ 2 } size={ 15 } weight={ 500 } className="referral-mode-band__headline">
 						{ copy.headline }
 					</Heading>
-					<HStack spacing={ 4 } justify="flex-start" expanded={ false }>
+					<Stack gap="lg" align="center" justify="flex-start">
 						<Button
 							ref={ gotItRef }
 							variant="secondary"
@@ -162,8 +167,8 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 								} )
 							}
 						/>
-					</HStack>
-				</VStack>
+					</Stack>
+				</Stack>
 				<ol className="referral-mode-band__steps">
 					{ steps.map( ( step ) => (
 						<li key={ step.caption } className="referral-mode-band__step">

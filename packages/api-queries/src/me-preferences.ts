@@ -49,6 +49,7 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
 	'agency-program-checkout-redirect-modal-dismissed': false,
+	'agents-manager-webmcp-disabled': false,
 };
 
 const staticPreferenceStatIds: Record< string, string > = {
@@ -87,6 +88,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
 	'a4a-library-read-resources': 'a4aread',
 	'agency-program-checkout-redirect-modal-dismissed': 'jpprorm',
+	'agents-manager-webmcp-disabled': 'amwmcp',
 };
 
 const dynamicPreferenceStatPrefixes: Record< string, string > = {
@@ -101,6 +103,7 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'hosting-dashboard-domain-dns-default-cname-notice-dismissed': 'dnscnam',
 	'cancel-flow-start': 'cncstrt',
 	'free-plan-trial-notice-dismissed': 'trialnt',
+	'free-plan-trial-offer-dismissed': 'trialof',
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',

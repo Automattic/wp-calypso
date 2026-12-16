@@ -1,5 +1,6 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
 import { isOnboardingFlow } from '@automattic/onboarding';
 import { createElement } from 'react';
@@ -134,7 +135,7 @@ export default {
 		const { flowName, lang } = context.params;
 
 		if ( shouldRedirectLegacyPlanFlow( flowName ) ) {
-			window.location.replace( getLegacyPlanFlowRedirect( flowName, context.query, lang ) );
+			browserLocation.replace( getLegacyPlanFlowRedirect( flowName, context.query, lang ) );
 			return;
 		}
 
@@ -142,24 +143,24 @@ export default {
 			// The legacy flow fell back to the stored site when the query had none.
 			const siteSlug =
 				context.query?.siteSlug || getSignupDependencyStore( context.store.getState() )?.siteSlug;
-			window.location.replace(
+			browserLocation.replace(
 				getLegacyLaunchSiteRedirect( { ...context.query, ...( siteSlug && { siteSlug } ) } )
 			);
 			return;
 		}
 
 		if ( flowName === LEGACY_WOOCOMMERCE_INSTALL_FLOW ) {
-			window.location.replace( getWooCommercePluginPage( context.query?.siteSlug ) );
+			browserLocation.replace( getWooCommercePluginPage( context.query?.siteSlug ) );
 			return;
 		}
 
 		if ( flowName === LEGACY_WEBSITE_DESIGN_SERVICES_FLOW ) {
-			window.location.replace( getWebsiteDesignServicesRedirect( lang, context.querystring ) );
+			browserLocation.replace( getWebsiteDesignServicesRedirect( lang, context.querystring ) );
 			return;
 		}
 
 		if ( flowName === STUDENT_START_FLOW ) {
-			window.location.replace( getStudentFlowRedirect( lang, context.querystring ) );
+			browserLocation.replace( getStudentFlowRedirect( lang, context.querystring ) );
 			return;
 		}
 

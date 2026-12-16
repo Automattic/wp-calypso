@@ -19,7 +19,11 @@ import {
 } from '../../../../../../../sites/deployments/utils/deployment-tracks';
 import type { ConnectRepositoryFormData } from '../../../../../../../sites/deployments/components/connect-repository-form';
 
-export default function ConnectRepository( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsRepositoriesConnectScreen( {
+	siteSlug,
+}: {
+	siteSlug: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: installations = [] } = useQuery( githubInstallationsQuery() );
 	const navigate = useNavigate();

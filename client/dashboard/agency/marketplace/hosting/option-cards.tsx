@@ -1,11 +1,6 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, __experimentalText as Text } from '@wordpress/components';
 import { check } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../components/card';
 
@@ -62,18 +57,18 @@ export default function OptionCards( {
 						} }
 					>
 						<CardBody>
-							<VStack spacing={ 2 }>
-								<HStack justify="space-between" alignment="center">
+							<Stack direction="column" gap="sm">
+								<Stack gap="sm" align="center" justify="space-between">
 									<Text weight={ 600 }>{ option.label }</Text>
 									<Icon icon={ check } className="dashboard-marketplace-hosting__option-check" />
-								</HStack>
+								</Stack>
 								<Text variant="muted">{ option.description }</Text>
 								{ option.tag && (
-									<HStack justify="flex-start">
+									<Stack gap="sm" align="center" justify="flex-start">
 										<Badge>{ option.tag }</Badge>
-									</HStack>
+									</Stack>
 								) }
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 				);

@@ -3,13 +3,11 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import AddMailboxes from 'calypso/my-sites/email/add-mailboxes';
 import EmailForwardsAdd from 'calypso/my-sites/email/email-forwards-add';
-import EmailHome from 'calypso/my-sites/email/email-management/email-home';
 import TitanControlPanelRedirect from 'calypso/my-sites/email/email-management/titan-control-panel-redirect';
 import TitanManageMailboxes from 'calypso/my-sites/email/email-management/titan-manage-mailboxes';
 import TitanManagementIframe from 'calypso/my-sites/email/email-management/titan-management-iframe';
 import EmailProvidersInDepthComparison from 'calypso/my-sites/email/email-providers-comparison/in-depth';
 import { castIntervalLength } from 'calypso/my-sites/email/email-providers-comparison/interval-length';
-import EmailProvidersStackedComparison from 'calypso/my-sites/email/email-providers-comparison/stacked';
 import { EmailProvider } from 'calypso/my-sites/email/form/mailboxes/types';
 import MailboxesManagement from 'calypso/my-sites/email/mailboxes';
 import * as paths from 'calypso/my-sites/email/paths';
@@ -131,32 +129,6 @@ export default {
 		next();
 	},
 
-	emailManagementPurchaseNewEmailAccount( pageContext, next ) {
-		pageContext.primary = (
-			<CalypsoShoppingCartProvider>
-				<PageViewTracker
-					path={ paths.getPurchaseNewEmailAccountPath( ':site', ':domain' ) }
-					title="Email Comparison"
-					properties={ {
-						source: pageContext.query.source,
-						context: 'email-purchase',
-						provider: pageContext.query.provider,
-					} }
-				/>
-
-				<EmailProvidersStackedComparison
-					comparisonContext="email-purchase"
-					selectedDomainName={ pageContext.params.domain }
-					selectedEmailProviderSlug={ pageContext.query.provider }
-					selectedIntervalLength={ castIntervalLength( pageContext.query.interval ) }
-					source={ pageContext.query.source }
-				/>
-			</CalypsoShoppingCartProvider>
-		);
-
-		next();
-	},
-
 	emailManagementInDepthComparison( pageContext, next ) {
 		pageContext.primary = (
 			<CalypsoShoppingCartProvider>
@@ -199,31 +171,6 @@ export default {
 		page.redirect(
 			paths.getEmailManagementPath( pageContext.params.site, pageContext.params.domain )
 		);
-	},
-
-	emailManagement( pageContext, next ) {
-		pageContext.primary = (
-			<CalypsoShoppingCartProvider>
-				<PageViewTracker
-					path={ paths.getEmailManagementPath(
-						':site',
-						pageContext.params.domain ? ':domain' : null
-					) }
-					title="Email Home"
-					properties={ { source: pageContext.query.source } }
-				/>
-
-				<EmailHome
-					source={ pageContext.query.source }
-					context={ pageContext.section.name }
-					selectedDomainName={ pageContext.params.domain }
-					selectedEmailProviderSlug={ pageContext.query.provider }
-					selectedIntervalLength={ castIntervalLength( pageContext.query.interval ) }
-				/>
-			</CalypsoShoppingCartProvider>
-		);
-
-		next();
 	},
 
 	emailManagementMailboxes( pageContext, next ) {

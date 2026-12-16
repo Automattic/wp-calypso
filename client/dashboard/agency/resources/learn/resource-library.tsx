@@ -2,12 +2,11 @@ import { formatNumber } from '@automattic/number-formatters';
 import {
 	Button,
 	__experimentalSpacer as Spacer,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { Card } from '../../../components/card';
 import { DataViews } from '../../../components/dataviews';
@@ -119,14 +118,14 @@ export default function ResourceLibrary( {
 						) }
 						search
 					>
-						<HStack justify="space-between" wrap>
-							<HStack justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<WPDataViews.Search label={ __( 'Search resources' ) } />
 								<WPDataViews.LayoutSwitcher />
 								<WPDataViews.FiltersToggle />
-							</HStack>
+							</Stack>
 							<StageFilter view={ view } onChangeView={ onChangeView } />
-						</HStack>
+						</Stack>
 						<Spacer marginBottom={ 4 }>
 							<WPDataViews.FiltersToggled className="dashboard-resources-learn__filters-toggled" />
 						</Spacer>
@@ -142,7 +141,7 @@ export default function ResourceLibrary( {
 				) }
 				{ filteredData.length > 0 && (
 					<Spacer marginTop={ 8 }>
-						<VStack spacing={ 3 } alignment="center">
+						<Stack direction="column" gap="md" align="center" justify="center">
 							<Text variant="muted" role="status">
 								{ sprintf(
 									/* translators: 1: Number of resources shown. 2: Number of matching resources. */
@@ -167,7 +166,7 @@ export default function ResourceLibrary( {
 									{ __( 'Load more' ) }
 								</Button>
 							) }
-						</VStack>
+						</Stack>
 					</Spacer>
 				) }
 				{ selected && (

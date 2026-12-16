@@ -154,8 +154,11 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+						features={ {
+							markAsUnread: isMarkAsUnreadEnabled,
+							markAllAsRead: isMarkAllAsReadEnabled,
+							fullView: isFullViewEnabled,
+						} }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
@@ -199,9 +202,12 @@ const RedesignedNotifications = ( {
 					<NotificationApp
 						locale={ locale }
 						isDismissible={ isMobile }
-						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-						onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+						features={ {
+							markAsUnread: isMarkAsUnreadEnabled,
+							markAllAsRead: isMarkAllAsReadEnabled,
+							fullView: isFullViewEnabled,
+						} }
+						onOpenFullView={ openFullViewInNewTab }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }

@@ -6,7 +6,7 @@ import {
 	findFirstSimilarPlanKey,
 	getPlan,
 } from '@automattic/calypso-products';
-import { Button, FormInputValidation, FormLabel } from '@automattic/components';
+import { Button, FormInputValidation, FormLabel, LoadingPlaceholder } from '@automattic/components';
 import { mapValues, pickBy } from '@automattic/js-utils';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
@@ -26,6 +26,7 @@ import MetaTitleEditor from 'calypso/components/seo/meta-title-editor';
 import { toApi as seoTitleToApi } from 'calypso/components/seo/meta-title-editor/mappings';
 import SupportInfo from 'calypso/components/support-info';
 import WebPreview from 'calypso/components/web-preview';
+import log from 'calypso/lib/catch-js-errors/log';
 import { protectForm } from 'calypso/lib/protect-form';
 import { getFirstConflictingPlugin } from 'calypso/lib/seo';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -75,12 +76,12 @@ export class SiteSettingsFormSEO extends Component {
 		if (
 			! dirtyFields.has( 'frontPageMetaDescription' ) &&
 			! isEqual(
-				props.selectedSite.options?.advanced_seo_front_page_description,
+				props.selectedSite?.options?.advanced_seo_front_page_description,
 				state.frontPageMetaDescription
 			)
 		) {
 			nextState.frontPageMetaDescription =
-				props.selectedSite.options?.advanced_seo_front_page_description;
+				props.selectedSite?.options?.advanced_seo_front_page_description;
 		}
 
 		if ( Object.keys( nextState ).length > 0 ) {
@@ -92,6 +93,17 @@ export class SiteSettingsFormSEO extends Component {
 
 	componentDidMount() {
 		this.refreshCustomTitles();
+
+		// Report a site that never loads, which would otherwise leave the placeholder up silently.
+		this.missingSiteTimer = setTimeout( () => {
+			if ( ! this.props.selectedSite ) {
+				log( 'SEO settings: selected site did not load', { siteId: this.props.siteId } );
+			}
+		}, 15000 );
+	}
+
+	componentWillUnmount() {
+		clearTimeout( this.missingSiteTimer );
 	}
 
 	handleSubmitSuccess() {
@@ -219,6 +231,12 @@ export class SiteSettingsFormSEO extends Component {
 			isFetchingSettings,
 			isSavingSettings,
 		} = this.props;
+
+		// The selected site can be missing while it loads.
+		if ( ! selectedSite ) {
+			return <LoadingPlaceholder minHeight="200px" />;
+		}
+
 		const { slug = '', URL: siteUrl = '' } = selectedSite;
 		const {
 			frontPageMetaDescription,

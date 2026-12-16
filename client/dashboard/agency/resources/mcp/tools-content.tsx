@@ -3,11 +3,11 @@ import {
 	ToggleControl,
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../components/card';
 import { getAbilitiesForToolType } from './tool-types';
@@ -201,7 +201,7 @@ export default function McpTools( {
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Card>
 				<CardBody>
 					<ToggleControl
@@ -214,7 +214,7 @@ export default function McpTools( {
 				</CardBody>
 			</Card>
 
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				{ groups.map( ( group ) => {
 					const allGroupEnabled = group.abilities.every( ( ability ) => ability.enabled );
 					const isOpen = openGroups.has( group.slug );
@@ -228,7 +228,7 @@ export default function McpTools( {
 									spacing={ 4 }
 									direction={ isDesktop ? 'row' : 'column' }
 								>
-									<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
+									<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 										<Text truncate as="h3" weight={ 600 } size={ 14 }>
 											{ group.label }
 										</Text>
@@ -237,8 +237,8 @@ export default function McpTools( {
 												{ group.description }
 											</Text>
 										) }
-									</VStack>
-									<HStack justify="flex-end" alignment="center" spacing={ 2 } expanded={ false }>
+									</Stack>
+									<Stack gap="sm" align="center" justify="flex-end">
 										<ToggleControl
 											__nextHasNoMarginBottom
 											checked={ allGroupEnabled }
@@ -260,14 +260,14 @@ export default function McpTools( {
 											aria-expanded={ isOpen }
 											onClick={ () => toggleGroupOpen( group ) }
 										/>
-									</HStack>
+									</Stack>
 								</HStack>
 							</CardBody>
 							{ isOpen && (
 								<>
 									<CardDivider style={ { borderColor: 'var(--color-border-subtle)' } } />
 									<CardBody>
-										<VStack spacing={ 4 }>
+										<Stack direction="column" gap="lg">
 											{ group.abilities.map( ( ability ) => (
 												<ToggleControl
 													__nextHasNoMarginBottom
@@ -279,14 +279,14 @@ export default function McpTools( {
 													onChange={ ( next: boolean ) => onToggleAbility( ability.name, next ) }
 												/>
 											) ) }
-										</VStack>
+										</Stack>
 									</CardBody>
 								</>
 							) }
 						</Card>
 					);
 				} ) }
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

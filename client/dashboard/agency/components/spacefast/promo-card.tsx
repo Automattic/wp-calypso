@@ -2,14 +2,12 @@ import {
 	Button,
 	Icon,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { focus } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { check, close, pause, play } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { Card, CardBody } from '../../../components/card';
@@ -113,10 +111,12 @@ export default function SpacefastPromoCard( {
 							onClick={ handleClose }
 						/>
 					) }
-					<VStack spacing={ 4 } alignment="flex-start">
-						<HStack
-							alignment="left"
-							wrap
+					<Stack direction="column" gap="lg" align="flex-start">
+						<Stack
+							gap="sm"
+							align="center"
+							justify="flex-start"
+							wrap="wrap"
 							className={ clsx( 'a4a-spacefast-promo__title', { 'is-dismissible': !! onClose } ) }
 						>
 							<Heading level={ 2 } size={ 20 } weight={ 500 }>
@@ -124,19 +124,31 @@ export default function SpacefastPromoCard( {
 							</Heading>
 							<Badge intent="stable">{ __( 'New' ) }</Badge>
 							<Badge intent="draft">{ __( 'Build with AI' ) }</Badge>
-						</HStack>
+						</Stack>
 						<Text size={ 15 }>{ description }</Text>
-						<VStack as="ul" role="list" spacing={ 1 } className="a4a-spacefast-promo__features">
+						<Stack
+							direction="column"
+							gap="xs"
+							render={ <ul /> }
+							role="list"
+							className="a4a-spacefast-promo__features"
+						>
 							{ features.map( ( feature ) => (
-								<HStack as="li" key={ feature } alignment="topLeft" spacing={ 1 }>
+								<Stack
+									gap="xs"
+									align="flex-start"
+									justify="flex-start"
+									render={ <li /> }
+									key={ feature }
+								>
 									<Icon icon={ check } size={ 24 } className="a4a-spacefast-promo__check" />
 									<Text size={ 15 } lineHeight="24px">
 										{ feature }
 									</Text>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
-						<HStack alignment="left" spacing={ 4 } wrap>
+						</Stack>
+						<Stack gap="lg" align="center" justify="flex-start" wrap="wrap">
 							<Button
 								__next40pxDefaultSize
 								variant="primary"
@@ -151,9 +163,9 @@ export default function SpacefastPromoCard( {
 							<Button variant="link" onClick={ () => setIsTermsOpen( true ) }>
 								{ __( 'Offer terms' ) }
 							</Button>
-						</HStack>
+						</Stack>
 						{ isTermsOpen && <SpacefastTermsModal onClose={ () => setIsTermsOpen( false ) } /> }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</div>
 		</Card>

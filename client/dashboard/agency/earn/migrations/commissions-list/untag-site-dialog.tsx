@@ -7,11 +7,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
 	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import type { ShowSuccessNotice, TaggedSite } from '../types';
 
 export default function UntagSiteDialog( {
@@ -73,7 +73,7 @@ export default function UntagSiteDialog( {
 			onCancel={ onClose }
 			onConfirm={ onConfirm }
 		>
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				<Heading level={ 2 } size={ 20 }>
 					{ __( 'Untag site' ) }
 				</Heading>
@@ -89,7 +89,7 @@ export default function UntagSiteDialog( {
 						{ b: <b /> }
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		</ConfirmDialog>
 	);
 }

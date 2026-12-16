@@ -1,8 +1,9 @@
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
@@ -29,7 +30,7 @@ function Upsell( { ...props }: UpsellProps ) {
 	const declineButtonText = props.declineButtonText ?? __( 'Cancel my current plan' );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<SectionHeader level={ 3 } title={ props.title } />
 			<div className="cancel-purchase-form__upsell-text">{ props.children }</div>
 			<ButtonStack justify="flex-start">
@@ -54,7 +55,7 @@ function Upsell( { ...props }: UpsellProps ) {
 					{ declineButtonText }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 

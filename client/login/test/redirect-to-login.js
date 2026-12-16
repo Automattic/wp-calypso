@@ -1,10 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import redirectLoggedIn from 'calypso/login/redirect-logged-in/index.web';
 import { getCurrentUserEmail, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-const originalLocation = window.location;
 
 vi.mock( 'calypso/state/current-user/selectors', () => ( {
 	getCurrentUserEmail: vi.fn(),
@@ -29,52 +29,52 @@ describe( 'redirectLoggedIn', () => {
 			};
 			next = vi.fn();
 
-			Object.defineProperty( window, 'location', {
-				value: { assign: vi.fn(), pathname: '', origin: 'https://wordpress.com' },
-				writable: true,
-			} );
+			jsdom.reconfigure( { url: 'https://wordpress.com/' } );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			Object.defineProperty( window, 'location', originalLocation );
+			vi.restoreAllMocks();
+			jsdom.reconfigure( { url: 'https://example.com/' } );
 		} );
 
 		test( 'should redirect home when no redirect is passed', () => {
 			redirectLoggedIn( { ...context, query: {} }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'should redirect home when bare root is passed', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: '/' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'should redirect home when bare root carries a query or hash', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: '/?source=magic-login' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 
 			redirectLoggedIn( { ...context, query: { redirect_to: '/#section' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 2 );
+			expect( browserLocation.assign ).toHaveBeenLastCalledWith( '/home' );
 		} );
 
 		test( 'should redirect home when invalid internal url is passed', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: '////test.com' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'should redirect according to valid internal redirect_to', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: '/home' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'should redirect home when invalid external url is provided', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: 'invalid-external-url' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'should redirect according to allowed external url', () => {
@@ -83,13 +83,15 @@ describe( 'redirectLoggedIn', () => {
 				{ ...context, query: { redirect_to: 'https://agencies.automattic.com' } },
 				next
 			);
-			expect( window.location ).toBe( 'https://agencies.automattic.com' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith(
+				'https://agencies.automattic.com'
+			);
 		} );
 
 		test( 'redirects to homepage when not allowed external url is provided', () => {
 			isUserLoggedIn.mockReturnValue( true );
 			redirectLoggedIn( { ...context, query: { redirect_to: 'https://test.com' } }, next );
-			expect( window.location ).toBe( '/home' );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( '/home' );
 		} );
 
 		test( 'redirects outside magic-link use even when a subscription confirmation email differs', () => {
@@ -102,12 +104,11 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).not.toHaveBeenCalled();
-			expect( window.location ).toBe( redirectTo );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
 		} );
 
 		test( 'calls next without redirecting for a confirm-subscription link targeting a different email', () => {
 			getCurrentUserEmail.mockReturnValue( 'alice@example.com' );
-			const initialLocation = window.location;
 			const query = {
 				email: 'bob@example.com',
 				redirect_to: 'https://subscribe.wordpress.com/?email=bob%40example.com&activate=abc123',
@@ -125,7 +126,7 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).toHaveBeenCalledTimes( 1 );
-			expect( window.location ).toBe( initialLocation );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 
 		test( 'redirects to subscribe.wordpress.com when the confirm-subscription email matches the logged-in user', () => {
@@ -146,12 +147,11 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).not.toHaveBeenCalled();
-			expect( window.location ).toBe( redirectTo );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
 		} );
 
 		test( 'calls next without redirecting when confirm-subscription params are in context.state', () => {
 			getCurrentUserEmail.mockReturnValue( 'alice@example.com' );
-			const initialLocation = window.location;
 
 			redirectLoggedIn(
 				{
@@ -168,7 +168,7 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).toHaveBeenCalledTimes( 1 );
-			expect( window.location ).toBe( initialLocation );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 		} );
 
 		test( 'redirects when top-level email param is absent', () => {
@@ -187,7 +187,7 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).not.toHaveBeenCalled();
-			expect( window.location ).toBe( redirectTo );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
 		} );
 
 		test( 'redirects when subscribe.wordpress.com redirect_to has no activate parameter', () => {
@@ -207,7 +207,7 @@ describe( 'redirectLoggedIn', () => {
 			);
 
 			expect( next ).not.toHaveBeenCalled();
-			expect( window.location ).toBe( redirectTo );
+			expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith( redirectTo );
 		} );
 	} );
 } );

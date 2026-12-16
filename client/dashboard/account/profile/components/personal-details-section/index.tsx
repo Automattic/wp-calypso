@@ -10,13 +10,12 @@ import {
 	BaseControl,
 	Button,
 	TextareaControl,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, Field, Form, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useMemo, useCallback } from 'react';
 import { isValidUrl } from '../../../../../lib/importer/url-validation';
 import { useAuth } from '../../../../app/auth';
@@ -223,7 +222,7 @@ export default function PersonalDetailsSection() {
 			<FlashMessage id="username" message={ __( 'Username saved.' ) } />
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						{ /* Email verification banner */ }
 						<EmailVerificationBanner
 							userSettings={ userSettings }
@@ -242,7 +241,7 @@ export default function PersonalDetailsSection() {
 						</BaseControl>
 
 						{ /* First & last name */ }
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<DataForm< UserSettings >
 								data={ data }
 								fields={ fields }
@@ -255,7 +254,7 @@ export default function PersonalDetailsSection() {
 									'Used to fill in forms, such as domain contact details, or whenever we need your official name.'
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 
 						{ /* Username & display name */ }
 						<UsernameSection
@@ -298,7 +297,7 @@ export default function PersonalDetailsSection() {
 							onChange={ handleFieldChange }
 						/>
 
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								variant="primary"
 								type="submit"
@@ -307,8 +306,8 @@ export default function PersonalDetailsSection() {
 							>
 								{ __( 'Save' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</form>

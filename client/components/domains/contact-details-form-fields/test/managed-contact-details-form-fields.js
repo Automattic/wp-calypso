@@ -75,6 +75,30 @@ describe( 'ManagedContactDetailsFormFields', () => {
 		} );
 	} );
 
+	describe( 'organization notice', () => {
+		const getNotice = () => document.querySelector( '.components-notice' );
+
+		it( 'is hidden until an organization is entered', async () => {
+			const { user } = renderForm();
+			expect( getNotice() ).not.toBeInTheDocument();
+			await user.type( screen.getByLabelText( 'Organization' ), 'A' );
+			expect( getNotice() ).toBeVisible();
+		} );
+
+		it( 'is shown when the organization is pre-populated', () => {
+			renderForm( { organization: 'Acme' } );
+			expect( getNotice() ).toBeVisible();
+		} );
+
+		it( 'is hidden behind the business link until an organization is entered', async () => {
+			const { user } = renderForm( {}, { isOrganizationBehindLink: true } );
+			await user.click( screen.getByRole( 'button', { name: 'Buying for a business?' } ) );
+			expect( getNotice() ).not.toBeInTheDocument();
+			await user.type( screen.getByLabelText( 'Organization' ), 'A' );
+			expect( getNotice() ).toBeVisible();
+		} );
+	} );
+
 	describe( 'phone country', () => {
 		const lastPhoneValue = () => mockPhoneInput.mock.lastCall[ 0 ].value;
 

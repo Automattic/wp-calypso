@@ -1,5 +1,5 @@
 import { Metrics } from '@automattic/api-core';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { useState, useRef } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import CoreMetrics from '../core-metrics';
@@ -33,7 +33,7 @@ export default function Report( {
 	};
 
 	return (
-		<VStack spacing={ 8 }>
+		<Stack direction="column" gap="2xl">
 			<CoreMetricsPerformance
 				value={ report.crux_score ?? report.overall_score }
 				onRecommendationsFilterChange={ handleFilterChange }
@@ -54,6 +54,6 @@ export default function Report( {
 				</Card>
 			) }
 			<ReportFooter />
-		</VStack>
+		</Stack>
 	);
 }

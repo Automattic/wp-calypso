@@ -1,4 +1,3 @@
-import { isPlansPageUntangled } from 'calypso/lib/plans/untangling-plans-experiment';
 import {
 	isScheduledUpdatesMultisiteCreateRoute,
 	isScheduledUpdatesMultisiteEditRoute,
@@ -55,8 +54,8 @@ export function getShouldShowCollapsedGlobalSidebar( params: GetSidebarTypeParam
 	return sidebarType === SidebarType.GlobalCollapsed;
 }
 
-export function shouldShowSiteDashboard( { state, route }: GetSidebarTypeParams ) {
-	return isInRoute( route, getSiteDashboardRoutes( state ) );
+export function shouldShowSiteDashboard( { route }: GetSidebarTypeParams ) {
+	return isInRoute( route, getSiteDashboardRoutes() );
 }
 
 function shouldShowPluginDashboard( { route }: GetSidebarTypeParams ) {
@@ -68,18 +67,9 @@ function shouldShowPluginDashboard( { route }: GetSidebarTypeParams ) {
 // Calypso routes for which we show the Site Dashboard.
 // Calypso routes not listed here will be shown in nav unification instead.
 // See: pfsHM7-Dn-p2.
-function getSiteDashboardRoutes( state: AppState ) {
+function getSiteDashboardRoutes() {
 	return [
 		'/overview/',
-		'/hosting-config/',
-		'/github-deployments/',
-		'/site-monitoring/',
-		'/sites/performance/',
-		'/site-logs/',
-		'/hosting-features/',
-		'/staging-site/',
-		'/sites/settings',
-		...( isPlansPageUntangled( state ) ? [ '/plans' ] : [] ),
 
 		// Domain Management
 		'/domains/manage/all/overview',

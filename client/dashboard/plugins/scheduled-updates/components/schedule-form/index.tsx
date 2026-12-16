@@ -1,5 +1,6 @@
-import { Button, Notice, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
@@ -127,7 +128,7 @@ export function ScheduledUpdatesForm( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<SectionHeader title={ __( '1. Select sites' ) } />
 					<SitesSelection
 						selection={ selectedSiteIds }
@@ -176,7 +177,7 @@ export function ScheduledUpdatesForm( {
 							{ submitLabel }
 						</Button>
 					</div>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

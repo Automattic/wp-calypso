@@ -1,10 +1,10 @@
 import { siteBySlugQuery, siteSettingsMutation, siteSettingsQuery } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
@@ -45,7 +45,7 @@ const form = {
 	fields: [ { id: 'is_fully_managed_agency_site' } as FormField ],
 };
 
-export default function SettingsAgency( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAgencyScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: siteSettings } = useQuery( siteSettingsQuery( site.ID ) );
 	const mutation = useMutation(
@@ -83,7 +83,7 @@ export default function SettingsAgency( { siteSlug }: { siteSlug: string } ) {
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< SiteSettings >
 								data={ formData }
@@ -103,7 +103,7 @@ export default function SettingsAgency( { siteSlug }: { siteSlug: string } ) {
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

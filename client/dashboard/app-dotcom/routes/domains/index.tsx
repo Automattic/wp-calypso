@@ -49,7 +49,7 @@ const defaultView = {
 	],
 };
 
-function Domains() {
+export default function DomainsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const fields = useFields( { showPrimaryDomainBadge: false } );
 	const { data: sites } = useSuspenseQuery( sitesQuery() );
@@ -162,5 +162,3 @@ function Domains() {
 		</>
 	);
 }
-
-export default Domains;

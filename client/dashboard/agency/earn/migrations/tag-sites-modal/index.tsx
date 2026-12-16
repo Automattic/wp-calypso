@@ -9,12 +9,11 @@ import {
 	Modal,
 	SelectControl,
 	TextControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import ModalStickyFooter from '../../../components/modal-sticky-footer';
@@ -141,18 +140,17 @@ export default function MigrationsTagSitesModal( {
 			onRequestClose={ handleOnClose }
 			size="large"
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ __(
 						'This list shows every site connected to your account. Tag the ones you moved to Automattic so we can pay you for them.'
 					) }
 				</Text>
-				<HStack
-					className="migrations-tag-sites-modal__instruction"
-					spacing={ 2 }
-					alignment="flex-start"
+				<Stack
+					gap="sm"
+					align="flex-start"
 					justify="flex-start"
-					expanded={ false }
+					className="migrations-tag-sites-modal__instruction"
 				>
 					<Icon size={ 18 } icon={ info } />
 					<Text variant="muted">
@@ -160,7 +158,7 @@ export default function MigrationsTagSitesModal( {
 							'Can’t find a site you moved? Ensure the Automattic for Agencies plugin is connected in WP-Admin to display the site here.'
 						) }
 					</Text>
-				</HStack>
+				</Stack>
 				<SelectControl
 					__nextHasNoMarginBottom
 					label={ __( 'Hosting provider' ) }
@@ -188,7 +186,7 @@ export default function MigrationsTagSitesModal( {
 						locale={ locale }
 					/>
 				) }
-			</VStack>
+			</Stack>
 			<ModalStickyFooter>
 				<ButtonStack justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ handleOnClose }>

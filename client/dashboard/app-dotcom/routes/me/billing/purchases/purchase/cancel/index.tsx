@@ -17,7 +17,6 @@ import {
 	userPreferenceMutation,
 	hasPurchaseBeenExtendedQuery,
 	siteLatestAtomicTransferQuery,
-	siteFeaturesQuery,
 	removePurchaseMutation,
 	userPreferenceQuery,
 	userPurchasesQuery,
@@ -31,10 +30,11 @@ import {
 	type QueryCacheNotifyEvent,
 } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { Spinner, __experimentalVStack as VStack } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf, __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -97,9 +97,9 @@ import {
 	isDotcomPlan,
 	isOneTimePurchase,
 } from '../../../../../../../utils/purchase';
-import { purchasesRoute } from '../../route';
-import { purchaseSettingsRoute } from '../route';
-import { cancelPurchaseRoute } from './route';
+import { billingPurchasesRoute } from '../../route';
+import { billingPurchaseRoute } from '../route';
+import { billingPurchaseCancelRoute } from './route';
 import type { CancelPurchaseState } from '../../../../../../../billing/purchase-cancellation/types';
 import type { Purchase, MarketingSurveyDetails, UserPreferences } from '@automattic/api-core';
 import type { ChangeEvent } from 'react';
@@ -109,13 +109,13 @@ import type { ChangeEvent } from 'react';
  * re-stripping stale server data that still includes the just-deleted purchase.
  */
 const CACHE_GUARD_DURATION_MS = 15_000;
-export default function CancelPurchase() {
+export default function BillingPurchaseCancelScreen() {
 	// TanStack Router keeps the component mounted across search-param changes,
 	// so stale state from a prior cancel-flow run can persist when the user
 	// swaps intent (e.g. navigating from Cancel to Remove on Purchase Settings).
 	// Keying the inner component on intent lets React remount it, resetting all
 	// local state to its initial values.
-	const search = useSearch( { from: cancelPurchaseRoute.fullPath } );
+	const search = useSearch( { from: billingPurchaseCancelRoute.fullPath } );
 	const intent = getCancelIntentFromSearch( search );
 	return <CancelPurchaseInner key={ intent ?? 'fallback' } />;
 }
@@ -129,7 +129,7 @@ function CancelPurchaseInner() {
 		questionOneOrder: [],
 		initialized: false,
 	} );
-	const { purchaseId } = cancelPurchaseRoute.useParams();
+	const { purchaseId } = billingPurchaseCancelRoute.useParams();
 	const getCancelPurchaseSurveyCompletedPreferenceKey = (
 		purchaseId: string | number
 	): keyof UserPreferences => {
@@ -173,10 +173,6 @@ function CancelPurchaseInner() {
 
 	const { data: sitePurchases } = useQuery( {
 		...sitePurchasesQuery( purchase.blog_id ),
-		enabled: purchaseHasQueryableSite,
-	} );
-	const { data: siteFeatures, isLoading: siteFeaturesQueryIsLoading } = useQuery( {
-		...siteFeaturesQuery( purchase.blog_id ),
 		enabled: purchaseHasQueryableSite,
 	} );
 	const { data: plans } = useSuspenseQuery( plansQuery() );
@@ -274,11 +270,11 @@ function CancelPurchaseInner() {
 			( ! purchase.can_disable_auto_renew ||
 				purchase.product_slug === DomainProductSlugs.TRANSFER_IN )
 		) {
-			navigate( { to: purchaseSettingsRoute.fullPath, params: { purchaseId: purchase.ID } } );
+			navigate( { to: billingPurchaseRoute.fullPath, params: { purchaseId: purchase.ID } } );
 			return;
 		}
 
-		navigate( { to: purchasesRoute.to } );
+		navigate( { to: billingPurchasesRoute.to } );
 	}, [ purchase, domainReturnLocation, navigate ] );
 
 	const { navigateAfterRemoval, invalidateSiteAfterRemoval } = usePostRemovalNavigation( purchase );
@@ -318,7 +314,7 @@ function CancelPurchaseInner() {
 	// Settings (behind the split cancel/remove experiment). When present,
 	// it drives both the screen variant (copy) and the backend mutation.
 	// When absent (flag-off, old deep link), fall back to today's flowType heuristic.
-	const cancelSearch = useSearch( { from: cancelPurchaseRoute.fullPath } );
+	const cancelSearch = useSearch( { from: billingPurchaseCancelRoute.fullPath } );
 	const intent = getCancelIntentFromSearch( cancelSearch );
 	const displayVariant = getDisplayVariant( intent, flowType );
 	// Fire-on-confirm applies to the Cancel and Auto-renew intents — the user
@@ -360,7 +356,6 @@ function CancelPurchaseInner() {
 		hasQuestionTwo: Boolean( state.questionTwoOrder?.length ),
 		plans,
 		userHasCompletedCancelSurveyForPurchase,
-		isSplitCancelRemoveEnabled,
 	} );
 
 	const initSurveyState = () => {
@@ -395,9 +390,6 @@ function CancelPurchaseInner() {
 
 		const newState: CancelPurchaseState = {
 			...initialSurveyState(),
-			atomicRevertCheckOne: false,
-			atomicRevertCheckTwo: false,
-			atomicRevertConfirmed: false,
 			cancelBundledDomain: false,
 			confirmCancelBundledDomain: false,
 			confirmationPassed: false,
@@ -443,12 +435,6 @@ function CancelPurchaseInner() {
 	const showMarketplaceDialog = () => {
 		setState( ( state ) => ( { ...state, isShowingMarketplaceSubscriptionsDialog: true } ) );
 	};
-
-	const atomicRevertOnClickCheckOne = ( isChecked: boolean ) =>
-		setState( ( state ) => ( { ...state, atomicRevertCheckOne: isChecked } ) );
-
-	const atomicRevertOnClickCheckTwo = ( isChecked: boolean ) =>
-		setState( ( state ) => ( { ...state, atomicRevertCheckTwo: isChecked } ) );
 
 	const recordEvent = useCallback(
 		( name: string, properties: Record< string, unknown > = {} ) => {
@@ -516,7 +502,7 @@ function CancelPurchaseInner() {
 				return;
 			}
 			recordEvent( 'calypso_purchases_cancel_get_discount' );
-			navigate( { to: purchasesRoute.to + `/${ newPurchaseId }` } );
+			navigate( { to: billingPurchasesRoute.to + `/${ newPurchaseId }` } );
 		},
 		[ redirectBack, navigate, recordEvent ]
 	);
@@ -572,7 +558,7 @@ function CancelPurchaseInner() {
 				onSuccess: ( response ) => {
 					if ( response.status === 'completed' ) {
 						navigate( {
-							to: purchaseSettingsRoute.fullPath,
+							to: billingPurchaseRoute.fullPath,
 							params: { purchaseId: purchase.ID },
 							search: { free_month: true },
 						} );
@@ -773,6 +759,7 @@ function CancelPurchaseInner() {
 		) {
 			recordEvent( 'calypso_purchases_cancel_options_eligible', {
 				cancellation_reason: state.questionOneText,
+				variation_shown: showCancelOptionsCards ? 'new_flow' : 'control',
 			} );
 		}
 		changeSurveyStep( nextStep( state.surveyStep ?? '', allSteps ) );
@@ -932,7 +919,7 @@ function CancelPurchaseInner() {
 			{
 				onSuccess: () => {
 					navigate( {
-						to: purchaseSettingsRoute.fullPath,
+						to: billingPurchaseRoute.fullPath,
 						params: { purchaseId: purchase.ID },
 						search: getCancelledSearch(),
 					} );
@@ -1021,7 +1008,7 @@ function CancelPurchaseInner() {
 			const productNoun = getProductNounForCategory( classifyPurchaseForCopy( purchase ) );
 			if ( purchase.will_atomic_revert_after_removal ) {
 				navigate( {
-					to: purchasesRoute.to,
+					to: billingPurchasesRoute.to,
 					search: {
 						removed: productNoun,
 						removedId: purchase.ID,
@@ -1077,7 +1064,7 @@ function CancelPurchaseInner() {
 				onSuccess: () => {
 					invokeSurvicateEvent( 'purchaseCancelled' );
 					navigate( {
-						to: purchaseSettingsRoute.fullPath,
+						to: billingPurchaseRoute.fullPath,
 						params: { purchaseId: purchase.ID },
 						search: getCancelledSearch(),
 					} );
@@ -1118,7 +1105,7 @@ function CancelPurchaseInner() {
 				return;
 			}
 			navigate( {
-				to: purchaseSettingsRoute.fullPath,
+				to: billingPurchaseRoute.fullPath,
 				params: { purchaseId: purchase.ID },
 				search: getCancelledSearch(),
 			} );
@@ -1182,7 +1169,6 @@ function CancelPurchaseInner() {
 	const createdErrorNoticeForRedirect = useRef< boolean >( undefined );
 
 	const isDataLoading =
-		siteFeaturesQueryIsLoading ||
 		( ! lastSiteQueryIsError.current && siteQueryIsLoading ) ||
 		purchaseQueryIsPending ||
 		( Boolean( purchase.meta ) && domainQueryIsPending ) ||
@@ -1343,7 +1329,6 @@ function CancelPurchaseInner() {
 	}
 
 	const isImport = Boolean( site && ( site?.options?.import_engine ?? false ) );
-	const hasBackupsFeature = Boolean( siteFeatures?.active?.includes( 'backups' ) );
 	const siteSlug = purchase.site_slug ?? site?.slug ?? '';
 
 	if ( ! state?.initialized && purchase ) {
@@ -1358,10 +1343,6 @@ function CancelPurchaseInner() {
 
 	const onCustomerConfirmedUnderstandingChange = ( checked: boolean ) => {
 		setState( ( state ) => ( { ...state, customerConfirmedUnderstanding: checked } ) );
-	};
-
-	const onCustomerConfirmedUnderstandingAtomicPlanRevert = ( checked: boolean ) => {
-		setState( ( state ) => ( { ...state, atomicRevertConfirmed: checked } ) );
 	};
 
 	if ( isHundredYearDomain ) {
@@ -1416,11 +1397,6 @@ function CancelPurchaseInner() {
 		( getSolutionsForReason( state.questionOneText ?? '' )?.length ?? 0 ) > 0;
 	const form = (
 		<CancelPurchaseForm
-			atomicRevertCheckOne={ state.atomicRevertCheckOne }
-			atomicRevertCheckTwo={ state.atomicRevertCheckTwo }
-			atomicRevertOnClickCheckOne={ atomicRevertOnClickCheckOne }
-			atomicRevertOnClickCheckTwo={ atomicRevertOnClickCheckTwo }
-			atomicTransfer={ atomicTransfer }
 			cancelBundledDomain={ state.cancelBundledDomain }
 			cancellationInProgress={ state.isLoading || isMutationPending }
 			cancellationOffer={ cancellationOffer }
@@ -1431,7 +1407,6 @@ function CancelPurchaseInner() {
 			downgradePlan={ downgradePlan }
 			flowType={ flowType }
 			freeMonthOfferClick={ freeMonthOfferClick }
-			hasBackupsFeature={ hasBackupsFeature }
 			importQuestionRadio={ state.importQuestionRadio }
 			includedDomainPurchase={ includedDomainPurchase }
 			isAkismet={ isAkismet }
@@ -1505,7 +1480,7 @@ function CancelPurchaseInner() {
 			) : (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							{ form }
 							{ atSurvey && cancelOptionsIsLoading && <Spinner /> }
 							{ ! atSurvey && (
@@ -1524,9 +1499,6 @@ function CancelPurchaseInner() {
 									onCancelConfirmationStateChange={ onCancelConfirmationStateChange }
 									onDomainConfirmationChange={ onDomainConfirmationChange }
 									onCustomerConfirmedUnderstandingChange={ onCustomerConfirmedUnderstandingChange }
-									onCustomerConfirmedUnderstandingAtomicPlanRevert={
-										onCustomerConfirmedUnderstandingAtomicPlanRevert
-									}
 									onKeepSubscriptionClick={ onKeepSubscriptionClick }
 									onCancellationComplete={ onCancellationComplete }
 									onCancellationStart={ onCancellationStart }
@@ -1558,7 +1530,7 @@ function CancelPurchaseInner() {
 									} ) }
 								/>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }

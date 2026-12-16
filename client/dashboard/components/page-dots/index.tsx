@@ -1,5 +1,6 @@
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { pageDot, pageDotFaded } from '../icons';
 
 export interface PageDotsProps {
@@ -37,7 +38,7 @@ export default function PageDots( {
 	getDotLabel = defaultDotLabel,
 }: PageDotsProps ) {
 	return (
-		<HStack spacing={ 0 } justify="center" wrap role="group" aria-label={ label }>
+		<Stack align="center" justify="center" wrap="wrap" role="group" aria-label={ label }>
 			{ Array.from( { length: count }, ( _, index ) => (
 				// The dot takes the button's text colour: the theme colour for the current page.
 				<Button
@@ -50,6 +51,6 @@ export default function PageDots( {
 					onClick={ () => onChange( index ) }
 				/>
 			) ) }
-		</HStack>
+		</Stack>
 	);
 }

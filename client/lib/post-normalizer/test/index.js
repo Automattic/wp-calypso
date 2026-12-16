@@ -969,12 +969,21 @@ describe( 'index', () => {
 			expect( normalized.content ).toBe( '<iframe src="https://spotify.com/"></iframe>' );
 		} );
 
-		test( 'removes iframes with an empty src', () => {
+		test( 'removes iframes whose src resolves to the page itself', () => {
 			const post = {
-				content: '<iframe src=""></iframe>',
+				content:
+					'<iframe src=""></iframe><iframe src=" "></iframe><iframe src="#x"></iframe><iframe src="?a"></iframe><iframe src="&#1;#x"></iframe>',
 			};
 			const normalized = withContentDOM( [ makeEmbedsSafe ] )( post );
 			expect( normalized.content ).toBe( '' );
+		} );
+
+		test( 'removes an iframe element inside SVG and keeps the rest of the post', () => {
+			const post = {
+				content: '<p>Text</p><svg><iframe src="https://example.com/"></iframe></svg>',
+			};
+			const normalized = withContentDOM( [ makeEmbedsSafe ] )( post );
+			expect( normalized.content ).toBe( '<p>Text</p><svg></svg>' );
 		} );
 
 		test( 'removes objects from external posts', () => {

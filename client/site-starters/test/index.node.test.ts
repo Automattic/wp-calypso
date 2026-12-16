@@ -129,7 +129,7 @@ describe( 'site starters server routes', () => {
 		nock( BASE )
 			.get( '/wpcom/v2/site-starters/bakery' )
 			.query( { locale: 'en' } )
-			.reply( 200, { starter: { slug: 'bakery', title: 'Bakery' } } );
+			.reply( 200, { starter: { slug: 'bakery', title: 'Bakery', categories: [] } } );
 
 		const { error, queryClient } = await runFetch( '/starters/:slug', { slug: 'bakery' } );
 
@@ -137,6 +137,48 @@ describe( 'site starters server routes', () => {
 		expect(
 			queryClient.getQueryData( [ 'site-starters', 'starter', 'en', 'bakery' ] )
 		).toMatchObject( { title: 'Bakery' } );
+	} );
+
+	it( 'loads the starters in the same category as a starter', async () => {
+		nock( BASE )
+			.get( '/wpcom/v2/site-starters/bakery' )
+			.query( { locale: 'en' } )
+			.reply( 200, {
+				starter: {
+					slug: 'bakery',
+					title: 'Bakery',
+					categories: [ { slug: 'food-drink', name: 'Food and drink' } ],
+				},
+			} );
+		nock( BASE )
+			.get( '/wpcom/v2/site-starters' )
+			.query( { locale: 'en', category: 'food-drink' } )
+			.reply( 200, { ...emptyList, total: 3 } );
+
+		const { error, queryClient } = await runFetch( '/starters/:slug', { slug: 'bakery' } );
+
+		expect( error ).toBeUndefined();
+		expect(
+			queryClient.getQueryData( [ 'site-starters', 'list', 'en', 'food-drink' ] )
+		).toMatchObject( { total: 3 } );
+	} );
+
+	it( 'renders a starter when its related starters fail to load', async () => {
+		nock( BASE )
+			.get( '/wpcom/v2/site-starters/bakery' )
+			.query( { locale: 'en' } )
+			.reply( 200, {
+				starter: {
+					slug: 'bakery',
+					title: 'Bakery',
+					categories: [ { slug: 'food-drink', name: 'Food and drink' } ],
+				},
+			} );
+		nock( BASE ).get( '/wpcom/v2/site-starters' ).query( true ).reply( 500, {} );
+
+		const { error } = await runFetch( '/starters/:slug', { slug: 'bakery' } );
+
+		expect( error ).toBeUndefined();
 	} );
 
 	it( 'returns a 404 for an unknown starter', async () => {

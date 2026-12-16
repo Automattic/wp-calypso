@@ -1,8 +1,9 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
-import { __experimentalHStack as HStack, Icon } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { commentAuthorAvatar, globe } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { ActivityActorDetails } from '../../types';
 import './style.scss';
 
@@ -113,12 +114,12 @@ export function ActivityActor( { actor }: { actor?: ActivityActorDetails } ) {
 	const mcpIndicator = getMcpIndicator( actor );
 
 	return (
-		<HStack spacing="2" alignment="topLeft" className="site-activity-logs__actor">
+		<Stack gap="sm" align="flex-start" justify="flex-start" className="site-activity-logs__actor">
 			{ icon }
 			<span>
 				{ label }
 				{ mcpIndicator && <span className="site-activity-logs__actor-mcp">{ mcpIndicator }</span> }
 			</span>
-		</HStack>
+		</Stack>
 	);
 }

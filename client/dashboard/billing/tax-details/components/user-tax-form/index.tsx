@@ -9,24 +9,29 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	__experimentalHStack as HStack,
 	__experimentalInputControl as InputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	SelectControl,
 } from '@wordpress/components';
 import { DataForm, type DataFormControlProps, type Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useHelpCenter } from '../../../../app/help-center';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { billingHistoryRoute } from '../../../../app-dotcom/routes/me/billing/history/route';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import RouterLink from '../../../../components/router-link';
 import { wpcomLink } from '../../../../utils/link';
-import { getTaxName, getDataFormCountryCodes, stripCountryCodeFromVatId } from '../../utils';
+import {
+	getTaxName,
+	getDataFormCountryCodes,
+	isManualTaxVerificationCountry,
+	stripCountryCodeFromVatId,
+} from '../../utils';
 import type { UserTaxDetails, UserTaxFormData } from '@automattic/api-core';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
@@ -288,9 +293,12 @@ export default function UserTaxForm() {
 		/* translators: This is a generic name for taxes to use when we do not know the user's country. */
 		__( 'tax (VAT/GST/CT)' );
 	const fallbackTaxName = genericTaxName;
+	const manualVerificationTaxName =
+		/* translators: Shortened form of 'Sales Tax', not a country-specific tax name */
+		__( 'tax' );
 	return (
 		<form onSubmit={ onSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<UserTaxFieldContext.Provider
 					value={ { isDisabled, isVatAlreadySet, canUserEdit, taxName } }
 				>
@@ -300,27 +308,46 @@ export default function UserTaxForm() {
 						form={ form }
 						onChange={ ( edits ) => setLocalData( ( current ) => ( { ...current, ...edits } ) ) }
 					/>
-					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected && selectedCountry && (
-						<Text variant="muted">
-							{ createInterpolateElement(
-								/* translators: This tells the customer that they will need to contact support to add their tax details, <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country, contactSupportLink links to a document asking the customer to contact support. */
-								__(
-									'Unfortunately <nameOfTax></nameOfTax> details for <countryName></countryName> cannot be added via this form. Please <contactSupportLink>contact our Happiness Engineers</contactSupportLink>. Include your <nameOfTax></nameOfTax> number and country code when you contact us.'
-								),
-								{
-									nameOfTax: <span>{ taxName ?? fallbackTaxName }</span>,
-									countryName: <span>{ selectedCountry.name }</span>,
-									contactSupportLink: (
-										<Link
-											href={ wpcomLink( '/help' ) }
-											title={ contactSupportLinkTitle }
-											onClick={ handleOpenCenterChat }
-										/>
+					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected &&
+						selectedCountry &&
+						! isManualTaxVerificationCountry( selectedCountry.code ) && (
+							<Text variant="muted">
+								{ createInterpolateElement(
+									/* translators: <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country. */
+									__(
+										'We do not collect <nameOfTax></nameOfTax> for <countryName></countryName>, so you do not need to add a tax ID. If you would like your <nameOfTax></nameOfTax> number on your receipts, you can add it yourself in the Billing details field of a receipt in <billingHistoryLink>Billing history</billingHistoryLink>.'
 									),
-								}
-							) }
-						</Text>
-					) }
+									{
+										nameOfTax: <span>{ taxName ?? fallbackTaxName }</span>,
+										countryName: <span>{ selectedCountry.name }</span>,
+										billingHistoryLink: <RouterLink to={ billingHistoryRoute.fullPath } />,
+									}
+								) }
+							</Text>
+						) }
+					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected &&
+						selectedCountry &&
+						isManualTaxVerificationCountry( selectedCountry.code ) && (
+							<Text variant="muted">
+								{ createInterpolateElement(
+									/* translators: This tells the customer that they will need to contact support to add their tax details, <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country, contactSupportLink links to a document asking the customer to contact support. */
+									__(
+										'Unfortunately <nameOfTax></nameOfTax> details for <countryName></countryName> are verified manually, so they cannot be added via this form. Please <contactSupportLink>contact our Happiness Engineers</contactSupportLink> with your <nameOfTax></nameOfTax> number and business details. We will validate them before applying any exemption.'
+									),
+									{
+										nameOfTax: <span>{ taxName ?? manualVerificationTaxName }</span>,
+										countryName: <span>{ selectedCountry.name }</span>,
+										contactSupportLink: (
+											<Link
+												href={ wpcomLink( '/help' ) }
+												title={ contactSupportLinkTitle }
+												onClick={ handleOpenCenterChat }
+											/>
+										),
+									}
+								) }
+							</Text>
+						) }
 				</UserTaxFieldContext.Provider>
 				{ selectedCountryIsVatSupportedOrNoCountryIsSelected && (
 					<Text variant="muted">
@@ -359,7 +386,7 @@ export default function UserTaxForm() {
 					) }
 				</Text>
 
-				<HStack justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Button
 						__next40pxDefaultSize
 						disabled={ isDisabled }
@@ -369,8 +396,8 @@ export default function UserTaxForm() {
 					>
 						{ __( 'Save' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</form>
 	);
 }

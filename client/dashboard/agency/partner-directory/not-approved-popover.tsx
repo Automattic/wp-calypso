@@ -1,10 +1,6 @@
-import {
-	Popover,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Popover, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { CardBody } from '../../components/card';
 import LinkButton from './link-button';
@@ -44,8 +40,10 @@ export default function NotApprovedPopover( {
 	useEffect( () => () => window.clearTimeout( closeTimer.current ), [] );
 
 	return (
-		<VStack
-			as="span"
+		<Stack
+			direction="column"
+			gap="sm"
+			render={ <span /> }
 			ref={ setAnchor }
 			tabIndex={ 0 }
 			onMouseEnter={ openOnHover }
@@ -76,13 +74,13 @@ export default function NotApprovedPopover( {
 						onFocus={ openOnHover }
 						onBlur={ closeOnHoverOut }
 					>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<Text as="p">
 								{ __(
 									'Your agency wasn’t approved. Please check your email for feedback from our review team.'
 								) }
 							</Text>
-							<HStack spacing={ 3 } justify="flex-start">
+							<Stack gap="md" align="center" justify="flex-start">
 								<LinkButton
 									variant="primary"
 									size="compact"
@@ -96,11 +94,11 @@ export default function NotApprovedPopover( {
 								>
 									{ __( 'Update my expertise' ) }
 								</LinkButton>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Popover>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

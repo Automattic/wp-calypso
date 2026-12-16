@@ -4,13 +4,12 @@ import CancelButton from '../cancel-button';
 import CancelPurchaseDomainOptions from '../domain-options';
 import KeepSubscriptionButton from '../keep-subscription-button';
 import type { CancelPurchaseState } from '../../types';
-import type { Purchase, AtomicTransfer } from '@automattic/api-core';
+import type { Purchase } from '@automattic/api-core';
 
 interface DomainOptionsContentProps {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
 	includedDomainPurchase?: Purchase;
-	atomicTransfer?: AtomicTransfer;
 	state: CancelPurchaseState;
 	onCancelConfirmationStateChange: ( newState: Partial< CancelPurchaseState > ) => void;
 	onKeepSubscriptionClick: () => void;
@@ -21,7 +20,6 @@ export default function DomainOptionsContent( {
 	purchase,
 	displayVariant,
 	includedDomainPurchase,
-	atomicTransfer,
 	state,
 	onCancelConfirmationStateChange,
 	onKeepSubscriptionClick,
@@ -54,7 +52,6 @@ export default function DomainOptionsContent( {
 					purchase={ purchase }
 					displayVariant={ displayVariant }
 					includedDomainPurchase={ includedDomainPurchase }
-					atomicTransfer={ atomicTransfer }
 					state={ state }
 					disabled={ ! canContinue() }
 					onClick={ () => {

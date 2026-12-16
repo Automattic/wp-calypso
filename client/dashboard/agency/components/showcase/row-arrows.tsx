@@ -1,6 +1,7 @@
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 
 export function useRowScroll< T extends HTMLElement >() {
@@ -71,7 +72,7 @@ export function RowArrows( {
 		return null;
 	}
 	return (
-		<HStack spacing={ 1 } expanded={ false }>
+		<Stack gap="xs" align="center" justify="space-between">
 			<Button
 				icon={ isRTL() ? chevronRight : chevronLeft }
 				label={ labels.previous }
@@ -90,6 +91,6 @@ export function RowArrows( {
 				accessibleWhenDisabled
 				onClick={ () => page( 1 ) }
 			/>
-		</HStack>
+		</Stack>
 	);
 }

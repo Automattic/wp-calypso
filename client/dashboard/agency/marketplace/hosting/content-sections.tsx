@@ -1,14 +1,13 @@
 import { formatCurrency } from '@automattic/number-formatters';
 import {
 	Icon,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, code, lock, plus, trendingUp } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import enterpriseTestimonial1 from 'calypso/assets/images/a8c-for-agencies/hosting/enterprise-testimonial-1.webp';
 import enterpriseTestimonial2 from 'calypso/assets/images/a8c-for-agencies/hosting/enterprise-testimonial-2.webp';
 import premierTestimonial1 from 'calypso/assets/images/a8c-for-agencies/hosting/premier-testimonial-1.webp';
@@ -129,8 +128,8 @@ export function HostingFeatures( { brand, showFreeDomain = true }: HostingFeatur
 			<CardBody>
 				<div className="dashboard-marketplace-hosting__grid dashboard-marketplace-hosting__grid--4">
 					{ columns.map( ( column ) => (
-						<VStack key={ column.title } spacing={ 4 } justify="flex-start">
-							<HStack spacing={ 2 } justify="flex-start" alignment="center" expanded={ false }>
+						<Stack direction="column" gap="lg" justify="flex-start" key={ column.title }>
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Icon
 									icon={ column.icon }
 									size={ 20 }
@@ -139,9 +138,9 @@ export function HostingFeatures( { brand, showFreeDomain = true }: HostingFeatur
 								<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 									{ column.title }
 								</Text>
-							</HStack>
+							</Stack>
 							<CheckList items={ column.items } />
-						</VStack>
+						</Stack>
 					) ) }
 				</div>
 			</CardBody>
@@ -241,9 +240,9 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 			<CardBody>
 				<div className="dashboard-marketplace-hosting__grid dashboard-marketplace-hosting__grid--2">
 					{ getTestimonials()[ brand ].map( ( testimonial ) => (
-						<VStack key={ testimonial.name } spacing={ 4 } justify="space-between">
+						<Stack direction="column" gap="lg" justify="space-between" key={ testimonial.name }>
 							<Text as="p">{ testimonial.quote }</Text>
-							<HStack spacing={ 3 } justify="flex-start" alignment="flex-start" expanded={ false }>
+							<Stack gap="md" align="flex-start" justify="flex-start">
 								<img
 									src={ testimonial.avatar }
 									alt=""
@@ -256,8 +255,8 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 										{ testimonial.link.label }
 									</Link>
 								</VStack>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					) ) }
 				</div>
 			</CardBody>

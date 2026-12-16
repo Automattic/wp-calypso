@@ -933,14 +933,14 @@ const DASHBOARD_VARIANTS = [
 		definition: DOTCOM_DASHBOARD_SECTION_DEFINITION,
 		paths: DOTCOM_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-dotcom',
-		devEnv: 'development',
+		devEnvs: [ 'development' ],
 		isAllowedHostname: isAllowedDotcomDashboardHostname,
 	},
 	{
 		definition: A4A_DASHBOARD_SECTION_DEFINITION,
 		paths: A4A_DASHBOARD_SECTION_PATHS,
 		entrypoint: 'entry-dashboard-a4a',
-		devEnv: 'a8c-for-agencies-development',
+		devEnvs: [ 'development', 'a8c-for-agencies-development' ],
 		isAllowedHostname: isAllowedA4ADashboardHostname,
 	},
 ];
@@ -1526,7 +1526,11 @@ export default function pages() {
 	}
 
 	// Multi-site Dashboard (A4A) routing.
-	if ( isDashboardEnv() || calypsoEnv === 'a8c-for-agencies-development' ) {
+	if (
+		isDashboardEnv() ||
+		calypsoEnv === 'development' ||
+		calypsoEnv === 'a8c-for-agencies-development'
+	) {
 		// The raw query string is forwarded so encodings like `+` and repeated keys survive.
 		app.get( '/signup', ( req, res, next ) => {
 			if ( ! isAllowedA4ADashboardHostname( req.hostname ) ) {
@@ -1540,16 +1544,18 @@ export default function pages() {
 		const a4aSignupSectionDefinition = sections.find(
 			( s ) => s.name === 'a8c-for-agencies-signup'
 		);
-		A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
-			handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
-				isAllowedA4ADashboardHostname( req.hostname )
-			);
-		} );
+		if ( a4aSignupSectionDefinition ) {
+			A4A_SIGNUP_PATHS.forEach( ( a4aSignupPath ) => {
+				handleSectionPath( a4aSignupSectionDefinition, a4aSignupPath, undefined, ( req ) =>
+					isAllowedA4ADashboardHostname( req.hostname )
+				);
+			} );
+		}
 	}
 
 	// Register each dashboard variant's explicit section paths.
 	DASHBOARD_VARIANTS.forEach( ( variant ) => {
-		if ( ! ( isDashboardEnv() || calypsoEnv === variant.devEnv ) ) {
+		if ( ! ( isDashboardEnv() || variant.devEnvs.includes( calypsoEnv ) ) ) {
 			return;
 		}
 		variant.paths.forEach( ( route ) =>

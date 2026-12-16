@@ -1,8 +1,8 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { domainTransferToOtherSiteRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/other-site/route';
 import { siteRoute } from '../../../../app-dotcom/routes/sites/site/route';
 import RouterLink from '../../../../components/router-link';
@@ -28,7 +28,7 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 	}
 
 	return (
-		<HStack spacing={ 2 } alignment="left">
+		<Stack gap="sm" align="center" justify="flex-start">
 			{ site && <SiteIcon size={ 16 } site={ site } /> }
 			<Link
 				to={ siteRoute.fullPath }
@@ -45,6 +45,6 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 					{ value }
 				</Text>
 			</Link>
-		</HStack>
+		</Stack>
 	);
 };

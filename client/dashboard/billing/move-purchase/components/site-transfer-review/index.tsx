@@ -9,15 +9,14 @@ import {
 	CheckboxControl,
 	__experimentalHeading as Heading,
 	Spinner,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
@@ -94,10 +93,10 @@ function getErrorCode( error: Error ): string | undefined {
 
 function SiteSummary( { label, children }: { label: string; children: React.ReactNode } ) {
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<Text variant="muted">{ label }</Text>
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -163,7 +162,7 @@ export function SiteTransferReview( {
 		return (
 			<Card>
 				<CardBody>
-					<HStack justify="flex-start" spacing={ 3 }>
+					<Stack gap="md" align="center" justify="flex-start">
 						<Spinner />
 						<Text>
 							{
@@ -171,7 +170,7 @@ export function SiteTransferReview( {
 								__( 'Checking what can move…' )
 							}
 						</Text>
-					</HStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);
@@ -249,7 +248,7 @@ export function SiteTransferReview( {
 				onSuccess: () => {
 					recordTracksEvent( 'calypso_purchases_site_transfer_success', trackingProps );
 					navigate( {
-						to: purchaseSettingsRoute.fullPath,
+						to: billingPurchaseRoute.fullPath,
 						// The site-level purchase pages carry the site in the URL, and it has changed.
 						params: ( prev: Record< string, unknown > ) =>
 							Object.assign(
@@ -276,10 +275,10 @@ export function SiteTransferReview( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Card>
 				<CardBody>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<SectionHeader
 							title={
 								// translators: Heading for a summary of the subscriptions about to be moved to another site.
@@ -287,7 +286,7 @@ export function SiteTransferReview( {
 							}
 							level={ 3 }
 						/>
-						<HStack justify="flex-start" alignment="flex-start" spacing={ 8 } wrap>
+						<Stack gap="2xl" align="flex-start" justify="flex-start" wrap="wrap">
 							<SiteSummary
 								label={
 									// translators: Label above the name of the site a subscription is being moved away from.
@@ -302,16 +301,16 @@ export function SiteTransferReview( {
 									_x( 'To', 'subscription site transfer' )
 								}
 							>
-								<HStack justify="flex-start" spacing={ 2 }>
+								<Stack gap="sm" align="center" justify="flex-start">
 									<SiteIcon site={ targetSite } size={ 24 } />
-									<VStack spacing={ 0 }>
+									<Stack direction="column">
 										<Text weight={ 500 }>{ targetSite.name }</Text>
 										<Text variant="muted">{ getSiteDisplayUrl( targetSite ) }</Text>
-									</VStack>
-								</HStack>
+									</Stack>
+								</Stack>
 							</SiteSummary>
-						</HStack>
-						<VStack spacing={ 2 }>
+						</Stack>
+						<Stack direction="column" gap="sm">
 							<Heading level={ 4 } size={ 13 } weight={ 500 }>
 								{
 									// translators: Heading for the list of subscriptions that will be moved to another site.
@@ -324,10 +323,10 @@ export function SiteTransferReview( {
 								) ) }
 							</ul>
 							<Text variant="muted">{ getMoveDescription( purchase, preview ) }</Text>
-						</VStack>
+						</Stack>
 						{ companions.length > 0 && (
-							<VStack spacing={ 3 }>
-								<VStack spacing={ 1 }>
+							<Stack direction="column" gap="md">
+								<Stack direction="column" gap="xs">
 									<Heading level={ 4 } size={ 13 } weight={ 500 }>
 										{
 											// translators: Heading for optional domains that can be moved to another site along with a plan.
@@ -337,7 +336,7 @@ export function SiteTransferReview( {
 									<Text variant="muted">
 										{ __( 'Domains you don’t select stay on the current site.' ) }
 									</Text>
-								</VStack>
+								</Stack>
 								{ companions.map( ( item ) => (
 									<CheckboxControl
 										key={ item.subscription_ids[ 0 ] }
@@ -351,9 +350,9 @@ export function SiteTransferReview( {
 										onChange={ ( isSelected ) => toggleCompanion( item, isSelected ) }
 									/>
 								) ) }
-							</VStack>
+							</Stack>
 						) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			{ preview.blockers.length > 0 && (
@@ -403,6 +402,6 @@ export function SiteTransferReview( {
 					) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

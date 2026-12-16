@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { useEffect } from '@wordpress/element';
 import { useAgentsManagerContext } from '../contexts';
 import { getSessionId, isUnsentSession, NO_SITE } from '../utils/agent-session';
@@ -53,7 +54,7 @@ export function useSessionHandoffLinks( agentId?: string ): void {
 			}
 
 			event.preventDefault();
-			window.location.assign( addSessionHandoff( anchor.href, sessionId, siteKey ) );
+			browserLocation.assign( addSessionHandoff( anchor.href, sessionId, siteKey ) );
 		}
 
 		document.addEventListener( 'click', onClick );

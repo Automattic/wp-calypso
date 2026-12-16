@@ -2,10 +2,11 @@ import { createTitanMailboxMutation, mailboxAccountsQuery } from '@automattic/ap
 import { formatCurrency } from '@automattic/number-formatters';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useMatch, useParams, useSearch } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, Notice } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -27,9 +28,9 @@ import { getMailboxCost } from '../../../../../../../emails/mailboxes/utils/get-
 import { MailboxForm as MailboxFormEntity } from '../../../../../../../emails/mailboxes/utils/mailbox-form';
 import { MailboxOperations } from '../../../../../../../emails/mailboxes/utils/mailbox-operations';
 import { MailboxProvider } from '../../../../../../../emails/types';
-import { addMailboxRoute } from './route';
+import { emailsAddMailboxRoute } from './route';
 
-const AddProfessionalEmail = () => {
+export default function EmailsAddMailboxScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const addToCart = useAddToCart();
 	const setUpMailbox = useSetUpMailbox();
@@ -38,7 +39,7 @@ const AddProfessionalEmail = () => {
 	const { isPending } = useMutation( createTitanMailboxMutation() );
 	const locale = useLocale();
 
-	const isAddMailboxRoute = match.routeId === addMailboxRoute.id;
+	const isAddMailboxRoute = match.routeId === emailsAddMailboxRoute.id;
 
 	const { provider, interval } = useParams( { shouldThrow: false, strict: false } );
 	const { tier } = useSearch( { strict: false } );
@@ -201,7 +202,7 @@ const AddProfessionalEmail = () => {
 				) ) }
 
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					{ mailboxEntities.map( ( mailboxEntity, index ) => (
 						<Card key={ index }>
 							<CardBody>
@@ -262,10 +263,8 @@ const AddProfessionalEmail = () => {
 					{ isAddMailboxRoute && (
 						<Cart totalItems={ totalItems } totalPrice={ totalPrice } disabled={ disabled } />
 					) }
-				</VStack>
+				</Stack>
 			</form>
 		</PageLayout>
 	);
-};
-
-export default AddProfessionalEmail;
+}

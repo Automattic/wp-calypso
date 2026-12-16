@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
-import Emails from '../index';
+import EmailsScreen from '../index';
 import type { DomainSummary, EmailAccount, TitanDkimStatus } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async () => {
@@ -96,7 +96,7 @@ function mockApi( {
 		.reply( 200, dkimStatus );
 }
 
-describe( '<Emails>', () => {
+describe( '<EmailsScreen>', () => {
 	beforeEach( () => {
 		mockSearch = {};
 	} );
@@ -104,7 +104,7 @@ describe( '<Emails>', () => {
 	// DOTMSD-1477
 	test( 'lists forwards on a domain the user administers but does not own', async () => {
 		mockApi( { domains: [ nonOwnedDomain ], accounts: [ forwardingAccount ] } );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect( await screen.findByText( `yea@${ DOMAIN }` ) ).toBeVisible();
 		expect( screen.queryByText( 'You need a domain to set up email' ) ).not.toBeInTheDocument();
@@ -113,7 +113,7 @@ describe( '<Emails>', () => {
 	// DOTMSD-1477
 	test( 'does not claim the user has no domain when they only administer one', async () => {
 		mockApi( { domains: [ nonOwnedDomain ], accounts: [] } );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect( await screen.findByText( 'Set up email for your domain' ) ).toBeVisible();
 		expect( screen.queryByText( 'You need a domain to set up email' ) ).not.toBeInTheDocument();
@@ -130,7 +130,7 @@ describe( '<Emails>', () => {
 			],
 			accounts: [],
 		} );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect( await screen.findByText( 'You need a domain to set up email' ) ).toBeVisible();
 	} );
@@ -154,7 +154,7 @@ describe( '<Emails>', () => {
 			],
 		} as unknown as EmailAccount;
 		mockApi( { domains: [ nonOwnedDomain ], accounts: [ titanAccount ] } );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect(
 			await screen.findByText( 'You have 2 free mailboxes waiting to be set up.' )
@@ -183,7 +183,7 @@ describe( '<Emails>', () => {
 				},
 			],
 		} );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect(
 			await screen.findByText( 'You have 1 free mailbox waiting to be set up.' )
@@ -193,7 +193,7 @@ describe( '<Emails>', () => {
 
 	test( 'does not check DKIM records without a Professional Email domain', async () => {
 		const dkimStatus = mockApi( { domains: [ nonOwnedDomain ], accounts: [ forwardingAccount ] } );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		expect( await screen.findByText( `yea@${ DOMAIN }` ) ).toBeVisible();
 		expect( dkimStatus.isDone() ).toBe( false );
@@ -218,7 +218,7 @@ describe( '<Emails>', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/emails/titan/${ DOMAIN }/dkim-record` )
 			.reply( 200, { name: 'titan1._domainkey', type: 'TXT', data: 'v=DKIM1; p=abc' } );
-		render( <Emails /> );
+		render( <EmailsScreen /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Actions' } ) );
 		await userEvent.click( await screen.findByRole( 'menuitem', { name: 'View DNS records…' } ) );
@@ -257,7 +257,7 @@ describe( '<Emails>', () => {
 				domains: [ nonOwnedDomain ],
 				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( 'hello@removed.example' ) ).toBeVisible();
 			expect( screen.getByText( 'Domain removed' ) ).toBeVisible();
@@ -273,7 +273,7 @@ describe( '<Emails>', () => {
 					] ),
 				],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( 'Domain removed' ) ).toBeVisible();
 			expect( screen.queryByText( 'Action required' ) ).not.toBeInTheDocument();
@@ -284,7 +284,7 @@ describe( '<Emails>', () => {
 				domains: [],
 				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( 'hello@removed.example' ) ).toBeVisible();
 			expect( screen.queryByText( 'You need a domain to set up email' ) ).not.toBeInTheDocument();
@@ -296,7 +296,7 @@ describe( '<Emails>', () => {
 				domains: [],
 				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect(
 				await screen.findByRole( 'button', { name: 'Domain includes: removed.example' } )
@@ -314,7 +314,7 @@ describe( '<Emails>', () => {
 					} as EmailAccount,
 				],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			await userEvent.click( await screen.findByRole( 'button', { name: 'Actions' } ) );
 			expect( await screen.findByRole( 'menuitem', { name: /^Delete mailbox/ } ) ).toBeVisible();
@@ -356,7 +356,7 @@ describe( '<Emails>', () => {
 
 		test( 'shows no deletion warning on a mailbox without warnings', async () => {
 			mockApi( { domains: [ nonOwnedDomain ], accounts: [ titanAccount( {} ) ] } );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( `hello@${ DOMAIN }` ) ).toBeVisible();
 			expect( screen.getByText( 'Active' ) ).toBeVisible();
@@ -378,7 +378,7 @@ describe( '<Emails>', () => {
 					} ),
 				],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			const status = await screen.findByText( 'Action required' );
 			expect( status ).toBeVisible();
@@ -395,7 +395,7 @@ describe( '<Emails>', () => {
 				domains: [ nonOwnedDomain ],
 				accounts: [ titanAccount( { status: 'pending_deletion' } ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( 'Pending deletion' ) ).toBeVisible();
 
@@ -427,7 +427,7 @@ describe( '<Emails>', () => {
 				domains: [ nonOwnedDomain ],
 				accounts: [ titanAccountWithSlug( 'wp_titan_mail_premium_yearly' ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByRole( 'columnheader', { name: /Plan/ } ) ).toBeVisible();
 			expect( screen.getByText( 'Plus' ) ).toBeVisible();
@@ -446,7 +446,7 @@ describe( '<Emails>', () => {
 					} as EmailAccount,
 				],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			expect( await screen.findByText( 'Business Starter' ) ).toBeVisible();
 		} );
@@ -456,7 +456,7 @@ describe( '<Emails>', () => {
 				domains: [ nonOwnedDomain ],
 				accounts: [ titanAccountWithSlug( 'wp_titan_mail_ultra_yearly' ) ],
 			} );
-			render( <Emails /> );
+			render( <EmailsScreen /> );
 
 			await userEvent.click( await screen.findByRole( 'button', { name: 'Actions' } ) );
 			expect( await screen.findByRole( 'menuitem', { name: 'View DNS records…' } ) ).toBeVisible();

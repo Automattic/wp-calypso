@@ -1,12 +1,8 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
@@ -61,8 +57,14 @@ export default function SelectedPlanCard( {
 			{ isSmallScreen &&
 				! isCardInView &&
 				createPortal(
-					<HStack spacing={ 3 } wrap className="dashboard-marketplace-hosting__buy-bar">
-						<VStack spacing={ 0 } className="dashboard-marketplace-hosting__buy-bar-text">
+					<Stack
+						gap="md"
+						align="center"
+						justify="space-between"
+						wrap="wrap"
+						className="dashboard-marketplace-hosting__buy-bar"
+					>
+						<Stack direction="column" className="dashboard-marketplace-hosting__buy-bar-text">
 							<Text weight={ 600 } truncate>
 								{ label }
 							</Text>
@@ -75,9 +77,9 @@ export default function SelectedPlanCard( {
 									) }
 								</Text>
 							) }
-						</VStack>
+						</Stack>
 						{ action }
-					</HStack>,
+					</Stack>,
 					document.body
 				) }
 			<Card ref={ cardRef }>
@@ -85,24 +87,24 @@ export default function SelectedPlanCard( {
 					<SectionHeader level={ 3 } title={ __( 'Currently selected' ) } />
 				</CardHeader>
 				<CardBody>
-					<VStack spacing={ 4 } alignment="stretch">
-						<VStack spacing={ 2 }>
+					<Stack direction="column" gap="lg" align="stretch">
+						<Stack direction="column" gap="sm">
 							<Text>{ label }</Text>
 							{ price }
 							{ notes }
-						</VStack>
+						</Stack>
 						{ action }
 						{ footnote }
 						{ assurance && (
 							<>
 								<CardDivider />
-								<HStack spacing={ 2 } justify="flex-start" alignment="center" expanded={ false }>
+								<Stack gap="sm" align="center" justify="flex-start">
 									<Icon icon={ check } className="dashboard-marketplace-hosting__rail-check" />
 									<Text variant="muted">{ assurance }</Text>
-								</HStack>
+								</Stack>
 							</>
 						) }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		</>

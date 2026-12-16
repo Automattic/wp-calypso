@@ -4,7 +4,7 @@ import {
 	WPCOM_FEATURES_BACKUPS,
 	getJetpackProductOrPlanDisplayName,
 } from '@automattic/calypso-products';
-import { getUrlParts } from '@automattic/calypso-url';
+import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
 import { getQueryArg } from '@wordpress/url';
@@ -599,7 +599,7 @@ export class JetpackAuthorize extends Component {
 				const loginHref = targetLoginURL
 					? Object.assign( document.createElement( 'a' ), { href: targetLoginURL } ).href
 					: event?.target?.href;
-				window.location.href = loginHref;
+				browserLocation.assign( loginHref );
 				break;
 			}
 			default:
@@ -607,7 +607,7 @@ export class JetpackAuthorize extends Component {
 					const { redirect_to: redirectTo } = await this.props.logoutUser( targetLoginURL );
 					disablePersistence();
 					await clearStore();
-					window.location.href = redirectTo || '/log-in';
+					browserLocation.assign( redirectTo || '/log-in' );
 				} catch ( error ) {
 					// The logout endpoint might fail if the nonce has expired.
 					// In this case, redirect to wp-login.php?action=logout to get a new nonce generated

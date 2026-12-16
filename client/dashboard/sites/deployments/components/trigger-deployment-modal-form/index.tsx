@@ -1,13 +1,9 @@
 import { createCodeDeploymentRunMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	SelectControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
 import { DataForm, Field, NormalizedField } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { CodeDeploymentData } from '../../../../../sites/deployments/deployments/use-code-deployments-query';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -171,7 +167,7 @@ export function TriggerDeploymentModalForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text as="p">{ getDeploymentMessage() }</Text>
 
 				<DataForm< DeploymentFormData >
@@ -200,7 +196,7 @@ export function TriggerDeploymentModalForm( {
 						) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

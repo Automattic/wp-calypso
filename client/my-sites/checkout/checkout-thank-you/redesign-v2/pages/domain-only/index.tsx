@@ -8,15 +8,9 @@ import QuerySites from 'calypso/components/data/query-sites';
 import { OptionContent } from 'calypso/components/option-content';
 import { getDashboardFromQuery } from 'calypso/dashboard/app/routing';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import {
-	createSiteFromDomainOnly,
-	domainManagementTransferToOtherSite,
-	domainAddEmailUpsell,
-	domainManagementList,
-} from 'calypso/my-sites/domains/paths';
+import { createSiteFromDomainOnly } from 'calypso/my-sites/domains/paths';
 import { useDomainToPlanCreditsApplicable } from 'calypso/my-sites/plans-features-main/hooks/use-domain-to-plan-credits-applicable';
 import { useSelector } from 'calypso/state';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { canAnySiteConnectDomains } from 'calypso/state/selectors/can-any-site-connect-domains';
 import isCurrentPlanPaid from 'calypso/state/sites/selectors/is-current-plan-paid';
 import attachToSite from './icons/attach-to-site.svg';
@@ -43,7 +37,6 @@ export default function DomainOnly( {
 } ) {
 	const translate = useTranslate();
 	const hasConnectableSites = useSelector( canAnySiteConnectDomains );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 
 	// Don't offer to create a new site when the domain's site already has a paid plan attached.
 	const siteHasPaidPlan = useSelector( ( state ) =>
@@ -112,11 +105,7 @@ export default function DomainOnly( {
 					illustration={ <img src={ addMailbox } alt="" aria-hidden /> }
 					titleText={ translate( 'Add a mailbox' ) }
 					topText={ topTextCopy }
-					href={
-						dashboardOptIn
-							? dashboardLink( `/emails/choose-email-solution/${ domainPurchase.meta }` )
-							: domainAddEmailUpsell( domainPurchase.meta, domainPurchase.meta )
-					}
+					href={ dashboardLink( `/emails/choose-email-solution/${ domainPurchase.meta }` ) }
 					onSelect={ getOnClickEventHandler( 'add_mailbox' ) }
 				/>
 				{ hasConnectableSites && (
@@ -124,11 +113,7 @@ export default function DomainOnly( {
 						illustration={ <img src={ attachToSite } alt="" aria-hidden /> }
 						titleText={ translate( 'Attach to an existing site' ) }
 						topText={ translate( 'Attach your domain name to an existing WordPress.com site.' ) }
-						href={
-							dashboardOptIn
-								? dashboardLink( `/domains/${ domainPurchase.meta }/transfer/other-site` )
-								: domainManagementTransferToOtherSite( domainPurchase.meta, domainPurchase.meta )
-						}
+						href={ dashboardLink( `/domains/${ domainPurchase.meta }/transfer/other-site` ) }
 						onSelect={ getOnClickEventHandler( 'attach_existing_site' ) }
 					/>
 				) }
@@ -138,11 +123,7 @@ export default function DomainOnly( {
 					topText={ translate(
 						"Just use the domain name as-is and add a site whenever you're ready."
 					) }
-					href={
-						dashboardOptIn
-							? dashboardLink( `/domains/${ domainPurchase.meta }` )
-							: domainManagementList( domainPurchase.meta, domainPurchase.meta )
-					}
+					href={ dashboardLink( `/domains/${ domainPurchase.meta }` ) }
 					onSelect={ getOnClickEventHandler( 'use_domain_only' ) }
 				/>
 				<Step.LinkButton

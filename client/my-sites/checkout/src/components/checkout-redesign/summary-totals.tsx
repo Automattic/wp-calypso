@@ -110,6 +110,21 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 		},
 	].filter( ( part ) => part.amount > 0 );
 	const subtotal = responseCart.sub_total_integer + ( coupon?.amount ?? 0 );
+	const savingLine = saving > 0 && (
+		<p className="checkout-redesign-totals__saving">
+			{ translate( 'You save %(amount)s on this order', {
+				args: { amount: formatTotal( saving, currency ) },
+			} ) }
+			<InfoTip label={ String( translate( 'How you save' ) ) }>
+				{ savingParts.map( ( part, index ) => (
+					<span key={ index } className="checkout-redesign-info-tip__row">
+						<span>{ part.label }</span>
+						<span>{ formatTotal( part.amount, currency ) }</span>
+					</span>
+				) ) }
+			</InfoTip>
+		</p>
+	);
 
 	return (
 		<div
@@ -177,21 +192,7 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 					</Flash>
 				</span>
 			</div>
-			{ saving > 0 && (
-				<p className="checkout-redesign-totals__saving">
-					{ translate( 'You save %(amount)s on this order', {
-						args: { amount: formatTotal( saving, currency ) },
-					} ) }
-					<InfoTip label={ String( translate( 'How you save' ) ) }>
-						{ savingParts.map( ( part, index ) => (
-							<span key={ index } className="checkout-redesign-info-tip__row">
-								<span>{ part.label }</span>
-								<span>{ formatTotal( part.amount, currency ) }</span>
-							</span>
-						) ) }
-					</InfoTip>
-				</p>
-			) }
+			{ savingLine }
 			<SummaryRenewals />
 		</div>
 	);

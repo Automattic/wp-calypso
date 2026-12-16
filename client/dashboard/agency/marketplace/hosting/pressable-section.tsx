@@ -1,13 +1,9 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -399,7 +395,7 @@ export default function PressableSection( {
 				}
 				compactPrice={ termPrice.price }
 				notes={
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
 						{ hasIntroductoryDiscount && (
 							<Text variant="muted">
@@ -426,7 +422,7 @@ export default function PressableSection( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 				}
 				assurance={
 					isReferralMode
@@ -482,11 +478,11 @@ export default function PressableSection( {
 				'has-buy-bar': ! showPremiumGate,
 			} ) }
 		>
-			<VStack spacing={ 4 } className="dashboard-marketplace-hosting__layout-steps">
+			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
-							<VStack spacing={ 4 }>
+						<Stack direction="column" gap="xl">
+							<Stack direction="column" gap="lg">
 								<StepHeading step={ 1 }>{ __( 'Choose a plan type' ) }</StepHeading>
 								<OptionCards
 									label={ __( 'Plan type' ) }
@@ -494,9 +490,9 @@ export default function PressableSection( {
 									selected={ selectedTab }
 									onSelect={ setSelectedTab }
 								/>
-							</VStack>
+							</Stack>
 							{ hasPlanPicker && (
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<StepHeading step={ 2 }>{ __( 'Select your plan' ) }</StepHeading>
 									<PressablePlanTable
 										rows={ planRows }
@@ -516,23 +512,28 @@ export default function PressableSection( {
 											] }
 										/>
 									) }
-								</VStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 				<ScheduleDemoCallout />
-			</VStack>
-			<VStack spacing={ 8 } className="dashboard-marketplace-hosting__layout-more">
+			</Stack>
+			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 				<HostingFeatures brand="pressable" />
 				<JetpackComplete />
 				<Testimonials brand="pressable" />
-			</VStack>
-			<VStack spacing={ 4 } justify="flex-start" className="dashboard-marketplace-hosting__rail">
+			</Stack>
+			<Stack
+				direction="column"
+				gap="lg"
+				justify="flex-start"
+				className="dashboard-marketplace-hosting__rail"
+			>
 				{ showPremiumGate ? <PressablePremiumGate label={ gateLabel } /> : renderRail() }
 				{ showUsage && <PressableUsageCard existingPlan={ existingPlan } /> }
-			</VStack>
+			</Stack>
 		</div>
 	);
 }

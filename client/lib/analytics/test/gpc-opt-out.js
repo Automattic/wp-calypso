@@ -8,24 +8,17 @@ import { mayWeTrackUserGpcInCcpaRegion } from '../utils';
 // Return a predictable value for whether the user is in a CCPA region.
 vi.mock( '@automattic/calypso-analytics' );
 
-let windowSpy = vi.SpyInstance;
-
 // Return a predictable value for window.navigator.globalPrivacyControl.
 const setMockGpcValue = ( gpcValue ) => {
-	windowSpy.mockImplementation( () => ( {
-		navigator: {
-			globalPrivacyControl: gpcValue,
-		},
-	} ) );
+	Object.defineProperty( window.navigator, 'globalPrivacyControl', {
+		value: gpcValue,
+		configurable: true,
+	} );
 };
 
 describe( 'global privacy control', () => {
-	beforeEach( () => {
-		windowSpy = vi.spyOn( global, 'window', 'get' );
-	} );
-
 	afterEach( () => {
-		windowSpy.mockRestore();
+		delete window.navigator.globalPrivacyControl;
 	} );
 
 	describe( 'mayWeTrackUserGpcInCcpaRegion', () => {

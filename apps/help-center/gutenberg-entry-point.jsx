@@ -7,9 +7,10 @@ import { useEffect, useReducer, useState } from '@wordpress/element';
 import { registerPlugin } from '@wordpress/plugins';
 import ReactDOM from 'react-dom';
 import { useCanvasMode } from './hooks/use-canvas-mode';
+import { getEditorType } from './utils';
 import './help-center.scss';
 
-function HelpCenterContent() {
+function HelpCenterContent( { onToggle } ) {
 	const [ , forceUpdate ] = useReducer( ( x ) => x + 1, 0 );
 	const isDesktop = useMediaQuery( '(min-width: 480px)' );
 	const canvasMode = useCanvasMode();
@@ -57,8 +58,17 @@ function HelpCenterContent() {
 				size={ ! canvasMode || canvasMode === 'edit' ? 'compact' : undefined }
 				target="_blank"
 				onClick={ ( event ) => {
+					const host = window.helpCenterEmbedHost;
+
+					if ( host ) {
+						onToggle?.( host.getState(), {
+							editor_type: getEditorType(),
+							canvas_mode: canvasMode,
+						} );
+					}
+
 					// When the browser blocks the window, the link still opens the page in a tab.
-					if ( window.helpCenterEmbedHost?.toggle() ) {
+					if ( host?.toggle() ) {
 						event.preventDefault();
 					}
 				} }
@@ -83,11 +93,13 @@ function HelpCenterContent() {
 /**
  * Adds the editor's entry point to the Help Center where the Help Center itself isn't bundled: it
  * opens the embedded one when the page has it, and links to WordPress.com otherwise.
+ * @param options
+ * @param options.onToggle Called with the host's state before a click on the button toggles it.
  */
-export function registerHelpCenterEntryPoint() {
+export function registerHelpCenterEntryPoint( { onToggle } = {} ) {
 	registerPlugin( 'jetpack-help-center', {
 		render: () => {
-			return <HelpCenterContent />;
+			return <HelpCenterContent onToggle={ onToggle } />;
 		},
 	} );
 }

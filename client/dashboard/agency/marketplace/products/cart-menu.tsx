@@ -3,13 +3,12 @@ import {
 	Button,
 	Dropdown,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalNumberControl as NumberControl,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { cart } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import Divider from '../../../components/divider';
@@ -168,7 +167,7 @@ export default function CartMenu( {
 					/>
 				) }
 				renderContent={ () => (
-					<VStack spacing={ 3 } className="dashboard-marketplace-products__cart">
+					<Stack direction="column" gap="md" className="dashboard-marketplace-products__cart">
 						<Heading level={ 3 } size={ 13 }>
 							{ __( 'Your cart' ) }
 						</Heading>
@@ -181,8 +180,8 @@ export default function CartMenu( {
 									{ index > 0 && (
 										<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 									) }
-									<HStack justify="space-between" spacing={ 4 } alignment="flex-start">
-										<VStack spacing={ 0 }>
+									<Stack gap="lg" align="flex-start" justify="space-between">
+										<Stack direction="column">
 											<Text>
 												{ item.quantity > 1 && ! showsCount
 													? sprintf(
@@ -249,8 +248,8 @@ export default function CartMenu( {
 													) }
 												</Text>
 											) }
-										</VStack>
-										<VStack spacing={ 2 } alignment="flex-end" expanded={ false }>
+										</Stack>
+										<Stack direction="column" gap="sm" align="flex-end">
 											{ showsCount && (
 												<div className="dashboard-marketplace-products__cart-count">
 													<NumberControl
@@ -311,14 +310,14 @@ export default function CartMenu( {
 											>
 												{ __( 'Remove' ) }
 											</Button>
-										</VStack>
-									</HStack>
+										</Stack>
+									</Stack>
 								</Fragment>
 							);
 						} ) }
 						{ lines.length > 0 && (
 							<>
-								<HStack justify="space-between">
+								<Stack gap="sm" align="center" justify="space-between">
 									<Text weight={ 600 }>
 										{ isReferralMode ? __( 'Total your client will pay:' ) : __( 'Total:' ) }
 									</Text>
@@ -327,21 +326,21 @@ export default function CartMenu( {
 											{ formatCurrency( total, currency ) + getTermSuffix( term ) }
 										</TextBlur>
 									</Text>
-								</HStack>
+								</Stack>
 								{ isReferralMode && commission > 0 && (
-									<HStack justify="space-between">
+									<Stack gap="sm" align="center" justify="space-between">
 										<Text variant="muted">{ __( 'Your estimated commission:' ) }</Text>
 										<Text variant="muted">
 											<TextBlur isBlurred={ ! isTotalReady }>
 												{ formatCurrency( commission, currency ) + getTermSuffix( term ) }
 											</TextBlur>
 										</Text>
-									</HStack>
+									</Stack>
 								) }
 								{ checkoutButton }
 							</>
 						) }
-					</VStack>
+					</Stack>
 				) }
 			/>
 		</>

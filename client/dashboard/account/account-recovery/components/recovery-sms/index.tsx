@@ -7,11 +7,12 @@ import {
 	smsCountryCodesQuery,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -175,7 +176,7 @@ export default function RecoverySMS() {
 		<>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader title={ __( 'Recovery SMS number' ) } level={ 3 } />
 						{ shouldShowValidationNotice && (
 							<Notice
@@ -204,7 +205,7 @@ export default function RecoverySMS() {
 							<Notice variant="success">{ __( 'Recovery SMS number validated' ) }</Notice>
 						) }
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<DataForm< SecuritySMSFormData >
 									data={ formData }
 									fields={ fields }
@@ -249,9 +250,9 @@ export default function RecoverySMS() {
 										</Button>
 									) }
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<ConfirmModal

@@ -3,7 +3,6 @@ import { TextControl, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { SVG, Rect, Path } from '@wordpress/primitives';
 import clsx from 'clsx';
-import * as createIssueUrl from 'new-github-issue-url';
 
 import './editor.scss';
 
@@ -130,16 +129,17 @@ registerBlockType( 'a8c/github-issue-template', {
 	save: ( { attributes: { userOrOrg, repo, title, body } } ) => {
 		const isValid = Boolean( userOrOrg && repo );
 		if ( isValid ) {
-			const url = createIssueUrl( {
-				title,
-				repo,
-				user: userOrOrg,
-				body,
-			} );
+			const url = new URL( `https://github.com/${ userOrOrg }/${ repo }/issues/new` );
+			// The saved markup must not change, so keep this parameter order and skip unset values.
+			for ( const [ key, value ] of Object.entries( { body, title } ) ) {
+				if ( value !== undefined ) {
+					url.searchParams.set( key, value );
+				}
+			}
 
 			const viewAttributes = { title, userOrOrg, repo };
 
-			return <View as="a" href={ url } { ...viewAttributes } />;
+			return <View as="a" href={ url.toString() } { ...viewAttributes } />;
 		}
 	},
 } );

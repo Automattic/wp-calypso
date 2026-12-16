@@ -29,6 +29,7 @@ import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { AuthorProfileTabs, useAuthorProfileFilter } from './author-profile-tabs';
 import { projectAtmosphereError } from './error-projection';
+import { getAtmosphereNetworkLabel } from './helper';
 import { errorMessage, followErrorMessage } from './profile-errors';
 import {
 	getFollowersUrl,
@@ -547,7 +548,13 @@ export function AuthorProfilePanel( {
 							emptyLine=""
 							protocolLabel="Bluesky"
 							protocolHomeURL="/reader/atmosphere"
-							protocolHomeLabel={ translate( 'Back to ATmosphere' ) }
+							protocolHomeLabel={ String(
+								translate( 'Back to %(network)s', {
+									args: { network: getAtmosphereNetworkLabel( connection.pds_hostname ) },
+									comment:
+										'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+								} )
+							) }
 							authRequiredCopy={ {
 								title: String( translate( "Couldn't load posts" ) ),
 								line: String( translate( 'Something went wrong with your Bluesky connection.' ) ),

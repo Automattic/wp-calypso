@@ -7,6 +7,8 @@ import { Nav2026UniversalHeader } from 'calypso/layout/nav-2026-universal-header
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 
+import './style.scss';
+
 export const SiteStartersWrapper = ( { children }: React.PropsWithChildren ) => {
 	const isLoggedIn = useSelector( isUserLoggedIn );
 	const locale = useLocale();

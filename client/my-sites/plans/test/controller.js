@@ -11,7 +11,6 @@ vi.mock( 'calypso/state/ui/selectors', () => ( {
 vi.mock( '../main', () => ( { default: () => null } ) );
 vi.mock( 'calypso/my-sites/plans/jetpack-plans/controller', () => ( { productSelect: vi.fn() } ) );
 vi.mock( 'calypso/my-sites/plans/jetpack-plans/plans-header', () => ( { default: vi.fn() } ) );
-vi.mock( 'calypso/sites/controller', () => ( { siteDashboard: vi.fn() } ) );
 
 const makeContext = ( intervalType, querystring = '' ) => ( {
 	params: { intervalType },

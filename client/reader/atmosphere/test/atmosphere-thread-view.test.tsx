@@ -20,7 +20,11 @@ vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
 	recordReaderTracksEvent: () => ( { type: '@@TEST/NOOP' } ),
 } ) );
 
-vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( {
+	default: ( { title }: { title: string } ) => (
+		<div data-testid="document-head-title">{ title }</div>
+	),
+} ) );
 
 vi.mock( '@automattic/calypso-router', () => {
 	const replace = vi.fn();
@@ -131,6 +135,48 @@ describe( 'AtmosphereThreadView', () => {
 			queryClient: makeClient(),
 		} );
 
+		await waitFor( () =>
+			expect( screen.getAllByText( /Post unavailable/i ).length ).toBeGreaterThan( 0 )
+		);
+	} );
+
+	it.each( [
+		[ 'Bluesky', 'morel.us-east.host.bsky.network' ],
+		[ 'ATmosphere', 'pds.example.com' ],
+	] )( 'names %s in the browser title for the PDS host %s', async ( network, pdsHostname ) => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( listUrl )
+			.reply( 200, {
+				connections: [
+					{
+						id: 7,
+						did: 'did:plc:viewer',
+						handle: 'viewer.bsky.social',
+						display_name: 'Viewer',
+						avatar: null,
+						pds_hostname: pdsHostname,
+					},
+				],
+			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( threadUrl )
+			.query( true )
+			.reply( 200, {
+				thread: {
+					type: 'not_found',
+					uri: `at://${ DID }/app.bsky.feed.post/${ RKEY }`,
+				},
+			} );
+
+		renderWithProvider( <AtmosphereThreadView connectionId={ 7 } did={ DID } rkey={ RKEY } />, {
+			queryClient: makeClient(),
+		} );
+
+		await waitFor( () =>
+			expect( screen.getByTestId( 'document-head-title' ) ).toHaveTextContent(
+				`viewer.bsky.social ‹ ${ network } ‹ Reader`
+			)
+		);
 		await waitFor( () =>
 			expect( screen.getAllByText( /Post unavailable/i ).length ).toBeGreaterThan( 0 )
 		);

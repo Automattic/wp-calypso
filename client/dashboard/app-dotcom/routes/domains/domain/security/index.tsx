@@ -19,7 +19,7 @@ const NO_SSL_DETAILS: SslDetails = {
 	is_expired: false,
 };
 
-export default function DomainSecurity() {
+export default function DomainSecurityScreen() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: sslDetails } = useSuspenseQuery( sslDetailsOrNullQuery( domainName ) );

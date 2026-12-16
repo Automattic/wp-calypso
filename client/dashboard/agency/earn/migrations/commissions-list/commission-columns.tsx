@@ -1,13 +1,7 @@
-import {
-	Button,
-	Popover,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Popover, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState, ComponentProps } from 'react';
 import { formatDate } from '../../../../utils/datetime';
 import { urlToSlug } from '../../../../utils/url';
@@ -77,7 +71,7 @@ export const ReviewStatusColumn = ( {
 
 	if ( ( reviewStatus === 'rejected' || reviewStatus === 'ineligible' ) && rejectionReason ) {
 		return (
-			<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+			<Stack gap="xs" align="center" justify="flex-start">
 				{ badge }
 				<Button
 					ref={ setInfoButtonAnchor }
@@ -95,13 +89,13 @@ export const ReviewStatusColumn = ( {
 						focusOnMount
 						onClose={ () => setIsPopoverVisible( false ) }
 					>
-						<VStack className="migrations-commission-status-popover" spacing={ 1 }>
+						<Stack direction="column" gap="xs" className="migrations-commission-status-popover">
 							<Text weight={ 600 }>{ __( 'Ineligibility reason' ) }</Text>
 							<Text>{ rejectionReason }</Text>
-						</VStack>
+						</Stack>
 					</Popover>
 				) }
-			</HStack>
+			</Stack>
 		);
 	}
 

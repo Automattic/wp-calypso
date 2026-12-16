@@ -19,7 +19,7 @@ import { isJetpackModuleAvailable } from '../../../../../../sites/utils/jetpack-
 import SsoForm from '../../../../../../sites/wpcom-login/components/sso-form';
 import { isSimple } from '../../../../../../utils/site-types';
 
-export default function WpcomLoginSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsWpcomLoginScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: jetpackModules } = useQuery( {
 		...siteJetpackModulesQuery( site.ID ),

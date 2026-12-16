@@ -6,6 +6,7 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { subscribeUnseenCount } from '../app/client';
 import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
@@ -13,6 +14,7 @@ import actions from '../panel/state/actions';
 import { createClient } from '../standalone/client';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
+import useIframeClipping from './use-iframe-clipping';
 
 import './style.scss';
 
@@ -21,12 +23,31 @@ const debug = debugFactory( 'notifications:standalone-app' );
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
-const features =
-	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
-const isViewSettingsEnabled = features.includes( 'view-settings' );
-const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
-const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
-const isFullViewEnabled = features.includes( 'full-view' );
+
+// Hosts that pass no list, such as the Jetpack notes module on Jetpack and Atomic sites, get the
+// actions every other panel offers. `view-settings` stays off: only P2s ask for it.
+const DEFAULT_FEATURES = {
+	viewSettings: false,
+	fullView: true,
+	markAsUnread: true,
+	markAllAsRead: true,
+};
+
+const getFeatures = () => {
+	const features = new URLSearchParams( document.location.search ).get( 'features' );
+	if ( features === null ) {
+		return DEFAULT_FEATURES;
+	}
+
+	const flags = features.split( ',' );
+	return {
+		viewSettings: flags.includes( 'view-settings' ),
+		fullView: flags.includes( 'full-view' ),
+		markAsUnread: flags.includes( 'mark-as-unread' ),
+		markAllAsRead: flags.includes( 'mark-all-as-read' ),
+	};
+};
+const features = getFeatures();
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -46,17 +67,12 @@ const fetchLocale = async ( localeSlug ) => {
 	} catch {}
 };
 
+const updateBell = ( newNoteCount, latestType ) =>
+	newNoteCount > 0
+		? sendMessage( { action: 'render', num_new: newNoteCount, latest_type: latestType } )
+		: sendMessage( { action: 'renderAllSeen' } );
+
 const ACTION_HANDLERS = {
-	APP_RENDER_NOTES: [
-		( st, { latestType, newNoteCount } ) =>
-			newNoteCount > 0
-				? sendMessage( {
-						action: 'render',
-						num_new: newNoteCount,
-						latest_type: latestType,
-					} )
-				: sendMessage( { action: 'renderAllSeen' } ),
-	],
 	CLOSE_PANEL: [ () => sendMessage( { action: 'togglePanel' } ) ],
 	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank', 'noopener' ) ],
 	OPEN_SITE: [
@@ -77,12 +93,6 @@ const ACTION_HANDLERS = {
 			window.open( href, '_blank', 'noopener' );
 		},
 	],
-	// Note: the host widescreen resize is driven from the detail pane's
-	// `.is-open` class via a MutationObserver in NotesWrapper, not from the
-	// panel's SELECT_NOTE → SET_LAYOUT chain. The app dispatches SELECT_NOTE on
-	// open but never on close (it closes via React state), so SET_LAYOUT only
-	// ever fires 'widescreen' and never 'narrow' — observing the class lets us
-	// resize the iframe both ways and stays in sync with the side-by-side CSS.
 	VIEW_SETTINGS: [ () => window.open( 'https://wordpress.com/me/notifications' ) ],
 	CLOSE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'closeShortcutsPopover' } ) ],
 	TOGGLE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'toggleShortcutsPopover' } ) ],
@@ -104,11 +114,8 @@ const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
+	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-
-	if ( locale && 'en' !== locale ) {
-		fetchLocale( locale );
-	}
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -125,6 +132,16 @@ const NotesWrapper = ( { wpcom } ) => {
 		}
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
+
+	// NotificationApp only mounts while the panel is open, and the host's bell has to light up for
+	// new notes while it's closed too.
+	useEffect(
+		() =>
+			subscribeUnseenCount( wpcom, updateBell, undefined, {
+				includeNoteContext: features.viewSettings,
+			} ),
+		[ wpcom ]
+	);
 
 	useEffect( () => {
 		if ( isShowing ) {
@@ -206,12 +223,18 @@ const NotesWrapper = ( { wpcom } ) => {
 		const handleVisibilityChange = () => setIsVisible( document.visibilityState === 'visible' );
 
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
-		window.addEventListener( 'message', receiveMessage( handleMessages ) );
+		const onMessage = receiveMessage( handleMessages );
+		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady' } );
+		sendMessage( { action: 'iFrameReady', supportsPanelInsets: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
+
+		return () => {
+			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
+			window.removeEventListener( 'message', onMessage );
+		};
 	}, [] );
 
 	if ( ! isShowing ) {
@@ -225,10 +248,8 @@ const NotesWrapper = ( { wpcom } ) => {
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
 			constrainTabbing
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
 		/>
 	);
 };
@@ -268,6 +289,11 @@ const render = ( wpcom ) => {
 
 const init = ( wpcom ) => {
 	initTracks( wpcom );
+
+	if ( locale && 'en' !== locale ) {
+		fetchLocale( locale );
+	}
+
 	render( wpcom );
 };
 

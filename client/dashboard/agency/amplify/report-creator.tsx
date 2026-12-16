@@ -6,12 +6,11 @@ import {
 	Icon,
 	__experimentalSpacer as Spacer,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { error as errorIcon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useId, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -116,7 +115,7 @@ function ReportTypeCards( {
 		return true;
 	};
 	return (
-		<VStack className="dashboard-amplify-overview__mode-options" spacing={ 2 }>
+		<Stack direction="column" gap="sm" className="dashboard-amplify-overview__mode-options">
 			<BaseControl.VisualLabel id={ labelId }>{ __( 'Report type' ) }</BaseControl.VisualLabel>
 			<Grid
 				role="radiogroup"
@@ -155,23 +154,23 @@ function ReportTypeCards( {
 									inlineEnd: 'small',
 								} }
 							>
-								<HStack spacing={ 3 } alignment="flex-start" justify="flex-start">
+								<Stack gap="md" align="flex-start" justify="flex-start">
 									<RadioIndicator isSelected={ isSelected } />
-									<VStack spacing={ 1 }>
+									<Stack direction="column" gap="xs">
 										<Text size={ 13 } lineHeight="20px" weight={ 600 }>
 											{ option.label }
 										</Text>
 										<Text size={ 12 } variant="muted">
 											{ option.description }
 										</Text>
-									</VStack>
-								</HStack>
+									</Stack>
+								</Stack>
 							</CardBody>
 						</Card>
 					);
 				} ) }
 			</Grid>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -302,9 +301,10 @@ export default function AmplifyReportCreator( {
 			) : (
 				<>
 					<form className="dashboard-amplify-overview__url-form" onSubmit={ handleSubmit }>
-						<HStack
-							spacing={ 2 }
-							alignment="bottom"
+						<Stack
+							gap="sm"
+							align="flex-end"
+							justify="center"
 							className="dashboard-amplify-overview__url-row"
 						>
 							<WebsiteAddressPicker
@@ -343,7 +343,7 @@ export default function AmplifyReportCreator( {
 							>
 								{ __( 'Create report' ) }
 							</Button>
-						</HStack>
+						</Stack>
 						{ urlError && (
 							<Spacer marginTop={ 2 } marginBottom={ 0 }>
 								<Text
@@ -354,10 +354,10 @@ export default function AmplifyReportCreator( {
 									lineHeight="16px"
 									role="alert"
 								>
-									<HStack as="span" spacing={ 1 } alignment="topLeft">
+									<Stack gap="xs" align="flex-start" justify="flex-start" render={ <span /> }>
 										<Icon icon={ errorIcon } size={ 16 } fill="currentColor" />
 										<span>{ urlError }</span>
-									</HStack>
+									</Stack>
 								</Text>
 							</Spacer>
 						) }

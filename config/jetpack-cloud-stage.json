@@ -62,6 +62,7 @@
 		"plans/scheduled-term-change": true,
 		"purchases/new-payment-methods": true,
 		"realtime-site-count": true,
+		"sign-in-with-claude": false,
 		"site-indicator": false,
 		"upgrades/redirect-payments": true
 	},

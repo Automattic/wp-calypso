@@ -5,7 +5,7 @@ import { DomainSubtype, type Domain, type DomainForwarding } from '@automattic/a
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainForwardingList from '..';
+import DomainForwardingScreen from '..';
 import { render } from '../../../../../../test-utils';
 
 const domainName = 'example.com';
@@ -65,7 +65,7 @@ test( 'describes each forward in plain words under its destination', async () =>
 		},
 	] as DomainForwarding[] );
 
-	render( <DomainForwardingList /> );
+	render( <DomainForwardingScreen /> );
 
 	expect( await screen.findByText( 'https://news.example.org' ) ).toBeVisible();
 	expect(
@@ -86,7 +86,7 @@ test.each( [
 		mockHasEnTranslation.mockReturnValue( hasTranslation );
 		mockApiRequests( [] );
 
-		render( <DomainForwardingList /> );
+		render( <DomainForwardingScreen /> );
 
 		expect( await screen.findByRole( 'link', { name: label } ) ).toBeVisible();
 	}

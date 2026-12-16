@@ -1,5 +1,5 @@
 import page from '@automattic/calypso-router';
-import { isSameOrigin } from '@automattic/calypso-url';
+import { browserLocation, isSameOrigin } from '@automattic/calypso-url';
 import { logmeinUrl } from 'calypso/lib/logmein';
 import scrollToAnchor from 'calypso/lib/scroll-to-anchor';
 
@@ -62,7 +62,7 @@ export function navigate( path: string, openInNewTab = false, forceReload = fals
 		if ( openInNewTab ) {
 			window.open( path, '_blank' );
 		} else if ( forceReload ) {
-			window.location.href = path;
+			browserLocation.assign( path );
 		} else if ( isCurrentPathOutOfScope( window.location.pathname ) ) {
 			const state = { path };
 			window.history.pushState( state, '', path );
@@ -78,7 +78,7 @@ export function navigate( path: string, openInNewTab = false, forceReload = fals
 				} );
 			}
 		} else if ( ! isRouterRunning() ) {
-			window.location.href = path;
+			browserLocation.assign( path );
 		} else {
 			page.show( path );
 		}

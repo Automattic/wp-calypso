@@ -5,9 +5,10 @@ import {
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { getPHPVersions } from 'calypso/data/php-versions';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -22,7 +23,7 @@ import { hasHostingFeature, hasPlanFeature } from '../../../../../../utils/site-
 import { getSitePlanDisplayName } from '../../../../../../utils/site-plan';
 import type { Field } from '@wordpress/dataviews';
 
-export default function PHPVersionSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsPhpScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: currentVersion } = useQuery( {
 		...sitePHPVersionQuery( site.ID ),
@@ -98,7 +99,7 @@ export default function PHPVersionSettings( { siteSlug }: { siteSlug: string } )
 				<Card>
 					<CardBody>
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<NavigationBlocker shouldBlock={ isDirty } />
 								<DataForm< { version: string } >
 									data={ formData }
@@ -118,7 +119,7 @@ export default function PHPVersionSettings( { siteSlug }: { siteSlug: string } )
 										{ __( 'Save' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</CardBody>
 				</Card>

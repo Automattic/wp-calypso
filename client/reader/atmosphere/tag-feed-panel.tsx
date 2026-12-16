@@ -17,6 +17,7 @@ import { LikeProvider } from 'calypso/reader/social/components/post-card/like-co
 import { RepostProvider } from 'calypso/reader/social/components/post-card/repost-context';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { projectAtmosphereError } from './error-projection';
+import { getAtmosphereNetworkLabel } from './helper';
 import {
 	getProfileUrl as buildProfileUrl,
 	getTagFeedUrl,
@@ -200,7 +201,13 @@ export function TagFeedPanel( { connection, hashtag }: Props ) {
 							emptyLine={ String( translate( 'Check back later.' ) ) }
 							protocolLabel="Bluesky"
 							protocolHomeURL="/reader/atmosphere"
-							protocolHomeLabel={ String( translate( 'Back to ATmosphere' ) ) }
+							protocolHomeLabel={ String(
+								translate( 'Back to %(network)s', {
+									args: { network: getAtmosphereNetworkLabel( connection.pds_hostname ) },
+									comment:
+										'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
+								} )
+							) }
 							authRequiredCopy={ {
 								title: String( translate( "Couldn't load posts" ) ),
 								line: String( translate( 'Something went wrong with your Bluesky connection.' ) ),

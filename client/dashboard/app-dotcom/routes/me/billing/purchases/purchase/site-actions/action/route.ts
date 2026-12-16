@@ -8,11 +8,11 @@ import {
 	type SiteAction,
 } from '../../../../../../../../billing/site-actions/constants';
 import { getRenewUrlForPurchases } from '../../../../../../../../utils/purchase';
-import { purchasesRoute } from '../../../route';
-import { cancelPurchaseRoute } from '../../cancel/route';
-import { purchaseSettingsRoute } from '../../route';
+import { billingPurchasesRoute } from '../../../route';
+import { billingPurchaseCancelRoute } from '../../cancel/route';
+import { billingPurchaseRoute } from '../../route';
 
-export const siteActionsRoute = createRoute( {
+export const billingPurchaseSiteActionsRoute = createRoute( {
 	head: ( { params } ) => ( {
 		meta: [
 			{
@@ -20,7 +20,7 @@ export const siteActionsRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => purchaseSettingsRoute,
+	getParentRoute: () => billingPurchaseRoute,
 	path: 'site-actions/$action',
 	parseParams: ( { action } ): { action: SiteAction } => ( {
 		action: action as SiteAction,
@@ -29,7 +29,7 @@ export const siteActionsRoute = createRoute( {
 	beforeLoad: ( { params } ) => {
 		if ( ! isSiteAction( params.action ) ) {
 			throw dashboardRedirect( {
-				to: purchaseSettingsRoute.fullPath,
+				to: billingPurchaseRoute.fullPath,
 				params: { purchaseId: params.purchaseId },
 			} );
 		}
@@ -38,7 +38,7 @@ export const siteActionsRoute = createRoute( {
 		const parentMatch = await parentMatchPromise;
 		const purchase = parentMatch.loaderData?.purchase;
 		if ( ! purchase ) {
-			throw dashboardRedirect( { to: purchasesRoute.fullPath } );
+			throw dashboardRedirect( { to: billingPurchasesRoute.fullPath } );
 		}
 
 		const allPurchases = await queryClient.ensureQueryData( userPurchasesQuery() );
@@ -56,7 +56,7 @@ export const siteActionsRoute = createRoute( {
 				intent = 'auto-renew';
 			}
 			throw dashboardRedirect( {
-				to: cancelPurchaseRoute.fullPath,
+				to: billingPurchaseCancelRoute.fullPath,
 				params: { purchaseId: String( purchase.ID ) },
 				search: { intent },
 			} );
@@ -65,5 +65,7 @@ export const siteActionsRoute = createRoute( {
 		return { action };
 	},
 } ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'site-level-actions' )( { component: d.default } ) )
+	import( '.' ).then( ( d ) =>
+		createLazyRoute( 'billing-purchase-site-actions' )( { component: d.default } )
+	)
 );

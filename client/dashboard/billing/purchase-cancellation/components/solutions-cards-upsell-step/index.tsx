@@ -3,13 +3,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
-import {
-	Button,
-	Icon,
-	Spinner,
-	__experimentalVStack as VStack,
-	type IconType,
-} from '@wordpress/components';
+import { Button, Icon, Spinner, type IconType } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	brush,
@@ -27,6 +21,7 @@ import {
 	trendingUp,
 	upload,
 } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import * as React from 'react';
 import { useEffect } from 'react';
@@ -490,7 +485,7 @@ export default function SolutionsCardsUpsellStep( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<SummaryButtonList
 				title={ getCardsListTitle(
 					intent,
@@ -565,6 +560,6 @@ export default function SolutionsCardsUpsellStep( {
 					{ intent === 'remove' ? __( 'No thanks, continue removal' ) : __( 'No, thanks' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -9,7 +9,7 @@ import { __ } from '@wordpress/i18n';
 import { siteRoute } from '../../route';
 import { siteSettingsRoute } from '../route';
 
-export const siteSettingsRedirectRoute = createRoute( {
+export const siteSettingsSiteRedirectRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsGeneralRedirect' },
 	head: () => ( {
 		meta: [
@@ -29,7 +29,7 @@ export const siteSettingsRedirectRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-redirect' )( {
+		createLazyRoute( 'site-settings-site-redirect' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

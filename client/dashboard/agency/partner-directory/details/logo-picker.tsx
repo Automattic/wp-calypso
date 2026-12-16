@@ -1,5 +1,6 @@
-import { Button, FormFileUpload, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, FormFileUpload } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Text } from '../../../components/text';
 import { LOGO_ACCEPT, validateLogoFile } from '../../lib/logo-file';
@@ -30,7 +31,7 @@ export default function LogoPicker( { logo, onPick }: LogoPickerProps ) {
 	};
 
 	return (
-		<VStack spacing={ 2 } alignment="flex-start">
+		<Stack direction="column" gap="sm" align="flex-start">
 			{ logo && (
 				<img
 					src={ logo }
@@ -52,6 +53,6 @@ export default function LogoPicker( { logo, onPick }: LogoPickerProps ) {
 				) }
 			/>
 			{ error && <Text intent="error">{ error }</Text> }
-		</VStack>
+		</Stack>
 	);
 }

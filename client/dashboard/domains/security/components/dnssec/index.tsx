@@ -1,13 +1,9 @@
 import { domainDnssecMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	ToggleControl,
-} from '@wordpress/components';
+import { __experimentalText as Text, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
@@ -69,7 +65,7 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'DNSSEC' ) }
 						description={ createInterpolateElement(
@@ -83,8 +79,8 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 					{ ! domain.is_dnssec_supported ? (
 						<Text>{ __( 'DNSSEC is not supported for this domain.' ) }</Text>
 					) : (
-						<VStack spacing={ 4 }>
-							<HStack alignment="left">
+						<Stack direction="column" gap="lg">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<ToggleControl
 									__nextHasNoMarginBottom
 									checked={ isDnssecEnabled }
@@ -92,9 +88,9 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 									disabled={ isPending || isEnablingDisabled }
 									label={ isDnssecEnabled ? __( 'Disable DNSSEC' ) : __( 'Enable DNSSEC' ) }
 								/>
-							</HStack>
+							</Stack>
 							{ isDnssecEnabled && (
-								<VStack spacing={ 3 }>
+								<Stack direction="column" gap="md">
 									{ domain.dnssec_records?.dnskey?.map( ( dnskey, index ) => (
 										<DnsSecRecordTextarea
 											key={ `dnskey-${ index }` }
@@ -109,11 +105,11 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 											label={ __( 'Delegation Signer (DS) record' ) }
 										/>
 									) ) }
-								</VStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

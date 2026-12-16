@@ -6,11 +6,11 @@ import {
 	Modal,
 	SelectControl,
 	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -151,8 +151,8 @@ export default function ChangePrimaryDomainModal( {
 				__next40pxDefaultSize
 			/>
 			<form className="change-primary-domain-modal__body" onSubmit={ handleSubmit }>
-				<VStack spacing={ 6 }>
-					<VStack spacing={ 2 }>
+				<Stack direction="column" gap="xl">
+					<Stack direction="column" gap="sm">
 						<Heading id={ titleId } level={ 1 } size={ 20 } weight={ 700 }>
 							{ __( 'Primary site address' ) }
 						</Heading>
@@ -167,10 +167,10 @@ export default function ChangePrimaryDomainModal( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 					{ wwwError && (
 						<Notice variant="warning">
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<Text as="p">
 									{ createInterpolateElement(
 										/* translators: <domain /> is the new primary site address, e.g. example.com. <wwwDomain /> is its www address, e.g. www.example.com */
@@ -184,7 +184,7 @@ export default function ChangePrimaryDomainModal( {
 									) }
 								</Text>
 								<Text as="p">{ wwwError.message }</Text>
-							</VStack>
+							</Stack>
 						</Notice>
 					) }
 					<SelectControl
@@ -217,7 +217,7 @@ export default function ChangePrimaryDomainModal( {
 							{ __( 'Change address' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

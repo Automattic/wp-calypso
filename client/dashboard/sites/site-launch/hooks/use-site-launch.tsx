@@ -33,6 +33,8 @@ export interface UseSiteLaunchOptions {
 	flowDestination?: string;
 	/** Where an immediate launch leaves the user. Defaults to staying on the current page. */
 	postLaunchUrl?: string;
+	/** Offer only paid plans in the launch flow, as for a preview site, which can't launch on Free. */
+	hideFreePlan?: boolean;
 	a4aLaunchUrl?: string;
 	a4aLaunchModal?: A4aLaunchModalComponent;
 	domainsOptions?: ReturnType< typeof domainsQuery >;
@@ -58,6 +60,7 @@ export function useSiteLaunch(
 		backTo,
 		flowDestination,
 		postLaunchUrl,
+		hideFreePlan,
 		a4aLaunchUrl,
 		a4aLaunchModal: A4aLaunchModal,
 		domainsOptions,
@@ -104,9 +107,10 @@ export function useSiteLaunch(
 				? dashboardLinkWithBackport( backTo )
 				: redirectToDashboardLink( { supportBackport: true } ),
 			...( flowDestination ? { redirect_to: dashboardLinkWithBackport( flowDestination ) } : {} ),
+			...( hideFreePlan ? { hide_free_plan: 1 } : {} ),
 			dashboard: getCurrentDashboard(),
 		} );
-	}, [ site, backTo, flowDestination ] );
+	}, [ site, backTo, flowDestination, hideFreePlan ] );
 
 	const track = () => {
 		recordTracksEvent( 'calypso_dashboard_site_launch_button_click', { context: tracksContext } );
