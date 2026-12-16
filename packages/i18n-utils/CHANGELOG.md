@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.
+- Remove the `@automattic/calypso-config` dependency. `isDefaultLocale` and `isMagnificentLocale` no longer read Calypso's page config, so they also work outside Calypso.
 
 ## 1.3.0
 

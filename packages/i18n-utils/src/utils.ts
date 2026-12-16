@@ -1,8 +1,8 @@
-import config from '@automattic/calypso-config';
 import { getUrlParts } from '@automattic/calypso-url';
 import languages, { Language, SubLanguage } from '@automattic/languages';
 import { hasTranslation } from '@wordpress/i18n';
 import { getWpI18nLocaleSlug } from './locale-context';
+import { magnificentNonEnLocales } from './locales';
 
 /**
  * This regex is defined as a string so that it can be combined with other regexes.
@@ -29,7 +29,7 @@ export function getPathParts( path: string ) {
  * @returns {boolean} true when the default locale is provided
  */
 export function isDefaultLocale( locale: string | null ) {
-	return locale === config( 'i18n_default_locale_slug' );
+	return locale === 'en';
 }
 
 /**
@@ -221,7 +221,7 @@ export function filterLanguageRevisions( languageRevisions: Record< string, stri
  * @returns true when provided magnificent non-english locale.
  */
 export function isMagnificentLocale( locale: string ): boolean {
-	return ( config( 'magnificent_non_en_locales' ) as string[] ).includes( locale );
+	return magnificentNonEnLocales.includes( locale );
 }
 
 /**
