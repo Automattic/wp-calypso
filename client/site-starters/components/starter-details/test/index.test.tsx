@@ -351,6 +351,18 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
+	it( 'shows the theme above the calls to action and questions', () => {
+		renderDetails( { data: { ...themed, questions: [ nameQuestion ] } } );
+
+		const theme = screen.getByText( /Based on the/ );
+		for ( const later of [
+			screen.getByRole( 'button', { name: /Live preview/ } ),
+			screen.getByRole( 'group', { name: 'Tell us about your site' } ),
+		] ) {
+			expect( theme.compareDocumentPosition( later ) ).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
+		}
+	} );
+
 	it( 'adds the locale to the theme link', () => {
 		renderDetails( { locale: 'es', data: themed } );
 
