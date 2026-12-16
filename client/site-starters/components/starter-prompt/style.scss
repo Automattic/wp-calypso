@@ -279,9 +279,23 @@
 	color: var( --studio-gray-60 );
 }
 
+// A quiet way out to the setup guide, under the buttons it serves.
 .site-starter-prompt-modal__footer {
 	margin-block-start: 24px;
 	margin-block-end: 0;
+	text-align: center;
+
+	.components-external-link {
+		font-size: rem( 13px );
+		color: var( --studio-gray-60 );
+		text-decoration-color: var( --studio-gray-20 );
+		text-underline-offset: 3px;
+
+		&:hover {
+			color: var( --studio-gray-100 );
+			text-decoration-color: currentColor;
+		}
+	}
 }
 
 // When the controls alone fill the screen, scroll the sheet, never a second inner surface.
