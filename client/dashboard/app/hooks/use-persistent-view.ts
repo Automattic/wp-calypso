@@ -151,14 +151,21 @@ export function useBasePersistentView( {
 	);
 
 	// Changes when a filter's query param is added, removed or changes value.
-	const transientQueryParamFiltersKey = JSON.stringify(
+	const transientQueryParamFiltersKey = JSON.stringify( [
+		lockQueryParamFilters,
 		transientQueryParamFilterFields.map( ( filterField ) => [
 			filterField,
 			queryParams[ getFilterFieldName( filterField ) ],
-		] )
-	);
+		] ),
+	] );
 
-	useEffect( () => {
+	// Updated while rendering rather than in an effect, so the list never renders
+	// the new `page` from the URL with the old filters, e.g. after going Back.
+	const [ syncedTransientQueryParamFiltersKey, setSyncedTransientQueryParamFiltersKey ] = useState(
+		transientQueryParamFiltersKey
+	);
+	if ( syncedTransientQueryParamFiltersKey !== transientQueryParamFiltersKey ) {
+		setSyncedTransientQueryParamFiltersKey( transientQueryParamFiltersKey );
 		setTransientFilters(
 			transientQueryParamFilterFields.map( ( filterField ) =>
 				getTransientFilter(
@@ -168,9 +175,7 @@ export function useBasePersistentView( {
 				)
 			)
 		);
-
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ transientQueryParamFiltersKey, lockQueryParamFilters ] );
+	}
 
 	useEffect( () => {
 		if ( ! matches || matches.length === 0 ) {
@@ -278,6 +283,17 @@ export function useBasePersistentView( {
 			let viewToPersist = newView;
 			viewToPersist = removeTransientPropertiesFromView( viewToPersist );
 			viewToPersist = removeTransientFiltersFromView( viewToPersist, newTransientFilterFields );
+			viewToPersist = keepPersistedFiltersOverriddenByQueryParams(
+				viewToPersist,
+				baseView,
+				newTransientFilterFields.filter(
+					( field ) =>
+						! filterQueryParams ||
+						! haveFilterQueryParamsChanged( queryParams, {
+							[ field ]: filterQueryParams[ field ],
+						} )
+				)
+			);
 			viewToPersist = removeEmptyFiltersFromView( viewToPersist );
 
 			// Persist view if different from baseView.
@@ -431,6 +447,25 @@ function removeTransientFiltersFromView( view: View, transientFilterFields: stri
 		...view,
 		filters: view.filters?.filter( ( filter ) => ! transientFilterFields.includes( filter.field ) ),
 	};
+}
+
+/**
+ * Keeps the persisted filters on fields whose filter, read from the URL query
+ * params, the visitor left unchanged, so opening a link to a filtered list
+ * doesn't replace the filter they saved.
+ */
+function keepPersistedFiltersOverriddenByQueryParams(
+	view: View,
+	persistedView: View,
+	unchangedTransientFilterFields: string[]
+): View {
+	const persistedFilters = ( persistedView.filters || [] ).filter( ( { field } ) =>
+		unchangedTransientFilterFields.includes( field )
+	);
+	if ( persistedFilters.length === 0 ) {
+		return view;
+	}
+	return { ...view, filters: [ ...persistedFilters, ...( view.filters || [] ) ] };
 }
 
 function removeEmptyFiltersFromView( view: View ): View {

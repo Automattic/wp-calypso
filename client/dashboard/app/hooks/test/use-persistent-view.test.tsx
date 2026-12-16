@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider, createRootRoute, createRoute } from '@tanstack/react-router';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { createContext, Suspense, useContext } from 'react';
+import { createContext, Suspense, useContext, useLayoutEffect } from 'react';
 import { usePersistentView } from '../use-persistent-view';
 import type { QueryParamFilterField } from '../use-persistent-view';
 import type { View } from '@wordpress/dataviews';
@@ -732,6 +732,68 @@ describe( 'usePersistentView', () => {
 			await waitFor( () => {
 				expect( expectedUpdatePreferences.isDone() ).toBe( true );
 			} );
+		} );
+
+		test( 'should keep the persisted filter when the filter from the URL query params is unchanged', async () => {
+			const persistedFilter = { field: 'site', operator: 'isAny', value: [ '1', '2' ] };
+			mockGetCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': { ...defaultView, filters: [ persistedFilter ] },
+			} );
+			const newSort = { field: 'date', direction: 'desc' } as const;
+			const expectedUpdatePreferences = mockUpdateCalypsoPreferences( {
+				'hosting-dashboard-dataviews-view-sites': {
+					...defaultView,
+					sort: newSort,
+					filters: [ persistedFilter ],
+				},
+			} );
+
+			const { result } = await renderSyncedView( { site: 3 } );
+
+			act( () => {
+				result.current.updateView( { ...result.current.view, sort: newSort } );
+			} );
+
+			await waitFor( () => {
+				expect( expectedUpdatePreferences.isDone() ).toBe( true );
+			} );
+		} );
+
+		test( 'should never render a new page from the URL query params with the old filters', async () => {
+			mockGetCalypsoPreferences( {} );
+
+			const { Wrapper } = createTestWrapper();
+			const renderedViews: View[] = [];
+			const initialProps: { queryParams: Record< string, unknown > } = {
+				queryParams: { site: 123 },
+			};
+			const { result, rerender } = renderHook(
+				( { queryParams } ) => {
+					const persistentView = usePersistentView( {
+						slug,
+						defaultView,
+						queryParams,
+						queryParamFilterFields,
+						syncQueryParamFilters: true,
+					} );
+					useLayoutEffect( () => {
+						renderedViews.push( persistentView.view );
+					} );
+					return persistentView;
+				},
+				{ wrapper: Wrapper, initialProps }
+			);
+
+			await waitFor( () => {
+				expect( result.current.updateView ).toBeTruthy();
+			} );
+
+			rerender( { queryParams: { page: 2 } } );
+
+			expect( result.current.view.page ).toBe( 2 );
+			expect( renderedViews.filter( ( view ) => view.page === 2 && view.filters?.length ) ).toEqual(
+				[]
+			);
 		} );
 
 		test( 'should offer a reset that clears the filters from the URL query params', async () => {
