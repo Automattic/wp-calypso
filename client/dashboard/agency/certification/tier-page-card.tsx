@@ -1,13 +1,8 @@
-import {
-	Button,
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { code as codeIcon } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody, CardDivider, CardHeader } from '../../components/card';
 import { SectionHeader } from '../../components/section-header';
@@ -48,9 +43,9 @@ export default function CertificationTierPageCard( {
 
 	if ( isLoading ) {
 		return (
-			<VStack alignment="center">
+			<Stack direction="column" gap="sm" align="center" justify="center">
 				<CertificationCardSkeleton style={ width } />
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -59,7 +54,7 @@ export default function CertificationTierPageCard( {
 	}
 
 	return (
-		<VStack alignment="center">
+		<Stack direction="column" gap="sm" align="center" justify="center">
 			<Card
 				id="certification"
 				className="a4a-certification-tier-card"
@@ -73,7 +68,7 @@ export default function CertificationTierPageCard( {
 					<SectionHeader title={ __( 'Your developer certification discount' ) } level={ 3 } />
 				</CardHeader>
 				<CardBody>
-					<HStack spacing={ 4 } alignment="flex-start" justify="flex-start">
+					<Stack gap="lg" align="flex-start" justify="flex-start">
 						{ ! isSmallViewport && (
 							<div
 								aria-hidden="true"
@@ -92,9 +87,9 @@ export default function CertificationTierPageCard( {
 								<Icon icon={ codeIcon } size={ 28 } />
 							</div>
 						) }
-						<VStack spacing={ 4 } alignment="flex-start" style={ { flexGrow: 1 } }>
-							<VStack spacing={ 2 }>
-								<HStack spacing={ 2 } justify="flex-start" alignment="center" wrap>
+						<Stack direction="column" gap="lg" align="flex-start" style={ { flexGrow: 1 } }>
+							<Stack direction="column" gap="sm">
+								<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 									<Text weight={ 500 }>
 										{ sprintf(
 											/* translators: %d is a percentage discount */
@@ -111,13 +106,13 @@ export default function CertificationTierPageCard( {
 											) }
 										</Badge>
 									) }
-								</HStack>
+								</Stack>
 								<Text size={ 12 } variant="muted" style={ { textWrap: 'pretty' } }>
 									{ __(
 										'Your developers can show clients their expertise in building secure, scalable, and high-performance WordPress solutions with the Advanced Professional WordPress Developer certification.'
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 							<div style={ { width: '100%', maxWidth: '440px' } }>
 								<CertificationCodeField
 									code={ code }
@@ -148,19 +143,23 @@ export default function CertificationTierPageCard( {
 									recordTracksEvent={ recordTracksEvent }
 								/>
 							</ButtonStack>
-						</VStack>
-					</HStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 				<CardDivider style={ { borderColor: 'var(--color-gray-100)' } } />
 				<CardBody>
-					<VStack spacing={ 4 } style={ { paddingInlineStart: isSmallViewport ? 0 : '64px' } }>
+					<Stack
+						direction="column"
+						gap="lg"
+						style={ { paddingInlineStart: isSmallViewport ? 0 : '64px' } }
+					>
 						<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 							{ __( 'Discount by tier' ) }
 						</Text>
 						<TierDiscountList currentTierId={ tierId } isPromo={ isPromo } />
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
-		</VStack>
+		</Stack>
 	);
 }

@@ -3,13 +3,11 @@ import {
 	Button,
 	Modal,
 	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState, useEffect } from 'react';
 import { ButtonStack } from '../../components/button-stack';
@@ -121,8 +119,13 @@ export default function TierCards( {
 					} }
 				>
 					<CardBody style={ { display: 'flex', flexDirection: 'column', height: '100%' } }>
-						<VStack spacing={ 1 } justify="flex-start" style={ { flex: 1 } }>
-							<HStack style={ { marginBlockEnd: '4px' } }>
+						<Stack direction="column" gap="xs" justify="flex-start" style={ { flex: 1 } }>
+							<Stack
+								gap="sm"
+								align="center"
+								justify="space-between"
+								style={ { marginBlockEnd: '4px' } }
+							>
 								<Heading level={ 3 } weight={ 500 }>
 									{ tier.name }
 								</Heading>
@@ -133,7 +136,7 @@ export default function TierCards( {
 										children={ __( 'Your tier' ) }
 									/>
 								) }
-							</HStack>
+							</Stack>
 							{ isCurrentTier && isEarlyAccess && (
 								<Badge
 									style={ { width: 'fit-content' } }
@@ -167,9 +170,10 @@ export default function TierCards( {
 									) }
 								</Text>
 							) }
-						</VStack>
-						<VStack
-							spacing={ 1 }
+						</Stack>
+						<Stack
+							direction="column"
+							gap="xs"
 							justify="flex-start"
 							style={ { flex: 1, marginBlockStart: '8px' } }
 						>
@@ -177,7 +181,7 @@ export default function TierCards( {
 								{ tier.heading }
 							</Text>
 							<Text color={ TEXT_COLOR }>{ tier.subheading }</Text>
-						</VStack>
+						</Stack>
 						<Button
 							onClick={ () => handleViewBenefits( tier.id as string ) }
 							variant={ isSecondary ? 'secondary' : 'primary' }
@@ -210,7 +214,7 @@ export default function TierCards( {
 					onRequestClose={ () => setShowEarlyAccessModal( false ) }
 					title={ __( 'You’ve been granted early access' ) }
 				>
-					<VStack spacing={ 8 }>
+					<Stack direction="column" gap="2xl">
 						<Text>
 							{ sprintf(
 								/* translators: %s is the tier name */
@@ -239,7 +243,7 @@ export default function TierCards( {
 								{ __( 'Got it' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 			{ showTierProtectedModal && currentTier && (
@@ -249,7 +253,7 @@ export default function TierCards( {
 					onRequestClose={ () => setShowTierProtectedModal( false ) }
 					title={ __( 'Your tier level is protected' ) }
 				>
-					<VStack spacing={ 8 }>
+					<Stack direction="column" gap="2xl">
 						<Text>
 							{ sprintf(
 								/* translators: %s is the tier name */
@@ -269,7 +273,7 @@ export default function TierCards( {
 								{ __( 'Got it' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</>

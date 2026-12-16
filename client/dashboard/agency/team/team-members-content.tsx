@@ -1,6 +1,6 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { DataViews } from '../../components/dataviews';
 import { DataViewsCard } from '../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';
@@ -66,22 +66,22 @@ export default function TeamMembersContent( {
 				   toolbar aligns with the table below it. Kept as free composition for
 				   reuse in a8c-for-agencies.
 				   TODO: remove after we sunset a8c-for-agencies. */ }
-				<HStack
-					alignment="top"
+				<Stack
+					gap="sm"
+					align="flex-start"
 					justify="space-between"
-					spacing={ 2 }
 					style={ {
 						boxSizing: 'border-box',
 						padding:
 							'var(--wpds-dimension-padding-lg, 16px) var(--wpds-dimension-padding-2xl, 24px)',
 					} }
 				>
-					<HStack justify="flex-start" spacing={ 3 } expanded={ false }>
+					<Stack gap="md" align="center" justify="flex-start">
 						<WPDataViews.Search />
 						<WPDataViews.FiltersToggle />
-					</HStack>
+					</Stack>
 					<WPDataViews.ViewConfig />
-				</HStack>
+				</Stack>
 				<WPDataViews.FiltersToggled className="dataviews-filters__container" />
 				<WPDataViews.Layout />
 				<WPDataViews.Footer />

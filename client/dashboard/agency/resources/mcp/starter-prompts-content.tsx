@@ -1,11 +1,7 @@
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useState } from 'react';
 import { CollapsibleCard } from '../../../components/collapsible-card';
 import type { RecordTracksEvent } from './types';
@@ -72,19 +68,19 @@ function StarterPromptItem( {
 			className="mcp-starter-prompt-card"
 			toggleLabel={ prompt.title }
 			header={
-				<VStack spacing={ 1 }>
+				<Stack direction="column" gap="xs">
 					<Text weight={ 600 } size={ 15 }>
 						{ prompt.title }
 					</Text>
 					<Text variant="muted">{ prompt.description }</Text>
-				</VStack>
+				</Stack>
 			}
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<div className="mcp-starter-prompt">
 					<Text className="mcp-starter-prompt__text">{ prompt.prompt }</Text>
 				</div>
-				<HStack justify="flex-start" expanded={ false }>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Button
 						variant="secondary"
 						size="compact"
@@ -93,8 +89,8 @@ function StarterPromptItem( {
 					>
 						{ copied ? __( 'Copied' ) : __( 'Copy prompt' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</CollapsibleCard>
 	);
 }
@@ -112,10 +108,10 @@ export default function McpStarterPrompts( {
 	);
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ STARTER_PROMPTS.map( ( prompt ) => (
 				<StarterPromptItem key={ prompt.id } prompt={ prompt } onCopy={ onCopy } />
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }

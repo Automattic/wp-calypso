@@ -5,14 +5,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { Card } from '../../components/card';
@@ -170,13 +167,14 @@ export default function WelcomeNotice() {
 					__next40pxDefaultSize
 				/>
 				<div className="a4a-dashboard-welcome-notice-grid">
-					<VStack
-						className="a4a-dashboard-welcome-notice-content"
-						spacing={ 4 }
-						alignment="flex-start"
+					<Stack
+						direction="column"
+						gap="lg"
+						align="flex-start"
 						justify="flex-start"
+						className="a4a-dashboard-welcome-notice-content"
 					>
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Heading
 								id="a4a-dashboard-welcome-notice-heading"
 								level={ 2 }
@@ -195,8 +193,8 @@ export default function WelcomeNotice() {
 							>
 								{ description }
 							</Text>
-						</VStack>
-						<VStack className="a4a-dashboard-welcome-notice-chapters" spacing={ 2 }>
+						</Stack>
+						<Stack direction="column" gap="sm" className="a4a-dashboard-welcome-notice-chapters">
 							<Text
 								id="a4a-dashboard-welcome-notice-chapters-label"
 								variant="muted"
@@ -244,7 +242,7 @@ export default function WelcomeNotice() {
 									</li>
 								) ) }
 							</ol>
-						</VStack>
+						</Stack>
 						<Button
 							className="a4a-dashboard-welcome-notice-cta"
 							variant="primary"
@@ -253,7 +251,7 @@ export default function WelcomeNotice() {
 						>
 							{ __( 'Take the tour' ) }
 						</Button>
-					</VStack>
+					</Stack>
 					<video
 						ref={ videoRef }
 						className="a4a-dashboard-welcome-notice-video"

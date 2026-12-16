@@ -1,8 +1,9 @@
 import { agencyTeamInviteMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, Modal, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -98,7 +99,7 @@ export default function InviteTeamMemberModal( {
 	return (
 		<Modal title={ __( 'Invite a team member' ) } onRequestClose={ onClose } size="medium">
 			<form onSubmit={ onSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< InviteFormData >
 						data={ formData }
 						fields={ fields }
@@ -122,7 +123,7 @@ export default function InviteTeamMemberModal( {
 							{ __( 'Send invite' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

@@ -1,13 +1,8 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { VIPLogo } from '@automattic/components/src/logos/vip-logo';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import pressableLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/pressable.svg';
 import wooLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/woo.svg';
@@ -169,21 +164,22 @@ export default function DownloadBadges( {
 			</Button>
 			{ isModalOpen && (
 				<Modal size="medium" title={ __( 'Download your badges' ) } onRequestClose={ closeModal }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text size={ 13 } lineHeight="20px">
 							{ __(
 								'Impress potential clients by displaying your expertise in Automattic products on your website and materials.'
 							) }
 						</Text>
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							{ badges.map( ( badge ) => (
-								<HStack
-									key={ badge.product }
+								<Stack
+									gap="lg"
+									align="center"
 									justify="space-between"
-									spacing={ 4 }
+									key={ badge.product }
 									style={ { minHeight: '50px' } }
 								>
-									<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+									<Stack gap="sm" align="center" justify="flex-start">
 										<span
 											style={ {
 												display: 'inline-flex',
@@ -197,7 +193,7 @@ export default function DownloadBadges( {
 										<Text size={ 15 } lineHeight="24px">
 											{ badge.name }
 										</Text>
-									</HStack>
+									</Stack>
 									<Button
 										variant="secondary"
 										size="compact"
@@ -217,10 +213,10 @@ export default function DownloadBadges( {
 									>
 										{ __( 'Download' ) }
 									</Button>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</Modal>
 			) }
 		</>
