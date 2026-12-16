@@ -1,14 +1,10 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { formatNumberCompact } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, close } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { dashboardLink } from '../../../utils/link';
 import { getPressablePlanInfo } from '../hosting/lib/pressable-plans';
 import { matchesProduct } from '../hosting/lib/pressable-products';
@@ -64,14 +60,14 @@ function usePressablePlanFeatures( license: JetpackLicense ): string[] {
 
 function FeatureList( { features }: { features: string[] } ) {
 	return (
-		<HStack role="list" wrap spacing={ 4 } justify="flex-start">
+		<Stack gap="lg" align="center" justify="flex-start" wrap="wrap" role="list">
 			{ features.map( ( feature ) => (
-				<HStack key={ feature } role="listitem" spacing={ 1 } expanded={ false }>
+				<Stack gap="xs" align="center" justify="space-between" key={ feature } role="listitem">
 					<Icon icon={ close } size={ 16 } />
 					<Text>{ feature }</Text>
-				</HStack>
+				</Stack>
 			) ) }
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -96,7 +92,7 @@ export default function HostingPlanLoss( { license }: { license: JetpackLicense 
 	const isPressable = isPressableLicense( license );
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<Text weight={ 500 }>{ __( 'When you cancel you’ll immediately lose access to' ) }</Text>
 			{ isPressable ? <PressablePlanLoss license={ license } /> : <WpcomPlanLoss /> }
 			<Link
@@ -107,6 +103,6 @@ export default function HostingPlanLoss( { license }: { license: JetpackLicense 
 			>
 				{ __( 'And more' ) }
 			</Link>
-		</VStack>
+		</Stack>
 	);
 }

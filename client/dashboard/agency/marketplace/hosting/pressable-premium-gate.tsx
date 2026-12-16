@@ -1,12 +1,8 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	ToggleControl,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, ToggleControl, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
@@ -46,8 +42,8 @@ export default function PressablePremiumGate( { label }: PressablePremiumGatePro
 				<SectionHeader level={ 3 } title={ __( 'Currently selected' ) } />
 			</CardHeader>
 			<CardBody>
-				<VStack spacing={ 4 } alignment="stretch">
-					<VStack spacing={ 2 }>
+				<Stack direction="column" gap="lg" align="stretch">
+					<Stack direction="column" gap="sm">
 						<Text>{ label }</Text>
 						<Text variant="muted">
 							{ sprintf(
@@ -58,7 +54,7 @@ export default function PressablePremiumGate( { label }: PressablePremiumGatePro
 								HOSTING_REFERRAL_COMMISSION_PERCENTAGE
 							) }
 						</Text>
-					</VStack>
+					</Stack>
 					<ToggleControl
 						__nextHasNoMarginBottom
 						checked={ checked }
@@ -77,7 +73,7 @@ export default function PressablePremiumGate( { label }: PressablePremiumGatePro
 							{ __( 'Buying for your agency? Talk to us ↗' ) }
 						</Button>
 					</div>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

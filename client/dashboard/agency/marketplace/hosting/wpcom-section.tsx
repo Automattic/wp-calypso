@@ -2,14 +2,13 @@ import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import {
 	Button,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalNumberControl as NumberControl,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -306,12 +305,12 @@ export default function WpcomSection( {
 
 	return (
 		<div className="dashboard-marketplace-hosting__layout has-buy-bar">
-			<VStack spacing={ 4 } className="dashboard-marketplace-hosting__layout-steps">
+			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
 						<VStack spacing={ 5 }>
-							<VStack spacing={ 3 }>
-								<HStack justify="space-between" alignment="center" wrap>
+							<Stack direction="column" gap="md">
+								<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 									<StepHeading step={ 1 }>{ getQuantityHeading() }</StepHeading>
 									{ ! isReferralMode && ownedSites > 0 && (
 										<Badge>
@@ -322,7 +321,7 @@ export default function WpcomSection( {
 											) }
 										</Badge>
 									) }
-								</HStack>
+								</Stack>
 								{ isReferralMode && (
 									<Text variant="muted">
 										{ __(
@@ -331,14 +330,8 @@ export default function WpcomSection( {
 									</Text>
 								) }
 								{ ! isReferralMode && (
-									<VStack spacing={ 4 }>
-										<HStack
-											justify="flex-start"
-											alignment="flex-start"
-											spacing={ 4 }
-											wrap
-											expanded={ false }
-										>
+									<Stack direction="column" gap="lg">
+										<Stack gap="lg" align="flex-start" justify="flex-start" wrap="wrap">
 											<div className="dashboard-marketplace-hosting__stepper">
 												<NumberControl
 													__next40pxDefaultSize
@@ -358,7 +351,7 @@ export default function WpcomSection( {
 													}
 												/>
 											</div>
-											<VStack spacing={ 1 } alignment="flex-start">
+											<Stack direction="column" gap="xs" align="flex-start">
 												<Text weight={ 600 }>
 													<span>{ getMonthlyUnitPrice( pricing.pricePerUnit ) }</span>
 													<Text as="span" variant="muted">
@@ -366,12 +359,7 @@ export default function WpcomSection( {
 													</Text>
 												</Text>
 												{ pricing.discountPercentage > 0 && (
-													<HStack
-														spacing={ 2 }
-														justify="flex-start"
-														alignment="center"
-														expanded={ false }
-													>
+													<Stack gap="sm" align="center" justify="flex-start">
 														<Text variant="muted">
 															<s>{ getMonthlyUnitPrice( pricing.basePricePerUnit ) }</s>
 														</Text>
@@ -382,13 +370,17 @@ export default function WpcomSection( {
 																pricing.discountPercentage
 															) }
 														</Badge>
-													</HStack>
+													</Stack>
 												) }
-											</VStack>
-										</HStack>
+											</Stack>
+										</Stack>
 										{ nudge && <Text variant="muted">{ nudge }</Text> }
 										{ showTierPicker && tiers.length > 0 && (
-											<VStack className="dashboard-marketplace-hosting__tiers-frame">
+											<Stack
+												direction="column"
+												gap="sm"
+												className="dashboard-marketplace-hosting__tiers-frame"
+											>
 												<div
 													className="dashboard-marketplace-hosting__tiers"
 													role="group"
@@ -420,7 +412,7 @@ export default function WpcomSection( {
 																} }
 															>
 																<CardBody>
-																	<VStack spacing={ 1 }>
+																	<Stack direction="column" gap="xs">
 																		<Text weight={ 600 }>
 																			{ sprintf(
 																				/* translators: %d is the number of sites. */
@@ -449,19 +441,19 @@ export default function WpcomSection( {
 																					)
 																				: '' }
 																		</Text>
-																	</VStack>
+																	</Stack>
 																</CardBody>
 															</Card>
 														);
 													} ) }
 												</div>
-											</VStack>
+											</Stack>
 										) }
-									</VStack>
+									</Stack>
 								) }
-							</VStack>
+							</Stack>
 							<CardDivider />
-							<VStack spacing={ 3 }>
+							<Stack direction="column" gap="md">
 								<Heading level={ 4 } size={ 13 }>
 									{ __( 'What’s included' ) }
 								</Heading>
@@ -476,7 +468,7 @@ export default function WpcomSection( {
 										__( '24/7 expert support' ),
 									] }
 								/>
-							</VStack>
+							</Stack>
 						</VStack>
 					</CardBody>
 				</Card>
@@ -484,12 +476,12 @@ export default function WpcomSection( {
 					availableDevSites={ availableDevSites }
 					isAgencyApproved={ isAgencyApproved }
 				/>
-			</VStack>
-			<VStack spacing={ 8 } className="dashboard-marketplace-hosting__layout-more">
+			</Stack>
+			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 				<HostingFeatures brand="wpcom" showFreeDomain={ term !== 'monthly' } />
 				<Testimonials brand="wpcom" />
-			</VStack>
+			</Stack>
 			<div className="dashboard-marketplace-hosting__rail">
 				<SelectedPlanCard
 					label={ siteCountLabel }
@@ -506,7 +498,7 @@ export default function WpcomSection( {
 					compactPrice={ isOwnedSitesReady ? termPrice.price : undefined }
 					notes={
 						isOwnedSitesReady && (
-							<VStack spacing={ 1 }>
+							<Stack direction="column" gap="xs">
 								{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
 								{ pricing.discountPercentage > 0 && (
 									<Text variant="muted">
@@ -538,7 +530,7 @@ export default function WpcomSection( {
 											) }
 									</Text>
 								) }
-							</VStack>
+							</Stack>
 						)
 					}
 					action={

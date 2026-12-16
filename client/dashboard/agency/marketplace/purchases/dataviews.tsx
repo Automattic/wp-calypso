@@ -4,14 +4,10 @@ import {
 	JetpackLicenseSortField,
 } from '@automattic/api-core';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { Text as DashboardText } from '../../../components/text';
 import { TextBlur } from '../../../components/text-blur';
 import { DEFAULT_PER_PAGE } from '../../../sites/site-list/dataviews/views';
@@ -222,8 +218,8 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 	const badges = getRenewalBadges( license );
 	const labels = getRenewalBadgeLabels();
 	return (
-		<VStack spacing={ 0 }>
-			<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
+		<Stack direction="column">
+			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 				<DashboardText
 					intent={ badges.includes( 'expired' ) ? 'error' : undefined }
 					style={ { whiteSpace: 'nowrap' } }
@@ -234,17 +230,17 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 					} ) }
 				</DashboardText>
 				{ badges.length > 0 && (
-					<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
+					<Stack gap="sm" align="center" justify="flex-start">
 						{ badges.map( ( badge ) => (
 							<Badge key={ badge } intent={ RENEWAL_BADGE_INTENT[ badge ] }>
 								{ labels[ badge ] }
 							</Badge>
 						) ) }
-					</HStack>
+					</Stack>
 				) }
-			</HStack>
+			</Stack>
 			<BillingTermLine license={ license } />
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -286,8 +282,8 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 	const isTitan = isPressableTitanLicense( license );
 	const inboxes = license.quantity ?? 0;
 	return (
-		<VStack spacing={ 0 }>
-			<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
+		<Stack direction="column">
+			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 				<Text weight={ 500 }>{ getLicenseProductName( license ) }</Text>
 				{ isBundleParent( license ) && (
 					<Text variant="muted">×{ formatNumber( license.quantity ?? 0 ) }</Text>
@@ -307,7 +303,7 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 				{ transferredUntil && isRecentlyTransferred( license ) && (
 					<TransferredBadge billedFrom={ transferredUntil } locale={ locale } />
 				) }
-			</HStack>
+			</Stack>
 			{ isTitan && <TitanTrialLine license={ license } locale={ locale } /> }
 			{ clientEmail && (
 				<Text variant="muted" title={ clientEmail }>
@@ -316,7 +312,7 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 					} ) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
