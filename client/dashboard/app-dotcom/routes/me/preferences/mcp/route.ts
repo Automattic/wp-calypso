@@ -21,7 +21,6 @@ export const preferencesMcpRoute = createRoute( {
 	loader: async () => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
-			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 			// The MCP Tracks audience props read Automattician status on first render (view events).
 			queryClient.ensureQueryData( isAutomatticianQuery() ),
 		] );
@@ -31,6 +30,7 @@ export const preferencesMcpRoute = createRoute( {
 export const preferencesMcpIndexRoute = createRoute( {
 	getParentRoute: () => preferencesMcpRoute,
 	path: '/',
+	loader: () => queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'preferences-mcp-index' )( {
