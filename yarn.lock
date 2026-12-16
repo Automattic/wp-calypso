@@ -2181,7 +2181,6 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     clsx: "npm:^2.1.1"
     moment: "npm:^2.31.0"
-    new-github-issue-url: "npm:^0.2.1"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -14056,12 +14055,10 @@ __metadata:
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.16.0"
     express: "npm:^4.22.3"
-    express-async-handler: "npm:^1.1.4"
     express-useragent: "npm:^2.1.0"
     fake-indexeddb: "npm:^6.2.9"
     fast-deep-equal: "npm:^3.1.3"
     fast-json-stable-stringify: "npm:^2.1.0"
-    filesize: "npm:^6.0.1"
     flag-icons: "npm:^7.5.0"
     get-video-id: "npm:^3.1.4"
     hash.js: "npm:^1.1.7"
@@ -17044,13 +17041,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express-async-handler@npm:^1.1.4":
-  version: 1.1.4
-  resolution: "express-async-handler@npm:1.1.4"
-  checksum: 10c0/4b48fdf4d3e716a3dba0502186b2f4bc842cea782fde3be351edf5237b936229de036fdc8efd462fd5f0f175d2fb7201f3a5bdea3a957a84b72001ef36b4376e
-  languageName: node
-  linkType: hard
-
 "express-rate-limit@npm:^8.2.1":
   version: 8.7.4
   resolution: "express-rate-limit@npm:8.7.4"
@@ -17310,13 +17300,6 @@ __metadata:
   dependencies:
     minimatch: "npm:^5.0.1"
   checksum: 10c0/426b1de3944a3d153b053f1c0ebfd02dccd0308a4f9e832ad220707a6d1f1b3c9784d6cadf6b2f68f09a57565f63ebc7bcdc913ccf8012d834f472c46e596f41
-  languageName: node
-  linkType: hard
-
-"filesize@npm:^6.0.1":
-  version: 6.1.0
-  resolution: "filesize@npm:6.1.0"
-  checksum: 10c0/bb9c90268aa4b6eace09fbabcb1b7337bca636fd1a1281801c375497d327ad1d3b7b30d5d52285eb9f96907a788919d54b4020915ec7ae87aa0203676b83900a
   languageName: node
   linkType: hard
 
@@ -21651,13 +21634,6 @@ __metadata:
   version: 2.6.2
   resolution: "neo-async@npm:2.6.2"
   checksum: 10c0/c2f5a604a54a8ec5438a342e1f356dff4bc33ccccdb6dc668d94fe8e5eccfc9d2c2eea6064b0967a767ba63b33763f51ccf2cd2441b461a7322656c1f06b3f5d
-  languageName: node
-  linkType: hard
-
-"new-github-issue-url@npm:^0.2.1":
-  version: 0.2.1
-  resolution: "new-github-issue-url@npm:0.2.1"
-  checksum: 10c0/64dcfa7a181c8ac2a33f2329c7167289c4fa9b75e1f47f635f63b99d3f442cbb02f67db9fc56a17774a2a91fa94546889baf54799cb701bd5031377d6793c406
   languageName: node
   linkType: hard
 
