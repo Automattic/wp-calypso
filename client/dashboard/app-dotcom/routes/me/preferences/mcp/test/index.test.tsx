@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 
-import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
@@ -11,38 +10,37 @@ import nock from 'nock';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { renderLoaded, queryClient } from '../../../../../../test-utils';
 import PreferencesMcpScreen from '../index';
-import type { UserSettings } from '@automattic/api-core';
 
 function seed( enabled: boolean, preferences = {} ) {
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/preferences' )
-		.reply( 200, { calypso_preferences: preferences } );
-	queryClient.setQueryData( userSettingsQuery().queryKey, {
-		mcp_abilities: {
-			account: {
-				'wpcom-mcp/posts-list': {
-					enabled,
-					readonly: true,
-					visible: true,
-					title: 'List posts',
-					description: 'List posts on your sites.',
+		.reply( 200, { calypso_preferences: preferences } )
+		.get( '/rest/v1.2/read/teams' )
+		.reply( 200, { number: 0, teams: [ { slug: 'a8c' } ] } )
+		.get( '/rest/v1.1/me/settings' )
+		.query( true )
+		.reply( 200, {
+			mcp_abilities: {
+				account: {
+					'wpcom-mcp/posts-list': {
+						enabled,
+						readonly: true,
+						visible: true,
+						title: 'List posts',
+						description: 'List posts on your sites.',
+					},
+					'wpcom-mcp/subscribers-list': {
+						enabled,
+						readonly: true,
+						visible: true,
+						requires_opt_in: true,
+						title: 'List subscribers',
+						description: 'List the subscribers of your sites.',
+					},
 				},
-				'wpcom-mcp/subscribers-list': {
-					enabled,
-					readonly: true,
-					visible: true,
-					requires_opt_in: true,
-					title: 'List subscribers',
-					description: 'List the subscribers of your sites.',
-				},
+				groups: [],
 			},
-			groups: [],
-		},
-	} as unknown as UserSettings );
-	queryClient.setQueryData( isAutomatticianQuery().queryKey, {
-		number: 0,
-		teams: [ { slug: 'a8c' } ],
-	} );
+		} );
 }
 
 beforeEach( () => {
