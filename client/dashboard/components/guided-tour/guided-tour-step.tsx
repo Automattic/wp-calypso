@@ -1,12 +1,7 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Button,
-	Popover,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Popover } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState, useContext, useEffect } from 'react';
 import { CardBody } from '../card';
 import { SectionHeader } from '../section-header';
@@ -125,9 +120,9 @@ function GuidedTourStepContents( {
 			style={ { padding: '0 16px', zIndex: inline ? 1 : undefined, ...popoverStyle } }
 		>
 			<CardBody style={ { width: 'min(80vw, 350px)' } }>
-				<VStack spacing={ 6 }>
-					<VStack spacing={ 2 }>
-						<HStack justify="space-between">
+				<Stack direction="column" gap="xl">
+					<Stack direction="column" gap="sm">
+						<Stack gap="sm" align="center" justify="space-between">
 							<SectionHeader title={ currentTour.title } level={ 3 } />
 							{ totalSteps > 1 && currentStep + 1 < totalSteps && isSkippable && (
 								<Button
@@ -137,12 +132,12 @@ function GuidedTourStepContents( {
 									onClick={ () => endTour( false ) }
 								/>
 							) }
-						</HStack>
+						</Stack>
 						<Text as="p" lineHeight="20px">
 							{ currentTour.description }
 						</Text>
-					</VStack>
-					<HStack justify="space-between">
+					</Stack>
+					<Stack gap="sm" align="center" justify="space-between">
 						{ totalSteps > 1 && (
 							<Text variant="muted" size={ 12 } style={ { flexShrink: 0 } }>
 								{ sprintf(
@@ -155,7 +150,7 @@ function GuidedTourStepContents( {
 								) }
 							</Text>
 						) }
-						<HStack spacing={ 3 } justify="flex-end">
+						<Stack gap="md" align="center" justify="flex-end">
 							{ currentStep > 0 && (
 								<Button variant="tertiary" size="compact" onClick={ () => previousStep() }>
 									{ __( 'Previous' ) }
@@ -164,9 +159,9 @@ function GuidedTourStepContents( {
 							<Button variant="primary" size="compact" onClick={ () => nextStep() }>
 								{ renderNext() }
 							</Button>
-						</HStack>
-					</HStack>
-				</VStack>
+						</Stack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Popover>
 	);

@@ -1,11 +1,7 @@
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { useHelpCenter } from '../../../app/help-center';
 import { Notice } from '../../../components/notice';
@@ -29,7 +25,7 @@ export default function WooPaymentsDetails() {
 	return (
 		<>
 			<Notice>{ __( 'This extension requires WooCommerce.' ) }</Notice>
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<Text weight={ 500 }>{ __( 'Revenue Share terms' ) }</Text>
 				<Text variant="muted">
 					{ createInterpolateElement(
@@ -61,8 +57,8 @@ export default function WooPaymentsDetails() {
 						}
 					) }
 				</Text>
-			</VStack>
-			<VStack spacing={ 2 }>
+			</Stack>
+			<Stack direction="column" gap="sm">
 				<Text weight={ 500 }>{ __( 'About WooPayments' ) }</Text>
 				<Text variant="muted">
 					{ __(
@@ -74,7 +70,7 @@ export default function WooPaymentsDetails() {
 						'WooPayments simplifies the payment process for you and your customers, leaving you with more time to focus on growing your business. This fully integrated solution is the only payment method designed exclusively for WooCommerce, by Woo.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		</>
 	);
 }

@@ -7,11 +7,16 @@ import { vi } from 'vitest';
 import { termPickPendingStore } from '../../../lib/checkout-stores';
 import { planWithoutDomain } from '../../../test/util';
 import { PlanCard } from '../cart-cards/plan-card';
+import { CheckoutRedesignIdeasContext } from '../ideas-context';
+import { getCheckoutRedesignIdeas } from '../variant';
 
 const yearly = {
 	productId: planWithoutDomain.product_id,
 	productSlug: planWithoutDomain.product_slug,
 	termIntervalInMonths: 12,
+	productBillingTermInMonths: 12,
+	introductoryTerm: 'year',
+	introductoryInterval: 1,
 	priceInteger: 4800,
 	priceBeforeDiscounts: 10800,
 	volume: 1,
@@ -22,6 +27,8 @@ const twoYears = {
 	productId: 1029,
 	productSlug: 'personal-bundle-2y',
 	termIntervalInMonths: 24,
+	productBillingTermInMonths: 24,
+	introductoryInterval: 2,
 	priceInteger: 7800,
 	priceBeforeDiscounts: 21600,
 	variantLabel: { adjective: 'Two-yearly', noun: 'Two years' },
@@ -30,6 +37,8 @@ const twoYears = {
 vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
 	useGetProductVariants: () => [ yearly, twoYears ],
 } ) );
+
+vi.mock( '../cart-cards/plan-extras', () => ( { PlanExtras: () => null } ) );
 
 function renderCard( isDisabled: boolean, onChangeSelection = vi.fn() ) {
 	const props = { product: planWithoutDomain, hasDomainInCart: false, onChangeSelection };
@@ -63,6 +72,25 @@ describe( 'PlanCard term picks', () => {
 		act( () => setDisabled( false ) );
 		expect( checkedTerm() ).toBe( 0 );
 		expect( termPickPendingStore.get() ).toBe( false );
+	} );
+} );
+
+describe( 'PlanCard terms in single-page signup', () => {
+	it( 'are Variant 1’s radios, not a menu', () => {
+		render(
+			<CheckoutRedesignIdeasContext.Provider
+				value={ getCheckoutRedesignIdeas( 'single_page_signup' ) }
+			>
+				<PlanCard
+					product={ planWithoutDomain }
+					hasDomainInCart={ false }
+					onChangeSelection={ vi.fn() }
+					isDisabled={ false }
+				/>
+			</CheckoutRedesignIdeasContext.Provider>
+		);
+		expect( screen.getAllByRole( 'radio' ) ).toHaveLength( 2 );
+		expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
 	} );
 } );
 

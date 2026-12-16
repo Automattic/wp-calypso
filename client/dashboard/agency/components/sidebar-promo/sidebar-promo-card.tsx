@@ -1,8 +1,4 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { Text } from '../../../components/text';
@@ -75,10 +71,10 @@ export default function SidebarPromoCard( {
 			onClick={ onClick }
 		>
 			{ media && <span className="a4a-sidebar-promo-card__media">{ media }</span> }
-			<HStack as="span" spacing={ 3 } alignment="topLeft">
+			<Stack gap="md" align="flex-start" justify="flex-start" render={ <span /> }>
 				{ icon && <span className="a4a-sidebar-promo-card__icon">{ icon }</span> }
-				<VStack as="span" spacing={ 1 }>
-					<HStack as="span" spacing={ 2 } justify="flex-start">
+				<Stack direction="column" gap="xs" render={ <span /> }>
+					<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 						<Text color="inherit" size={ 13 } weight={ 500 } lineHeight="20px">
 							{ title }
 						</Text>
@@ -87,7 +83,7 @@ export default function SidebarPromoCard( {
 								{ badge }
 							</Badge>
 						) }
-					</HStack>
+					</Stack>
 					<Text
 						variant="muted"
 						size={ 12 }
@@ -99,8 +95,8 @@ export default function SidebarPromoCard( {
 					<Text color="inherit" size={ 12 } weight={ 500 } lineHeight="16px">
 						{ isExternal ? <NewTabLabel justify="flex-start">{ label }</NewTabLabel> : label }
 					</Text>
-				</VStack>
-			</HStack>
+				</Stack>
+			</Stack>
 		</a>
 	);
 }

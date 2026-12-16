@@ -1,11 +1,9 @@
 import {
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../components/card';
 import Divider from '../../../components/divider';
@@ -57,10 +55,11 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 				return (
 					<Card key={ host.key }>
 						<CardBody>
-							<VStack spacing={ 4 }>
-								<VStack
-									spacing={ 2 }
-									alignment="flex-start"
+							<Stack direction="column" gap="lg">
+								<Stack
+									direction="column"
+									gap="sm"
+									align="flex-start"
 									justify="flex-start"
 									className={ clsx( 'dashboard-marketplace-hosting__host-brand', {
 										'has-badge': hasBadge,
@@ -73,7 +72,7 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 										className="dashboard-marketplace-hosting__host-logo"
 									/>
 									{ ownedLabel && <Badge intent="stable">{ ownedLabel }</Badge> }
-								</VStack>
+								</Stack>
 								<Text
 									size={ 15 }
 									lineHeight="22px"
@@ -81,31 +80,35 @@ export default function HostCards( { owned, isReferralMode, onPick }: HostCardsP
 								>
 									{ host.bestFor }
 								</Text>
-								<VStack
+								<Stack
+									direction="column"
+									gap="sm"
 									className={ `dashboard-marketplace-hosting__host-art is-${ host.key }` }
 									aria-hidden="true"
 								>
 									<img src={ host.art } alt="" />
-								</VStack>
+								</Stack>
 								{ /* The column stretches the button; the inner stack centres its label. */ }
-								<VStack>
+								<Stack direction="column" gap="sm">
 									<RouterLinkButton
 										variant="primary"
 										__next40pxDefaultSize
 										to={ getMarketplaceHostingSectionRoute( host.key ) }
 										onClick={ () => onPick( host.key ) }
 									>
-										<HStack justify="center">{ getActionLabel( host, isOwned ) }</HStack>
+										<Stack gap="sm" align="center" justify="center" style={ { width: '100%' } }>
+											{ getActionLabel( host, isOwned ) }
+										</Stack>
 									</RouterLinkButton>
-								</VStack>
+								</Stack>
 								<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
-								<VStack spacing={ 3 }>
+								<Stack direction="column" gap="md">
 									<Heading level={ 2 } size={ 13 } weight={ 500 }>
 										{ __( 'What’s included' ) }
 									</Heading>
 									<CheckList items={ host.includes } />
-								</VStack>
-							</VStack>
+								</Stack>
+							</Stack>
 						</CardBody>
 					</Card>
 				);

@@ -1,8 +1,5 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
@@ -12,12 +9,12 @@ import { TextSkeleton } from '../../../components/text-skeleton';
 // category tiles don't jump down when the row appears.
 export default function FeaturedShowcaseSkeleton() {
 	return (
-		<VStack spacing={ 4 } aria-hidden="true">
+		<Stack direction="column" gap="lg" aria-hidden="true">
 			<SectionHeader level={ 2 } title={ __( 'Featured plugins and add-ons' ) } />
-			<HStack
-				spacing={ 4 }
+			<Stack
+				gap="lg"
+				align="stretch"
 				justify="flex-start"
-				alignment="stretch"
 				className="dashboard-marketplace-products__featured-skeleton"
 			>
 				{ Array.from( { length: 3 }, ( _, index ) => (
@@ -29,15 +26,15 @@ export default function FeaturedShowcaseSkeleton() {
 						} ) }
 					>
 						<CardBody>
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<TextSkeleton length={ 10 } />
 								<TextSkeleton length={ 18 } />
 								<TextSkeleton length={ 26 } />
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 				) ) }
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

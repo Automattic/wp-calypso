@@ -12,8 +12,8 @@ import { pickSitewideExpiryPurchase } from '../../../components/plan-expiry-noti
 import { getPurchaseSettingsUrl } from '../../../utils/site-url';
 import { PURCHASES_STALE_TIME } from '../../site-expiry-notice/hooks/use-site-expiry-notice';
 import { FreePlanTrialStatusNotice } from '../components/free-plan-trial-status-notice';
-import { getFreePlanTrialStage, isSiteOnFreePlanTrial } from '../utils';
-import type { FreePlanTrialStage } from '../utils';
+import { getFreePlanTrialStage, isSiteOnFreePlanTrial } from '../utils/trial-stage';
+import type { FreePlanTrialStage } from '../utils/trial-stage';
 import type { ReactNode } from 'react';
 
 /** `siteRoute`'s id in `app-dotcom/routes/sites/site/route.tsx`; every site page's route id starts with it. */

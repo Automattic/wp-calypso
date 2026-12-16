@@ -306,26 +306,6 @@ body.wp-admin.modal-open .agents-manager-chat--docked {
 			}
 		}
 	}
-
-	.big-sky__chat-actions::before:not( .has-confirmation-actions ),
-	.big-sky__chat-actions::after:not( .has-confirmation-actions ) {
-		backdrop-filter: blur( 8px );
-		content: '';
-		height: 100%;
-		left: 0;
-		mask: linear-gradient( to left, rgba( 255, 255, 255, 0.1 ), rgba( 255, 255, 255, 1 ) );
-		position: fixed;
-		top: 0;
-		width: 20px;
-		will-change: backdrop-filter;
-		z-index: 1;
-	}
-
-	.big-sky__chat-actions::after {
-		mask: linear-gradient( to right, rgba( 255, 255, 255, 0.1 ), rgba( 255, 255, 255, 1 ) );
-		left: auto;
-		right: 0;
-	}
 }
 
 /* Agenttic UI: undocked chat */

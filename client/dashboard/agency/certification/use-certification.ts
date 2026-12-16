@@ -2,7 +2,7 @@ import { activeAgencyQuery, agencyApwdDiscountCodeQuery } from '@automattic/api-
 import { useLocale } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
 import { getIntlLocale } from '../../utils/locale';
-import { ALL_TIERS } from '../tiers/constants';
+import { getAllTiers } from '../tiers/constants';
 import getCurrentAgencyTier from '../tiers/get-current-agency-tier';
 import { BASE_DISCOUNT, PROMO_LAST_DAY, PROMO_MULTIPLIER } from './constants';
 import { getCertificationShareMessage } from './share-message';
@@ -32,7 +32,7 @@ export function useCertification() {
 	} );
 
 	// A tier id this client doesn't know yet falls back to the first tier.
-	const tierId = ( getCurrentAgencyTier( agency?.tier?.id ) ?? ALL_TIERS[ 0 ] ).id;
+	const tierId = ( getCurrentAgencyTier( agency?.tier?.id ) ?? getAllTiers()[ 0 ] ).id;
 
 	const isPromo = isPromoRunning();
 	const promoLastDay = new Date( `${ PROMO_LAST_DAY }T12:00:00Z` ).toLocaleDateString( locale, {

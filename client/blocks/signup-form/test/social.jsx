@@ -53,8 +53,6 @@ const render = ( el, options ) =>
 		reducers: { login: loginReducer, route: routeReducer, ui: uiReducer },
 	} );
 
-const claudeUrl = { route: { query: { current: { signin_claude: '1' }, initial: {} } } };
-
 const renderedServices = ( container ) =>
 	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
 		button.getAttribute( 'data-social-service' )
@@ -113,11 +111,9 @@ describe( 'SocialSignupForm', () => {
 		mockFlags.claude = false;
 	} );
 
-	test( 'renders the Claude button when the URL asks for it', () => {
+	test( 'renders the Claude button when sign-in-with-claude is on', () => {
 		mockFlags.claude = true;
-		const { container } = render( <SocialSignupForm { ...defaultProps } />, {
-			initialState: claudeUrl,
-		} );
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
 		expect( buttons ).toHaveLength( 1 );
@@ -125,8 +121,7 @@ describe( 'SocialSignupForm', () => {
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
 	} );
 
-	// Catches the launch gate hiding the button that exchanges the code, which would end the signup there.
-	test( 'finishes a Claude signup whose return URL has no signin_claude', async () => {
+	test( 'finishes a Claude signup on the return from Claude', async () => {
 		mockFlags.claude = true;
 		vi.stubGlobal( 'fetch', async () => ( {
 			ok: true,
@@ -146,8 +141,7 @@ describe( 'SocialSignupForm', () => {
 		vi.unstubAllGlobals();
 	} );
 
-	test( 'hides the Claude button when the URL does not ask for it', () => {
-		mockFlags.claude = true;
+	test( 'hides the Claude button when sign-in-with-claude is off', () => {
 		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
@@ -160,7 +154,7 @@ describe( 'SocialSignupForm', () => {
 		mockFlags.claude = true;
 		const { container } = render(
 			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
-			{ initialState: { ...claudeUrl, ui: { section: { name: section } } } }
+			{ initialState: { ui: { section: { name: section } } } }
 		);
 
 		expect( renderedServices( container ) ).toContain( 'google' );

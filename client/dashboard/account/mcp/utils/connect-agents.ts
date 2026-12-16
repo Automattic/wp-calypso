@@ -7,7 +7,7 @@ export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http ${ MCP_SERVE
 // The WordPress listings in each client's directory.
 export const CLAUDE_CONNECTOR_URL = 'https://wp.me/claude';
 export const CHATGPT_PLUGIN_URL = 'https://wp.me/chatgpt';
-export const CURSOR_PLUGIN_URL = 'https://cursor.com/marketplace/wordpress';
+export const CURSOR_PLUGIN_URL = 'https://cursor.com/marketplace/wordpress/wordpress-com';
 
 // Opens VS Code's own install prompt, so there is no shell command to quote.
 // The link format from the VS Code docs. vscode.dev hands the config to the installed app.

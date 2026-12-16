@@ -73,6 +73,16 @@ describe( 'assets middleware', () => {
 		} );
 	} );
 
+	// Without this, a failed read leaves the request hanging instead of reaching the error handler.
+	test( 'passes a failed read of build/assets.json to the error handler', async () => {
+		mockFs( {} );
+
+		const { status, body } = await requestAssets( express() );
+
+		expect( status ).toBe( 500 );
+		expect( body ).toEqual( { error: 'ENOENT' } );
+	} );
+
 	test( 'treats stylesheets served from source, with a query, as CSS', async () => {
 		mockFs( {} );
 		const app = express();

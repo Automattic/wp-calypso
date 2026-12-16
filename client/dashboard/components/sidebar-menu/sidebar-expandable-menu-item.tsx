@@ -1,10 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { Icon, chevronDown, chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useId, useState, useEffect } from 'react';
 import { useAnalytics } from '../../app/analytics';
@@ -57,13 +54,13 @@ export function SidebarExpandableMenuItem( {
 				aria-controls={ panelId }
 				__next40pxDefaultSize
 			>
-				<HStack justify="space-between">
-					<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
+				<Stack gap="sm" align="center" justify="space-between" style={ { width: '100%' } }>
+					<Stack gap="sm" align="center" justify="flex-start">
 						{ icon && <Icon icon={ icon } size={ 20 } /> }
 						<span>{ label }</span>
-					</HStack>
+					</Stack>
 					<Icon icon={ isOpen ? chevronUp : chevronDown } size={ 18 } />
-				</HStack>
+				</Stack>
 			</Button>
 			{ /* Wrapper div is needed because VStack's flex layout interferes with the CSS height animation. */ }
 			<div
@@ -72,9 +69,9 @@ export function SidebarExpandableMenuItem( {
 				} ) }
 				inert={ ! isOpen }
 			>
-				<VStack id={ panelId } spacing={ 1 }>
+				<Stack direction="column" gap="xs" id={ panelId }>
 					{ children }
-				</VStack>
+				</Stack>
 			</div>
 		</VStack>
 	);

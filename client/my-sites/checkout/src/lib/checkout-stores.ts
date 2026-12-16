@@ -107,6 +107,12 @@ export const termPickPendingStore = createValueStore< boolean >( false );
  */
 export const contactStepCompletingStore = createValueStore< boolean >( false );
 
+/**
+ * True while checkout shows single-page signup, so the host's way out (the
+ * masterbar's Back too) goes to the pricing page instead of onboarding.
+ */
+export const signupCheckoutStore = createValueStore< boolean >( false );
+
 export interface WpcomGiftDetails {
 	buyerName: string;
 	buyerEmail: string;

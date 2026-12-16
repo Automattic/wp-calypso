@@ -1,9 +1,9 @@
 import { useLocale } from '@automattic/i18n-utils';
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../components/button-stack';
 import RouterLinkButton from '../../../components/router-link-button';
 import { Text } from '../../../components/text';
@@ -137,13 +137,13 @@ export function AnnouncementDescription( { announcement }: { announcement: Annou
 		.map( ( paragraph ) => paragraph.replace( /\s+/g, ' ' ).trim() )
 		.filter( Boolean );
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			{ paragraphs.map( ( paragraph, index ) => (
 				<Text key={ index } as="p" size={ 13 } lineHeight="20px">
 					{ bindLastWords( paragraph ) }
 				</Text>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }
 

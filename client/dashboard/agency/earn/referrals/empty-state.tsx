@@ -1,11 +1,11 @@
 import { activeAgencyQuery, tipaltiPayeeQuery } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { reusableBlock } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import EmptyState from '../../../components/empty-state';
@@ -101,12 +101,12 @@ export default function ReferralsEmptyState( { agencyId }: { agencyId: number } 
 						{ isAgencyApproved( agency ) && (
 							<EmptyState.ActionItem
 								title={
-									<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+									<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 										<span>{ __( 'Prepare to get paid' ) }</span>
 										{ accountStatus && (
 											<Badge intent={ accountStatus.badgeIntent }>{ accountStatus.status }</Badge>
 										) }
-									</HStack>
+									</Stack>
 								}
 								description={
 									// Keyed so React swaps the whole node, which avoids a Google Translate DOM crash (react/react#11538).

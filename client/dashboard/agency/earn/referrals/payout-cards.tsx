@@ -1,6 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
 import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../components/consolidated-stat-card';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { formatDate } from '../../../utils/datetime';
@@ -39,7 +40,7 @@ function PayoutAmount( {
 			footerAction={ footerAction }
 			popoverTitle={ popoverTitle }
 			popoverContent={
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					{ showEstimateExplanation && (
 						<Text>
 							{ __(
@@ -90,7 +91,7 @@ function PayoutAmount( {
 							{ __( 'Learn more' ) }
 						</InlineSupportLink>
 					</Text>
-				</VStack>
+				</Stack>
 			}
 			isLoading={ isFetching }
 		/>

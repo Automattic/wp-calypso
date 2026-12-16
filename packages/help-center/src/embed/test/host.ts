@@ -3,7 +3,11 @@
  */
 
 import { vi } from 'vitest';
-import { createHelpCenterEmbedHost, type HelpCenterEmbedHost } from '../host';
+import {
+	createHelpCenterEmbedHost,
+	type HelpCenterEmbedHost,
+	type HelpCenterEmbedHostEvent,
+} from '../host';
 import { EMBED_MESSAGE_SOURCE } from '../protocol';
 
 const APP_ORIGIN = 'https://wordpress.com';
@@ -32,15 +36,26 @@ function receive( data: object, { origin = APP_ORIGIN, source = getFrame().conte
 describe( 'the Help Center embed host', () => {
 	let host: HelpCenterEmbedHost;
 	const open = vi.fn();
+	const onEvent = vi.fn();
 
 	const opensWindow = () => host.getState().mode === 'popup';
 
+	/**
+	 * Opens the Help Center where cookies don't reach a frame, which is no failure of the frame.
+	 */
+	const openWindow = ( popup: object | null ) => {
+		dispatch( 'WPCOM:3PC:blocked', APP_ORIGIN, getCookieCheck().contentWindow );
+		open.mockReturnValue( popup );
+		host.open();
+	};
+
 	beforeEach( () => {
 		open.mockReset();
+		onEvent.mockReset();
 		vi.stubGlobal( 'open', open );
 		window.localStorage.clear();
 		window.sessionStorage.clear();
-		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1 } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, siteId: 1, onEvent } );
 	} );
 
 	afterEach( () => {
@@ -279,7 +294,7 @@ describe( 'the Help Center embed host', () => {
 	it( 'loads the frame out of sight, and shows it when the app says the Help Center was left open', () => {
 		vi.useFakeTimers();
 		host.destroy();
-		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true } );
+		host = createHelpCenterEmbedHost( { url: APP_URL, preload: true, onEvent } );
 
 		// Not before it knows that cookies reach a frame.
 		vi.advanceTimersByTime( 5000 );
@@ -293,6 +308,8 @@ describe( 'the Help Center embed host', () => {
 		receive( { type: 'ready' } );
 		receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
 		expect( host.getState() ).toMatchObject( { shown: true, unreadCount: 1 } );
+		// The page didn't ask for it.
+		expect( onEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps a frame the person just opened while the app still says it is closed', () => {
@@ -368,5 +385,63 @@ describe( 'the Help Center embed host', () => {
 
 		receive( { type: 'close' } );
 		expect( host.getState().shown ).toBe( false );
+	} );
+
+	it.each< [ string, () => void, HelpCenterEmbedHostEvent ] >( [
+		[
+			'a frame it asked for shows the Help Center',
+			() => {
+				host.open();
+				receive( { type: 'ready' } );
+				vi.advanceTimersByTime( 1200 );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 0 } );
+				// Asking again while it shows is not another opening.
+				host.open( { link: DOC } );
+				receive( { type: 'state', shown: true, minimized: false, unreadCount: 1 } );
+			},
+			{ type: 'opened', mode: 'iframe', duration: 1200 },
+		],
+		[
+			'the window opened',
+			() => openWindow( { location: { href: 'about:blank' }, focus: vi.fn() } ),
+			{ type: 'opened', mode: 'popup' },
+		],
+		[
+			'the browser blocked the window',
+			() => openWindow( null ),
+			{ type: 'failed', mode: 'popup', reason: 'blocked' },
+		],
+		[
+			'the frame never answered',
+			() => {
+				host.open();
+				getFrame().dispatchEvent( new Event( 'load' ) );
+				vi.advanceTimersByTime( 3000 );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'blocked', visible: true },
+		],
+		[
+			'the app was not ready in time',
+			() => {
+				host.open();
+				receive( { type: 'loading' } );
+				vi.advanceTimersByTime( 45000 );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'timeout', visible: true },
+		],
+		[
+			'the app could not run in a frame the person had closed',
+			() => {
+				host.open();
+				host.close();
+				receive( { type: 'unavailable' } );
+			},
+			{ type: 'failed', mode: 'iframe', reason: 'unavailable', visible: false },
+		],
+	] )( 'tells the page that %s', ( _, act, event ) => {
+		vi.useFakeTimers();
+		act();
+
+		expect( onEvent.mock.calls ).toEqual( [ [ event ] ] );
 	} );
 } );

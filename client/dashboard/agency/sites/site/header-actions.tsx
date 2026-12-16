@@ -7,12 +7,10 @@ import { __ } from '@wordpress/i18n';
 import { moreVertical, wordpress } from '@wordpress/icons';
 import { lazy, Suspense, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	agencySiteActivityRoute,
-	agencySiteSettingsSiteVisibilityRoute,
-	agencySitesRoute,
-	hasAnyCapability,
-} from '../../../app/router/agency';
+import { hasAnyCapability } from '../../../app-a4a/routes/route';
+import { agencySitesRoute } from '../../../app-a4a/routes/sites/route';
+import { agencySiteActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
+import { agencySiteSettingsSiteVisibilityRoute } from '../../../app-a4a/routes/sites/site/settings/site-visibility/route';
 import { PageHeader } from '../../../components/page-header';
 import RouterLinkButton from '../../../components/router-link-button';
 import { leaveDashboard } from '../../crossover/store';

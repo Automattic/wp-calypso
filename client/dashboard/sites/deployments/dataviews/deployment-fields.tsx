@@ -1,11 +1,10 @@
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	Tooltip,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
 import RouterLink from '../../../components/router-link';
@@ -76,7 +75,7 @@ export function useFields( {
 					const shortSha = commit_sha?.substring( 0, 7 ) || '';
 
 					return (
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text
 								title={ commit_message }
 								truncate
@@ -85,7 +84,12 @@ export function useFields( {
 							>
 								{ commit_message }
 							</Text>
-							<HStack spacing={ 3 } alignment="left" style={ { width: 'max-content' } }>
+							<Stack
+								gap="md"
+								align="center"
+								justify="flex-start"
+								style={ { width: 'max-content' } }
+							>
 								<Link
 									openInNewTab
 									href={ `https://github.com/${ installation }/${ repo }/commit/${ commit_sha }` }
@@ -106,8 +110,8 @@ export function useFields( {
 									<Text size="small">{ author.name }</Text>
 								</HStack>
 								{ item.is_active_deployment && <Badge>{ __( 'Latest Deployment' ) }</Badge> }
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					);
 				},
 			},

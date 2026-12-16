@@ -1,7 +1,11 @@
 import config from '@automattic/calypso-config';
-import type { ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
+import { getSignupPlan, hasSignupProducts } from './signup-plans';
+import type { CartKey, ResponseCart, SitelessCheckoutType } from '@automattic/shopping-cart';
 
 export const CHECKOUT_REDESIGN_FLAG = 'checkout/redesign-2026';
+
+/** Turns on single-page signup's preview. Separate from `CHECKOUT_REDESIGN_FLAG`. */
+export const SINGLE_PAGE_SIGNUP_FLAG = 'checkout/single-page-signup';
 
 /**
  * QA only, never production: with `?checkout_redesign_qa=1` beside a preview
@@ -13,23 +17,30 @@ export const CHECKOUT_REDESIGN_QA_QUERY_ARG = 'checkout_redesign_qa';
 
 /** Gifts and renewals previewed in an arm (see `CHECKOUT_REDESIGN_QA_FLAG`). */
 export function canPreviewGiftsAndRenewals( search: string ): boolean {
+	const variant = getRequestedCheckoutRedesignVariant( search );
 	return (
+		variant !== null &&
+		variant !== 'single_page_signup' &&
 		config.isEnabled( CHECKOUT_REDESIGN_QA_FLAG ) &&
-		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1' &&
-		getRequestedCheckoutRedesignVariant( search ) !== null
+		new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QA_QUERY_ARG ) === '1'
 	);
 }
 
 /**
  * Previews an arm outside production, without asking ExPlat (so it never
  * counts in the experiment): `?checkout_redesign=v1` (Faster to pay),
- * `?checkout_redesign=v2` (Price clarity) or `?checkout_redesign=control`.
+ * `?checkout_redesign=v2` (Price clarity), `?checkout_redesign=control`, or
+ * `?checkout_redesign=signup` (Single-page signup, which isn't in the experiment).
  */
 export const CHECKOUT_REDESIGN_QUERY_ARG = 'checkout_redesign';
 
-export type CheckoutRedesignVariant = 'control' | 'faster_to_pay' | 'price_clarity';
+export type CheckoutRedesignVariant =
+	'control' | 'faster_to_pay' | 'price_clarity' | 'single_page_signup';
 
-/** The arms, named as the ExPlat experiment's variations. */
+/**
+ * The arms, named as the ExPlat experiment's variations. Single-page signup
+ * stays off this list: it's previewed on its own and never assigned.
+ */
 export const CHECKOUT_REDESIGN_VARIANTS: readonly CheckoutRedesignVariant[] = [
 	'control',
 	'faster_to_pay',
@@ -42,18 +53,25 @@ const VARIANTS_BY_QUERY_VALUE: Record< string, CheckoutRedesignVariant > = {
 	v2: 'price_clarity',
 };
 
+export function canPreviewSignup() {
+	return config.isEnabled( SINGLE_PAGE_SIGNUP_FLAG );
+}
+
 /**
- * The arm a preview asks for, or null when there's none, the flag is off, or
- * this is production (where only ExPlat picks the arm).
+ * Signup has its own flag. The experiment flag governs the other previews.
  */
 export function getRequestedCheckoutRedesignVariant(
 	search: string
 ): CheckoutRedesignVariant | null {
+	const values = new URLSearchParams( search ).getAll( CHECKOUT_REDESIGN_QUERY_ARG );
+	const value = values[ 0 ];
+	if ( value === 'signup' ) {
+		return values.length === 1 && canPreviewSignup() ? 'single_page_signup' : null;
+	}
 	if ( ! config.isEnabled( CHECKOUT_REDESIGN_FLAG ) || config( 'env_id' ) === 'production' ) {
 		return null;
 	}
-	const value = new URLSearchParams( search ).get( CHECKOUT_REDESIGN_QUERY_ARG ) ?? '';
-	return VARIANTS_BY_QUERY_VALUE[ value ] ?? null;
+	return Object.hasOwn( VARIANTS_BY_QUERY_VALUE, value ) ? VARIANTS_BY_QUERY_VALUE[ value ] : null;
 }
 
 /** A preview the host read from its URL (see `getCheckoutRedesignPreview`). */
@@ -75,6 +93,39 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
+// Cart preparation runs before the server can confirm the contents of the cart.
+// Signed in or out, it's the cart for no site, not a site's.
+export function getRequestedSignupPlan( request: {
+	preview: CheckoutRedesignPreview | null;
+	cartKey: CartKey;
+	sitelessCheckoutType?: SitelessCheckoutType;
+	productAlias?: string;
+	purchaseId?: number | string;
+	isGiftPurchase?: boolean;
+	isJetpackNotAtomic: boolean;
+	isGravatarDomain: boolean;
+	isWooMobileApp: boolean;
+	signupFlowName?: string | null;
+} ) {
+	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
+		return undefined;
+	}
+	if ( request.sitelessCheckoutType !== 'unified' || typeof request.cartKey === 'number' ) {
+		return undefined;
+	}
+	if (
+		request.purchaseId ||
+		request.isGiftPurchase ||
+		request.isJetpackNotAtomic ||
+		request.isGravatarDomain ||
+		request.isWooMobileApp ||
+		request.signupFlowName
+	) {
+		return undefined;
+	}
+	return getSignupPlan( request.productAlias );
+}
+
 /** ExPlat's variation name as an arm. Anything else, no assignment included, is control. */
 export function toCheckoutRedesignVariant(
 	variationName: string | null | undefined
@@ -89,6 +140,10 @@ export function toCheckoutRedesignVariant(
  * onboarding-pm flows, and carts whose
  * items today's checkout shows together (a domain bundle, merged identical
  * items) keep today's checkout.
+ *
+ * Single-page signup is the reverse on one point: it covers the plan checkout
+ * without a site (`unified`), signed in or out, which the experiment leaves
+ * out, and nothing else.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
@@ -98,6 +153,7 @@ export function isEligibleForCheckoutRedesign( {
 	isWooMobileApp = false,
 	signupFlowName,
 	includeGiftsAndRenewals = false,
+	previewVariant = null,
 }: {
 	responseCart: ResponseCart;
 	sitelessCheckoutType?: SitelessCheckoutType;
@@ -108,6 +164,8 @@ export function isEligibleForCheckoutRedesign( {
 	signupFlowName?: string | null;
 	/** QA previews only (`canPreviewGiftsAndRenewals`): lifts just the gift and renewal rule. */
 	includeGiftsAndRenewals?: boolean;
+	/** The arm a preview asks for, from the host. */
+	previewVariant?: CheckoutRedesignVariant | null;
 } ): boolean {
 	if ( isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
 		return false;
@@ -117,7 +175,16 @@ export function isEligibleForCheckoutRedesign( {
 	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
-	if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
+	if ( previewVariant === 'single_page_signup' ) {
+		if (
+			sitelessCheckoutType !== 'unified' ||
+			signupFlowName ||
+			! hasSignupProducts( responseCart.products ) ||
+			responseCart.products.some( ( product ) => product.is_gift_purchase )
+		) {
+			return false;
+		}
+	} else if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
 		return false;
 	}
 	// As `groupBundleLineItems` and `mergeIdenticalLineItems` group them.
@@ -131,7 +198,7 @@ export function isEligibleForCheckoutRedesign( {
 	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
-	if ( includeGiftsAndRenewals ) {
+	if ( includeGiftsAndRenewals && previewVariant !== 'single_page_signup' ) {
 		return true;
 	}
 	if ( responseCart.is_gift_purchase ) {
@@ -144,6 +211,8 @@ const CLASS_NAMES: Record< CheckoutRedesignVariant, string | undefined > = {
 	control: undefined,
 	faster_to_pay: 'checkout-redesign is-faster-to-pay',
 	price_clarity: 'checkout-redesign is-price-clarity',
+	// Variant 1's styles, with its own on top (single-page-signup.scss).
+	single_page_signup: 'checkout-redesign is-faster-to-pay is-single-page-signup',
 };
 
 /**
@@ -186,9 +255,11 @@ export interface CheckoutRedesignIdeas {
 	hasStepScreens: boolean;
 	/** The summary lists each item as a short row, then the totals and the step's button. */
 	hasSummaryRows: boolean;
+	/** Buying creates the account and the site: the legal line says so, and a domain can be picked before there's a site. */
+	isSignup: boolean;
 }
 
-const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
+const EXPERIMENT_IDEAS = {
 	control: {
 		isOnePage: false,
 		shouldHideCardholderName: false,
@@ -205,6 +276,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: false,
 		hasStepScreens: false,
 		hasSummaryRows: false,
+		isSignup: false,
 	},
 	faster_to_pay: {
 		isOnePage: true,
@@ -222,6 +294,7 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: true,
 		hasStepScreens: false,
 		hasSummaryRows: false,
+		isSignup: false,
 	},
 	price_clarity: {
 		isOnePage: false,
@@ -239,6 +312,20 @@ const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
 		hasPaymentList: true,
 		hasStepScreens: true,
 		hasSummaryRows: true,
+		isSignup: false,
+	},
+};
+
+const IDEAS: Record< CheckoutRedesignVariant, CheckoutRedesignIdeas > = {
+	...EXPERIMENT_IDEAS,
+	// Variant 1 with the cart on the left. What it changes goes here, behind an
+	// idea, so the experiment's arms stay as they are.
+	single_page_signup: {
+		...EXPERIMENT_IDEAS.faster_to_pay,
+		hasSummaryRows: true,
+		// Pay is there in its place, with the total on it.
+		hasPinnedTotals: false,
+		isSignup: true,
 	},
 };
 

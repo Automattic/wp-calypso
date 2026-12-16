@@ -1,13 +1,8 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { VIPLogo } from '@automattic/components/src/logos/vip-logo';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import pressableLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/pressable.svg';
 import wooLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/woo.svg';
@@ -20,77 +15,79 @@ import type { ComponentProps, ReactNode } from 'react';
 const UPLOADS_URL = 'https://automattic.com/wp-content/uploads';
 const VIP_UPLOADS_URL = 'https://automattic.wordpress.com/wp-content/uploads';
 
-const BADGE_FILES: Record<
+function getBadgeFiles(): Record<
 	AgencyPartnerDirectorySlug,
 	Partial< Record< AgencyTierType, { name: string; href: string } > >
-> = {
-	wordpress: {
-		'agency-partner': {
-			name: __( 'WordPress.com Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_wordpress_partner.zip`,
+> {
+	return {
+		wordpress: {
+			'agency-partner': {
+				name: __( 'WordPress.com Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_wordpress_partner.zip`,
+			},
+			'pro-agency-partner': {
+				name: __( 'WordPress.com Pro Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_wordpress_pro_partner.zip`,
+			},
+			'premier-partner': {
+				name: __( 'WordPress.com Premier Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/08/agency_tier_wordpresscom_premier_partner.zip`,
+			},
 		},
-		'pro-agency-partner': {
-			name: __( 'WordPress.com Pro Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_wordpress_pro_partner.zip`,
+		woocommerce: {
+			'agency-partner': {
+				name: __( 'Woo Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/02/agency_tier_woo_partner.zip`,
+			},
+			'pro-agency-partner': {
+				name: __( 'Woo Pro Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/02/agency_tier_woo_pro_partner.zip`,
+			},
+			'premier-partner': {
+				name: __( 'Woo Premier Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/08/agency_tier_woo_premier_partner.zip`,
+			},
 		},
-		'premier-partner': {
-			name: __( 'WordPress.com Premier Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/08/agency_tier_wordpresscom_premier_partner.zip`,
+		jetpack: {
+			'agency-partner': {
+				name: __( 'Jetpack Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_jetpack_partner.zip`,
+			},
+			'pro-agency-partner': {
+				name: __( 'Jetpack Pro Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_jetpack_pro_partner.zip`,
+			},
+			'premier-partner': {
+				name: __( 'Jetpack Premier Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/08/agency_tier_jetpack_premier_partner.zip`,
+			},
 		},
-	},
-	woocommerce: {
-		'agency-partner': {
-			name: __( 'Woo Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/02/agency_tier_woo_partner.zip`,
+		pressable: {
+			'agency-partner': {
+				name: __( 'Pressable Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_pressable_partner.zip`,
+			},
+			'pro-agency-partner': {
+				name: __( 'Pressable Pro Agency Partner' ),
+				href: `${ UPLOADS_URL }/2024/10/agency_tier_pressable_pro_partner.zip`,
+			},
+			'premier-partner': {
+				name: __( 'Pressable Premier Agency Partner' ),
+				href: `${ UPLOADS_URL }/2025/08/agency_tier_pressable_premier_partner.zip`,
+			},
 		},
-		'pro-agency-partner': {
-			name: __( 'Woo Pro Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/02/agency_tier_woo_pro_partner.zip`,
+		vip: {
+			'vip-pro-agency-partner': {
+				name: __( 'WordPress VIP Pro Agency Partner' ),
+				href: `${ VIP_UPLOADS_URL }/2026/01/agency_tier_vip_vip_pro_partner.zip`,
+			},
+			'premier-partner': {
+				name: __( 'WordPress VIP Premier Agency Partner' ),
+				href: `${ VIP_UPLOADS_URL }/2026/01/agency_tier_vip_premier_partner.zip`,
+			},
 		},
-		'premier-partner': {
-			name: __( 'Woo Premier Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/08/agency_tier_woo_premier_partner.zip`,
-		},
-	},
-	jetpack: {
-		'agency-partner': {
-			name: __( 'Jetpack Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_jetpack_partner.zip`,
-		},
-		'pro-agency-partner': {
-			name: __( 'Jetpack Pro Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_jetpack_pro_partner.zip`,
-		},
-		'premier-partner': {
-			name: __( 'Jetpack Premier Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/08/agency_tier_jetpack_premier_partner.zip`,
-		},
-	},
-	pressable: {
-		'agency-partner': {
-			name: __( 'Pressable Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_pressable_partner.zip`,
-		},
-		'pro-agency-partner': {
-			name: __( 'Pressable Pro Agency Partner' ),
-			href: `${ UPLOADS_URL }/2024/10/agency_tier_pressable_pro_partner.zip`,
-		},
-		'premier-partner': {
-			name: __( 'Pressable Premier Agency Partner' ),
-			href: `${ UPLOADS_URL }/2025/08/agency_tier_pressable_premier_partner.zip`,
-		},
-	},
-	vip: {
-		'vip-pro-agency-partner': {
-			name: __( 'WordPress VIP Pro Agency Partner' ),
-			href: `${ VIP_UPLOADS_URL }/2026/01/agency_tier_vip_vip_pro_partner.zip`,
-		},
-		'premier-partner': {
-			name: __( 'WordPress VIP Premier Agency Partner' ),
-			href: `${ VIP_UPLOADS_URL }/2026/01/agency_tier_vip_premier_partner.zip`,
-		},
-	},
-};
+	};
+}
 
 // The widest logo (the VIP wordmark), so every badge name lines up.
 const LOGO_SLOT_WIDTH = 38;
@@ -125,8 +122,9 @@ export function getBadgeDownloads(
 		return [];
 	}
 	const products = isVipAgencyTier( tierId ) ? [ ...directories, 'vip' as const ] : directories;
+	const badgeFiles = getBadgeFiles();
 	return Array.from( new Set( products ) ).flatMap( ( product ) => {
-		const file = BADGE_FILES[ product ]?.[ tierId ];
+		const file = badgeFiles[ product ]?.[ tierId ];
 		return file ? [ { product, ...file } ] : [];
 	} );
 }
@@ -166,21 +164,22 @@ export default function DownloadBadges( {
 			</Button>
 			{ isModalOpen && (
 				<Modal size="medium" title={ __( 'Download your badges' ) } onRequestClose={ closeModal }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text size={ 13 } lineHeight="20px">
 							{ __(
 								'Impress potential clients by displaying your expertise in Automattic products on your website and materials.'
 							) }
 						</Text>
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							{ badges.map( ( badge ) => (
-								<HStack
-									key={ badge.product }
+								<Stack
+									gap="lg"
+									align="center"
 									justify="space-between"
-									spacing={ 4 }
+									key={ badge.product }
 									style={ { minHeight: '50px' } }
 								>
-									<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+									<Stack gap="sm" align="center" justify="flex-start">
 										<span
 											style={ {
 												display: 'inline-flex',
@@ -194,7 +193,7 @@ export default function DownloadBadges( {
 										<Text size={ 15 } lineHeight="24px">
 											{ badge.name }
 										</Text>
-									</HStack>
+									</Stack>
 									<Button
 										variant="secondary"
 										size="compact"
@@ -214,10 +213,10 @@ export default function DownloadBadges( {
 									>
 										{ __( 'Download' ) }
 									</Button>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</Modal>
 			) }
 		</>

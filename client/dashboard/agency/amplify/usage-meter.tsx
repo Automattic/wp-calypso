@@ -7,6 +7,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useIntlLocale } from '../../app/locale';
@@ -15,7 +16,7 @@ import Grid from '../../components/grid';
 import Notice from '../../components/notice';
 import { Text } from '../../components/text';
 import { useContactSupport } from '../support/use-contact-support';
-import { ALL_TIERS } from '../tiers/constants';
+import { getAllTiers } from '../tiers/constants';
 import { useScheduleCall } from '../tiers/use-schedule-call';
 import { canContactForMoreScans, getTierAllowances } from './constants';
 import { hasAllowance } from './usage';
@@ -118,7 +119,7 @@ function LimitsExplainer( {
 	};
 	useEffect( () => () => clearTimeout( closeTimer.current ), [] );
 	return (
-		<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+		<Stack gap="xs" align="center" justify="flex-start">
 			{ text && (
 				<Text size={ 13 } variant="muted">
 					{ text }
@@ -148,7 +149,7 @@ function LimitsExplainer( {
 					onMouseEnter={ () => open( 'hover' ) }
 					onMouseLeave={ closeSoon }
 				>
-					<VStack spacing={ 3 } style={ { width: '280px', padding: '12px' } }>
+					<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
 						<Text size={ 13 } weight={ 600 }>
 							{ __( 'Monthly reports by tier' ) }
 						</Text>
@@ -179,7 +180,7 @@ function LimitsExplainer( {
 												levels={ allowances.length }
 												isCurrent={ isCurrent }
 											/>
-											<VStack spacing={ 0 }>
+											<Stack direction="column">
 												<Text size={ 13 } lineHeight="17px" weight={ weight } variant={ variant }>
 													{ tier.label }
 												</Text>
@@ -193,7 +194,7 @@ function LimitsExplainer( {
 														{ __( 'Your tier' ) }
 													</Text>
 												) }
-											</VStack>
+											</Stack>
 											<Text size={ 13 } weight={ weight } variant={ variant }>
 												{ sprintf(
 													/* translators: %d: number of reports a month */
@@ -228,10 +229,10 @@ function LimitsExplainer( {
 								{ __( 'Learn about tier benefits' ) }
 							</Button>
 						</Text>
-					</VStack>
+					</Stack>
 				</Popover>
 			) }
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -334,14 +335,14 @@ export function AmplifyUsageMeter( {
 	if ( ! usage || usage.limit === null || ! hasAllowance( status ) ) {
 		return null;
 	}
-	const tierName = ALL_TIERS.find( ( tier ) => tier.id === tierId )?.name;
+	const tierName = getAllTiers().find( ( tier ) => tier.id === tierId )?.name;
 	const used = Math.min( usage.used, usage.limit );
 	// The bar fills as reports are used and turns red when the allowance is gone.
 	const percent = Math.min( 100, Math.round( ( usage.used / Math.max( 1, usage.limit ) ) * 100 ) );
 	return (
-		<VStack className="dashboard-amplify-usage" data-status={ status } spacing={ 3 }>
-			<HStack wrap justify="space-between" alignment="center">
-				<HStack spacing={ 2 } expanded={ false } wrap>
+		<Stack direction="column" gap="md" className="dashboard-amplify-usage" data-status={ status }>
+			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
+				<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 					<Text weight={ 500 }>
 						{ sprintf(
 							/* translators: 1: reports created this month, 2: monthly report limit */
@@ -360,9 +361,9 @@ export function AmplifyUsageMeter( {
 							) }
 						</Text>
 					) }
-				</HStack>
+				</Stack>
 				<LimitsExplainer tierId={ tierId } text={ tierName } tiersLink={ tiersLink } />
-			</HStack>
+			</Stack>
 			<div
 				className="dashboard-amplify-usage__bar"
 				role="meter"
@@ -373,7 +374,7 @@ export function AmplifyUsageMeter( {
 			>
 				<span className="dashboard-amplify-usage__fill" style={ { width: `${ percent }%` } } />
 			</div>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -506,7 +507,7 @@ export function AmplifyUsageCard( {
 	return (
 		<Card>
 			<CardBody size="small">
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					{ showMeter && (
 						<AmplifyUsageMeter
 							usage={ usage }
@@ -516,15 +517,15 @@ export function AmplifyUsageCard( {
 						/>
 					) }
 					{ message && (
-						<HStack alignment="center" spacing={ 4 } wrap>
-							<VStack spacing={ 1 } style={ { flex: '1 1 320px' } }>
+						<Stack gap="lg" align="center" justify="center" wrap="wrap">
+							<Stack direction="column" gap="xs" style={ { flex: '1 1 320px' } }>
 								<Text weight={ 500 }>{ message.title }</Text>
 								<Text variant="muted">{ message.body }</Text>
-							</VStack>
+							</Stack>
 							{ message.action }
-						</HStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -570,19 +571,25 @@ export function AmplifyLimitReached( {
 	if ( ! message ) {
 		return null;
 	}
-	const tierName = ALL_TIERS.find( ( tier ) => tier.id === tierId )?.name;
+	const tierName = getAllTiers().find( ( tier ) => tier.id === tierId )?.name;
 	return (
-		<VStack className="dashboard-amplify-limit-reached" spacing={ 4 } alignment="center">
-			<VStack spacing={ 1 } alignment="center">
+		<Stack
+			direction="column"
+			gap="lg"
+			align="center"
+			justify="center"
+			className="dashboard-amplify-limit-reached"
+		>
+			<Stack direction="column" gap="xs" align="center" justify="center">
 				<Text weight={ 500 } size={ 15 }>
 					{ message.title }
 				</Text>
 				<Text variant="muted">{ message.body }</Text>
-			</VStack>
-			<HStack spacing={ 3 } justify="center" expanded={ false } wrap>
+			</Stack>
+			<Stack gap="md" align="center" justify="center" wrap="wrap">
 				{ message.action }
 				<LimitsExplainer tierId={ tierId } text={ tierName } tiersLink={ tiersLink } />
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

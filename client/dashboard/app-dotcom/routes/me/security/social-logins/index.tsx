@@ -5,7 +5,6 @@ import { useRouter } from '@tanstack/react-router';
 import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { getQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import AppleLogin from '../../../../../account/social-logins/components/apple-login';
 import ClaudeLogin from '../../../../../account/social-logins/components/claude-login';
@@ -27,7 +26,6 @@ import GitHubIcon from '../../../../../images/github-logo.svg';
 import GoogleIcon from '../../../../../images/google-logo.svg';
 import PayPalIcon from '../../../../../images/paypal-logo.svg';
 import { wpcomLink } from '../../../../../utils/link';
-import { shouldShowSignInWithClaude } from '../../../../../utils/sign-in-with-claude';
 import { securitySocialLoginsRoute } from './route';
 import type { SocialLoginButtonProps } from '../../../../../account/social-logins/types';
 import type { SocialLoginConnection, ConnectSocialUserArgs } from '@automattic/api-core';
@@ -119,6 +117,9 @@ const SocialLoginItem = ( {
 	};
 
 	const disconnectSocialLogin = () => {
+		recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_click', {
+			social_account_type: lowerCaseService,
+		} );
 		disconnectSocialUser( lowerCaseService, {
 			onSettled: () => {
 				setIsRemoveDialogOpen( false );
@@ -151,7 +152,9 @@ const SocialLoginItem = ( {
 					isConnected,
 					responseHandler,
 					handleDisconnect: () => {
-						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open' );
+						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open', {
+							social_account_type: lowerCaseService,
+						} );
 						setIsRemoveDialogOpen( true );
 					},
 					isLoading: isConnectingSocialUser,
@@ -178,14 +181,9 @@ const SocialLoginItem = ( {
 };
 
 export default function SecuritySocialLoginsScreen() {
+	const { recordTracksEvent } = useAnalytics();
 	const redirectUri =
 		typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
-	// Connecting clears the query, and the row has to stay to show the result.
-	const [ showClaude ] = useState(
-		() =>
-			typeof window !== 'undefined' &&
-			shouldShowSignInWithClaude( getQueryArgs( window.location.href ) )
-	);
 
 	return (
 		<PageLayout
@@ -224,7 +222,7 @@ export default function SecuritySocialLoginsScreen() {
 						/>
 					) }
 				/>
-				{ showClaude && (
+				{ config.isEnabled( 'sign-in-with-claude' ) && (
 					<SocialLoginItem
 						service="Claude"
 						decoration={ ClaudeIcon }
@@ -233,6 +231,12 @@ export default function SecuritySocialLoginsScreen() {
 								href={ wpcomLink( '/me/connect-claude' ) }
 								openInNewTab
 								rel="noopener noreferrer"
+								onClick={ () =>
+									recordTracksEvent(
+										'calypso_dashboard_security_social_logins_connector_link_click',
+										{ social_account_type: 'claude' }
+									)
+								}
 							>
 								{ __( 'Use Claude with your WordPress.com sites' ) }
 							</Link>

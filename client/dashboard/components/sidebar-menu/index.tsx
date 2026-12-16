@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { arrowLeft } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../app/analytics';
 import RouterLinkButton from '../router-link-button';
 
@@ -11,9 +11,9 @@ export { SidebarMenuSwitcherItem } from './sidebar-menu-switcher-item';
 
 export function SidebarMenu( { children }: { children: React.ReactNode } ) {
 	return (
-		<VStack as="nav" className="dashboard-sidebar__menu" spacing={ 1 }>
+		<Stack direction="column" gap="xs" render={ <nav /> } className="dashboard-sidebar__menu">
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }
 

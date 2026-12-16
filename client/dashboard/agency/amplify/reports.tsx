@@ -1,17 +1,12 @@
 import { archiveAmplifyReportMutation, retryAmplifyReportMutation } from '@automattic/api-queries';
 import { useIsMutating, useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { box as archiveBoxIcon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useIntlLocale } from '../../app/locale';
@@ -132,7 +127,7 @@ function ArchiveReportModal( {
 		} )
 	);
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ sprintf(
 					/* translators: %s: website URL */
@@ -167,7 +162,7 @@ function ArchiveReportModal( {
 					{ __( 'Archive' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -267,7 +262,7 @@ export default function AmplifyReportsList( {
 				label: __( 'URL' ),
 				getValue: ( { item } ) => displayUrl( item.url ),
 				render: ( { item } ) => (
-					<VStack spacing={ 0 }>
+					<Stack direction="column">
 						<Link openInNewTab className="dataviews-url-field" href={ item.url }>
 							{ displayUrl( item.url ) }
 						</Link>
@@ -278,7 +273,7 @@ export default function AmplifyReportsList( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 				),
 				enableGlobalSearch: true,
 			},
@@ -358,7 +353,7 @@ export default function AmplifyReportsList( {
 				id: 'actions',
 				label: __( 'Status' ),
 				render: ( { item } ) => (
-					<HStack spacing={ 2 } justify="flex-end" expanded={ false }>
+					<Stack gap="sm" align="center" justify="flex-end">
 						{ item.status === 'completed' && (
 							<Button
 								__next40pxDefaultSize
@@ -398,7 +393,7 @@ export default function AmplifyReportsList( {
 						{ ( item.status === 'pending' || item.status === 'in_progress' ) && (
 							<Text variant="muted">{ getStatusLabels()[ item.status ] }</Text>
 						) }
-					</HStack>
+					</Stack>
 				),
 				enableSorting: false,
 				enableHiding: false,

@@ -89,7 +89,7 @@ describe( '<RemoveSiteModal>', () => {
 		render( <RemoveSiteModal site={ site } onRemoved={ onRemoved } />, { queryClient } );
 		await userEvent.click( await findEnabledRemoveButton() );
 
-		await waitFor( () => expect( onRemoved ).toHaveBeenCalled(), { timeout: 5000 } );
+		await waitFor( () => expect( onRemoved ).toHaveBeenCalled() );
 		expect( wasListRefreshed ).toBe( false );
 	} );
 

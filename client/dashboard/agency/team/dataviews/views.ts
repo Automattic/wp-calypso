@@ -18,4 +18,8 @@ export const DEFAULT_VIEW: View = {
 	titleField: 'name',
 	fields: [ 'role', 'status', 'added' ],
 	filters: [],
+	layout: {
+		// Wide enough for the longest status badge, translations included, on one line.
+		styles: { status: { minWidth: 140 } },
+	},
 };

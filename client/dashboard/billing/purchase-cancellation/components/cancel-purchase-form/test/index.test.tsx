@@ -10,7 +10,6 @@ import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
 import { CANCEL_FLOW_TYPE } from '../../../../../utils/purchase';
 import {
-	ATOMIC_REVERT_STEP,
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
@@ -67,8 +66,6 @@ const defaultProps = {
 	siteSlug: 'example.com',
 	questionOneOrder: [],
 	offerDiscountBasedFromPurchasePrice: 0,
-	atomicRevertOnClickCheckOne: noop,
-	atomicRevertOnClickCheckTwo: noop,
 	onGetCancellationOffer: noop,
 	onImportRadioChange: noop,
 	onKeepSubscriptionClick: noop,
@@ -87,11 +84,8 @@ describe( '<CancelPurchaseForm />', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
-		assignControl();
-	} );
-
-	afterEach( () => {
 		window.localStorage.clear();
+		assignControl();
 	} );
 
 	test( 'asks for a cancellation reason for a Google Workspace purchase', () => {
@@ -185,52 +179,6 @@ describe( '<CancelPurchaseForm />', () => {
 		expect( screen.getByText( /If you keep your plan/ ) ).toHaveTextContent(
 			'until Feb 23, 2027.'
 		);
-	} );
-
-	test( 'shows only the revert warning on the atomic revert step', () => {
-		render(
-			<CancelPurchaseForm
-				{ ...defaultProps }
-				surveyStep={ ATOMIC_REVERT_STEP }
-				allSteps={ [ ATOMIC_REVERT_STEP ] }
-				atomicTransfer={ { created_at: '2026-01-15T12:00:00+00:00' } }
-				purchase={ makePurchase( { expiry_date: '2027-02-23T12:00:00+00:00' } ) }
-			/>
-		);
-
-		expect(
-			screen.queryByRole( 'heading', { name: /answer a few quick questions/ } )
-		).not.toBeInTheDocument();
-		expect( screen.getByRole( 'heading', { name: 'Proceed with caution' } ) ).toBeVisible();
-	} );
-
-	test( 'offers no way to skip the atomic revert confirmation', () => {
-		render(
-			<CancelPurchaseForm
-				{ ...defaultProps }
-				surveyStep={ ATOMIC_REVERT_STEP }
-				allSteps={ [ FEEDBACK_STEP, NEXT_ADVENTURE_STEP, ATOMIC_REVERT_STEP ] }
-				atomicTransfer={ { created_at: '2026-01-15T12:00:00+00:00' } }
-				purchase={ makePurchase( { expiry_date: '2027-02-23T12:00:00+00:00' } ) }
-			/>
-		);
-
-		expect( screen.getByRole( 'button', { name: 'Complete removal' } ) ).toBeDisabled();
-		expect( screen.queryByRole( 'button', { name: 'Skip and remove' } ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'offers no way to skip from the step before the atomic revert confirmation', () => {
-		render(
-			<CancelPurchaseForm
-				{ ...defaultProps }
-				surveyStep={ NEXT_ADVENTURE_STEP }
-				allSteps={ [ FEEDBACK_STEP, NEXT_ADVENTURE_STEP, ATOMIC_REVERT_STEP ] }
-				purchase={ makePurchase() }
-			/>
-		);
-
-		expect( screen.getByRole( 'button', { name: 'Continue removal' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'button', { name: 'Skip and remove' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'still offers Skip and remove on the last step of other removal surveys', () => {

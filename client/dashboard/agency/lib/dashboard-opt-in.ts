@@ -38,7 +38,11 @@ export function canOpenAgencyDashboardPage( agency: OptInAgency ): boolean {
 }
 
 // Development and horizon keep every agency here, so the dashboard can be tested with any agency.
-const ENVS_WITHOUT_PREVIOUS_DASHBOARD_REDIRECT = [ 'dashboard-development', 'dashboard-horizon' ];
+const ENVS_WITHOUT_PREVIOUS_DASHBOARD_REDIRECT = [
+	'development',
+	'dashboard-development',
+	'dashboard-horizon',
+];
 
 /**
  * Whether the agency has to use the previous dashboard, because only agencies on Billing Dragon
