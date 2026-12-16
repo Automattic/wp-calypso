@@ -94,26 +94,31 @@ function isReturningToPage() {
 }
 
 /**
- * Keeps a signed-out signup's cart through a refresh. The server can't return
- * a logged-out cart, so without this a refresh starts over from the product in
- * the address: the term goes back to the default and the domain is lost.
+ * Keeps a signup's cart through a refresh, and through signing in. The server
+ * can't return a logged-out cart, so without this a refresh starts over from
+ * the product in the address: the term goes back to the default and the domain
+ * is lost. Signing in from the email field's link moves to the account's own
+ * cart, which would lose them the same way.
  *
  * It remembers the products and the coupon, never contact or payment details,
  * for this tab only, and only for the same product in the address. It's brought
- * back on a refresh or Back and Forward, not when a link opens checkout again.
- * Emptying the cart or buying it forgets it.
+ * back on a refresh, Back and Forward, or the way back from signing in, not
+ * when a link opens checkout again. Emptying the cart or buying it forgets it.
  */
 export function useSignupCartMemory( {
 	isEnabled,
 	productAlias,
+	isBackFromLogin = false,
 }: {
-	/** Whether this is a signed-out signup. Anything else reads and saves nothing. */
+	/** Whether this is single-page signup. Anything else reads and saves nothing. */
 	isEnabled: boolean;
 	productAlias: string | null | undefined;
+	/** Whether checkout opened from its sign-in link (`flow=coming_from_login`). */
+	isBackFromLogin?: boolean;
 } ) {
 	const alias = isEnabled ? productAlias : undefined;
 	const [ savedCart ] = useState( () =>
-		alias && isReturningToPage() ? readSavedCart( alias ) : undefined
+		alias && ( isBackFromLogin || isReturningToPage() ) ? readSavedCart( alias ) : undefined
 	);
 	const isForgotten = useRef( false );
 

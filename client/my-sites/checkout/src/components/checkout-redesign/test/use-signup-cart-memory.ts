@@ -12,8 +12,9 @@ const cartOf = (
 	changes: Partial< ResponseCart > = {}
 ): ResponseCart => ( { ...getEmptyResponseCart(), products, ...changes } );
 
-const open = ( productAlias = 'personal', isEnabled = true ) =>
-	renderHook( () => useSignupCartMemory( { isEnabled, productAlias } ) ).result.current;
+const open = ( productAlias = 'personal', isEnabled = true, isBackFromLogin = false ) =>
+	renderHook( () => useSignupCartMemory( { isEnabled, productAlias, isBackFromLogin } ) ).result
+		.current;
 
 let navigationType = 'reload';
 
@@ -33,6 +34,13 @@ describe( 'useSignupCartMemory', () => {
 		expect( open().savedCart ).toBeUndefined();
 		navigationType = 'back_forward';
 		expect( open().savedCart ).toBeDefined();
+	} );
+
+	it( 'brings the cart back on the way back from signing in', () => {
+		open().rememberCart( cartOf( [ planWithoutDomain, domainProduct ] ) );
+		navigationType = 'navigate';
+		expect( open( 'personal', true, true ).savedCart?.products ).toHaveLength( 2 );
+		expect( open( 'premium', true, true ).savedCart ).toBeUndefined();
 	} );
 
 	it( 'brings back the products and the coupon after a refresh', () => {

@@ -95,7 +95,6 @@ describe( 'toCheckoutRedesignVariant', () => {
 describe( 'getRequestedSignupPlan', () => {
 	const request = {
 		preview: { variant: 'single_page_signup', includeGiftsAndRenewals: false },
-		isLoggedOutCart: true,
 		cartKey: 'no-user',
 		sitelessCheckoutType: 'unified',
 		productAlias: 'premium',
@@ -118,10 +117,15 @@ describe( 'getRequestedSignupPlan', () => {
 			expect( getRequestedSignupPlan( { ...request, productAlias } ) ).toBeDefined();
 		}
 	);
+	it( 'accepts a signed-in purchase, and one back from signing in', () => {
+		expect( getRequestedSignupPlan( { ...request, cartKey: 'no-site' } ) ).toBeDefined();
+		expect(
+			getRequestedSignupPlan( { ...request, signupFlowName: 'coming_from_login' } )
+		).toBeDefined();
+	} );
 	it.each( [
 		{ preview: null },
-		{ cartKey: 'no-site' as const },
-		{ isLoggedOutCart: false },
+		{ cartKey: 123 },
 		{ sitelessCheckoutType: 'domainonly' as const },
 		{ purchaseId: 123 },
 		{ isGiftPurchase: true },
@@ -176,7 +180,7 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		}
 	} );
 
-	it( 'covers the logged-out plan checkout, and nothing else, for single-page signup', () => {
+	it( 'covers the plan checkout without a site, and nothing else, for single-page signup', () => {
 		const plan = { ...getEmptyResponseCartProduct(), product_slug: 'personal-bundle' };
 		const signup = {
 			...eligibleArgs,
@@ -186,6 +190,20 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
 			true
 		);
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...signup,
+				sitelessCheckoutType: 'unified',
+				signupFlowName: 'coming_from_login',
+			} )
+		).toBe( true );
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...signup,
+				sitelessCheckoutType: 'unified',
+				signupFlowName: 'onboarding-unified',
+			} )
+		).toBe( false );
 		expect( isEligibleForCheckoutRedesign( signup ) ).toBe( false );
 		for ( const sitelessCheckoutType of [ 'domainonly', 'akismet' ] as const ) {
 			expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType } ) ).toBe( false );

@@ -10,10 +10,13 @@ const PURCHASE_KEY = 'checkout-single-page-signup-purchase';
 
 const recordedUserIds = new Set< number >();
 
-/** Tells the pending page, which can load after a redirect, that this tab paid in single-page signup. */
-export function rememberSignupPurchase() {
+/**
+ * Tells the pending page, which can load after a redirect, that this tab paid in
+ * single-page signup, and whether checkout created the buyer's account.
+ */
+export function rememberSignupPurchase( { isNewUser }: { isNewUser: boolean } ) {
 	try {
-		window.sessionStorage.setItem( PURCHASE_KEY, '1' );
+		window.sessionStorage.setItem( PURCHASE_KEY, isNewUser ? 'new-user' : 'existing-user' );
 	} catch {}
 }
 
@@ -23,11 +26,13 @@ export function forgetSignupPurchase() {
 	} catch {}
 }
 
-function isSignupPurchase() {
+/** The buyer's account, new or existing, when this tab paid in single-page signup. */
+function getSignupPurchase() {
 	try {
-		return window.sessionStorage.getItem( PURCHASE_KEY ) === '1';
+		const value = window.sessionStorage.getItem( PURCHASE_KEY );
+		return value === 'new-user' || value === 'existing-user' ? value : null;
 	} catch {
-		return false;
+		return null;
 	}
 }
 
@@ -61,12 +66,15 @@ export function recordSignupRegistration( {
 /**
  * Records the events onboarding records when its signup completes, without its
  * Google Analytics and ad platforms' calls, for a plan this tab bought in
- * single-page signup.
+ * single-page signup. A buyer who was already signed in gets a new site, not a
+ * new account.
  */
 export function recordSignupComplete( receipt: Receipt ) {
-	if ( ! isSignupPurchase() || receipt.checkout_type !== 'unified' ) {
+	const purchase = getSignupPurchase();
+	if ( ! purchase || receipt.checkout_type !== 'unified' ) {
 		return;
 	}
+	const isNewUser = purchase === 'new-user';
 	const plan = receipt.items.find( ( item ) => item.is_plan );
 	if ( ! plan ) {
 		return;
@@ -76,7 +84,7 @@ export function recordSignupComplete( receipt: Receipt ) {
 	recordTracksEvent( 'calypso_signup_complete', {
 		flow: FLOW,
 		blog_id: plan.site_id || undefined,
-		is_new_user: true,
+		is_new_user: isNewUser,
 		is_new_site: true,
 		has_cart_items: true,
 		plan_product_slug: plan.wpcom_product_slug,
@@ -85,9 +93,11 @@ export function recordSignupComplete( receipt: Receipt ) {
 		starting_point: FLOW,
 		framework: 'checkout',
 	} );
-	recordTracksEvent( 'calypso_new_user_site_creation', {
-		flow: FLOW,
-		device: resolveDeviceTypeByViewPort(),
-		framework: 'checkout',
-	} );
+	if ( isNewUser ) {
+		recordTracksEvent( 'calypso_new_user_site_creation', {
+			flow: FLOW,
+			device: resolveDeviceTypeByViewPort(),
+			framework: 'checkout',
+		} );
+	}
 }

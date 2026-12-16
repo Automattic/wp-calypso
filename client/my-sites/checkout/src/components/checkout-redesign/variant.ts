@@ -93,11 +93,23 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
+/**
+ * The `flow` checkout's sign-in link adds to its way back, for an email that
+ * already has an account. It names no flow that sent the buyer, so single-page
+ * signup carries on after it.
+ */
+const LOGIN_RETURN_FLOW = 'coming_from_login';
+
+function isSignupFlowName( signupFlowName: string | null | undefined ) {
+	return ! signupFlowName || signupFlowName === LOGIN_RETURN_FLOW;
+}
+
 // Cart preparation runs before the server can confirm the contents of the cart.
+// Signed out, the plan checkout without a site uses the visitor's own cart
+// (`no-user`); signed in, the account's cart for no site (`no-site`).
 export function getRequestedSignupPlan( request: {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
-	isLoggedOutCart?: boolean;
 	sitelessCheckoutType?: SitelessCheckoutType;
 	productAlias?: string;
 	purchaseId?: number | string;
@@ -112,8 +124,7 @@ export function getRequestedSignupPlan( request: {
 	}
 	if (
 		request.sitelessCheckoutType !== 'unified' ||
-		request.cartKey !== 'no-user' ||
-		! request.isLoggedOutCart
+		( request.cartKey !== 'no-user' && request.cartKey !== 'no-site' )
 	) {
 		return undefined;
 	}
@@ -123,7 +134,7 @@ export function getRequestedSignupPlan( request: {
 		request.isJetpackNotAtomic ||
 		request.isGravatarDomain ||
 		request.isWooMobileApp ||
-		request.signupFlowName
+		! isSignupFlowName( request.signupFlowName )
 	) {
 		return undefined;
 	}
@@ -145,8 +156,9 @@ export function toCheckoutRedesignVariant(
  * items today's checkout shows together (a domain bundle, merged identical
  * items) keep today's checkout.
  *
- * Single-page signup is the reverse on one point: it covers the logged-out plan
- * checkout (`unified`), which the experiment leaves out, and nothing else.
+ * Single-page signup is the reverse on one point: it covers the plan checkout
+ * without a site (`unified`), signed in or out, which the experiment leaves
+ * out, and nothing else.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
@@ -181,7 +193,7 @@ export function isEligibleForCheckoutRedesign( {
 	if ( previewVariant === 'single_page_signup' ) {
 		if (
 			sitelessCheckoutType !== 'unified' ||
-			signupFlowName ||
+			! isSignupFlowName( signupFlowName ) ||
 			! hasSignupProducts( responseCart.products ) ||
 			responseCart.products.some( ( product ) => product.is_gift_purchase )
 		) {
