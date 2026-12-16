@@ -6,11 +6,10 @@ import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { getQueryArgs } from '@wordpress/url';
 import { useId, useState, useMemo } from 'react';
 import { ButtonStack } from '../../../components/button-stack';
@@ -68,27 +67,25 @@ function PartnerOfferCard( {
 	return (
 		<Card>
 			<CardBody style={ { display: 'flex', flexDirection: 'column', height: '100%' } }>
-				<VStack spacing={ 4 } justify="flex-start" style={ { flex: 1 } }>
-					<HStack>
-						<HStack
+				<Stack direction="column" gap="lg" justify="flex-start" style={ { flex: 1 } }>
+					<Stack gap="sm" align="center" justify="space-between">
+						<Stack
+							align="center"
+							justify="flex-start"
 							id={ logoId }
 							className="exclusive-offers-card-logo"
-							spacing={ 0 }
-							justify="flex-start"
-							alignment="center"
-							expanded={ false }
 						>
 							{ item.logo }
-						</HStack>
+						</Stack>
 						{ item.badge && <Badge intent="draft">{ item.badge }</Badge> }
-					</HStack>
-					<VStack spacing={ 2 }>
+					</Stack>
+					<Stack direction="column" gap="sm">
 						<Heading id={ titleId } level={ 3 } size={ isPartner ? 15 : 20 } weight={ 500 }>
 							{ item.title }
 						</Heading>
 						<Text variant="muted">{ item.description }</Text>
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 				{ item.cta && (
 					<ButtonStack
 						wrap
@@ -209,8 +206,8 @@ export default function PartnerOffers( {
 	);
 
 	return (
-		<VStack spacing={ 8 }>
-			<HStack justify="space-between" alignment="center" spacing={ 6 } wrap>
+		<Stack direction="column" gap="2xl">
+			<Stack gap="xl" align="center" justify="space-between" wrap="wrap">
 				<Text size={ 15 } style={ { maxWidth: '600px' } }>
 					{ __(
 						'Discover exclusive offers, events, training, and tools from Automattic and our partners. Everything you need to help your agency grow and support your clients.'
@@ -249,10 +246,10 @@ export default function PartnerOffers( {
 						) ) }
 					</ToggleGroupControl>
 				) }
-			</HStack>
+			</Stack>
 			<VStack spacing={ 12 }>
 				{ visibleSections.map( ( section ) => (
-					<VStack key={ section.id } spacing={ 6 }>
+					<Stack direction="column" gap="xl" key={ section.id }>
 						<SectionHeader title={ section.title } description={ section.description } />
 						<Grid templateColumns="repeat( auto-fill, minmax( 280px, 1fr ) )" gap="2xl">
 							{ section.items.map( ( item ) => (
@@ -266,9 +263,9 @@ export default function PartnerOffers( {
 								/>
 							) ) }
 						</Grid>
-					</VStack>
+					</Stack>
 				) ) }
 			</VStack>
-		</VStack>
+		</Stack>
 	);
 }

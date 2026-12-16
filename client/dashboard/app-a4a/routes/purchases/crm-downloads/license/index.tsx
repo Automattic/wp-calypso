@@ -4,15 +4,11 @@ import {
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import {
 	getConnectionErrorMessage,
@@ -105,11 +101,11 @@ function ExtensionsList( { licenseKey }: { licenseKey: string } ) {
 		return (
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<TextSkeleton length={ 20 } />
 						<TextSkeleton length={ 40 } />
 						<TextSkeleton length={ 30 } />
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);
@@ -120,7 +116,7 @@ function ExtensionsList( { licenseKey }: { licenseKey: string } ) {
 		return (
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 } alignment="left">
+					<Stack direction="column" gap="lg" align="flex-start" justify="center">
 						<Text>
 							{ error && ! extensions
 								? getExtensionsErrorMessage( error )
@@ -135,7 +131,7 @@ function ExtensionsList( { licenseKey }: { licenseKey: string } ) {
 						>
 							{ __( 'Try again' ) }
 						</Button>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);
@@ -149,20 +145,20 @@ function ExtensionsList( { licenseKey }: { licenseKey: string } ) {
 					<ActionList.ActionItem
 						key={ extension.slug }
 						title={
-							<HStack spacing={ 2 } justify="flex-start">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<span>{ extension.name }</span>
 								<Text variant="muted">v{ extension.version }</Text>
-							</HStack>
+							</Stack>
 						}
 						description={
-							<VStack spacing={ 1 }>
+							<Stack direction="column" gap="xs">
 								{ extension.kbUrl && (
 									<Link openInNewTab href={ extension.kbUrl }>
 										{ __( 'Documentation' ) }
 									</Link>
 								) }
 								<span>{ getExtensionDescription( extension.slug, extension.description ) }</span>
-							</VStack>
+							</Stack>
 						}
 						actions={
 							<Button

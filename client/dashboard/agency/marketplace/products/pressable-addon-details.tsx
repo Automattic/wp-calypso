@@ -1,10 +1,7 @@
-import {
-	Icon,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../components/notice';
 import { getPressableAddonCopy } from './lib/pressable-addon-copy';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -32,7 +29,7 @@ export default function PressableAddonDetails( { product }: { product: AgencyPro
 	return (
 		<>
 			<Notice>{ callout }</Notice>
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<Text weight={ 500 }>{ __( 'Details' ) }</Text>
 				<ul className="dashboard-marketplace-products__list">
 					{ details.map( ( detail ) => (
@@ -42,7 +39,7 @@ export default function PressableAddonDetails( { product }: { product: AgencyPro
 						</li>
 					) ) }
 				</ul>
-			</VStack>
+			</Stack>
 		</>
 	);
 }
