@@ -12,8 +12,8 @@ import {
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '../../../../../../../app-dotcom/routes/sites/site/settings/transfer-site';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '../../../layout';
+import '../../../../../layout';
 import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/settings/transfer-site', () => {

@@ -17,7 +17,7 @@ export const agencyTiersRoute = createRoute( {
 	path: 'tiers',
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
-	import( '../../../agency/tiers' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-tiers' )( {
 			component: d.default,
 		} )

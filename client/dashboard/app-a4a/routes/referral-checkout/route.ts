@@ -58,7 +58,7 @@ export const marketplaceReferralCheckoutRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../../agency/marketplace/referral-checkout' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'marketplace-referral-checkout' )( {
 			component: d.default,
 		} )

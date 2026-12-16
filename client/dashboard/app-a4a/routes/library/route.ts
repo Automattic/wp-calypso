@@ -26,7 +26,7 @@ export const learnRoute = createRoute( {
 	},
 	loader: () => queryClient.ensureQueryData( agencyEnablementResourcesQuery() ),
 } ).lazy( () =>
-	import( '../../../agency/resources/learn' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'resources-learn' )( {
 			component: d.default,
 		} )

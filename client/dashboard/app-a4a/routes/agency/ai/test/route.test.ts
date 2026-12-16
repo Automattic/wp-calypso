@@ -5,8 +5,8 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockTeams, renderRoute, testAgency } from '../../../../../test-utils/render-route';
-import '../../../../../agency/resources/mcp';
-import '../../../../../agency/layout';
+import '..';
+import '../../../layout';
 
 describe( '/agency/ai', () => {
 	test( 'renders', async () => {

@@ -11,8 +11,8 @@ import {
 	mockReferrals,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../agency/overview';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/overview', () => {
 	test( 'renders', async () => {

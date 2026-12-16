@@ -5,7 +5,7 @@ export const agencySiteScanHistoryRoute = createRoute( {
 	getParentRoute: () => agencySiteScanRoute,
 	path: 'history',
 } ).lazy( () =>
-	import( '../../../../../../agency/sites/site/scan-page' ).then( ( d ) =>
+	import( '..' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-scan-history' )( {
 			component: () => <d.default scanTab="history" />,
 		} )

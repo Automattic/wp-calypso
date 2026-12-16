@@ -15,7 +15,7 @@ export const devToolsRoute = createRoute( {
 	getParentRoute: () => agencyRoute,
 	path: 'dev-tools',
 } ).lazy( () =>
-	import( '../../../agency/resources/dev-tools' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'resources-dev-tools' )( {
 			component: d.default,
 		} )

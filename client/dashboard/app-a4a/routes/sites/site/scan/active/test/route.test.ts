@@ -12,10 +12,10 @@ import {
 	testAgencySite,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
-import '../../../../../../../agency/sites/site/scan-page';
-import '../../../../../../../agency/sites/site/scan';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '../..';
+import '../../layout';
+import '../../../layout';
+import '../../../../../layout';
 
 describe( '/sites/$siteSlug/scan/active', () => {
 	test( 'renders', async () => {

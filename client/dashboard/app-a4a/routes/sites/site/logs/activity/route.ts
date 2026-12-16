@@ -17,7 +17,7 @@ export const agencySiteActivityRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../../../../../agency/sites/site/activity' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-activity' )( {
 			component: d.default,
 		} )

@@ -9,7 +9,5 @@ export const earnMigrationsRoute = createRoute( {
 	getParentRoute: () => agencyRoute,
 	path: 'migrations',
 } ).lazy( () =>
-	import( '../../../agency/earn/migrations' ).then( ( d ) =>
-		createLazyRoute( 'earn-migrations' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'earn-migrations' )( { component: d.default } ) )
 );

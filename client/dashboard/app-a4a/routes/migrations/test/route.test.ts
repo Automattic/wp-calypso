@@ -8,8 +8,8 @@ import {
 	mockSites,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../agency/earn/migrations';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/migrations', () => {
 	test( 'renders', async () => {

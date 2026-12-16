@@ -31,7 +31,7 @@ export const earnPayoutSettingsRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../../agency/earn/payout-settings' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'earn-payout-settings' )( { component: d.default } )
 	)
 );
