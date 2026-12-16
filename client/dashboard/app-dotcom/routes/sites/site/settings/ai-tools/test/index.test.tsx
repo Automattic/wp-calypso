@@ -320,7 +320,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 
 		expect( screen.getByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
-		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off' ) ).toBeVisible();
 		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent' } ) ).toBeDisabled();
 	} );
@@ -338,7 +338,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
 		);
-		expect( screen.queryByText( 'Access is off for this site' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
 	} );
 
@@ -405,7 +405,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		renderAIToolsSettings( '', true, site, true, false );
 
 		expect( await screen.findByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
-		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );

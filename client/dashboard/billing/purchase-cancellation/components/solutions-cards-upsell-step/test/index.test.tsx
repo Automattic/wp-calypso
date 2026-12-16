@@ -429,12 +429,12 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			);
 
 			const link = await screen.findByRole( 'link', {
-				name: /^Connect your AI tool to this site/,
+				name: /^Connect an AI agent to this site/,
 			} );
-			expect( within( link ).getByText( 'Connect your AI tool to this site' ) ).toBeVisible();
+			expect( within( link ).getByText( 'Connect an AI agent to this site' ) ).toBeVisible();
 			expect(
 				within( link ).getByText(
-					'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+					'Connect ChatGPT, Claude, or another AI agent, then ask it to edit, design, and handle everyday site tasks.'
 				)
 			).toBeVisible();
 			expect( link ).toHaveAttribute( 'href', aiToolsUrl );

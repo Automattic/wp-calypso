@@ -111,7 +111,7 @@ function AccessOffNotice( {
 	return (
 		<Notice
 			variant="warning"
-			title={ isSite ? __( 'Access is off for this site' ) : __( 'Access is off' ) }
+			title={ __( 'Access is off' ) }
 			actions={
 				<Button
 					__next40pxDefaultSize
@@ -126,8 +126,8 @@ function AccessOffNotice( {
 			}
 		>
 			{ isSite
-				? __( 'Turn it on so your AI tool can start building and updating this site.' )
-				: __( 'Turn it on so your AI tool can start building and updating your sites.' ) }
+				? __( 'Turn it on so your AI agent can start building and updating this site.' )
+				: __( 'Turn it on so your AI agent can start building and updating your sites.' ) }
 		</Notice>
 	);
 }
@@ -239,17 +239,7 @@ export default function McpConnectCard( {
 		<Card>
 			<CardBody>
 				<Stack direction="column" gap="lg">
-					<SectionHeader
-						level={ 3 }
-						title={ __( 'AI agents' ) }
-						description={
-							isSite
-								? __(
-										'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
-									)
-								: undefined
-						}
-					/>
+					<SectionHeader level={ 3 } title={ __( 'AI agents' ) } />
 					{ ! mcpEnabled && (
 						<AccessOffNotice
 							isSite={ isSite }

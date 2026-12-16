@@ -259,25 +259,20 @@ describe( '<McpConnectCard />', () => {
 		expect( document.body ).toHaveFocus();
 	} );
 
-	test( 'on a site, links Manual setup to the site setup page and describes what connected tools can do', () => {
+	test( 'on a site, links Manual setup to the site setup page', () => {
 		renderCard( { siteSlug: 'example.wordpress.com' } );
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			'/sites/example.wordpress.com/settings/ai-agents/connect/setup'
 		);
-		expect(
-			screen.getByText(
-				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
-			)
-		).toBeVisible();
 	} );
 
 	test( 'on a site, offers to turn access on for that site', async () => {
 		const onTurnOn = vi.fn();
 		renderCard( { siteSlug: 'example.wordpress.com', mcpEnabled: false, onTurnOn } );
 
-		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off' ) ).toBeVisible();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 

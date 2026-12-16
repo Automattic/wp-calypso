@@ -282,7 +282,7 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
 					title={ __( 'Write' ) }
-					description={ __( 'Create, update, and manage content on your sites.' ) }
+					description={ __( 'Create, update, and manage content on this site.' ) }
 				/>
 			}
 		>

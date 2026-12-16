@@ -199,7 +199,7 @@ function getCardTitle( cardId: string ): string {
 		case 'book-expert-session':
 			return __( 'Book a 1:1 session' );
 		case 'connect-ai-assistant':
-			return __( 'Connect your AI tool to this site' );
+			return __( 'Connect an AI agent to this site' );
 		case 'make-site-faster':
 			return __( 'Make your site faster' );
 		case 'use-migration-tools':
@@ -273,7 +273,7 @@ function getCardDescription( cardId: string, planName: string ): string {
 			return __( 'Get hands-on help from a WordPress.com expert.' );
 		case 'connect-ai-assistant':
 			return __(
-				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+				'Connect ChatGPT, Claude, or another AI agent, then ask it to edit, design, and handle everyday site tasks.'
 			);
 		case 'make-site-faster':
 			return __( 'Run our free speed test and get personalized recommendations.' );

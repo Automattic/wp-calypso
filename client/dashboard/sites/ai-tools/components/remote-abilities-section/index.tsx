@@ -222,7 +222,7 @@ export default function RemoteAbilitiesSection( {
 				<SectionHeader
 					title={ __( 'Site-published abilities' ) }
 					description={ __(
-						'Choose which abilities this site’s plugins publish to external AI agents.'
+						'Choose which abilities this site’s plugins share with connected agents.'
 					) }
 					level={ 3 }
 				/>

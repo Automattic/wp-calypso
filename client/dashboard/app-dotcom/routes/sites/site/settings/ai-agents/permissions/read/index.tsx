@@ -287,7 +287,7 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
 					title={ __( 'Read' ) }
-					description={ __( 'View your sites content.' ) }
+					description={ __( 'View this site’s content.' ) }
 				/>
 			}
 		>
