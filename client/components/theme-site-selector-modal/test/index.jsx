@@ -95,14 +95,21 @@ describe( 'ThemeSiteSelectorModal', () => {
 		expect( results ).toAppearBefore( screen.getByRole( 'button', { name: 'Create a new site' } ) );
 		expect( help ).toHaveAttribute( 'aria-expanded', 'false' );
 		await userEvent.click( help );
+		const dialog = await screen.findByRole( 'dialog', { name: 'About hidden sites' } );
+		expect( dialog ).toHaveAccessibleDescription( 'Hidden sites only appear in search results.' );
+		await waitFor( () => expect( dialog ).toHaveFocus() );
 		const link = await screen.findByRole( 'link', { name: /Manage hidden sites/ } );
 		expect( link ).toHaveAttribute(
 			'href',
 			'https://dashboard.wordpress.com/wp-admin/index.php?page=my-blogs&show=hidden'
 		);
-		link.focus();
+		// jsdom has no layout. WordPress skips zero-sized elements when tabbing.
+		Object.defineProperty( link, 'offsetWidth', { value: 100 } );
+		await userEvent.tab();
+		expect( link ).toHaveFocus();
 		await userEvent.keyboard( '{Escape}' );
 		expect( help ).toHaveAttribute( 'aria-expanded', 'false' );
+		await waitFor( () => expect( help ).toHaveFocus() );
 		expect( search ).toBeVisible();
 	} );
 

@@ -35,6 +35,7 @@ import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './creat
 
 function HiddenSitesHelp( { descriptionId } ) {
 	const translate = useTranslate();
+	const label = translate( 'About hidden sites' );
 	const description = translate( 'Hidden sites only appear in search results.' );
 
 	return (
@@ -45,15 +46,24 @@ function HiddenSitesHelp( { descriptionId } ) {
 			<Dropdown
 				className="theme-site-selector-modal__search-help"
 				contentClassName="theme-site-selector-modal__search-popover"
-				popoverProps={ { inline: true, placement: 'bottom-end', offset: 6 } }
+				focusOnMount
+				popoverProps={ {
+					inline: true,
+					placement: 'bottom-end',
+					offset: 6,
+					role: 'dialog',
+					'aria-label': label,
+					'aria-describedby': descriptionId,
+				} }
 				renderToggle={ ( { isOpen, onToggle } ) => (
 					<Button
 						__next40pxDefaultSize
 						size="compact"
 						icon={ info }
 						iconSize={ 20 }
-						label={ translate( 'About hidden sites' ) }
+						label={ label }
 						aria-expanded={ isOpen }
+						aria-haspopup="dialog"
 						onClick={ onToggle }
 					/>
 				) }
