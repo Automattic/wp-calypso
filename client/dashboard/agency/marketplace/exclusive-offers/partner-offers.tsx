@@ -136,7 +136,7 @@ function PartnerOfferCard( {
 									whiteSpace: 'nowrap',
 								} }
 							>
-								{ __( 'View terms' ) }
+								{ __( 'Terms' ) }
 							</Link>
 						) }
 					</ButtonStack>
