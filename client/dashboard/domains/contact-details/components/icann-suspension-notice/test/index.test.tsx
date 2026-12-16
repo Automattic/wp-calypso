@@ -90,22 +90,43 @@ describe( '<IcannSuspensionNotice>', () => {
 	} );
 
 	describe( 'suspended', () => {
-		test( 'explains the suspension and shows the registrant email', () => {
-			render(
-				<IcannSuspensionNotice
-					domain={ getMockedDomain( { is_icann_verification_suspended: true } ) }
-				/>
-			);
+		const suspendedDomain = { is_icann_verification_suspended: true };
 
-			expect( screen.getByText( 'Domain suspended' ) ).toBeVisible();
+		test( 'explains the suspension and shows the registrant email', () => {
+			render( <IcannSuspensionNotice domain={ getMockedDomain( suspendedDomain ) } /> );
+
+			expect( screen.getByText( 'Domain name suspended' ) ).toBeVisible();
 			expect( screen.getByText( 'example.com' ) ).toBeVisible();
 			expect(
-				screen.getByText( 'was suspended because its contact email address was not verified.', {
+				screen.getByText( 'because its contact email address wasn’t verified.', {
 					exact: false,
 				} )
 			).toBeVisible();
 			expect( screen.getByText( 'registrant@example.com' ) ).toBeVisible();
 			expect( screen.queryByText( 'Email verification required' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'offers to change the contact email address and to resend the email', () => {
+			render( <IcannSuspensionNotice domain={ getMockedDomain( suspendedDomain ) } /> );
+
+			expect( screen.getByText( 'If that address is wrong,', { exact: false } ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'link', { name: 'change the contact email address' } )
+			).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
+		} );
+
+		test( 'does not offer to change the contact email address to users who do not own the domain', () => {
+			render(
+				<IcannSuspensionNotice
+					domain={ getMockedDomain( { ...suspendedDomain, current_user_is_owner: false } ) }
+				/>
+			);
+
+			expect(
+				screen.queryByRole( 'link', { name: 'change the contact email address' } )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
 		} );
 	} );
 

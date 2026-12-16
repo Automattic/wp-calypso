@@ -140,13 +140,13 @@ export default function DomainOverviewScreen() {
 					isTldInMaintenance( domain ) && <TLDMaintenanceNotice showGoBackLink={ false } />
 				}
 			>
+				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingRegistrationNotice domain={ domain } />
 				<RenewalPaymentMethodNotice domain={ domain } purchase={ purchase } />
 				<PointToWpcomNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
 				{ domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER && (
 					<TransferredDomainDetails domain={ domain } />
 				) }
-				{ domain.is_pending_icann_verification && <IcannSuspensionNotice domain={ domain } /> }
 				<PendingPrimaryDomainNotice domainName={ domain.domain } />
 				{ domain.subtype.id !== DomainSubtype.DOMAIN_TRANSFER && (
 					<>
