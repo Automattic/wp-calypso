@@ -11,10 +11,10 @@ import {
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
 import '../../../agents/connect/setup';
-import '../../../agents/mcp';
-import '../../../agents/mcp/mcp-sites';
-import '../../../agents/mcp/read';
-import '../../../agents/mcp/write';
+import '../../../agents/access';
+import '../../../agents/access/sites';
+import '../../../agents/access/read';
+import '../../../agents/access/write';
 
 describe( '/me/preferences/mcp', () => {
 	beforeEach( () => {
@@ -32,8 +32,8 @@ describe( '/me/preferences/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/preferences/mcp', '/me/agents/mcp', 'MCP settings' ],
-		[ '/me/preferences/mcp/write', '/me/agents/mcp/write', 'Write' ],
+		[ '/me/preferences/mcp', '/me/agents/access', 'Access settings' ],
+		[ '/me/preferences/mcp/write', '/me/agents/access/write', 'Write' ],
 		[ '/me/preferences/mcp/setup', '/me/agents/connect/setup', 'Connect AI agent' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );

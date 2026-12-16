@@ -60,7 +60,7 @@ function SiteManageButton( { site }: { site: Site } ) {
 	);
 }
 
-export default function AgentsMcpSitesScreen() {
+export default function AgentsAccessSitesScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -99,8 +99,8 @@ export default function AgentsMcpSitesScreen() {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'MCP settings saved.' ),
-			error: __( 'Failed to save MCP settings.' ),
+			success: __( 'Access settings saved.' ),
+			error: __( 'Failed to save access settings.' ),
 		} )
 	);
 
@@ -153,22 +153,20 @@ export default function AgentsMcpSitesScreen() {
 		}
 	};
 
-	const pageTitle = __( 'Manage MCP access by site' );
+	const pageTitle = __( 'Manage access by site' );
 	const pageDescription = mcpEnabled
-		? __( 'MCP access is enabled at the account level. Disable it for specific sites here.' )
-		: __( 'MCP access is disabled at the account level. Add it to individual sites here.' );
+		? __( 'Access is enabled at the account level. Disable it for specific sites here.' )
+		: __( 'Access is disabled at the account level. Add it to individual sites here.' );
 
 	const addCardTitle = mcpEnabled ? __( 'Add a site exception' ) : __( 'Add a site' );
 	const addCardDescription = mcpEnabled
-		? __( 'Search for a site to disable MCP access.' )
-		: __( 'Search for a site to enable MCP access.' );
+		? __( 'Search for a site to disable access.' )
+		: __( 'Search for a site to enable access.' );
 
-	const managedSitesTitle = mcpEnabled
-		? __( 'Sites with disabled MCP access' )
-		: __( 'Enabled sites' );
+	const managedSitesTitle = mcpEnabled ? __( 'Sites with disabled access' ) : __( 'Enabled sites' );
 	const managedSitesDescription = mcpEnabled
-		? __( 'MCP access is disabled for these sites.' )
-		: __( 'These sites have MCP access enabled.' );
+		? __( 'Access is disabled for these sites.' )
+		: __( 'These sites have access enabled.' );
 
 	return (
 		<PageLayout

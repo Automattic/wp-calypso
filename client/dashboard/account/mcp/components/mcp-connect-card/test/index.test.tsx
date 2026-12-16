@@ -200,7 +200,7 @@ describe( '<McpConnectCard />', () => {
 		const onTurnOn = vi.fn();
 		renderCard( { mcpEnabled: false, onTurnOn } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 
 		expect( onTurnOn ).toHaveBeenCalled();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
@@ -209,11 +209,9 @@ describe( '<McpConnectCard />', () => {
 	test( 'says access is read-only, with no button, when sites were added', () => {
 		renderCard( { mcpEnabled: false, addedSiteCount: 6 } );
 
-		expect( screen.getByText( 'MCP access is read-only on 6 sites' ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'MCP access is off' ) ).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole( 'button', { name: 'Turn on MCP access' } )
-		).not.toBeInTheDocument();
+		expect( screen.getByText( 'Access is read-only on 6 sites' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Turn on access' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'moves focus to the first tile after turning access on', async () => {
@@ -229,7 +227,7 @@ describe( '<McpConnectCard />', () => {
 		}
 		render( <Harness />, { queryClient } );
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Turn on access' } ) );
 
 		await waitFor( () => expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toHaveFocus() );
 	} );
@@ -289,6 +287,6 @@ describe( '<McpConnectCard />', () => {
 	test( 'hides the MCP-off notice while access is on', () => {
 		renderCard();
 
-		expect( screen.queryByText( 'MCP access is off' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off' ) ).not.toBeInTheDocument();
 	} );
 } );

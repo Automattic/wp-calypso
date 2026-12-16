@@ -7,10 +7,10 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockSites, mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 import '../../agents/connect/setup';
-import '../../agents/mcp';
-import '../../agents/mcp/mcp-sites';
-import '../../agents/mcp/read';
-import '../../agents/mcp/write';
+import '../../agents/access';
+import '../../agents/access/sites';
+import '../../agents/access/read';
+import '../../agents/access/write';
 
 describe( '/me/mcp', () => {
 	beforeEach( () => {
@@ -25,13 +25,13 @@ describe( '/me/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/mcp', '/me/agents/mcp', 'MCP settings' ],
-		[ '/me/mcp/read', '/me/agents/mcp/read', 'Read' ],
-		[ '/me/mcp/write', '/me/agents/mcp/write', 'Write' ],
-		[ '/me/mcp/mcp-sites', '/me/agents/mcp/mcp-sites', 'Manage MCP access by site' ],
-		[ '/me/mcp/add-site', '/me/agents/mcp/mcp-sites', 'Manage MCP access by site' ],
+		[ '/me/mcp', '/me/agents/access', 'Access settings' ],
+		[ '/me/mcp/read', '/me/agents/access/read', 'Read' ],
+		[ '/me/mcp/write', '/me/agents/access/write', 'Write' ],
+		[ '/me/mcp/mcp-sites', '/me/agents/access/sites', 'Manage access by site' ],
+		[ '/me/mcp/add-site', '/me/agents/access/sites', 'Manage access by site' ],
 		[ '/me/mcp/setup', '/me/agents/connect/setup', 'Connect AI agent' ],
-		[ '/me/mcp/unknown', '/me/agents/mcp', 'MCP settings' ],
+		[ '/me/mcp/unknown', '/me/agents/access', 'Access settings' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );
 

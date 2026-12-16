@@ -38,7 +38,7 @@ import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
 
-const TOOL_CATEGORY = 'read' as const;
+const TOOL_CATEGORY = 'write' as const;
 
 interface ToolGroup {
 	group: McpGroupDescriptor | null;
@@ -51,7 +51,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function AgentsMcpReadScreen() {
+export default function AgentsAccessWriteScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -68,7 +68,7 @@ export default function AgentsMcpReadScreen() {
 			openGroupsRef.current.delete( groupKey );
 		}
 		setOpenGroups( new Set( openGroupsRef.current ) );
-		recordTracksEvent( 'calypso_dashboard_mcp_read_group_toggled', {
+		recordTracksEvent( 'calypso_dashboard_mcp_write_group_toggled', {
 			...tracksAudienceProps,
 			group: groupName ?? 'other',
 			is_open: willBeOpen,
@@ -77,7 +77,7 @@ export default function AgentsMcpReadScreen() {
 
 	const allTools = ( Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
-		.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) );
+		.filter( ( [ toolId, tool ] ) => isWriteTool( toolId, tool ) );
 	const ordinaryTools = getOrdinaryTools( allTools );
 
 	// Tool search: fuzzy-filters the tools on this page.
@@ -131,8 +131,8 @@ export default function AgentsMcpReadScreen() {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'MCP settings saved.' ),
-			error: __( 'Failed to save MCP settings.' ),
+			success: __( 'Access settings saved.' ),
+			error: __( 'Failed to save access settings.' ),
 		} )
 	);
 
@@ -145,7 +145,7 @@ export default function AgentsMcpReadScreen() {
 			} as any,
 			{
 				onSuccess: () => {
-					recordTracksEvent( 'calypso_dashboard_mcp_read_tool_toggled', {
+					recordTracksEvent( 'calypso_dashboard_mcp_write_tool_toggled', {
 						...tracksAudienceProps,
 						ability_name: toolId,
 						enabled,
@@ -174,7 +174,7 @@ export default function AgentsMcpReadScreen() {
 			} as any,
 			{
 				onSuccess: () => {
-					recordTracksEvent( 'calypso_dashboard_mcp_read_enable_all_toggled', {
+					recordTracksEvent( 'calypso_dashboard_mcp_write_enable_all_toggled', {
 						...tracksAudienceProps,
 						enabled,
 						scope: 'page',
@@ -208,7 +208,7 @@ export default function AgentsMcpReadScreen() {
 			} as any,
 			{
 				onSuccess: () => {
-					recordTracksEvent( 'calypso_dashboard_mcp_read_enable_all_toggled', {
+					recordTracksEvent( 'calypso_dashboard_mcp_write_enable_all_toggled', {
 						...tracksAudienceProps,
 						enabled,
 						scope: 'group',
@@ -225,13 +225,13 @@ export default function AgentsMcpReadScreen() {
 			header={
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
-					title={ __( 'Read' ) }
-					description={ __( 'View your sites, posts, and account info.' ) }
+					title={ __( 'Write' ) }
+					description={ __( 'Create, update, and manage content on your sites.' ) }
 				/>
 			}
 		>
 			<ComponentViewTracker
-				eventName="calypso_dashboard_mcp_read_view"
+				eventName="calypso_dashboard_mcp_write_view"
 				properties={ tracksAudienceProps }
 			/>
 			<McpToolsPage ref={ pageRef }>
@@ -375,7 +375,9 @@ export default function AgentsMcpReadScreen() {
 				) : (
 					<Card>
 						<CardBody>
-							<Text variant="muted">{ __( 'No read tools are available for your account.' ) }</Text>
+							<Text variant="muted">
+								{ __( 'No write tools are available for your account.' ) }
+							</Text>
 						</CardBody>
 					</Card>
 				) }

@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, queryClient } from '../../../../../../test-utils';
-import AgentsMcpScreen from '../index';
+import AgentsAccessScreen from '../index';
 import type { UserSettings } from '@automattic/api-core';
 
 function seed( enabled: boolean, preferences = {} ) {
@@ -61,7 +61,7 @@ afterEach( () => {
 	vi.restoreAllMocks();
 } );
 
-describe( '<AgentsMcpScreen>', () => {
+describe( '<AgentsAccessScreen>', () => {
 	test.each( [
 		[ 'on leaves an opt-in tool alone', false, { 'wpcom-mcp/posts-list': true } ],
 		[
@@ -72,7 +72,7 @@ describe( '<AgentsMcpScreen>', () => {
 	] )( 'turning MCP access %s', async ( _label, initiallyEnabled, account ) => {
 		const user = userEvent.setup();
 		seed( initiallyEnabled );
-		render( <AgentsMcpScreen />, { queryClient } );
+		render( <AgentsAccessScreen />, { queryClient } );
 
 		let body: { mcp_abilities: { account: unknown } } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )
@@ -82,7 +82,7 @@ describe( '<AgentsMcpScreen>', () => {
 				return {};
 			} );
 
-		await user.click( screen.getByRole( 'checkbox', { name: 'Enable MCP access' } ) );
+		await user.click( screen.getByRole( 'checkbox', { name: 'Enable access' } ) );
 
 		await waitFor( () => {
 			expect( saveScope.isDone() ).toBe( true );

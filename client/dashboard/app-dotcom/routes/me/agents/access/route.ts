@@ -3,16 +3,16 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { agentsRoute } from '../route';
 
-export const agentsMcpRoute = createRoute( {
+export const agentsAccessRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'MCP settings' ),
+				title: __( 'Access settings' ),
 			},
 		],
 	} ),
 	getParentRoute: () => agentsRoute,
-	path: 'mcp',
+	path: 'access',
 	loader: async () => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
@@ -22,12 +22,12 @@ export const agentsMcpRoute = createRoute( {
 	},
 } );
 
-export const agentsMcpIndexRoute = createRoute( {
-	getParentRoute: () => agentsMcpRoute,
+export const agentsAccessIndexRoute = createRoute( {
+	getParentRoute: () => agentsAccessRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agents-mcp-index' )( {
+		createLazyRoute( 'agents-access-index' )( {
 			component: d.default,
 		} )
 	)

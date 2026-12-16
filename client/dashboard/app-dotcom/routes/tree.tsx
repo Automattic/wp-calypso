@@ -41,12 +41,12 @@ import { emailsIndexRoute, emailsRoute } from './emails/route';
 import { emailsSetUpMailboxRoute } from './emails/set-up-mailbox/domain/route';
 import { accountRoute } from './me/account/route';
 import { agentLegacyRedirectRoute } from './me/agent/route';
+import { agentsAccessReadRoute } from './me/agents/access/read/route';
+import { agentsAccessRoute, agentsAccessIndexRoute } from './me/agents/access/route';
+import { agentsAccessSitesRoute } from './me/agents/access/sites/route';
+import { agentsAccessWriteRoute } from './me/agents/access/write/route';
 import { agentsConnectRoute, agentsConnectIndexRoute } from './me/agents/connect/route';
 import { agentsConnectSetupRoute } from './me/agents/connect/setup/route';
-import { agentsMcpSitesRoute } from './me/agents/mcp/mcp-sites/route';
-import { agentsMcpReadRoute } from './me/agents/mcp/read/route';
-import { agentsMcpRoute, agentsMcpIndexRoute } from './me/agents/mcp/route';
-import { agentsMcpWriteRoute } from './me/agents/mcp/write/route';
 import { agentsRoute, agentsIndexRoute } from './me/agents/route';
 import { agentsWordPressAgentRoute } from './me/agents/wordpress-agent/route';
 import { appsRedirectRoute } from './me/apps/route';
@@ -361,11 +361,11 @@ export const createMeRoutes = () => {
 			agentsRoute.addChildren( [
 				agentsIndexRoute,
 				agentsWordPressAgentRoute,
-				agentsMcpRoute.addChildren( [
-					agentsMcpIndexRoute,
-					agentsMcpSitesRoute,
-					agentsMcpReadRoute,
-					agentsMcpWriteRoute,
+				agentsAccessRoute.addChildren( [
+					agentsAccessIndexRoute,
+					agentsAccessSitesRoute,
+					agentsAccessReadRoute,
+					agentsAccessWriteRoute,
 				] ),
 				agentsConnectRoute.addChildren( [ agentsConnectIndexRoute, agentsConnectSetupRoute ] ),
 			] )

@@ -11,7 +11,7 @@ import {
 } from '../../../../../../../test-utils/render-route';
 import '..';
 
-describe( '/me/agents/mcp/read', () => {
+describe( '/me/agents/access/read', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
 		mockUserSettings();
@@ -23,7 +23,7 @@ describe( '/me/agents/mcp/read', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/agents/mcp/read' );
+		renderRoute( '/me/agents/access/read' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
 	} );

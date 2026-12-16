@@ -1,24 +1,24 @@
 import { queryClient, userSettingsQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agentsMcpRoute } from '../route';
+import { agentsAccessRoute } from '../route';
 
-export const agentsMcpSitesRoute = createRoute( {
+export const agentsAccessReadRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Manage MCP access by site' ),
+				title: __( 'Read' ),
 			},
 		],
 	} ),
-	getParentRoute: () => agentsMcpRoute,
-	path: 'mcp-sites',
+	getParentRoute: () => agentsAccessRoute,
+	path: 'read',
 	loader: async () => {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agents-mcp-sites' )( {
+		createLazyRoute( 'agents-access-read' )( {
 			component: d.default,
 		} )
 	)

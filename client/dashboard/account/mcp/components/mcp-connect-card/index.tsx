@@ -99,11 +99,7 @@ function AccessOffNotice( {
 				variant="info"
 				title={ sprintf(
 					/* translators: %s is the formatted number of sites with MCP access */
-					_n(
-						'MCP access is read-only on %s site',
-						'MCP access is read-only on %s sites',
-						addedSiteCount
-					),
+					_n( 'Access is read-only on %s site', 'Access is read-only on %s sites', addedSiteCount ),
 					formatNumber( addedSiteCount )
 				) }
 			>
@@ -115,7 +111,7 @@ function AccessOffNotice( {
 	return (
 		<Notice
 			variant="warning"
-			title={ isSite ? __( 'MCP access is off for this site' ) : __( 'MCP access is off' ) }
+			title={ isSite ? __( 'MCP access is off for this site' ) : __( 'Access is off' ) }
 			actions={
 				<Button
 					__next40pxDefaultSize
@@ -125,7 +121,7 @@ function AccessOffNotice( {
 					isBusy={ isTurningOn }
 					disabled={ isTurningOn }
 				>
-					{ __( 'Turn on MCP access' ) }
+					{ isSite ? __( 'Turn on MCP access' ) : __( 'Turn on access' ) }
 				</Button>
 			}
 		>

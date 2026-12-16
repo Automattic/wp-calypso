@@ -3,21 +3,21 @@ import { dashboardRedirect } from '../../../../app/router/redirect';
 import { meRoute } from '../route';
 
 /**
- * Returns the current path of an MCP screen, given its path below a former MCP settings URL.
+ * Returns the current path of an MCP screen, given its path below a former Access settings URL.
  */
 export function getMcpLegacyRedirectPath( subpage?: string ) {
 	switch ( subpage ) {
 		case 'read':
-			return '/me/agents/mcp/read';
+			return '/me/agents/access/read';
 		case 'write':
-			return '/me/agents/mcp/write';
+			return '/me/agents/access/write';
 		case 'mcp-sites':
 		case 'add-site':
-			return '/me/agents/mcp/mcp-sites';
+			return '/me/agents/access/sites';
 		case 'setup':
 			return '/me/agents/connect/setup';
 		default:
-			return '/me/agents/mcp';
+			return '/me/agents/access';
 	}
 }
 

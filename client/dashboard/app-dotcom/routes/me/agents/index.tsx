@@ -28,8 +28,8 @@ export default function AgentsScreen() {
 		>
 			<SummaryButtonList>
 				<RouterLinkSummaryButton
-					to="/me/agents/mcp"
-					title={ __( 'MCP settings' ) }
+					to="/me/agents/access"
+					title={ __( 'Access settings' ) }
 					decoration={ <Icon icon={ tool } size={ 24 } /> }
 					badges={ [
 						{

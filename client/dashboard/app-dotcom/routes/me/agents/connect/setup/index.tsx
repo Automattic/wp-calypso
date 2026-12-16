@@ -42,19 +42,19 @@ export default function AgentsConnectSetupScreen() {
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
 							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
-									{ __( 'No MCP access is currently enabled for your account.' ) }
+									{ __( 'No access is currently enabled for your account.' ) }
 								</Text>
 								<Text as="p" variant="muted">
 									{ __(
-										'MCP access defines what actions and data your MCP client can access on your account. You need to enable MCP access in the main MCP settings before configuring your client.'
+										'Access settings define what your agent can do and see on your account. Turn on access in Access settings before setting up your agent.'
 									) }
 								</Text>
 								<RouterLinkButton
-									to="/me/agents/mcp"
+									to="/me/agents/access"
 									variant="primary"
 									className="mcp-setup__action-button"
 								>
-									{ __( 'Go to MCP Settings' ) }
+									{ __( 'Go to Access settings' ) }
 								</RouterLinkButton>
 							</Stack>
 						</Stack>

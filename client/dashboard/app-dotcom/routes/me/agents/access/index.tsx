@@ -72,7 +72,7 @@ function getWriteBadge( tools: Array< [ string, McpAbility ] > ) {
 	};
 }
 
-export default function AgentsMcpScreen() {
+export default function AgentsAccessScreen() {
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const { mcpEnabled, setMcpEnabled, isSaving } = useMcpAccountAccess();
@@ -124,7 +124,7 @@ export default function AgentsMcpScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'MCP settings' ) }
+					title={ __( 'Access settings' ) }
 					description={ __(
 						'Control how connected agents interact with your WordPress.com account and sites.'
 					) }
@@ -143,14 +143,14 @@ export default function AgentsMcpScreen() {
 							level={ 3 }
 							title={ __( 'Connected agent access' ) }
 							description={ __(
-								'Allow connected agents to access your WordPress.com account and sites via MCP.'
+								'Allow connected agents to access your WordPress.com account and sites.'
 							) }
 						/>
 						<ToggleControl
 							__nextHasNoMarginBottom
 							checked={ mcpEnabled }
 							disabled={ isSaving }
-							label={ __( 'Enable MCP access' ) }
+							label={ __( 'Enable access' ) }
 							onChange={ ( checked ) => setMcpEnabled( checked ) }
 						/>
 					</Stack>
@@ -160,21 +160,21 @@ export default function AgentsMcpScreen() {
 					<>
 						<CardDivider />
 						<RouterLinkSummaryButton
-							to="/me/agents/mcp/read"
+							to="/me/agents/access/read"
 							density="medium"
 							title={ __( 'Read' ) }
 							decoration={ <Icon icon={ seen } size={ 24 } /> }
 							badges={ [ readBadge ] }
 						/>
 						<RouterLinkSummaryButton
-							to="/me/agents/mcp/write"
+							to="/me/agents/access/write"
 							density="medium"
 							title={ __( 'Write' ) }
 							decoration={ <Icon icon={ pencil } size={ 24 } /> }
 							badges={ [ writeBadge ] }
 						/>
 						<RouterLinkSummaryButton
-							to="/me/agents/mcp/mcp-sites"
+							to="/me/agents/access/sites"
 							density="medium"
 							title={ __( 'Site exceptions' ) }
 							decoration={ <Icon icon={ notAllowed } size={ 24 } /> }
@@ -186,7 +186,7 @@ export default function AgentsMcpScreen() {
 					<>
 						<CardDivider />
 						<RouterLinkSummaryButton
-							to="/me/agents/mcp/mcp-sites"
+							to="/me/agents/access/sites"
 							density="medium"
 							title={ __( 'Add to specific sites' ) }
 							decoration={ <Icon icon={ globe } size={ 24 } /> }
