@@ -27,7 +27,6 @@ import { useQuery } from '../../../../hooks/use-query';
 import { useSiteQuery } from '../../../../hooks/use-site';
 import { useSiteData } from '../../../../hooks/use-site-data';
 import { usePurchasePlanNotification } from '../../hooks/use-purchase-plan-notification';
-import { useAiToolExperiment } from './ai-tool-experiment';
 import type { Step as StepType } from '../../types';
 import type { BuildWowGraph } from 'calypso/landing/stepper/utils/build-wow';
 
@@ -75,14 +74,11 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 
 	const isAiToolEligible =
 		config.isEnabled( 'onboarding/setup-your-site-ai-tool' ) && ! showPromptInput;
-	const { isLoading: isLoadingAiToolExperiment, isTreatment: isAiToolTreatment } =
-		useAiToolExperiment( isAiToolEligible );
 	const hasEnTranslation = useHasEnTranslation();
-	// Treatment sites with an active AI Launchpad only, held back until its description and the
-	// custom design card's new title are translated, so two cards never both read "Build with AI".
+	// Sites with an active AI Launchpad only, held back until its description and the custom
+	// design card's new title are translated, so two cards never both read "Build with AI".
 	const offerAiTool =
 		isAiToolEligible &&
-		isAiToolTreatment &&
 		hasEnTranslation( 'Create a custom design' ) &&
 		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' ) &&
 		!! getSiteSetupDestination(
@@ -315,10 +311,10 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 		/>
 	);
 
-	// The cards wait for the assignment, and in treatment for the site that decides the third
-	// card, so nobody picks one before the full set shows.
+	// The cards wait for the site that decides the third card, so nobody picks one before the
+	// full set shows.
 	const stepContent =
-		isLoadingAiToolExperiment || ( isAiToolTreatment && isLoadingSite ) ? null : (
+		isAiToolEligible && isLoadingSite ? null : (
 			<VStack alignment="top" spacing={ 3 }>
 				{ showPromptInput ? (
 					<>
@@ -338,7 +334,7 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 
 	const areCardsShown = stepContent !== null;
 	const hasRecordedViewRef = useRef( false );
-	// Like Site Setup's own viewed event, this tells Data which group actually saw the card.
+	// Like Site Setup's own viewed event, this tells Data who actually saw the card.
 	useEffect( () => {
 		if ( ! isAiToolEligible || ! areCardsShown || hasRecordedViewRef.current ) {
 			return;
