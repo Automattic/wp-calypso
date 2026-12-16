@@ -22,7 +22,7 @@ function getWordPressAgentBadge( isEnabled: boolean, isAvailable: boolean ) {
 }
 
 /**
- * Renders the AI agents section of a site's settings, linking to its Permissions, Connect an AI agent and WordPress Agent screens.
+ * Renders the AI agents section of a site's settings, linking to its Connect an AI agent, Permissions and WordPress Agent screens.
  */
 export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
@@ -34,6 +34,14 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 		<VStack spacing={ 3 }>
 			<SectionHeader title={ __( 'AI agents' ) } level={ 3 } />
 			<SummaryButtonList>
+				{ config.isEnabled( 'mcp-settings' ) ? (
+					<RouterLinkSummaryButton
+						to={ `${ basePath }/connect-ai-agent` }
+						title={ __( 'Connect an AI agent' ) }
+						decoration={ <Icon icon={ plugins } /> }
+						suffix={ <AgentLogoStack /> }
+					/>
+				) : null }
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
 						to={ `${ basePath }/agent-permissions` }
@@ -49,14 +57,6 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 									]
 								: undefined
 						}
-					/>
-				) : null }
-				{ config.isEnabled( 'mcp-settings' ) ? (
-					<RouterLinkSummaryButton
-						to={ `${ basePath }/connect-ai-agent` }
-						title={ __( 'Connect an AI agent' ) }
-						decoration={ <Icon icon={ plugins } /> }
-						suffix={ <AgentLogoStack /> }
 					/>
 				) : null }
 				<RouterLinkSummaryButton
