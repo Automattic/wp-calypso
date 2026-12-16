@@ -24,15 +24,23 @@ export function getMcpLegacyRedirectPath( subpage?: string ) {
 export const mcpLegacyRedirectRoute = createRoute( {
 	getParentRoute: () => meRoute,
 	path: 'mcp',
-	beforeLoad: () => {
-		throw dashboardRedirect( { to: getMcpLegacyRedirectPath() } );
+	beforeLoad: ( { location } ) => {
+		throw dashboardRedirect( {
+			to: getMcpLegacyRedirectPath(),
+			search: true,
+			hash: location.hash,
+		} );
 	},
 } );
 
 export const mcpLegacySubpageRedirectRoute = createRoute( {
 	getParentRoute: () => meRoute,
 	path: 'mcp/$',
-	beforeLoad: ( { params } ) => {
-		throw dashboardRedirect( { to: getMcpLegacyRedirectPath( params._splat ) } );
+	beforeLoad: ( { params, location } ) => {
+		throw dashboardRedirect( {
+			to: getMcpLegacyRedirectPath( params._splat ),
+			search: true,
+			hash: location.hash,
+		} );
 	},
 } );

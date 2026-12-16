@@ -48,12 +48,13 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 
 	test.each( [
 		[ '', '/settings/wordpress-agent', 'WordPress Agent' ],
-		[ '/read', '/settings/agent-permissions/read', 'Read' ],
+		[ '/read#posts', '/settings/agent-permissions/read', 'Read' ],
 		[ '/setup', '/settings/connect-ai-agent/setup', 'Manual setup' ],
 	] )( 'redirects settings/ai-tools%s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( `/sites/${ testSite.slug }/settings/ai-tools${ from }` );
 
 		expect( await screen.findByRole( 'heading', { name: heading, level: 1 } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }${ to }` );
+		expect( router.state.location.hash ).toBe( from.split( '#' )[ 1 ] ?? '' );
 	} );
 } );

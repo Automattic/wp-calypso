@@ -20,17 +20,23 @@ export function getSiteAIToolsLegacyRedirectPath( siteSlug: string, subpage?: st
 export const siteSettingsAIToolsRedirectRoute = createRoute( {
 	getParentRoute: () => siteSettingsRoute,
 	path: 'ai-tools',
-	beforeLoad: ( { params: { siteSlug } } ) => {
-		throw dashboardRedirect( { to: getSiteAIToolsLegacyRedirectPath( siteSlug ) } );
+	beforeLoad: ( { params: { siteSlug }, location } ) => {
+		throw dashboardRedirect( {
+			to: getSiteAIToolsLegacyRedirectPath( siteSlug ),
+			search: true,
+			hash: location.hash,
+		} );
 	},
 } );
 
 export const siteSettingsAIToolsSubpageRedirectRoute = createRoute( {
 	getParentRoute: () => siteSettingsRoute,
 	path: 'ai-tools/$',
-	beforeLoad: ( { params } ) => {
+	beforeLoad: ( { params, location } ) => {
 		throw dashboardRedirect( {
 			to: getSiteAIToolsLegacyRedirectPath( params.siteSlug, params._splat ),
+			search: true,
+			hash: location.hash,
 		} );
 	},
 } );

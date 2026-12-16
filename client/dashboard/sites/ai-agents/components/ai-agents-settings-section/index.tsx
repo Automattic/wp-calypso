@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { plugins, tool } from '@wordpress/icons';
 import { getSiteLevelEnabled } from '../../../../../me/mcp/utils';
 import AgentLogoStack from '../../../../account/mcp/components/agent-logo-stack';
+import { useAppContext } from '../../../../app/context';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
@@ -28,7 +29,12 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
 	const { data: pluginStatus } = useQuery( bigSkyPluginQuery( site.ID ) );
 	const isMcpEnabled = getSiteLevelEnabled( userSettings || {}, site.ID );
-	const basePath = `/sites/${ site.slug }/settings`;
+	const { supports } = useAppContext();
+	const settingsPath = `/sites/${ site.slug }/settings`;
+	const aiToolsPath = `${ settingsPath }/ai-tools`;
+	const connectPath = supports.agency ? aiToolsPath : `${ settingsPath }/connect-ai-agent`;
+	const permissionsPath = supports.agency ? aiToolsPath : `${ settingsPath }/agent-permissions`;
+	const wordpressAgentPath = supports.agency ? aiToolsPath : `${ settingsPath }/wordpress-agent`;
 
 	return (
 		<VStack spacing={ 3 }>
@@ -36,7 +42,7 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 			<SummaryButtonList>
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
-						to={ `${ basePath }/connect-ai-agent` }
+						to={ connectPath }
 						title={ __( 'Connect an AI agent' ) }
 						decoration={ <Icon icon={ plugins } /> }
 						suffix={ <AgentLogoStack /> }
@@ -44,7 +50,7 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 				) : null }
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
-						to={ `${ basePath }/agent-permissions` }
+						to={ permissionsPath }
 						title={ __( 'Permissions' ) }
 						decoration={ <Icon icon={ tool } /> }
 						badges={
@@ -60,7 +66,7 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 					/>
 				) : null }
 				<RouterLinkSummaryButton
-					to={ `${ basePath }/wordpress-agent` }
+					to={ wordpressAgentPath }
 					title={ __( 'WordPress Agent' ) }
 					decoration={ <BigSkyLogo.CentralLogo heartless size={ 24 } /> }
 					badges={
