@@ -27,10 +27,12 @@
 	},
 	"dependencies": {
 		"@automattic/api-core": "workspace:^",
+		"@automattic/api-queries": "workspace:^",
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-router": "workspace:^",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
+		"@tanstack/react-query": "^5.83.0",
 		"@wordpress/a11y": "catalog:",
 		"@wordpress/components": "catalog:",
 		"@wordpress/compose": "catalog:",

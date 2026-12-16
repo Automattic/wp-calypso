@@ -26,6 +26,7 @@ vi.mock( '../../panel/rest-client', () => ( {
 	} ),
 } ) );
 const { post } = vi.hoisted( () => ( { post: vi.fn( async () => ( {} ) ) } ) );
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: () => listNotes() } } } ) );
 vi.mock( '../../panel/rest-client/wpcom', () => ( {
 	init: vi.fn(),
 	fetchSuggestions: vi.fn(),
