@@ -1,6 +1,7 @@
 import { isWpError } from '@automattic/api-core';
 import { SiteStartersDirectory } from 'calypso/site-starters/components/directory';
 import { SiteStartersNotFound } from 'calypso/site-starters/components/not-found';
+import { StarterBuildForm } from 'calypso/site-starters/components/starter-build-form';
 import { SiteStarterDetails } from 'calypso/site-starters/components/starter-details';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { SiteStartersWrapper } from 'calypso/site-starters/wrapper';
@@ -43,6 +44,11 @@ export function renderDirectory( context: RouterContext, next: RouterNext ) {
 
 export function renderStarter( context: RouterContext, next: RouterNext ) {
 	renderPage( context, <SiteStarterDetails /> );
+	next();
+}
+
+export function renderBuildForm( context: RouterContext, next: RouterNext ) {
+	renderPage( context, <StarterBuildForm /> );
 	next();
 }
 

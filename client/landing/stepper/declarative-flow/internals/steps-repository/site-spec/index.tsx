@@ -5,7 +5,7 @@ import { Step } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
 	AUTOMATTICIAN_CHECK_DEADLINE_MS,
@@ -47,6 +47,7 @@ import {
 	isExampleRunsEnabled,
 	parseExampleRunEntry,
 } from 'calypso/landing/stepper/utils/example-run-entry';
+import { readStarterHandoff } from 'calypso/landing/stepper/utils/starter-handoff';
 import {
 	getWowFunnelDest,
 	getWowFunnelHandoffUrl,
@@ -70,6 +71,8 @@ import ExampleRunStep from './example-run';
 import type { Step as StepType } from '../../types';
 import type { RawNewSiteSuccessResponse } from '@automattic/data-stores';
 import './style.scss';
+
+const StarterBuild = lazy( () => import( './starter-build' ) );
 
 // How long the Simple build waits for the blueprint lookup before it runs the interview
 // regardless. The lookup is one small GET; the interview must not hang on it.
@@ -955,6 +958,22 @@ const OrdinarySiteSpec: StepType = function OrdinarySiteSpec( { navigation } ) {
 const SiteSpec: StepType = function SiteSpec( props ) {
 	const queryParams = useQuery();
 	const exampleEntry = isExampleRunsEnabled() ? parseExampleRunEntry( queryParams ) : null;
+
+	// Someone who filled in the starter's form has already chosen to build. Decided once, because
+	// the build clears the form's answers when it starts.
+	const [ starterToBuild ] = useState( () =>
+		exampleEntry?.kind === 'start' && ! exampleEntry.siteId
+			? readStarterHandoff( exampleEntry.exampleKey )?.starter
+			: undefined
+	);
+
+	if ( starterToBuild ) {
+		return (
+			<Suspense fallback={ null }>
+				<StarterBuild starter={ starterToBuild } queryParams={ queryParams } />
+			</Suspense>
+		);
+	}
 
 	if ( exampleEntry && exampleEntry.kind !== 'none' ) {
 		return <ExampleRunStep entry={ exampleEntry } queryParams={ queryParams } />;

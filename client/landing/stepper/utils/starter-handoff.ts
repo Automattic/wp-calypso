@@ -34,14 +34,45 @@ export function normalizeStarterDetails( input: unknown ): StarterDetails {
 	};
 }
 
-export function readStarterDetails( starter: string ): StarterDetails {
+export interface StarterHandoff extends StarterDetails {
+	starter: string;
+	/** Set once a build was asked for, so that a reload doesn't ask for another site. */
+	isStarted: boolean;
+	/** The site that the starter is being copied to. */
+	siteId: number | null;
+}
+
+/**
+ * Null when the visitor didn't come from the starter's form.
+ */
+export function readStarterHandoff( starter: string ): StarterHandoff | null {
 	try {
 		const stored = JSON.parse(
 			window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ?? 'null'
 		);
-		return normalizeStarterDetails( stored?.starter === starter ? stored : null );
+		if ( stored?.starter !== starter ) {
+			return null;
+		}
+		return {
+			starter,
+			...normalizeStarterDetails( stored ),
+			isStarted: stored.isStarted === true,
+			siteId: Number.isSafeInteger( stored.siteId ) ? stored.siteId : null,
+		};
 	} catch {
-		return normalizeStarterDetails( null );
+		return null;
+	}
+}
+
+export function readStarterDetails( starter: string ): StarterDetails {
+	return normalizeStarterDetails( readStarterHandoff( starter ) );
+}
+
+export function saveStarterHandoff( handoff: StarterHandoff ): void {
+	try {
+		window.sessionStorage.setItem( STARTER_HANDOFF_STORAGE_KEY, JSON.stringify( handoff ) );
+	} catch {
+		// Ignore storage failures in restricted browsing contexts.
 	}
 }
 

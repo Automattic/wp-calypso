@@ -43,6 +43,10 @@
 			}
 		}
 
+		.site-starters-build-form {
+			padding-block-start: calc( 56px + var( --nav-2026-height ) );
+		}
+
 		.site-starters-not-found {
 			padding-block-start: calc( 96px + var( --nav-2026-height ) );
 		}

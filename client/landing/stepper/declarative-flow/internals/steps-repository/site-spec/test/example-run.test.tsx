@@ -376,6 +376,11 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 	} );
 
+	const chooseAndConfirm = async () => {
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
+	};
+
 	it( 'starts the run with the answers and prompt from the starter page', async () => {
 		const answers = [
 			{ title: 'What’s your bakery called?', answer: 'Crumbs' },
@@ -385,18 +390,18 @@ describe( 'SiteSpec example-run mode', () => {
 			STARTER_HANDOFF_STORAGE_KEY,
 			JSON.stringify( { starter: 'talks-test', answers, prompt: 'Warm and simple' } )
 		);
-		setUrl( '?starter=talks-test' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		const intentResponse = {
 			intent: 'intent_1',
 			example: EXAMPLES_RESPONSE.examples[ 0 ],
-			site: null,
+			site: { id: 555, address: 'https://my-supplied-site.example.com' },
 			expires_at: '2026-12-14T19:00:00Z',
 		};
 		mockPost.mockResolvedValueOnce( intentResponse ).mockRejectedValueOnce( new Error( 'Lost' ) );
 
 		const first = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await chooseAndConfirm();
 		await screen.findByRole( 'alert' );
 		const lostBody = mockPost.mock.calls[ 1 ][ 1 ];
 		expect( lostBody ).toMatchObject( { answers, prompt: 'Warm and simple' } );
@@ -422,10 +427,10 @@ describe( 'SiteSpec example-run mode', () => {
 		const intentResponse = {
 			intent: 'intent_1',
 			example: EXAMPLES_RESPONSE.examples[ 0 ],
-			site: null,
+			site: { id: 555, address: 'https://my-supplied-site.example.com' },
 			expires_at: '2026-12-14T19:00:00Z',
 		};
-		setUrl( '?starter=talks-test' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		mockPost
 			.mockResolvedValueOnce( intentResponse )
@@ -435,13 +440,13 @@ describe( 'SiteSpec example-run mode', () => {
 
 		storeAnswer( 'Crumbs' );
 		const first = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await chooseAndConfirm();
 		await screen.findByRole( 'alert' );
 		first.unmount();
 
 		storeAnswer( 'Loaf' );
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await chooseAndConfirm();
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 
 		const [ , [ , lostBody ], , [ , newBody ] ] = mockPost.mock.calls;
