@@ -2,6 +2,7 @@ export * from './apply-filter';
 export * from './constants';
 export * from './detect-fqdn';
 export * from './exclude-domains';
+export * from './exclude-premium';
 export * from './generate-exact-matches';
 export * from './get-exact-match';
 export * from './get-name-pulse-notice';

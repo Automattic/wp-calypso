@@ -98,6 +98,10 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	// here. The URL search param is cleared immediately so that a refresh / back
 	// navigation falls through to the regular expiring notice.
 	const [ showCancelledNotice, setShowCancelledNotice ] = useState( cancelled === 'true' );
+	// Turning auto-renew back on, from the notice or the toggle, undoes the cancel it reports.
+	if ( showCancelledNotice && purchase.is_auto_renew_enabled ) {
+		setShowCancelledNotice( false );
+	}
 	const [ cancelledIntent ] = useState( () =>
 		cancelled === 'true' && intent === 'auto-renew' ? ( 'auto-renew' as const ) : undefined
 	);

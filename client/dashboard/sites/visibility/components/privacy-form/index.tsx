@@ -1,10 +1,11 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { domainsQuery, siteSettingsMutation } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button, CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../../app/context';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
@@ -217,7 +218,7 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleSubmit } className="dashboard-site-settings-privacy-form">
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< PrivacyFormData >
 								data={ formData }
@@ -281,7 +282,7 @@ export function PrivacyForm( { site, settings }: { site: Site; settings: SiteSet
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>

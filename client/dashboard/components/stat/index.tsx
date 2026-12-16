@@ -1,5 +1,4 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useId } from 'react';
 import { TextBlur } from '../text-blur';
@@ -79,9 +78,9 @@ export function Stat( {
 					{ strapline }
 				</div>
 			) }
-			<HStack
-				alignment="baseline"
-				spacing={ 2 }
+			<Stack
+				gap="sm"
+				align="baseline"
 				justify={ progressValue === undefined ? 'start' : 'space-between' }
 			>
 				<div className="dashboard-stat__metric">
@@ -92,7 +91,7 @@ export function Stat( {
 				{ description && ! isLoading && (
 					<div className="dashboard-stat__description">{ description }</div>
 				) }
-			</HStack>
+			</Stack>
 			{ progressValue !== undefined && (
 				<Progress.Root
 					className="dashboard-stat__progress-bar"

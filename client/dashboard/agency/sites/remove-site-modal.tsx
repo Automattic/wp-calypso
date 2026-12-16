@@ -4,15 +4,12 @@ import {
 	agencySitesQueryKey,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -119,7 +116,7 @@ export default function RemoveSiteModal( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ createInterpolateElement(
 					__(
@@ -157,6 +154,6 @@ export default function RemoveSiteModal( {
 					{ __( 'Remove site' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

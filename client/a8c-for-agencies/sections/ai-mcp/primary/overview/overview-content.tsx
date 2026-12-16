@@ -10,21 +10,14 @@ import {
 import useFetchMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-fetch-mcp-settings';
 import useSaveMcpSettings from 'calypso/a8c-for-agencies/data/mcp-ai/use-save-mcp-settings';
 import McpOverview from 'calypso/dashboard/agency/resources/mcp/overview-content';
-import { useDispatch } from 'calypso/state';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { useRecordMcpTracksEvent } from '../../use-record-mcp-tracks-event';
 import type { McpSettingsUpdate } from 'calypso/a8c-for-agencies/data/mcp-ai/types';
 
 export default function AiMcpOverviewContent() {
-	const dispatch = useDispatch();
 	const { data: settings, isLoading } = useFetchMcpSettings();
 	const saveSettings = useSaveMcpSettings();
 
-	const recordTracks = useCallback(
-		( eventName: string, properties?: Record< string, unknown > ) => {
-			dispatch( recordTracksEvent( eventName, properties ) );
-		},
-		[ dispatch ]
-	);
+	const recordTracks = useRecordMcpTracksEvent();
 
 	const onSave = useCallback(
 		( update: McpSettingsUpdate ) => saveSettings.mutate( update ),

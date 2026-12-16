@@ -12,6 +12,7 @@ import {
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
 import { renderStep } from '../../test/helpers';
@@ -28,7 +29,6 @@ vi.mock( '@automattic/calypso-config', async () => {
 	} );
 	return { ...actual, default: config, isEnabled: config.isEnabled };
 } );
-vi.mock( 'calypso/state/dashboard/selectors', () => ( { hasDashboardOptIn: () => false } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../results-experiment', () => ( {
 	useDomainSearchResultsExperiment: () => ( { isLoading: false, variation: 'control' } ),
@@ -42,7 +42,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
-		config: { showNamePulseSearch?: boolean };
+		config: { showNamePulseSearch?: boolean; hidePremiumSuggestions?: boolean };
 		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
 		events: {
 			onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
@@ -51,6 +51,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		<div>
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
+			{ config.hidePremiumSuggestions && <span>premium suggestions hidden</span> }
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -148,6 +149,7 @@ describe( 'DomainSearchStep Name Pulse flag', () => {
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
+		expect( screen.getByText( 'premium suggestions hidden' ) ).toBeVisible();
 	} );
 
 	it( 'keeps the classic results in other flows when the flag is on', () => {
@@ -168,7 +170,7 @@ describe( 'DomainSearchStep back button', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Back to sites' } ) ).toHaveAttribute(
 			'href',
-			'/sites'
+			dashboardLink( '/sites' )
 		);
 	} );
 
@@ -209,7 +211,7 @@ describe( 'DomainSearchStep back button', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Back to sites' } ) ).toHaveAttribute(
 			'href',
-			'/sites'
+			dashboardLink( '/sites' )
 		);
 	} );
 

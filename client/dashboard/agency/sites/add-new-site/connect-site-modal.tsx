@@ -1,11 +1,6 @@
-import {
-	Button,
-	Modal,
-	TextControl,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, TextControl, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { ButtonStack } from '../../../components/button-stack';
@@ -78,7 +73,7 @@ export default function ConnectSiteModal( { action, onClose }: ConnectSiteModalP
 	return (
 		<Modal title={ title } onRequestClose={ onClose } size="medium">
 			<form onSubmit={ onSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Text variant="muted" as="p">
 						{ description }
 					</Text>
@@ -107,7 +102,7 @@ export default function ConnectSiteModal( { action, onClose }: ConnectSiteModalP
 							{ submitLabel }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

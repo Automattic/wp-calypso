@@ -71,6 +71,7 @@ export interface UserPreferences {
 	'logged-in-homepage'?: LoggedInHomepagePreference;
 	[ key: `cancel-flow-start-${ number }` ]: CancelFlowStart | undefined; // Keyed by site ID
 	[ key: `free-plan-trial-notice-dismissed-${ number }` ]: string | undefined; // The trial stage whose notice the user dismissed, keyed by site ID
+	[ key: `free-plan-trial-offer-dismissed-${ number }` ]: string | undefined; // ISO timestamp when the user dismissed the trial offer for a site
 	[ key: `cancel-purchase-survey-completed-${ string | number }` ]: string | undefined;
 	[ key: `cancellation-offer-accepted-notice-dismissed-${ string | number }` ]: string | undefined;
 	'achievements-visibility'?: 'public' | 'private';
@@ -106,4 +107,6 @@ export interface UserPreferences {
 	'a4a-crossover-dismissed'?: string[];
 	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
 	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
+	/** `true` when the user turned off the site tools Agents Manager offers to AI agents in their browser. */
+	'agents-manager-webmcp-disabled'?: boolean;
 }

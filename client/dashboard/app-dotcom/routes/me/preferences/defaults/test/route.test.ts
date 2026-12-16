@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSites,
 	mockUserSettings,
 	renderRoute,
@@ -13,7 +12,6 @@ import '..';
 
 describe( '/me/preferences/defaults', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockUserSettings();
 		mockSites();
 	} );

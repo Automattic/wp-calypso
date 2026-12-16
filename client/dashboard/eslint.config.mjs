@@ -34,6 +34,12 @@ const testTeardownRestrictions = [
 		message:
 			'Import the shared `queryClient` from test-utils in tests. It clears the client before each test.',
 	},
+	{
+		selector:
+			"CallExpression[callee.name='afterEach'] CallExpression[callee.property.name=/^(clear|removeItem)$/]:matches([callee.object.name=/^(local|session)Storage$/], [callee.object.property.name=/^(local|session)Storage$/])",
+		message:
+			'Clear storage in `beforeEach` instead. The component is still mounted during a test file’s `afterEach`, so it can see the empty storage and, for example, request its ExPlat assignment again with no mock.',
+	},
 ];
 
 export default defineConfig( [
@@ -327,8 +333,8 @@ export default defineConfig( [
 			'agency/earn/referrals/test/new-referral-feedback.test.tsx',
 			'agency/earn/referrals/test/new-referral-notice.test.tsx',
 			'agency/marketplace/products/test/cart-menu.test.tsx',
-			'agency/marketplace/referral-checkout/test/index.test.tsx',
-			'agency/sites/site/test/overview.test.tsx',
+			'app-a4a/routes/referral-checkout/test/index.test.tsx',
+			'app-a4a/routes/sites/site/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/diagnostics/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/dns/add/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/dns/test/index.test.tsx',

@@ -1,16 +1,13 @@
 import { HostingFeatures, fetchPhpMyAdminToken } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { blockTable } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -110,8 +107,8 @@ export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: st
 			>
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
-							<VStack spacing={ 2 }>
+						<Stack direction="column" gap="lg">
+							<Stack direction="column" gap="sm">
 								<Text size="15px" weight={ 500 } lineHeight="20px">
 									phpMyAdmin
 								</Text>
@@ -120,14 +117,14 @@ export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: st
 										'phpMyAdmin is a free open source software tool that allows you to administer your site’s MySQL database over the Web.'
 									) }
 								</Text>
-							</VStack>
-							<VStack>
+							</Stack>
+							<Stack direction="column" gap="sm">
 								<Notice>
 									{ __(
 										'Managing a database can be tricky and it’s not necessary for your site to function.'
 									) }
 								</Notice>
-							</VStack>
+							</Stack>
 							<ButtonStack justify="flex-start" expanded={ false } as="span" wrap>
 								<Button
 									__next40pxDefaultSize
@@ -145,7 +142,7 @@ export default function SiteSettingsDatabaseScreen( { siteSlug }: { siteSlug: st
 									{ __( 'Reset password' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 

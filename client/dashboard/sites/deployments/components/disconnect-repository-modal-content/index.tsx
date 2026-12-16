@@ -1,16 +1,11 @@
 import { CodeDeploymentData } from '@automattic/api-core';
 import { codeDeploymentDeleteMutation, codeDeploymentsQuery } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	__experimentalText as Text,
-	ToggleControl,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text, ToggleControl } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -80,8 +75,8 @@ export function DisconnectRepositoryModalContent( {
 	}
 
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 4 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ createInterpolateElement(
 						/* translators: name of repository in the format repository-owner/repository-name */
@@ -110,7 +105,7 @@ export function DisconnectRepositoryModalContent( {
 						setFormData( ( data ) => ( { ...data, ...edits } ) );
 					} }
 				/>
-			</VStack>
+			</Stack>
 			<ButtonStack alignment="right">
 				<Button variant="tertiary" onClick={ onClose } __next40pxDefaultSize>
 					{ __( 'Cancel' ) }
@@ -125,6 +120,6 @@ export function DisconnectRepositoryModalContent( {
 					{ __( 'Disconnect repository' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -15,13 +14,11 @@ import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/caching', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/caching` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Caching' } ) ).toBeVisible();

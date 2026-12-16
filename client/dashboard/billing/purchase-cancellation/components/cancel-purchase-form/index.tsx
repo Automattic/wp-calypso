@@ -7,13 +7,11 @@ import { ButtonStack } from '../../../../components/button-stack';
 import { SectionHeader } from '../../../../components/section-header';
 import { formatDate } from '../../../../utils/datetime';
 import {
-	CANCEL_FLOW_TYPE,
 	isExpiredOrRemoved,
 	type CancelFlowType,
 	type CancelIntent,
 } from '../../../../utils/purchase';
 import {
-	ATOMIC_REVERT_STEP,
 	CANCELLATION_OFFER_STEP,
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
@@ -22,7 +20,6 @@ import {
 } from '../../constants';
 import { useCancelOptionsExperiment } from '../../hooks/use-cancel-options-experiment';
 import { getSolutionsForReason } from '../../utils/get-solutions-for-reason';
-import { AtomicRevertStep } from '../atomic-revert-step';
 import EducationContentStep from '../educational-content-step';
 import FeedbackStep, { shouldShowCancellationReason } from '../feedback-step';
 import JetpackCancellationOfferStep from '../jetpack-cancellation-offer-step';
@@ -30,21 +27,11 @@ import KeepSubscriptionButton from '../keep-subscription-button';
 import NextAdventureStep from '../next-adventure-step';
 import SolutionsCardsUpsellStep from '../solutions-cards-upsell-step';
 import UpsellStep from '../upsell-step';
-import type {
-	AtomicTransfer,
-	CancellationOffer,
-	PlanProduct,
-	Purchase,
-} from '@automattic/api-core';
+import type { CancellationOffer, PlanProduct, Purchase } from '@automattic/api-core';
 
 import './style.scss';
 
 interface CancelPurchaseFormProps {
-	atomicRevertCheckOne?: boolean;
-	atomicRevertCheckTwo?: boolean;
-	atomicRevertOnClickCheckOne: ( isChecked: boolean ) => void;
-	atomicRevertOnClickCheckTwo: ( isChecked: boolean ) => void;
-	atomicTransfer?: Pick< AtomicTransfer, 'created_at' >;
 	cancelBundledDomain?: boolean;
 	cancellationInProgress?: boolean;
 	intent?: CancelIntent | null;
@@ -61,7 +48,6 @@ interface CancelPurchaseFormProps {
 	flowType?: CancelFlowType;
 	freeMonthOfferClick?: () => void;
 	allSteps: string[];
-	hasBackupsFeature?: boolean;
 	importQuestionRadio?: string;
 	includedDomainPurchase?: Purchase;
 	isAkismet?: boolean;
@@ -107,11 +93,6 @@ interface CancelPurchaseFormProps {
 }
 
 function SurveyContent( {
-	atomicRevertCheckOne,
-	atomicRevertCheckTwo,
-	atomicRevertOnClickCheckOne,
-	atomicRevertOnClickCheckTwo,
-	atomicTransfer,
 	cancellationOffer,
 	clickNext,
 	closeDialog,
@@ -119,7 +100,6 @@ function SurveyContent( {
 	flowType,
 	freeMonthOfferClick,
 	allSteps,
-	hasBackupsFeature,
 	isImport,
 	offerDiscountBasedFromPurchasePrice,
 	onGetCancellationOffer,
@@ -238,22 +218,6 @@ function SurveyContent( {
 				onChangeText={ onTextThreeChange }
 				onSelectNextAdventure={ onRadioTwoChange }
 				onValidationChange={ onNextAdventureValidationChange }
-			/>
-		);
-	}
-
-	if ( surveyStep === ATOMIC_REVERT_STEP ) {
-		return (
-			<AtomicRevertStep
-				atomicRevertCheckOne={ atomicRevertCheckOne ?? false }
-				atomicRevertCheckTwo={ atomicRevertCheckTwo ?? false }
-				atomicTransfer={ atomicTransfer }
-				hasBackupsFeature={ hasBackupsFeature ?? false }
-				isRemovePlan={ flowType === CANCEL_FLOW_TYPE.REMOVE && purchase.is_plan }
-				onClickCheckOne={ atomicRevertOnClickCheckOne }
-				onClickCheckTwo={ atomicRevertOnClickCheckTwo }
-				purchase={ purchase }
-				siteSlug={ siteSlug }
 			/>
 		);
 	}
@@ -434,17 +398,15 @@ function StepButtons( {
 				>
 					{ __( 'Complete removal' ) }
 				</Button>
-				{ surveyStep !== ATOMIC_REVERT_STEP && (
-					<Button
-						isDestructive
-						variant="tertiary"
-						isBusy={ isCancelling }
-						disabled={ isCancelling }
-						onClick={ onSubmit }
-					>
-						{ __( 'Skip and remove' ) }
-					</Button>
-				) }
+				<Button
+					isDestructive
+					variant="tertiary"
+					isBusy={ isCancelling }
+					disabled={ isCancelling }
+					onClick={ onSubmit }
+				>
+					{ __( 'Skip and remove' ) }
+				</Button>
 			</ButtonStack>
 		);
 	}
@@ -476,8 +438,6 @@ function StepButtons( {
 }
 
 function canGoToNextStep( {
-	atomicRevertCheckOne,
-	atomicRevertCheckTwo,
 	disableButtons,
 	importQuestionRadio,
 	isImport,
@@ -509,10 +469,6 @@ function canGoToNextStep( {
 			questionOneRadio &&
 			( purchase.is_jetpack_plan_or_product || ! purchase.is_plan || questionOneText )
 		);
-	}
-
-	if ( surveyStep === ATOMIC_REVERT_STEP ) {
-		return Boolean( atomicRevertCheckOne && atomicRevertCheckTwo );
 	}
 
 	if ( surveyStep === NEXT_ADVENTURE_STEP ) {

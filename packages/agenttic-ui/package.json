@@ -73,7 +73,7 @@
 		"@vitejs/plugin-react": "^6.3.1",
 		"autoprefixer": "^10.4.0",
 		"jsdom": "^26.1.0",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"storybook": "^11.0.4",
@@ -94,7 +94,7 @@
 		"react-markdown": "^10.1.0",
 		"remark-gfm": "^4.0.1",
 		"unified": "^11.0.5",
-		"use-debounce": "^10.0.6"
+		"use-debounce": "^10.1.1"
 	},
 	"optionalDependencies": {
 		"marked": "^16.4.2"

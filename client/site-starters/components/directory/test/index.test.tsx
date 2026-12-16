@@ -90,19 +90,34 @@ describe( 'SiteStartersDirectory', () => {
 	it( 'shows the heading, the count and a card for each starter', () => {
 		renderDirectory();
 
-		expect(
-			screen.getByRole( 'heading', {
-				level: 1,
-				name: 'Starters made by people Ready for your agent',
-			} )
-		).toBeVisible();
+		expect( screen.getByRole( 'heading', { level: 1, name: 'Starter projects' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { level: 2, name: 'All starters' } ) ).toBeInTheDocument();
-		expect( screen.getByText( '2 starters' ) ).toBeVisible();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) ).toHaveAttribute(
 			'href',
 			'/starters/neighbourhood-bakery'
 		);
 		expect( screen.getByText( 'Classes, teachers and bookings.' ) ).toBeVisible();
+	} );
+
+	it( 'filters the starters by title and excerpt', async () => {
+		renderDirectory();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+		await userEvent.type( searchField, 'BOOKINGS' );
+
+		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
+		expect(
+			screen.queryByRole( 'link', { name: /Neighbourhood bakery/ } )
+		).not.toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
+
+		await userEvent.clear( searchField );
+		await userEvent.type( searchField, 'florist' );
+
+		expect( screen.getByText( 'No starters match your search. Try other words.' ) ).toBeVisible();
+		expect( screen.getByText( '0 results' ) ).toBeVisible();
 	} );
 
 	it( 'shows resized covers', () => {

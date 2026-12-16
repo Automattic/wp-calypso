@@ -1,7 +1,8 @@
 import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
 import McpSetupInstructions from '../../../../../../../account/mcp/components/mcp-setup-instructions';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -33,9 +34,9 @@ export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug
 				<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_setup_view" />
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
 									{ __( 'MCP access is not enabled for this site.' ) }
 								</Text>
@@ -49,8 +50,8 @@ export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug
 								>
 									{ __( 'Go to Site MCP settings' ) }
 								</RouterLinkButton>
-							</VStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>

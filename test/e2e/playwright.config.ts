@@ -54,6 +54,11 @@ const E2E_USER_AGENT_SUFFIX = 'wp-e2e-tests';
 
 const appendE2EUserAgent = ( userAgent: string ) => `${ userAgent } ${ E2E_USER_AGENT_SUFFIX }`;
 
+// HTTP/3 downloads from the test agents break mid-transfer with ERR_QUIC_PROTOCOL_ERROR,
+// even on retry, so a lazily loaded chunk fails and leaves the page blank. HTTP/2 over
+// TCP recovers from the lost packets.
+const DISABLE_QUIC_ARG = '--disable-quic';
+
 const loginBrowserUse = {
 	...devices[ 'Desktop Chrome HiDPI' ],
 	bypassCSP: true,
@@ -61,6 +66,7 @@ const loginBrowserUse = {
 		args: [
 			'--disable-blink-features=AutomationControlled',
 			'--disable-features=IsolateOrigins,site-per-process',
+			DISABLE_QUIC_ARG,
 		],
 		slowMo: 1000,
 		env: {},
@@ -150,6 +156,11 @@ export default defineConfig( {
 		trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
 		screenshot: { mode: 'only-on-failure', fullPage: true },
 		video: 'retain-on-failure',
+
+		/* Projects that set their own `launchOptions` replace these: add the flag there too. */
+		launchOptions: {
+			args: [ DISABLE_QUIC_ARG ],
+		},
 	},
 
 	/* Configure projects per device */

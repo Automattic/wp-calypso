@@ -1,7 +1,8 @@
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
+import { privateApis } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { Stack } from '@wordpress/ui';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { UnreleasedBadge } from '../../../../components/unreleased-badge';
@@ -65,10 +66,10 @@ export default function PerformancePage( {
 				<Tabs.TabList>
 					<Tabs.Tab tabId="frontend">{ __( 'Page speed' ) }</Tabs.Tab>
 					<Tabs.Tab tabId="backend">
-						<HStack as="span" spacing={ 2 } expanded={ false }>
+						<Stack gap="sm" align="center" justify="space-between" render={ <span /> }>
 							<span>{ __( 'Server response' ) }</span>
 							<UnreleasedBadge />
-						</HStack>
+						</Stack>
 					</Tabs.Tab>
 				</Tabs.TabList>
 				<Tabs.TabPanel tabId={ tab }>{ children }</Tabs.TabPanel>

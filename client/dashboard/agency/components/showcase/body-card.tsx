@@ -1,8 +1,5 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../components/card';
 import type { ReactNode } from 'react';
 
@@ -25,18 +22,23 @@ export default function BodyCard( {
 	return (
 		<Card className="dashboard-body-card">
 			<CardBody className="dashboard-body-card__body">
-				<VStack spacing={ 3 } justify="flex-start" className="dashboard-body-card__stack">
-					<HStack spacing={ 3 } justify="flex-start">
+				<Stack
+					direction="column"
+					gap="md"
+					justify="flex-start"
+					className="dashboard-body-card__stack"
+				>
+					<Stack gap="md" align="center" justify="flex-start">
 						{ tile }
-						<VStack spacing={ 0 } className="dashboard-body-card__heading">
+						<Stack direction="column" className="dashboard-body-card__heading">
 							<Text weight={ 600 } size={ 15 } lineHeight="20px">
 								{ title }
 							</Text>
 							<Text variant="muted" size={ 13 } truncate className="dashboard-body-card__byline">
 								{ byline }
 							</Text>
-						</VStack>
-					</HStack>
+						</Stack>
+					</Stack>
 					{ description && (
 						<Text
 							variant="muted"
@@ -49,11 +51,17 @@ export default function BodyCard( {
 						</Text>
 					) }
 					{ actions && (
-						<VStack spacing={ 3 } alignment="topLeft" className="dashboard-body-card__foot">
+						<Stack
+							direction="column"
+							gap="md"
+							align="flex-start"
+							justify="flex-start"
+							className="dashboard-body-card__foot"
+						>
 							{ actions }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

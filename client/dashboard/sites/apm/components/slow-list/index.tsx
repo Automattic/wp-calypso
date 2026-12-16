@@ -1,10 +1,9 @@
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { Text } from '../../../../components/text';
@@ -62,8 +61,8 @@ export default function SlowList( {
 	return (
 		<Card>
 			<CardHeader>
-				<HStack wrap spacing={ 4 } justify="space-between" alignment="flex-start">
-					<VStack spacing={ 2 } alignment="flex-start">
+				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
+					<Stack direction="column" gap="sm" align="flex-start">
 						<Text size="title" weight={ 500 } as="h2">
 							{ title }
 						</Text>
@@ -71,7 +70,7 @@ export default function SlowList( {
 							{ formatMs( headline ) }
 						</Text>
 						<Text variant="muted">{ description }</Text>
-					</VStack>
+					</Stack>
 					<ToggleGroupControl
 						value={ metric }
 						isBlock
@@ -84,7 +83,7 @@ export default function SlowList( {
 						<ToggleGroupControlOption value="avg" label={ __( 'Avg' ) } />
 						<ToggleGroupControlOption value="max" label={ __( 'Max' ) } />
 					</ToggleGroupControl>
-				</HStack>
+				</Stack>
 			</CardHeader>
 			<CardBody>
 				<BarList rows={ rows } valueFormatter={ formatMs } />

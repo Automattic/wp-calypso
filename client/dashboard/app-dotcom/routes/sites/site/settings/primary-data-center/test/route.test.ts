@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -17,7 +16,7 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/settings/primary-data-center', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite( { ...testSite, plan: { features: { active: [ 'sftp' ] } } } as unknown as Site );
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/geo-affinity` )
@@ -26,8 +25,6 @@ describe( '/sites/$siteSlug/settings/primary-data-center', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite( { ...testSite, plan: { features: { active: [ 'sftp' ] } } } as unknown as Site );
-
 		renderRoute( `/sites/${ testSite.slug }/settings/primary-data-center` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Primary data center' } ) ).toBeVisible();

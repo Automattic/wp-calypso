@@ -102,6 +102,9 @@ class SocialConnectPrompt extends Component {
 
 	handleClick = ( event ) => {
 		event.preventDefault();
+		this.props.recordTracksEvent( 'calypso_login_social_connect_button_click', {
+			social_account_type: this.props.linkingSocialService,
+		} );
 		this.connect();
 	};
 

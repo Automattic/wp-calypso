@@ -9,26 +9,22 @@ import { DisplayVariant } from '../../../../utils/purchase';
 import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
 import { getCheckboxLabel } from '../../utils/get-confirmation-copy';
 import type { CancelPurchaseState } from '../../types';
-import type { Purchase, AtomicTransfer } from '@automattic/api-core';
+import type { Purchase } from '@automattic/api-core';
 
 interface ConfirmCheckboxProps {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
-	atomicTransfer?: AtomicTransfer;
 	state: CancelPurchaseState;
 	onDomainConfirmationChange: ( checked: boolean ) => void;
 	onCustomerConfirmedUnderstandingChange: ( checked: boolean ) => void;
-	onCustomerConfirmedUnderstandingAtomicPlanRevert: ( checked: boolean ) => void;
 }
 
 export default function ConfirmCheckbox( {
 	purchase,
 	displayVariant,
-	atomicTransfer,
 	state,
 	onDomainConfirmationChange,
 	onCustomerConfirmedUnderstandingChange,
-	onCustomerConfirmedUnderstandingAtomicPlanRevert,
 }: ConfirmCheckboxProps ) {
 	const isDomainRegistrationPurchase = purchase && purchase.is_domain_registration;
 	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
@@ -96,15 +92,7 @@ export default function ConfirmCheckbox( {
 					label={ planConfirmationLabel }
 					checked={ state.customerConfirmedUnderstanding }
 					disabled={ state.isLoading }
-					onChange={ ( checked ) => {
-						if ( atomicTransfer?.created_at ) {
-							onCustomerConfirmedUnderstandingChange( checked );
-							onCustomerConfirmedUnderstandingAtomicPlanRevert( checked );
-							return;
-						}
-
-						onCustomerConfirmedUnderstandingChange( checked );
-					} }
+					onChange={ onCustomerConfirmedUnderstandingChange }
 				/>
 			</Stack>
 		</Stack>

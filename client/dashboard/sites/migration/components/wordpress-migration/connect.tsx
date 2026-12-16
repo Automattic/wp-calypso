@@ -4,16 +4,12 @@ import {
 	siteWordPressMigrationRunMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, chevronDown, chevronUp, published } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
@@ -165,15 +161,16 @@ export function Connect( {
 				</Notice>
 			) }
 			{ /* Hidden, not removed: swapping it out under Google Translate can crash the page (react/react#11538). */ }
-			<VStack
-				spacing={ 4 }
+			<Stack
+				direction="column"
+				gap="lg"
 				hidden={ connected === 'notice' }
 				className="wordpress-migration__connect-help"
 			>
 				{ connected === 'hint' && (
-					<HStack
-						spacing={ 1 }
-						alignment="flex-start"
+					<Stack
+						gap="xs"
+						align="flex-start"
 						justify="flex-start"
 						className="wordpress-migration__connected-hint"
 					>
@@ -183,11 +180,12 @@ export function Connect( {
 								'Your site appears to have the plugin installed and connected to WordPress.com.'
 							) }
 						</Text>
-					</HStack>
+					</Stack>
 				) }
-				<VStack
-					as="ol"
-					spacing={ 1 }
+				<Stack
+					direction="column"
+					gap="xs"
+					render={ <ol /> }
 					hidden={ !! connected }
 					className="wordpress-migration__connect-help wordpress-migration__list"
 				>
@@ -196,9 +194,9 @@ export function Connect( {
 							{ step }
 						</Text>
 					) ) }
-				</VStack>
+				</Stack>
 				{ isKeyInline && keyField }
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Button
 						__next40pxDefaultSize
 						variant="tertiary"
@@ -215,19 +213,24 @@ export function Connect( {
 						{ __( 'Having trouble? Click here for help.' ) }
 					</Button>
 					{ isShowingFallbacks && connectionOption && (
-						<VStack spacing={ 4 } id={ fallbacksId }>
-							<VStack as="ul" spacing={ 1 } className="wordpress-migration__list">
+						<Stack direction="column" gap="lg" id={ fallbacksId }>
+							<Stack
+								direction="column"
+								gap="xs"
+								render={ <ul /> }
+								className="wordpress-migration__list"
+							>
 								{ fallbacks.map( ( fallback, index ) => (
 									<Text as="li" variant="muted" key={ index }>
 										{ fallback }
 									</Text>
 								) ) }
-							</VStack>
+							</Stack>
 							{ ! isKeyInline && keyField }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 			<ConfirmModal
 				__experimentalHideHeader={ false }
 				title={ __( 'Have you connected your site?' ) }
@@ -416,7 +419,7 @@ function getFailureMessage( { code, message, data }: WordPressMigrationFinding )
 	}
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<span>
 				{ withDomain(
 					/* translators: <domain /> is the address of the site being migrated, e.g. example.com. */
@@ -431,7 +434,7 @@ function getFailureMessage( { code, message, data }: WordPressMigrationFinding )
 					'If the plugin is active and up to date, make sure the site isn’t behind a maintenance page, password protection, or a security plugin that blocks outside requests.'
 				) }
 			</span>
-		</VStack>
+		</Stack>
 	);
 }
 

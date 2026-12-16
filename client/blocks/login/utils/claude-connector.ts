@@ -1,5 +1,7 @@
 import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
+import { shouldShowSignInWithClaude } from 'calypso/dashboard/utils/sign-in-with-claude';
+import { isClaudeConnectAwaitingLogin } from './pending-claude-connect';
 
 export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
 
@@ -80,6 +82,78 @@ export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
 
 	const hints = parsed.searchParams.getAll( 'idp_hint' );
 	return hints.length === 1 && hints[ 0 ] === 'claude' && redirectsToClaude( parsed.searchParams );
+}
+
+interface ClaudeLoginPage {
+	currentQuery?: Record< string, unknown > | null;
+	currentRoute?: string | null;
+	initialQuery?: Record< string, unknown > | null;
+	isJetpack?: boolean;
+	isWoo?: boolean;
+	oauth2Client?: object | null;
+	redirectTo?: string | null;
+	socialAccountIsLinking?: boolean;
+	socialService?: string | null;
+}
+
+const CLAUDE_CALLBACK_ROUTE = '/log-in/claude/callback';
+
+/**
+ * The Claude connector request that the login page answers by starting Claude right away, if any.
+ */
+export function getClaudeConnectorAutoStartRedirect( {
+	currentQuery,
+	currentRoute,
+	initialQuery,
+	isJetpack,
+	isWoo,
+	oauth2Client,
+	redirectTo,
+	socialAccountIsLinking,
+	socialService,
+}: ClaudeLoginPage ): string | null {
+	if (
+		! config.isEnabled( 'sign-in-with-claude' ) ||
+		isJetpack ||
+		oauth2Client ||
+		isWoo ||
+		socialAccountIsLinking ||
+		socialService === 'claude' ||
+		currentQuery?.service === 'claude' ||
+		initialQuery?.service === 'claude' ||
+		currentRoute?.startsWith( CLAUDE_CALLBACK_ROUTE ) ||
+		// They just said they have an account, so let them log in to it.
+		isClaudeConnectAwaitingLogin()
+	) {
+		return null;
+	}
+
+	const connectorRedirectTo = redirectTo || currentQuery?.redirect_to;
+	return isClaudeConnectorAuthorizeUrl( connectorRedirectTo ) ? connectorRedirectTo : null;
+}
+
+/**
+ * Whether the login page is a return from Claude whose code or error the Claude button handles.
+ * It must be false whenever that button doesn't render, because nothing else handles the return.
+ */
+export function isClaudeLoginReturn( {
+	currentQuery,
+	currentRoute,
+	initialQuery,
+	isJetpack,
+	isWoo,
+	oauth2Client,
+}: ClaudeLoginPage ): boolean {
+	return Boolean(
+		config.isEnabled( 'signup/social' ) &&
+		shouldShowSignInWithClaude( currentQuery, initialQuery ) &&
+		! isJetpack &&
+		! oauth2Client &&
+		! isWoo &&
+		currentRoute?.startsWith( CLAUDE_CALLBACK_ROUTE ) &&
+		initialQuery?.service === 'claude' &&
+		( initialQuery.code || currentQuery?.error )
+	);
 }
 
 export function saveClaudeConnectorRedirect( redirectTo: unknown ): boolean {
