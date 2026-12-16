@@ -11,9 +11,9 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../test-utils/render-route';
-import '../../../../../agency/sites/site/overview';
-import '../../../../../agency/sites/site';
-import '../../../../../agency/layout';
+import '..';
+import '../layout';
+import '../../../layout';
 
 describe( '/sites/$siteSlug', () => {
 	test( 'renders', async () => {

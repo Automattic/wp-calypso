@@ -1,11 +1,8 @@
 import { agencyAnnouncementsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useMemo, useState } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { CollapsibleCard } from '../../../components/collapsible-card';
@@ -42,7 +39,7 @@ const TYPE_ORDER: AnnouncementType[] = [ 'event', 'announcement' ];
 function NewsHeader( { children }: { children?: React.ReactNode } ) {
 	return (
 		<CardHeader>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader
 					level={ 3 }
 					title={ __( 'News and updates' ) }
@@ -54,7 +51,7 @@ function NewsHeader( { children }: { children?: React.ReactNode } ) {
 					) }
 				/>
 				{ children }
-			</VStack>
+			</Stack>
 		</CardHeader>
 	);
 }
@@ -107,9 +104,9 @@ export function NewsRow( {
 	onToggle: () => void;
 } & AnnouncementActionProps ) {
 	const summary = (
-		<HStack spacing={ 3 } justify="flex-start" alignment="flex-start" className="a4a-news-summary">
+		<Stack gap="md" align="flex-start" justify="flex-start" className="a4a-news-summary">
 			<AnnouncementLogo announcement={ announcement } size={ 40 } />
-			<VStack spacing={ 1 } className="a4a-news-text">
+			<Stack direction="column" gap="xs" className="a4a-news-text">
 				<AnnouncementEyebrow>{ announcement.eyebrow }</AnnouncementEyebrow>
 				<Text size={ 13 } weight={ 500 } lineHeight="20px">
 					{ bindLastWords( announcement.headline ) }
@@ -119,15 +116,15 @@ export function NewsRow( {
 						{ announcement.subtitle }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 			<AnnouncementDate announcement={ announcement } />
-		</HStack>
+		</Stack>
 	);
 	const panel = (
-		<VStack spacing={ 4 } className="a4a-news-row-panel">
+		<Stack direction="column" gap="lg" className="a4a-news-row-panel">
 			<AnnouncementDescription announcement={ announcement } />
 			<AnnouncementCtas announcement={ announcement } { ...actionProps } />
-		</VStack>
+		</Stack>
 	);
 
 	// A single item has nothing to choose between, so it stays open with no toggle.

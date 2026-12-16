@@ -9,9 +9,9 @@ import {
 	renderRoute,
 	testAgency,
 } from '../../../../../test-utils/render-route';
-import '../../../../../agency/partner-directory/details';
-import '../../../../../agency/partner-directory/layout';
-import '../../../../../agency/layout';
+import '..';
+import '../../layout';
+import '../../../layout';
 import type { Agency } from '@automattic/api-core';
 
 describe( '/partner-directory/details', () => {

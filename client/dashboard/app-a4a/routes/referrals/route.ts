@@ -32,7 +32,5 @@ export const earnReferralsRoute = createRoute( {
 		link_copied: typeof search.link_copied === 'boolean' ? search.link_copied : undefined,
 	} ),
 } ).lazy( () =>
-	import( '../../../agency/earn/referrals' ).then( ( d ) =>
-		createLazyRoute( 'earn-referrals' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'earn-referrals' )( { component: d.default } ) )
 );

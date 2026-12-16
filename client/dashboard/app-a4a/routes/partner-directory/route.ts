@@ -19,7 +19,7 @@ export const agencyPartnerDirectoryRoute = createRoute( {
 	path: PARTNER_DIRECTORY_ROUTE,
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
-	import( '../../../agency/partner-directory/layout' ).then( ( d ) =>
+	import( './layout' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory-layout' )( {
 			component: d.default,
 		} )
@@ -31,7 +31,7 @@ export const agencyPartnerDirectoryIndexRoute = createRoute( {
 	path: '/',
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
-	import( '../../../agency/partner-directory' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory' )( {
 			component: d.default,
 		} )

@@ -272,6 +272,10 @@ html:has( .name-pulse-search-input ) {
 		column-gap: 0.25rem;
 	}
 
+	[data-stack-renewals] & .name-pulse-row__renewal {
+		flex-basis: 100%;
+	}
+
 	&.name-pulse-row--skeleton {
 		gap: 1.25rem;
 	}

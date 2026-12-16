@@ -4,11 +4,11 @@
 
 - `app/`: the shell, with what every page needs and no area owns. `app/router/` holds the root route and builds the route tree.
 - `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
-- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
+- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`: areas.
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
 - `docs/`, `eslint-rules/`, `test-utils/`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
 
-`agency/` and `agency-client/` predate this layout. Don't copy them.
+`agency/` predates this layout. Don't copy it.
 
 ## Screens
 
@@ -25,7 +25,7 @@ Everything else a screen uses lives in an area.
 
 `app-dotcom/routes/tree.tsx` puts the routes together.
 
-A4A's routes live in `app-a4a/routes/`, in folders that follow the URL the same way, and `app-a4a/routes/tree.ts` puts them together. Their screens are still in `agency/` and `agency-client/`.
+A4A's screens live in `app-a4a/routes/`, in folders that follow the URL the same way, and `app-a4a/routes/tree.ts` puts their routes together.
 
 ### Naming
 
@@ -71,7 +71,7 @@ Imports go down this list, never up. The `dashboard/import-order` lint rule enfo
 
 1. `app-a4a/`
 2. `app-dotcom/`
-3. `agency/`, `agency-client/`
+3. `agency/`
 4. `plugins/`
 5. `sites/`
 6. `billing/`

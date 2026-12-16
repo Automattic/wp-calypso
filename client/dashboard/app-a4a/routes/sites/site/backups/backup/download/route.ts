@@ -13,7 +13,7 @@ export const agencySiteBackupDownloadRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../../../../../../agency/sites/site/backup-download' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-backup-download' )( {
 			component: d.default,
 		} )

@@ -15,7 +15,7 @@ export const marketplacePurchasesCrmDownloadsRoute = createRoute( {
 	getParentRoute: () => marketplacePurchasesRoute,
 	path: `${ CRM_DOWNLOADS_SEGMENT }/$licenseKey`,
 } ).lazy( () =>
-	import( '../../../../../agency/marketplace/purchases/crm-downloads' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'marketplace-purchases-crm-downloads' )( {
 			component: d.default,
 		} )

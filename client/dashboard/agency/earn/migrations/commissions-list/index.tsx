@@ -1,6 +1,6 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, type ComponentType, type ReactNode, useState } from 'react';
 import RequestReviewModal from '../request-review-modal';
 import { MigratedOnColumn, ReviewStatusColumn, SiteColumn } from './commission-columns';
@@ -130,14 +130,15 @@ export default function MigrationsCommissionsList( {
 					paginationInfo={ paginationInfo }
 					defaultLayouts={ { table: {} } }
 				>
-					<HStack
-						className="dataviews__view-actions commissions-list__view-actions"
+					<Stack
+						gap="sm"
+						align="center"
 						justify="space-between"
-						alignment="center"
+						className="dataviews__view-actions commissions-list__view-actions"
 					>
 						<DataViews.Search />
 						<DataViews.ViewConfig />
-					</HStack>
+					</Stack>
 					<DataViews.Layout />
 					<DataViews.Footer />
 				</DataViews>

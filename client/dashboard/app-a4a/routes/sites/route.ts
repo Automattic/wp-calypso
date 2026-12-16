@@ -30,7 +30,7 @@ export const agencySitesRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../../agency/sites' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-sites' )( {
 			component: d.default,
 		} )

@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import type { ReactNode } from 'react';
 
 import './style.scss';
@@ -9,8 +9,8 @@ import './style.scss';
  */
 export default function ModalStickyFooter( { children }: { children: ReactNode } ) {
 	return (
-		<VStack className="agency-modal-sticky-footer" alignment="stretch" spacing={ 4 }>
+		<Stack direction="column" gap="lg" align="stretch" className="agency-modal-sticky-footer">
 			{ children }
-		</VStack>
+		</Stack>
 	);
 }

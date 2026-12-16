@@ -21,7 +21,5 @@ export const agencyAmplifyOverviewRoute = createRoute( {
 	getParentRoute: () => agencyAmplifyRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../../agency/amplify' ).then( ( d ) =>
-		createLazyRoute( 'agency-amplify' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'agency-amplify' )( { component: d.default } ) )
 );

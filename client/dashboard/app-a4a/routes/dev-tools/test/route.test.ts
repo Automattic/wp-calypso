@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { renderRoute } from '../../../../test-utils/render-route';
-import '../../../../agency/resources/dev-tools';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/dev-tools', () => {
 	test( 'renders', async () => {

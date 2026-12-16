@@ -14,6 +14,7 @@ import {
 	type NamePulseDomainResult,
 	type NamePulseSectionId,
 } from '../helpers';
+import { useNamePulseAlignedRenewals } from '../hooks/use-name-pulse-aligned-renewals';
 import {
 	NamePulseResultRow,
 	NamePulseResultRowSkeleton,
@@ -56,6 +57,7 @@ export const NamePulseResultsSection = ( {
 	const [ skeletonsTimedOut, setSkeletonsTimedOut ] = useState( false );
 	const isPhone = useViewportMatch( 'small', '<' );
 	const layout = isPhone ? 'row' : variant;
+	const alignedRenewalsRef = useNamePulseAlignedRenewals();
 
 	// Skeleton slots give up after a while: a response that never comes must
 	// not leave a section pulsing forever.
@@ -100,6 +102,7 @@ export const NamePulseResultsSection = ( {
 				</Text>
 			) }
 			<div
+				ref={ layout === 'card' ? alignedRenewalsRef : undefined }
 				className={ clsx( 'name-pulse-grid', {
 					'name-pulse-grid--cards': layout === 'card',
 					'name-pulse-grid--single': cellCount === 1,

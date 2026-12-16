@@ -38,7 +38,7 @@ export const agencyPartnerDirectoryDetailsRoute = createRoute( {
 			queryClient.ensureQueryData( wooCountryRegionsQuery() ),
 		] ),
 } ).lazy( () =>
-	import( '../../../../agency/partner-directory/details' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory-details' )( {
 			component: d.default,
 		} )

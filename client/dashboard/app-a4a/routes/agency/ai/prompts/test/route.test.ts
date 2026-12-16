@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { mockTeams, renderRoute } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/resources/mcp/starter-prompts';
-import '../../../../../../agency/layout';
+import '..';
+import '../../../../layout';
 
 describe( '/agency/ai/prompts', () => {
 	test( 'renders', async () => {

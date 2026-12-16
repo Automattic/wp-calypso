@@ -1,13 +1,10 @@
 import { archiveReferralMutation, resendReferralEmailMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -91,13 +88,13 @@ export function useReferralActions( agencyId: number ) {
 						} );
 					};
 					return (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<Text>
 								{ __(
 									'Your client won’t be able to complete the purchases. If removed, you must create a new referral for any future purchases.'
 								) }
 							</Text>
-							<HStack justify="right">
+							<Stack gap="sm" align="center" justify="right">
 								<Button
 									__next40pxDefaultSize
 									variant="tertiary"
@@ -118,8 +115,8 @@ export function useReferralActions( agencyId: number ) {
 								>
 									{ __( 'Archive' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					);
 				},
 			},

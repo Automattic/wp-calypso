@@ -49,7 +49,7 @@ export const marketplaceProductsRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../../agency/marketplace/products' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'marketplace-products' )( {
 			component: d.default,
 		} )

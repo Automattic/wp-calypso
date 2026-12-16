@@ -13,7 +13,7 @@ export const agencySiteBackupDetailIndexRoute = createRoute( {
 	getParentRoute: () => agencySiteBackupDetailRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../../../../../agency/sites/site/backups-list-page' ).then( ( d ) =>
+	import( '..' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-backup-detail' )( {
 			component: d.default,
 		} )

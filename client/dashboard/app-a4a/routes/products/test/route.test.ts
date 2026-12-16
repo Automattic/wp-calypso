@@ -10,8 +10,8 @@ import {
 	mockReferrals,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../agency/marketplace/products';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/products', () => {
 	test( 'renders', async () => {
