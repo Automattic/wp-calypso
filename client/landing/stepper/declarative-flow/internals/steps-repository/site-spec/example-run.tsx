@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,6 +8,11 @@ import {
 	type ExampleRunEntry,
 	type ExampleRunEntryRefusalReason,
 } from 'calypso/landing/stepper/utils/example-run-entry';
+import {
+	clearStarterDetails,
+	readStarterDetails,
+	type StarterDetails,
+} from 'calypso/landing/stepper/utils/starter-handoff';
 import {
 	createExampleRunProvider,
 	createOperationId,
@@ -35,6 +41,7 @@ interface PendingExampleStart {
 	siteId: number | null;
 	operationId: string;
 	intent: string;
+	details: StarterDetails;
 }
 
 interface PendingSiteConfirmation {
@@ -47,7 +54,8 @@ type WidgetStatus = 'loading' | 'ready' | 'unavailable';
 function readPendingStart(
 	userId: number | null | undefined,
 	exampleKey: string,
-	siteId: number | null
+	siteId: number | null,
+	details: StarterDetails
 ): PendingExampleStart | null {
 	if ( typeof userId !== 'number' || ! Number.isSafeInteger( userId ) || userId <= 0 ) {
 		return null;
@@ -66,7 +74,9 @@ function readPendingStart(
 			typeof parsed.operationId === 'string' &&
 			parsed.operationId.length > 0 &&
 			typeof parsed.intent === 'string' &&
-			parsed.intent.length > 0
+			parsed.intent.length > 0 &&
+			// The service refuses a repeated operation ID with a different body.
+			JSON.stringify( parsed.details ) === JSON.stringify( details )
 		) {
 			return {
 				userId: parsed.userId,
@@ -74,6 +84,7 @@ function readPendingStart(
 				siteId: parsed.siteId,
 				operationId: parsed.operationId,
 				intent: parsed.intent,
+				details,
 			};
 		}
 	} catch {
@@ -130,14 +141,14 @@ function replaceUrlWithExampleRun( runId: string, fallbackQueryParams: URLSearch
 
 	if (
 		params.get( 'example_run' ) === runId &&
-		! params.has( 'example' ) &&
+		! params.has( 'starter' ) &&
 		! params.has( 'site_id' ) &&
 		! params.has( 'siteId' )
 	) {
 		return;
 	}
 
-	params.delete( 'example' );
+	params.delete( 'starter' );
 	params.delete( 'site_id' );
 	params.delete( 'siteId' );
 	params.set( 'example_run', runId );
@@ -193,15 +204,15 @@ function RefusedEntryView( { reason }: { reason: ExampleRunEntryRefusalReason } 
 			detail = translate( 'This link contains an invalid or conflicting site identifier.' );
 			break;
 		case 'invalid_run_id':
-			detail = translate( 'This link contains an invalid example run identifier.' );
+			detail = translate( 'This link contains an invalid run identifier.' );
 			break;
 		case 'invalid_example':
 		default:
-			detail = translate( 'This link does not contain a valid example selection.' );
+			detail = translate( 'This link does not contain a valid starter.' );
 			break;
 	}
 
-	const heading = translate( 'This example link cannot be opened' );
+	const heading = translate( 'This starter link cannot be opened' );
 
 	return (
 		<ExampleRunMessageLayout title={ heading } heading={ heading }>
@@ -285,7 +296,7 @@ function ExampleRunActive( {
 		if ( sawOpenRunRef.current ) {
 			if ( ! hasFollowedHandoffRef.current ) {
 				hasFollowedHandoffRef.current = true;
-				window.location.assign( allowedUrl.href );
+				browserLocation.assign( allowedUrl.href );
 			}
 			return;
 		}
@@ -355,6 +366,10 @@ function ExampleRunActive( {
 
 	// Start mode: fetch available examples on mount without sending any POST.
 	const startExampleKey = entry.kind === 'start' ? entry.exampleKey : null;
+	const starterDetails = useMemo(
+		() => readStarterDetails( startExampleKey ?? '' ),
+		[ startExampleKey ]
+	);
 	const loadExamples = useCallback( () => {
 		if ( ! startExampleKey || controllerRef.current ) {
 			return () => {};
@@ -419,7 +434,7 @@ function ExampleRunActive( {
 				setPendingConfirmation( null );
 				setDestinationUnavailable( false );
 				setActionError(
-					translate( 'Your confirmation expired. Select "Use this example" to try again.' )
+					translate( 'Your confirmation expired. Select "Use this starter" to try again.' )
 				);
 				return;
 			}
@@ -444,7 +459,7 @@ function ExampleRunActive( {
 			}
 
 			setActionError(
-				translate( 'Something went wrong starting this example. Please try again.' )
+				translate( 'Something went wrong starting from this starter. Please try again.' )
 			);
 		},
 		[ entry, translate ]
@@ -463,12 +478,15 @@ function ExampleRunActive( {
 				siteId: params.siteId,
 				operationId: params.operationId,
 				intent: params.intent,
+				details: starterDetails,
 			} );
 
 			const initialSnapshot = await startExampleRun( {
 				operationId: params.operationId,
 				exampleKey: params.exampleKey,
 				intent: params.intent,
+				answers: starterDetails.answers,
+				notes: starterDetails.notes,
 				...( params.siteId !== null ? { siteId: params.siteId } : {} ),
 			} );
 
@@ -477,6 +495,7 @@ function ExampleRunActive( {
 			}
 
 			clearPendingStart();
+			clearStarterDetails();
 			setPendingConfirmation( null );
 			setDestinationUnavailable( false );
 			setActionError( null );
@@ -487,7 +506,7 @@ function ExampleRunActive( {
 			} );
 			attachController( nextController );
 		},
-		[ attachController, currentUserId ]
+		[ attachController, currentUserId, starterDetails ]
 	);
 
 	const handleUseExampleClick = useCallback( async () => {
@@ -500,7 +519,12 @@ function ExampleRunActive( {
 		setActionError( null );
 
 		try {
-			const pending = readPendingStart( currentUserId, entry.exampleKey, entry.siteId );
+			const pending = readPendingStart(
+				currentUserId,
+				entry.exampleKey,
+				entry.siteId,
+				starterDetails
+			);
 			if ( pending ) {
 				await executeStart( {
 					exampleKey: pending.exampleKey,
@@ -559,7 +583,15 @@ function ExampleRunActive( {
 				setIsSubmitting( false );
 			}
 		}
-	}, [ currentUserId, entry, executeStart, handleStartError, translate, widgetStatus ] );
+	}, [
+		currentUserId,
+		entry,
+		executeStart,
+		handleStartError,
+		starterDetails,
+		translate,
+		widgetStatus,
+	] );
 
 	const handleConfirmSuppliedSite = useCallback( async () => {
 		if (
@@ -579,7 +611,8 @@ function ExampleRunActive( {
 			const pending = readPendingStart(
 				currentUserId,
 				entry.exampleKey,
-				pendingConfirmation.site.id
+				pendingConfirmation.site.id,
+				starterDetails
 			);
 			const operationId =
 				pending && pending.intent === pendingConfirmation.intent
@@ -602,7 +635,15 @@ function ExampleRunActive( {
 				setIsSubmitting( false );
 			}
 		}
-	}, [ currentUserId, entry, executeStart, handleStartError, pendingConfirmation, widgetStatus ] );
+	}, [
+		currentUserId,
+		entry,
+		executeStart,
+		handleStartError,
+		pendingConfirmation,
+		starterDetails,
+		widgetStatus,
+	] );
 
 	const handleStartPreviewInstead = useCallback( async () => {
 		if ( entry.kind !== 'start' || inFlightRef.current || widgetStatus !== 'ready' ) {
@@ -614,7 +655,7 @@ function ExampleRunActive( {
 		setActionError( null );
 
 		try {
-			const pending = readPendingStart( currentUserId, entry.exampleKey, null );
+			const pending = readPendingStart( currentUserId, entry.exampleKey, null, starterDetails );
 			if ( pending ) {
 				await executeStart( {
 					exampleKey: pending.exampleKey,
@@ -650,26 +691,26 @@ function ExampleRunActive( {
 				setIsSubmitting( false );
 			}
 		}
-	}, [ currentUserId, entry, executeStart, handleStartError, widgetStatus ] );
+	}, [ currentUserId, entry, executeStart, handleStartError, starterDetails, widgetStatus ] );
 
 	const pageTitle = translate( 'Build Your Site with AI' );
 
 	if ( widgetStatus === 'unavailable' || catalogStatus === 'unavailable' ) {
-		const heading = translate( 'Example runs are currently unavailable' );
+		const heading = translate( 'Starters are currently unavailable' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
-				<p>{ translate( 'This example cannot be started right now. Please try again later.' ) }</p>
+				<p>{ translate( 'This starter cannot be used right now. Please try again later.' ) }</p>
 			</ExampleRunMessageLayout>
 		);
 	}
 
 	if ( resumeForbidden ) {
-		const heading = translate( 'This example run is not available' );
+		const heading = translate( 'This site build is not available' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
 				<p>
 					{ translate(
-						'You do not have access to this example run, or it can no longer be opened.'
+						'You do not have access to this site build, or it can no longer be opened.'
 					) }
 				</p>
 			</ExampleRunMessageLayout>
@@ -690,10 +731,12 @@ function ExampleRunActive( {
 	}
 
 	if ( closedHandoffUrl ) {
-		const heading = translate( 'Your example run is complete' );
+		const heading = translate( 'Your site is ready' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
-				<p>{ translate( 'This run has already finished. You can open your site below.' ) }</p>
+				<p>
+					{ translate( 'This site build has already finished. You can open your site below.' ) }
+				</p>
 				<div className="site-spec-example-run__actions">
 					<a className="components-button is-primary" href={ closedHandoffUrl }>
 						{ translate( 'Open your site' ) }
@@ -735,10 +778,10 @@ function ExampleRunActive( {
 	}
 
 	if ( catalogStatus === 'error' ) {
-		const heading = translate( 'Could not load example details' );
+		const heading = translate( 'Could not load the starter' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
-				<p>{ translate( 'Please try again to load this example.' ) }</p>
+				<p>{ translate( 'Please try again to load this starter.' ) }</p>
 				<div className="site-spec-example-run__actions">
 					<Step.PrimaryButton onClick={ () => loadExamples() }>
 						{ translate( 'Try again' ) }
@@ -749,12 +792,12 @@ function ExampleRunActive( {
 	}
 
 	if ( destinationUnavailable ) {
-		const heading = translate( 'This site cannot be used for this example' );
+		const heading = translate( 'This site cannot be used for this starter' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
 				<p>
 					{ translate(
-						'The selected site is not available for this example. You can start a preview instead without changing that site.'
+						'The selected site is not available for this starter. You can start a preview instead without changing that site.'
 					) }
 				</p>
 				{ actionError && <p role="alert">{ actionError }</p> }
@@ -771,7 +814,7 @@ function ExampleRunActive( {
 		const heading = translate( 'Confirm your site' );
 		return (
 			<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
-				<p>{ translate( 'This example will be applied to the following site:' ) }</p>
+				<p>{ translate( 'This starter will be applied to the following site:' ) }</p>
 				<p className="site-spec-example-run__site-address">
 					<strong>{ pendingConfirmation.site.address }</strong>
 				</p>
@@ -794,14 +837,14 @@ function ExampleRunActive( {
 		);
 	}
 
-	const heading = exampleSummary?.title || translate( 'Use a site template' );
+	const heading = exampleSummary?.title || translate( 'Use a starter' );
 	return (
 		<ExampleRunMessageLayout title={ pageTitle } heading={ heading }>
 			{ exampleSummary?.description && <p>{ exampleSummary.description }</p> }
 			{ actionError && <p role="alert">{ actionError }</p> }
 			<div className="site-spec-example-run__actions">
 				<Step.PrimaryButton onClick={ handleUseExampleClick } disabled={ isSubmitting }>
-					{ translate( 'Use this example' ) }
+					{ translate( 'Use this starter' ) }
 				</Step.PrimaryButton>
 			</div>
 		</ExampleRunMessageLayout>

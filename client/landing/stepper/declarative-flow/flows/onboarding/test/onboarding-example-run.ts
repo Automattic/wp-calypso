@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { renderHook, waitFor } from '@testing-library/react';
 import { resolveSelect } from '@wordpress/data';
 import { vi } from 'vitest';
@@ -165,21 +166,11 @@ vi.mock( '../step-counter-config', () => ( {
 type Submit = NonNullable< ReturnType< typeof onboarding.useStepNavigation >[ 'submit' ] >;
 
 describe( 'onboarding example runs', () => {
-	const originalLocation = window.location;
-	const assign = vi.fn();
+	const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 
 	const setSearch = ( search: string ) => {
 		mockQueryParams = new URLSearchParams( search );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: {
-				...originalLocation,
-				pathname: '/setup/onboarding/setup-your-site-ai',
-				search,
-				href: `http://calypso.localhost:3000/setup/onboarding/setup-your-site-ai${ search }`,
-				assign,
-			},
-		} );
+		window.history.replaceState( {}, '', `/setup/onboarding/setup-your-site-ai${ search }` );
 	};
 
 	const submitGenerateTheme = async ( providedDependencies: Record< string, unknown > ) => {
@@ -209,14 +200,12 @@ describe( 'onboarding example runs', () => {
 	} );
 
 	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: originalLocation,
-		} );
+		assign.mockRestore();
+		window.history.replaceState( {}, '', '/' );
 	} );
 
 	it( 'starts no transfer for an example selection', async () => {
-		setSearch( '?example=talks-test&wow_funnel=default&ref=home' );
+		setSearch( '?starter=talks-test&wow_funnel=default&ref=home' );
 
 		const navigate = await submitGenerateTheme( {
 			siteSlug: 'example.wordpress.com',
@@ -230,7 +219,7 @@ describe( 'onboarding example runs', () => {
 
 		const assignedUrl = new URL( assign.mock.calls[ 0 ][ 0 ], 'http://calypso.localhost:3000' );
 		expect( assignedUrl.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
-		expect( assignedUrl.searchParams.get( 'example' ) ).toBe( 'talks-test' );
+		expect( assignedUrl.searchParams.get( 'starter' ) ).toBe( 'talks-test' );
 		expect( assignedUrl.searchParams.get( 'site_id' ) ).toBe( '123' );
 		for ( const forbiddenParam of EXAMPLE_RUN_REFUSED_PARAMS ) {
 			expect( assignedUrl.searchParams.has( forbiddenParam ) ).toBe( false );
@@ -244,7 +233,7 @@ describe( 'onboarding example runs', () => {
 	} );
 
 	it( 'never turns a missing site ID into a preview', async () => {
-		setSearch( '?example=talks-test' );
+		setSearch( '?starter=talks-test' );
 
 		// When submit has a slug and no site ID, look up the site ID first.
 		const getSite = vi.fn().mockResolvedValueOnce( { ID: 789 } );
@@ -260,7 +249,7 @@ describe( 'onboarding example runs', () => {
 		expect( mockRequestBuildWowSite ).not.toHaveBeenCalled();
 		expect( assign ).toHaveBeenCalledTimes( 1 );
 		const okUrl = new URL( assign.mock.calls[ 0 ][ 0 ], 'http://calypso.localhost:3000' );
-		expect( okUrl.searchParams.get( 'example' ) ).toBe( 'talks-test' );
+		expect( okUrl.searchParams.get( 'starter' ) ).toBe( 'talks-test' );
 		expect( okUrl.searchParams.get( 'site_id' ) ).toBe( '789' );
 
 		// A failed lookup goes to error and never opens an example URL without site_id.
@@ -291,7 +280,7 @@ describe( 'onboarding example runs', () => {
 		// 2) With example parameter, flag off.
 		mockRequestBuildWowSite.mockClear();
 		vi.mocked( config.isEnabled ).mockImplementation( () => false );
-		setSearch( '?example=talks-test' );
+		setSearch( '?starter=talks-test' );
 		await submitGenerateTheme( {
 			siteSlug: 'example.wordpress.com',
 			siteId: 123,

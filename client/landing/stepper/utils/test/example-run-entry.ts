@@ -2,7 +2,7 @@ import { parseExampleRunEntry } from '../example-run-entry';
 
 describe( 'example-run-entry', () => {
 	it( 'refuses a malformed, repeated or conflicting entry value', () => {
-		expect( parseExampleRunEntry( '?example=talks-test&site_id=1&siteId=1' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&site_id=1&siteId=1' ) ).toEqual( {
 			kind: 'start',
 			exampleKey: 'talks-test',
 			siteId: 1,
@@ -23,32 +23,32 @@ describe( 'example-run-entry', () => {
 
 		for ( const badId of badSiteIds ) {
 			expect(
-				parseExampleRunEntry( `?example=talks-test&site_id=${ encodeURIComponent( badId ) }` )
+				parseExampleRunEntry( `?starter=talks-test&site_id=${ encodeURIComponent( badId ) }` )
 			).toEqual( { kind: 'refused', reason: 'invalid_site_id' } );
 
 			expect(
-				parseExampleRunEntry( `?example=talks-test&siteId=${ encodeURIComponent( badId ) }` )
+				parseExampleRunEntry( `?starter=talks-test&siteId=${ encodeURIComponent( badId ) }` )
 			).toEqual( { kind: 'refused', reason: 'invalid_site_id' } );
 		}
 
-		expect( parseExampleRunEntry( '?example=talks-test&site_id=1&site_id=1' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&site_id=1&site_id=1' ) ).toEqual( {
 			kind: 'refused',
 			reason: 'invalid_site_id',
 		} );
-		expect( parseExampleRunEntry( '?example=talks-test&site_id=1&siteId=2' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&site_id=1&siteId=2' ) ).toEqual( {
 			kind: 'refused',
 			reason: 'invalid_site_id',
 		} );
-		expect( parseExampleRunEntry( '?example=talks-test&site_id[]=1' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&site_id[]=1' ) ).toEqual( {
 			kind: 'refused',
 			reason: 'invalid_site_id',
 		} );
 
-		expect( parseExampleRunEntry( '?example=' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=' ) ).toEqual( {
 			kind: 'refused',
 			reason: 'invalid_example',
 		} );
-		expect( parseExampleRunEntry( '?example=talks-test&example=talks-test' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&starter=talks-test' ) ).toEqual( {
 			kind: 'refused',
 			reason: 'invalid_example',
 		} );
@@ -65,7 +65,7 @@ describe( 'example-run-entry', () => {
 			reason: 'invalid_run_id',
 		} );
 
-		expect( parseExampleRunEntry( '?example=talks-test&example_run=run_1' ) ).toEqual( {
+		expect( parseExampleRunEntry( '?starter=talks-test&example_run=run_1' ) ).toEqual( {
 			kind: 'resume',
 			runId: 'run_1',
 		} );

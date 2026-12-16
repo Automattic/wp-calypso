@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import {
@@ -12,6 +13,7 @@ import {
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
+import { STARTER_HANDOFF_STORAGE_KEY } from 'calypso/landing/stepper/utils/starter-handoff';
 import { bumpStat } from 'calypso/lib/analytics/mc';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -125,6 +127,10 @@ vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( 
 	AUTOMATTICIAN_CHECK_DEADLINE_MS: 3000,
 	DESIGN_PICKER_QUERY_ARG: 'design_picker',
 	useDesignCandidatesEnabled: ( ...args: unknown[] ) => mockUseDesignCandidatesEnabled( ...args ),
+} ) );
+
+vi.mock( 'calypso/landing/stepper/hooks/use-preview-build-enabled', () => ( {
+	usePreviewBuildEnabled: () => ( { isEnabled: false, isLoading: false } ),
 } ) );
 
 vi.mock( 'calypso/landing/stepper/utils/build-wow', () => ( {
@@ -266,7 +272,6 @@ function setUrl( search: string ) {
 }
 
 describe( 'SiteSpec example-run mode', () => {
-	const originalLocation = window.location;
 	const mockGet = wpcom.req.get as Mock;
 	const mockPost = wpcom.req.post as Mock;
 	const mockLoadScript = loadSiteSpecScriptAndCSS as Mock;
@@ -292,10 +297,6 @@ describe( 'SiteSpec example-run mode', () => {
 		cleanup();
 		vi.useRealTimers();
 		delete window.SiteSpec;
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: originalLocation,
-		} );
 	} );
 
 	const renderStep = () =>
@@ -304,11 +305,11 @@ describe( 'SiteSpec example-run mode', () => {
 		);
 
 	it( 'sends no POST until the customer chooses the example', async () => {
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 
 		const first = renderStep();
-		await screen.findByRole( 'button', { name: 'Use this example' } );
+		await screen.findByRole( 'button', { name: 'Use this starter' } );
 		expect( mockGet ).toHaveBeenCalledWith( {
 			path: '/big-sky/example-runs/examples',
 			apiNamespace: 'wpcom/v2',
@@ -318,13 +319,13 @@ describe( 'SiteSpec example-run mode', () => {
 		// Remount as after a login return.
 		first.unmount();
 		renderStep();
-		await screen.findByRole( 'button', { name: 'Use this example' } );
+		await screen.findByRole( 'button', { name: 'Use this starter' } );
 		expect( mockGet ).toHaveBeenCalledTimes( 2 );
 		expect( mockPost ).not.toHaveBeenCalled();
 	} );
 
 	it( 'starts one preview run from one choice', async () => {
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 
 		let resolveIntent: ( value: unknown ) => void = () => {};
@@ -339,7 +340,7 @@ describe( 'SiteSpec example-run mode', () => {
 
 		renderStep();
 		const useButton = ( await screen.findByRole( 'button', {
-			name: 'Use this example',
+			name: 'Use this starter',
 		} ) ) as HTMLButtonElement;
 
 		// Two fast clicks in one act() before React renders `disabled`.
@@ -375,8 +376,81 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 	} );
 
+	it( 'starts the run with the answers and notes from the starter page', async () => {
+		const answers = [
+			{ title: 'What’s your bakery called?', answer: 'Crumbs' },
+			{ title: 'Tell us your story', answer: 'We bake.\nEvery day.' },
+		];
+		window.sessionStorage.setItem(
+			STARTER_HANDOFF_STORAGE_KEY,
+			JSON.stringify( { starter: 'talks-test', answers, notes: 'Warm and simple' } )
+		);
+		setUrl( '?starter=talks-test' );
+		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
+		const intentResponse = {
+			intent: 'intent_1',
+			example: EXAMPLES_RESPONSE.examples[ 0 ],
+			site: null,
+			expires_at: '2026-12-14T19:00:00Z',
+		};
+		mockPost.mockResolvedValueOnce( intentResponse ).mockRejectedValueOnce( new Error( 'Lost' ) );
+
+		const first = renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await screen.findByRole( 'alert' );
+		const lostBody = mockPost.mock.calls[ 1 ][ 1 ];
+		expect( lostBody ).toMatchObject( { answers, notes: 'Warm and simple' } );
+		first.unmount();
+
+		// A reload after a lost response repeats the same request.
+		mockPost.mockResolvedValueOnce( makeSnapshot() );
+		renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
+
+		expect( mockPost ).toHaveBeenCalledTimes( 3 );
+		expect( mockPost.mock.calls[ 2 ][ 1 ] ).toEqual( lostBody );
+		expect( window.sessionStorage.getItem( STARTER_HANDOFF_STORAGE_KEY ) ).toBeNull();
+	} );
+
+	it( 'does not repeat a lost start when the answers have changed', async () => {
+		const storeAnswer = ( answer: string ) =>
+			window.sessionStorage.setItem(
+				STARTER_HANDOFF_STORAGE_KEY,
+				JSON.stringify( { starter: 'talks-test', answers: [ { title: 'Name', answer } ] } )
+			);
+		const intentResponse = {
+			intent: 'intent_1',
+			example: EXAMPLES_RESPONSE.examples[ 0 ],
+			site: null,
+			expires_at: '2026-12-14T19:00:00Z',
+		};
+		setUrl( '?starter=talks-test' );
+		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
+		mockPost
+			.mockResolvedValueOnce( intentResponse )
+			.mockRejectedValueOnce( new Error( 'Lost' ) )
+			.mockResolvedValueOnce( intentResponse )
+			.mockResolvedValueOnce( makeSnapshot() );
+
+		storeAnswer( 'Crumbs' );
+		const first = renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await screen.findByRole( 'alert' );
+		first.unmount();
+
+		storeAnswer( 'Loaf' );
+		renderStep();
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
+		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
+
+		const [ , [ , lostBody ], , [ , newBody ] ] = mockPost.mock.calls;
+		expect( newBody.answers ).toEqual( [ { title: 'Name', answer: 'Loaf' } ] );
+		expect( newBody.operation_id ).not.toBe( lostBody.operation_id );
+	} );
+
 	it( 'asks again before it uses a supplied site', async () => {
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 
 		// 1) A mismatched or null site in the intent response stops with a message and no POST /.
@@ -388,7 +462,7 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await screen.findByRole( 'alert' );
 		expect( mockPost ).toHaveBeenCalledTimes( 1 );
 
@@ -398,7 +472,7 @@ describe( 'SiteSpec example-run mode', () => {
 			site: { id: 999, address: 'https://other.wordpress.com' },
 			expires_at: '2026-12-14T19:00:00Z',
 		} );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Use this starter' } ) );
 		await screen.findByRole( 'alert' );
 		expect( mockPost ).toHaveBeenCalledTimes( 2 );
 
@@ -418,7 +492,7 @@ describe( 'SiteSpec example-run mode', () => {
 					} )
 			);
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Use this starter' } ) );
 		expect( await screen.findByText( 'https://my-supplied-site.example.com' ) ).toBeTruthy();
 		expect( mockPost ).toHaveBeenCalledTimes( 3 );
 
@@ -454,7 +528,7 @@ describe( 'SiteSpec example-run mode', () => {
 	} );
 
 	it( 'asks for a new choice when the intent has expired', async () => {
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		mockPost
 			.mockResolvedValueOnce( {
@@ -468,11 +542,11 @@ describe( 'SiteSpec example-run mode', () => {
 			);
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
 
-		// Returns to "Use this example" and sends no new POST /intents until clicked.
-		await screen.findByRole( 'button', { name: 'Use this example' } );
+		// Returns to "Use this starter" and sends no new POST /intents until clicked.
+		await screen.findByRole( 'button', { name: 'Use this starter' } );
 		expect( mockPost ).toHaveBeenCalledTimes( 2 );
 
 		mockPost.mockResolvedValueOnce( {
@@ -481,14 +555,14 @@ describe( 'SiteSpec example-run mode', () => {
 			site: { id: 555, address: 'https://my-site.wordpress.com' },
 			expires_at: '2026-12-14T19:00:00Z',
 		} );
-		fireEvent.click( screen.getByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Use this starter' } ) );
 		await screen.findByRole( 'button', { name: 'Confirm and use this site' } );
 		expect( mockPost ).toHaveBeenCalledTimes( 3 );
 		expect( mockPost.mock.calls[ 2 ][ 0 ].path ).toBe( '/big-sky/example-runs/intents' );
 	} );
 
 	it( 'offers a preview only as a separate action', async () => {
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 
 		// Case 1: destination_unavailable from POST /intents.
@@ -497,7 +571,7 @@ describe( 'SiteSpec example-run mode', () => {
 		);
 
 		const first = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		const previewBtn1 = ( await screen.findByRole( 'button', {
 			name: 'Start a preview instead',
 		} ) ) as HTMLButtonElement;
@@ -535,7 +609,7 @@ describe( 'SiteSpec example-run mode', () => {
 
 		// Case 2: destination_unavailable from POST /.
 		mockPost.mockClear();
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockPost
 			.mockResolvedValueOnce( {
 				intent: 'intent_555',
@@ -551,7 +625,7 @@ describe( 'SiteSpec example-run mode', () => {
 			);
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
 		const previewBtn2 = await screen.findByRole( 'button', { name: 'Start a preview instead' } );
 		expect( mockPost ).toHaveBeenCalledTimes( 2 );
@@ -576,11 +650,11 @@ describe( 'SiteSpec example-run mode', () => {
 
 	it( 'starts no run when the mode is unavailable', async () => {
 		// 1) window.SiteSpec.supportsExampleRun is not true.
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		window.SiteSpec = { init: initMock, supportsExampleRun: false };
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		let view = renderStep();
-		await screen.findByText( 'Example runs are currently unavailable' );
+		await screen.findByText( 'Starters are currently unavailable' );
 		expect( mockPost ).not.toHaveBeenCalled();
 		expect( initMock ).not.toHaveBeenCalled();
 		view.unmount();
@@ -589,7 +663,7 @@ describe( 'SiteSpec example-run mode', () => {
 		window.SiteSpec = { init: initMock, supportsExampleRun: true };
 		mockLoadScript.mockRejectedValueOnce( new Error( 'script load failed' ) );
 		view = renderStep();
-		await screen.findByText( 'Example runs are currently unavailable' );
+		await screen.findByText( 'Starters are currently unavailable' );
 		expect( mockPost ).not.toHaveBeenCalled();
 		expect( initMock ).not.toHaveBeenCalled();
 		view.unmount();
@@ -600,7 +674,7 @@ describe( 'SiteSpec example-run mode', () => {
 			Object.assign( new Error( 'Disabled' ), { status: 503, code: 'examples_disabled' } )
 		);
 		view = renderStep();
-		await screen.findByText( 'Example runs are currently unavailable' );
+		await screen.findByText( 'Starters are currently unavailable' );
 		expect( mockPost ).not.toHaveBeenCalled();
 		expect( initMock ).not.toHaveBeenCalled();
 		view.unmount();
@@ -610,14 +684,14 @@ describe( 'SiteSpec example-run mode', () => {
 			examples: [ { key: 'other', title: 'Other', description: '' } ],
 		} );
 		view = renderStep();
-		await screen.findByText( 'Example runs are currently unavailable' );
+		await screen.findByText( 'Starters are currently unavailable' );
 		expect( mockPost ).not.toHaveBeenCalled();
 		expect( initMock ).not.toHaveBeenCalled();
 		view.unmount();
 	} );
 
 	it( 'puts the run in the page URL', async () => {
-		setUrl( '?example=talks-test&site_id=555&siteId=555&ref=dashboard' );
+		setUrl( '?starter=talks-test&site_id=555&siteId=555&ref=dashboard' );
 		const replaceSpy = vi.spyOn( window.history, 'replaceState' );
 		const pushSpy = vi.spyOn( window.history, 'pushState' );
 
@@ -632,7 +706,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockResolvedValueOnce( makeSnapshot( { run_id: 'run_xyz' } ) );
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
 
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
@@ -642,7 +716,7 @@ describe( 'SiteSpec example-run mode', () => {
 		const finalParams = new URLSearchParams( window.location.search );
 		expect( finalParams.get( 'example_run' ) ).toBe( 'run_xyz' );
 		expect( finalParams.get( 'ref' ) ).toBe( 'dashboard' );
-		expect( finalParams.has( 'example' ) ).toBe( false );
+		expect( finalParams.has( 'starter' ) ).toBe( false );
 		expect( finalParams.has( 'site_id' ) ).toBe( false );
 		expect( finalParams.has( 'siteId' ) ).toBe( false );
 
@@ -688,7 +762,7 @@ describe( 'SiteSpec example-run mode', () => {
 		await act( async () => {
 			await vi.advanceTimersByTimeAsync( 0 );
 		} );
-		expect( screen.getByText( 'This example run is not available' ) ).toBeTruthy();
+		expect( screen.getByText( 'This site build is not available' ) ).toBeTruthy();
 		expect( initMock ).not.toHaveBeenCalled();
 		expect( mockPost ).not.toHaveBeenCalled();
 
@@ -707,13 +781,13 @@ describe( 'SiteSpec example-run mode', () => {
 		setUrl( '?example_run=run_no_cap' );
 
 		renderStep();
-		await screen.findByText( 'Example runs are currently unavailable' );
+		await screen.findByText( 'Starters are currently unavailable' );
 		expect( initMock ).not.toHaveBeenCalled();
 		expect( mockPost ).not.toHaveBeenCalled();
 	} );
 
 	it( 'reuses a pending start after a reload', async () => {
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 
 		// First mount sends POST /intents and POST /, then "reloads" (unmounts) before POST / replies.
@@ -727,7 +801,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockImplementationOnce( () => new Promise( () => {} ) );
 
 		const first = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 2 ) );
 		const firstStartBody = mockPost.mock.calls[ 1 ][ 1 ];
 		first.unmount();
@@ -742,7 +816,7 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 		mockPost.mockImplementationOnce( () => new Promise( () => {} ) );
 		const otherUserView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 4 ) );
 		expect( mockPost.mock.calls[ 2 ][ 0 ].path ).toBe( '/big-sky/example-runs/intents' );
 		otherUserView.unmount();
@@ -757,10 +831,11 @@ describe( 'SiteSpec example-run mode', () => {
 				siteId: null,
 				operationId: firstStartBody.operation_id,
 				intent: firstStartBody.intent,
+				details: { answers: [], notes: '' },
 			} )
 		);
 
-		setUrl( '?example=other-example' );
+		setUrl( '?starter=other-example' );
 		mockGet.mockResolvedValueOnce( {
 			examples: [ { key: 'other-example', title: 'Other', description: '' } ],
 		} );
@@ -772,7 +847,7 @@ describe( 'SiteSpec example-run mode', () => {
 		} );
 		mockPost.mockImplementationOnce( () => new Promise( () => {} ) );
 		const otherEntryView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await waitFor( () => expect( mockPost ).toHaveBeenCalledTimes( 6 ) );
 		expect( mockPost.mock.calls[ 4 ][ 0 ].path ).toBe( '/big-sky/example-runs/intents' );
 		otherEntryView.unmount();
@@ -786,14 +861,15 @@ describe( 'SiteSpec example-run mode', () => {
 				siteId: null,
 				operationId: firstStartBody.operation_id,
 				intent: firstStartBody.intent,
+				details: { answers: [], notes: '' },
 			} )
 		);
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValueOnce( EXAMPLES_RESPONSE );
 		mockPost.mockResolvedValueOnce( makeSnapshot( { run_id: 'run_recovered' } ) );
 
 		const recoveredView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 
 		expect( mockPost ).toHaveBeenCalledTimes( 7 );
@@ -805,7 +881,7 @@ describe( 'SiteSpec example-run mode', () => {
 		// Supplied-site confirm: lost response with no reload reuses the exact same POST / body on retry.
 		mockPost.mockClear();
 		initMock.mockClear();
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		mockPost
 			.mockResolvedValueOnce( {
@@ -826,7 +902,7 @@ describe( 'SiteSpec example-run mode', () => {
 			);
 
 		const suppliedView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
 		await screen.findByRole( 'alert' );
 		expect( mockPost ).toHaveBeenCalledTimes( 2 );
@@ -843,7 +919,7 @@ describe( 'SiteSpec example-run mode', () => {
 		// Preview-instead after destination_unavailable: lost response reuses same POST / body both without reload and after reload.
 		mockPost.mockClear();
 		initMock.mockClear();
-		setUrl( '?example=talks-test&site_id=555' );
+		setUrl( '?starter=talks-test&site_id=555' );
 		mockPost
 			.mockRejectedValueOnce(
 				Object.assign( new Error( 'Unavailable' ), {
@@ -861,7 +937,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockImplementationOnce( () => new Promise( () => {} ) );
 
 		const previewInsteadView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Start a preview instead' } ) );
 		await screen.findByRole( 'alert' );
 		expect( mockPost ).toHaveBeenCalledTimes( 3 );
@@ -875,7 +951,7 @@ describe( 'SiteSpec example-run mode', () => {
 		expect( mockPost.mock.calls[ 3 ][ 1 ] ).toEqual( firstPreviewInsteadBody );
 		previewInsteadView.unmount();
 
-		// Reload on the same supplied-site URL (?example=talks-test&site_id=555): destination_unavailable
+		// Reload on the same supplied-site URL (?starter=talks-test&site_id=555): destination_unavailable
 		// keeps the preview-instead pending start, and clicking "Start a preview instead" repeats the same POST /.
 		mockPost
 			.mockRejectedValueOnce(
@@ -887,7 +963,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockResolvedValueOnce( makeSnapshot( { run_id: 'run_preview_reloaded' } ) );
 
 		const previewReloadedView = renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Start a preview instead' } ) );
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 		expect( mockPost ).toHaveBeenCalledTimes( 6 );
@@ -899,7 +975,7 @@ describe( 'SiteSpec example-run mode', () => {
 
 	it( 'keeps one widget for the whole run', async () => {
 		vi.useFakeTimers();
-		setUrl( '?example=talks-test' );
+		setUrl( '?starter=talks-test' );
 		mockGet.mockResolvedValueOnce( EXAMPLES_RESPONSE );
 		mockPost
 			.mockResolvedValueOnce( {
@@ -917,7 +993,7 @@ describe( 'SiteSpec example-run mode', () => {
 			await vi.advanceTimersByTimeAsync( 0 );
 		} );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Use this starter' } ) );
 		await act( async () => {
 			await vi.advanceTimersByTimeAsync( 0 );
 		} );
@@ -949,7 +1025,7 @@ describe( 'SiteSpec example-run mode', () => {
 	} );
 
 	it( 'runs none of the other modes', async () => {
-		setUrl( '?example=talks-test&siteId=123' );
+		setUrl( '?starter=talks-test&siteId=123' );
 		mockGet.mockResolvedValue( EXAMPLES_RESPONSE );
 		mockPost
 			.mockResolvedValueOnce( {
@@ -961,7 +1037,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockResolvedValueOnce( makeSnapshot( { site_id: 123 } ) );
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		fireEvent.click( await screen.findByRole( 'button', { name: 'Confirm and use this site' } ) );
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 
@@ -997,20 +1073,9 @@ describe( 'SiteSpec example-run mode', () => {
 			vi.spyOn( console, 'debug' ).mockImplementation( () => {} ),
 		];
 
-		const assign = vi.fn();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		const replaceStateSpy = vi.spyOn( window.history, 'replaceState' );
-		setUrl( '?example=talks-test' );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: {
-				...originalLocation,
-				pathname: '/setup/ai-site-builder-spec/site-spec',
-				search: '?example=talks-test',
-				hash: '',
-				href: 'http://localhost/setup/ai-site-builder-spec/site-spec?example=talks-test',
-				assign,
-			},
-		} );
+		setUrl( '?starter=talks-test' );
 
 		const initialSnapshot = makeSnapshot( {
 			run_id: 'run_sensitive',
@@ -1044,7 +1109,7 @@ describe( 'SiteSpec example-run mode', () => {
 			.mockResolvedValueOnce( initialSnapshot );
 
 		renderStep();
-		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this example' } ) );
+		fireEvent.click( await screen.findByRole( 'button', { name: 'Use this starter' } ) );
 		await waitFor( () => expect( initMock ).toHaveBeenCalledTimes( 1 ) );
 
 		const provider = initMock.mock.calls[ 0 ][ 0 ].exampleRun as ExampleRunProvider;
@@ -1144,18 +1209,8 @@ describe( 'SiteSpec example-run mode', () => {
 
 		for ( const badUrl of refusedUrls ) {
 			vi.useFakeTimers();
-			const assign = vi.fn();
+			const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 			setUrl( '?example_run=run_handoff' );
-			Object.defineProperty( window, 'location', {
-				configurable: true,
-				value: {
-					...originalLocation,
-					pathname: '/setup/ai-site-builder-spec/site-spec',
-					search: '?example_run=run_handoff',
-					hash: '',
-					assign,
-				},
-			} );
 
 			mockGet
 				.mockResolvedValueOnce(
@@ -1189,6 +1244,7 @@ describe( 'SiteSpec example-run mode', () => {
 			expect( document.body.textContent ).not.toContain( badUrl );
 
 			view.unmount();
+			assign.mockRestore();
 			vi.useRealTimers();
 			mockGet.mockReset();
 		}
@@ -1202,18 +1258,8 @@ describe( 'SiteSpec example-run mode', () => {
 
 		for ( const goodUrl of allowedUrls ) {
 			vi.useFakeTimers();
-			const assign = vi.fn();
+			const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 			setUrl( '?example_run=run_good' );
-			Object.defineProperty( window, 'location', {
-				configurable: true,
-				value: {
-					...originalLocation,
-					pathname: '/setup/ai-site-builder-spec/site-spec',
-					search: '?example_run=run_good',
-					hash: '',
-					assign,
-				},
-			} );
 
 			mockGet
 				.mockResolvedValueOnce(
@@ -1247,6 +1293,7 @@ describe( 'SiteSpec example-run mode', () => {
 			expect( navigation.submit ).not.toHaveBeenCalled();
 
 			view.unmount();
+			assign.mockRestore();
 			vi.useRealTimers();
 			mockGet.mockReset();
 		}
@@ -1254,18 +1301,8 @@ describe( 'SiteSpec example-run mode', () => {
 
 	it( 'follows the handoff once', async () => {
 		vi.useFakeTimers();
-		const assign = vi.fn();
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		setUrl( '?example_run=run_once' );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: {
-				...originalLocation,
-				pathname: '/setup/ai-site-builder-spec/site-spec',
-				search: '?example_run=run_once',
-				hash: '',
-				assign,
-			},
-		} );
 
 		const handoff = {
 			url: 'https://talks-preview.wordpress.com/wp-admin/site-editor.php',
@@ -1320,16 +1357,6 @@ describe( 'SiteSpec example-run mode', () => {
 			} )
 		);
 		setUrl( '?example_run=run_closed' );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: {
-				...originalLocation,
-				pathname: '/setup/ai-site-builder-spec/site-spec',
-				search: '?example_run=run_closed',
-				hash: '',
-				assign,
-			},
-		} );
 
 		renderStep();
 		await act( async () => {
@@ -1345,12 +1372,12 @@ describe( 'SiteSpec example-run mode', () => {
 		mockFlags = new Set( [ 'site-spec' ] );
 
 		const pairs: Array< [ string, string ] > = [
-			[ '', '?example=talks-test' ],
+			[ '', '?starter=talks-test' ],
 			[ '', '?example_run=run_1' ],
-			[ '?spec_id=spec_1', '?spec_id=spec_1&example=talks-test' ],
+			[ '?spec_id=spec_1', '?spec_id=spec_1&starter=talks-test' ],
 			[
 				'?build_wow=1&siteSlug=example.wordpress.com',
-				'?build_wow=1&siteSlug=example.wordpress.com&example=talks-test',
+				'?build_wow=1&siteSlug=example.wordpress.com&starter=talks-test',
 			],
 			[
 				'?blueprint_archive_import=1&blueprint_slug=961',

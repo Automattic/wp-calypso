@@ -906,12 +906,12 @@ const onboarding: FlowV2< typeof initialize > = {
 							openLegacyBuilder();
 							return;
 						case 'generate-theme': {
-							const exampleSearchParams = queryParams.has( 'example' )
+							const exampleSearchParams = queryParams.has( 'starter' )
 								? queryParams
 								: new URLSearchParams( window.location.search );
 
-							if ( isExampleRunsEnabled() && exampleSearchParams.has( 'example' ) ) {
-								const exampleKeys = exampleSearchParams.getAll( 'example' );
+							if ( isExampleRunsEnabled() && exampleSearchParams.has( 'starter' ) ) {
+								const exampleKeys = exampleSearchParams.getAll( 'starter' );
 								const exampleKey =
 									exampleKeys.length === 1 && isValidExampleKey( exampleKeys[ 0 ] )
 										? exampleKeys[ 0 ]
@@ -939,9 +939,9 @@ const onboarding: FlowV2< typeof initialize > = {
 									} );
 								}
 
-								window.location.assign(
+								browserLocation.assign(
 									addQueryArgs( '/setup/ai-site-builder-spec/site-spec', {
-										example: exampleKey,
+										starter: exampleKey,
 										site_id: exampleSiteId,
 										...( refParameter ? { ref: refParameter } : {} ),
 									} )
@@ -1362,7 +1362,7 @@ const onboarding: FlowV2< typeof initialize > = {
 				return;
 			}
 			const queryParams = new URLSearchParams( window.location.search );
-			if ( isExampleRunsEnabled() && queryParams.has( 'example' ) ) {
+			if ( isExampleRunsEnabled() && queryParams.has( 'starter' ) ) {
 				return;
 			}
 			const funnelSlug = getWowFunnelSlug( queryParams );

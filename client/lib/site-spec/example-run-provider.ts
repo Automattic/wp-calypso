@@ -44,6 +44,12 @@ export interface ExampleRunIntentResponse {
 	expires_at: string;
 }
 
+/** An answer given before the run started. Its title is free text, not a fact key. */
+export interface ExampleRunStartAnswer {
+	title: string;
+	answer: string;
+}
+
 export type ExampleFactState = 'unset' | 'set' | 'cleared' | 'declined' | ( string & {} );
 
 export interface ExampleFactOption {
@@ -417,6 +423,8 @@ export async function startExampleRun( input: {
 	exampleKey: string;
 	intent: string;
 	siteId?: number | null;
+	answers?: ExampleRunStartAnswer[];
+	notes?: string;
 } ): Promise< ExampleRunSnapshot > {
 	const body: Record< string, unknown > = {
 		operation_id: input.operationId,
@@ -425,6 +433,12 @@ export async function startExampleRun( input: {
 	};
 	if ( input.siteId !== null && input.siteId !== undefined ) {
 		body.site_id = input.siteId;
+	}
+	if ( input.answers?.length ) {
+		body.answers = input.answers;
+	}
+	if ( input.notes ) {
+		body.notes = input.notes;
 	}
 
 	try {

@@ -129,28 +129,17 @@ describe( 'ai-site-builder-spec flow', () => {
 	} );
 
 	describe( 'example runs', () => {
-		const originalLocation = window.location;
+		const setSearch = ( search: string ) =>
+			window.history.replaceState( {}, '', `/setup/ai-site-builder-spec/site-spec${ search }` );
 
 		afterEach( () => {
+			vi.restoreAllMocks();
 			vi.mocked( config.isEnabled ).mockImplementation( () => true );
-			Object.defineProperty( window, 'location', {
-				value: originalLocation,
-				writable: true,
-				configurable: true,
-			} );
 		} );
 
 		it( 'refuses an example entry combined with another mode', () => {
-			const replace = vi.fn();
-			Object.defineProperty( window, 'location', {
-				value: {
-					...originalLocation,
-					search: '?example=talks-test&spec_id=spec_123',
-					replace,
-				},
-				writable: true,
-				configurable: true,
-			} );
+			const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+			setSearch( '?starter=talks-test&spec_id=spec_123' );
 
 			const specSteps = aiSiteBuilderSpec.initialize();
 			expect( replace ).not.toHaveBeenCalled();
@@ -158,17 +147,9 @@ describe( 'ai-site-builder-spec flow', () => {
 			expect( specSteps.some( ( step ) => 'requiresLoggedInUser' in step ) ).toBe( false );
 
 			for ( const param of EXAMPLE_RUN_REFUSED_PARAMS ) {
-				for ( const entry of [ 'example=talks-test', 'example_run=run_1' ] ) {
+				for ( const entry of [ 'starter=talks-test', 'example_run=run_1' ] ) {
 					for ( const value of [ '', '0', '1', 'custom-theme' ] ) {
-						Object.defineProperty( window, 'location', {
-							value: {
-								...originalLocation,
-								search: `?${ entry }&${ param }=${ value }`,
-								replace,
-							},
-							writable: true,
-							configurable: true,
-						} );
+						setSearch( `?${ entry }&${ param }=${ value }` );
 						const steps = aiSiteBuilderSpec.initialize();
 						expect( steps ).toEqual( [ STEPS.SITE_SPEC ] );
 						expect( steps.some( ( step ) => 'requiresLoggedInUser' in step ) ).toBe( false );
@@ -176,16 +157,8 @@ describe( 'ai-site-builder-spec flow', () => {
 				}
 			}
 
-			for ( const entry of [ 'example=talks-test', 'example_run=run_1' ] ) {
-				Object.defineProperty( window, 'location', {
-					value: {
-						...originalLocation,
-						search: `?${ entry }&source=ciab-woo`,
-						replace,
-					},
-					writable: true,
-					configurable: true,
-				} );
+			for ( const entry of [ 'starter=talks-test', 'example_run=run_1' ] ) {
+				setSearch( `?${ entry }&source=ciab-woo` );
 				const steps = aiSiteBuilderSpec.initialize();
 				expect( steps ).toEqual( [ STEPS.SITE_SPEC ] );
 				expect( steps.some( ( step ) => 'requiresLoggedInUser' in step ) ).toBe( false );
@@ -198,7 +171,7 @@ describe( 'ai-site-builder-spec flow', () => {
 			window.history.replaceState(
 				{},
 				'',
-				'/setup/ai-site-builder-spec/site-spec?example=talks-test&site_id=1&site_id=2'
+				'/setup/ai-site-builder-spec/site-spec?starter=talks-test&site_id=1&site_id=2'
 			);
 
 			const steps = aiSiteBuilderSpec.initialize();
@@ -209,11 +182,11 @@ describe( 'ai-site-builder-spec flow', () => {
 
 		it( 'puts a valid example entry behind login with only the spec and error steps', () => {
 			for ( const search of [
-				'?example=talks-test',
-				'?example=talks-test&site_id=123',
+				'?starter=talks-test',
+				'?starter=talks-test&site_id=123',
 				'?example_run=run_abc_1',
 			] ) {
-				window.history.replaceState( {}, '', `/setup/ai-site-builder-spec/site-spec${ search }` );
+				setSearch( search );
 
 				expect( aiSiteBuilderSpec.initialize() ).toEqual( [
 					{ ...STEPS.SITE_SPEC, requiresLoggedInUser: true },
@@ -225,32 +198,24 @@ describe( 'ai-site-builder-spec flow', () => {
 		it( 'ignores example parameters while the flag is off', () => {
 			vi.mocked( config.isEnabled ).mockImplementation( ( flag ) => flag === 'site-spec' );
 
-			const replace = vi.fn();
+			const replace = vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 			const runWithSearch = ( search: string ) => {
 				replace.mockClear();
-				Object.defineProperty( window, 'location', {
-					value: {
-						...originalLocation,
-						search,
-						replace,
-					},
-					writable: true,
-					configurable: true,
-				} );
+				setSearch( search );
 				const steps = aiSiteBuilderSpec.initialize();
 				return { steps, replaced: replace.mock.calls.length > 0 };
 			};
 
 			const cases: Array< [ string, string ] > = [
-				[ '', '?example=talks-test' ],
+				[ '', '?starter=talks-test' ],
 				[ '', '?example_run=run_1' ],
-				[ '?spec_id=abc', '?spec_id=abc&example=talks-test' ],
+				[ '?spec_id=abc', '?spec_id=abc&starter=talks-test' ],
 				[ '?spec_id=abc', '?spec_id=abc&example_run=run_1' ],
-				[ '?build_wow=1', '?build_wow=1&example=talks-test' ],
+				[ '?build_wow=1', '?build_wow=1&starter=talks-test' ],
 				[ '?build_wow=1', '?build_wow=1&example_run=run_1' ],
 				[
 					'?blueprint_archive_import=1&blueprint_slug=961',
-					'?blueprint_archive_import=1&blueprint_slug=961&example=talks-test',
+					'?blueprint_archive_import=1&blueprint_slug=961&starter=talks-test',
 				],
 				[
 					'?blueprint_archive_import=1&blueprint_slug=961',

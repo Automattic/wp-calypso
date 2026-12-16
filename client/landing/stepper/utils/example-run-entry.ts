@@ -80,9 +80,9 @@ function toSearchParams( input: string | URLSearchParams ): URLSearchParams {
 export function hasExampleEntryParams( input: string | URLSearchParams ): boolean {
 	const params = toSearchParams( input );
 	return (
-		params.has( 'example' ) ||
+		params.has( 'starter' ) ||
 		params.has( 'example_run' ) ||
-		hasBracketedKey( params, 'example' ) ||
+		hasBracketedKey( params, 'starter' ) ||
 		hasBracketedKey( params, 'example_run' )
 	);
 }
@@ -125,11 +125,11 @@ export function parseExampleRunEntry( input: string | URLSearchParams ): Example
 		validRunId = runIds[ 0 ];
 	}
 
-	if ( hasBracketedKey( params, 'example' ) ) {
+	if ( hasBracketedKey( params, 'starter' ) ) {
 		return { kind: 'refused', reason: 'invalid_example' };
 	}
 
-	const exampleKeys = params.getAll( 'example' );
+	const exampleKeys = params.getAll( 'starter' );
 	if ( exampleKeys.length > 1 ) {
 		return { kind: 'refused', reason: 'invalid_example' };
 	}
