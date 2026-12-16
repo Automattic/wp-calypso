@@ -489,7 +489,38 @@ describe( 'SetupYourSiteAIStep', () => {
 			expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 		} );
 
-		it( 'shows the two original cards when the site fails to load', () => {
+		it( 'does not hold the Woo hosting solutions layout back while the site loads', () => {
+			mockQueryParams = new URLSearchParams( { ref: WOO_HOSTING_SOLUTIONS_REF } );
+			mockUseSiteData.mockReturnValue( {
+				site: null,
+				siteSlug: 'example.wordpress.com',
+				siteId: 0,
+			} );
+			mockIsLoadingSite = true;
+
+			renderStep();
+
+			expect( getButtonNames() ).toEqual( [ 'Build with AI', 'Start with a pre-made design' ] );
+		} );
+
+		it( 'does not hold the cards back while the site loads when the AI tool card is untranslated', () => {
+			mockUntranslatedTexts = [ 'Connect ChatGPT or Claude and build your site by chatting.' ];
+			mockUseSiteData.mockReturnValue( {
+				site: null,
+				siteSlug: 'example.wordpress.com',
+				siteId: 0,
+			} );
+			mockIsLoadingSite = true;
+
+			renderStep();
+
+			expect( getButtonNames() ).toEqual( [
+				'Create a custom design',
+				'Start with a pre-made design',
+			] );
+		} );
+
+		it( 'shows only the custom design and pre-made design cards when the site fails to load', () => {
 			mockUseSiteData.mockReturnValue( {
 				site: null,
 				siteSlug: 'example.wordpress.com',
@@ -627,19 +658,6 @@ describe( 'SetupYourSiteAIStep', () => {
 					{ ai_tool_shown: true, ref: SITE_SELECTED_REF },
 				],
 			] );
-		} );
-
-		it( 'records no view while the cards are held', () => {
-			mockUseSiteData.mockReturnValue( {
-				site: null,
-				siteSlug: 'example.wordpress.com',
-				siteId: 0,
-			} );
-			mockIsLoadingSite = true;
-
-			renderStep();
-
-			expect( viewCalls() ).toEqual( [] );
 		} );
 
 		it( 'records no view for the Woo hosting solutions layout', () => {
