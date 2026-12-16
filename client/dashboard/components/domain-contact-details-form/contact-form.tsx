@@ -321,7 +321,7 @@ export default function ContactForm( {
 									) }
 								</Text>
 							) : (
-								<VStack spacing={ 2 }>
+								<Stack direction="column" gap="sm">
 									<Text as="p" variant="muted">
 										{ createInterpolateElement(
 											__(
@@ -342,7 +342,7 @@ export default function ContactForm( {
 											</li>
 										) ) }
 									</ul>
-								</VStack>
+								</Stack>
 							) }
 							<form onSubmit={ handleSubmit }>
 								<ButtonStack justify="flex-start">
