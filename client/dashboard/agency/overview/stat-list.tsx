@@ -1,7 +1,4 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import Divider from '../../components/divider';
 import { Text } from '../../components/text';
@@ -14,10 +11,10 @@ interface Stat {
 
 export default function StatList( { stats, isLoading }: { stats: Stat[]; isLoading?: boolean } ) {
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			{ stats.map( ( stat ) => (
 				<Fragment key={ stat.label }>
-					<HStack justify="space-between">
+					<Stack gap="sm" align="center" justify="space-between">
 						<Text variant="muted" size={ 13 } lineHeight="20px">
 							{ stat.label }
 						</Text>
@@ -26,10 +23,10 @@ export default function StatList( { stats, isLoading }: { stats: Stat[]; isLoadi
 								{ stat.value }
 							</TextBlur>
 						</Text>
-					</HStack>
+					</Stack>
 					<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />
 				</Fragment>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }

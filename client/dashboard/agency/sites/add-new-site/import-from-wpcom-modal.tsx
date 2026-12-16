@@ -6,15 +6,10 @@ import {
 	sitesQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
 import { DataViewsPicker, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useIntlLocale } from '../../../app/locale';
@@ -231,7 +226,7 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 			shouldCloseOnEsc={ ! isImporting }
 			shouldCloseOnClickOutside={ ! isImporting }
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text variant="muted" as="p">
 					{ __(
 						'Add one or more sites you previously created on WordPress.com or connected with Jetpack.'
@@ -275,11 +270,16 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 					>
 						{ /* Composed by hand to leave out the picker's own footer, which
 						     would repeat the modal's Add button below. */ }
-						<HStack className="dataviews__view-actions" alignment="top" justify="space-between">
-							<HStack className="dataviews__search" justify="flex-start">
+						<Stack
+							gap="sm"
+							align="flex-start"
+							justify="space-between"
+							className="dataviews__view-actions"
+						>
+							<Stack gap="sm" align="center" justify="flex-start" className="dataviews__search">
 								<DataViewsPicker.Search />
-							</HStack>
-						</HStack>
+							</Stack>
+						</Stack>
 						<DataViewsPicker.Layout />
 						<DataViewsPicker.Pagination />
 					</DataViewsPicker>
@@ -309,7 +309,7 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 							: __( 'Add sites' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

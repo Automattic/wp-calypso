@@ -1,10 +1,6 @@
 import { activeAgencyQuery, agencySiteQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
@@ -17,6 +13,7 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import {
 	SidebarBackButton,
@@ -47,10 +44,10 @@ export default function AgencySiteSidebar() {
 	const supportsSettings = supports( 'settings' ) && !! fullSite?.capabilities?.manage_options;
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<SidebarBackButton to="/sites">{ __( 'Back to Sites' ) }</SidebarBackButton>
 			{ site && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SidebarMenu>
 						<AgencySiteSwitcherItem site={ site } />
 					</SidebarMenu>
@@ -104,10 +101,10 @@ export default function AgencySiteSidebar() {
 						) }
 						{ supportsEdgeRules && (
 							<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
-								<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+								<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 									<span>{ __( 'Edge rules' ) }</span>
 									<UnreleasedBadge />
-								</HStack>
+								</Stack>
 							</SidebarMenuItem>
 						) }
 						{ supportsDeployments && (
@@ -121,8 +118,8 @@ export default function AgencySiteSidebar() {
 							</SidebarMenuItem>
 						) }
 					</SidebarMenu>
-				</VStack>
+				</Stack>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

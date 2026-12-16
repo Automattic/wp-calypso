@@ -1,9 +1,9 @@
 import { agencySiteQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, backup as backupIcon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../../components/card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -20,10 +20,10 @@ export default function AgencySiteBackups() {
 			<PageLayout header={ <PageHeader title={ __( 'Backups' ) } /> }>
 				<Card>
 					<CardBody>
-						<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Icon icon={ backupIcon } />
 							<Text variant="muted">{ __( 'Backups aren’t enabled for this site.' ) }</Text>
-						</HStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</PageLayout>

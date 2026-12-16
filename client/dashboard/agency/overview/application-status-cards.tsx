@@ -1,14 +1,8 @@
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { error, published } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
@@ -31,20 +25,20 @@ function ApplicationStatusCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+				<Stack direction="column" gap="lg">
+					<Stack gap="sm" align="center" justify="flex-start">
 						{ decoration }
 						<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 							{ label }
 						</Text>
-					</HStack>
-					<VStack spacing={ 2 }>
+					</Stack>
+					<Stack direction="column" gap="sm">
 						<Heading level={ 2 } size={ 20 } weight={ 500 }>
 							{ heading }
 						</Heading>
 						{ children }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
