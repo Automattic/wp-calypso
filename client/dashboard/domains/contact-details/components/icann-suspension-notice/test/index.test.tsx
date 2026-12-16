@@ -109,10 +109,10 @@ describe( '<IcannSuspensionNotice>', () => {
 		test( 'offers to change the contact email address and to resend the email', () => {
 			render( <IcannSuspensionNotice domain={ getMockedDomain( suspendedDomain ) } /> );
 
-			expect( screen.getByText( 'If that address is wrong,', { exact: false } ) ).toBeVisible();
 			expect(
-				screen.getByRole( 'link', { name: 'change the contact email address' } )
+				screen.getByText( 'If you no longer have access to that address,', { exact: false } )
 			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Change email address' } ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
 		} );
 
@@ -124,7 +124,10 @@ describe( '<IcannSuspensionNotice>', () => {
 			);
 
 			expect(
-				screen.queryByRole( 'link', { name: 'change the contact email address' } )
+				screen.queryByRole( 'link', { name: 'Change email address' } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByText( 'If you no longer have access to that address,', { exact: false } )
 			).not.toBeInTheDocument();
 			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
 		} );
@@ -133,9 +136,7 @@ describe( '<IcannSuspensionNotice>', () => {
 	test( 'links to the contact details page and offers to resend the email', () => {
 		render( <IcannSuspensionNotice domain={ getMockedDomain() } /> );
 
-		expect(
-			screen.getByRole( 'link', { name: 'change the contact email address' } )
-		).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Change email address' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeVisible();
 	} );
 
@@ -145,7 +146,7 @@ describe( '<IcannSuspensionNotice>', () => {
 		);
 
 		expect(
-			screen.queryByRole( 'link', { name: 'change the contact email address' } )
+			screen.queryByRole( 'link', { name: 'Change email address' } )
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByText( 'If you no longer have access to it', { exact: false } )

@@ -7,8 +7,10 @@ import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { domainContactInfoRoute } from '../../../../app-dotcom/routes/domains/domain/contact-info/route';
-import Notice, { NoticeActionButton } from '../../../../components/notice';
-import RouterLink from '../../../../components/router-link';
+import Notice, {
+	NoticeActionButton,
+	RouterNoticeActionLinkButton,
+} from '../../../../components/notice';
 import { formatDate } from '../../../../utils/datetime';
 import type { Domain } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -66,18 +68,8 @@ function getPendingSentences( domain: Domain, formattedDeadline: string ) {
 
 	if ( domain.current_user_is_owner ) {
 		sentences.push(
-			createInterpolateElement(
-				__(
-					'If you no longer have access to it, <link>change the contact email address</link> and we’ll send a new verification email.'
-				),
-				{
-					link: (
-						<RouterLink
-							to={ domainContactInfoRoute.fullPath }
-							params={ { domainName: domain.domain } }
-						/>
-					),
-				}
+			__(
+				'If you no longer have access to it, change the contact email address and we’ll send a new verification email.'
 			)
 		);
 	}
@@ -112,16 +104,8 @@ function getSuspendedSentences( domain: Domain ) {
 
 	if ( domain.current_user_is_owner ) {
 		sentences.push(
-			createInterpolateElement(
-				__( 'If that address is wrong, <link>change the contact email address</link>.' ),
-				{
-					link: (
-						<RouterLink
-							to={ domainContactInfoRoute.fullPath }
-							params={ { domainName: domain.domain } }
-						/>
-					),
-				}
+			__(
+				'If you no longer have access to that address, change it and we’ll send a new verification email.'
 			)
 		);
 	}
@@ -182,14 +166,31 @@ export default function IcannSuspensionNotice( { domain }: { domain: Domain } ) 
 			variant="error"
 			title={ isSuspended ? __( 'Domain name suspended' ) : __( 'Email verification required' ) }
 			actions={
-				<NoticeActionButton
-					variant="solid"
-					onClick={ onClick }
-					disabled={ resendIcannVerificationEmail.isPending }
-					loading={ resendIcannVerificationEmail.isPending }
-				>
-					{ __( 'Resend email' ) }
-				</NoticeActionButton>
+				<>
+					<NoticeActionButton
+						variant="solid"
+						onClick={ onClick }
+						disabled={ resendIcannVerificationEmail.isPending }
+						loading={ resendIcannVerificationEmail.isPending }
+					>
+						{ __( 'Resend email' ) }
+					</NoticeActionButton>
+					{ domain.current_user_is_owner && (
+						<RouterNoticeActionLinkButton
+							variant="outline"
+							to={ domainContactInfoRoute.fullPath }
+							params={ { domainName } }
+							onClick={ () =>
+								recordTracksEvent(
+									'calypso_dashboard_domains_icann_suspension_notice_change_email_click',
+									{ domain_name: domainName }
+								)
+							}
+						>
+							{ __( 'Change email address' ) }
+						</RouterNoticeActionLinkButton>
+					) }
+				</>
 			}
 		>
 			<Text>
