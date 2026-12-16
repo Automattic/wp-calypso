@@ -11,14 +11,6 @@
 	padding-block: 48px;
 }
 
-.wordpress-agent-email__loading {
-	display: flex;
-
-	.components-spinner {
-		margin: 0;
-	}
-}
-
 .wordpress-agent-email__address-row {
 	display: grid;
 	grid-template-columns: minmax( 0, 1fr ) auto;

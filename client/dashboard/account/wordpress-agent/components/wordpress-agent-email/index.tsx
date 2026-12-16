@@ -6,10 +6,10 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Notice, Spinner, ToggleControl } from '@wordpress/components';
+import { Button, Spinner, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Stack } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -17,7 +17,12 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { sitePlansRoute } from '../../../../app-dotcom/routes/sites/site/plans/route';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
-import RouterLinkButton from '../../../../components/router-link-button';
+import Divider from '../../../../components/divider';
+import {
+	Notice,
+	NoticeActionLinkButton,
+	RouterNoticeActionLinkButton,
+} from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
@@ -29,34 +34,63 @@ import {
 } from '../../../../utils/wordpress-agent-email';
 import PreferencesLoginSiteDropdown from '../../../components/site-dropdown';
 import type { Site } from '@automattic/api-core';
-import type { ReactNode } from 'react';
 
 function getErrorMessage( error: unknown, fallback: string ): string {
 	return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function ViewPlansButton( { site }: { site: Site } ) {
+function ViewPlansAction( { site }: { site: Site } ) {
 	if ( ! isEnabled( 'dashboard/plans' ) ) {
 		return (
-			<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
+			<NoticeActionLinkButton variant="solid" href={ getSitePlanUpgradeUrl( site ) }>
 				{ __( 'View plans' ) }
-			</Button>
+			</NoticeActionLinkButton>
 		);
 	}
 
 	return (
-		<RouterLinkButton
-			__next40pxDefaultSize
-			variant="primary"
+		<RouterNoticeActionLinkButton
+			variant="solid"
 			to={ sitePlansRoute.fullPath }
 			params={ { siteSlug: site.slug } }
 		>
 			{ __( 'View plans' ) }
-		</RouterLinkButton>
+		</RouterNoticeActionLinkButton>
 	);
 }
 
-function WordPressAgentEmailForSite( { site, sitePicker }: { site: Site; sitePicker: ReactNode } ) {
+/**
+ * The switch that turns a site's agent email address on or off, with a badge or spinner beside it.
+ */
+function EmailToggle( {
+	checked = false,
+	disabled = true,
+	isBusy = false,
+	needsUpgrade = false,
+	onChange = () => {},
+}: {
+	checked?: boolean;
+	disabled?: boolean;
+	isBusy?: boolean;
+	needsUpgrade?: boolean;
+	onChange?: ( enabled: boolean ) => void;
+} ) {
+	return (
+		<Stack direction="row" gap="sm" align="center">
+			<ToggleControl
+				__nextHasNoMarginBottom
+				checked={ checked }
+				disabled={ disabled }
+				label={ __( 'Enable WordPress Agent email address' ) }
+				onChange={ onChange }
+			/>
+			{ needsUpgrade && <Badge intent="informational">{ __( 'Upgrade required' ) }</Badge> }
+			{ isBusy && <Spinner /> }
+		</Stack>
+	);
+}
+
+function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { user } = useAuth();
 	const pluginQuery = useQuery( bigSkyPluginQuery( site.ID ) );
@@ -96,57 +130,35 @@ function WordPressAgentEmailForSite( { site, sitePicker }: { site: Site; sitePic
 		);
 	};
 
-	let content: ReactNode = null;
-	if ( isLoading ) {
-		content = (
-			<div className="wordpress-agent-email__loading">
-				<Spinner />
-			</div>
-		);
-	} else if ( error ) {
-		content = (
-			<Notice status="error" isDismissible={ false }>
-				{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
-			</Notice>
-		);
-	} else if ( ! isAvailable && isSelfHostedJetpackConnected( site ) ) {
-		content = (
-			<div className="wordpress-agent-connection__row">
-				<SectionHeader
-					level={ 3 }
-					title={ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }
-				/>
-			</div>
-		);
-	} else if ( ! isAvailable ) {
-		content = (
-			<div className="wordpress-agent-connection__row">
-				<SectionHeader
-					level={ 3 }
-					title={ __( 'Agent email isn’t available on this site’s current plan.' ) }
-				/>
-				<ViewPlansButton site={ site } />
-			</div>
-		);
-	}
+	const isSelfHosted = ! isAvailable && isSelfHostedJetpackConnected( site );
+	const needsUpgrade =
+		! pluginQuery.isLoading && ! pluginQuery.error && ! isAvailable && ! isSelfHosted;
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Stack direction="row" gap="sm" align="center">
-				<ToggleControl
-					__nextHasNoMarginBottom
-					checked={ Boolean( agentEmailAddress ) }
-					disabled={ Boolean( content ) || emailMutation.isPending }
-					label={ __( 'Enable WordPress Agent email address' ) }
-					onChange={ toggleEmail }
-				/>
-				{ emailMutation.isPending && <Spinner /> }
-			</Stack>
-			{ sitePicker }
-			{ content }
-			{ ! content && agentEmailAddress && (
+			<EmailToggle
+				checked={ Boolean( agentEmailAddress ) }
+				disabled={ ! isAvailable || isLoading || Boolean( error ) || emailMutation.isPending }
+				isBusy={ isLoading || emailMutation.isPending }
+				needsUpgrade={ needsUpgrade }
+				onChange={ toggleEmail }
+			/>
+			{ error && (
+				<Notice variant="error">
+					{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
+				</Notice>
+			) }
+			{ needsUpgrade && (
+				<Notice actions={ <ViewPlansAction site={ site } /> }>
+					{ __( 'Agent email isn’t available on this site’s current plan.' ) }
+				</Notice>
+			) }
+			{ isSelfHosted && ! pluginQuery.isLoading && (
+				<Notice>{ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }</Notice>
+			) }
+			{ ! isLoading && ! error && agentEmailAddress && (
 				<>
-					<Notice isDismissible={ false }>
+					<Notice>
 						{ __(
 							'Enabling this also enables Post by Email. Disabling it deletes the Post by Email address, so both Post by Email and this WordPress Agent address will stop working.'
 						) }
@@ -211,16 +223,6 @@ export default function WordPressAgentEmail() {
 		} );
 	};
 
-	const sitePicker = (
-		<PreferencesLoginSiteDropdown
-			sites={ sites }
-			value={ selectedSite?.ID.toString() ?? '' }
-			onChange={ selectSite }
-			label={ __( 'Select site' ) }
-			isLoading={ sitesResult.isLoading }
-		/>
-	);
-
 	return (
 		<Card>
 			<CardBody>
@@ -232,26 +234,21 @@ export default function WordPressAgentEmail() {
 							'Send your agent instructions, questions, or content to publish. Each site’s agent has a unique, private email address.'
 						) }
 					/>
+					<PreferencesLoginSiteDropdown
+						sites={ sites }
+						value={ selectedSite?.ID.toString() ?? '' }
+						onChange={ selectSite }
+						label={ __( 'Select site' ) }
+						isLoading={ sitesResult.isLoading }
+					/>
+					<Divider />
 					{ selectedSite ? (
-						<WordPressAgentEmailForSite
-							key={ selectedSite.ID }
-							site={ selectedSite }
-							sitePicker={ sitePicker }
-						/>
+						<WordPressAgentEmailForSite key={ selectedSite.ID } site={ selectedSite } />
 					) : (
-						<>
-							<ToggleControl
-								__nextHasNoMarginBottom
-								checked={ false }
-								disabled
-								label={ __( 'Enable WordPress Agent email address' ) }
-								onChange={ () => {} }
-							/>
-							{ sitePicker }
-						</>
+						<EmailToggle isBusy={ sitesResult.isLoading } />
 					) }
 					{ ! sitesResult.isLoading && sites.length === 0 && (
-						<Notice status="info" isDismissible={ false }>
+						<Notice>
 							{ __( 'You do not have any sites that can use a WordPress Agent email address.' ) }
 						</Notice>
 					) }
