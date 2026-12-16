@@ -869,16 +869,11 @@ body.color-scheme.is-themes-dark-mode.is-classic-dark,
 	}
 }
 
-.button.theme__open-in-button {
-	display: inline-flex;
+.theme__open-in-label {
+	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-}
-
-.web-preview__toolbar .button.theme__open-in-button {
-	padding-block: 6px;
-	border-radius: $button-border;
 }
 
 .theme__open-in-logo-slot {
