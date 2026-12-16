@@ -156,6 +156,8 @@ describe( 'useHiddenSidebarSections', () => {
 
 		await act( () => result.current.setSectionHidden( 'social', true ) );
 
+		// Disabling the focused toggle during the refetch would close the popover.
+		expect( result.current.canEdit ).toBe( true );
 		await waitFor( () => expect( refetch.isDone() ).toBe( true ) );
 		expect( result.current.hiddenSections ).toEqual( [ 'tags' ] );
 		expect( mockRecordTracks ).not.toHaveBeenCalled();

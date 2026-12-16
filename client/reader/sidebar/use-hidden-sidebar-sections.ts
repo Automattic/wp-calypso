@@ -43,7 +43,7 @@ export function useHiddenSidebarSections( path: string ) {
 		Partial< Record< ReaderSidebarSection, string > >
 	>( {} );
 
-	const { data, isSuccess, isFetching, isFetchedAfterMount } = useQuery(
+	const { data, isSuccess, isFetchedAfterMount } = useQuery(
 		userPreferenceQuery( HIDDEN_SECTIONS_PREFERENCE )
 	);
 	const hiddenSections = normalizeHiddenSections( data );
@@ -121,7 +121,7 @@ export function useHiddenSidebarSections( path: string ) {
 		isSectionVisible,
 		// A save replaces the whole list, so it has to start from a fresh copy. `isFetchedAfterMount`
 		// is also true after a failed fetch.
-		canEdit: isSuccess && isFetchedAfterMount && ! isFetching,
+		canEdit: isSuccess && isFetchedAfterMount,
 		setSectionHidden,
 	};
 }
