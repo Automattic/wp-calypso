@@ -185,18 +185,8 @@ export class ReaderSidebar extends Component {
 		}
 	};
 
-	handleToggleSectionHidden = ( section, hidden ) => {
-		this.props.setSectionHidden?.( section, hidden );
-		this.props.recordReaderTracksEvent?.( 'calypso_reader_sidebar_section_visibility_toggled', {
-			section,
-			visible: ! hidden,
-		} );
-	};
-
 	renderSidebarMenu() {
-		const { path, translate, hiddenSections = [], isHiddenSectionsReady = true } = this.props;
-		const isSectionVisible = ( section ) =>
-			isHiddenSectionsReady && ! hiddenSections.includes( section );
+		const { path, translate, isSectionVisible } = this.props;
 
 		return (
 			<div className="sidebar-menu-container">
@@ -267,9 +257,9 @@ export class ReaderSidebar extends Component {
 								{ translate( 'Feeds' ) }
 							</span>
 							<ReaderSidebarCustomize
-								hiddenSections={ hiddenSections }
-								isReady={ isHiddenSectionsReady }
-								onToggleSectionHidden={ this.handleToggleSectionHidden }
+								hiddenSections={ this.props.hiddenSections }
+								canEdit={ this.props.canEditHiddenSections }
+								onToggleSectionHidden={ this.props.setSectionHidden }
 							/>
 						</HStack>
 					</li>
@@ -423,12 +413,14 @@ function withSubscribedLists( WrappedComponent ) {
 
 function withHiddenSidebarSections( WrappedComponent ) {
 	return function WithHiddenSidebarSections( props ) {
-		const { hiddenSections, isReady, setSectionHidden } = useHiddenSidebarSections();
+		const { hiddenSections, isSectionVisible, canEdit, setSectionHidden } =
+			useHiddenSidebarSections( props.path );
 		return (
 			<WrappedComponent
 				{ ...props }
 				hiddenSections={ hiddenSections }
-				isHiddenSectionsReady={ isReady }
+				isSectionVisible={ isSectionVisible }
+				canEditHiddenSections={ canEdit }
 				setSectionHidden={ setSectionHidden }
 			/>
 		);

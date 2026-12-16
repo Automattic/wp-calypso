@@ -10,23 +10,23 @@ import { settings } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useId } from 'react';
-import type { HideableSidebarSection } from './use-hidden-sidebar-sections';
+import type { ReaderSidebarSection } from '@automattic/api-core';
 
 interface ReaderSidebarCustomizeProps {
-	hiddenSections: readonly HideableSidebarSection[];
-	isReady: boolean;
-	onToggleSectionHidden: ( section: HideableSidebarSection, hidden: boolean ) => void;
+	hiddenSections: readonly ReaderSidebarSection[];
+	canEdit: boolean;
+	onToggleSectionHidden: ( section: ReaderSidebarSection, hidden: boolean ) => void;
 }
 
 export function ReaderSidebarCustomize( {
 	hiddenSections,
-	isReady,
+	canEdit,
 	onToggleSectionHidden,
 }: ReaderSidebarCustomizeProps ) {
 	const translate = useTranslate();
 	const headingId = useId();
 
-	const sections: Array< { key: HideableSidebarSection; label: string } > = [];
+	const sections: Array< { key: ReaderSidebarSection; label: string } > = [];
 
 	if ( isEnabled( 'reader/social' ) ) {
 		sections.push( { key: 'social', label: String( translate( 'Social feeds' ) ) } );
@@ -45,7 +45,6 @@ export function ReaderSidebarCustomize( {
 				<Button
 					__next40pxDefaultSize
 					className={ clsx( 'reader-sidebar-customize__trigger', { 'is-opened': isOpen } ) }
-					disabled={ ! isReady }
 					icon={ settings }
 					iconSize={ 16 }
 					size="small"
@@ -73,6 +72,7 @@ export function ReaderSidebarCustomize( {
 								key={ key }
 								__nextHasNoMarginBottom
 								label={ label }
+								disabled={ ! canEdit }
 								checked={ ! hiddenSections.includes( key ) }
 								onChange={ ( isVisible ) => onToggleSectionHidden( key, ! isVisible ) }
 							/>

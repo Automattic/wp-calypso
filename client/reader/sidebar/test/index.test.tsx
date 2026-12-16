@@ -75,6 +75,10 @@ describe( 'ReaderSidebar', () => {
 		recordReaderTracksEvent: mockRecordReaderTracksEvent,
 		recordTracksEvent: mockRecordTracksEvent,
 		setNextLayoutFocus: vi.fn(),
+		hiddenSections: [] as string[],
+		isSectionVisible: () => true,
+		canEditHiddenSections: true,
+		setSectionHidden: vi.fn(),
 	};
 
 	beforeEach( () => {
@@ -137,16 +141,17 @@ describe( 'ReaderSidebar', () => {
 	} );
 
 	describe( 'hidden sections', () => {
-		it( 'hides only the sections in hiddenSections while keeping the customize button visible', () => {
+		beforeEach( () => {
 			vi.mocked( isEnabled ).mockImplementation(
 				( feature: string ) => feature === 'reader/social'
 			);
+		} );
 
+		it( 'leaves out only the hidden sections and keeps the customize button', () => {
 			render(
 				new ReaderSidebar( {
 					...defaultProps,
-					hiddenSections: [ 'social', 'tags' ],
-					isHiddenSectionsReady: true,
+					isSectionVisible: ( section: string ) => section === 'lists',
 				} ).renderSidebarMenu()
 			);
 
@@ -156,40 +161,9 @@ describe( 'ReaderSidebar', () => {
 			expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
 		} );
 
-		it( 'does not flash hideable sections before preferences finish loading', () => {
-			vi.mocked( isEnabled ).mockImplementation(
-				( feature: string ) => feature === 'reader/social'
-			);
-
-			render(
-				new ReaderSidebar( {
-					...defaultProps,
-					hiddenSections: [],
-					isHiddenSectionsReady: false,
-				} ).renderSidebarMenu()
-			);
-
-			expect( screen.queryByText( 'Connections' ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'Lists' ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'Tags' ) ).not.toBeInTheDocument();
-			expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeDisabled();
-		} );
-
-		it( 'forwards customize toggles to setSectionHidden and tracks visibility without shifting layout focus', async () => {
+		it( 'toggles a section without shifting layout focus to the content', async () => {
 			const user = userEvent.setup();
-			const setSectionHidden = vi.fn();
-			const setNextLayoutFocus = vi.fn();
-			vi.mocked( isEnabled ).mockImplementation(
-				( feature: string ) => feature === 'reader/social'
-			);
-
-			const instance = new ReaderSidebar( {
-				...defaultProps,
-				hiddenSections: [],
-				isHiddenSectionsReady: true,
-				setSectionHidden,
-				setNextLayoutFocus,
-			} );
+			const instance = new ReaderSidebar( defaultProps );
 
 			render(
 				// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -199,15 +173,8 @@ describe( 'ReaderSidebar', () => {
 			await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
 			await user.click( screen.getByRole( 'checkbox', { name: 'Social feeds' } ) );
 
-			expect( setSectionHidden ).toHaveBeenCalledWith( 'social', true );
-			expect( mockRecordReaderTracksEvent ).toHaveBeenCalledWith(
-				'calypso_reader_sidebar_section_visibility_toggled',
-				{
-					section: 'social',
-					visible: false,
-				}
-			);
-			expect( setNextLayoutFocus ).not.toHaveBeenCalled();
+			expect( defaultProps.setSectionHidden ).toHaveBeenCalledWith( 'social', true );
+			expect( defaultProps.setNextLayoutFocus ).not.toHaveBeenCalled();
 		} );
 	} );
 

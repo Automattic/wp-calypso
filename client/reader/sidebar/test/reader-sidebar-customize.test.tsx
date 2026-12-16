@@ -30,7 +30,7 @@ describe( 'ReaderSidebarCustomize', () => {
 		render(
 			<ReaderSidebarCustomize
 				hiddenSections={ [ 'lists' ] }
-				isReady
+				canEdit
 				onToggleSectionHidden={ onToggleSectionHidden }
 			/>
 		);
@@ -53,12 +53,30 @@ describe( 'ReaderSidebarCustomize', () => {
 		expect( onToggleSectionHidden ).toHaveBeenCalledWith( 'lists', false );
 	} );
 
+	it( 'shows the current choice but blocks changes while canEdit is false', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ReaderSidebarCustomize
+				hiddenSections={ [ 'lists' ] }
+				canEdit={ false }
+				onToggleSectionHidden={ vi.fn() }
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
+
+		expect( screen.getByRole( 'checkbox', { name: 'Lists' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Lists' } ) ).not.toBeChecked();
+		expect( screen.getByRole( 'checkbox', { name: 'Tags' } ) ).toBeDisabled();
+	} );
+
 	it( 'omits Social feeds when reader/social is disabled', async () => {
 		const user = userEvent.setup();
 		vi.mocked( isEnabled ).mockImplementation( ( feature: string ) => feature !== 'reader/social' );
 
 		render(
-			<ReaderSidebarCustomize hiddenSections={ [] } isReady onToggleSectionHidden={ vi.fn() } />
+			<ReaderSidebarCustomize hiddenSections={ [] } canEdit onToggleSectionHidden={ vi.fn() } />
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );

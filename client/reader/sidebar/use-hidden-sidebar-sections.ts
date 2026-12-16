@@ -1,291 +1,127 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'calypso/state';
-import { getCurrentUserId } from 'calypso/state/current-user/selectors';
-import { fetchPreferences, savePreference } from 'calypso/state/preferences/actions';
 import {
-	getAllRemotePreferences,
-	getPreference,
-	isFetchingPreferences,
-	preferencesLastFetchedTimestamp,
-	preferencesLastSaveError,
-} from 'calypso/state/preferences/selectors';
+	rawUserPreferencesQuery,
+	userPreferenceOptimisticMutation,
+	userPreferenceQuery,
+} from '@automattic/api-queries';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslate } from 'i18n-calypso';
+import { useRef, useState } from 'react';
+import { useDispatch } from 'calypso/state';
+import { errorNotice } from 'calypso/state/notices/actions';
+import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
+import { pathStartsWithOneOf } from './helper';
+import { HIDDEN_SECTIONS_PREFERENCE, normalizeHiddenSections } from './hidden-sections';
+import type { ReaderSidebarSection, UserPreferences } from '@automattic/api-core';
 
-export const HIDDEN_SECTIONS_PREFERENCE_KEY = 'reader-sidebar-hidden-sections';
-const HIDDEN_SECTIONS_STORAGE_KEY = 'reader-sidebar-hidden-sections-v1';
+// Sections with a page that only the sidebar links to: connecting an account, creating a list.
+const SECTION_PATHS: Partial< Record< ReaderSidebarSection, string[] > > = {
+	social: [ '/reader/connections', '/reader/atmosphere', '/reader/mastodon', '/reader/fediverse' ],
+	lists: [ '/reader/list/' ],
+};
 
-export const HIDEABLE_SIDEBAR_SECTIONS = [ 'social', 'lists', 'tags' ] as const;
-export type HideableSidebarSection = ( typeof HIDEABLE_SIDEBAR_SECTIONS )[ number ];
-
-const HIDEABLE_SECTION_SET = new Set< string >( HIDEABLE_SIDEBAR_SECTIONS );
-
-export function normalizeHiddenSections( value: unknown ): HideableSidebarSection[] {
-	if ( ! Array.isArray( value ) ) {
-		return [];
-	}
-
-	const valid = new Set< HideableSidebarSection >();
-	for ( const item of value ) {
-		if ( typeof item === 'string' && HIDEABLE_SECTION_SET.has( item ) ) {
-			valid.add( item as HideableSidebarSection );
-		}
-	}
-
-	return HIDEABLE_SIDEBAR_SECTIONS.filter( ( section ) => valid.has( section ) );
+interface SaveBatch {
+	wanted: ReaderSidebarSection[];
+	saved: ReaderSidebarSection[];
+	pending: number;
+	queue: Promise< unknown >;
 }
 
-function areSectionListsEqual(
-	a: readonly HideableSidebarSection[],
-	b: readonly HideableSidebarSection[]
-): boolean {
-	return a.length === b.length && a.every( ( value, index ) => value === b[ index ] );
-}
-
-function getUserStorageKey( userId: number | null ): string | null {
-	return userId ? `${ HIDDEN_SECTIONS_STORAGE_KEY }:${ userId }` : null;
-}
-
-function readPendingStorage( key: string | null ): HideableSidebarSection[] | null {
-	if ( ! key || typeof window === 'undefined' ) {
-		return null;
-	}
-	try {
-		const raw = window.localStorage.getItem( key );
-		if ( raw === null ) {
-			return null;
-		}
-		const parsed = JSON.parse( raw );
-		if ( ! Array.isArray( parsed ) ) {
-			return null;
-		}
-		return normalizeHiddenSections( parsed );
-	} catch {
-		return null;
-	}
-}
-
-function writePendingStorage( key: string, value: HideableSidebarSection[] ): void {
-	if ( typeof window === 'undefined' ) {
-		return;
-	}
-	try {
-		window.localStorage.setItem( key, JSON.stringify( value ) );
-	} catch {
-		// Storage disabled or full; remote preference still saves.
-	}
-}
-
-function removePendingStorage( key: string ): void {
-	if ( typeof window === 'undefined' ) {
-		return;
-	}
-	try {
-		window.localStorage.removeItem( key );
-	} catch {
-		// Storage disabled.
-	}
-}
-
-export interface UseHiddenSidebarSectionsResult {
-	hiddenSections: HideableSidebarSection[];
-	isReady: boolean;
-	setSectionHidden: ( section: HideableSidebarSection, hidden: boolean ) => void;
-}
-
-export function useHiddenSidebarSections(): UseHiddenSidebarSectionsResult {
+/**
+ * Reads and writes which Reader sidebar sections the current user has hidden.
+ *
+ * `userPreferenceOptimisticMutation` patches the singleton QueryClient in `@automattic/api-queries`,
+ * not the Calypso one the sidebar reads from, so the write is mirrored into the active client
+ * (mirrors `useSetProfileTabVisibility`).
+ */
+export function useHiddenSidebarSections( path: string ) {
 	const dispatch = useDispatch();
-	const currentUserId = useSelector( getCurrentUserId );
-	const isLoggedIn = currentUserId !== null;
-	const isFetching = useSelector( isFetchingPreferences );
-	// `preferences.remoteValues` is persisted to IndexedDB across page loads, so
-	// check the non-persisted fetch timestamp to wait for fresh server values.
-	const hasFetchedPreferences = Boolean( useSelector( preferencesLastFetchedTimestamp ) );
-	const lastSaveError = useSelector( preferencesLastSaveError );
-	const preferenceValue = useSelector( ( state ) =>
-		getPreference( state, HIDDEN_SECTIONS_PREFERENCE_KEY )
+	const translate = useTranslate();
+	const recordReaderTracksEvent = useRecordReaderTracksEvent();
+	const queryClient = useQueryClient();
+	const batchRef = useRef< SaveBatch | null >( null );
+	const [ hiddenOnPath, setHiddenOnPath ] = useState<
+		Partial< Record< ReaderSidebarSection, string > >
+	>( {} );
+
+	const { data, isSuccess, isFetching, isFetchedAfterMount } = useQuery(
+		userPreferenceQuery( HIDDEN_SECTIONS_PREFERENCE )
 	);
-	const remotePreferenceValue = useSelector( ( state ) => {
-		const remotePreferences = getAllRemotePreferences( state ) as Record< string, unknown > | null;
-		return remotePreferences?.[ HIDDEN_SECTIONS_PREFERENCE_KEY ];
-	} );
+	const hiddenSections = normalizeHiddenSections( data );
 
-	const userStorageKey = getUserStorageKey( currentUserId );
-	const [ pendingLocalHidden, setPendingLocalHidden ] = useState< HideableSidebarSection[] | null >(
-		() => readPendingStorage( userStorageKey )
+	const { mutateAsync } = useMutation(
+		userPreferenceOptimisticMutation( HIDDEN_SECTIONS_PREFERENCE )
 	);
-	const [ loggedOutHidden, setLoggedOutHidden ] = useState< HideableSidebarSection[] >( [] );
-	const [ hasFetchFailed, setHasFetchFailed ] = useState( false );
-	const [ isDrainActive, setIsDrainActive ] = useState( false );
 
-	const wasFetchingRef = useRef( isFetching );
-	const hasRequestedFetchRef = useRef( false );
-	const hasSavedInSessionRef = useRef( false );
-	const inFlightRef = useRef( false );
-	const queuedValueRef = useRef< HideableSidebarSection[] | null >( null );
-	const hasRetriedPendingRef = useRef( false );
-	const userIdRef = useRef( currentUserId );
-	const prevStorageKeyRef = useRef( userStorageKey );
+	const { queryKey } = rawUserPreferencesQuery();
+	const setCachedSections = ( sections: ReaderSidebarSection[] ) =>
+		queryClient.setQueryData< UserPreferences >( queryKey, ( oldData ) => ( {
+			...oldData,
+			[ HIDDEN_SECTIONS_PREFERENCE ]: sections,
+		} ) );
 
-	userIdRef.current = currentUserId;
+	const setSectionHidden = async ( section: ReaderSidebarSection, hidden: boolean ) => {
+		setHiddenOnPath( ( current ) => ( { ...current, [ section ]: hidden ? path : undefined } ) );
 
-	useEffect( () => {
-		if ( prevStorageKeyRef.current !== userStorageKey ) {
-			prevStorageKeyRef.current = userStorageKey;
-			setPendingLocalHidden( readPendingStorage( userStorageKey ) );
-			setHasFetchFailed( false );
-			queuedValueRef.current = null;
-			hasRequestedFetchRef.current = false;
-			hasSavedInSessionRef.current = false;
-			hasRetriedPendingRef.current = false;
-		}
-	}, [ userStorageKey ] );
+		// Each save sends the whole list, so quick toggles build on each other and are sent one at a
+		// time. A mutation `scope` would do that too, but Calypso persists paused mutations, and a
+		// restored one blocks its scope.
+		const batch = ( batchRef.current ??= {
+			wanted: hiddenSections,
+			saved: hiddenSections,
+			pending: 0,
+			queue: Promise.resolve(),
+		} );
+		const next = normalizeHiddenSections(
+			hidden ? [ ...batch.wanted, section ] : batch.wanted.filter( ( item ) => item !== section )
+		);
+		batch.wanted = next;
+		batch.pending++;
+		setCachedSections( next );
 
-	// If Layout's initial QueryPreferences fetch already failed before this
-	// sidebar mounted (or remounted on a later visit), request preferences once
-	// so `isReady` cannot stay stuck false. Skip when a fetch was already
-	// observed in flight during this mount.
-	useEffect( () => {
-		if (
-			isLoggedIn &&
-			! hasFetchedPreferences &&
-			! isFetching &&
-			! wasFetchingRef.current &&
-			! hasFetchFailed &&
-			! hasRequestedFetchRef.current
-		) {
-			hasRequestedFetchRef.current = true;
-			dispatch( fetchPreferences() );
-		}
-	}, [ dispatch, isLoggedIn, hasFetchedPreferences, isFetching, hasFetchFailed ] );
+		const save = batch.queue.then( () => mutateAsync( next ) );
+		batch.queue = save.catch( () => {} );
 
-	useEffect( () => {
-		if ( isFetching ) {
-			wasFetchingRef.current = true;
-			return;
-		}
-		if ( hasFetchedPreferences ) {
-			setHasFetchFailed( false );
-		} else if ( wasFetchingRef.current ) {
-			setHasFetchFailed( true );
-		}
-		wasFetchingRef.current = false;
-	}, [ isFetching, hasFetchedPreferences ] );
-
-	const drainSaves = useCallback(
-		( value: HideableSidebarSection[], expectedUserId: number ) => {
-			inFlightRef.current = true;
-			setIsDrainActive( true );
-			Promise.resolve(
-				dispatch( savePreference( HIDDEN_SECTIONS_PREFERENCE_KEY, value ) )
-			).finally( () => {
-				const queued = queuedValueRef.current;
-				queuedValueRef.current = null;
-				if ( queued !== null && userIdRef.current === expectedUserId ) {
-					drainSaves( queued, expectedUserId );
-					return;
-				}
-				inFlightRef.current = false;
-				setIsDrainActive( false );
+		try {
+			await save;
+			batch.saved = next;
+			recordReaderTracksEvent( 'calypso_reader_sidebar_section_visibility_toggled', {
+				section,
+				hidden: hidden ? 1 : 0,
 			} );
-		},
-		[ dispatch ]
-	);
+		} catch {
+			// Handled below, once the last save of the batch has settled.
+		}
 
-	const enqueueSave = useCallback(
-		( value: HideableSidebarSection[], expectedUserId: number ) => {
-			if ( inFlightRef.current ) {
-				queuedValueRef.current = value;
-				return;
-			}
-			drainSaves( value, expectedUserId );
-		},
-		[ drainSaves ]
-	);
-
-	useEffect( () => {
-		if ( ! isLoggedIn || ! userStorageKey || pendingLocalHidden === null || isDrainActive ) {
+		batch.pending--;
+		// A refetch that started during the save could put the old list back.
+		await queryClient.cancelQueries( { queryKey } );
+		if ( batch.pending > 0 ) {
 			return;
 		}
 
-		const normalizedRemote = normalizeHiddenSections( remotePreferenceValue );
-		const canConfirmRemoteMatch =
-			hasFetchedPreferences ||
-			( hasSavedInSessionRef.current && ! lastSaveError && remotePreferenceValue !== undefined );
-
-		if ( canConfirmRemoteMatch && areSectionListsEqual( normalizedRemote, pendingLocalHidden ) ) {
-			removePendingStorage( userStorageKey );
-			setPendingLocalHidden( null );
-			return;
+		batchRef.current = null;
+		setCachedSections( batch.saved );
+		if ( batch.saved !== batch.wanted ) {
+			queryClient.invalidateQueries( { queryKey } );
+			dispatch(
+				errorNotice( translate( 'There was a problem saving your changes. Please try again.' ), {
+					duration: 4000,
+				} )
+			);
 		}
+	};
 
-		if ( hasFetchedPreferences && ! hasRetriedPendingRef.current ) {
-			hasRetriedPendingRef.current = true;
-			hasSavedInSessionRef.current = true;
-			enqueueSave( pendingLocalHidden, currentUserId );
-		}
-	}, [
-		isLoggedIn,
-		hasFetchedPreferences,
-		userStorageKey,
-		pendingLocalHidden,
-		isDrainActive,
-		lastSaveError,
-		remotePreferenceValue,
-		enqueueSave,
-		currentUserId,
-	] );
-
-	const normalizedPreference = useMemo(
-		() => normalizeHiddenSections( preferenceValue ),
-		[ preferenceValue ]
-	);
-
-	const hiddenSections = useMemo( () => {
-		if ( ! isLoggedIn ) {
-			return loggedOutHidden;
-		}
-		if ( pendingLocalHidden !== null ) {
-			return pendingLocalHidden;
-		}
-		return normalizedPreference;
-	}, [ isLoggedIn, loggedOutHidden, pendingLocalHidden, normalizedPreference ] );
-
-	const hiddenSectionsRef = useRef( hiddenSections );
-	hiddenSectionsRef.current = hiddenSections;
-
-	const isReady = ! isLoggedIn || hasFetchedPreferences || hasFetchFailed;
-
-	const setSectionHidden = useCallback(
-		( section: HideableSidebarSection, hidden: boolean ) => {
-			const current = hiddenSectionsRef.current;
-			const next = hidden
-				? normalizeHiddenSections( [ ...current, section ] )
-				: current.filter( ( item ) => item !== section );
-
-			if ( areSectionListsEqual( current, next ) ) {
-				return;
-			}
-
-			hiddenSectionsRef.current = next;
-
-			if ( ! isLoggedIn || currentUserId === null ) {
-				setLoggedOutHidden( next );
-				return;
-			}
-
-			setPendingLocalHidden( next );
-			if ( userStorageKey ) {
-				writePendingStorage( userStorageKey, next );
-			}
-			hasRetriedPendingRef.current = true;
-			hasSavedInSessionRef.current = true;
-			enqueueSave( next, currentUserId );
-		},
-		[ isLoggedIn, currentUserId, userStorageKey, enqueueSave ]
-	);
+	// A hidden section still shows on its own pages, except on the page where it was just hidden.
+	const isSectionVisible = ( section: ReaderSidebarSection ) =>
+		! hiddenSections.includes( section ) ||
+		( hiddenOnPath[ section ] !== path && pathStartsWithOneOf( SECTION_PATHS[ section ], path ) );
 
 	return {
 		hiddenSections,
-		isReady,
+		isSectionVisible,
+		// A save replaces the whole list, so it has to start from a fresh copy. `isFetchedAfterMount`
+		// is also true after a failed fetch.
+		canEdit: isSuccess && isFetchedAfterMount && ! isFetching,
 		setSectionHidden,
 	};
 }

@@ -1,328 +1,236 @@
 /**
  * @vitest-environment jsdom
  */
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { type ReactNode } from 'react';
-import { Provider } from 'react-redux';
-import { applyMiddleware, combineReducers, createStore } from 'redux';
-import { thunk as thunkMiddleware } from 'redux-thunk';
+import { createElement, type ReactNode } from 'react';
 import { vi } from 'vitest';
-import { USER_SETTING_KEY } from 'calypso/state/preferences/constants';
-import preferencesReducer from 'calypso/state/preferences/reducer';
-import { getAllRemotePreferences } from 'calypso/state/preferences/selectors';
 import { useHiddenSidebarSections } from '../use-hidden-sidebar-sections';
+import type { ReaderSidebarSection, UserPreferences } from '@automattic/api-core';
+
+const mockDispatch = vi.fn();
+vi.mock( 'calypso/state', () => ( { useDispatch: () => mockDispatch } ) );
+
+const mockRecordTracks = vi.fn();
+vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
+	useRecordReaderTracksEvent: () => mockRecordTracks,
+} ) );
 
 const API_BASE = 'https://public-api.wordpress.com';
-const USER_ID = 123;
-const WIRE_PREFERENCE_KEY = 'reader-sidebar-hidden-sections';
-const USER_STORAGE_KEY = `reader-sidebar-hidden-sections-v1:${ USER_ID }`;
-const OTHER_USER_STORAGE_KEY = 'reader-sidebar-hidden-sections-v1:999';
+const PREFERENCES_PATH = '/rest/v1.1/me/preferences';
+const KEY = 'reader-sidebar-hidden-sections';
+const { queryKey } = rawUserPreferencesQuery();
 
-function renderUseHiddenSidebarSections( {
-	userId = USER_ID,
-	remoteValues = {},
-	lastFetchedTimestamp = remoteValues !== null ? Date.now() : false,
+const mockFetch = ( hidden: ReaderSidebarSection[] ) =>
+	nock( API_BASE )
+		.get( PREFERENCES_PATH )
+		.reply( 200, { calypso_preferences: { [ KEY ]: hidden } } );
+
+const mockSave = ( hidden: ReaderSidebarSection[], status = 200 ) =>
+	nock( API_BASE )
+		.post( PREFERENCES_PATH, { calypso_preferences: { [ KEY ]: hidden } } )
+		.reply( status, { calypso_preferences: { [ KEY ]: hidden } } );
+
+function renderSections( {
+	cached,
+	path = '/reader',
 }: {
-	userId?: number | null;
-	remoteValues?: Record< string, unknown > | null;
-	lastFetchedTimestamp?: number | false;
-} = {} ) {
-	const reducer = combineReducers( {
-		currentUser: ( state = { id: userId } ) => state,
-		preferences: preferencesReducer,
-	} );
-	const store = createStore(
-		reducer,
-		{
-			currentUser: { id: userId },
-			preferences: {
-				localValues: {},
-				remoteValues,
-				fetching: false,
-				saving: false,
-				lastFetchedTimestamp,
-				lastSaveError: null,
-			},
-		},
-		applyMiddleware( thunkMiddleware )
-	);
-
-	const wrapper = ( { children }: { children: ReactNode } ) => (
-		<Provider store={ store }>{ children }</Provider>
-	);
-
+	cached?: UserPreferences;
+	path?: string;
+} ) {
+	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	if ( cached ) {
+		queryClient.setQueryData( queryKey, cached );
+	}
 	return {
-		store,
-		...renderHook( () => useHiddenSidebarSections(), { wrapper } ),
+		queryClient,
+		...renderHook( ( props ) => useHiddenSidebarSections( props.path ), {
+			initialProps: { path },
+			wrapper: ( { children }: { children: ReactNode } ) =>
+				createElement( QueryClientProvider, { client: queryClient }, children ),
+		} ),
 	};
 }
 
-function getRemoteHiddenSections( state: Record< string, unknown > ) {
-	const remote = getAllRemotePreferences( state ) as Record< string, unknown > | null;
-	return remote?.[ WIRE_PREFERENCE_KEY ];
-}
-
 describe( 'useHiddenSidebarSections', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		nock.disableNetConnect();
+	} );
+
 	afterEach( () => {
-		window.localStorage.clear();
 		nock.cleanAll();
 	} );
 
-	it( 'saves hiding a section to account preferences and clears the local fallback', async () => {
-		const hideScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-			} )
-			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-			} );
+	it( 'shows the cached choice on load, then follows a change made on another device', async () => {
+		mockFetch( [ 'lists', 'tags' ] );
+		const { result } = renderSections( { cached: { [ KEY ]: [ 'social' ] } } );
 
-		const { result, store } = renderUseHiddenSidebarSections();
+		expect( result.current.hiddenSections ).toEqual( [ 'social' ] );
+		expect( result.current.canEdit ).toBe( false );
 
-		expect( result.current.isReady ).toBe( true );
-		expect( result.current.hiddenSections ).toStrictEqual( [] );
-
-		act( () => {
-			result.current.setSectionHidden( 'social', true );
-		} );
-
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social' ] );
-		expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBe( '["social"]' );
-
-		await waitFor( () => {
-			expect( hideScope.isDone() ).toBe( true );
-			expect( getRemoteHiddenSections( store.getState() ) ).toStrictEqual( [ 'social' ] );
-			expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBeNull();
-		} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
+		expect( result.current.hiddenSections ).toEqual( [ 'lists', 'tags' ] );
 	} );
 
-	it( 'saves unhiding a section back to an empty list in account preferences', async () => {
-		const showScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [] },
-			} )
-			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [] },
-			} );
+	it( 'shows every section while nothing is cached', async () => {
+		mockFetch( [] );
+		const { result } = renderSections( {} );
 
-		const { result, store } = renderUseHiddenSidebarSections( {
-			remoteValues: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-		} );
-
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social' ] );
-
-		act( () => {
-			result.current.setSectionHidden( 'social', false );
-		} );
-
-		expect( result.current.hiddenSections ).toStrictEqual( [] );
-
-		await waitFor( () => {
-			expect( showScope.isDone() ).toBe( true );
-			expect( getRemoteHiddenSections( store.getState() ) ).toStrictEqual( [] );
-			expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBeNull();
-		} );
+		expect( result.current.isSectionVisible( 'social' ) ).toBe( true );
+		expect( result.current.isSectionVisible( 'lists' ) ).toBe( true );
+		expect( result.current.isSectionVisible( 'tags' ) ).toBe( true );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
 	} );
 
-	it( 'fetches fresh preferences on warm reload and normalizes saved keys', async () => {
-		let resolveFetch: () => void = () => {};
-		const fetchGate = new Promise< void >( ( resolve ) => {
-			resolveFetch = resolve;
-		} );
-		const fetchScope = nock( API_BASE )
-			.get( '/rest/v1.1/me/preferences' )
-			.reply( async () => {
-				await fetchGate;
-				return [
-					200,
-					{
-						[ USER_SETTING_KEY ]: {
-							[ WIRE_PREFERENCE_KEY ]: [ 'tags', 'unknown', 'social', 'tags' ],
-						},
-					},
-				];
-			} );
+	it.each( [
+		[ 'nothing', undefined ],
+		[ 'an older list', { [ KEY ]: [ 'lists' ] } ],
+	] )( 'keeps editing off after a failed fetch with %s cached', async ( _label, cached ) => {
+		nock( API_BASE ).get( PREFERENCES_PATH ).reply( 500, { error: 'server_error' } );
+		const { result, queryClient } = renderSections( { cached: cached as UserPreferences } );
 
-		const { result } = renderUseHiddenSidebarSections( {
-			remoteValues: {},
-			lastFetchedTimestamp: false,
-		} );
+		await waitFor( () => expect( queryClient.getQueryState( queryKey )?.status ).toBe( 'error' ) );
 
-		expect( result.current.isReady ).toBe( false );
-
-		resolveFetch();
-
-		await waitFor( () => {
-			expect( fetchScope.isDone() ).toBe( true );
-			expect( result.current.isReady ).toBe( true );
-		} );
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social', 'tags' ] );
+		expect( result.current.canEdit ).toBe( false );
+		expect( result.current.hiddenSections ).toEqual( cached?.[ KEY ] ?? [] );
 	} );
 
-	it( 'recovers from a failed preferences fetch and clears local fallback after a later save succeeds', async () => {
-		const fetchScope = nock( API_BASE ).get( '/rest/v1.1/me/preferences' ).reply( 500, {
-			error: 'server_error',
-		} );
-		const saveScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'lists', 'tags' ] },
-			} )
-			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'lists', 'tags' ] },
-			} );
-
-		const { result, store } = renderUseHiddenSidebarSections( {
-			remoteValues: { [ WIRE_PREFERENCE_KEY ]: [ 'lists' ] },
-			lastFetchedTimestamp: false,
-		} );
-
-		expect( result.current.isReady ).toBe( false );
-
-		await waitFor( () => {
-			expect( fetchScope.isDone() ).toBe( true );
-			expect( result.current.isReady ).toBe( true );
-		} );
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'lists' ] );
-
-		act( () => {
-			result.current.setSectionHidden( 'tags', true );
-		} );
-
-		await waitFor( () => {
-			expect( saveScope.isDone() ).toBe( true );
-			expect( getRemoteHiddenSections( store.getState() ) ).toStrictEqual( [ 'lists', 'tags' ] );
-			expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBeNull();
-		} );
-	} );
-
-	it( 'retries an unsaved user-scoped local fallback on load without leaking across users', async () => {
-		window.localStorage.setItem( USER_STORAGE_KEY, JSON.stringify( [ 'lists' ] ) );
-		window.localStorage.setItem( OTHER_USER_STORAGE_KEY, JSON.stringify( [ 'tags' ] ) );
-
-		const retryScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'lists' ] },
-			} )
-			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'lists' ] },
-			} );
-
-		const { result, store } = renderUseHiddenSidebarSections( { remoteValues: {} } );
-
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'lists' ] );
-
-		await waitFor( () => {
-			expect( retryScope.isDone() ).toBe( true );
-			expect( getRemoteHiddenSections( store.getState() ) ).toStrictEqual( [ 'lists' ] );
-			expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBeNull();
-		} );
-		expect( window.localStorage.getItem( OTHER_USER_STORAGE_KEY ) ).toBe( '["tags"]' );
-	} );
-
-	it( 'retains the local fallback without retry-looping when saving fails', async () => {
-		let requestCount = 0;
+	it( 'saves the new list, keeps other preferences, and records the event only once saved', async () => {
 		nock( API_BASE )
-			.persist()
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-			} )
-			.reply( () => {
-				requestCount += 1;
-				return [ 500, { error: 'save_failed' } ];
-			} );
-
-		const { result, store } = renderUseHiddenSidebarSections( { remoteValues: {} } );
-
-		act( () => {
-			result.current.setSectionHidden( 'social', true );
-		} );
-
-		await waitFor( () => {
-			expect( requestCount ).toBe( 1 );
-			expect( store.getState().preferences.saving ).toBe( false );
-		} );
-
-		await act( async () => {
-			await Promise.resolve();
-		} );
-
-		expect( requestCount ).toBe( 1 );
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social' ] );
-		expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBe( '["social"]' );
-	} );
-
-	it( 'serializes rapid toggles so a second save waits until the first save completes', async () => {
-		let releaseFirstSave: () => void = () => {};
-		const firstSaveGate = new Promise< void >( ( resolve ) => {
-			releaseFirstSave = resolve;
-		} );
-		let firstRequestReceived = false;
-
-		const firstScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-			} )
+			.get( PREFERENCES_PATH )
+			.reply( 200, { calypso_preferences: { [ KEY ]: [ 'tags' ], 'reader-seen-posts': false } } );
+		let finishSave = () => {};
+		const saving = new Promise< void >( ( resolve ) => ( finishSave = resolve ) );
+		const save = nock( API_BASE )
+			.post( PREFERENCES_PATH, { calypso_preferences: { [ KEY ]: [ 'social', 'tags' ] } } )
 			.reply( async () => {
-				firstRequestReceived = true;
-				await firstSaveGate;
-				return [
-					200,
-					{
-						[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social' ] },
-					},
-				];
+				await saving;
+				return [ 200, { calypso_preferences: { [ KEY ]: [ 'social', 'tags' ] } } ];
 			} );
-		const secondScope = nock( API_BASE )
-			.post( '/rest/v1.1/me/preferences', {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social', 'tags' ] },
-			} )
-			.reply( 200, {
-				[ USER_SETTING_KEY ]: { [ WIRE_PREFERENCE_KEY ]: [ 'social', 'tags' ] },
-			} );
+		const { result, queryClient } = renderSections( {} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
 
-		const { result, store } = renderUseHiddenSidebarSections();
+		act( () => void result.current.setSectionHidden( 'social', true ) );
+
+		await waitFor( () => expect( result.current.hiddenSections ).toEqual( [ 'social', 'tags' ] ) );
+		expect( mockRecordTracks ).not.toHaveBeenCalled();
+
+		finishSave();
+
+		await waitFor( () =>
+			expect( mockRecordTracks ).toHaveBeenCalledWith(
+				'calypso_reader_sidebar_section_visibility_toggled',
+				{ section: 'social', hidden: 1 }
+			)
+		);
+		expect( save.isDone() ).toBe( true );
+		expect( queryClient.getQueryData( queryKey ) ).toEqual( {
+			[ KEY ]: [ 'social', 'tags' ],
+			'reader-seen-posts': false,
+		} );
+	} );
+
+	it( 'rolls back, refetches and shows an error notice when a save fails', async () => {
+		mockFetch( [ 'tags' ] );
+		const { result } = renderSections( {} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
+		mockSave( [ 'social', 'tags' ], 500 );
+		const refetch = mockFetch( [ 'tags' ] );
+
+		await act( () => result.current.setSectionHidden( 'social', true ) );
+
+		await waitFor( () => expect( refetch.isDone() ).toBe( true ) );
+		expect( result.current.hiddenSections ).toEqual( [ 'tags' ] );
+		expect( mockRecordTracks ).not.toHaveBeenCalled();
+		expect( mockDispatch ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				notice: expect.objectContaining( { status: 'is-error' } ),
+			} )
+		);
+	} );
+
+	it( 'rolls back to the last saved list when two quick saves both fail', async () => {
+		mockFetch( [] );
+		const { result, queryClient } = renderSections( {} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
+		mockSave( [ 'social' ], 500 );
+		mockSave( [ 'social', 'tags' ], 500 );
+		nock( API_BASE ).get( PREFERENCES_PATH ).reply( 500, { error: 'server_error' } );
+
+		await act( () =>
+			Promise.all( [
+				result.current.setSectionHidden( 'social', true ),
+				result.current.setSectionHidden( 'tags', true ),
+			] )
+		);
+
+		await waitFor( () => expect( queryClient.getQueryState( queryKey )?.status ).toBe( 'error' ) );
+		expect( result.current.hiddenSections ).toEqual( [] );
+		expect( mockDispatch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'sends quick toggles one at a time, each with the full list', async () => {
+		mockFetch( [] );
+		let finishFirstSave = () => {};
+		const firstSaving = new Promise< void >( ( resolve ) => ( finishFirstSave = resolve ) );
+		let firstSaveStarted = false;
+		nock( API_BASE )
+			.post( PREFERENCES_PATH, { calypso_preferences: { [ KEY ]: [ 'social' ] } } )
+			.reply( async () => {
+				firstSaveStarted = true;
+				await firstSaving;
+				return [ 200, { calypso_preferences: { [ KEY ]: [ 'social' ] } } ];
+			} );
+		const secondSave = mockSave( [ 'social', 'tags' ] );
+		const { result } = renderSections( {} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
 
 		act( () => {
 			result.current.setSectionHidden( 'social', true );
 			result.current.setSectionHidden( 'tags', true );
 		} );
 
-		await waitFor( () => {
-			expect( firstRequestReceived ).toBe( true );
-		} );
-		expect( secondScope.isDone() ).toBe( false );
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social', 'tags' ] );
+		await waitFor( () => expect( firstSaveStarted ).toBe( true ) );
+		expect( result.current.hiddenSections ).toEqual( [ 'social', 'tags' ] );
+		expect( secondSave.isDone() ).toBe( false );
 
-		releaseFirstSave();
+		finishFirstSave();
 
-		await waitFor( () => {
-			expect( firstScope.isDone() ).toBe( true );
-			expect( secondScope.isDone() ).toBe( true );
-			expect( getRemoteHiddenSections( store.getState() ) ).toStrictEqual( [ 'social', 'tags' ] );
-			expect( window.localStorage.getItem( USER_STORAGE_KEY ) ).toBeNull();
-		} );
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'social', 'tags' ] );
+		await waitFor( () => expect( mockRecordTracks ).toHaveBeenCalledTimes( 2 ) );
+		expect( secondSave.isDone() ).toBe( true );
+		expect( result.current.hiddenSections ).toEqual( [ 'social', 'tags' ] );
 	} );
 
-	it( 'keeps logged-out toggles in memory without touching localStorage or Redux preferences', () => {
-		const { result, store } = renderUseHiddenSidebarSections( {
-			userId: null,
-			remoteValues: null,
-			lastFetchedTimestamp: false,
-		} );
-		const dispatchSpy = vi.spyOn( store, 'dispatch' );
+	it.each( [
+		[ 'social', '/reader/connections', true ],
+		[ 'social', '/reader/mastodon/12/timeline', true ],
+		[ 'lists', '/reader/list/new', true ],
+		[ 'lists', '/reader/connections', false ],
+		[ 'social', '/reader', false ],
+		[ 'tags', '/tag/cats', false ],
+	] as const )( 'with %s hidden, on %s its visibility is %s', async ( section, path, visible ) => {
+		mockFetch( [ section ] );
+		const { result } = renderSections( { cached: { [ KEY ]: [ section ] }, path } );
 
-		expect( result.current.isReady ).toBe( true );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
+		expect( result.current.isSectionVisible( section ) ).toBe( visible );
+	} );
 
-		act( () => {
-			result.current.setSectionHidden( 'tags', true );
-		} );
+	it( 'hides a section right away on its own page, then shows it on the next one', async () => {
+		mockFetch( [] );
+		mockSave( [ 'social' ] );
+		const { result, rerender } = renderSections( { path: '/reader/connections' } );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
 
-		expect( result.current.hiddenSections ).toStrictEqual( [ 'tags' ] );
-		expect( window.localStorage.length ).toBe( 0 );
-		expect( dispatchSpy ).not.toHaveBeenCalled();
-		expect( store.getState().preferences.localValues ).toStrictEqual( {} );
-		expect( store.getState().preferences.saving ).toBe( false );
+		await act( () => result.current.setSectionHidden( 'social', true ) );
+
+		expect( result.current.isSectionVisible( 'social' ) ).toBe( false );
+
+		rerender( { path: '/reader/connections/new' } );
+
+		expect( result.current.isSectionVisible( 'social' ) ).toBe( true );
 	} );
 } );
