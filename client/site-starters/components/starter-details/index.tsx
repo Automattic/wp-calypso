@@ -23,6 +23,7 @@ import {
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import { useStarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
@@ -127,7 +128,9 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	const showFields = ! isMobile && ( isCustomizing || ! prompt );
+	// With no questions to ask, Build on WordPress.com goes straight to signup.
+	const hasQuestions = getSupportedQuestions( starter.questions ).length > 0;
+	const showFields = hasQuestions && ! isMobile && ( isCustomizing || ! prompt );
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -232,7 +235,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									<StarterPrompt prompt={ prompt } />
 								</div>
 							) }
-							{ ( prompt || isMobile ) && (
+							{ hasQuestions && ( prompt || isMobile ) && (
 								<Button
 									__next40pxDefaultSize
 									className="site-starter-details__customize-toggle"
@@ -255,6 +258,15 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									<StarterActions slug={ slug } />
 								</>
 							) }
+							{ ! hasQuestions &&
+								( prompt ? (
+									<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
+										<Icon icon={ wordpress } size={ 22 } />
+										{ __( 'Build on WordPress.com' ) }
+									</StarterActions>
+								) : (
+									<StarterActions slug={ slug } />
+								) ) }
 						</div>
 					</aside>
 				</div>

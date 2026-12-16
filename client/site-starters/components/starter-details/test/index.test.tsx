@@ -631,6 +631,19 @@ describe( 'SiteStarterDetails', () => {
 		).not.toBeInTheDocument();
 	} );
 
+	it( 'goes straight to signup from Build on WordPress.com when there are no questions', () => {
+		renderDetails( { data: { ...starter, questions: [] } } );
+
+		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Build on WordPress.com' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/start/?starter=neighbourhood-bakery'
+		);
+		expect(
+			screen.queryByRole( 'button', { name: 'Build on WordPress.com' } )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'records a page view with the first category', () => {
 		renderDetails();
 

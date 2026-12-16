@@ -20,9 +20,10 @@ function getStartUrl( slug: string, locale: string ): string {
 type StarterActionsProps = {
 	slug: string;
 	className?: string;
+	children?: React.ReactNode;
 };
 
-export function StarterActions( { slug, className }: StarterActionsProps ) {
+export function StarterActions( { slug, className, children }: StarterActionsProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const locale = useLocale();
 
@@ -34,7 +35,7 @@ export function StarterActions( { slug, className }: StarterActionsProps ) {
 			href={ getStartUrl( slug, locale ) }
 			onClick={ () => recordSiteStartersEvent( 'calypso_site_starters_start_click' ) }
 		>
-			{ __( 'Start with this design' ) }
+			{ children ?? __( 'Start with this design' ) }
 		</Button>
 	);
 }
