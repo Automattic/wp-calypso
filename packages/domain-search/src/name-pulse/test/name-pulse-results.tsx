@@ -8,6 +8,7 @@ import { DomainSearchContext, useDomainSearchContextValue } from '../../page/con
 import { buildAvailability } from '../../test-helpers/factories/availability';
 import { buildCart } from '../../test-helpers/factories/cart';
 import {
+	buildNamePulseAvailabilityEntry,
 	buildNamePulseAvailabilityResponse,
 	buildNamePulseBundle,
 	NAME_PULSE_AI_SUGGESTIONS_FIXTURE,
@@ -70,6 +71,7 @@ const NamePulseTestSearch = ( {
 	priceRules,
 	includeOwnedDomainInSuggestions = false,
 	getDomainManagementUrl,
+	hidePremiumSuggestions = false,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -92,6 +94,7 @@ const NamePulseTestSearch = ( {
 	priceRules?: PriceRulesConfig;
 	includeOwnedDomainInSuggestions?: boolean;
 	getDomainManagementUrl?: ( domainName: string ) => string;
+	hidePremiumSuggestions?: boolean;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
@@ -109,6 +112,7 @@ const NamePulseTestSearch = ( {
 			showSelectCta,
 			includeOwnedDomainInSuggestions,
 			getDomainManagementUrl,
+			hidePremiumSuggestions,
 			...( priceRules ? { priceRules } : {} ),
 		},
 	} );
@@ -1480,6 +1484,150 @@ describe( 'NamePulseResults', () => {
 			)
 		);
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
+
+	describe( 'with premium suggestions hidden', () => {
+		const withPremium =
+			( isPremium: ( domainName: string ) => boolean ) => async ( domainNames: string[] ) =>
+				Object.fromEntries(
+					domainNames.map( ( name ) => [
+						name,
+						{ ...buildNamePulseAvailabilityEntry(), is_premium: isPremium( name ) },
+					] )
+				);
+		const listedDomains = () =>
+			Array.from( document.querySelectorAll( '[data-domain]' ) ).map( ( row ) =>
+				row.getAttribute( 'data-domain' )
+			);
+
+		it( 'fills Top results and the grid with standard names', async () => {
+			render(
+				<NamePulseTestSearch
+					query="icecream"
+					hidePremiumSuggestions
+					availability={ withPremium( ( name ) =>
+						[ 'icecream.blog', 'icecream.net' ].includes( name )
+					) }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.com', 'icecream.org', 'icecream.art' ] )
+			);
+			expect( domainsIn( 'exact' ) ).toHaveLength( NAME_PULSE_PAGE_SIZE );
+			expect( listedDomains() ).not.toContain( 'icecream.blog' );
+			expect( listedDomains() ).not.toContain( 'icecream.net' );
+		} );
+
+		it( 'leaves premium names out of the suggestions, and does not ask for them', async () => {
+			const requested: NamePulseSuggestionsQuery[] = [];
+
+			render(
+				<NamePulseTestSearch
+					query="my ice cream blog"
+					hidePremiumSuggestions
+					suggestions={ async ( params ) => {
+						requested.push( params );
+
+						return {
+							suggestions: params.use_ai
+								? [
+										{ domain_name: 'sundae.cafe', relevance: 0.9, raw_price: 1 },
+										{ domain_name: 'scoop.cafe', relevance: 0.8, raw_price: 1, is_premium: true },
+									]
+								: [
+										{ domain_name: 'gelato.net', relevance: 0.9, raw_price: 1 },
+										{ domain_name: 'gelato.io', relevance: 0.8, raw_price: 1, is_premium: true },
+									],
+							errors: [],
+						};
+					} }
+				/>
+			);
+
+			await findRow( 'sundae.cafe' );
+			await findRow( 'gelato.net' );
+			expect( listedDomains() ).not.toContain( 'scoop.cafe' );
+			expect( listedDomains() ).not.toContain( 'gelato.io' );
+			expect( requested.map( ( { allow_premium } ) => allow_premium ) ).toEqual( [ false, false ] );
+		} );
+
+		it( 'still shows a typed premium domain in its own card', async () => {
+			render( <NamePulseTestSearch query="icecream.co" hidePremiumSuggestions /> );
+
+			const card = within( await findExactMatchCard() );
+
+			expect( card.getByText( 'Premium' ) ).toBeInTheDocument();
+			expect( card.getByRole( 'button', { name: 'Add to cart' } ) ).toBeInTheDocument();
+		} );
+
+		it( 'shows no card for a premium name with the one filtered ending', async () => {
+			render(
+				<NamePulseTestSearch query="icecream" allowedTlds={ [ 'co' ] } hidePremiumSuggestions />
+			);
+
+			await waitFor( () => expect( listedDomains() ).toContain( 'icecream.best' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-exact-card' ) ).not.toBeInTheDocument()
+			);
+			expect( listedDomains() ).not.toContain( 'icecream.co' );
+		} );
+
+		it( 'checks the names that move up to replace the premium ones', async () => {
+			const checkedFirst = NAME_PULSE_TLDS_FIXTURE.slice( 0, NAME_PULSE_INITIAL_CHECK_SINGLE_WORD );
+
+			render(
+				<NamePulseTestSearch
+					query="icecream"
+					hidePremiumSuggestions
+					availability={ withPremium( ( name ) =>
+						checkedFirst.includes( name.slice( 'icecream.'.length ) )
+					) }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( listedDomains() ).toEqual(
+					expect.arrayContaining(
+						NAME_PULSE_TLDS_FIXTURE.slice( NAME_PULSE_INITIAL_CHECK_SINGLE_WORD ).map(
+							( tld ) => `icecream.${ tld }`
+						)
+					)
+				)
+			);
+			await waitFor( () =>
+				expect( document.querySelector( '[data-status="waiting"]' ) ).not.toBeInTheDocument()
+			);
+		} );
+
+		it( 'keeps a row in place when adding it to the cart finds it premium', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<NamePulseTestSearch
+					query="icecream"
+					hidePremiumSuggestions
+					domainAvailability={ async ( domainName ) =>
+						buildAvailability( {
+							domain_name: domainName,
+							status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+							is_supported_premium_domain: true,
+							cost: '$3,500.00',
+							raw_price: 3500,
+							currency_code: 'USD',
+						} )
+					}
+				/>
+			);
+
+			const row = within( await findRow( 'icecream.net' ) );
+
+			await user.click( await row.findByRole( 'button', { name: 'Add to cart' } ) );
+
+			expect(
+				await within( rowFor( 'icecream.net' ) ).findByText( 'Premium' )
+			).toBeInTheDocument();
+		} );
 	} );
 
 	describe( 'select cta', () => {
