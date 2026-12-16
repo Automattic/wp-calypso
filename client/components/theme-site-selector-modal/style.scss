@@ -184,7 +184,8 @@
 				}
 
 				&:focus-visible {
-					box-shadow: inset 0 0 0 2px var(--focus-color);
+					outline: 2px solid transparent;
+					box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wp-admin-theme-color);
 				}
 			}
 		}
