@@ -49,7 +49,7 @@ export const NamePulseResults = () => {
 		isLoadingTop,
 		isLoadingKeyword,
 		isLoadingCreative,
-		revealExact,
+		checkVisibleExact,
 		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
@@ -173,7 +173,7 @@ export const NamePulseResults = () => {
 							results={ exactList }
 							isLoading={ isLoadingTlds }
 							showMoreLabel={ __( 'Show more exact matches' ) }
-							onReveal={ revealExact }
+							onVisibleChange={ checkVisibleExact }
 						/>
 					) }
 					{ layout.suggestions.show && (
