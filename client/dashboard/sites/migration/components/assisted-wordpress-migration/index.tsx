@@ -143,7 +143,7 @@ function StoppedBy( {
 
 	return (
 		<Stack direction="column" gap="xs" className="wordpress-migration__details">
-			<Text weight={ 500 }>
+			<Text variant="heading-md">
 				{ sprintf(
 					/* translators: %s: what stopped the migration, e.g. "The migration plugin isn’t active on your site". */
 					__( 'What stopped the migration: %s' ),
@@ -152,7 +152,7 @@ function StoppedBy( {
 			</Text>
 			<Text>{ finding.message }</Text>
 			{ step && (
-				<Text variant="muted">
+				<Text muted>
 					{
 						/* translators: %s: the step the migration was on, e.g. Copying. */
 						sprintf( __( 'Step: %s' ), step.label )

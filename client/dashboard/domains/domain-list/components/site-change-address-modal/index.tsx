@@ -220,7 +220,7 @@ const NewSiteAddressForm = ( {
 	return (
 		<Stack direction="column" gap="lg">
 			{ !! siteDomains && ! hasCustomDomain && <CustomDomainSuggestion site={ site } /> }
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					sprintf(
 						/* translators: %s: site domain */
@@ -337,14 +337,18 @@ const ConfirmNewSiteAddressForm = ( {
 
 	return (
 		<Stack direction="column" gap="lg">
-			<Text as="p">{ __( 'Once you confirm, this will be the new address for your site:' ) }</Text>
-			<Text as="p" intent="success" style={ { display: 'flex', alignItems: 'center ' } }>
+			<Text render={ <p /> }>
+				{ __( 'Once you confirm, this will be the new address for your site:' ) }
+			</Text>
+			<Text render={ <p /> } intent="success" style={ { display: 'flex', alignItems: 'center ' } }>
 				<Icon icon={ check } size={ 24 } />
 				<strong>{ newSubdomain }</strong>
 				{ DOMAIN_SUFFIX }
 			</Text>
-			<Text as="p">{ __( 'And this address will be removed and unavailable for use:' ) }</Text>
-			<Text as="p" intent="error" style={ { display: 'flex', alignItems: 'center ' } }>
+			<Text render={ <p /> }>
+				{ __( 'And this address will be removed and unavailable for use:' ) }
+			</Text>
+			<Text render={ <p /> } intent="error" style={ { display: 'flex', alignItems: 'center ' } }>
 				<Icon icon={ closeSmall } size={ 24 } />
 				<strong>{ currentSubdomain }</strong>
 				{ DOMAIN_SUFFIX }

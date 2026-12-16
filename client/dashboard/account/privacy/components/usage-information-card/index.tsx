@@ -64,10 +64,10 @@ export default function UsageInformationCard() {
 						title={ __( 'Usage information' ) }
 						description={
 							<Stack direction="column" gap="lg">
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ __( 'We collect usage information to improve your experience.' ) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ createInterpolateElement(
 										__(
 											'The information you choose to share helps us improve our products, make marketing to you more relevant, personalize your WordPress.com experience, and more as detailed in our <privacyLink>privacy policy</privacyLink>'
@@ -84,7 +84,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ createInterpolateElement(
 										__(
 											'In addition to our own analytics tool, we use other tracking tools, including some from third parties. <cookiesLink>Read about these</cookiesLink> and how to control them.'
@@ -101,7 +101,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ createInterpolateElement(
 										__(
 											'This setting also covers how you use Jetpack on sites connected to your WordPress.com account. The <jetpackPrivacyLink>Jetpack Privacy Center</jetpackPrivacyLink> explains how specific Jetpack features use data.'

@@ -6,6 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { formatMs } from '../../utils/format';
 import BarList from '../bar-list';
@@ -63,13 +64,11 @@ export default function SlowList( {
 			<CardHeader>
 				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
 					<Stack direction="column" gap="sm" align="flex-start">
-						<Text size="title" weight={ 500 } as="h2">
+						<Heading level={ 2 } variant="heading-xl">
 							{ title }
-						</Text>
-						<Text size={ 32 } weight={ 500 } lineHeight="40px">
-							{ formatMs( headline ) }
-						</Text>
-						<Text variant="muted">{ description }</Text>
+						</Heading>
+						<Text variant="heading-2xl">{ formatMs( headline ) }</Text>
+						<Text muted>{ description }</Text>
 					</Stack>
 					<ToggleGroupControl
 						value={ metric }

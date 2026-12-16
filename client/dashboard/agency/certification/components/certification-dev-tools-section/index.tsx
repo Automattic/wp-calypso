@@ -69,9 +69,9 @@ export default function CertificationDevToolsSection( {
 									{ __( 'Advanced Professional WordPress Developer' ) }
 								</Heading>
 							</Stack>
-							<Text weight={ 500 }>{ __( 'Prove what your developers can build' ) }</Text>
+							<Text variant="heading-md">{ __( 'Prove what your developers can build' ) }</Text>
 						</Stack>
-						<Text size={ 15 } style={ { textWrap: 'balance' } }>
+						<Text variant="body-lg" style={ { textWrap: 'balance' } }>
 							{ __(
 								'Showcase your expertise in building secure, scalable, and high-performance WordPress solutions. Every developer on your team can take the exam at your agency’s discount.'
 							) }
@@ -96,16 +96,14 @@ export default function CertificationDevToolsSection( {
 										size={ 24 }
 										style={ { flexShrink: 0, color: 'var(--wp-admin-theme-color)' } }
 									/>
-									<Text size={ 15 } lineHeight="24px">
-										{ fact }
-									</Text>
+									<Text variant="body-lg">{ fact }</Text>
 								</Stack>
 							) ) }
 						</Stack>
 					</Stack>
 					<Stack direction="column" gap="lg" align="flex-start" justify="flex-start">
 						<Stack direction="column" gap="sm" align="flex-start">
-							<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+							<Text variant="heading-sm" muted>
 								{ __( 'Your agency’s discount' ) }
 							</Text>
 							<Stack gap="md" align="center" justify="flex-start" wrap="wrap">

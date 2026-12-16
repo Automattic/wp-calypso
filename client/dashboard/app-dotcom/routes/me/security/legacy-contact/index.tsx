@@ -58,18 +58,22 @@ export default function SecurityLegacyContactScreen() {
 										<Icon icon={ people } size={ 28 } />
 									</div>
 									<dl className="legacy-contact-card__details">
-										<Text as="dt" upperCase variant="muted" size={ 11 }>
+										<Text variant="heading-sm" muted render={ <dt /> }>
 											{ __( 'Legacy contact email' ) }
 										</Text>
-										<Text as="dd" size={ 15 }>
+										<Text variant="body-lg" render={ <dd /> }>
 											{ contact.contact_email }
 										</Text>
 										{ contact.notes && (
 											<>
-												<Text as="dt" upperCase variant="muted" size={ 11 }>
+												<Text variant="heading-sm" muted render={ <dt /> }>
 													{ __( 'Notes' ) }
 												</Text>
-												<Text as="dd" size={ 15 } className="legacy-contact-card__notes">
+												<Text
+													variant="body-lg"
+													render={ <dd /> }
+													className="legacy-contact-card__notes"
+												>
 													{ contact.notes }
 												</Text>
 											</>

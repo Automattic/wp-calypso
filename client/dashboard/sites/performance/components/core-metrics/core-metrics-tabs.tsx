@@ -49,14 +49,13 @@ const CoreMetricsTabs = ( {
 
 				return (
 					<Tab key={ metricKey } tabId={ metricKey }>
-						<Text size={ 11 } lineHeight="24px" upperCase variant="muted">
+						<Text variant="heading-sm" muted>
 							{ compact ? shortDisplayName : displayName }
 						</Text>
 						<MetricScore
-							lineHeight="32px"
 							metric={ metricKey }
 							status={ status }
-							size={ isSmall ? 20 : 16 }
+							variant={ isSmall ? 'heading-xl' : 'heading-lg' }
 							value={ report[ metricKey ] }
 						/>
 					</Tab>

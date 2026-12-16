@@ -81,7 +81,7 @@ function Score( { score, isEmpty = false }: { score: number | null; isEmpty?: bo
 		return null;
 	}
 	if ( score === null ) {
-		return <Text variant="muted">—</Text>;
+		return <Text muted>—</Text>;
 	}
 	let intent: 'stable' | 'medium' | 'high' = 'high';
 	if ( score >= 80 ) {
@@ -267,7 +267,7 @@ export default function AmplifyReportsList( {
 							{ displayUrl( item.url ) }
 						</Link>
 						{ item.status === 'failed' && (
-							<Text intent="error" size={ 12 }>
+							<Text variant="body-sm" intent="error">
 								{ __(
 									'We couldn’t finish this report. If the site loads, retry it. If the URL is wrong, archive it and start a new report.'
 								) }
@@ -391,7 +391,7 @@ export default function AmplifyReportsList( {
 							</Button>
 						) }
 						{ ( item.status === 'pending' || item.status === 'in_progress' ) && (
-							<Text variant="muted">{ getStatusLabels()[ item.status ] }</Text>
+							<Text muted>{ getStatusLabels()[ item.status ] }</Text>
 						) }
 					</Stack>
 				),

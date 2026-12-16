@@ -108,11 +108,9 @@ export function NewsRow( {
 			<AnnouncementLogo announcement={ announcement } size={ 40 } />
 			<Stack direction="column" gap="xs" className="a4a-news-text">
 				<AnnouncementEyebrow>{ announcement.eyebrow }</AnnouncementEyebrow>
-				<Text size={ 13 } weight={ 500 } lineHeight="20px">
-					{ bindLastWords( announcement.headline ) }
-				</Text>
+				<Text variant="heading-md">{ bindLastWords( announcement.headline ) }</Text>
 				{ isOpen && (
-					<Text variant="muted" size={ 12 } lineHeight="16px">
+					<Text variant="body-sm" muted>
 						{ announcement.subtitle }
 					</Text>
 				) }

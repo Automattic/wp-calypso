@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ActionList } from '../action-list';
 import { Card, CardBody } from '../card';
+import { Heading } from '../heading';
 import { Text } from '../text';
 import type { ActionItemProps } from '../action-list/types';
 
@@ -68,15 +69,15 @@ function EmptyStateWrapper( {
 
 function EmptyStateTitle( { children }: { children: ReactNode } ) {
 	return (
-		<Text as="h2" align="center" className="dashboard-empty-state__title">
+		<Heading level={ 2 } variant="heading-xl" className="dashboard-empty-state__title">
 			{ children }
-		</Text>
+		</Heading>
 	);
 }
 
 function EmptyStateDescription( { children }: { children: ReactNode } ) {
 	return (
-		<Text variant="muted" align="center" className="dashboard-empty-state__description">
+		<Text muted className="dashboard-empty-state__description">
 			{ children }
 		</Text>
 	);

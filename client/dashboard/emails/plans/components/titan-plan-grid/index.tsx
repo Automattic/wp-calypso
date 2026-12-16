@@ -3,6 +3,7 @@ import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
+import { Heading } from '../../../../components/heading';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
 import { useEmailProduct } from '../../../hooks/use-email-product';
@@ -278,9 +279,9 @@ export function TitanPlanGrid( {
 						key={ `titan-plan-${ plan.tier }` }
 					>
 						<Stack direction="column" gap="sm">
-							<Text as="h2" size={ 28 } lineHeight="36px">
+							<Heading level={ 2 } variant="heading-2xl">
 								{ planName }
-							</Text>
+							</Heading>
 							<Text className="email-titan-plan-description">{ details.description }</Text>
 						</Stack>
 						<Stack
@@ -321,18 +322,16 @@ export function TitanPlanGrid( {
 										discounted
 									/>
 								) }
-								<Text variant="muted" size={ 16 } lineHeight="24px">
+								<Text variant="body-lg" muted>
 									{ __( '/month' ) }
 								</Text>
 							</Stack>
-							<Text variant="muted">
+							<Text muted>
 								{ interval === IntervalLength.Annually
 									? __( 'per month, per mailbox, billed every 12 months.' )
 									: __( 'per month, per mailbox, billed monthly.' ) }
 							</Text>
-							{ ! available && (
-								<Text variant="muted">{ __( 'Not available for this domain name.' ) }</Text>
-							) }
+							{ ! available && <Text muted>{ __( 'Not available for this domain name.' ) }</Text> }
 						</Stack>
 						<Button
 							__next40pxDefaultSize
@@ -372,17 +371,17 @@ export function TitanPlanGrid( {
 							{ actionLabel }
 						</Button>
 						{ isBlockedByPendingDowngrade && (
-							<Text variant="muted" className="email-titan-plan-downgrade-note">
+							<Text muted className="email-titan-plan-downgrade-note">
 								{ __( 'Cancel your scheduled plan change to pick a different plan.' ) }
 							</Text>
 						) }
 						{ isBlockedByInterval && (
-							<Text variant="muted" className="email-titan-plan-downgrade-note">
+							<Text muted className="email-titan-plan-downgrade-note">
 								{ __( 'Switch back to your current billing period to downgrade.' ) }
 							</Text>
 						) }
 						<Stack direction="column" gap="xs">
-							<Text weight={ 600 } className="email-titan-plan-everything-in">
+							<Text variant="heading-md" className="email-titan-plan-everything-in">
 								{ plan.everythingInName &&
 									sprintf(
 										/* translators: %s is the name of the previous, cheaper email plan. */

@@ -34,7 +34,7 @@ export function SingleEventCard( {
 						{ logo && <img src={ logo } alt={ logoAlt ?? '' } width={ 64 } height={ 64 } /> }
 						<Stack direction="column" gap="xs">
 							{ when && (
-								<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+								<Text variant="heading-sm" muted>
 									{ when }
 								</Text>
 							) }
@@ -42,7 +42,7 @@ export function SingleEventCard( {
 								{ title }
 							</Heading>
 							{ subtitle && (
-								<Text variant="muted" size={ 12 } lineHeight="16px">
+								<Text variant="body-sm" muted>
 									{ subtitle }
 								</Text>
 							) }
@@ -50,7 +50,7 @@ export function SingleEventCard( {
 					</Stack>
 					<Stack direction="column" gap="lg">
 						{ description.map( ( paragraph ) => (
-							<Text key={ paragraph } size={ 13 } lineHeight="20px">
+							<Text key={ paragraph }>
 								{ createInterpolateElement( paragraph, DESCRIPTION_TAGS ) }
 							</Text>
 						) ) }

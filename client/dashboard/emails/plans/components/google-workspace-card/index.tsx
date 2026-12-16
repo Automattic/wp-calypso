@@ -6,6 +6,7 @@ import { chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import GoogleLogo from '../../../../images/google-logo.svg';
 import { IntervalLength } from '../../../types';
@@ -56,9 +57,9 @@ export function GoogleWorkspaceCard( {
 						justify="flex-start"
 						style={ { minWidth: 0, flex: 1 } }
 					>
-						<Text as="h2" size={ 16 } weight={ 600 }>
+						<Heading level={ 2 } variant="heading-lg">
 							{ name }
-						</Text>
+						</Heading>
 						<Stack gap="lg" align="center" justify="space-between">
 							<Stack gap="xs" align="center" justify="flex-start" style={ { minWidth: 0 } }>
 								<Text>
@@ -94,16 +95,12 @@ export function GoogleWorkspaceCard( {
 							</ul>
 						) }
 						<Stack gap="xs" align="center" justify="flex-start">
-							<Text size={ 16 } weight={ 600 }>
-								{ price }
-							</Text>
-							<Text variant="muted">
+							<Text variant="heading-lg">{ price }</Text>
+							<Text muted>
 								{ interval === IntervalLength.Annually ? __( '/year' ) : __( '/month' ) }
 							</Text>
 						</Stack>
-						{ ! available && (
-							<Text variant="muted">{ __( 'Not available for this domain name.' ) }</Text>
-						) }
+						{ ! available && <Text muted>{ __( 'Not available for this domain name.' ) }</Text> }
 						{ available && hasFreeTrial && (
 							<div className="google-workspace-card-trial">{ __( '3 month free trial' ) }</div>
 						) }

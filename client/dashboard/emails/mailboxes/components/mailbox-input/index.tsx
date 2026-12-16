@@ -56,7 +56,7 @@ export const MailboxInput = ( {
 			/>
 
 			{ mailboxEntity.getFieldError( fieldName ) && (
-				<Text className="error-message" as="p" intent="error">
+				<Text render={ <p /> } className="error-message" intent="error">
 					<Icon size={ 20 } icon={ info } />
 					<div>{ mailboxEntity.getFieldError( fieldName ) }</div>
 				</Text>

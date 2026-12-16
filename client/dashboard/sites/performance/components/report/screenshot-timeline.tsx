@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 
 export type ScreenShotsTimeLine = {
@@ -30,9 +31,9 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 		<Card>
 			<CardBody style={ { paddingInlineEnd: '0' } }>
 				<Stack direction="column" gap="lg">
-					<Text size={ 15 } weight={ 500 } as="h2">
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Page load timeline' ) }
-					</Text>
+					</Heading>
 					{ selectedScreenshot.isOpen && selectedScreenshot.screenshot && (
 						<Modal
 							__experimentalHideHeader
@@ -95,7 +96,7 @@ export default function ScreenshotTimeline( { screenshots }: ScreenshotTimelineP
 												/>
 											</Button>
 										</Card>
-										<Text size="small" variant="muted">
+										<Text variant="body-sm" muted>
 											{ timing }
 										</Text>
 									</Stack>

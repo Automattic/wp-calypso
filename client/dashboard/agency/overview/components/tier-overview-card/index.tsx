@@ -51,10 +51,8 @@ function PartnerManagerTitle( { partnerManager }: { partnerManager: AgencyPartne
 		<Stack gap="md" align="center" justify="flex-start">
 			<PartnerManagerAvatar avatarUrl={ partnerManager.avatar_url } />
 			<Stack direction="column">
-				<Text size={ 13 } weight={ 500 } lineHeight="20px">
-					{ partnerManager.name }
-				</Text>
-				<Text variant="muted" size={ 12 } lineHeight="16px">
+				<Text variant="heading-md">{ partnerManager.name }</Text>
+				<Text variant="body-sm" muted>
 					{ __( 'Get strategic guidance from your partner manager.' ) }
 				</Text>
 			</Stack>
@@ -73,17 +71,11 @@ function TierFooterSection( {
 } ) {
 	return (
 		<Stack direction="column" gap="sm">
-			<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+			<Text variant="heading-sm" muted>
 				{ label }
 			</Text>
 			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
-				{ typeof title === 'string' ? (
-					<Text size={ 13 } lineHeight="20px">
-						{ title }
-					</Text>
-				) : (
-					title
-				) }
+				{ typeof title === 'string' ? <Text>{ title }</Text> : title }
 				{ action }
 			</Stack>
 		</Stack>

@@ -95,12 +95,12 @@ export default function RuleItem( {
 			<Stack gap="sm" align="flex-start" justify="flex-start">
 				<Icon icon={ getRuleTypeIcon( rule.rule_key ) } style={ { flexShrink: 0 } } />
 				<Stack direction="column" gap="xs">
-					<Text weight={ 500 }>{ sentence }</Text>
-					<Text variant="muted" size={ 12 }>
+					<Text variant="heading-md">{ sentence }</Text>
+					<Text variant="body-sm" muted>
 						{ meta.join( ' · ' ) }
 					</Text>
 					{ rule.description && (
-						<Text variant="muted">
+						<Text muted>
 							{ sprintf(
 								/* translators: %s: the reason the rule was added, written by the site owner */
 								__( 'Why: %s' ),
@@ -109,7 +109,7 @@ export default function RuleItem( {
 						</Text>
 					) }
 					{ isSuspended && (
-						<Text variant="muted">
+						<Text muted>
 							{ __( 'Paused by Suspend all. Restore all will turn this rule back on.' ) }
 						</Text>
 					) }

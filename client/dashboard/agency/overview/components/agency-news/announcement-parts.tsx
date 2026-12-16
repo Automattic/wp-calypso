@@ -110,11 +110,9 @@ export function AnnouncementDate( { announcement }: { announcement: Announcement
 	}
 	return (
 		<span className="a4a-news-date">
-			<Text size={ 13 } weight={ 500 } lineHeight="20px">
-				{ label }
-			</Text>
+			<Text variant="heading-md">{ label }</Text>
 			{ note && (
-				<Text variant="muted" size={ 12 } lineHeight="16px">
+				<Text variant="body-sm" muted>
 					{ note }
 				</Text>
 			) }
@@ -124,7 +122,7 @@ export function AnnouncementDate( { announcement }: { announcement: Announcement
 
 export function AnnouncementEyebrow( { children }: { children: string } ) {
 	return (
-		<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+		<Text variant="heading-sm" muted>
 			{ bindLastWords( children ) }
 		</Text>
 	);
@@ -139,7 +137,7 @@ export function AnnouncementDescription( { announcement }: { announcement: Annou
 	return (
 		<Stack direction="column" gap="sm">
 			{ paragraphs.map( ( paragraph, index ) => (
-				<Text key={ index } as="p" size={ 13 } lineHeight="20px">
+				<Text render={ <p /> } key={ index }>
 					{ bindLastWords( paragraph ) }
 				</Text>
 			) ) }

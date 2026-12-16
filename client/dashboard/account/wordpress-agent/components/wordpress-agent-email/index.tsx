@@ -181,7 +181,7 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 						{ __( 'Add to contacts' ) }
 					</Button>
 				</div>
-				<Text as="p" variant="muted" className="wordpress-agent-email__sender">
+				<Text muted render={ <p /> } className="wordpress-agent-email__sender">
 					{ createInterpolateElement( __( 'Your agent only replies to <email />.' ), {
 						email: <strong>{ user.email }</strong>,
 					} ) }

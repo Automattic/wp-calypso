@@ -27,10 +27,8 @@ export default function ReviewStep( {
 		<Stack direction="column" gap="xl">
 			<Stack direction="column" gap="sm">
 				<SectionHeader title={ __( 'What this rule does' ) } level={ 3 } />
-				<Text size={ 15 } weight={ 500 }>
-					{ sentence }
-				</Text>
-				<Text variant="muted">{ scopeLabel }</Text>
+				<Text variant="heading-lg">{ sentence }</Text>
+				<Text muted>{ scopeLabel }</Text>
 			</Stack>
 			{ warnings.length > 0 && (
 				<Notice variant="warning">

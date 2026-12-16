@@ -25,9 +25,7 @@ export default function TierDiscountList( {
 				return (
 					<Stack gap="sm" align="center" justify="space-between" render={ <li /> } key={ tier.id }>
 						<Stack gap="sm" align="center" justify="flex-start">
-							<Text size={ 13 } weight={ isCurrent ? 500 : 400 } lineHeight="20px">
-								{ tier.name }
-							</Text>
+							<Text variant={ isCurrent ? 'heading-md' : 'body-md' }>{ tier.name }</Text>
 							{ isCurrent && (
 								<Badge
 									style={ { minWidth: 'fit-content' } }
@@ -36,12 +34,7 @@ export default function TierDiscountList( {
 								/>
 							) }
 						</Stack>
-						<Text
-							size={ 13 }
-							weight={ isCurrent ? 500 : 400 }
-							lineHeight="20px"
-							variant={ isCurrent ? undefined : 'muted' }
-						>
+						<Text variant={ isCurrent ? 'heading-md' : 'body-md' } muted={ ! isCurrent }>
 							{ sprintf(
 								/* translators: %d is a percentage discount */
 								__( '%d%% off' ),

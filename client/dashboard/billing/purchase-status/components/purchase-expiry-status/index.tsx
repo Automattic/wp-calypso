@@ -334,7 +334,7 @@ export function PurchaseNextRenewal( {
 	return (
 		<Stack direction="column" className="purchase-next-renewal">
 			{ date && (
-				<Text weight={ 500 } intent={ intent } className="purchase-next-renewal__date">
+				<Text variant="heading-md" intent={ intent } className="purchase-next-renewal__date">
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
 					{ intent && <Icon icon={ error } size={ 16 } /> }
 				</Text>

@@ -145,7 +145,7 @@ const metricsExplanations = {
 
 export default function CoreMetricsExplanation( { activeTab }: { activeTab: Metrics } ) {
 	return (
-		<Text style={ { maxWidth: '500px' } } variant="muted">
+		<Text muted style={ { maxWidth: '500px' } }>
 			{ metricsExplanations[ activeTab ].explanation }
 		</Text>
 	);

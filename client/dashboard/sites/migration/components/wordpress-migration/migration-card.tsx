@@ -65,7 +65,7 @@ export function MigrationCard( {
 								level={ 3 }
 								className="wordpress-migration__card-header"
 							/>
-							{ description && <Text variant="muted">{ description }</Text> }
+							{ description && <Text muted>{ description }</Text> }
 						</Stack>
 						{ children }
 					</Stack>

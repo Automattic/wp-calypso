@@ -13,10 +13,9 @@ interface SwitcherItemProps {
 export default function SwitcherItem( { media, title, description, spacing }: SwitcherItemProps ) {
 	const titleElement = (
 		<Text
+			variant="heading-md"
 			className="switcher-item__title"
-			weight={ 500 }
 			truncate
-			numberOfLines={ 1 }
 			style={ { color: 'inherit' } }
 		>
 			{ title }
@@ -33,7 +32,7 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 			<Stack direction="column">
 				{ titleElement }
 				{ description && (
-					<Text className="switcher-item__description" variant="muted" truncate numberOfLines={ 1 }>
+					<Text muted truncate className="switcher-item__description">
 						{ description }
 					</Text>
 				) }

@@ -186,23 +186,10 @@ export default function WelcomeNotice() {
 									? __( 'Welcome to your new agency portal' )
 									: __( 'Welcome to the new Automattic for Agencies experience' ) }
 							</Heading>
-							<Text
-								variant={ isProminent ? undefined : 'muted' }
-								size={ isProminent ? 13 : undefined }
-								lineHeight="20px"
-							>
-								{ description }
-							</Text>
+							<Text muted={ ! isProminent }>{ description }</Text>
 						</Stack>
 						<Stack direction="column" gap="sm" className="a4a-dashboard-welcome-notice-chapters">
-							<Text
-								id="a4a-dashboard-welcome-notice-chapters-label"
-								variant="muted"
-								size={ 11 }
-								weight={ 500 }
-								lineHeight="16px"
-								upperCase
-							>
+							<Text variant="heading-sm" muted id="a4a-dashboard-welcome-notice-chapters-label">
 								{ __( 'In this video' ) }
 							</Text>
 							<ol
@@ -224,17 +211,15 @@ export default function WelcomeNotice() {
 											__next40pxDefaultSize
 										>
 											<Text
+												variant={ currentChapterId === chapter.id ? 'heading-md' : 'body-md' }
 												className="a4a-dashboard-welcome-notice-chapter-label"
-												color="inherit"
-												lineHeight="20px"
-												weight={ currentChapterId === chapter.id ? 600 : undefined }
 											>
 												{ chapter.label }
 											</Text>
 										</Button>
 										<Text
+											muted
 											className="a4a-dashboard-welcome-notice-chapter-time"
-											variant="muted"
 											aria-hidden="true"
 										>
 											{ formatTime( chapter.start ) }

@@ -268,10 +268,9 @@ export function WebsiteAddressPicker( {
 		>
 			{ statusMessage ? (
 				<Text
-					as="p"
+					muted
+					render={ <p /> }
 					role="status"
-					size={ 13 }
-					variant="muted"
 					className="dashboard-amplify-scan-form__suggestions-status"
 				>
 					{ statusMessage }
@@ -299,10 +298,10 @@ export function WebsiteAddressPicker( {
 								<SiteScreenshot url={ site.url } alt="" compact decorative fill />
 							</span>
 							<VStack spacing={ 0.5 } className="dashboard-amplify-scan-form__suggestion-details">
-								<Text weight={ 600 } truncate>
+								<Text variant="heading-md" truncate>
 									{ site.label }
 								</Text>
-								<Text size={ 12 } variant="muted" truncate className="dashboard-amplify-url">
+								<Text variant="body-sm" muted truncate className="dashboard-amplify-url">
 									{ site.hostname }
 								</Text>
 							</VStack>

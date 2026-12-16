@@ -3,6 +3,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { formatMs } from '../../utils/format';
 import type { ApmSummary, ApmTimePoint } from '@automattic/api-core';
@@ -73,13 +74,11 @@ export default function ChartSlot( {
 			<CardHeader>
 				<Stack gap="lg" align="flex-start" justify="space-between" wrap="wrap">
 					<Stack direction="column" gap="sm" align="flex-start">
-						<Text size="title" weight={ 500 } as="h2">
+						<Heading level={ 2 } variant="heading-xl">
 							{ __( 'Response time breakdown' ) }
-						</Text>
-						<Text size={ 32 } weight={ 500 } lineHeight="40px">
-							{ formatMs( summary.avg_response_ms ) }
-						</Text>
-						<Text variant="muted">
+						</Heading>
+						<Text variant="heading-2xl">{ formatMs( summary.avg_response_ms ) }</Text>
+						<Text muted>
 							{ __(
 								'Average time spent across the database, WordPress core, plugins, external requests, and cache.'
 							) }
@@ -107,7 +106,7 @@ export default function ChartSlot( {
 						return (
 							<Stack direction="column" gap="md" style={ { padding: '4px 2px', minWidth: 240 } }>
 								<Stack gap="sm" align="center" justify="flex-start">
-									<Text weight={ 600 }>{ formatTooltipDate( date, locale ) }</Text>
+									<Text variant="heading-md">{ formatTooltipDate( date, locale ) }</Text>
 									<span
 										aria-hidden
 										style={ {
@@ -119,7 +118,7 @@ export default function ChartSlot( {
 											opacity: 0.4,
 										} }
 									/>
-									<Text variant="muted">{ formatTooltipTime( date, locale ) }</Text>
+									<Text muted>{ formatTooltipTime( date, locale ) }</Text>
 								</Stack>
 								<Stack direction="column" gap="xs">
 									{ series.map( ( entry ) => {
@@ -140,7 +139,7 @@ export default function ChartSlot( {
 													/>
 													<Text style={ { whiteSpace: 'nowrap' } }>{ entry.key }</Text>
 												</Stack>
-												<Text weight={ 500 } style={ { whiteSpace: 'nowrap' } }>
+												<Text variant="heading-md" style={ { whiteSpace: 'nowrap' } }>
 													{ formatMsValue( value, locale ) }
 												</Text>
 											</Stack>

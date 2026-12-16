@@ -22,8 +22,8 @@ interface DnsRecordProps {
 const DnsRecord = ( { type, note, name, value, help }: DnsRecordProps ) => (
 	<Stack direction="column" gap="sm">
 		<Stack gap="sm" align="center" justify="flex-start">
-			<Text weight={ 500 }>{ type }</Text>
-			<Text variant="muted">{ note }</Text>
+			<Text variant="heading-md">{ type }</Text>
+			<Text muted>{ note }</Text>
 		</Stack>
 		<div className="titan-dns-records__fields">
 			<ClipboardInputControl label={ __( 'Name' ) } value={ name } readOnly />
@@ -66,7 +66,7 @@ export default function TitanDnsRecords( { domain }: { domain: string } ) {
 
 	if ( domainData?.has_wpcom_nameservers ) {
 		return (
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ __(
 					'Your domain uses WordPress.com name servers, so the email DNS records are already set up for you.'
 				) }
@@ -79,7 +79,7 @@ export default function TitanDnsRecords( { domain }: { domain: string } ) {
 
 	return (
 		<Stack direction="column" gap="xl">
-			<Text as="p">
+			<Text render={ <p /> }>
 				{ createInterpolateElement(
 					__(
 						'Your domain uses external name servers. To send and receive Professional Email, add these MX, SPF and DKIM records at your DNS provider. <learnMoreLink>Learn more</learnMoreLink>'

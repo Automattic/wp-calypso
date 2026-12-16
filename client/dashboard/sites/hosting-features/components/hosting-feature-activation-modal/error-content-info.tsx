@@ -4,6 +4,7 @@ import { Link, Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
+import { Heading } from '../../../../components/heading';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import type { NoticeVariant } from '../../../../components/notice/types';
@@ -208,9 +209,9 @@ export function ErrorContentInfo( { errors }: { errors: AutomatedTransferEligibi
 			{ holds.length > 0 && (
 				<Card size="small">
 					<CardHeader>
-						<Text as="h2" weight={ 500 }>
+						<Heading level={ 2 } variant="heading-md">
 							{ __( 'To activate hosting access you’ll need to:' ) }
-						</Text>
+						</Heading>
 					</CardHeader>
 					{ holds.map( ( hold, index ) => (
 						<Fragment key={ index }>
@@ -220,10 +221,10 @@ export function ErrorContentInfo( { errors }: { errors: AutomatedTransferEligibi
 							/>
 							<CardBody>
 								<Stack direction="column" gap="sm">
-									<Text as="h3" weight={ 500 }>
+									<Heading level={ 3 } variant="heading-md">
 										{ hold.title }
-									</Text>
-									<Text as="p">
+									</Heading>
+									<Text render={ <p /> }>
 										{ hold.description }
 										{ hold.supportUrl && (
 											<>

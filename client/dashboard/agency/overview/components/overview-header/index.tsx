@@ -22,7 +22,7 @@ export function AgencyOverviewHeaderInfo( {
 	const joinedDate = parsedDate && ! isNaN( parsedDate.getTime() ) ? parsedDate : undefined;
 
 	return (
-		<Text variant="muted" size={ 13 } lineHeight="20px">
+		<Text muted>
 			{ url && (
 				<Link openInNewTab href={ url }>
 					{ url.replace( /^https?:\/\//, '' ) }

@@ -28,7 +28,7 @@ function ApplicationStatusCard( {
 				<Stack direction="column" gap="lg">
 					<Stack gap="sm" align="center" justify="flex-start">
 						{ decoration }
-						<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+						<Text variant="heading-sm" muted>
 							{ label }
 						</Text>
 					</Stack>
@@ -61,7 +61,7 @@ export function PendingTierCard( {
 			label={ __( 'Welcome' ) }
 			heading={ __( 'We’re reviewing your account' ) }
 		>
-			<Text variant="muted" lineHeight="20px">
+			<Text muted>
 				{ __(
 					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are approved within one business day.'
 				) }
@@ -109,14 +109,14 @@ export function RejectedTierCard( {
 	return (
 		<ApplicationStatusCard
 			decoration={
-				<Text intent="error" as="span">
+				<Text intent="error">
 					<Icon icon={ error } size={ 24 } fill="currentColor" />
 				</Text>
 			}
 			label={ __( 'Application status' ) }
 			heading={ __( 'Your application wasn’t approved' ) }
 		>
-			<Text variant="muted" lineHeight="20px">
+			<Text muted>
 				{ __( 'We have not approved your application for the Automattic for Agencies program.' ) }
 				<br />
 				{ createInterpolateElement(

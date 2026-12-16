@@ -231,7 +231,7 @@ function SiteBackupRestoreForm( {
 						{ __( 'Restore now' ) }
 					</Button>
 					{ awaitingAcknowledgement && (
-						<Text variant="muted" id={ acknowledgementHintId }>
+						<Text muted id={ acknowledgementHintId }>
 							{ acknowledgementHint }
 						</Text>
 					) }

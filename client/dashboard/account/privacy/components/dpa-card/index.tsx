@@ -37,15 +37,15 @@ export default function DpaCard() {
 						title={ __( 'Data processing addendum' ) }
 						description={
 							<Stack direction="column" gap="lg">
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ __(
 										'A Data Processing Addendum (DPA) allows web sites and companies to assure customers, vendors, and partners that their data handling complies with the law.'
 									) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ __( 'Note: Most free site owners or hobbyists do not need a DPA.' ) }
 								</Text>
-								<Text variant="muted" lineHeight="20px">
+								<Text muted>
 									{ __(
 										'Having a DPA does not change any of our privacy and security practices for site visitors. Everyone using our service gets the same high standards of privacy and security.'
 									) }
