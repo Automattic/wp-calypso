@@ -1,10 +1,6 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Text } from '../../../../components/text';
 import type {
@@ -34,10 +30,16 @@ function DomainNames( { names }: { names: AutomatedTransferEligibilityWarningDom
 	];
 
 	return (
-		<VStack spacing={ 2 } className="hosting-feature-activation-modal__domains">
+		<Stack direction="column" gap="sm" className="hosting-feature-activation-modal__domains">
 			{ items.map( ( item, index ) => (
-				<HStack key={ index } className="hosting-feature-activation-modal__domain">
-					<HStack justify="flex-start" spacing={ 0 } expanded={ false }>
+				<Stack
+					gap="sm"
+					align="center"
+					justify="space-between"
+					key={ index }
+					className="hosting-feature-activation-modal__domain"
+				>
+					<Stack align="center" justify="flex-start">
 						<Text
 							as="span"
 							style={ {
@@ -51,13 +53,13 @@ function DomainNames( { names }: { names: AutomatedTransferEligibilityWarningDom
 						<Text as="span" style={ { flexShrink: 0 } }>
 							{ item.label.rest }
 						</Text>
-					</HStack>
+					</Stack>
 					<Badge intent={ item.intent } style={ { flexShrink: 0 } }>
 						{ item.badgeLabel }
 					</Badge>
-				</HStack>
+				</Stack>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -67,7 +69,7 @@ export function WarningContentInfo( {
 	warnings: AutomatedTransferEligibilityWarning;
 } ) {
 	return (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			{ Object.keys( warnings ).map( ( type ) => {
 				const warningsByType = warnings[ type as keyof AutomatedTransferEligibilityWarning ];
 				if ( ! warningsByType.length ) {
@@ -75,7 +77,7 @@ export function WarningContentInfo( {
 				}
 
 				return warningsByType.map( ( warning ) => (
-					<VStack key={ warning.id } spacing={ 6 }>
+					<Stack direction="column" gap="xl" key={ warning.id }>
 						<Text>
 							{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
 							{ warning.domain_names ? (
@@ -107,9 +109,9 @@ export function WarningContentInfo( {
 							) }
 						</Text>
 						{ warning.domain_names && <DomainNames names={ warning.domain_names } /> }
-					</VStack>
+					</Stack>
 				) );
 			} ) }
-		</VStack>
+		</Stack>
 	);
 }

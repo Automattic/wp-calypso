@@ -1,8 +1,7 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useId } from 'react';
 import { Text } from '../../../../components/text';
 import { DifmOfferModalFrame } from './frame';
@@ -23,7 +22,7 @@ export default function DifmOfferThankYouModal( { onClose }: { onClose: () => vo
 			labelledBy={ titleId }
 			onRequestClose={ onClose }
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text id={ titleId } as="h1" size={ 20 } weight={ 600 } lineHeight="24px">
 					{ __( 'Thank you for trusting us!' ) }
 				</Text>
@@ -41,7 +40,7 @@ export default function DifmOfferThankYouModal( { onClose }: { onClose: () => vo
 					) }
 				</Text>
 				<Text as="p">{ __( 'We’re excited to help you get online — talk soon!' ) }</Text>
-			</VStack>
+			</Stack>
 		</DifmOfferModalFrame>
 	);
 }

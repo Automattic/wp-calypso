@@ -1,11 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { Suspense, lazy } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { SidebarMenuSwitcherItem } from '../../../components/sidebar-menu';
@@ -47,9 +43,9 @@ export default function SiteSwitcherItem( { site }: { site: Site } ) {
 				</Suspense>
 			}
 		>
-			<HStack justify="flex-start" alignment="center">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<SiteIcon site={ site } size={ 36 } />
-				<VStack spacing={ 0 }>
+				<Stack direction="column" style={ { minWidth: 0 } }>
 					<Text weight={ 500 } truncate numberOfLines={ 1 }>
 						{ getSiteDisplayName( site ) }
 					</Text>
@@ -63,8 +59,8 @@ export default function SiteSwitcherItem( { site }: { site: Site } ) {
 					>
 						{ getSiteDisplayUrl( site ) }
 					</Link>
-				</VStack>
-			</HStack>
+				</Stack>
+			</Stack>
 		</SidebarMenuSwitcherItem>
 	);
 }
