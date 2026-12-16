@@ -1,17 +1,16 @@
 import './style.scss';
-import { browserLocation } from '@automattic/calypso-url';
 import {
 	Button,
 	Dropdown,
 	ExternalLink,
 	Modal,
-	Notice,
 	Spinner,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { Icon, info, plus } from '@wordpress/icons';
+import { addQueryArgs } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
 import {
 	getUserVisibleSiteCountForPlatform,
@@ -31,7 +30,6 @@ import {
 	hasAllSitesList,
 	isRequestingSites,
 } from 'calypso/state/sites/selectors';
-import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './create-site-with-theme';
 
 function HiddenSitesHelp( { descriptionId } ) {
 	const translate = useTranslate();
@@ -123,7 +121,7 @@ function SitesPlaceholder() {
  * @param {boolean}  props.isOpen          Whether it's open.
  * @param {boolean}  props.navigateOnClose Whether picking a site navigates to the current route on it.
  * @param {Function} props.onClose         Called on close, with the site picked, if any.
- * @param {string}   [props.newSiteTheme]  A theme's stylesheet to offer when creating a new site.
+ * @param {string}   [props.newSiteTheme]  The slug of a theme to offer a new site with.
  * @param {string}   [props.newSiteThemeName]       The name of the chosen theme.
  * @param {string}   [props.newSiteStyleVariation] The slug of the style variation the new site gets.
  * @param {Function} [props.onTrack]       Records a Tracks event about the new site: (name, props).
@@ -153,29 +151,7 @@ export default function ThemeSiteSelectorModal( {
 		? visibleSites.length
 		: getUserVisibleSiteCountForPlatform( user );
 
-	const [ creationStage, setCreationStage ] = useState( null );
-	const isCreating = creationStage !== null;
-	const [ createError, setCreateError ] = useState( null );
-	// Bumped when a creation starts or the modal closes: a creation answers only while it's current,
-	// so one they walked away from can't send them anywhere.
-	const creationRef = useRef( 0 );
-	useEffect( () => {
-		// A creation belongs to the open picker, theme and page it started on: closed, on another
-		// theme's sheet, or gone from the page (Back, another route), a late answer can't pull them
-		// away.
-		setCreationStage( null );
-		setCreateError( null );
-		return () => {
-			// A counter, not a DOM node: bumping its latest value is the point.
-			// eslint-disable-next-line react-hooks/exhaustive-deps
-			creationRef.current++;
-		};
-	}, [ isOpen, newSiteTheme, currentRoute ] );
-
 	const onSiteSelect = ( siteId ) => {
-		if ( isCreating ) {
-			return true;
-		}
 		const state = store.getState();
 
 		const siteSlug = getSiteSlug( state, siteId );
@@ -186,53 +162,8 @@ export default function ThemeSiteSelectorModal( {
 		onClose( { siteSlug, siteTitle } );
 	};
 
-	const onRequestClose = () => {
-		if ( isCreating ) {
-			creationRef.current++;
-			setCreationStage( null );
-			onTrack( 'calypso_theme_site_selector_new_site_abandoned', { theme: newSiteTheme } );
-		}
-		onClose();
-	};
-
-	const onCreateSite = async () => {
-		const creation = ++creationRef.current;
-		setCreationStage( 'creating' );
-		setCreateError( null );
+	const onCreateSite = () => {
 		onTrack( 'calypso_theme_site_selector_new_site_click', { theme: newSiteTheme } );
-		try {
-			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme, {
-				styleVariation: newSiteStyleVariation,
-				onApplyingTheme: () => {
-					if ( creation === creationRef.current ) {
-						setCreationStage( 'theme' );
-					}
-				},
-			} );
-			if ( creation !== creationRef.current ) {
-				return;
-			}
-			setCreationStage( 'opening' );
-			onTrack( 'calypso_theme_site_selector_new_site_ready', {
-				theme: newSiteTheme,
-				blog_id: siteId,
-			} );
-			// A full load, so Calypso fetches the user's sites with the new one in them.
-			browserLocation.assign( `/site-editor/${ siteSlug }` );
-		} catch ( error ) {
-			if ( creation !== creationRef.current ) {
-				return;
-			}
-			onTrack( 'calypso_theme_site_selector_new_site_failed', {
-				theme: newSiteTheme,
-				code: error?.error ?? error?.code ?? null,
-			} );
-			setCreateError(
-				getCreateSiteWithThemeErrorMessage( error ) ??
-					translate( "We couldn't create your site. Please try again." )
-			);
-			setCreationStage( null );
-		}
 	};
 
 	if ( ! isOpen ) {
@@ -246,29 +177,16 @@ export default function ThemeSiteSelectorModal( {
 			( site ) => site.visible === false && ! site.options?.is_domain_only
 		);
 
-	const getNewSiteDescription = () => {
-		switch ( creationStage ) {
-			case 'theme':
-				return newSiteThemeName
-					? translate( 'Applying %(themeName)s…', { args: { themeName: newSiteThemeName } } )
-					: translate( 'Applying your theme…' );
-			case 'opening':
-				return translate( 'Opening the editor…' );
-			case 'creating':
-				return translate( 'We’ll open the editor when it’s ready.' );
-			default:
-				return newSiteThemeName
-					? translate( 'Try %(themeName)s without changing your existing sites.', {
-							args: { themeName: newSiteThemeName },
-						} )
-					: translate( 'Try this theme without changing your existing sites.' );
-		}
-	};
+	const newSiteDescription = newSiteThemeName
+		? translate( 'Try %(themeName)s without changing your existing sites.', {
+				args: { themeName: newSiteThemeName },
+			} )
+		: translate( 'Try this theme without changing your existing sites.' );
 
 	return (
 		<Modal
 			overlayClassName="theme-site-selector-modal"
-			onRequestClose={ onRequestClose }
+			onRequestClose={ onClose }
 			size="medium"
 			title={ translate( 'Select a site', {
 				comment: 'Title for a modal dialog that lists all the user sites',
@@ -279,7 +197,6 @@ export default function ThemeSiteSelectorModal( {
 					className="theme-site-selector-modal__existing-sites"
 					style={ { '--visible-site-count': visibleSiteCount } }
 					spacing={ 0 }
-					inert={ isCreating }
 				>
 					<SiteSelector
 						showListBottomAdornment={ false }
@@ -302,31 +219,24 @@ export default function ThemeSiteSelectorModal( {
 						<Button
 							__next40pxDefaultSize
 							className="theme-site-selector-modal__new-site-button"
+							href={ addQueryArgs( '/setup/try-theme', {
+								theme: newSiteTheme,
+								...( newSiteStyleVariation && { style_variation: newSiteStyleVariation } ),
+							} ) }
 							aria-labelledby={ labelId }
 							aria-describedby={ descriptionId }
-							disabled={ isCreating }
-							accessibleWhenDisabled
 							onClick={ onCreateSite }
 						>
 							<span className="theme-site-selector-modal__icon" aria-hidden="true">
-								{ isCreating ? <Spinner /> : <Icon icon={ plus } /> }
+								<Icon icon={ plus } />
 							</span>
-							<span className="theme-site-selector-modal__label" role="status" aria-atomic="true">
-								<span id={ labelId }>
-									{ isCreating
-										? translate( 'Creating your site' )
-										: translate( 'Create a new site' ) }
-								</span>
+							<span className="theme-site-selector-modal__label">
+								<span id={ labelId }>{ translate( 'Create a new site' ) }</span>
 								<span id={ descriptionId } className="theme-site-selector-modal__description">
-									{ getNewSiteDescription() }
+									{ newSiteDescription }
 								</span>
 							</span>
 						</Button>
-						{ createError && (
-							<Notice status="error" isDismissible={ false }>
-								{ createError }
-							</Notice>
-						) }
 					</VStack>
 				) }
 			</VStack>
