@@ -18,7 +18,7 @@ import {
 	getDeploymentTypeFromPath,
 } from '../../../../../../../../sites/deployments/utils/deployment-tracks';
 
-export default function ConfigureRepository( {
+export default function SiteSettingsRepositoriesManageScreen( {
 	siteSlug,
 	deploymentId,
 }: {

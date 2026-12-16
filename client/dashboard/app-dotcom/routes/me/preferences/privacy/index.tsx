@@ -9,7 +9,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function Privacy() {
+export default function PreferencesPrivacyScreen() {
 	return (
 		<PageLayout
 			size="small"

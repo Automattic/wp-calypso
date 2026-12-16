@@ -135,11 +135,14 @@ async function assignLicense() {
 }
 
 describe( '<MarketplacePurchases>', () => {
+	beforeEach( () => {
+		sessionStorage.clear();
+	} );
+
 	afterEach( () => {
 		// Unmount first: clearing the shared client under a mounted page refetches its queries,
 		// with no mocks left to answer them.
 		cleanup();
-		sessionStorage.clear();
 		window.history.replaceState( {}, '', '/purchases' );
 		apiQueryClient.clear();
 	} );

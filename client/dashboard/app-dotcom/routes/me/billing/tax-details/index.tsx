@@ -6,7 +6,7 @@ import { Card, CardBody } from '../../../../../components/card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function UserTaxInfoPage() {
+export default function BillingTaxDetailsScreen() {
 	return (
 		<PageLayout
 			size="small"

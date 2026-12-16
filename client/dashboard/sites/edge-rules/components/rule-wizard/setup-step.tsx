@@ -5,10 +5,9 @@ import {
 	SelectControl,
 	TextControl,
 	TextareaControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
@@ -63,8 +62,8 @@ function getStatusCodeLabel( code: number ) {
 function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const statusCodes = getSchemaEnum< number >( entry, 'status_code' ) ?? [ 301, 302, 307, 308 ];
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<TextControl
 					label={ __( 'Redirect to' ) }
 					help={ __(
@@ -79,8 +78,8 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError id="edge-rule-target-url-error" message={ errors.target_url } />
-			</VStack>
-			<VStack spacing={ 1 }>
+			</Stack>
+			<Stack direction="column" gap="xs">
 				<SelectControl
 					label={ __( 'Redirect type' ) }
 					value={ String( data.statusCode ) }
@@ -94,8 +93,8 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError message={ errors.status_code } />
-			</VStack>
-			<VStack spacing={ 1 }>
+			</Stack>
+			<Stack direction="column" gap="xs">
 				<CheckboxControl
 					label={ __( 'Keep the query string' ) }
 					help={ __( 'Add the original request’s query string to the new URL.' ) }
@@ -105,8 +104,8 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 					__nextHasNoMarginBottom
 				/>
 				<FieldError message={ errors.preserve_query } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -126,8 +125,8 @@ function getIgnoreLabel( value: string ) {
 function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const ignoreOptions = getSchemaEnum< string >( entry, 'ignore' ) ?? [ 'arg', 'value' ];
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<TextControl
 					label={ __( 'Query parameters' ) }
 					help={ __(
@@ -142,8 +141,8 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 					__nextHasNoMarginBottom
 				/>
 				<FieldError id="edge-rule-args-error" message={ errors.args } />
-			</VStack>
-			<VStack spacing={ 1 }>
+			</Stack>
+			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What to ignore' ) }
 					selected={ data.ignore }
@@ -155,8 +154,8 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 					onChange={ ( ignore ) => onChange( { ignore } ) }
 				/>
 				<FieldError message={ errors.ignore } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -187,8 +186,8 @@ function AllowlistSettings( {
 		! ips.some( ( range ) => isIpInRange( visitorIp, range ) );
 
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
 				<TextareaControl
 					label={ __( 'IP addresses' ) }
 					help={ sprintf(
@@ -207,9 +206,9 @@ function AllowlistSettings( {
 					__nextHasNoMarginBottom
 				/>
 				<FieldError id="edge-rule-ips-error" message={ errors.ips } />
-			</VStack>
+			</Stack>
 			{ visitorIp && (
-				<HStack justify="flex-start" wrap>
+				<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 					<Button
 						variant="secondary"
 						disabled={ disabled || ! canAddVisitorIp }
@@ -222,9 +221,9 @@ function AllowlistSettings( {
 							visitorIp
 						) }
 					</Button>
-				</HStack>
+				</Stack>
 			) }
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<RadioControl
 					label={ __( 'What these addresses skip' ) }
 					selected={ data.action }
@@ -236,8 +235,8 @@ function AllowlistSettings( {
 					onChange={ ( action ) => onChange( { action } ) }
 				/>
 				<FieldError message={ errors.action } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -255,7 +254,7 @@ function getFenceActionLabel( value: string ) {
 function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
 	const actions = getSchemaEnum< string >( entry, 'action' ) ?? [ 'block', 'challenge' ];
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<RadioControl
 				label={ __( 'What to do with matching requests' ) }
 				hideLabelFromVision
@@ -268,7 +267,7 @@ function FenceSettings( { data, entry, errors, disabled, onChange }: SetupStepPr
 				onChange={ ( action ) => onChange( { action } ) }
 			/>
 			<FieldError message={ errors.action ?? errors.status_code } />
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -283,7 +282,7 @@ function ApplyTo( {
 }: SetupStepProps ) {
 	if ( isEditing || ! entry.scopes.includes( 'domain' ) ) {
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<Text>
 					{ data.scope === 'domain'
 						? sprintf(
@@ -294,12 +293,12 @@ function ApplyTo( {
 						: __( 'This rule applies to all of your site’s domains.' ) }
 				</Text>
 				<FieldError message={ errors.domain_name } />
-			</VStack>
+			</Stack>
 		);
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<RadioControl
 				label={ __( 'Apply to' ) }
 				hideLabelFromVision
@@ -318,7 +317,7 @@ function ApplyTo( {
 			/>
 			{ data.scope === 'domain' && (
 				<>
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<SelectControl
 							label={ __( 'Domain' ) }
 							value={ data.domainName }
@@ -334,13 +333,13 @@ function ApplyTo( {
 							__nextHasNoMarginBottom
 						/>
 						<FieldError id="edge-rule-domain-error" message={ errors.domain_name } />
-					</VStack>
+					</Stack>
 					<Notice variant="warning">
 						{ __( 'If you remove this domain from your site, this rule is deleted with it.' ) }
 					</Notice>
 				</>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -349,7 +348,7 @@ export default function SetupStep( props: SetupStepProps ) {
 	const minConditions = getMinConditions( data.ruleKey );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ entry.phase === 'cache' && isEdgeCacheOff && (
 				<Notice variant="warning" title={ __( 'Edge cache is off' ) }>
 					{ __(
@@ -358,31 +357,31 @@ export default function SetupStep( props: SetupStepProps ) {
 				</Notice>
 			) }
 			{ data.ruleKey === 'managed.redirect' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Where to send visitors' ) } level={ 3 } />
 					<RedirectSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.cache_ignore_args' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Parameters to ignore' ) } level={ 3 } />
 					<IgnoreArgsSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.ip_allowlist' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'Addresses to trust' ) } level={ 3 } />
 					<AllowlistSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ data.ruleKey === 'managed.security_fence' && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
 					<FenceSettings { ...props } />
-				</VStack>
+				</Stack>
 			) }
 			{ takesConditions( data.ruleKey ) ? (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'When it applies' ) }
 						description={
@@ -402,7 +401,7 @@ export default function SetupStep( props: SetupStepProps ) {
 						minConditions={ minConditions }
 						onChange={ ( conditions ) => onChange( { conditions } ) }
 					/>
-				</VStack>
+				</Stack>
 			) : (
 				<Text>
 					{ __(
@@ -410,10 +409,10 @@ export default function SetupStep( props: SetupStepProps ) {
 					) }
 				</Text>
 			) }
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader title={ __( 'Apply to' ) } level={ 3 } />
 				<ApplyTo { ...props } />
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

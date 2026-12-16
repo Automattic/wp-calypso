@@ -2,7 +2,7 @@ import { Button, Modal, __experimentalText as Text } from '@wordpress/components
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
 
@@ -21,7 +21,7 @@ export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 							'To delete your account, you‘ll need to <a>cancel any active purchases</a> before proceeding.'
 						),
 						{
-							a: <RouterLinkButton variant="link" to={ purchasesRoute.fullPath } />,
+							a: <RouterLinkButton variant="link" to={ billingPurchasesRoute.fullPath } />,
 						}
 					) }
 				</Text>
@@ -29,7 +29,11 @@ export default function PurchasesModal( { onClose }: PurchasesModalProps ) {
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 						{ __( 'Back' ) }
 					</Button>
-					<RouterLinkButton __next40pxDefaultSize variant="primary" to={ purchasesRoute.fullPath }>
+					<RouterLinkButton
+						__next40pxDefaultSize
+						variant="primary"
+						to={ billingPurchasesRoute.fullPath }
+					>
 						{ __( 'Manage purchases' ) }
 					</RouterLinkButton>
 				</ButtonStack>

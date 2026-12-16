@@ -39,7 +39,7 @@ describe( 'needsPreviousAgencyDashboard', () => {
 		expect( needsPreviousAgencyDashboard( null ) ).toBe( false );
 	} );
 
-	test.each( [ 'dashboard-development', 'dashboard-horizon' ] )(
+	test.each( [ 'development', 'dashboard-development', 'dashboard-horizon' ] )(
 		'keeps agencies that are not on Billing Dragon here on %s',
 		( envId ) => {
 			mockedConfig.mockReturnValue( envId );

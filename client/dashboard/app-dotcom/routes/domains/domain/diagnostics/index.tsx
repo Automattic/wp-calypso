@@ -25,7 +25,7 @@ import './style.scss';
 
 const RECORDS_TO_CHECK = [ 'spf', 'dkim1', 'dkim2', 'dmarc' ];
 
-export default function DomainDiagnostics() {
+export default function DomainDiagnosticsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const navigate = useNavigate();
 

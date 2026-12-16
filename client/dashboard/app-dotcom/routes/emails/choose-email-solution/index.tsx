@@ -16,7 +16,7 @@ import { GoogleWorkspaceCard } from '../../../../emails/plans/components/google-
 import { TitanPlanGrid } from '../../../../emails/plans/components/titan-plan-grid';
 import { useAnnualSavings } from '../../../../emails/plans/hooks/use-annual-savings';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../emails/types';
-import { chooseDomainRoute } from '../choose-domain/route';
+import { emailsChooseDomainRoute } from '../choose-domain/route';
 
 import './style.scss';
 
@@ -25,7 +25,7 @@ import './style.scss';
  * products list, so domain-specific offers like free trials only show up once
  * the user picks a domain.
  */
-export default function ChooseEmailPlan() {
+export default function EmailsChooseEmailSolutionScreen() {
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
@@ -44,7 +44,7 @@ export default function ChooseEmailPlan() {
 		} );
 
 		navigate( {
-			to: chooseDomainRoute.fullPath,
+			to: emailsChooseDomainRoute.fullPath,
 			search: { provider, interval: billingInterval, tier },
 		} );
 	};

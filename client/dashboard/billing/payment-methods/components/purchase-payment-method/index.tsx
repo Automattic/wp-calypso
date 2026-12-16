@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import RouterLink from '../../../../components/router-link';
 import {
 	isExpiredWithNoAutoRenewAttemptsLeft,
@@ -78,7 +78,10 @@ export function PurchasePaymentMethod( {
 	if ( ! purchase.is_rechargeable ) {
 		return (
 			<Stack gap="sm" align="center" justify="flex-start">
-				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
+				<RouterLink
+					to={ billingPurchasePaymentMethodChangeRoute.fullPath }
+					params={ { purchaseId: purchase.ID } }
+				>
 					{ __( 'Add payment method' ) }
 				</RouterLink>
 				{ mightStillAutoRenew( purchase ) && notice }
@@ -127,7 +130,7 @@ export function PurchasePaymentMethod( {
 						size="compact"
 						onClick={ () => {
 							navigate( {
-								to: changePaymentMethodRoute.fullPath,
+								to: billingPurchasePaymentMethodChangeRoute.fullPath,
 								params: { purchaseId: purchase.ID },
 							} );
 						} }
@@ -160,7 +163,7 @@ export function PurchasePaymentMethod( {
 						size="compact"
 						onClick={ () => {
 							navigate( {
-								to: changePaymentMethodRoute.fullPath,
+								to: billingPurchasePaymentMethodChangeRoute.fullPath,
 								params: { purchaseId: purchase.ID },
 							} );
 						} }

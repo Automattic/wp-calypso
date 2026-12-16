@@ -1,11 +1,6 @@
-import {
-	SelectControl,
-	TextControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { SelectControl, TextControl, __experimentalText as Text } from '@wordpress/components';
 import { __, _n } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { ScheduleType, CustomFrequency } from '../../types';
 import { parseSchedule, PREDEFINED_SCHEDULES } from '../../utils/schedules';
@@ -46,7 +41,7 @@ export function ScheduleField( { value, onChange, disabled }: ScheduleFieldProps
 	const frequencyOptions = useMemo( () => getFrequencyOptions( customNumber ), [ customNumber ] );
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<SelectControl
 				__next40pxDefaultSize
 				label={ __( 'Schedule' ) }
@@ -63,7 +58,7 @@ export function ScheduleField( { value, onChange, disabled }: ScheduleFieldProps
 				disabled={ disabled }
 			/>
 			{ scheduleType === 'custom' && (
-				<HStack spacing={ 2 } alignment="bottom" justify="flex-start">
+				<Stack gap="sm" align="flex-end" justify="flex-start">
 					<TextControl
 						label={ __( 'Custom schedule' ) }
 						hideLabelFromVision
@@ -98,11 +93,11 @@ export function ScheduleField( { value, onChange, disabled }: ScheduleFieldProps
 							onChange( `${ clampedNumber }${ freq }` );
 						} }
 					/>
-				</HStack>
+				</Stack>
 			) }
 			<Text variant="muted" size={ 12 }>
 				{ __( 'The specific execution time is randomized to prevent system overload.' ) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

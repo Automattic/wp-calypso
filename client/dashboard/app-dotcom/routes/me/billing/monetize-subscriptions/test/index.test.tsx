@@ -8,7 +8,7 @@ import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../../app/context';
 import { rootRoute } from '../../../../../../app/router/root';
 import { render } from '../../../../../../test-utils';
 import { createMeRoutes } from '../../../../tree';
-import MonetizeSubscriptions from '../index';
+import BillingMonetizeSubscriptionsScreen from '../index';
 
 const API_BASE = 'https://public-api.wordpress.com';
 
@@ -16,19 +16,19 @@ const API_BASE = 'https://public-api.wordpress.com';
 // real route tree. The router is never navigated.
 beforeAll( () => {
 	createRouter( {
-		routeTree: rootRoute.addChildren( createMeRoutes( APP_CONTEXT_DEFAULT_CONFIG ) ),
+		routeTree: rootRoute.addChildren( createMeRoutes() ),
 		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 } );
 
-describe( '<MonetizeSubscriptions>', () => {
+describe( '<BillingMonetizeSubscriptionsScreen>', () => {
 	test( 'does not show the empty state when the request fails', async () => {
 		nock( API_BASE )
 			.get( '/rest/v1.1/me/memberships/subscriptions' )
 			.query( true )
 			.reply( 500, {} );
 
-		render( <MonetizeSubscriptions /> );
+		render( <BillingMonetizeSubscriptionsScreen /> );
 
 		expect( await screen.findByText( 'No results' ) ).toBeVisible();
 		expect( screen.getByRole( 'searchbox', { name: 'Search' } ) ).toBeVisible();

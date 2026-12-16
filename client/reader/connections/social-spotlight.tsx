@@ -31,7 +31,7 @@ import type { SocialPost } from 'calypso/reader/social/types';
  * both at compile time, removing the runtime skip-arms below.
  */
 export type SpotlightConnection =
-	| { protocol: 'atmosphere'; id: number }
+	| { protocol: 'atmosphere'; id: number; pdsHostname?: string | null }
 	| { protocol: 'mastodon'; id: number; instance: string }
 	| { protocol: 'fediverse'; id: number; host: string };
 
@@ -48,6 +48,7 @@ interface SpotlightItem {
 	key: string;
 	protocol: ConnectionProtocol;
 	connectionId: number;
+	pdsHostname?: string | null;
 	post: SocialPost;
 	score: number;
 	href: string;
@@ -251,6 +252,7 @@ export function SocialSpotlight( { connections }: Props ) {
 					key: `${ connection.protocol }-${ connection.id }-${ post.uri }`,
 					protocol: connection.protocol,
 					connectionId: connection.id,
+					pdsHostname: connection.protocol === 'atmosphere' ? connection.pdsHostname : undefined,
 					post,
 					score: scoreFor( post ),
 					href: spotlightHrefFor( connection.protocol, connection.id, post ),
@@ -337,7 +339,7 @@ export function SocialSpotlight( { connections }: Props ) {
 									</div>
 									<span
 										className={ `social-spotlight__badge social-spotlight__badge--${ item.protocol }` }
-										aria-label={ getProtocolLabel( item.protocol ) }
+										aria-label={ getProtocolLabel( item.protocol, item.pdsHostname ) }
 									>
 										{ getProtocolIcon( item.protocol ) }
 									</span>

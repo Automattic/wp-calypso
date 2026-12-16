@@ -236,13 +236,13 @@ export const useComparisonData = () => {
 						url: links.videopress,
 						info: {
 							FREE: {
-								content: translate( '1 video (Up to 1GB)' ),
+								content: translate( '5 videos (Up to 1GB)' ),
 							},
 							GROWTH: {
-								content: translate( '1 video (Up to 1GB)' ),
+								content: translate( '5 videos (Up to 1GB)' ),
 							},
 							SECURITY: {
-								content: translate( '1 video (Up to 1GB)' ),
+								content: translate( '5 videos (Up to 1GB)' ),
 							},
 							COMPLETE: {
 								highlight: true,

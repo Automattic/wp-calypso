@@ -12,7 +12,7 @@ import PageLayout from '../../../../components/page-layout';
 
 import './style.scss';
 
-export default function WordPressAgent() {
+export default function AgentScreen() {
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { pair_token, slack, telegram_id, token, ts, bot } = useConsumeSearchParams( [
 		'pair_token',

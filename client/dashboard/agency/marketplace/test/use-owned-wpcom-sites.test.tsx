@@ -36,7 +36,7 @@ function renderOwnedSites( type?: 'regular' | 'referral' ) {
 }
 
 describe( 'useOwnedWpcomSites', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		sessionStorage.clear();
 	} );
 

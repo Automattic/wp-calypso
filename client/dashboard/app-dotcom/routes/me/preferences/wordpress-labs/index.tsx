@@ -20,7 +20,7 @@ import { getSiteDisplayName } from '../../../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
 
-export default function WordPressLabs() {
+export default function PreferencesWordPressLabsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 
 	const { data: optIn } = useSuspenseQuery( userPreferenceQuery( 'wordpress-labs-opt-in' ) );

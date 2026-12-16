@@ -4,7 +4,7 @@ import { Outlet } from '@tanstack/react-router';
 import { getDeploymentsCalloutProps } from '../../../../../sites/deployments/components/deployments-callout';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 
-function SiteDeployments( { siteSlug }: { siteSlug: string } ) {
+export default function SiteDeploymentsLayout( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	if ( ! site ) {
@@ -17,5 +17,3 @@ function SiteDeployments( { siteSlug }: { siteSlug: string } ) {
 		</HostingFeatureGatedWithCallout>
 	);
 }
-
-export default SiteDeployments;

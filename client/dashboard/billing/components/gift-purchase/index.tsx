@@ -2,7 +2,7 @@ import { wpcomGiftQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { calendar, envelope, info, payment } from '@wordpress/icons';
+import { calendar, envelope, gift, info, payment } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../components/card';
@@ -51,13 +51,30 @@ export function ReceivedGiftBadge( { purchase }: { purchase: Purchase } ) {
 	return <Badge>{ sprintf( __( 'Gift from %s' ), purchase.wpcom_gift_buyer_name ) }</Badge>;
 }
 
+export function ReceivedGiftPurchasedByCard( { purchase }: { purchase: Purchase } ) {
+	if ( ! isReceivedGiftPurchase( purchase ) ) {
+		return null;
+	}
+	return (
+		<OverviewCard
+			icon={ gift }
+			title={ __( 'Purchased by' ) }
+			// OverviewCard truncates a string heading to one line; a node lets a long name wrap.
+			heading={ <span>{ purchase.wpcom_gift_buyer_name }</span> }
+		/>
+	);
+}
+
 export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase } ) {
 	const { data: gift } = useQuery( wpcomGiftQuery( purchase.blog_id ) );
 	const formattedSentDate = useFormattedTime( purchase.subscribed_date, { dateStyle: 'long' } );
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
-	let status: string = gift?.is_claimed ? __( 'Claimed' ) : __( 'Waiting to be claimed' );
+	const status = gift?.is_claimed ? __( 'Claimed' ) : __( 'Pending' );
+	let statusDetail: string | undefined = gift?.is_claimed
+		? undefined
+		: __( 'Waiting to be claimed' );
 	if ( gift?.recipient_name ) {
-		status = gift.is_claimed
+		statusDetail = gift.is_claimed
 			? // translators: %s is the name of the person who received the gift
 				sprintf( __( 'Claimed by %s' ), gift.recipient_name )
 			: // translators: %s is the name of the person receiving the gift
@@ -85,11 +102,18 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 						<OverviewCard
 							icon={ envelope }
 							title={ __( 'Sent to' ) }
-							heading={ gift.recipient_email }
+							heading={ <span>{ gift.recipient_email }</span> }
 						/>
 					) }
 					<OverviewCard icon={ calendar } title={ __( 'Sent on' ) } heading={ formattedSentDate } />
-					{ gift && <OverviewCard icon={ info } title={ __( 'Status' ) } heading={ status } /> }
+					{ gift && (
+						<OverviewCard
+							icon={ info }
+							title={ __( 'Status' ) }
+							heading={ status }
+							description={ statusDetail }
+						/>
+					) }
 					<OverviewCard
 						icon={ payment }
 						title={ __( 'Renewal' ) }

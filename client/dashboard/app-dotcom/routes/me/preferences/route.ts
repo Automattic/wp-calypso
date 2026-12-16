@@ -23,10 +23,8 @@ export const preferencesRoute = createRoute( {
 export const preferencesIndexRoute = createRoute( {
 	getParentRoute: () => preferencesRoute,
 	path: '/',
-	loader: async ( { context } ) => {
-		if ( context.config.supports.reader ) {
-			queryClient.prefetchQuery( readTeamsQuery() );
-		}
+	loader: async () => {
+		queryClient.prefetchQuery( readTeamsQuery() );
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
@@ -34,7 +32,7 @@ export const preferencesIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'preferences' )( {
+		createLazyRoute( 'preferences-index' )( {
 			component: d.default,
 		} )
 	)

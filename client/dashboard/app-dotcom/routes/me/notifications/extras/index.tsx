@@ -27,7 +27,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import type { WpcomNotificationSettings } from '@automattic/api-core';
 
-export default function NotificationsExtras() {
+export default function MeNotificationsExtrasScreen() {
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
 	const { recordTracksEvent } = useAnalytics();
 

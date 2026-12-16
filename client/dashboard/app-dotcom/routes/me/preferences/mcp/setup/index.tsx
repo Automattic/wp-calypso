@@ -14,7 +14,7 @@ import PageLayout from '../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../components/section-header';
 
-function McpSetupComponent() {
+export default function PreferencesMcpSetupScreen() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 
@@ -83,5 +83,3 @@ function McpSetupComponent() {
 		</PageLayout>
 	);
 }
-
-export default McpSetupComponent;

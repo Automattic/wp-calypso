@@ -36,6 +36,7 @@ export const NamePulseResults = () => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,
@@ -52,7 +53,11 @@ export const NamePulseResults = () => {
 		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
-	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
+	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( {
+		anchors: bundleAnchors,
+		query: settledQuery,
+		listedNames,
+	} );
 	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
 		<NamePulseSkipSuggestion query={ settledQuery } />
 	);

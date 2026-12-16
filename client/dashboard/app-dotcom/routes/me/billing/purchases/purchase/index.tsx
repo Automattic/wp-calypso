@@ -19,6 +19,7 @@ import { useAppContext } from '../../../../../../app/context';
 import { ManageSubscriptionCard } from '../../../../../../billing/auto-renew/components/manage-subscription-card';
 import GiftPurchaseSettings, {
 	ReceivedGiftBadge,
+	ReceivedGiftPurchasedByCard,
 } from '../../../../../../billing/components/gift-purchase';
 import AkismetApiKeyCard from '../../../../../../billing/license-keys/components/akismet-api-key-card';
 import JetpackLicenseKeyCard from '../../../../../../billing/license-keys/components/jetpack-license-key-card';
@@ -67,7 +68,7 @@ import {
 	mightStillAutoRenew,
 	isCentennialPurchase,
 } from '../../../../../../utils/purchase';
-import { purchaseSettingsRoute } from './route';
+import { billingPurchaseRoute } from './route';
 import type { Purchase } from '@automattic/api-core';
 
 import './style.scss';
@@ -77,8 +78,8 @@ const SPACING = {
 	SMALL: 'lg',
 } as const;
 
-export default function PurchaseSettings() {
-	const { purchaseId } = purchaseSettingsRoute.useParams();
+export default function BillingPurchaseScreen() {
+	const { purchaseId } = billingPurchaseRoute.useParams();
 	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
 
 	if ( isGiftedPlanPurchase( purchase ) ) {
@@ -320,7 +321,7 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 									if ( isIncluded && purchase.attached_to_purchase_id ) {
 										return (
 											<RouterLink
-												to={ purchaseSettingsRoute.fullPath }
+												to={ billingPurchaseRoute.fullPath }
 												params={ { purchaseId: purchase.attached_to_purchase_id } }
 											>
 												{ parentPurchase && ! parentWillRenew
@@ -346,6 +347,7 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 							/>
 						) ) }
 					<PurchasePriceCard purchase={ purchase } />
+					<ReceivedGiftPurchasedByCard purchase={ purchase } />
 					{ isEmailPlan && ownerOrMailboxCard }
 					{ isEmailPlan && siteCard }
 					{ purchase.is_jetpack_plan_or_product && (

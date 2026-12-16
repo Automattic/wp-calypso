@@ -82,7 +82,7 @@ function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } 
 	);
 }
 
-export default function SecurityLegacyContactPrint() {
+export default function SecurityLegacyContactPrintScreen() {
 	const { data: [ contact ] = [] } = useSuspenseQuery( legacyContactsQuery() );
 
 	return (

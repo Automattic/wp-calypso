@@ -26,9 +26,9 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../utils/domain';
-import { addMailboxRoute } from '../add-mailbox/domain/provider/interval/route';
-import { chooseEmailSolutionRoute } from '../choose-email-solution/domain/route';
-import { chooseDomainRoute } from './route';
+import { emailsAddMailboxRoute } from '../add-mailbox/domain/provider/interval/route';
+import { emailsChooseEmailSolutionDomainRoute } from '../choose-email-solution/domain/route';
+import { emailsChooseDomainRoute } from './route';
 
 import './style.scss';
 
@@ -46,10 +46,10 @@ function canBuyPlanDirectly( domain: Domain, provider: MailboxProvider ) {
 	);
 }
 
-export default function ChooseDomain() {
+export default function EmailsChooseDomainScreen() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { provider, interval, tier } = chooseDomainRoute.useSearch();
+	const { provider, interval, tier } = emailsChooseDomainRoute.useSearch();
 
 	const { data: allDomains, isLoading: isLoading } = useQuery( domainsQuery() );
 	// Non-owners are allowed through: the next step explains what they can't buy via
@@ -94,7 +94,7 @@ export default function ChooseDomain() {
 			const domain = await fetchDomain( d.domain );
 			if ( domain && canBuyPlanDirectly( domain, provider ) ) {
 				router.navigate( {
-					to: addMailboxRoute.to,
+					to: emailsAddMailboxRoute.to,
 					params: { domain: d.domain, provider, interval },
 					search: { tier },
 				} );
@@ -103,7 +103,7 @@ export default function ChooseDomain() {
 		}
 
 		router.navigate( {
-			to: chooseEmailSolutionRoute.to,
+			to: emailsChooseEmailSolutionDomainRoute.to,
 			params: { domain: d.domain },
 		} );
 	};

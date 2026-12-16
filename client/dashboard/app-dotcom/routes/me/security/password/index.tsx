@@ -47,7 +47,7 @@ const form: Form = {
 	fields: [ 'password' ],
 };
 
-export default function SecurityPassword() {
+export default function SecurityPasswordScreen() {
 	const { recordTracksEvent } = useAnalytics();
 
 	const mutation = useMutation(

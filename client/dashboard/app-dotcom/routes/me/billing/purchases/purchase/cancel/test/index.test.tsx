@@ -22,7 +22,7 @@ import { vi } from 'vitest';
 import Snackbars from '../../../../../../../../app/snackbars';
 import KeepSubscriptionButton from '../../../../../../../../billing/purchase-cancellation/components/keep-subscription-button';
 import { render } from '../../../../../../../../test-utils';
-import CancelPurchase from '../index';
+import BillingPurchaseCancelScreen from '../index';
 import type { Domain, PlanProduct, Purchase } from '@automattic/api-core';
 
 vi.mock( '../../../../../../domains/domain/route', () => ( {
@@ -30,15 +30,15 @@ vi.mock( '../../../../../../domains/domain/route', () => ( {
 } ) );
 
 vi.mock( '../route', () => ( {
-	cancelPurchaseRoute: { fullPath: '__root__', useParams: () => ( { purchaseId: '123' } ) },
+	billingPurchaseCancelRoute: { fullPath: '__root__', useParams: () => ( { purchaseId: '123' } ) },
 } ) );
 
 vi.mock( '../../route', () => ( {
-	purchaseSettingsRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
+	billingPurchaseRoute: { fullPath: '/me/billing/purchases/$purchaseId' },
 } ) );
 
 vi.mock( '../../../route', () => ( {
-	purchasesRoute: { to: '/me/billing/purchases' },
+	billingPurchasesRoute: { to: '/me/billing/purchases' },
 } ) );
 
 const purchase = {
@@ -130,7 +130,7 @@ function renderRemoveFlow( {
 
 	return render(
 		<>
-			<CancelPurchase />
+			<BillingPurchaseCancelScreen />
 			{ withSnackbars && <Snackbars /> }
 		</>,
 		{ queryClient }
@@ -221,16 +221,16 @@ const exposureCalls = (
 	recordTracksEvent: ( name: string, properties?: Record< string, unknown > ) => void
 ) => vi.mocked( recordTracksEvent ).mock.calls.filter( ( [ name ] ) => name === EXPOSURE );
 
-describe( '<CancelPurchase />', () => {
+describe( '<BillingPurchaseCancelScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
+		window.localStorage.clear();
 		assignControl();
 		// A Tracks anonymous id lets ExPlat ask for an assignment straight away, skipping its 5 second wait.
 		document.cookie = 'tk_ai=test-anon-id; path=/';
 	} );
 
 	afterEach( () => {
-		window.localStorage.clear();
 		document.cookie = 'tk_ai=; path=/; max-age=-1';
 	} );
 
@@ -285,6 +285,7 @@ describe( '<CancelPurchase />', () => {
 					EXPOSURE,
 					expect.objectContaining( {
 						cancellation_reason: 'foundBetterValue',
+						variation_shown: 'new_flow',
 						cancellation_flow: 'remove',
 						product_slug: 'value_bundle',
 						purchase_id: 123,
@@ -394,7 +395,7 @@ describe( '<CancelPurchase />', () => {
 			const { request, answer } = holdAssignment();
 			nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
 			const user = userEvent.setup();
-			renderRemoveFlow();
+			const { recordTracksEvent } = renderRemoveFlow();
 
 			await user.click( await screen.findByRole( 'checkbox' ) );
 			expect( request.isDone() ).toBe( false );
@@ -408,13 +409,16 @@ describe( '<CancelPurchase />', () => {
 			await pickReason( user, lackOfCustomization );
 
 			expect( await screen.findByRole( 'list', { name: optionsListName } ) ).toBeVisible();
+			expect( exposureCalls( recordTracksEvent ) ).toEqual( [
+				[ EXPOSURE, expect.objectContaining( { variation_shown: 'new_flow' } ) ],
+			] );
 		} );
 
 		test( 'shows the control survey when the assignment request fails', async () => {
 			const request = mockAssignmentRequest().reply( 500, {} );
 			nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/js-error' ).reply( 200, {} );
 			const user = userEvent.setup();
-			renderRemoveFlow();
+			const { recordTracksEvent } = renderRemoveFlow();
 			await startSurvey( user );
 			await waitFor( () => expect( request.isDone() ).toBe( true ) );
 
@@ -424,6 +428,9 @@ describe( '<CancelPurchase />', () => {
 				await screen.findByRole( 'heading', { name: 'Let us build your site for you' } )
 			).toBeVisible();
 			expect( screen.queryByRole( 'list', { name: optionsListName } ) ).not.toBeInTheDocument();
+			expect( exposureCalls( recordTracksEvent ) ).toEqual( [
+				[ EXPOSURE, expect.objectContaining( { variation_shown: 'control' } ) ],
+			] );
 		} );
 
 		test( 'asks for the assignment only after auto-renew is turned off', async () => {
@@ -744,7 +751,13 @@ describe( '<CancelPurchase />', () => {
 				screen.queryByRole( 'button', { name: 'Get a free month' } )
 			).not.toBeInTheDocument();
 			expect( exposureCalls( recordTracksEvent ) ).toEqual( [
-				[ EXPOSURE, expect.objectContaining( { cancellation_reason: 'foundBetterValue' } ) ],
+				[
+					EXPOSURE,
+					expect.objectContaining( {
+						cancellation_reason: 'foundBetterValue',
+						variation_shown: 'control',
+					} ),
+				],
 			] );
 		} );
 

@@ -36,7 +36,7 @@ import { domainRoute } from './route';
 
 import './style.scss';
 
-export default function DomainOverview() {
+export default function DomainOverviewScreen() {
 	const locale = useLocale();
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -98,11 +98,7 @@ export default function DomainOverview() {
 									{ label: __( 'Domains' ), href: '/domains' },
 									{ label: domain.domain, href: '' },
 								] }
-								renderItemLink={ ( { href, label, ...rest } ) => (
-									<Link to={ href } { ...rest }>
-										{ label }
-									</Link>
-								) }
+								renderItemLink={ ( { href, label, ...rest } ) => <Link to={ href } { ...rest } /> }
 							/>
 						}
 						title={ wrappableDomainName }

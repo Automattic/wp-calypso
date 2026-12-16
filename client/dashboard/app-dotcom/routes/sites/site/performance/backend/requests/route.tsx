@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { siteRoute } from '../../../route';
 import { sitePerformanceBackendRoute } from '../route';
 
-export const sitePerformanceBackendRequestDetailRoute = createRoute( {
+export const sitePerformanceBackendRequestsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -34,10 +34,10 @@ export const sitePerformanceBackendRequestDetailRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-performance-backend-request-detail' )( {
+		createLazyRoute( 'site-performance-backend-requests' )( {
 			component: () => {
 				const { siteSlug } = siteRoute.useParams();
-				const { method, route, bucket } = sitePerformanceBackendRequestDetailRoute.useSearch();
+				const { method, route, bucket } = sitePerformanceBackendRequestsRoute.useSearch();
 				return (
 					<d.default siteSlug={ siteSlug } method={ method } route={ route } bucket={ bucket } />
 				);

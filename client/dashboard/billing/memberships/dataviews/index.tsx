@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Fields } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
-import { monetizeSubscriptionRoute } from '../../../app-dotcom/routes/me/billing/monetize-subscriptions/subscription/route';
+import { billingMonetizeSubscriptionRoute } from '../../../app-dotcom/routes/me/billing/monetize-subscriptions/subscription/route';
 import {
 	MonetizeSubscriptionIcon,
 	MonetizeSubscriptionTerms,
@@ -34,7 +34,7 @@ export function getMonetizeFieldDefinitions(): Fields< MonetizeSubscription > {
 				return (
 					<Link
 						title={ __( 'Manage purchase' ) }
-						to={ monetizeSubscriptionRoute.fullPath }
+						to={ billingMonetizeSubscriptionRoute.fullPath }
 						params={ { subscriptionId: item.ID } }
 					>
 						<MonetizeSubscriptionIcon subscription={ item } />
@@ -57,7 +57,7 @@ export function getMonetizeFieldDefinitions(): Fields< MonetizeSubscription > {
 				return (
 					<Link
 						title={ __( 'Manage purchase' ) }
-						to={ monetizeSubscriptionRoute.fullPath }
+						to={ billingMonetizeSubscriptionRoute.fullPath }
 						params={ { subscriptionId: item.ID } }
 					>
 						{ item.title }

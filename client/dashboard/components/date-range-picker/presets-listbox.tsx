@@ -1,10 +1,6 @@
-import {
-	Button,
-	__experimentalVStack as VStack,
-	Composite,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, Composite, VisuallyHidden } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { presetDefs } from './utils';
 import type { PresetId } from './utils';
 
@@ -29,7 +25,13 @@ export function PresetsListbox( {
 	];
 
 	return (
-		<VStack justify="flex-start" alignment="stretch" spacing={ 1 } className="daterange-presets">
+		<Stack
+			direction="column"
+			gap="xs"
+			align="stretch"
+			justify="flex-start"
+			className="daterange-presets"
+		>
 			<VisuallyHidden id={ labelId }>{ __( 'Date range presets' ) }</VisuallyHidden>
 			<Composite
 				aria-labelledby={ labelId }
@@ -39,7 +41,7 @@ export function PresetsListbox( {
 				virtualFocus
 				role="listbox"
 			>
-				<VStack justify="flex-start" alignment="stretch" spacing={ 1 }>
+				<Stack direction="column" gap="xs" align="stretch" justify="flex-start">
 					{ items.map( ( preset ) => {
 						const isSelected = activePresetId === preset.id;
 						return (
@@ -56,8 +58,8 @@ export function PresetsListbox( {
 							</Composite.Item>
 						);
 					} ) }
-				</VStack>
+				</Stack>
 			</Composite>
-		</VStack>
+		</Stack>
 	);
 }

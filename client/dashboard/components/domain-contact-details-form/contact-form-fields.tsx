@@ -1,16 +1,11 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	CheckboxControl,
-	// eslint-disable-next-line wpcalypso/no-unsafe-wp-apis
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { CheckboxControl, __experimentalText as Text } from '@wordpress/components';
 import { type Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import InlineSupportLink from '../inline-support-link';
 import Notice from '../notice';
@@ -264,7 +259,7 @@ export const getContactFormFields = (
 			Edit: ( { field, onChange, data, hideLabelFromVision } ) => {
 				const { id, getValue } = field;
 				return (
-					<HStack spacing={ 0 } alignment="start" justify="flex-start">
+					<Stack align="start" justify="flex-start">
 						<CheckboxControl
 							__nextHasNoMarginBottom
 							label=""
@@ -285,7 +280,7 @@ export const getContactFormFields = (
 								) }
 							</Text>
 						) }
-					</HStack>
+					</Stack>
 				);
 			},
 		},

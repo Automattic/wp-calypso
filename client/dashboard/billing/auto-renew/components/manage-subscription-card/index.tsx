@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { Card, CardBody } from '../../../../components/card';
 import ConfirmModal from '../../../../components/confirm-modal';
 import { isIncludedWithPlan, isOneTimePurchase } from '../../../../utils/purchase';
@@ -53,7 +53,7 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 	const disableAutoRenew = () => {
 		if ( isSplitCancelRemoveEnabled ) {
 			navigate( {
-				to: cancelPurchaseRoute.fullPath,
+				to: billingPurchaseCancelRoute.fullPath,
 				params: { purchaseId: purchase.ID },
 				search: { intent: 'auto-renew' as const },
 			} );
