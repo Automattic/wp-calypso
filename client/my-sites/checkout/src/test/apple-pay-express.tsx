@@ -153,6 +153,7 @@ function renderCheckout( {
 		processor,
 		onPaymentError,
 		unmount: view.unmount,
+		rerender: () => view.rerender( ui() ),
 		setBlocked: ( isBlocked: boolean ) => {
 			state.isBlocked = isBlocked;
 			view.rerender( ui() );
@@ -267,8 +268,11 @@ describe( 'createApplePayExpressMethod', () => {
 	test( 'stops holding back the payment method list if Stripe never answers', () => {
 		vi.useFakeTimers();
 		try {
-			renderCheckout();
-			act( () => vi.advanceTimersByTime( 4999 ) );
+			const { rerender } = renderCheckout();
+			act( () => vi.advanceTimersByTime( 3000 ) );
+			// Checkout re-renders a lot while it loads; that mustn't restart the wait.
+			rerender();
+			act( () => vi.advanceTimersByTime( 1999 ) );
 			expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loading' );
 			act( () => vi.advanceTimersByTime( 1 ) );
 			expect( screen.getByTestId( 'loading' ) ).toHaveTextContent( 'loaded' );
@@ -379,7 +383,9 @@ describe( 'createApplePayExpressMethod', () => {
 		expect( event.paymentFailed ).not.toHaveBeenCalled();
 		expect( onPaymentError ).toHaveBeenCalledTimes( 1 );
 		expect( onPaymentError ).toHaveBeenCalledWith(
-			expect.objectContaining( { transactionError: expect.stringMatching( /not valid/ ) } )
+			expect.objectContaining( {
+				transactionError: 'Please check the details above, then pay again.',
+			} )
 		);
 	} );
 

@@ -107,6 +107,13 @@ function ApplePayExpressButton( {
 	useEffect( () => {
 		if ( isAvailable !== undefined ) {
 			togglePaymentMethod( APPLE_PAY_ID, isAvailable );
+		}
+	}, [ isAvailable, togglePaymentMethod ] );
+
+	// Separate from the toggle, which changes on every render and would
+	// restart the timer.
+	useEffect( () => {
+		if ( isAvailable !== undefined ) {
 			onLoaded();
 			return;
 		}
@@ -114,7 +121,7 @@ function ApplePayExpressButton( {
 		// holding the list back if Stripe never answers.
 		const timer = setTimeout( onLoaded, LOADING_TIMEOUT_MS );
 		return () => clearTimeout( timer );
-	}, [ isAvailable, togglePaymentMethod, onLoaded ] );
+	}, [ isAvailable, onLoaded ] );
 
 	// The payment sheet can stay open while checkout changes behind it, so the
 	// handlers need the current values, even after awaiting.
@@ -145,6 +152,23 @@ function ApplePayExpressButton( {
 			hasTransactionStarted.current = true;
 		}
 	}, [ transactionStatus ] );
+
+	// When checkout's own form checks fail (terms not accepted, say), it returns
+	// an error without starting the payment or showing one, and the sheet is
+	// gone by now. Whether the payment started is only certain once checkout
+	// has re-rendered, so decide here rather than straight after paying.
+	const [ hasPaymentFailed, setHasPaymentFailed ] = useState( false );
+	useEffect( () => {
+		if ( ! hasPaymentFailed ) {
+			return;
+		}
+		setHasPaymentFailed( false );
+		if ( ! hasTransactionStarted.current ) {
+			// Checkout's own message is a fallback not meant for buyers.
+			setTransactionError( __( 'Please check the details above, then pay again.' ) );
+		}
+	}, [ hasPaymentFailed, setTransactionError, __ ] );
+
 	const approvedPriceKey = useRef< string | null >( null );
 	const isConfirming = useRef( false );
 
@@ -246,13 +270,8 @@ function ApplePayExpressButton( {
 				stripeConfiguration,
 				applePayFlow: 'qr_code',
 			} );
-			// When checkout's own form checks fail (terms not accepted, say), it
-			// returns an error without showing it, and the sheet is gone by now.
-			if (
-				response.type === PaymentProcessorResponseType.ERROR &&
-				! hasTransactionStarted.current
-			) {
-				showError( response.payload );
+			if ( response.type === PaymentProcessorResponseType.ERROR ) {
+				setHasPaymentFailed( true );
 			}
 		} catch ( error ) {
 			// `processPayment()` has already reported it.
