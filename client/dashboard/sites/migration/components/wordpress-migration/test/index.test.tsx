@@ -95,6 +95,10 @@ const configurePath = '/wpcom/v2/sites/42/wordpress-migration/configure';
 const runPath = '/wpcom/v2/sites/42/wordpress-migration/run';
 
 describe( 'WordPressMigration', () => {
+	beforeEach( () => {
+		window.localStorage.clear();
+	} );
+
 	afterEach( () => {
 		vi.useRealTimers();
 		queryClient.clear();
@@ -103,7 +107,6 @@ describe( 'WordPressMigration', () => {
 		focusManager.setFocused( undefined );
 		window.history.replaceState( {}, '', '/' );
 		window._sva = undefined;
-		window.localStorage.clear();
 	} );
 
 	test( 'asks for the migration survey once per migration, even when the run is resumed', async () => {

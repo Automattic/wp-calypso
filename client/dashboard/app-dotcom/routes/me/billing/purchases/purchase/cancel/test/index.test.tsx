@@ -224,8 +224,6 @@ const exposureCalls = (
 describe( '<BillingPurchaseCancelScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
-		// Clear here, not in `afterEach`: that runs before the screen unmounts, and an unmount runs
-		// any pending effect, which would then ask ExPlat for a new assignment.
 		window.localStorage.clear();
 		assignControl();
 		// A Tracks anonymous id lets ExPlat ask for an assignment straight away, skipping its 5 second wait.
