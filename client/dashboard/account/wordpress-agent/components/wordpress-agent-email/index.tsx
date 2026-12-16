@@ -237,7 +237,7 @@ export default function WordPressAgentEmail() {
 					<SectionHeader
 						level={ 3 }
 						title={
-							<ChannelTitle icon={ <Icon icon={ envelope } size={ 24 } /> }>
+							<ChannelTitle icon={ <Icon icon={ envelope } size={ 20 } /> }>
 								{ __( 'Chat via email' ) }
 							</ChannelTitle>
 						}

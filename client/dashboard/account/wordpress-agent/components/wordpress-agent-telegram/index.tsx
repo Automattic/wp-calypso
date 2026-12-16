@@ -301,7 +301,7 @@ export default function WordPressAgentTelegram( {
 					<SectionHeader
 						level={ 3 }
 						title={
-							<ChannelTitle icon={ <img src={ TelegramLogo } alt="" width={ 24 } height={ 24 } /> }>
+							<ChannelTitle icon={ <img src={ TelegramLogo } alt="" width={ 20 } height={ 20 } /> }>
 								{ __( 'Message on Telegram' ) }
 							</ChannelTitle>
 						}

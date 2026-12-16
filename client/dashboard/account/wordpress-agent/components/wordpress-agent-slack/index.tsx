@@ -228,7 +228,7 @@ export default function WordPressAgentSlack( {
 					<SectionHeader
 						level={ 3 }
 						title={
-							<ChannelTitle icon={ <img src={ SlackMark } alt="" width={ 24 } height={ 24 } /> }>
+							<ChannelTitle icon={ <img src={ SlackMark } alt="" width={ 20 } height={ 20 } /> }>
 								{ installTitle }
 							</ChannelTitle>
 						}
