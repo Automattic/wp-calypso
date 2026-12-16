@@ -2,6 +2,7 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
+import { BigSkyLogo } from '@automattic/components/src/logos/big-sky-logo';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import {
@@ -16,7 +17,8 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
+import AgentLogoStack from '../../../account/mcp/components/agent-logo-stack';
+import { siteAIAgentsRoute } from '../../../app-dotcom/routes/sites/site/ai-agents/route';
 import { siteBackupsRoute } from '../../../app-dotcom/routes/sites/site/backups/route';
 import { siteDeploymentsRoute } from '../../../app-dotcom/routes/sites/site/deployments/route';
 import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';
@@ -204,6 +206,19 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 					{ __( 'Deployments' ) }
 				</SidebarMenuItem>
 			) }
+			{ isEnabled( 'wordpress-ai-tools' ) &&
+				isAvailable( siteAIAgentsRoute ) &&
+				siteTypeSupports.settingsGeneralAITools &&
+				site.capabilities?.manage_options &&
+				! isSelfHostedJetpackConnected( site ) && (
+					<SidebarMenuItem
+						icon={ <BigSkyLogo.CentralLogo heartless size={ 20 } fill="currentColor" /> }
+						suffix={ <AgentLogoStack /> }
+						to={ `/sites/${ siteSlug }/ai-agents` }
+					>
+						{ __( 'AI agents' ) }
+					</SidebarMenuItem>
+				) }
 			{ isAvailable( siteSettingsRoute ) &&
 				siteTypeSupports.settings &&
 				site.capabilities?.manage_options &&

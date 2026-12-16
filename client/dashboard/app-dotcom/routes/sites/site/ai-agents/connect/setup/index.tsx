@@ -13,7 +13,13 @@ import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
 
-export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsSetupScreen( {
+	siteSlug,
+	permissionsPath = `/sites/${ siteSlug }/ai-agents/permissions`,
+}: {
+	siteSlug: string;
+	permissionsPath?: string;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
@@ -38,17 +44,17 @@ export default function SiteSettingsAIToolsSetupScreen( { siteSlug }: { siteSlug
 							<SectionHeader level={ 3 } title={ __( 'Setup Required' ) } />
 							<Stack direction="column" gap="lg">
 								<Text as="p" variant="muted">
-									{ __( 'MCP access is not enabled for this site.' ) }
+									{ __( 'Connected agents can’t access this site yet.' ) }
 								</Text>
 								<Text as="p" variant="muted">
-									{ __( 'Enable MCP access for this site before connecting your AI agent.' ) }
+									{ __( 'Allow connected agents in Permissions before connecting your AI agent.' ) }
 								</Text>
 								<RouterLinkButton
-									to={ `/sites/${ siteSlug }/settings/ai-tools` }
+									to={ permissionsPath }
 									variant="primary"
 									className="mcp-setup__action-button"
 								>
-									{ __( 'Go to Site MCP settings' ) }
+									{ __( 'Go to Permissions' ) }
 								</RouterLinkButton>
 							</Stack>
 						</Stack>

@@ -16,7 +16,7 @@ import {
 import '..';
 import '../../../../layout';
 
-describe( '/sites/$siteSlug/settings/ai-tools/write', () => {
+describe( '/sites/$siteSlug/ai-agents/permissions/write', () => {
 	beforeEach( () => {
 		config.enable( 'wordpress-ai-tools' );
 		mockSite();
@@ -34,7 +34,9 @@ describe( '/sites/$siteSlug/settings/ai-tools/write', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/write` );
+		mockSite();
+
+		renderRoute( `/sites/${ testSite.slug }/ai-agents/permissions/write` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
 	} );

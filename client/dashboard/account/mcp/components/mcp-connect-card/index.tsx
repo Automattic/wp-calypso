@@ -111,7 +111,7 @@ function AccessOffNotice( {
 	return (
 		<Notice
 			variant="warning"
-			title={ isSite ? __( 'MCP access is off for this site' ) : __( 'Access is off' ) }
+			title={ isSite ? __( 'Access is off for this site' ) : __( 'Access is off' ) }
 			actions={
 				<Button
 					__next40pxDefaultSize
@@ -121,7 +121,7 @@ function AccessOffNotice( {
 					isBusy={ isTurningOn }
 					disabled={ isTurningOn }
 				>
-					{ isSite ? __( 'Turn on MCP access' ) : __( 'Turn on access' ) }
+					{ __( 'Turn on access' ) }
 				</Button>
 			}
 		>
@@ -166,6 +166,7 @@ export default function McpConnectCard( {
 	onTurnOn,
 	isTurningOn,
 	siteSlug,
+	setupPath,
 }: {
 	mcpEnabled: boolean;
 	addedSiteCount?: number;
@@ -173,6 +174,8 @@ export default function McpConnectCard( {
 	isTurningOn: boolean;
 	/** Shows the card on a site's settings, where the toggle covers only that site. */
 	siteSlug?: string;
+	/** The site's manual setup page, when it differs from its AI agents section. */
+	setupPath?: string;
 } ) {
 	const isSite = siteSlug !== undefined;
 	const { recordTracksEvent } = useAnalytics();
@@ -303,7 +306,7 @@ export default function McpConnectCard( {
 							size="small"
 							to={
 								isSite
-									? `/sites/${ siteSlug }/settings/ai-tools/setup`
+									? ( setupPath ?? `/sites/${ siteSlug }/ai-agents/connect/setup` )
 									: '/me/ai-agents/connect/setup'
 							}
 						>

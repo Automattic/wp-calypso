@@ -2,19 +2,20 @@ import { userSettingsQuery, siteBySlugQuery, queryClient } from '@automattic/api
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { siteRoute } from '../../../route';
-import { siteSettingsAIToolsRoute, redirectSiteAiToolsSubpageToHub } from '../route';
+import { redirectSiteAIAgentsSubpageToHub } from '../../route';
+import { siteAIAgentsConnectRoute } from '../route';
 
-export const siteSettingsAIToolsWriteRoute = createRoute( {
+export const siteAIAgentsConnectSetupRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Write' ),
+				title: __( 'Connect AI agent' ),
 			},
 		],
 	} ),
-	getParentRoute: () => siteSettingsAIToolsRoute,
-	path: 'write',
-	beforeLoad: redirectSiteAiToolsSubpageToHub,
+	getParentRoute: () => siteAIAgentsConnectRoute,
+	path: 'setup',
+	beforeLoad: redirectSiteAIAgentsSubpageToHub,
 	loader: async ( { params: { siteSlug } } ) => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
@@ -23,7 +24,7 @@ export const siteSettingsAIToolsWriteRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-ai-tools-write' )( {
+		createLazyRoute( 'site-ai-agents-connect-setup' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

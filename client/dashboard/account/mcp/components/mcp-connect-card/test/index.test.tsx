@@ -264,7 +264,7 @@ describe( '<McpConnectCard />', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
-			'/sites/example.wordpress.com/settings/ai-tools/setup'
+			'/sites/example.wordpress.com/ai-agents/connect/setup'
 		);
 		expect(
 			screen.getByText(
@@ -273,13 +273,13 @@ describe( '<McpConnectCard />', () => {
 		).toBeVisible();
 	} );
 
-	test( 'on a site, offers to turn MCP access on for that site', async () => {
+	test( 'on a site, offers to turn access on for that site', async () => {
 		const onTurnOn = vi.fn();
 		renderCard( { siteSlug: 'example.wordpress.com', mcpEnabled: false, onTurnOn } );
 
-		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 
 		expect( onTurnOn ).toHaveBeenCalled();
 	} );

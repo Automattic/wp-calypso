@@ -25,7 +25,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import { getSiteDisplayName } from '../../../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../../../utils/site-types';
 import { getSiteDisplayUrl, getSiteJetpackMcpSettingsUrl } from '../../../../../../utils/site-url';
-import { siteSettingsAIToolsRoute } from '../../../../sites/site/settings/ai-tools/route';
+import { siteAIAgentsPermissionsRoute } from '../../../../sites/site/ai-agents/permissions/route';
 import type { Site } from '@automattic/api-core';
 
 /**
@@ -52,7 +52,7 @@ function SiteManageButton( { site }: { site: Site } ) {
 		<RouterLinkButton
 			variant="tertiary"
 			size="compact"
-			to={ siteSettingsAIToolsRoute.fullPath }
+			to={ siteAIAgentsPermissionsRoute.fullPath }
 			params={ { siteSlug: site.slug } }
 		>
 			{ __( 'Manage' ) }

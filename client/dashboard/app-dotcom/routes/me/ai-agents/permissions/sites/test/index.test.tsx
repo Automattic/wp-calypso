@@ -9,7 +9,7 @@ import type { Site, UserSettings } from '@automattic/api-core';
 
 // Route.fullPath only initializes once a router processes the route tree, so in
 // this harness the component passes to={ undefined }. Mirror the production
-// template (/sites/$siteSlug/settings/ai-tools) and substitute the params the
+// template (/sites/$siteSlug/ai-agents/permissions) and substitute the params the
 // component supplies, which is the part under test here.
 vi.mock( '../../../../../../../components/router-link-button', () => ( {
 	__esModule: true,
@@ -21,7 +21,7 @@ vi.mock( '../../../../../../../components/router-link-button', () => ( {
 		params?: { siteSlug?: string };
 		children: React.ReactNode;
 	} ) => (
-		<a { ...props } href={ `/sites/${ params?.siteSlug }/settings/ai-tools` }>
+		<a { ...props } href={ `/sites/${ params?.siteSlug }/ai-agents/permissions` }>
 			{ children }
 		</a>
 	),
@@ -116,7 +116,7 @@ describe( '<AgentsPermissionsSitesScreen> Manage link', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manage' } ) ).toHaveAttribute(
 			'href',
-			`/sites/${ ATOMIC_SITE.slug }/settings/ai-tools`
+			`/sites/${ ATOMIC_SITE.slug }/ai-agents/permissions`
 		);
 	} );
 
@@ -126,7 +126,7 @@ describe( '<AgentsPermissionsSitesScreen> Manage link', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manage' } ) ).toHaveAttribute(
 			'href',
-			`/sites/${ SIMPLE_SITE.slug }/settings/ai-tools`
+			`/sites/${ SIMPLE_SITE.slug }/ai-agents/permissions`
 		);
 	} );
 

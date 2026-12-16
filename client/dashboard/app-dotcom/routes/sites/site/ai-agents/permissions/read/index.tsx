@@ -161,8 +161,8 @@ export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug:
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'MCP settings saved.' ),
-			error: __( 'Failed to save MCP settings.' ),
+			success: __( 'Permissions saved.' ),
+			error: __( 'Failed to save permissions.' ),
 		} )
 	);
 

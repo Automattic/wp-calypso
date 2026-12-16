@@ -266,7 +266,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		const agentToggle = screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent' } );
 		expect( agentToggle ).toBeDisabled();
 
-		expect( screen.getByRole( 'heading', { name: 'Email WordPress Agent' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Chat via email' } ) ).toBeVisible();
 		const emailToggle = screen.getByRole( 'checkbox', {
 			name: 'Enable WordPress Agent email address',
 		} );
@@ -286,7 +286,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		);
 
 		const telegramButton = screen.getByRole( 'button', {
-			name: /Connect WordPress Agent to Telegram/,
+			name: /Message on Telegram/,
 		} );
 		expect( telegramButton ).toHaveClass( 'dashboard-summary-button' );
 		expect( telegramButton ).toHaveAttribute( 'aria-disabled', 'true' );
@@ -294,7 +294,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		const connectHeading = screen.getByRole( 'heading', {
 			name: 'Connect your AI tool to this site',
 		} );
-		const accessHeading = screen.getByRole( 'heading', { name: 'External AI agent access' } );
+		const accessHeading = screen.getByRole( 'checkbox', { name: 'Allow connected agents' } );
 		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
 		expect( connectHeading.compareDocumentPosition( accessHeading ) ).toBe(
 			Node.DOCUMENT_POSITION_FOLLOWING
@@ -305,9 +305,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect( agentUpsell.compareDocumentPosition( agentHeading ) ).toBe(
 			Node.DOCUMENT_POSITION_FOLLOWING
 		);
-		expect(
-			screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
 		expect( connectHeading ).toBeVisible();
 		expect( accessHeading ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
@@ -324,10 +322,8 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
 		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
-		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
-		expect(
-			screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
-		).toBeEnabled();
+		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent' } ) ).toBeDisabled();
 	} );
 
@@ -335,10 +331,8 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		renderAIToolsSettings( '', true, site, true, true );
 
 		expect( await screen.findByText( 'Learn more' ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'External AI agent access' } ) ).toBeVisible();
-		expect(
-			screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
-		).toBeEnabled();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeVisible();
+		expect( screen.getByRole( 'checkbox', { name: 'Allow connected agents' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
 		expect(
@@ -348,7 +342,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
 		);
-		expect( screen.queryByText( 'MCP access is off for this site' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Access is off for this site' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
 	} );
 
@@ -396,8 +390,8 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			} );
 
 			const control = initiallyEnabled
-				? screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
-				: screen.getByRole( 'button', { name: 'Turn on MCP access' } );
+				? screen.getByRole( 'checkbox', { name: 'Allow connected agents' } )
+				: screen.getByRole( 'button', { name: 'Turn on access' } );
 			await user.click( control );
 			await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 			unmount();
@@ -417,10 +411,10 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'Connect your AI tool to this site' } )
 		).toBeVisible();
-		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
+		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on access' } ) );
 
 		await waitFor( () => expect( save.isDone() ).toBe( true ) );
 		expect( body ).toMatchObject( {
@@ -581,10 +575,11 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		mockClipboard();
 		renderAIToolsSettings();
 
-		expect( screen.getByRole( 'heading', { name: 'Email WordPress Agent' } ) ).toBeVisible();
-		expect(
-			screen.getByRole( 'link', { name: /Connect WordPress Agent to Telegram/ } )
-		).toHaveAttribute( 'href', '/me/ai-agents/wordpress-agent' );
+		expect( screen.getByRole( 'heading', { name: 'Chat via email' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: /Message on Telegram/ } ) ).toHaveAttribute(
+			'href',
+			'/me/ai-agents/wordpress-agent'
+		);
 		expect(
 			screen.getByText(
 				'Connect your WordPress.com account to Telegram. This connection is shared across multiple sites.'
@@ -806,7 +801,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 
 		renderAIToolsSettings( '', false, jetpackSite );
 
-		expect( screen.getByRole( 'heading', { name: 'Email WordPress Agent' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Chat via email' } ) ).toBeVisible();
 		await waitFor( () => {
 			expect( settingsScope.isDone() ).toBe( true );
 		} );

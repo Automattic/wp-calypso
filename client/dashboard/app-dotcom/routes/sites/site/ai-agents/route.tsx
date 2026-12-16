@@ -12,29 +12,28 @@ import {
 	dashboardRedirect,
 	redirectAsNotAllowed,
 	redirectIfTwoStepReauthRequired,
-} from '../../../../../../app/router/redirect';
-import { ensureFreePlanTrialOfferData } from '../../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
-import { siteRoute } from '../../route';
-import { siteSettingsRoute } from '../route';
+} from '../../../../../app/router/redirect';
+import { ensureFreePlanTrialOfferData } from '../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
+import { siteRoute } from '../route';
 
-export const siteSettingsAIToolsRoute = createRoute( {
+export const siteAIAgentsRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsGeneralAITools' },
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'AI tools' ),
+				title: __( 'AI agents' ),
 			},
 		],
 	} ),
-	getParentRoute: () => siteSettingsRoute,
-	path: 'ai-tools',
+	getParentRoute: () => siteRoute,
+	path: 'ai-agents',
 	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
 		if ( cause === 'preload' ) {
 			return;
 		}
 
 		if ( ! isEnabled( 'wordpress-ai-tools' ) ) {
-			throw redirectAsNotAllowed( { to: siteSettingsRoute.fullPath, params: { siteSlug } } );
+			throw redirectAsNotAllowed( { to: siteRoute.fullPath, params: { siteSlug } } );
 		}
 
 		if ( cause === 'enter' ) {
@@ -56,18 +55,21 @@ export const siteSettingsAIToolsRoute = createRoute( {
 	},
 } );
 
-export const siteSettingsAIToolsIndexRoute = createRoute( {
-	getParentRoute: () => siteSettingsAIToolsRoute,
+export const siteAIAgentsIndexRoute = createRoute( {
+	getParentRoute: () => siteAIAgentsRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-settings-ai-tools-index' )( {
+		createLazyRoute( 'site-ai-agents-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
 
-export function redirectSiteAiToolsSubpageToHub( {
+/**
+ * Redirects a connected-agent screen to the site's AI agents hub while those settings are turned off.
+ */
+export function redirectSiteAIAgentsSubpageToHub( {
 	cause,
 	params: { siteSlug },
 }: {
@@ -79,7 +81,7 @@ export function redirectSiteAiToolsSubpageToHub( {
 	}
 	if ( ! isEnabled( 'mcp-settings' ) ) {
 		throw dashboardRedirect( {
-			to: siteSettingsAIToolsIndexRoute.fullPath,
+			to: siteAIAgentsIndexRoute.fullPath,
 			params: { siteSlug },
 		} );
 	}
