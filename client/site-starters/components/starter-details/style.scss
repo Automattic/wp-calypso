@@ -96,9 +96,17 @@
 
 .site-starter-details__full-preview.components-button {
 	flex: none;
-	min-height: 48px;
-	padding-inline: 16px;
+	height: 36px;
+	min-height: 36px;
+	padding-inline: 10px 14px;
+	gap: 4px;
 	border-radius: 24px;
+	font-size: rem( 13px );
+
+	svg {
+		width: 20px;
+		height: 20px;
+	}
 	box-shadow: none;
 	background: var( --studio-white );
 	color: var( --studio-gray-100 );

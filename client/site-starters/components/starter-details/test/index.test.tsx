@@ -132,31 +132,30 @@ describe( 'SiteStarterDetails', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Ask your AI' } ) );
 
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with your agent' } );
-		expect( within( dialog ).getByRole( 'link', { name: 'Open in ChatGPT' } ) ).toHaveAttribute(
+		expect(
+			within( dialog ).getByRole( 'link', { name: 'Open in ChatGPT (opens in a new tab)' } )
+		).toHaveAttribute(
 			'href',
 			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
 		);
-		const claude = within( dialog ).getByRole( 'link', { name: 'Open in Claude' } );
+		const claude = within( dialog ).getByRole( 'link', {
+			name: 'Open in Claude (opens in a new tab)',
+		} );
 		expect( claude ).toHaveAttribute(
 			'href',
 			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
 		);
-		expect( within( dialog ).getByRole( 'link', { name: 'setup guide' } ) ).toHaveAttribute(
-			'href',
-			'https://wordpress.com/support/mcp/'
-		);
+		expect(
+			within( dialog ).getByRole( 'link', { name: 'setup guide (opens in a new tab)' } )
+		).toHaveAttribute( 'href', 'https://wordpress.com/support/mcp/' );
 
-		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'View prompt' } ) );
+		// The prompt shows from the start, and the keyboard can scroll it.
 		const prompt = within( dialog ).getByText( 'Ask the owner for the bakery name.' );
 		expect( prompt ).toBeVisible();
 		expect( prompt ).toHaveAttribute( 'tabindex', '0' );
-		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Hide prompt' } ) );
-		expect( prompt ).toHaveAttribute( 'tabindex', '-1' );
-		expect( prompt.closest( '[inert]' ) ).toHaveAttribute( 'aria-hidden', 'true' );
-		expect( within( dialog ).getByRole( 'button', { name: 'View prompt' } ) ).toHaveAttribute(
-			'aria-expanded',
-			'false'
-		);
+		expect(
+			within( dialog ).queryByRole( 'button', { name: 'View prompt' } )
+		).not.toBeInTheDocument();
 
 		claude.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( claude );

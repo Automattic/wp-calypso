@@ -1,7 +1,13 @@
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { Button, Modal } from '@wordpress/components';
+import { Button, ExternalLink, Modal, VisuallyHidden } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
-import { createInterpolateElement, useEffect, useId, useState } from '@wordpress/element';
+import {
+	createInterpolateElement,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, close, copy } from '@wordpress/icons';
 import clsx from 'clsx';
@@ -50,8 +56,16 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 		return isCopied ? __( 'Copy again' ) : __( 'Copy prompt' );
 	};
 	const locale = useLocale();
-	const [ isPromptShown, setIsPromptShown ] = useState( false );
-	const promptId = useId();
+	// The prompt fades out at the bottom while there's more of it to scroll to.
+	const promptRef = useRef< HTMLParagraphElement >( null );
+	const [ hasMoreBelow, setHasMoreBelow ] = useState( false );
+	const updateHasMoreBelow = () => {
+		const element = promptRef.current;
+		if ( element ) {
+			setHasMoreBelow( element.scrollTop + element.clientHeight < element.scrollHeight - 1 );
+		}
+	};
+	useLayoutEffect( updateHasMoreBelow, [ prompt ] );
 
 	return (
 		<Modal
@@ -88,14 +102,6 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 					</p>
 					<div className="site-starter-prompt-modal__links">
 						<Button
-							variant="link"
-							aria-expanded={ isPromptShown }
-							aria-controls={ promptId }
-							onClick={ () => setIsPromptShown( ! isPromptShown ) }
-						>
-							{ isPromptShown ? __( 'Hide prompt' ) : __( 'View prompt' ) }
-						</Button>
-						<Button
 							ref={ copyRef }
 							className="site-starter-prompt-modal__copy"
 							size="compact"
@@ -105,24 +111,19 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 						/>
 					</div>
 				</div>
-				<div
-					className={ clsx( 'site-starter-prompt-modal__reveal', { 'is-open': isPromptShown } ) }
-					inert={ ! isPromptShown }
-					aria-hidden={ ! isPromptShown }
+				<p
+					ref={ promptRef }
+					className={ clsx( 'site-starter-prompt-modal__prompt', {
+						'has-more-below': hasMoreBelow,
+					} ) }
+					onScroll={ updateHasMoreBelow }
+					// It scrolls, so it takes focus: the keyboard can scroll it too.
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					tabIndex={ 0 }
+					aria-label={ __( 'Prompt' ) }
 				>
-					<div className="site-starter-prompt-modal__reveal-inner">
-						<p
-							id={ promptId }
-							className="site-starter-prompt-modal__prompt"
-							// It scrolls, so it takes focus: the keyboard can scroll it too.
-							// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-							tabIndex={ isPromptShown ? 0 : -1 }
-							aria-label={ __( 'Prompt' ) }
-						>
-							{ prompt }
-						</p>
-					</div>
-				</div>
+					{ prompt }
+				</p>
 			</div>
 
 			<p className="site-starter-prompt-modal__intro">
@@ -154,12 +155,19 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 								__( 'Open in %s' ),
 								tool.name
 							) }
+							{ /* The same arrow ExternalLink uses, as the setup guide link below. */ }
+							<span className="site-starter-prompt-modal__external" aria-hidden="true">
+								&#8599;
+							</span>
+							<VisuallyHidden>
+								{
+									/* translators: accessibility text */
+									__( '(opens in a new tab)' )
+								}
+							</VisuallyHidden>
 						</Button>
 					) ) }
 				</div>
-				<p className="site-starter-prompt-modal__note">
-					{ __( 'Both open with the prompt filled in. ChatGPT may send it straight away.' ) }
-				</p>
 			</section>
 
 			<p className="site-starter-prompt-modal__footer">
@@ -167,11 +175,9 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 					__( 'Need to connect your agent to WordPress.com? Follow our <a>setup guide</a>.' ),
 					{
 						a: (
-							<a
-								href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
+							<ExternalLink href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }>
+								{ __( 'setup guide' ) }
+							</ExternalLink>
 						),
 					}
 				) }
