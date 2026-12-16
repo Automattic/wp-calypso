@@ -1,4 +1,8 @@
-import { type DomainContactDetails, DomainContactValidationResponse } from '@automattic/api-core';
+import {
+	type DomainContactDetails,
+	type DomainLegalAgreement,
+	DomainContactValidationResponse,
+} from '@automattic/api-core';
 import { countryListQuery, statesListQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalText as Text, Button } from '@wordpress/components';
@@ -40,6 +44,7 @@ interface ContactFormProps {
 	 * requires on the payload for TLDs such as `.uk`.
 	 */
 	domainNames: string[];
+	agreements: DomainLegalAgreement[];
 	isSubmitting: boolean;
 	onSubmit: ( normalizedFormData: DomainContactDetails ) => void;
 	validate: UseMutateAsyncFunction< DomainContactValidationResponse, Error, DomainContactDetails >;
@@ -49,6 +54,7 @@ export default function ContactForm( {
 	initialData,
 	title,
 	domainNames,
+	agreements,
 	isSubmitting,
 	beforeFormCard,
 	beforeForm,
@@ -297,25 +303,47 @@ export default function ContactForm( {
 									} }
 								/>
 							</div>
-							<Text as="p" variant="muted">
-								{ createInterpolateElement(
-									__(
-										'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink>Domain Registration Agreement</agreementlink> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
-									),
-									{
-										strong: <strong />,
-										agreementlink: (
-											<Link
-												openInNewTab
-												href="https://wordpress.com/automattic-domain-name-registration-agreement/"
-											>
-												{ __( 'Domain Registration Agreement' ) }
-											</Link>
+							{ agreements.length === 1 ? (
+								<Text as="p" variant="muted">
+									{ createInterpolateElement(
+										__(
+											'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink/> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
 										),
-										agentlink: <InlineSupportLink supportContext="domain-designated-agent" />,
-									}
-								) }
-							</Text>
+										{
+											strong: <strong />,
+											agreementlink: (
+												<Link openInNewTab href={ agreements[ 0 ].url }>
+													{ agreements[ 0 ].title }
+												</Link>
+											),
+											agentlink: <InlineSupportLink supportContext="domain-designated-agent" />,
+										}
+									) }
+								</Text>
+							) : (
+								<Stack direction="column" gap="sm">
+									<Text as="p" variant="muted">
+										{ createInterpolateElement(
+											__(
+												'By clicking <strong>Save</strong>, you agree to the agreements listed below and confirm that the Transferee has agreed in writing to be bound by the same agreements. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
+											),
+											{
+												strong: <strong />,
+												agentlink: <InlineSupportLink supportContext="domain-designated-agent" />,
+											}
+										) }
+									</Text>
+									<ul style={ { margin: 0 } }>
+										{ agreements.map( ( agreement ) => (
+											<li key={ agreement.url }>
+												<Link openInNewTab href={ agreement.url }>
+													{ agreement.title }
+												</Link>
+											</li>
+										) ) }
+									</ul>
+								</Stack>
+							) }
 							<form onSubmit={ handleSubmit }>
 								<ButtonStack justify="flex-start">
 									<Button
