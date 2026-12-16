@@ -211,7 +211,7 @@
 		"tus-js-client": "2.3.2",
 		"ua-parser-js": "^0.7.42",
 		"uplot": "^1.6.32",
-		"uplot-react": "^1.1.4",
+		"uplot-react": "^1.2.4",
 		"use-debounce": "^10.1.1",
 		"util": "^0.12.5",
 		"utility-types": "^3.11.0",

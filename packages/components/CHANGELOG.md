@@ -6,6 +6,7 @@
 - Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.1.0, `@wordpress/compose` ^9.3.0, `@wordpress/data` ^11.3.0, `@wordpress/date` 6.3.0, `@wordpress/element` ^10.3.0, `@wordpress/html-entities` 5.3.0, `@wordpress/i18n` ^7.3.0, `@wordpress/primitives` ^5.3.0, `@wordpress/private-apis` ^3.3.0, `@wordpress/react-i18n` ^5.3.0, `@wordpress/ui` ^0.28.0, `@wordpress/url` ^5.3.0 and `@wordpress/warning` 4.3.0.
 - `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.
 - `HorizontalBarList`: draw folder rows with the `folder` icon, the drawing `@wordpress/icons` 20 called `file`.
+- Require `canvas-confetti` ^1.9.4, which fixes a crash when `OffscreenCanvas` exists but can't draw.
 - Require `@wordpress/icons` ^21.1.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`, and which adds `folder`.
 - `SummaryButton`: set `color` alongside `fill` on the navigation and decoration icons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) take the same grey, and the accent color on hover.
 - `FoldableCard`: set `color` alongside `fill` on the expand chevron, so its stroke-drawn icon keeps the dark grey, and the light grey when disabled.

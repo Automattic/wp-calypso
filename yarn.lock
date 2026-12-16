@@ -850,7 +850,7 @@ __metadata:
     "@wordpress/i18n": "catalog:"
     asana-phrase: "npm:^0.0.8"
     chalk: "npm:^4.1.2"
-    mailosaur: "npm:^8.4.0"
+    mailosaur: "npm:^8.8.1"
     nock: "npm:^15.0.7"
     playwright: "npm:1.66.0"
     totp-generator: "npm:^0.0.14"
@@ -1134,7 +1134,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.15"
-    "@types/canvas-confetti": "npm:^1.6.0"
+    "@types/canvas-confetti": "npm:^1.9.0"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.3"
     "@typescript/native": "npm:typescript@^7.0.2"
@@ -1151,7 +1151,7 @@ __metadata:
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "npm:4.3.0"
-    canvas-confetti: "npm:^1.6.0"
+    canvas-confetti: "npm:^1.9.4"
     clsx: "npm:^2.1.1"
     colord: "npm:2.9.4"
     debug: "npm:^4.4.3"
@@ -1734,7 +1734,7 @@ __metadata:
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    react-draggable: "npm:^4.4.6"
+    react-draggable: "npm:^4.7.2"
     react-router-dom: "npm:7.18.7"
     smooch: "npm:^5.7.20"
     storybook: "npm:^11.0.4"
@@ -2589,7 +2589,7 @@ __metadata:
     "@wordpress/html-entities": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    canvas-confetti: "npm:^1.6.0"
+    canvas-confetti: "npm:^1.9.4"
     jsdom: "npm:^26.1.0"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -2976,7 +2976,7 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     commander: "npm:^5.1.0"
-    gettext-parser: "npm:^4.0.3"
+    gettext-parser: "npm:^4.2.0"
     glob: "npm:^14.0.9"
     i18n-calypso: "workspace:^"
     oxc-parser: "npm:^0.152.0"
@@ -9218,10 +9218,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/canvas-confetti@npm:^1.6.0":
-  version: 1.6.0
-  resolution: "@types/canvas-confetti@npm:1.6.0"
-  checksum: 10c0/54e43781be2928233b6babfc0962fe30c625011cb91bd0826bceb7ddc2a3eb2c2333e4cc7e08c3bd52641e7fc2df5e1cc104ae905ff221625273375a7ae5e36d
+"@types/canvas-confetti@npm:^1.9.0":
+  version: 1.9.0
+  resolution: "@types/canvas-confetti@npm:1.9.0"
+  checksum: 10c0/ffe2c674d466b8e13472c81ab2a97056f3433fd40a3513dbc1bb76764e4e7c3ff0a2a58d37b16ea6a245c831077c553db321b069dda6572eab59f2be61137b2e
   languageName: node
   linkType: hard
 
@@ -14105,7 +14105,7 @@ __metadata:
     typescript: "npm:@typescript/typescript6@^6.0.2"
     ua-parser-js: "npm:^0.7.42"
     uplot: "npm:^1.6.32"
-    uplot-react: "npm:^1.1.4"
+    uplot-react: "npm:^1.2.4"
     use-debounce: "npm:^10.1.1"
     util: "npm:^0.12.5"
     utility-types: "npm:^3.11.0"
@@ -14177,10 +14177,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"canvas-confetti@npm:^1.6.0":
-  version: 1.6.0
-  resolution: "canvas-confetti@npm:1.6.0"
-  checksum: 10c0/aac924eef354af1436a270a2f914eb2e127cf4afef908f3204e94016714043743305755207dfb8cd07bfb191f0684e1d1cd53a8bb20846f896d0a7b4270e534f
+"canvas-confetti@npm:^1.9.4":
+  version: 1.9.4
+  resolution: "canvas-confetti@npm:1.9.4"
+  checksum: 10c0/08f11b5fa20b365922108828d7488f9b3eac2afdf39bc478339268c1250b5215df82682d7074520a3f0f72f4728f9703bbc937dcfe793f196b44e6e8ac0b1f7b
   languageName: node
   linkType: hard
 
@@ -14477,13 +14477,6 @@ __metadata:
   version: 2.1.1
   resolution: "clsx@npm:2.1.1"
   checksum: 10c0/c4c8eb865f8c82baab07e71bfa8897c73454881c4f99d6bc81585aecd7c441746c1399d08363dc096c550cceaf97bd4ce1e8854e1771e9998d9f94c4fe075839
-  languageName: node
-  linkType: hard
-
-"clsx@npm:^1.1.1":
-  version: 1.2.1
-  resolution: "clsx@npm:1.2.1"
-  checksum: 10c0/34dead8bee24f5e96f6e7937d711978380647e936a22e76380290e35486afd8634966ce300fc4b74a32f3762c7d4c0303f442c3e259f4ce02374eb0c82834f27
   languageName: node
   linkType: hard
 
@@ -17835,15 +17828,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"gettext-parser@npm:^4.0.3":
-  version: 4.0.3
-  resolution: "gettext-parser@npm:4.0.3"
+"gettext-parser@npm:^4.2.0":
+  version: 4.2.0
+  resolution: "gettext-parser@npm:4.2.0"
   dependencies:
     content-type: "npm:^1.0.4"
-    encoding: "npm:^0.1.12"
+    encoding: "npm:^0.1.13"
     readable-stream: "npm:^3.6.0"
-    safe-buffer: "npm:^5.2.0"
-  checksum: 10c0/06082d4f6250f9d79fd7f6d07566bc918dfa5918547fd0c3d27dbe00ee05558fe9421933ce03003b9ea32e30d44d5a792bbc4ac67049e431fd4f4273d51374f5
+    safe-buffer: "npm:^5.2.1"
+  checksum: 10c0/15e28f7da173c1a2baa390fede49522b11dbd9ee036acfab5971cf23f917354413cd94ba02cbfdb3d5a19b21471f8ec10b5d439e17a8130c788be18f5377bce7
   languageName: node
   linkType: hard
 
@@ -20282,12 +20275,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mailosaur@npm:^8.4.0":
-  version: 8.4.0
-  resolution: "mailosaur@npm:8.4.0"
+"mailosaur@npm:^8.8.1":
+  version: 8.8.1
+  resolution: "mailosaur@npm:8.8.1"
   dependencies:
     https-proxy-agent: "npm:^5.0.0"
-  checksum: 10c0/0f7f6cadca4141602225e8506d469d20f17a0fef53281db5e4157f439cc2b7272f0d545036fb919c650e2c4a51c1be904373a1a44904c2078cf06273deb7f20f
+  checksum: 10c0/65d4d757cbc8e45f64e771f00a479a0aa65491564852e18f21b4e0d5b3e3aa3557e6bfd0ddb8e09d8236a1029f01e390dd2090c8f39bb70fe81a3d2a057bfb0c
   languageName: node
   linkType: hard
 
@@ -23603,16 +23596,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-draggable@npm:^4.4.6":
-  version: 4.4.6
-  resolution: "react-draggable@npm:4.4.6"
+"react-draggable@npm:^4.7.2":
+  version: 4.7.2
+  resolution: "react-draggable@npm:4.7.2"
   dependencies:
-    clsx: "npm:^1.1.1"
+    clsx: "npm:^2.1.1"
     prop-types: "npm:^15.8.1"
   peerDependencies:
     react: ">= 16.3.0"
     react-dom: ">= 16.3.0"
-  checksum: 10c0/1e8cf47414a8554caa68447e5f27749bc40e1eabb4806e2dadcb39ab081d263f517d6aaec5231677e6b425603037c7e3386d1549898f9ffcc98a86cabafb2b9a
+  checksum: 10c0/37d4c520582b0777778b3edb1d2871b32ae4881e585bb26e6136b1cc4a3dfc2055334bdbd527b5cab8e33f0c44c428a11db6879ad80f2fe9f34d171db9a1a371
   languageName: node
   linkType: hard
 
@@ -24695,7 +24688,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.1.1, safe-buffer@npm:^5.2.0, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
+"safe-buffer@npm:5.2.1, safe-buffer@npm:^5.1.1, safe-buffer@npm:^5.2.1, safe-buffer@npm:~5.2.0":
   version: 5.2.1
   resolution: "safe-buffer@npm:5.2.1"
   checksum: 10c0/6501914237c0a86e9675d4e51d89ca3c21ffd6a31642efeba25ad65720bce6921c9e7e974e5be91a786b25aa058b5303285d3c15dbabf983a919f5f630d349f3
@@ -27253,13 +27246,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uplot-react@npm:^1.1.4":
-  version: 1.1.4
-  resolution: "uplot-react@npm:1.1.4"
+"uplot-react@npm:^1.2.4":
+  version: 1.2.4
+  resolution: "uplot-react@npm:1.2.4"
   peerDependencies:
     react: ">=16.8.6"
-    uplot: ^1.6.7
-  checksum: 10c0/58126a31ed9b16309a1fcd53289649d557c13406f606162d9fbfe824c48cdd9d0daf275fccd69303d3179582bcd93afa9f2d528a65720a8808b1eb86e7d11372
+    uplot: ^1.6.32
+  checksum: 10c0/d2e5410addd7b3d45e7ae350f67e6357d86fc0d11b57a42d429981e62ad944d3f180792b7ff6b72bf5b06895b6b8c8d607aa9f023123ac7739c1011d0b57a50f
   languageName: node
   linkType: hard
 
@@ -28178,7 +28171,7 @@ __metadata:
     eslint-plugin-react-hooks: "npm:^7.1.1"
     eslint-plugin-wpcalypso: "workspace:^"
     fsevents: "npm:^2.3.3"
-    gettext-parser: "npm:^4.0.3"
+    gettext-parser: "npm:^4.2.0"
     globals: "npm:^14.0.0"
     http-proxy-middleware: "npm:^4.2.2"
     husky: "npm:^7.0.4"
@@ -28260,7 +28253,7 @@ __metadata:
     dotenv: "npm:^16.6.1"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
-    mailosaur: "npm:^8.4.0"
+    mailosaur: "npm:^8.8.1"
     playwright: "npm:1.66.0"
     playwright-ctrf-json-reporter: "npm:^0.0.27"
   languageName: unknown

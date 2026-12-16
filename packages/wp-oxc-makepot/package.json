@@ -40,7 +40,7 @@
 	},
 	"dependencies": {
 		"commander": "^5.1.0",
-		"gettext-parser": "^4.0.3",
+		"gettext-parser": "^4.2.0",
 		"glob": "^14.0.9",
 		"oxc-parser": "^0.152.0"
 	},
