@@ -7,9 +7,9 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
+	mockTeams,
 	renderRoute,
 	testSite,
 } from '../../../../../../../../test-utils/render-route';
@@ -21,12 +21,15 @@ import type { Site } from '@automattic/api-core';
 describe( '/sites/$siteSlug/performance/backend/transactions', () => {
 	beforeEach( () => {
 		config.enable( 'performance/apm' );
-		mockPreferences();
+		mockSite( {
+			...testSite,
+			plan: {
+				product_slug: 'business-bundle',
+				features: { active: [ HostingFeatures.PERFORMANCE ] },
+			},
+		} as unknown as Site );
 		mockSiteSettings();
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { teams: [ { slug: 'a8c' } ] } );
+		mockTeams( [ { slug: 'a8c' } ] );
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/apm/aggregate` )
 			.query( true )
@@ -38,14 +41,6 @@ describe( '/sites/$siteSlug/performance/backend/transactions', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite( {
-			...testSite,
-			plan: {
-				product_slug: 'business-bundle',
-				features: { active: [ HostingFeatures.PERFORMANCE ] },
-			},
-		} as unknown as Site );
-
 		const { router } = renderRoute( `/sites/${ testSite.slug }/performance/backend/transactions` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Performance' } ) ).toBeVisible();

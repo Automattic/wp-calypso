@@ -1,11 +1,8 @@
 import { createGithubWorkflowMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { CodeHighlighter } from '../../../../components/code-highlighter';
 import type { GithubRepository, GithubWorkflow } from '@automattic/api-core';
 
@@ -44,7 +41,7 @@ export const NewWorkflowWizard = ( {
 		: undefined;
 
 	return (
-		<VStack spacing={ 4 } alignment="left">
+		<Stack direction="column" gap="lg" align="flex-start" justify="center">
 			<Text as="pre">{ RECOMMENDED_WORKFLOW_PATH }</Text>
 			<CodeHighlighter content={ exampleTemplate } />
 
@@ -81,6 +78,6 @@ export const NewWorkflowWizard = ( {
 			>
 				{ __( 'Install workflow for me' ) }
 			</Button>
-		</VStack>
+		</Stack>
 	);
 };

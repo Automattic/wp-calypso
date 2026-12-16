@@ -2,12 +2,14 @@
  * @vitest-environment jsdom
  */
 
+import { purchaseQuery } from '@automattic/api-queries';
+import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { PurchaseNotice } from '..';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
 import { getRenewUrlForPurchases } from '../../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
 
@@ -25,6 +27,7 @@ vi.mock( '@automattic/calypso-config', () => {
 			__esModule: true,
 			default: fn,
 			isEnabled: vi.fn( () => false ),
+			serverEnvId: 'dashboard-development',
 		} ),
 	};
 } );
@@ -156,6 +159,47 @@ describe( '<PurchaseNotice />', () => {
 
 		expect( screen.queryByText( /Your subscription is cancelled/ ) ).not.toBeInTheDocument();
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+	} );
+
+	test( 'closes the cancelled notice once auto-renew is back on', async () => {
+		const user = userEvent.setup();
+		setSearch( '?cancelled=true' );
+		const purchase = makePurchase( { subscription_status: 'active', is_rechargeable: true } );
+		const enableAutoRenew = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/upgrades/1245242/enable-auto-renew' )
+			.reply( 200, { success: true, upgrade: {} } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/upgrades/1245242' )
+			.query( true )
+			.reply( 200, { ...purchase, is_auto_renew_enabled: true } );
+		mockRequests();
+		queryClient.setQueryData( purchaseQuery( purchase.ID ).queryKey, purchase );
+		// Like the purchase page, re-render with the purchase that the mutation refetches.
+		function Page() {
+			const { data } = useQuery( { ...purchaseQuery( purchase.ID ), staleTime: Infinity } );
+			return data ? <PurchaseNotice purchase={ data } /> : null;
+		}
+		render( <Page />, { queryClient } );
+
+		await screen.findByText( /Your subscription is cancelled/ );
+		await user.click( screen.getByRole( 'button', { name: 'Turn on auto-renew' } ) );
+
+		await waitFor( () => expect( enableAutoRenew.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( screen.queryByText( /Your subscription is cancelled/ ) ).not.toBeInTheDocument()
+		);
+	} );
+
+	test( 'links a purchase without a chargeable payment method to adding one', async () => {
+		setSearch( '?cancelled=true&intent=auto-renew' );
+		render(
+			<PurchaseNotice
+				purchase={ makePurchase( { subscription_status: 'active', is_rechargeable: false } ) }
+			/>
+		);
+
+		await screen.findByText( /Auto-renew has been disabled/ );
+		expect( screen.getByRole( 'link', { name: 'Turn on auto-renew' } ) ).toBeVisible();
 	} );
 
 	test( 'shows the free month notice after a free month is added', async () => {

@@ -15,7 +15,7 @@ yarn start-a8c-for-agencies:vite
 
 ### Known differences
 
-- Logged-out, server-rendered pages such as `/themes` show unstyled content for a moment: the server links the global stylesheet, and the section's styles arrive with its JavaScript.
+- Logged-out, server-rendered pages such as `/themes` and `/log-in` stay blank for a moment, apart from the page background and the environment badge. The server links only the global stylesheet and a section's styles arrive with its JavaScript, so the Document hides the server-rendered markup until the client has them. The markup shows unstyled instead if the page throws or an entry fails to load first, or if the client hasn't rendered 10 seconds after the entries ran. With webpack, it shows styled from the first paint.
 
 ## How it works
 
@@ -29,8 +29,9 @@ yarn start-a8c-for-agencies:vite
 While the repo has both webpack and Vite, their configurations have to resolve modules the same way, and code that only works with one of them can slip in. `yarn vite-check`, part of the "Unit tests" build, uses the Vite configuration of `yarn start:vite`, so every entry and section. It fails on:
 
 - a module that doesn't transform, and webpack-only code that survives the transform: `require.context()`, `module.hot`, `require()` in ES modules, `import()` of a template literal and `process.env.X` without a define;
-- an import, in first-party code or in a pre-bundled dependency, that Vite resolves to a different file than webpack's resolver, and a file webpack loads once that Vite loads as two modules;
-- a package that first-party code imports at more than one version. Vite's dependency optimizer gives every importer the same install, where webpack resolves the nearest one;
-- pre-bundled CommonJS that breaks in strict mode, which Vite's ES module output always is: an assignment to an undeclared variable, a free `global` or a direct `eval()`.
+- an import in first-party code that Vite resolves to a different file than webpack's resolver, and a file webpack loads once that Vite loads as two modules;
+- a package that first-party code imports at more than one version. Vite's dependency optimizer gives every importer the same install, where webpack resolves the nearest one.
 
 If a change trips it on purpose, add the file, package or finding to `build-tools/vite/check-allowed.mjs`, with the reason.
+
+It doesn't check the code inside dependencies, so it doesn't catch CommonJS that breaks in strict mode, which Vite's ES module output always is. In a Vite production build, an assignment to an undeclared variable in a CommonJS dependency builds without a warning and throws a `ReferenceError` at runtime. A free `global` works, through the define, and a direct `eval()` warns at build time and runs with strict semantics.

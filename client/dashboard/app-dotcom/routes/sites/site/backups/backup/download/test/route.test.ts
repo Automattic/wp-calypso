@@ -6,7 +6,6 @@ import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -19,7 +18,10 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite( {
+			...testSite,
+			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
+		} as unknown as Site );
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/sites/${ testSite.ID }/rewind/backups` )
@@ -38,11 +40,6 @@ describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite( {
-			...testSite,
-			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
-		} as unknown as Site );
-
 		renderRoute( `/sites/${ testSite.slug }/backups/123/download` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Download backup' } ) ).toBeVisible();

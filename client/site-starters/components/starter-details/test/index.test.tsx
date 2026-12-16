@@ -132,15 +132,20 @@ describe( 'SiteStarterDetails', () => {
 		expect( container ).not.toHaveTextContent( 'Ask the owner for the bakery name.' );
 	} );
 
-	it( 'links to the live preview in a new tab and records the click', async () => {
+	it( 'opens the live preview in a dialog and records the click', async () => {
 		renderDetails();
 
-		const link = screen.getByRole( 'link', { name: /Live preview/ } );
-		expect( link ).toHaveAttribute( 'href', 'https://neighbourhood-bakery-preview.wordpress.com' );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
 
-		await userEvent.click( link );
-
+		const dialog = await screen.findByRole( 'dialog', { name: 'Neighbourhood bakery' } );
+		expect( within( dialog ).getByTitle( 'Preview of Neighbourhood bakery' ) ).toHaveAttribute(
+			'src',
+			'https://neighbourhood-bakery-preview.wordpress.com'
+		);
+		expect( within( dialog ).getByRole( 'link', { name: 'Open in a new tab' } ) ).toHaveAttribute(
+			'href',
+			'https://neighbourhood-bakery-preview.wordpress.com'
+		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_preview_click', {
 			slug: 'neighbourhood-bakery',
 			category: 'food-drink',
@@ -148,10 +153,46 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
+	it( 'keeps forms in the live preview from submitting', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
+
+		const sandbox = ( await screen.findByTitle( 'Preview of Neighbourhood bakery' ) ).getAttribute(
+			'sandbox'
+		);
+		expect( sandbox ).toContain( 'allow-scripts' );
+		expect( sandbox ).not.toContain( 'allow-forms' );
+	} );
+
+	it( 'switches the live preview between device widths', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
+
+		const desktop = await screen.findByRole( 'button', { name: 'Desktop' } );
+		const phone = screen.getByRole( 'button', { name: 'Phone' } );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+
+		await userEvent.click( phone );
+
+		expect( phone ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
+
+	it( 'closes the live preview', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Live preview/ } ) );
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Close' } ) );
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'hides the live preview without a preview URL', () => {
 		renderDetails( { data: { ...starter, preview_url: '' } } );
 
-		expect( screen.queryByRole( 'link', { name: /Live preview/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: /Live preview/ } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'records a page view with the first category', () => {

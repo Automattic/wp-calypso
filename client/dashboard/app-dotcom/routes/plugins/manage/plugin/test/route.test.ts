@@ -5,23 +5,18 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
+	mockSites,
 	renderRoute,
 	testSite,
 } from '../../../../../../test-utils/render-route';
 import '../..';
+import type { Site } from '@automattic/api-core';
 
 describe( '/plugins/manage/$pluginId', () => {
 	beforeEach( () => {
-		mockPreferences();
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/me/sites' )
-			.query( true )
-			.reply( 200, {
-				sites: [ { ...testSite, capabilities: { update_plugins: true } } ],
-			} );
+		mockSites( [ { ...testSite, capabilities: { update_plugins: true } } as Site ] );
+		mockSite();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/me/sites/plugins' )
@@ -34,7 +29,6 @@ describe( '/plugins/manage/$pluginId', () => {
 					],
 				},
 			} );
-		mockSite();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/marketplace/products' )
 			.query( true )

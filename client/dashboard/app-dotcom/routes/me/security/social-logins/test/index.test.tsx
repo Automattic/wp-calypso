@@ -188,7 +188,7 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		const user = userEvent.setup();
 		enableFlags( 'sign-in-with-claude' );
 		const disconnects = mockSocialLogin( 'disconnect' );
-		renderPage( {
+		const { recordTracksEvent } = renderPage( {
 			query: CLAUDE_QUERY,
 			connections: [ { service: 'claude', service_user_email: 'a@example.com' } ],
 		} );
@@ -200,5 +200,15 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		await waitFor( () => expect( disconnects ).toHaveLength( 1 ) );
 		await settle();
 		expect( disconnects ).toEqual( [ expect.objectContaining( { service: 'claude' } ) ] );
+		expect( vi.mocked( recordTracksEvent ).mock.calls ).toEqual( [
+			[
+				'calypso_dashboard_security_social_logins_disconnect_dialog_open',
+				{ social_account_type: 'claude' },
+			],
+			[
+				'calypso_dashboard_security_social_logins_disconnect_click',
+				{ social_account_type: 'claude' },
+			],
+		] );
 	} );
 } );

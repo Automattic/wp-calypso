@@ -1,7 +1,5 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../text';
 import { TextSkeleton } from '../text-skeleton';
 
@@ -32,14 +30,14 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 	return (
 		<HStack justify="flex-start" alignment="center" expanded spacing={ spacing }>
 			{ media }
-			<VStack spacing={ 0 }>
+			<Stack direction="column">
 				{ titleElement }
 				{ description && (
 					<Text className="switcher-item__description" variant="muted" truncate numberOfLines={ 1 }>
 						{ description }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 		</HStack>
 	);
 }

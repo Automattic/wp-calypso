@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { IneligibleIndicator } from '../../../../components/ineligible-indicator';
 import { useSiteAwaitingCheckout } from '../../../hooks/use-site-awaiting-checkout';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
@@ -70,12 +70,12 @@ export function Plan( {
 	}
 
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			{ /* The same span either way, with only its text changing: the answer arrives after
 			     first paint, and swapping elements across that boundary crashes under Google
 			     Translate (react/react#11538). */ }
 			<span>{ planLabel( value, awaitingCheckout, isPreview ) }</span>
 			<PlanSubStatus site={ site } awaitingCheckout={ awaitingCheckout } isPreview={ isPreview } />
-		</VStack>
+		</Stack>
 	);
 }

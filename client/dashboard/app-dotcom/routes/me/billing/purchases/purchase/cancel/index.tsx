@@ -17,7 +17,6 @@ import {
 	userPreferenceMutation,
 	hasPurchaseBeenExtendedQuery,
 	siteLatestAtomicTransferQuery,
-	siteFeaturesQuery,
 	removePurchaseMutation,
 	userPreferenceQuery,
 	userPurchasesQuery,
@@ -174,10 +173,6 @@ function CancelPurchaseInner() {
 
 	const { data: sitePurchases } = useQuery( {
 		...sitePurchasesQuery( purchase.blog_id ),
-		enabled: purchaseHasQueryableSite,
-	} );
-	const { data: siteFeatures, isLoading: siteFeaturesQueryIsLoading } = useQuery( {
-		...siteFeaturesQuery( purchase.blog_id ),
 		enabled: purchaseHasQueryableSite,
 	} );
 	const { data: plans } = useSuspenseQuery( plansQuery() );
@@ -361,7 +356,6 @@ function CancelPurchaseInner() {
 		hasQuestionTwo: Boolean( state.questionTwoOrder?.length ),
 		plans,
 		userHasCompletedCancelSurveyForPurchase,
-		isSplitCancelRemoveEnabled,
 	} );
 
 	const initSurveyState = () => {
@@ -396,9 +390,6 @@ function CancelPurchaseInner() {
 
 		const newState: CancelPurchaseState = {
 			...initialSurveyState(),
-			atomicRevertCheckOne: false,
-			atomicRevertCheckTwo: false,
-			atomicRevertConfirmed: false,
 			cancelBundledDomain: false,
 			confirmCancelBundledDomain: false,
 			confirmationPassed: false,
@@ -444,12 +435,6 @@ function CancelPurchaseInner() {
 	const showMarketplaceDialog = () => {
 		setState( ( state ) => ( { ...state, isShowingMarketplaceSubscriptionsDialog: true } ) );
 	};
-
-	const atomicRevertOnClickCheckOne = ( isChecked: boolean ) =>
-		setState( ( state ) => ( { ...state, atomicRevertCheckOne: isChecked } ) );
-
-	const atomicRevertOnClickCheckTwo = ( isChecked: boolean ) =>
-		setState( ( state ) => ( { ...state, atomicRevertCheckTwo: isChecked } ) );
 
 	const recordEvent = useCallback(
 		( name: string, properties: Record< string, unknown > = {} ) => {
@@ -774,6 +759,7 @@ function CancelPurchaseInner() {
 		) {
 			recordEvent( 'calypso_purchases_cancel_options_eligible', {
 				cancellation_reason: state.questionOneText,
+				variation_shown: showCancelOptionsCards ? 'new_flow' : 'control',
 			} );
 		}
 		changeSurveyStep( nextStep( state.surveyStep ?? '', allSteps ) );
@@ -1183,7 +1169,6 @@ function CancelPurchaseInner() {
 	const createdErrorNoticeForRedirect = useRef< boolean >( undefined );
 
 	const isDataLoading =
-		siteFeaturesQueryIsLoading ||
 		( ! lastSiteQueryIsError.current && siteQueryIsLoading ) ||
 		purchaseQueryIsPending ||
 		( Boolean( purchase.meta ) && domainQueryIsPending ) ||
@@ -1344,7 +1329,6 @@ function CancelPurchaseInner() {
 	}
 
 	const isImport = Boolean( site && ( site?.options?.import_engine ?? false ) );
-	const hasBackupsFeature = Boolean( siteFeatures?.active?.includes( 'backups' ) );
 	const siteSlug = purchase.site_slug ?? site?.slug ?? '';
 
 	if ( ! state?.initialized && purchase ) {
@@ -1359,10 +1343,6 @@ function CancelPurchaseInner() {
 
 	const onCustomerConfirmedUnderstandingChange = ( checked: boolean ) => {
 		setState( ( state ) => ( { ...state, customerConfirmedUnderstanding: checked } ) );
-	};
-
-	const onCustomerConfirmedUnderstandingAtomicPlanRevert = ( checked: boolean ) => {
-		setState( ( state ) => ( { ...state, atomicRevertConfirmed: checked } ) );
 	};
 
 	if ( isHundredYearDomain ) {
@@ -1417,11 +1397,6 @@ function CancelPurchaseInner() {
 		( getSolutionsForReason( state.questionOneText ?? '' )?.length ?? 0 ) > 0;
 	const form = (
 		<CancelPurchaseForm
-			atomicRevertCheckOne={ state.atomicRevertCheckOne }
-			atomicRevertCheckTwo={ state.atomicRevertCheckTwo }
-			atomicRevertOnClickCheckOne={ atomicRevertOnClickCheckOne }
-			atomicRevertOnClickCheckTwo={ atomicRevertOnClickCheckTwo }
-			atomicTransfer={ atomicTransfer }
 			cancelBundledDomain={ state.cancelBundledDomain }
 			cancellationInProgress={ state.isLoading || isMutationPending }
 			cancellationOffer={ cancellationOffer }
@@ -1432,7 +1407,6 @@ function CancelPurchaseInner() {
 			downgradePlan={ downgradePlan }
 			flowType={ flowType }
 			freeMonthOfferClick={ freeMonthOfferClick }
-			hasBackupsFeature={ hasBackupsFeature }
 			importQuestionRadio={ state.importQuestionRadio }
 			includedDomainPurchase={ includedDomainPurchase }
 			isAkismet={ isAkismet }
@@ -1525,9 +1499,6 @@ function CancelPurchaseInner() {
 									onCancelConfirmationStateChange={ onCancelConfirmationStateChange }
 									onDomainConfirmationChange={ onDomainConfirmationChange }
 									onCustomerConfirmedUnderstandingChange={ onCustomerConfirmedUnderstandingChange }
-									onCustomerConfirmedUnderstandingAtomicPlanRevert={
-										onCustomerConfirmedUnderstandingAtomicPlanRevert
-									}
 									onKeepSubscriptionClick={ onKeepSubscriptionClick }
 									onCancellationComplete={ onCancellationComplete }
 									onCancellationStart={ onCancellationStart }

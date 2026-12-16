@@ -3,15 +3,10 @@ import { siteCurrentPlanQuery, siteByIdQuery, sitePurchasesQuery } from '@automa
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text, Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
-import { Link, Tooltip } from '@wordpress/ui';
+import { Link, Tooltip, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { useLocale } from '../../../../app/locale';
@@ -55,16 +50,16 @@ function getJetpackProductsDescription( products: typeof JETPACK_PRODUCTS ) {
 
 function SitePlanStats( { site }: { site: Site } ) {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<SiteStorageStat site={ site } />
 			<SiteBandwidthStat site={ site } />
-		</VStack>
+		</Stack>
 	);
 }
 
 function useHasBillingRoutes() {
 	const { supports } = useAppContext();
-	return !! supports.me && !! supports.me.billing;
+	return supports.me;
 }
 
 // Without billing routes, every plan link leaves the app, onboarding ones included,
@@ -143,7 +138,7 @@ function JetpackPlanCard( {
 			tracksId="site-overview-plan"
 			isLoading={ isLoading }
 			bottom={
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<Grid
 						className="jetpack-plan-card__icons"
 						columns={ 4 }
@@ -166,7 +161,7 @@ function JetpackPlanCard( {
 					<Text variant="muted" lineHeight="16px" size={ 12 }>
 						{ getJetpackProductsDescription( products ) }
 					</Text>
-				</VStack>
+				</Stack>
 			}
 		/>
 	);
@@ -197,10 +192,10 @@ function WpcomPlanCard( {
 			tracksId="site-overview-plan"
 			isLoading={ isLoading }
 			bottom={
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<SitePlanStats site={ site } />
 					{ hasPurchases && <SeeAllPurchasesLink site={ site } /> }
-				</VStack>
+				</Stack>
 			}
 		/>
 	);

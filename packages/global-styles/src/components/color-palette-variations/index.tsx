@@ -11,7 +11,7 @@ import { useMemo, useContext } from 'react';
 import { InView, IntersectionObserverProps } from 'react-intersection-observer';
 import {
 	GlobalStylesContext,
-	mergeBaseAndUserConfigs,
+	mergeBaseAndUserConfigsWithoutBlocks,
 	withExperimentalBlockEditorProvider,
 } from '../../gutenberg-bridge';
 import { useColorPaletteVariations } from '../../hooks';
@@ -45,7 +45,7 @@ const ColorPaletteVariation = ( {
 		return {
 			user: colorPaletteVariation,
 			base,
-			merged: mergeBaseAndUserConfigs( base, colorPaletteVariation ),
+			merged: mergeBaseAndUserConfigsWithoutBlocks( base, colorPaletteVariation ),
 		};
 	}, [ colorPaletteVariation.slug, base ] );
 	return (

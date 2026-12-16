@@ -68,7 +68,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					<aside className="site-starter-details__sidebar">
 						<h1 className="site-starter-details__title">{ title }</h1>
 						{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
-						<StarterActions previewUrl={ preview_url } />
+						<StarterActions previewUrl={ preview_url } title={ title } />
 						<StarterCategories categories={ categories } />
 					</aside>
 				</div>

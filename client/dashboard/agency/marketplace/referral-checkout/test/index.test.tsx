@@ -126,11 +126,11 @@ function fillCart( ...slugs: string[] ) {
 
 describe( '<ReferralCheckout>', () => {
 	beforeEach( () => {
+		sessionStorage.clear();
 		fillCart( 'jetpack-backup-t1' );
 	} );
 
 	afterEach( () => {
-		sessionStorage.clear();
 		mockSearch = {};
 	} );
 

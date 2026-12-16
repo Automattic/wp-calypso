@@ -1,9 +1,9 @@
 import { type Site } from '@automattic/api-core';
 import { siteApmEnabledMutation, siteBySlugQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
@@ -72,10 +72,10 @@ export default function SiteSettingsApmScreen( { siteSlug }: { siteSlug: string 
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={
-						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
 							<span>{ __( 'Application Performance Monitoring' ) }</span>
 							<UnreleasedBadge />
-						</HStack>
+						</Stack>
 					}
 					description={ createInterpolateElement(
 						__(

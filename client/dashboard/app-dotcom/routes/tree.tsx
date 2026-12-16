@@ -191,7 +191,6 @@ import { siteSettingsWordPressRoute } from './sites/site/settings/wordpress/rout
 import { siteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
 import { siteBuildingInProgressRoute } from './sites/site/site-building-in-progress/route';
 import { siteTrialEndedRoute } from './sites/site/trial-ended/route';
-import type { AppConfig } from '../../app/context';
 import type { AnyRoute } from '@tanstack/react-router';
 
 export const createPluginsRoutes = () => {
@@ -260,25 +259,19 @@ export const createDomainsRoutes = () => {
 	];
 };
 
-export const createMeRoutes = ( config: AppConfig ) => {
-	if ( ! config.supports.me ) {
-		return [];
-	}
-
+export const createMeRoutes = () => {
 	const preferencesChildren: AnyRoute[] = [
 		preferencesIndexRoute,
 		preferencesPrivacyRoute,
 		preferencesLanguageRoute,
 		preferencesDefaultsRoute,
+		preferencesBlockedSitesRoute,
+		preferencesReaderRoute,
 	];
-	if ( config.supports.reader ) {
-		preferencesChildren.push( preferencesBlockedSitesRoute );
-		preferencesChildren.push( preferencesReaderRoute );
-	}
 	if ( isEnabled( 'wordpress-labs' ) ) {
 		preferencesChildren.push( preferencesWordPressLabsRoute );
 	}
-	if ( config.supports.darkMode && config.supports.colorScheme ) {
+	if ( isEnabled( 'dark-mode' ) ) {
 		preferencesChildren.push( preferencesAppearanceRoute );
 	}
 	if ( isEnabled( 'mcp-settings' ) ) {
@@ -295,9 +288,7 @@ export const createMeRoutes = ( config: AppConfig ) => {
 	const meRoutes: AnyRoute[] = [
 		meIndexRoute,
 		accountRoute,
-		preferencesChildren.length > 0
-			? preferencesRoute.addChildren( preferencesChildren )
-			: preferencesRoute,
+		preferencesRoute.addChildren( preferencesChildren ),
 		mcpLegacyRedirectRoute,
 		mcpLegacySubpageRedirectRoute,
 		privacyLegacyRedirectRoute,
@@ -309,14 +300,10 @@ export const createMeRoutes = ( config: AppConfig ) => {
 		billingRoute.addChildren( [
 			billingIndexRoute,
 			billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, billingHistoryReceiptRoute ] ),
-			...( config.supports.me.billing && config.supports.me.billing.monetizeSubscriptions
-				? [
-						billingMonetizeSubscriptionsRoute.addChildren( [
-							billingMonetizeSubscriptionsIndexRoute,
-							billingMonetizeSubscriptionRoute,
-						] ),
-					]
-				: [] ),
+			billingMonetizeSubscriptionsRoute.addChildren( [
+				billingMonetizeSubscriptionsIndexRoute,
+				billingMonetizeSubscriptionRoute,
+			] ),
 			billingPurchasesRoute.addChildren( [
 				billingPurchasesIndexRoute,
 				billingPurchaseRoute.addChildren( [
@@ -346,9 +333,7 @@ export const createMeRoutes = ( config: AppConfig ) => {
 				securityTwoStepAuthSmsRoute,
 				securityTwoStepAuthBackupCodesRoute,
 			] ),
-			...( config.supports.me.security && config.supports.me.security.sshKey
-				? [ securitySshKeyRoute ]
-				: [] ),
+			securitySshKeyRoute,
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,
 			securityLegacyContactRoute.addChildren( [
@@ -368,9 +353,7 @@ export const createMeRoutes = ( config: AppConfig ) => {
 		] )
 	);
 
-	if ( config.supports.me.apps ) {
-		meRoutes.push( appsRedirectRoute, getAppsRedirectRoute );
-	}
+	meRoutes.push( appsRedirectRoute, getAppsRedirectRoute );
 
 	if ( isEnabled( 'mcp-settings' ) ) {
 		meRoutes.push( agentRoute );
@@ -379,11 +362,7 @@ export const createMeRoutes = ( config: AppConfig ) => {
 	return [ meRoute.addChildren( meRoutes ) ];
 };
 
-export const createSitesRoutes = ( config: AppConfig ) => {
-	if ( ! config.supports.sites ) {
-		return [];
-	}
-
+export const createSitesRoutes = () => {
 	const siteRoutes: AnyRoute[] = [
 		siteOverviewRoute,
 		siteCriticalErrorRoute,

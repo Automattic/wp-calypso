@@ -7,14 +7,9 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation, useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	ToggleControl,
-	SearchControl,
-} from '@wordpress/components';
+import { __experimentalText as Text, ToggleControl, SearchControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../../me/mcp/group-intents';
 import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../../../me/mcp/groups';
@@ -241,7 +236,7 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 	const renderToolToggles = ( tools: Array< [ string, McpAbility ] > ) =>
 		tools.map( ( [ toolId, tool ] ) => (
 			<div key={ toolId } id={ toolId }>
-				<HStack justify="space-between" alignment="flex-start" spacing={ 2 }>
+				<Stack gap="sm" align="flex-start" justify="space-between">
 					<div style={ { flex: 1, minWidth: 0 } }>
 						<McpToolToggle
 							tool={ tool }
@@ -250,12 +245,12 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 						/>
 					</div>
 					<AnchorCopyButton anchor={ toolId } />
-				</HStack>
+				</Stack>
 			</div>
 		) );
 
 	const renderToolsContent = ( groupTools: Array< [ string, McpAbility ] > ) => (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ ( groupToolsBySubCategory( groupTools ) as SubGroup[] ).map(
 				( { subCategory, tools: subTools }, subIndex ) => (
 					<Fragment key={ subCategory ?? '__ungrouped__' }>
@@ -268,11 +263,13 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 								} }
 							/>
 						) }
-						<VStack spacing={ 4 }>{ renderToolToggles( sortTools( subTools ) ) }</VStack>
+						<Stack direction="column" gap="lg">
+							{ renderToolToggles( sortTools( subTools ) ) }
+						</Stack>
 					</Fragment>
 				)
 			) }
-		</VStack>
+		</Stack>
 	);
 
 	return (

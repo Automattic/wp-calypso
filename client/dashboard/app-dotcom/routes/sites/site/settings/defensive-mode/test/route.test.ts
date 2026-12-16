@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -15,13 +14,11 @@ import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
+		mockSiteSettings();
 	} );
 
 	test( 'renders', async () => {
-		mockSiteSettings();
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Defensive mode' } ) ).toBeVisible();

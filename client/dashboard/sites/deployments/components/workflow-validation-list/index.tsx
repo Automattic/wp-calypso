@@ -1,18 +1,10 @@
 import { githubWorkflowChecksQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Icon,
-	Notice,
-	Spinner,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text, Icon, Notice, Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, closeSmall } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { CodeHighlighter } from '../../../../components/code-highlighter';
@@ -139,7 +131,7 @@ export const WorkflowValidationList = ( {
 	};
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<SectionHeader
 				title={ __( 'Workflow check' ) }
 				level={ 3 }
@@ -174,27 +166,29 @@ export const WorkflowValidationList = ( {
 				return (
 					<Card key={ item.validation_name }>
 						<CardBody style={ { padding: '16px' } }>
-							<HStack
-								spacing={ 2 }
+							<Stack
+								gap="sm"
+								align="center"
+								justify="space-between"
 								style={ { cursor: 'pointer' } }
 								onClick={ () => toggleCard( item.validation_name ) }
 							>
-								<HStack spacing={ 2 } justify="flex-start" alignment="center">
+								<Stack gap="sm" align="center" justify="flex-start">
 									{ getStatusIcon( isFetchingWorkflowChecks ? 'loading' : item.status ) }
 									<Text weight={ 500 }>{ validation.label }</Text>
-								</HStack>
-							</HStack>
+								</Stack>
+							</Stack>
 
 							{ isExpanded && (
-								<VStack spacing={ 2 } style={ { marginTop: '12px' } }>
+								<Stack direction="column" gap="sm" style={ { marginTop: '12px' } }>
 									<Text>{ validation.description }</Text>
 									<CodeHighlighter content={ validation.content } />
-								</VStack>
+								</Stack>
 							) }
 						</CardBody>
 					</Card>
 				);
 			} ) }
-		</VStack>
+		</Stack>
 	);
 };

@@ -1,4 +1,5 @@
 import {
+	domainsQuery,
 	queryClient,
 	sitesQuery,
 	userPaymentMethodsQuery,
@@ -29,6 +30,7 @@ export const billingPurchasesIndexRoute = createRoute( {
 		queryClient.prefetchQuery( userTransferredPurchasesQuery() );
 		queryClient.prefetchQuery( userPaymentMethodsQuery( {} ) );
 		queryClient.prefetchQuery( sitesQuery() );
+		queryClient.prefetchQuery( domainsQuery() );
 	},
 	validateSearch: (
 		search

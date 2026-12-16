@@ -6,14 +6,14 @@ import {
 } from '@wordpress/components';
 import { useResizeObserver, useMergeRefs } from '@wordpress/compose';
 import { useI18n } from '@wordpress/react-i18n';
+import { Menu } from '@wordpress/ui';
 import clsx from 'clsx';
 import React, { useState, forwardRef, useRef, useMemo } from 'react';
-import Menu from '../menu';
 import { BreadcrumbProps, BreadcrumbItemProps, Item } from './types';
 import './style.scss';
 
-function defaultRenderItemLink( props: BreadcrumbItemProps ) {
-	return <a { ...props }>{ props.label }</a>;
+function defaultRenderItemLink( { label, ...props }: BreadcrumbItemProps ) {
+	return <a { ...props } />;
 }
 
 function BreadcrumbsMenu( {
@@ -27,23 +27,25 @@ function BreadcrumbsMenu( {
 
 	return (
 		<li className="a8c-components-breadcrumbs__item-wrapper">
-			<Menu placement="bottom-start">
-				<Menu.TriggerButton
+			<Menu.Root>
+				<Menu.Trigger
 					className="a8c-components-breadcrumbs__item"
 					render={
 						<Button size="compact" text={ __( '…' ) } label={ __( 'More breadcrumb items' ) } />
 					}
 				/>
-				<Menu.Popover>
-					{ items.map( ( item, index ) => {
-						return (
-							<Menu.Item key={ `${ item.label }-${ index }` } render={ renderItemLink( item ) }>
-								<Menu.ItemLabel>{ item.label }</Menu.ItemLabel>
-							</Menu.Item>
-						);
-					} ) }
-				</Menu.Popover>
-			</Menu>
+				<Menu.Popup>
+					{ items.map( ( item, index ) => (
+						<Menu.LinkItem
+							key={ `${ item.label }-${ index }` }
+							closeOnClick
+							render={ ( props ) => renderItemLink( { ...item, ...props } ) }
+						>
+							<Menu.ItemLabel>{ item.label }</Menu.ItemLabel>
+						</Menu.LinkItem>
+					) ) }
+				</Menu.Popup>
+			</Menu.Root>
 		</li>
 	);
 }
@@ -59,6 +61,7 @@ function BreadcrumbItem( {
 		() => ( {
 			...item,
 			className: 'a8c-components-breadcrumbs__item',
+			children: item.label,
 		} ),
 		[ item ]
 	);
