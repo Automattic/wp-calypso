@@ -1,3 +1,4 @@
+import page from '@automattic/calypso-router';
 import debugFactory from 'debug';
 import { logServerEvent } from 'calypso/lib/analytics/statsd-utils';
 import wpcom from 'calypso/lib/wp';
@@ -9,6 +10,28 @@ import ThemeSheetComponent from './main';
 import ThemeNotFoundError from './theme-not-found-error';
 
 const debug = debugFactory( 'calypso:themes' );
+
+export function getCanonicalThemeSlugPath( path ) {
+	return path.replace(
+		/(\/theme\/)([^/?#]+)/,
+		( _match, prefix, slug ) => prefix + slug.toLowerCase()
+	);
+}
+
+// Theme IDs are lowercase, but store lookups and the themes API are case-sensitive.
+export function redirectToLowerCaseThemeSlug( context, next ) {
+	const canonicalPath = getCanonicalThemeSlugPath( context.path );
+
+	if ( canonicalPath === context.path ) {
+		return next();
+	}
+
+	if ( context.isServerSide ) {
+		return context.res.redirect( 301, canonicalPath );
+	}
+
+	page.redirect( canonicalPath );
+}
 
 export function fetchThemeDetailsData( context, next ) {
 	if ( context.cachedMarkup ) {
