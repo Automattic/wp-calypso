@@ -1,6 +1,7 @@
 import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
+import { createAgencyClientRoutes, createAgencyRoutes } from '../../app-a4a/routes/tree';
 import {
 	createDomainsRoutes,
 	createEmailsRoutes,
@@ -15,8 +16,6 @@ import { trackNavigations } from '../bilmur-spa';
 import { handleOnCatch, initLogger } from '../logger';
 import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
-import { createAgencyRoutes } from './agency';
-import { createAgencyClientRoutes } from './agency-client';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';

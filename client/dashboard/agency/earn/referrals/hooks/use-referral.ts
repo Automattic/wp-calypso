@@ -1,6 +1,6 @@
 import { activeAgencyQuery, referralsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { earnReferralRoute } from '../../../../app/router/agency';
+import { earnReferralRoute } from '../../../../app-a4a/routes/referrals/referral/route';
 import type { Referral } from '@automattic/api-core';
 
 export function useReferral(): {

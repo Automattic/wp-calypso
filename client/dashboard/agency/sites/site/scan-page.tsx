@@ -1,6 +1,6 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { agencySiteRoute } from '../../../app/router/agency';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import { useSiteTimezone } from '../../../sites/hooks/use-site-timezone';
 import { ScanContent } from '../../../sites/scan/components/scan-content';
 

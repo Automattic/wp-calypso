@@ -11,29 +11,35 @@ import {
 	canSwitchAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
 import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
+import { mcpRoute } from '../../app-a4a/routes/agency/ai/route';
+import { agencyTeamRoute } from '../../app-a4a/routes/agency/team/route';
+import { devToolsRoute } from '../../app-a4a/routes/dev-tools/route';
+import { learnRoute } from '../../app-a4a/routes/library/route';
+import {
+	getMarketplaceSections,
+	isMarketplaceSectionAvailable,
+} from '../../app-a4a/routes/marketplace/route';
+import { earnMigrationsRoute } from '../../app-a4a/routes/migrations/route';
+import { agencyPartnerDirectoryRoute } from '../../app-a4a/routes/partner-directory/route';
+import { earnPayoutSettingsRoute } from '../../app-a4a/routes/payout-settings/route';
+import { agencyAmplifyRoute } from '../../app-a4a/routes/prospect-reports/route';
+import { earnReferralsRoute } from '../../app-a4a/routes/referrals/route';
+import { hasAnyCapability, isRouteAllowedByCapabilities } from '../../app-a4a/routes/route';
+import { agencySitesRoute } from '../../app-a4a/routes/sites/route';
+import { agencyTiersRoute } from '../../app-a4a/routes/tiers/route';
+import { earnWooPaymentsRoute } from '../../app-a4a/routes/woopayments/route';
 import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar-menu';
 import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
-import {
-	agencyPartnerDirectoryRoute,
-	agencyAmplifyRoute,
-	agencySitesRoute,
-	agencyTeamRoute,
-	agencyTiersRoute,
-	devToolsRoute,
-	earnMigrationsRoute,
-	earnPayoutSettingsRoute,
-	earnReferralsRoute,
-	earnSectionRoutes,
-	earnWooPaymentsRoute,
-	hasAnyCapability,
-	isMarketplaceSectionAvailable,
-	isRouteAllowedByCapabilities,
-	learnRoute,
-	marketplaceSections,
-	mcpRoute,
-} from '../router/agency';
 import type { AnyRoute } from '@tanstack/react-router';
+
+// The Earn sections in sidebar order. A function for the same reason as
+// `getMarketplaceSections()`.
+export const getEarnSectionRoutes = () => [
+	earnReferralsRoute,
+	earnWooPaymentsRoute,
+	earnPayoutSettingsRoute,
+];
 
 export default function AgencySidebar() {
 	const { supports } = useAppContext();
@@ -55,7 +61,7 @@ export default function AgencySidebar() {
 	const canAccessDevTools = !! supports.agency.devTools && canAccess( devToolsRoute );
 	const canAccessMigrations = !! supports.agency.earn && canAccess( earnMigrationsRoute );
 	const canAccessAmplify = !! supports.agency.amplify && canAccess( agencyAmplifyRoute );
-	const accessibleMarketplaceSections = marketplaceSections.filter( ( section ) =>
+	const accessibleMarketplaceSections = getMarketplaceSections().filter( ( section ) =>
 		isMarketplaceSectionAvailable( section, agencySupports, capabilities )
 	);
 	const canAccessLibrary = !! supports.agency.learn && canAccess( learnRoute );
@@ -67,7 +73,7 @@ export default function AgencySidebar() {
 	const canAccessEarn =
 		!! supports.agency.earn &&
 		( canAccessPayoutSettings ||
-			earnSectionRoutes.some(
+			getEarnSectionRoutes().some(
 				( route ) => route !== earnPayoutSettingsRoute && canAccess( route )
 			) );
 	const canAccessTeam = !! supports.agency.team && canAccess( agencyTeamRoute );

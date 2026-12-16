@@ -3,14 +3,12 @@ import { __ } from '@wordpress/i18n';
 import { external, trash } from '@wordpress/icons';
 import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	agencySiteActivityRoute,
-	agencySiteBackupsRoute,
-	agencySiteRoute,
-	agencySiteSettingsRoute,
-	agencySiteSettingsSiteVisibilityRoute,
-	marketplaceProductsRoute,
-} from '../../../app/router/agency';
+import { marketplaceProductsRoute } from '../../../app-a4a/routes/products/route';
+import { agencySiteBackupsRoute } from '../../../app-a4a/routes/sites/site/backups/route';
+import { agencySiteActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
+import { agencySiteSettingsRoute } from '../../../app-a4a/routes/sites/site/settings/route';
+import { agencySiteSettingsSiteVisibilityRoute } from '../../../app-a4a/routes/sites/site/settings/site-visibility/route';
 import { wpcomLink } from '../../../utils/link';
 import { urlToSlug } from '../../../utils/url';
 import {

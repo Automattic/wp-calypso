@@ -4,7 +4,7 @@
 
 import nock from 'nock';
 import '../../../test-utils';
-import { agencyOverviewRoute } from '../agency';
+import { agencyOverviewRoute } from '../../../app-a4a/routes/overview/route';
 
 const API_ROOT = 'https://public-api.wordpress.com';
 const AGENCY_ID = 1234;

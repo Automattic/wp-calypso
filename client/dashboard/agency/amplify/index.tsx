@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { agencyAmplifyRoute } from '../../app/router/agency';
+import { agencyAmplifyRoute } from '../../app-a4a/routes/prospect-reports/route';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import { AgencyNotices } from '../components/agency-notices';

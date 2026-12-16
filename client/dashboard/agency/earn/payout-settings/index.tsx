@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
-import { earnPayoutSettingsRoute } from '../../../app/router/agency';
+import { earnPayoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { Text } from '../../../components/text';

@@ -2,13 +2,11 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useParams, useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import {
-	agencySiteRoute,
-	agencySiteBackupsIndexRoute,
-	agencySiteBackupDetailRoute,
-	agencySiteBackupRestoreRoute,
-	agencySiteBackupDownloadRoute,
-} from '../../../app/router/agency';
+import { agencySiteBackupDownloadRoute } from '../../../app-a4a/routes/sites/site/backups/backup/download/route';
+import { agencySiteBackupRestoreRoute } from '../../../app-a4a/routes/sites/site/backups/backup/restore/route';
+import { agencySiteBackupDetailRoute } from '../../../app-a4a/routes/sites/site/backups/backup/route';
+import { agencySiteBackupsIndexRoute } from '../../../app-a4a/routes/sites/site/backups/route';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import {
 	BackupsPage,
 	type BackupsNavigation,

@@ -14,7 +14,7 @@ const AGENCY_ID = 123;
 const DEV_SITE_ID = 55;
 
 let mockSearch: { referral_blog_id?: number } = {};
-vi.mock( '../../../../app/router/agency', () => ( {
+vi.mock( '../../../../app-a4a/routes/referral-checkout/route', () => ( {
 	marketplaceReferralCheckoutRoute: { useSearch: () => mockSearch },
 } ) );
 

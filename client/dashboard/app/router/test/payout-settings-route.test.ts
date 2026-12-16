@@ -3,8 +3,8 @@
  */
 
 import { activeAgencyQuery } from '@automattic/api-queries';
+import { earnPayoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
 import { queryClient } from '../../../test-utils';
-import { earnPayoutSettingsRoute } from '../agency';
 import type { Agency } from '@automattic/api-core';
 
 function runGuard() {

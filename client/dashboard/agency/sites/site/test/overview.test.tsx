@@ -20,9 +20,9 @@ const mockAgencySite = {
 	blogname: 'Example site',
 } as unknown as AgencySite;
 
-vi.mock( '../../../../app/router/agency', async () => ( {
-	...( await vi.importActual< typeof import( '../../../../app/router/agency' ) >(
-		'../../../../app/router/agency'
+vi.mock( '../../../../app-a4a/routes/sites/site/route', async () => ( {
+	...( await vi.importActual< typeof import( '../../../../app-a4a/routes/sites/site/route' ) >(
+		'../../../../app-a4a/routes/sites/site/route'
 	) ),
 	agencySiteRoute: {
 		useParams: () => ( { siteSlug: 'example.wpcomstaging.com' } ),
