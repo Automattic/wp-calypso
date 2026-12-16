@@ -113,6 +113,7 @@ describe( 'useNamePulseVerdicts', () => {
 			status: NamePulseDomainStatus.AVAILABLE,
 			cost: '$24.00',
 			raw_price: 24,
+			renew_cost: '$24',
 			currency_code: 'USD',
 			sale_cost: undefined,
 			is_premium: false,
