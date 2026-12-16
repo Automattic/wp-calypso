@@ -70,10 +70,11 @@ export function recordSignupRegistration( {
  */
 export function recordSignupComplete( receipt: Receipt ) {
 	const purchase = getSignupPurchase();
-	if ( ! purchase || receipt.checkout_type !== 'unified' ) {
+	const isNewUser = purchase === 'new-user';
+	// A new account's site exists before the payment, so its receipt isn't 'unified'.
+	if ( ! purchase || ( ! isNewUser && receipt.checkout_type !== 'unified' ) ) {
 		return;
 	}
-	const isNewUser = purchase === 'new-user';
 	const plan = receipt.items.find( ( item ) => item.is_plan );
 	if ( ! plan ) {
 		return;
