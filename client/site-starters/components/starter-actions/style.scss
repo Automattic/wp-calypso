@@ -4,6 +4,12 @@
 .site-starter-actions {
 	display: flex;
 	flex-direction: column;
+	gap: 32px;
+}
+
+.site-starter-actions__preview {
+	display: flex;
+	flex-direction: column;
 	gap: 8px;
 }
 

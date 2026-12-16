@@ -6,12 +6,13 @@ import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
-import type { SiteStarter, SiteStartersResponse } from '@automattic/api-core';
+import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
@@ -49,9 +50,19 @@ const starter: SiteStarter = {
 		{ slug: 'food-drink', name: 'Food and drink' },
 		{ slug: 'local-business', name: 'Local business' },
 	],
+	questions: [],
 	link: 'https://wordpress.com/starters/neighbourhood-bakery',
 	modified: '2026-12-14T10:00:00+00:00',
 	locale: 'en',
+};
+
+const nameQuestion: SiteStarterQuestion = {
+	id: 'business_name',
+	type: 'text',
+	label: 'What’s your bakery called?',
+	help: '',
+	placeholder: '',
+	required: true,
 };
 
 const summary = ( slug: string, title: string ) => ( {
@@ -193,6 +204,82 @@ describe( 'SiteStarterDetails', () => {
 		renderDetails( { data: { ...starter, preview_url: '' } } );
 
 		expect( screen.queryByRole( 'button', { name: /Live preview/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'asks the starter’s questions next to the calls to action', () => {
+		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
+
+		expect( screen.getByRole( 'button', { name: /Live preview/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
+	} );
+
+	it( 'asks the starter’s questions without a preview URL', () => {
+		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
+
+		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
+	} );
+
+	it( 'renders no calls to action with no preview URL and only unknown question types', () => {
+		const { container } = renderDetails( {
+			data: {
+				...starter,
+				preview_url: '',
+				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
+			},
+		} );
+
+		expect( container.querySelector( '.site-starter-actions' ) ).toBeNull();
+	} );
+
+	it( 'clears the answers when another starter opens', async () => {
+		const other: SiteStarter = {
+			...starter,
+			slug: 'coffee-shop',
+			title: 'Coffee shop',
+			questions: [ nameQuestion ],
+		};
+		const queryClient = new QueryClient( {
+			defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
+		} );
+		for ( const data of [ { ...starter, questions: [ nameQuestion ] }, other ] ) {
+			queryClient.setQueryData( siteStarterQuery( 'en', data.slug ).queryKey, data );
+			queryClient.setQueryData( siteStartersQuery( 'en', 'food-drink' ).queryKey, related );
+		}
+
+		function Switcher() {
+			const [ slug, setSlug ] = useState( starter.slug );
+
+			return (
+				<LocaleProvider localeSlug="en">
+					<button onClick={ () => setSlug( other.slug ) }>Switch</button>
+					<SiteStartersContext.Provider value={ { locale: 'en', slug } }>
+						<SiteStarterDetails />
+					</SiteStartersContext.Provider>
+				</LocaleProvider>
+			);
+		}
+
+		renderWithProvider( <Switcher />, { queryClient } );
+
+		await userEvent.type(
+			screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ),
+			'Crumbs'
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Switch' } ) );
+
+		expect( screen.getByRole( 'heading', { level: 1, name: 'Coffee shop' } ) ).toBeVisible();
+		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toHaveValue(
+			''
+		);
+	} );
+
+	it( 'asks no questions when the starter has none', () => {
+		renderDetails();
+
+		expect(
+			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'records a page view with the first category', () => {

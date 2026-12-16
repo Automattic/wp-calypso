@@ -48,6 +48,16 @@ const starter: SiteStarter = {
 		},
 	],
 	categories: [ { slug: 'food-drink', name: 'Food and drink' } ],
+	questions: [
+		{
+			id: 'business_name',
+			type: 'text',
+			label: 'What’s your bakery called?',
+			help: '',
+			placeholder: 'Sunrise Bakery',
+			required: true,
+		},
+	],
 	link: 'https://wordpress.com/starters/neighbourhood-bakery',
 	modified: '2026-12-14T10:00:00+00:00',
 	locale: 'en',
