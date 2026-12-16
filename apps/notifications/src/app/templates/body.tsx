@@ -1,3 +1,5 @@
+import { notificationReplyUrlQuery } from '@automattic/api-queries';
+import { useQuery } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -6,12 +8,11 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { getModerateCommentsLink } from '../../panel/helpers/notes';
 import { html } from '../../panel/indices-to-html';
 import { bumpStat } from '../../panel/rest-client/bump-stat';
-import { wpcom } from '../../panel/rest-client/wpcom';
 import getIsNotePendingApproval from '../../panel/state/selectors/get-is-note-pending-approval';
 import { p, zipWithSignature } from '../../panel/templates/functions';
 import NoteActions from './actions';
@@ -42,7 +43,6 @@ const PendingApprovalStrip = ( { note }: { note: Note } ) => {
 };
 
 const ReplyBlock = ( { note }: { note: Note } ) => {
-	const [ replyURL, setReplyURL ] = useState< string >( '' );
 	const replyBlock = note.body.find( ( block ) => isReplyBlock( note, block ) );
 	const replyText = useMemo( () => {
 		if ( ! replyBlock ) {
@@ -53,25 +53,10 @@ const ReplyBlock = ( { note }: { note: Note } ) => {
 		return p( html( replyBlock ), '' );
 	}, [ replyBlock ] );
 
-	useEffect( () => {
-		if ( replyBlock ) {
-			return;
-		}
-
-		const { site: siteId, reply_comment: replyCommentId } = note.meta?.ids || {};
-		if ( ! siteId || ! replyCommentId ) {
-			return;
-		}
-
-		wpcom()
-			.site( siteId )
-			.comment( replyCommentId )
-			.get( ( error: Error | null, data: { URL: string } ) => {
-				if ( ! error ) {
-					setReplyURL( data.URL );
-				}
-			} );
-	}, [ note, replyBlock ] );
+	const { site, reply_comment: commentId } = note.meta?.ids ?? {};
+	const { data: replyURL } = useQuery(
+		notificationReplyUrlQuery( site, replyBlock ? undefined : commentId )
+	);
 
 	if ( replyText ) {
 		return <div className="wpnc__reply">{ replyText }</div>;

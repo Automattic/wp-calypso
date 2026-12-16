@@ -1,4 +1,9 @@
 import {
+	notificationUnreadIdsQuery,
+	markAllNotificationsReadMutation,
+} from '@automattic/api-queries';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
@@ -8,19 +13,16 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Notice } from '@wordpress/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector, useStore } from 'react-redux';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { reportRequestError } from '../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../panel/helpers/stats';
-import { listNotes } from '../../panel/rest-client/wpcom';
-import { markAllRead } from '../../panel/state/notes/thunks';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import { useAppContext } from '../context';
+import markAllRead from './mark-all-read-action';
 import type { Note } from '../types';
 import type { KeyboardEvent } from 'react';
-import type { UnknownAction } from 'redux';
-import type { ThunkDispatch } from 'redux-thunk';
 
 // The most notes the server lists in one request. An account with more unread notes than this
 // is shown as having "this many or more".
@@ -28,10 +30,6 @@ export const UNREAD_IDS_LIMIT = 200;
 
 // About two screens of rows. Above it, most of what's marked hasn't been seen, so the link asks first.
 export const CONFIRM_ABOVE = 20;
-
-// Each link's count, to list the unread notes again after any of them marks them all as read. The
-// Dashboard can show the panel's link over the page's.
-const unreadCounts = new Set< () => Promise< void > >();
 
 const getNewestNoteKey = ( state: unknown ) => {
 	const [ newestNote ] = getAllNotes( state ) as Note[];
@@ -47,46 +45,26 @@ const getNewestNoteKey = ( state: unknown ) => {
  * list for a newer note is on its way, or if it can't be fetched, the count says "or more":
  * marking all as read reaches up to the newest note, so it can mark notes the count missed.
  */
-function useUnreadCount() {
-	const store = useStore();
-	const [ unreadIds, setUnreadIds ] = useState< number[] >( [] );
-	const [ isCounted, setIsCounted ] = useState( false );
-	// The newest note when the unread notes were last listed.
-	const [ countedNoteKey, setCountedNoteKey ] = useState< string >();
-	const requestRef = useRef( 0 );
-
+function useUnreadCount( linkId: string ) {
 	const newestNoteKey = useSelector( getNewestNoteKey );
+	const { data, error, isPending, isPlaceholderData, refetch } = useQuery(
+		notificationUnreadIdsQuery( UNREAD_IDS_LIMIT, linkId, newestNoteKey )
+	);
 
-	const refresh = useCallback( async () => {
-		const request = ++requestRef.current;
-		const noteKey = getNewestNoteKey( store.getState() );
-		try {
-			const { notes } = await listNotes( { unread: 1, fields: 'id', number: UNREAD_IDS_LIMIT } );
-			if ( request === requestRef.current ) {
-				setUnreadIds( notes.map( ( { id }: { id: number } ) => id ) );
-				setCountedNoteKey( noteKey );
-				setIsCounted( true );
-			}
-		} catch ( error ) {
+	// Placeholder data disappears if the recount for a newer note fails.
+	const lastUnreadIds = useRef< number[] >( [] );
+	const unreadIds = data ?? lastUnreadIds.current;
+	useEffect( () => {
+		if ( data ) {
+			lastUnreadIds.current = data;
+		}
+	}, [ data ] );
+
+	useEffect( () => {
+		if ( error ) {
 			reportRequestError( 'load-unread-count', error );
-			if ( request === requestRef.current ) {
-				setIsCounted( true );
-			}
 		}
-	}, [ store ] );
-
-	useEffect( () => {
-		if ( newestNoteKey ) {
-			refresh();
-		}
-	}, [ newestNoteKey, refresh ] );
-
-	useEffect( () => {
-		unreadCounts.add( refresh );
-		return () => {
-			unreadCounts.delete( refresh );
-		};
-	}, [ refresh ] );
+	}, [ error ] );
 
 	const count = useSelector( ( state ) => {
 		const ids = new Set( unreadIds );
@@ -101,9 +79,9 @@ function useUnreadCount() {
 	} );
 
 	return {
-		count: newestNoteKey && isCounted ? count : 0,
-		hasMore: countedNoteKey !== newestNoteKey || unreadIds.length >= UNREAD_IDS_LIMIT,
-		refresh,
+		count: newestNoteKey && ! isPending ? count : 0,
+		hasMore: !! error || isPlaceholderData || unreadIds.length >= UNREAD_IDS_LIMIT,
+		refresh: refetch,
 	};
 }
 
@@ -118,8 +96,10 @@ type MarkAllAsReadProps = {
  */
 export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	const { client } = useAppContext();
-	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
-	const { count, hasMore, refresh } = useUnreadCount();
+	const linkId = useId();
+	const queryClient = useQueryClient();
+	const { mutateAsync } = useMutation( markAllNotificationsReadMutation( queryClient, linkId ) );
+	const { count, hasMore, refresh } = useUnreadCount( linkId );
 	const [ isBusy, setIsBusy ] = useState( false );
 	const [ hasError, setHasError ] = useState( false );
 	const [ isConfirming, setIsConfirming ] = useState( false );
@@ -138,10 +118,8 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		setIsBusy( true );
 		setHasError( false );
 
-		const isMarked = await dispatch( markAllRead( client ) );
+		const isMarked = await markAllRead( client, mutateAsync );
 		if ( isMarked ) {
-			// The other links count again in the background, so that a slow answer for them doesn't keep this one busy.
-			unreadCounts.forEach( ( refreshCount ) => refreshCount !== refresh && refreshCount() );
 			await refresh();
 		} else {
 			refocusRef.current = false;

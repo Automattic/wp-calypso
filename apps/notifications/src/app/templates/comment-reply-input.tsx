@@ -1,3 +1,5 @@
+import { replyToNotificationMutation } from '@automattic/api-queries';
+import { useIsMutating, useMutation } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -13,7 +15,6 @@ import repliesCache from '../../panel/comment-replies-cache';
 import { reportRequestError } from '../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../panel/helpers/stats';
 import { bumpStat } from '../../panel/rest-client/bump-stat';
-import { wpcom } from '../../panel/rest-client/wpcom';
 import actions from '../../panel/state/actions';
 import Suggestions from '../../panel/suggestions';
 import { getReplyAfterPaste, insertIntoTextarea } from '../../shared/paste-links';
@@ -61,82 +62,66 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 	const savedReplyKey = `reply_${ note.id }`;
 	const savedReply = repliesCache.getItem( savedReplyKey );
 	const [ value, setValue ] = useState( savedReply ? savedReply[ 0 ] : '' );
-	const [ isSubmitting, setIsSubmitting ] = useState( false );
-	const isSubmittingRef = useRef( false );
-	const retryCountRef = useRef( 0 );
+	const replyMutation = replyToNotificationMutation( note.id );
+	const isSubmitting = useIsMutating( { mutationKey: replyMutation.mutationKey } ) > 0;
+	const { mutateAsync: sendReply } = useMutation( replyMutation );
+	const pendingReply = useRef< AbortController | null >( null );
 	const pendingCaretRef = useRef< number | null >( null );
 
-	isSubmittingRef.current = isSubmitting;
+	useLayoutEffect( () => () => pendingReply.current?.abort(), [ note.id ] );
 
 	const handleSubmit = useCallback(
-		( event?: FormEvent ) => {
+		async ( event?: FormEvent ) => {
 			if ( event ) {
 				stopEvent( event );
 			}
 
-			if ( ! replyInputRef.current || ! replyInputRef.current.value ) {
+			const content = replyInputRef.current?.value;
+			const { site: siteId, comment: commentId, post: postId } = note.meta?.ids ?? {};
+			if ( isSubmitting || ! content || ! siteId ) {
 				return;
 			}
 
-			if ( isSubmittingRef.current ) {
-				return;
-			}
-
-			setIsSubmitting( true );
-
-			if ( retryCountRef.current === 0 ) {
-				bumpStat( 'notes-click-action', 'replyto-comment' );
-				recordTracksEvent( 'calypso_notification_note_reply', {
-					note_type: note.type,
-				} );
-			}
-
-			let wpObject;
-			let submitComment;
-			if ( note.meta?.ids?.site && note.meta?.ids?.comment ) {
-				wpObject = wpcom().site( note.meta.ids.site ).comment( note.meta.ids.comment );
-				submitComment = wpObject.reply;
-			} else if ( note.meta?.ids?.site && note.meta?.ids?.post ) {
-				wpObject = wpcom().site( note.meta.ids.site ).post( note.meta.ids.post ).comment();
-				submitComment = wpObject.add;
+			let target;
+			if ( commentId ) {
+				target = { siteId, commentId };
+			} else if ( postId ) {
+				target = { siteId, postId };
 			} else {
 				return;
 			}
 
-			submitComment.call( wpObject, replyInputRef.current.value, ( error: Error | null ) => {
-				if ( error ) {
-					if ( retryCountRef.current < 3 ) {
-						retryCountRef.current = retryCountRef.current + 1;
-						window.setTimeout( () => handleSubmit(), 2000 * retryCountRef.current );
-					} else {
-						setIsSubmitting( false );
-						retryCountRef.current = 0;
-						replyInputRef.current?.focus();
-						debug( 'Failed to submit comment reply: %s', error.message );
-						reportRequestError( 'reply', error );
-					}
+			bumpStat( 'notes-click-action', 'replyto-comment' );
+			recordTracksEvent( 'calypso_notification_note_reply', { note_type: note.type } );
+			const controller = new AbortController();
+			pendingReply.current = controller;
+			const draft = repliesCache.getItem( savedReplyKey );
+			try {
+				await sendReply( { target, content, signal: controller.signal } );
+			} catch ( error ) {
+				if ( controller.signal.aborted ) {
 					return;
 				}
+				replyInputRef.current?.focus();
+				debug( 'Failed to submit comment reply: %o', error );
+				reportRequestError( 'reply', error );
+				return;
+			}
 
-				if ( note.meta?.ids?.comment ) {
-					// pre-emptively approve the comment if it wasn't already
-					dispatch( actions.notes.approveNote( note.id, true ) );
-					client?.getNote( note.id );
-				}
-
-				// remove focus from textarea so we can resume using keyboard
-				// shortcuts without typing in the field
-				submitButtonRef.current?.focus();
-
-				setValue( '' );
-				setIsSubmitting( false );
-				retryCountRef.current = 0;
-
-				// remove the comment reply from local storage
+			if ( commentId ) {
+				dispatch( actions.notes.approveNote( note.id, true ) );
+				client?.getNote( note.id );
+			}
+			const currentDraft = repliesCache.getItem( savedReplyKey );
+			if ( currentDraft?.[ 0 ] === draft?.[ 0 ] && currentDraft?.[ 1 ] === draft?.[ 1 ] ) {
 				repliesCache.removeItem( savedReplyKey );
-			} );
+			}
+			if ( replyInputRef.current?.value === content && ! controller.signal.aborted ) {
+				submitButtonRef.current?.focus();
+				setValue( '' );
+			}
 		},
-		[ client, note, savedReplyKey, isSubmittingRef, dispatch ]
+		[ client, note, savedReplyKey, isSubmitting, sendReply, dispatch ]
 	);
 
 	const handleChange = ( value: string ) => {

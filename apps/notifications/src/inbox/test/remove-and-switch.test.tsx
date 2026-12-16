@@ -24,6 +24,7 @@ vi.mock( '../../panel/rest-client', () => ( {
 		};
 	} ),
 } ) );
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: async () => ( { notes: [] } ) } } } ) );
 vi.mock( '../../panel/rest-client/wpcom', () => ( {
 	init: vi.fn(),
 	listNotes: vi.fn( async () => ( { notes: [] } ) ),

@@ -87,7 +87,7 @@ describe( 'notification requests', () => {
 				.mockResolvedValue( {} );
 			const reply = client
 				.getMutationCache()
-				.build( client, replyToNotificationMutation() )
+				.build( client, replyToNotificationMutation( 1 ) )
 				.execute( { target: { siteId: 1, commentId: 5 }, content: 'Thanks' } );
 			await vi.advanceTimersByTimeAsync( 1999 );
 			expect( provider.req.post ).toHaveBeenCalledTimes( 1 );

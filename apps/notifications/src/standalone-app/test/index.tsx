@@ -19,6 +19,11 @@ const host = vi.hoisted( () => ( {
 	startup: [] as string[],
 	// More unread notes than Mark all as read marks without asking first.
 	unreadCount: 21,
+	markAllAsRead: vi.fn( async () => {
+		const count = host.unreadCount;
+		host.unreadCount = 0;
+		return { success: true, count };
+	} ),
 } ) );
 
 vi.mock( 'react-dom/client', async ( importOriginal ) => {
@@ -62,18 +67,22 @@ vi.mock( '../../panel/rest-client', () => ( {
 		};
 	} ),
 } ) );
+vi.mock( 'calypso/lib/wp', () => {
+	const provider = {
+		req: {
+			get: async () => ( {
+				notes: Array.from( { length: host.unreadCount }, ( _, index ) => ( { id: index + 1 } ) ),
+			} ),
+			post: host.markAllAsRead,
+		},
+	};
+	return { default: provider };
+} );
 vi.mock( '../../panel/rest-client/wpcom', () => ( {
 	init: vi.fn(),
-	listNotes: async () => ( {
-		notes: Array.from( { length: host.unreadCount }, ( _, index ) => ( { id: index + 1 } ) ),
-	} ),
-	markAllAsRead: vi.fn( async () => {
-		const count = host.unreadCount;
-		host.unreadCount = 0;
-		return { success: true, count };
-	} ),
 	markReadStatus: vi.fn(),
 	markPostAsSeen: vi.fn(),
+	fetchSuggestions: vi.fn(),
 } ) );
 
 // Booting a fresh copy of the whole app can take seconds while the rest of the suite runs alongside.
@@ -410,7 +419,6 @@ describe( 'Notifications iframe app', () => {
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( undefined );
-			const { markAllAsRead } = await import( '../../panel/rest-client/wpcom' );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
 			const dialog = screen.getByRole( 'dialog' );
@@ -421,7 +429,7 @@ describe( 'Notifications iframe app', () => {
 					screen.queryByRole( 'button', { name: /^Mark .* as read$/ } )
 				).not.toBeInTheDocument()
 			);
-			expect( markAllAsRead ).toHaveBeenCalledTimes( 1 );
+			expect( host.markAllAsRead ).toHaveBeenCalledTimes( 1 );
 			expect( host.received ).not.toContain( 'togglePanel' );
 		},
 		TEST_TIMEOUT

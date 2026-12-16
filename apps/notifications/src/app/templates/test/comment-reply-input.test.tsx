@@ -5,12 +5,22 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import repliesCache from '../../../panel/comment-replies-cache';
-import { init as initWpcom } from '../../../panel/rest-client/wpcom';
+import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
 import { store } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { renderWithProvider } from '../../../testing-library';
 import { AppProvider, NoteOpenContext } from '../../context';
 import CommentReplyInput from '../comment-reply-input';
+
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: {
+		get req() {
+			return wpcom().req;
+		},
+	},
+} ) );
+
+vi.mock( '../../../panel/helpers/log-error', () => ( { reportRequestError: vi.fn() } ) );
 
 const note = {
 	id: 1,
@@ -33,8 +43,10 @@ describe( 'CommentReplyInput', () => {
 		reply.mockClear();
 		window.localStorage.clear();
 		initWpcom( {
-			site: () => ( { comment: () => ( { reply } ) } ),
-			req: { get: vi.fn() },
+			req: {
+				post: reply,
+				get: vi.fn(),
+			},
 		} );
 	} );
 
@@ -95,7 +107,90 @@ describe( 'CommentReplyInput', () => {
 		await user.keyboard( keys );
 
 		expect( reply ).toHaveBeenCalledTimes( 1 );
-		expect( reply ).toHaveBeenCalledWith( 'Thank you', expect.any( Function ) );
+		expect( reply ).toHaveBeenCalledWith( '/sites/10/comments/20/replies/new', null, {
+			content: 'Thank you',
+		} );
+	} );
+
+	it( 'blocks duplicate submissions after reopening and stops retries from the closed input', async () => {
+		vi.useFakeTimers();
+		try {
+			reply.mockRejectedValueOnce( new Error( 'Offline' ) ).mockResolvedValue( {} );
+			const { unmount } = renderReplyInput();
+			fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'Original' } } );
+			fireEvent.click( screen.getByRole( 'button', { name: 'Submit reply' } ) );
+			await act( async () => vi.advanceTimersByTimeAsync( 1 ) );
+			unmount();
+
+			renderReplyInput();
+			const input = screen.getByRole( 'textbox' );
+			fireEvent.keyDown( input, { key: 'Enter', ctrlKey: true } );
+			fireEvent.change( input, { target: { value: 'New draft' } } );
+			await act( async () => vi.advanceTimersByTimeAsync( 2001 ) );
+
+			expect( reply ).toHaveBeenCalledTimes( 1 );
+			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( 'New draft' );
+			fireEvent.click( screen.getByRole( 'button', { name: 'Submit reply' } ) );
+			await act( async () => vi.advanceTimersByTimeAsync( 1 ) );
+			expect( reply ).toHaveBeenCalledTimes( 2 );
+			expect( input ).toHaveValue( '' );
+		} finally {
+			reply.mockReset();
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'preserves a newer draft when an earlier reply succeeds after reopening', async () => {
+		let finish!: () => void;
+		reply.mockReturnValueOnce(
+			new Promise< void >( ( resolve ) => {
+				finish = resolve;
+			} )
+		);
+		const { unmount } = renderReplyInput();
+		fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'Original' } } );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Submit reply' } ) );
+		await waitFor( () => expect( reply ).toHaveBeenCalledTimes( 1 ) );
+		unmount();
+
+		renderReplyInput();
+		fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'New draft' } } );
+		await act( async () => finish() );
+
+		expect( repliesCache.getItem( 'reply_1' )?.[ 0 ] ).toBe( 'New draft' );
+	} );
+
+	it( 'keeps the draft after retries fail and clears it only after a successful resubmission', async () => {
+		vi.useFakeTimers();
+		try {
+			const draft = 'Thanks for your help';
+			reply.mockRejectedValue( new Error( 'Offline' ) );
+			renderReplyInput();
+			const input = screen.getByPlaceholderText( 'Reply to Jane' );
+			fireEvent.change( input, { target: { value: draft } } );
+			const submit = screen.getByRole( 'button', { name: 'Submit reply' } );
+			fireEvent.click( submit );
+			await act( async () => {
+				await vi.advanceTimersByTimeAsync( 12001 );
+			} );
+			expect( reply ).toHaveBeenCalledTimes( 4 );
+			expect( input ).toHaveValue( draft );
+			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( draft );
+			reply.mockResolvedValue( {} );
+			fireEvent.click( submit );
+			await act( async () => {
+				await vi.advanceTimersByTimeAsync( 1 );
+			} );
+			expect( reply ).toHaveBeenCalledTimes( 5 );
+			expect( reply ).toHaveBeenLastCalledWith( '/sites/10/comments/20/replies/new', null, {
+				content: draft,
+			} );
+			expect( input ).toHaveValue( '' );
+			expect( repliesCache.getItem( 'reply_1' ) ).toBeNull();
+		} finally {
+			reply.mockReset();
+			vi.useRealTimers();
+		}
 	} );
 
 	it( 'posts the reply on Ctrl+Enter from the submit button', async () => {
@@ -159,14 +254,15 @@ describe( 'CommentReplyInput', () => {
 			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( `See ${ linked }` );
 
 			await user.keyboard( '{Control>}{Enter}{/Control}' );
-			expect( reply ).toHaveBeenCalledWith( `See ${ linked }`, expect.any( Function ) );
+			expect( reply ).toHaveBeenCalledWith( '/sites/10/comments/20/replies/new', null, {
+				content: `See ${ linked }`,
+			} );
 		} );
 
 		it( 'keeps the links in a comment on a post', async () => {
 			const add = vi.fn();
 			initWpcom( {
-				site: () => ( { post: () => ( { comment: () => ( { add } ) } ) } ),
-				req: { get: vi.fn() },
+				req: { post: add, get: async () => ( { suggestions: [] } ) },
 			} );
 			const user = userEvent.setup();
 			renderWithProvider(
@@ -183,7 +279,9 @@ describe( 'CommentReplyInput', () => {
 			pasteLinks( textarea );
 			await user.keyboard( '{Control>}{Enter}{/Control}' );
 
-			expect( add ).toHaveBeenCalledWith( linked, expect.any( Function ) );
+			expect( add ).toHaveBeenCalledWith( '/sites/10/posts/30/replies/new', null, {
+				content: linked,
+			} );
 		} );
 
 		it( 'replaces a selection in the middle and puts the caret after the paste', async () => {

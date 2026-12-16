@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from '../../../panel/helpers/stats';
-import { init as initWpcom } from '../../../panel/rest-client/wpcom';
+import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
 import { store } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { renderWithProvider } from '../../../testing-library';
@@ -11,6 +11,14 @@ import { AppProvider } from '../../context';
 import NodePanel, { getNotificationTabs } from '../index';
 import type { FilterName } from '../../types';
 import type { ComponentProps } from 'react';
+
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: {
+		get req() {
+			return wpcom().req;
+		},
+	},
+} ) );
 
 vi.mock( '../../../panel/helpers/stats', () => ( { recordTracksEvent: vi.fn() } ) );
 
