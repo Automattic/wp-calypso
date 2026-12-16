@@ -1,9 +1,7 @@
 @import '@wordpress/base-styles/breakpoints';
-@import '@wordpress/base-styles/variables';
 @import '@automattic/typography/styles/variables';
 @import '@automattic/components/src/styles/typography';
 
-// The same height as Start with this design beside it.
 .site-starter-prompt.components-button {
 	justify-content: center;
 	gap: 8px;
@@ -18,7 +16,6 @@
 		background: var( --studio-gray-0 );
 		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
 	}
-
 }
 
 .site-starter-prompt__logos {
@@ -37,61 +34,48 @@
 	}
 }
 
-// Pinned near the top on larger screens, so opening the prompt grows the dialog downward
-// instead of moving it.
-.site-starter-prompt-modal__overlay {
+.site-starter-details__options .site-starter-prompt.components-button {
+	font-size: rem( 14px );
+}
+
+// Keep the app choices in place as the prompt expands below them.
+.site-starter-prompt-modal__overlay.components-modal__screen-overlay {
+	z-index: 100001;
+
 	@media ( min-width: $break-small ) {
 		align-items: flex-start;
-		padding-block-start: 12vh;
-
-		.site-starter-prompt-modal {
-			margin-block-start: 0;
-		}
+		padding-block-start: min( 16dvh, 160px );
 	}
 }
 
-// Shared 48px controls, with 16px within groups and 24px between them.
-.site-starter-prompt-modal {
-	width: 560px;
-	max-height: calc( 88dvh - 24px );
-	border-radius: 8px;
+.site-starter-prompt-modal.components-modal__frame {
 	font-family: $font-sf-pro-text;
-	color: var( --studio-gray-80 );
+	color: var( --studio-gray-100 );
+	max-height: calc( 100dvh - 24px );
+	border-start-start-radius: 16px;
+	border-start-end-radius: 16px;
+
+	@media ( min-width: $break-small ) {
+		width: 480px;
+		max-height: calc( 84dvh - 24px );
+		margin-block-start: 0;
+		border-radius: 16px;
+	}
 
 	.components-modal__content {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-		overflow: hidden;
 		margin: 0;
 		padding: 24px;
+		padding-block-end: calc( 20px + env( safe-area-inset-bottom ) );
+		overscroll-behavior: contain;
 	}
 
-	.components-modal__children-container {
-		display: flex;
-		flex-direction: column;
-		min-height: 0;
-
-		> * {
-			flex-shrink: 0;
-		}
-
-		> .site-starter-prompt-modal__copied {
-			flex-shrink: 1;
-		}
+	.components-button:focus:not( :focus-visible ) {
+		outline: none;
 	}
 
-	// On a phone, a sheet across the bottom of the screen.
-	@media ( max-width: $break-small ) {
-		width: 100%;
-		max-height: calc( 100dvh - 24px );
-		border-end-start-radius: 0;
-		border-end-end-radius: 0;
-
-		.components-modal__content {
-			padding: 24px;
-			padding-block-end: calc( 24px + env( safe-area-inset-bottom ) );
-		}
+	.components-button:focus-visible {
+		outline: 2px solid var( --studio-gray-80 );
+		outline-offset: 1px;
 	}
 }
 
@@ -100,8 +84,7 @@
 	justify-content: space-between;
 	align-items: center;
 	gap: 16px;
-	margin-block-end: 16px;
-	min-height: 44px;
+	margin-block-start: -4px;
 
 	h2 {
 		margin: 0;
@@ -109,219 +92,183 @@
 		font-size: rem( 28px );
 		font-weight: 400;
 		line-height: 1.2;
-		color: var( --studio-gray-100 );
 	}
 }
 
 .site-starter-prompt-modal__close.components-button {
-	flex: none;
 	justify-content: center;
+	flex: none;
 	width: 44px;
 	height: 44px;
-	margin: 0;
+	margin-inline-end: -10px;
+	border-radius: 50%;
+	color: var( --studio-gray-60 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+	}
 }
 
-// The copied prompt: a quiet bar saying so, which opens to show the prompt itself.
-.site-starter-prompt-modal__copied {
-	display: flex;
-	flex-direction: column;
-	min-height: 48px;
-	overflow: hidden;
-	border-radius: 4px;
-	background: var( --studio-gray-0 );
+.site-starter-prompt-modal__intro {
+	margin: 4px 0 24px;
+	font-size: rem( 15px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
 }
 
-.site-starter-prompt-modal__copied-bar {
-	flex-shrink: 0;
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: center;
-	gap: 8px 16px;
-	// As tall as the buttons under it.
-	min-height: 48px;
-	box-sizing: border-box;
-	padding-inline: 12px;
-	// A beat after the modal opens, the check draws itself and a light passes over
-	// "Prompt copied", so it reads as something that just happened.
-	.site-starter-prompt-modal__check path {
-		animation: site-starter-check-draw 280ms cubic-bezier( 0.65, 0, 0.35, 1 ) 200ms backwards;
+.site-starter-prompt-modal__tools {
+	display: grid;
+	gap: 10px;
+}
+
+.site-starter-prompt-modal__tool.components-button.is-secondary {
+	justify-content: flex-start;
+	gap: 14px;
+	height: auto;
+	min-height: 56px;
+	padding: 12px 16px;
+	border-radius: 8px;
+	text-align: start;
+	white-space: normal;
+	font-size: rem( 15px );
+	font-weight: 500;
+	line-height: 1.4;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	img {
+		flex: none;
 	}
 
-	.site-starter-prompt-modal__status-text {
-		background: linear-gradient(
-				100deg,
-				var( --studio-gray-100 ) 40%,
-				var( --studio-gray-30 ) 50%,
-				var( --studio-gray-100 ) 60%
-			)
-			0 0 / 300% 100%;
-		background-clip: text;
-		color: transparent;
-		animation: site-starter-copied-shimmer 500ms ease-in-out 350ms both;
-	}
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
 
-	@media ( prefers-reduced-motion: reduce ) {
-		.site-starter-prompt-modal__check path,
-		.site-starter-prompt-modal__status-text {
-			animation: none;
+		.site-starter-prompt-modal__external {
+			color: currentColor;
 		}
 	}
 }
 
-@keyframes site-starter-check-draw {
-	from {
-		stroke-dashoffset: 1;
-	}
+.site-starter-prompt-modal__external {
+	flex: none;
+	margin-inline-start: auto;
+	font-size: rem( 18px );
+	color: var( --studio-gray-50 );
 }
 
-@keyframes site-starter-copied-shimmer {
-	from {
-		background-position: 100% 0;
-	}
-	to {
-		background-position: 0 0;
+.site-starter-prompt-modal__clipboard {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) auto;
+	align-items: center;
+	column-gap: 12px;
+	margin-block-start: 10px;
+	padding: 12px 16px;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	@media ( max-width: $break-mobile ) {
+		grid-template-columns: minmax( 0, 1fr );
+
+		.site-starter-prompt-modal__controls {
+			justify-self: start;
+			margin-inline-start: 32px;
+		}
 	}
 }
 
 .site-starter-prompt-modal__status {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0;
-	font-size: rem( 14px );
-	font-weight: 600;
-	color: var( --studio-gray-100 );
-}
-
-// The icon is drawn with a stroke in the current color.
-.site-starter-prompt-modal__check {
-	display: block;
-	flex: none;
-	fill: none;
-	stroke: var( --studio-green-50 );
-	stroke-width: 2.25;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-
-	path {
-		stroke-dasharray: 1;
-		stroke-dashoffset: 0;
-	}
-}
-
-.site-starter-prompt-modal__links {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	// The copy button's edge lines up with the bar's padding, not its icon's.
-	margin-inline-end: -8px;
-
-	.site-starter-prompt-modal__copy {
-		color: var( --studio-gray-80 );
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-	}
-}
-
-.site-starter-prompt-modal .components-button {
-	&:focus:not( :focus-visible ) {
-		box-shadow: none;
-		outline: none;
-	}
-
-	&:focus-visible {
-		box-shadow: none;
-		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-		outline-offset: -2px;
-	}
-}
-
-.site-starter-prompt-modal .site-starter-prompt-modal__tool:focus,
-.site-starter-prompt-modal .site-starter-prompt-modal__tool:focus:not( :focus-visible ) {
-	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
-}
-
-.site-starter-prompt-modal__prompt {
-	overflow-y: auto;
-	box-sizing: border-box;
-	// Short, and read like instructions: the whole prompt is a scroll away.
-	max-height: 132px;
-	overscroll-behavior: contain;
-	margin: 0;
-	padding-block: 12px;
-	padding-inline: 16px;
-	border-block-start: 1px solid var( --studio-gray-5 );
-	font-family: $font-family-mono;
-	font-size: rem( 12px );
-	line-height: 1.6;
-	color: var( --studio-gray-80 );
-	white-space: pre-line;
-
-	&.has-more-below {
-		mask-image: linear-gradient( to bottom, #000 calc( 100% - 20px ), transparent );
-	}
-
-	&:focus-visible {
-		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
-		outline-offset: -2px;
-	}
-}
-
-.site-starter-prompt-modal__agents {
-	margin-block-start: 24px;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-
-	p {
-		margin: 0;
-	}
-}
-
-.site-starter-prompt-modal__tools {
-	display: grid;
-	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
-	gap: 12px;
-
-	@media ( max-width: $break-small ) {
-		grid-template-columns: 1fr;
-		gap: 8px;
-	}
-}
-
-.site-starter-prompt-modal__tool.components-button {
-	justify-content: center;
-	min-height: 48px;
-	gap: 12px;
-	border-radius: 4px;
-	font-size: rem( 14px );
-	font-weight: 500;
-	color: var( --studio-gray-100 );
-	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
-
-	&:hover:not( :disabled ) {
-		color: var( --studio-gray-100 );
-		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
-	}
-}
-
-// Marks a link that opens in a new tab.
-.site-starter-prompt-modal__external {
-	flex: none;
-	margin-inline-start: -6px;
-	color: var( --studio-gray-60 );
-}
-
-// A quiet way out to the setup guide, under the buttons it serves.
-.site-starter-prompt-modal__footer {
+	align-items: flex-start;
+	gap: 14px;
 	font-size: rem( 14px );
 	line-height: 1.5;
+
+	svg {
+		flex: none;
+		color: var( --studio-gray-60 );
+
+		&.is-copied {
+			color: var( --studio-green-50 );
+		}
+	}
+}
+
+.site-starter-prompt-modal__hint {
+	display: block;
+	font-size: rem( 13px );
 	color: var( --studio-gray-60 );
-	margin-block-start: 24px;
-	margin-block-end: 0;
+}
+
+.site-starter-prompt-modal__controls {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-inline-end: -6px;
+
+	.components-button.is-compact {
+		justify-content: center;
+		border-radius: 4px;
+		color: var( --studio-gray-60 );
+
+		&:focus {
+			box-shadow: none;
+		}
+
+		&:hover:not( :disabled, [aria-disabled="true"] ) {
+			color: var( --studio-gray-100 );
+			background: var( --studio-gray-5 );
+		}
+
+		@media ( pointer: coarse ) {
+			min-width: 44px;
+			min-height: 44px;
+		}
+	}
+
+	.site-starter-prompt-modal__toggle {
+		gap: 2px;
+		padding-inline: 6px;
+		font-size: rem( 13px );
+		font-weight: 400;
+	}
+}
+
+.site-starter-prompt-modal__details {
+	grid-column: 1 / -1;
+	min-width: 0;
+	margin-block-start: 12px;
+}
+
+.site-starter-prompt-modal__details .site-starter-prompt-modal__prompt {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: clamp( 120px, 24dvh, 240px );
+	padding: 12px;
+	margin: 0;
+	resize: none;
+	overscroll-behavior: contain;
+	border: 1px solid var( --studio-gray-5 );
+	border-radius: 4px;
+	background: var( --studio-white );
+	color: var( --studio-gray-80 );
+	font-family: inherit;
+	font-size: rem( 14px );
+	line-height: 1.5;
+
+	&:focus-visible {
+		outline: 2px solid var( --studio-gray-80 );
+		outline-offset: 1px;
+	}
+}
+
+.site-starter-prompt-modal__footer {
+	margin-block: 20px 0;
 	text-align: center;
+	line-height: 1.5;
 
 	.components-external-link {
 		font-size: rem( 13px );
@@ -333,22 +280,5 @@
 			color: var( --studio-gray-100 );
 			text-decoration-color: currentColor;
 		}
-	}
-}
-
-// When the controls alone fill the screen, scroll the sheet, never a second inner surface.
-@media ( max-height: 600px ) {
-	.site-starter-prompt-modal .components-modal__content {
-		overflow-y: auto;
-
-		.components-modal__children-container {
-			flex-shrink: 0;
-		}
-	}
-
-	.site-starter-prompt-modal__prompt {
-		height: auto;
-		max-height: none;
-		overflow: visible;
 	}
 }

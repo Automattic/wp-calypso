@@ -1,8 +1,13 @@
+import { useWindowDimensions } from '@automattic/viewport';
 import { Button, Modal } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowLeft } from '@wordpress/icons';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
-import { StarterPreviewDock } from 'calypso/site-starters/components/starter-preview-dock';
+import {
+	PreviewDeviceToggle,
+	StarterPreviewDock,
+	type PreviewDevice,
+} from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
 
@@ -13,6 +18,8 @@ type StarterFullPreviewProps = {
 	title: string;
 	src: string;
 	prompt: string;
+	device: PreviewDevice;
+	onDeviceChange: ( device: PreviewDevice ) => void;
 	customization: StarterCustomizationState;
 	onClose: () => void;
 };
@@ -26,9 +33,16 @@ export function StarterFullPreview( {
 	title,
 	src,
 	prompt,
+	device,
+	onDeviceChange,
 	customization,
 	onClose,
 }: StarterFullPreviewProps ) {
+	const { width } = useWindowDimensions();
+	// On a narrow screen a full-width iframe would still render the mobile layout.
+	const desktopWidth = 1024;
+	const scale = device === 'desktop' && width > 0 ? Math.min( 1, width / desktopWidth ) : 1;
+
 	// Modal traps focus, returns it on close, closes on Escape (unless a dropdown inside took it) and
 	// stops the page behind from scrolling.
 	return (
@@ -45,19 +59,27 @@ export function StarterFullPreview( {
 			) }
 			onRequestClose={ onClose }
 		>
-			<iframe
-				className="site-starter-full-preview__frame"
-				src={ src }
-				title={ sprintf(
-					/* translators: %s is the starter's name, e.g. "Design studio". */
-					__( 'Preview of %s' ),
-					title
-				) }
-			/>
+			<div className="site-starter-full-preview__viewport" data-device={ device }>
+				<iframe
+					className="site-starter-full-preview__frame"
+					style={
+						scale < 1
+							? { width: desktopWidth, height: `${ 100 / scale }%`, transform: `scale(${ scale })` }
+							: undefined
+					}
+					src={ src }
+					title={ sprintf(
+						/* translators: %s is the starter's name, e.g. "Design studio". */
+						__( 'Preview of %s' ),
+						title
+					) }
+				/>
+			</div>
 
 			<StarterPreviewDock className="site-starter-full-preview__dock">
 				<div className="site-starter-full-preview__bar">
 					<Button
+						__next40pxDefaultSize
 						icon={ arrowLeft }
 						label={ sprintf(
 							/* translators: %s is the starter's name, e.g. "Design studio". */
@@ -67,6 +89,7 @@ export function StarterFullPreview( {
 						showTooltip
 						onClick={ onClose }
 					/>
+					<PreviewDeviceToggle device={ device } onChange={ onDeviceChange } />
 					<StarterPrompt className="site-starter-full-preview__ask" prompt={ prompt } />
 					<StarterActions
 						className="site-starter-full-preview__start"

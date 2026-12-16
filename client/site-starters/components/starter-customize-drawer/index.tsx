@@ -17,8 +17,7 @@ type StarterCustomizeDrawerProps = {
 };
 
 /**
- * On a phone, the Customize panel as a sheet from the bottom, with the preview pinned above it so
- * each change shows as it's made.
+ * On a phone, the Customize panel as a sheet from the bottom, with the preview pinned above it for reference.
  */
 export function StarterCustomizeDrawer( {
 	slug,
@@ -35,7 +34,7 @@ export function StarterCustomizeDrawer( {
 			__experimentalHideHeader
 			isFullScreen
 			shouldCloseOnClickOutside={ false }
-			contentLabel={ __( 'Customize' ) }
+			contentLabel={ __( 'Build on WordPress.com' ) }
 			onRequestClose={ onClose }
 		>
 			{ previewSrc && (
@@ -50,8 +49,13 @@ export function StarterCustomizeDrawer( {
 
 			<div className="site-starter-customize-drawer__sheet">
 				<div className="site-starter-customize-drawer__header">
-					<h2>{ __( 'Customize' ) }</h2>
-					<Button icon={ close } label={ __( 'Close Customize' ) } onClick={ onClose } />
+					<h2>{ __( 'Build on WordPress.com' ) }</h2>
+					<Button
+						__next40pxDefaultSize
+						icon={ close }
+						label={ __( 'Close' ) }
+						onClick={ onClose }
+					/>
 				</div>
 				<div className="site-starter-customize-drawer__body">
 					<StarterCustomize customization={ customization } />

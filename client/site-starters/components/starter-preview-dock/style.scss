@@ -20,6 +20,42 @@
 	}
 }
 
+.site-starter-preview-dock__devices {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 2px;
+
+	.components-button.has-icon.is-compact {
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		color: var( --studio-gray-60 );
+
+		&:hover:not( :disabled ) {
+			background: var( --studio-gray-0 );
+			color: var( --studio-gray-100 );
+		}
+
+		&[aria-pressed="true"] {
+			background: var( --studio-gray-5 );
+			color: var( --studio-gray-100 );
+		}
+
+		@media ( pointer: coarse ) {
+			width: 44px;
+			height: 44px;
+		}
+	}
+}
+
+.site-starter-preview-dock .components-button:focus:not( :focus-visible ) {
+	outline: none;
+}
+
 html.is-starter-preview-transition {
 	&::view-transition-group( starter-preview-dock ) {
 		animation-duration: 260ms;

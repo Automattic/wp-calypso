@@ -1,8 +1,9 @@
 import { siteStarterQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
-import { fullscreen, settings } from '@wordpress/icons';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { useMediaQuery } from '@wordpress/compose';
+import { __, sprintf } from '@wordpress/i18n';
+import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
 import { useCallback, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
@@ -15,7 +16,11 @@ import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter
 import { StarterFullPreview } from 'calypso/site-starters/components/starter-full-preview';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
-import { StarterPreviewDock } from 'calypso/site-starters/components/starter-preview-dock';
+import {
+	PreviewDeviceToggle,
+	StarterPreviewDock,
+	type PreviewDevice,
+} from 'calypso/site-starters/components/starter-preview-dock';
 import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -23,6 +28,7 @@ import {
 	getPreviewFrameUrl,
 	useStarterCustomization,
 } from 'calypso/site-starters/hooks/use-starter-customization';
+import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import { getDraftDescription } from 'calypso/site-starters/lib/draft-description';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
@@ -55,6 +61,33 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 	);
 }
 
+function StarterHighlights( { slug }: { slug: string } ) {
+	const { locale } = useSiteStartersContext();
+	const highlights = getDemoHighlights( slug, locale );
+	if ( ! highlights.length ) {
+		return null;
+	}
+
+	return (
+		<section
+			className="site-starter-details__highlights"
+			aria-labelledby="site-starter-highlights-heading"
+		>
+			<Heading level={ 2 } size={ 16 } id="site-starter-highlights-heading">
+				{ __( 'Highlights' ) }
+			</Heading>
+			<ul>
+				{ highlights.map( ( { icon, label } ) => (
+					<li key={ label }>
+						<Icon icon={ icon } size={ 20 } aria-hidden="true" />
+						{ label }
+					</li>
+				) ) }
+			</ul>
+		</section>
+	);
+}
+
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, preview_url, user_prompt } = starter;
 	const { locale } = useSiteStartersContext();
@@ -62,11 +95,30 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization();
+	const prompt =
+		user_prompt &&
+		[
+			sprintf(
+				/* translators: 1: starter name, 2: public starter link. */
+				__( 'Help me make the “%1$s” WordPress.com starter my own. %2$s' ),
+				title,
+				starter.link
+			),
+			__(
+				'Start with one short question about a specific part of this design I might want to keep or change. Ask one question at a time.'
+			),
+			user_prompt,
+		].join( '\n\n' );
+	const isMobile = useMediaQuery( '(max-width: 782px)' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
+	const isPhone = useMediaQuery( '(max-width: 600px)' );
+	const [ selectedDevice, setSelectedDevice ] = useState< PreviewDevice >();
+	const device = selectedDevice ?? ( isPhone ? 'mobile' : 'desktop' );
 	const [ isFullPreviewOpen, setIsFullPreviewOpen ] = useState( false );
-	const [ isDrawerOpen, setIsDrawerOpen ] = useState( false );
+	const [ isCustomizing, setIsCustomizing ] = useState( false );
+	const showFields = ! isMobile && ( isCustomizing || ! prompt );
 	const changeFullPreview = useCallback( ( isOpen: boolean ) => {
 		if (
 			document.startViewTransition &&
@@ -86,7 +138,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		}
 	}, [] );
 	const closeFullPreview = useCallback( () => changeFullPreview( false ), [ changeFullPreview ] );
-	const closeDrawer = useCallback( () => setIsDrawerOpen( false ), [] );
+	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
 
 	return (
 		<div className="site-starter-details">
@@ -111,25 +163,32 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 
 					<div className="site-starter-details__stage">
 						{ previewSrc ? (
-							<StarterPreview src={ previewSrc } title={ title } />
+							<>
+								<div className="site-starter-details__viewport" data-device={ device }>
+									<StarterPreview src={ previewSrc } title={ title } device={ device } />
+								</div>
+								<StarterPreviewDock
+									className="site-starter-details__dock"
+									transitionActive={ ! isFullPreviewOpen }
+								>
+									<PreviewDeviceToggle device={ device } onChange={ setSelectedDevice } />
+									<Button
+										__next40pxDefaultSize
+										size="compact"
+										className="site-starter-details__full-preview"
+										aria-haspopup="dialog"
+										onClick={ () => {
+											changeFullPreview( true );
+											recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
+										} }
+									>
+										<Icon icon={ fullscreen } size={ 18 } />
+										{ __( 'Full preview' ) }
+									</Button>
+								</StarterPreviewDock>
+							</>
 						) : (
 							<StarterGallery images={ images } title={ title } />
-						) }
-						{ previewSrc && (
-							<StarterPreviewDock transitionActive={ ! isFullPreviewOpen }>
-								<Button
-									__next40pxDefaultSize
-									className="site-starter-details__full-preview"
-									variant="secondary"
-									icon={ fullscreen }
-									onClick={ () => {
-										changeFullPreview( true );
-										recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
-									} }
-								>
-									{ __( 'Full preview' ) }
-								</Button>
-							</StarterPreviewDock>
 						) }
 					</div>
 
@@ -138,25 +197,42 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							<h1 className="site-starter-details__title">{ title }</h1>
 							{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
 						</div>
-						<StarterCustomize
-							className="site-starter-details__customize"
-							customization={ customization }
-						/>
 						<div className="site-starter-details__actions">
-							<Button
-								__next40pxDefaultSize
-								className="site-starter-details__customize-toggle"
-								variant="secondary"
-								icon={ settings }
-								onClick={ () => {
-									setIsDrawerOpen( true );
-									recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
-								} }
-							>
-								{ __( 'Customize' ) }
-							</Button>
-							<StarterActions slug={ slug } customization={ customization.values } />
-							<StarterPrompt className="site-starter-details__prompt" prompt={ user_prompt } />
+							{ ! showFields && prompt && (
+								<div className="site-starter-details__options">
+									<h2>{ __( 'Make it yours' ) }</h2>
+									<p>
+										{ __(
+											'Open this starter in your AI app and tell it what you’d like to change.'
+										) }
+									</p>
+									<StarterPrompt prompt={ prompt } />
+								</div>
+							) }
+							{ ( prompt || isMobile ) && (
+								<Button
+									__next40pxDefaultSize
+									className="site-starter-details__customize-toggle"
+									variant={ showFields ? 'tertiary' : 'primary' }
+									aria-haspopup={ isMobile ? 'dialog' : undefined }
+									onClick={ () => {
+										if ( ! showFields ) {
+											recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
+										}
+										setIsCustomizing( ! showFields );
+									} }
+								>
+									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
+									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
+								</Button>
+							) }
+							{ showFields && (
+								<>
+									<StarterCustomize customization={ customization } />
+									<StarterActions slug={ slug } customization={ customization.values } />
+								</>
+							) }
+							<StarterHighlights slug={ slug } />
 						</div>
 					</aside>
 				</div>
@@ -195,13 +271,15 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					prompt={ user_prompt }
+					prompt={ prompt }
+					device={ device }
+					onDeviceChange={ setSelectedDevice }
 					customization={ customization }
 					onClose={ closeFullPreview }
 				/>
 			) }
 
-			{ isDrawerOpen && (
+			{ isMobile && isCustomizing && (
 				<StarterCustomizeDrawer
 					slug={ slug }
 					title={ title }

@@ -4,15 +4,25 @@
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useMediaQuery } from '@wordpress/compose';
+import { calendar, list, mapMarker } from '@wordpress/icons';
 import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { SiteStartersContext } from 'calypso/site-starters/context';
+import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
 import type { SiteStarter, SiteStartersResponse } from '@automattic/api-core';
 
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useMediaQuery: vi.fn( () => false ),
+} ) );
+vi.mock( 'calypso/site-starters/lib/demo-highlights', () => ( {
+	getDemoHighlights: vi.fn( () => [] ),
+} ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( 'calypso/lib/analytics/page-view-tracker', () => ( { default: () => null } ) );
 vi.mock( 'calypso/components/data/document-head', () => ( {
@@ -111,6 +121,7 @@ function getMeta() {
 
 describe( 'SiteStarterDetails', () => {
 	beforeEach( () => {
+		vi.mocked( useMediaQuery ).mockReturnValue( false );
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
 
@@ -126,54 +137,271 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByText( 'bakery', { selector: 'strong' } ) ).toBeVisible();
 	} );
 
-	it( 'opens Build with your agent from Ask your AI, with the prompt in each agent link', async () => {
+	it( 'shows the starter highlights below the build buttons in the sidebar', () => {
+		vi.mocked( getDemoHighlights ).mockReturnValueOnce( [
+			{ icon: list, label: 'Daily menu' },
+			{ icon: calendar, label: 'Pickup times' },
+			{ icon: mapMarker, label: 'Bakery map' },
+		] );
+		renderDetails();
+		const sidebar = within( screen.getByRole( 'complementary' ) );
+		const highlights = sidebar.getByRole( 'region', { name: 'Highlights' } );
+		expect( sidebar.getByRole( 'button', { name: 'Build on WordPress.com' } ) ).toAppearBefore(
+			highlights
+		);
+		expect(
+			within( highlights )
+				.getAllByRole( 'listitem' )
+				.map( ( item ) => item.textContent )
+		).toEqual( [ 'Daily menu', 'Pickup times', 'Bakery map' ] );
+	} );
+
+	it( 'omits the section when no highlights are available', () => {
+		renderDetails();
+		expect( screen.queryByRole( 'heading', { name: 'Highlights' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'copies the same brief the app links use and keeps the prompt collapsed', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
 		renderDetails();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Ask your AI' } ) );
+		expect( screen.queryByRole( 'link', { name: /Continue in/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Copy prompt' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'View prompt' } ) ).not.toBeInTheDocument();
+		expect( write ).not.toHaveBeenCalled();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		const chatgpt = within( dialog ).getByRole( 'link', { name: /Continue in ChatGPT/ } );
+		const claude = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
+		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
+		const prompt = url.searchParams.get( 'q' );
+		expect( url.origin ).toBe( 'https://chatgpt.com' );
+		expect( prompt ).toContain( starter.link );
+		expect( prompt ).toContain( 'one short question' );
+		expect( prompt ).toContain( starter.user_prompt );
+		expect( prompt ).not.toContain( starter.preview_url );
+		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
 
-		const dialog = screen.getByRole( 'dialog', { name: 'Build with your agent' } );
-		expect(
-			within( dialog ).getByRole( 'link', { name: 'Open in ChatGPT (opens in a new tab)' } )
-		).toHaveAttribute(
-			'href',
-			'https://chatgpt.com/?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
+		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
+		expect( claude ).toAppearBefore( view );
+		expect( within( dialog ).queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+		expect( within( dialog ).getByRole( 'status' ) ).toHaveTextContent(
+			'Prompt copied to your clipboard'
 		);
-		const claude = within( dialog ).getByRole( 'link', {
-			name: 'Open in Claude (opens in a new tab)',
-		} );
-		expect( claude ).toHaveAttribute(
-			'href',
-			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
-		);
-		expect(
-			within( dialog ).getByRole( 'link', {
-				name: 'Connect any AI to WordPress.com (opens in a new tab)',
-			} )
-		).toHaveAttribute( 'href', 'https://wordpress.com/support/mcp/' );
-
-		// The prompt shows from the start, and the keyboard can scroll it.
-		const prompt = within( dialog ).getByText( 'Ask the owner for the bakery name.' );
-		expect( prompt ).toBeVisible();
-		expect( prompt ).toHaveAttribute( 'tabindex', '0' );
-		expect(
-			within( dialog ).queryByRole( 'button', { name: 'View prompt' } )
-		).not.toBeInTheDocument();
+		expect( write ).toHaveBeenCalledExactlyOnceWith( prompt );
 
 		claude.addEventListener( 'click', ( event ) => event.preventDefault() );
-		await userEvent.click( claude );
-
+		await user.click( claude );
+		expect( write ).toHaveBeenCalledTimes( 1 );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
 			slug: 'neighbourhood-bakery',
 			category: 'food-drink',
 			locale: 'en',
 			tool: 'claude',
 		} );
+
+		write.mockRestore();
 	} );
 
-	it( 'hides the Ask your AI button when the starter has no prompt', () => {
-		renderDetails( { data: { ...starter, user_prompt: '' } } );
+	it( 'lets visitors read, copy again, and hide the prompt without leaving the app chooser', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
+		renderDetails();
 
-		expect( screen.queryByRole( 'button', { name: 'Ask your AI' } ) ).not.toBeInTheDocument();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = within( screen.getByRole( 'dialog', { name: 'Build with AI' } ) );
+		const copy = dialog.getByRole( 'button', { name: 'Copy prompt' } );
+		expect( copy ).toBeVisible();
+		expect( copy ).not.toHaveTextContent( /\S/ );
+		await user.click( copy );
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		expect( dialog.getByRole( 'status' ) ).toHaveTextContent( 'Prompt copied again' );
+		expect( dialog.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
+		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
+		expect( prompt ).toHaveAttribute( 'dir', 'auto' );
+		expect( prompt ).toHaveAttribute( 'readonly' );
+		expect( prompt ).toHaveValue( write.mock.calls[ 0 ][ 0 ] );
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		expect( copy ).toBeVisible();
+		await user.click( copy );
+		expect( write ).toHaveBeenCalledTimes( 3 );
+		expect( write ).toHaveBeenLastCalledWith( write.mock.calls[ 0 ][ 0 ] );
+		await user.click( dialog.getByRole( 'button', { name: 'Hide prompt', expanded: true } ) );
+		expect( prompt ).not.toBeVisible();
+		expect( dialog.getByRole( 'link', { name: /Continue in Claude/ } ) ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'keeps the apps available and offers manual copying when the clipboard is blocked', async () => {
+		const user = userEvent.setup();
+		const write = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockRejectedValueOnce( new Error() )
+			.mockResolvedValue( undefined );
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = within( screen.getByRole( 'dialog', { name: 'Build with AI' } ) );
+		expect( dialog.getByRole( 'status' ) ).toHaveTextContent( 'Couldn’t copy the prompt' );
+		expect( dialog.getAllByRole( 'link', { name: /Continue in/ } ) ).toHaveLength( 2 );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_site_starters_prompt_copy',
+			expect.anything()
+		);
+		await user.click( dialog.getByRole( 'button', { name: 'View prompt' } ) );
+		const prompt = dialog.getByRole( 'textbox', { name: 'Starter prompt' } );
+		expect( prompt ).toHaveValue( write.mock.calls[ 0 ][ 0 ] );
+		expect( prompt ).toHaveFocus();
+		expect( prompt ).toHaveProperty( 'selectionStart', 0 );
+		expect( prompt ).toHaveProperty( 'selectionEnd', write.mock.calls[ 0 ][ 0 ].length );
+		await user.click( dialog.getByRole( 'button', { name: 'Copy prompt' } ) );
+		expect( dialog.getByText( 'Prompt copied to your clipboard' ) ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'ignores an earlier copy result after closing and reopening', async () => {
+		const user = userEvent.setup();
+		let finishCopy: () => void;
+		const pending = new Promise< void >( ( resolve ) => {
+			finishCopy = resolve;
+		} );
+		const write = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockReturnValueOnce( pending )
+			.mockRejectedValueOnce( new Error() );
+		renderDetails();
+		const build = screen.getByRole( 'button', { name: 'Build with AI' } );
+		await user.click( build );
+		expect( screen.getByText( 'Copying prompt…' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		await user.click( build );
+		expect( screen.getByText( 'Couldn’t copy the prompt' ) ).toBeVisible();
+		await act( async () => {
+			finishCopy();
+			await pending;
+		} );
+		expect( screen.getByText( 'Couldn’t copy the prompt' ) ).toBeVisible();
+		expect( write ).toHaveBeenCalledTimes( 2 );
+		write.mockRestore();
+	} );
+
+	it( 'hides the AI options when the starter has no prompt', () => {
+		renderDetails( { data: { ...starter, user_prompt: '' } } );
+		expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Copy prompt' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'View prompt' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'Start with this design' } ) ).toBeVisible();
+	} );
+
+	it( 'uses the same app chooser and automatic copy in full preview', async () => {
+		const user = userEvent.setup();
+		const write = vi.spyOn( navigator.clipboard, 'writeText' ).mockResolvedValue( undefined );
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const preview = screen.getByRole( 'dialog', { name: 'Full preview of Neighbourhood bakery' } );
+		await user.click( within( preview ).getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		expect( write ).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining( starter.user_prompt )
+		);
+		expect(
+			within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } )
+		).toBeVisible();
+		expect( within( dialog ).getByRole( 'link', { name: /Connect any AI/ } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/mcp/'
+		);
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		expect( preview ).toBeVisible();
+		write.mockRestore();
+	} );
+
+	it( 'shows a single live site in the details and keeps it loaded after full preview', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const title = 'Preview of Neighbourhood bakery';
+		const frame = screen.getByTitle( title );
+		const url = new URL( frame.getAttribute( 'src' ) ?? '' );
+		expect( url.origin ).toBe( new URL( starter.preview_url ).origin );
+		expect( url.searchParams.get( 'iframe' ) ).toBe( 'true' );
+		expect( url.searchParams.get( 'hide_claim' ) ).toBe( 'true' );
+		expect( frame ).toHaveAttribute( 'tabindex', '-1' );
+		expect( screen.queryByRole( 'img', { name: 'Menu section' } ) ).not.toBeInTheDocument();
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( screen.getByRole( 'dialog' ) );
+		expect( dialog.getByTitle( title ) ).toHaveAttribute( 'src', url.href );
+		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
+		expect( screen.getByTitle( title ) ).toBe( frame );
+	} );
+
+	it( 'switches devices in place and keeps the selection across full preview', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const title = 'Preview of Neighbourhood bakery';
+		const frame = screen.getByTitle( title );
+		const controls = within( screen.getByRole( 'group', { name: 'Preview device' } ) );
+		const desktop = controls.getByRole( 'button', { name: 'Desktop preview' } );
+		const mobile = controls.getByRole( 'button', { name: 'Mobile preview' } );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		await user.click( mobile );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		expect( screen.getByTitle( title ) ).toBe( frame );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( frame.parentElement ).toHaveClass( 'is-phone' );
+
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( screen.getByRole( 'dialog' ) );
+		expect( dialog.getByRole( 'button', { name: 'Mobile preview', pressed: true } ) ).toBeVisible();
+		await user.click( dialog.getByRole( 'button', { name: 'Desktop preview' } ) );
+		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
+
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( screen.getByTitle( title ) ).toBe( frame );
+		expect( frame.parentElement ).not.toHaveClass( 'is-phone' );
+	} );
+
+	it( 'switches device views on the same full preview without replacing the site', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = within( screen.getByRole( 'dialog' ) );
+		const desktop = dialog.getByRole( 'button', { name: 'Desktop preview' } );
+		const mobile = dialog.getByRole( 'button', { name: 'Mobile preview' } );
+		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
+		await user.click( mobile );
+		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'mobile' );
+		await user.click( desktop );
+		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'desktop' );
+		expect( dialog.getByTitle( 'Preview of Neighbourhood bakery' ) ).toBe( frame );
+	} );
+
+	it( 'starts in mobile view on a phone and scales the desktop layout to fit', async () => {
+		vi.stubGlobal( 'innerWidth', 384 );
+		vi.mocked( useMediaQuery ).mockReturnValue( true );
+		try {
+			const user = userEvent.setup();
+			renderDetails();
+			expect(
+				screen.getByRole( 'button', { name: 'Mobile preview', pressed: true } )
+			).toBeVisible();
+			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const dialog = within( screen.getByRole( 'dialog' ) );
+			expect(
+				dialog.getByRole( 'button', { name: 'Mobile preview', pressed: true } )
+			).toBeVisible();
+			await user.click( dialog.getByRole( 'button', { name: 'Desktop preview' } ) );
+			const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+			expect( frame ).toHaveStyle( { width: '1024px', transform: 'scale(0.375)' } );
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	} );
 
 	it( 'opens the full preview without the admin bar, banners or plan badge, and closes it', async () => {
@@ -204,6 +432,8 @@ describe( 'SiteStarterDetails', () => {
 
 	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {
 		renderDetails( { data: { ...starter, preview_url: '' } } );
+		expect( screen.queryByTitle( 'Preview of Neighbourhood bakery' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'group', { name: 'Preview device' } ) ).not.toBeInTheDocument();
 
 		expect( screen.queryByRole( 'button', { name: 'Full preview' } ) ).not.toBeInTheDocument();
 
@@ -220,9 +450,22 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
+	it( 'keeps the AI button on the page and opens the WordPress.com questions in a phone sheet', async () => {
+		vi.mocked( useMediaQuery ).mockReturnValue( true );
+		renderDetails();
+		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build on WordPress.com' } );
+		expect( within( dialog ).getByRole( 'textbox', { name: 'Site title' } ) ).toBeVisible();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'starts with the site title and heading, but leaves the details out of the address', async () => {
 		renderDetails();
 
+		expect( screen.queryByRole( 'textbox', { name: 'Site title' } ) ).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site title' } ), 'Crumb' );
 		await userEvent.type( screen.getByRole( 'textbox', { name: 'Heading' } ), 'Fresh daily' );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Add more details' } ) );
@@ -235,6 +478,14 @@ describe( 'SiteStarterDetails', () => {
 		expect( start.searchParams.get( 'starter_site_title' ) ).toBe( 'Crumb' );
 		expect( start.searchParams.get( 'starter_heading' ) ).toBe( 'Fresh daily' );
 		expect( start.toString() ).not.toContain( 'Gluten' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Back to options' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
+		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
+		expect( link.getAttribute( 'href' ) ).not.toMatch( /Gluten|Crumb/ );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		expect( screen.getByRole( 'textbox', { name: 'More details' } ) ).toHaveValue( 'Gluten free' );
 	} );
 
 	it( 'records a page view with the first category', () => {

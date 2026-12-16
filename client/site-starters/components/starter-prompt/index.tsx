@@ -1,9 +1,8 @@
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button, ExternalLink, Modal, VisuallyHidden } from '@wordpress/components';
-import { useCopyToClipboard } from '@wordpress/compose';
-import { useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { check, close, copy } from '@wordpress/icons';
+import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
@@ -30,146 +29,149 @@ const AI_TOOLS = [
 	},
 ];
 
+function AgentLinks( { prompt }: { prompt: string } ) {
+	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	return (
+		<div className="site-starter-prompt-modal__tools">
+			{ AI_TOOLS.map( ( tool ) => (
+				<Button
+					__next40pxDefaultSize
+					key={ tool.key }
+					className="site-starter-prompt-modal__tool"
+					variant="secondary"
+					href={ tool.getUrl( prompt ) }
+					target="_blank"
+					rel="noopener noreferrer"
+					onClick={ () =>
+						recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
+							tool: tool.key,
+						} )
+					}
+				>
+					<img src={ tool.logo } alt="" width={ 24 } height={ 24 } />
+					{ sprintf(
+						/* translators: %s: an AI tool's name, ChatGPT or Claude. */
+						__( 'Continue in %s' ),
+						tool.name
+					) }
+					{ /* The same arrow ExternalLink uses, as the setup guide link below. */ }
+					<span className="site-starter-prompt-modal__external" aria-hidden="true">
+						&#8599;
+					</span>
+					<VisuallyHidden>
+						{
+							/* translators: accessibility text */
+							__( '(opens in a new tab)' )
+						}
+					</VisuallyHidden>
+				</Button>
+			) ) }
+		</div>
+	);
+}
+
+type CopyStatus = 'copying' | 'copied' | 'failed' | 'recopied';
+
 type PromptModalProps = {
 	prompt: string;
-	isCopied: boolean;
-	justCopied: boolean;
-	copyRef: React.Ref< HTMLButtonElement >;
+	status: CopyStatus;
+	onCopy: () => void;
 	onClose: () => void;
 };
 
-/**
- * What to do with the copied prompt: open it in an agent, or paste it into another one.
- */
-function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: PromptModalProps ) {
-	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const getCopyLabel = () => {
-		if ( justCopied ) {
-			return __( 'Copied' );
-		}
-		return isCopied ? __( 'Copy again' ) : __( 'Copy prompt' );
-	};
+function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
 	const locale = useLocale();
-	// The prompt fades out at the bottom while there's more of it to scroll to.
-	const promptRef = useRef< HTMLParagraphElement >( null );
-	const [ hasMoreBelow, setHasMoreBelow ] = useState( false );
-	const updateHasMoreBelow = () => {
-		const element = promptRef.current;
-		if ( element ) {
-			setHasMoreBelow( element.scrollTop + element.clientHeight < element.scrollHeight - 1 );
+	const promptId = useId();
+	const promptRef = useRef< HTMLTextAreaElement >( null );
+	const [ expanded, setExpanded ] = useState( false );
+	const copied = status === 'copied' || status === 'recopied';
+
+	// If the clipboard is blocked, opening the prompt should leave it ready to copy.
+	useEffect( () => {
+		if ( expanded && status === 'failed' ) {
+			promptRef.current?.focus();
+			promptRef.current?.select();
 		}
-	};
-	useLayoutEffect( updateHasMoreBelow, [ prompt ] );
+	}, [ expanded, status ] );
 
 	return (
 		<Modal
 			className="site-starter-prompt-modal"
 			overlayClassName="site-starter-prompt-modal__overlay"
 			__experimentalHideHeader
-			contentLabel={ __( 'Build with your agent' ) }
+			contentLabel={ __( 'Build with AI' ) }
 			onRequestClose={ onClose }
 		>
 			<div className="site-starter-prompt-modal__header">
-				<h2>{ __( 'Build with your agent' ) }</h2>
+				<h2>{ __( 'Build with AI' ) }</h2>
 				<Button
 					className="site-starter-prompt-modal__close"
+					__next40pxDefaultSize
 					size="compact"
 					icon={ close }
 					label={ __( 'Close' ) }
 					onClick={ onClose }
 				/>
 			</div>
+			<p className="site-starter-prompt-modal__intro">
+				{ __( 'Choose an app to start a chat about this design.' ) }
+			</p>
+			<AgentLinks prompt={ prompt } />
 
-			<div
-				className="site-starter-prompt-modal__copied"
-				onKeyDownCapture={ ( event ) => {
-					if ( event.key === 'Escape' ) {
-						event.stopPropagation();
-						onClose();
-					}
-				} }
-			>
-				<div className="site-starter-prompt-modal__copied-bar">
-					<p className="site-starter-prompt-modal__status" role="status">
-						{ isCopied && (
-							// A stroke, so it can draw itself in.
-							<svg
-								className="site-starter-prompt-modal__check"
-								viewBox="0 0 24 24"
-								width={ 20 }
-								height={ 20 }
-								aria-hidden="true"
-							>
-								<path d="M5 12.5l4.5 4.5L19 7" pathLength={ 1 } />
-							</svg>
-						) }
-						<span className="site-starter-prompt-modal__status-text">
-							{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
+			<div className="site-starter-prompt-modal__clipboard">
+				<div className="site-starter-prompt-modal__status" role="status">
+					<Icon
+						icon={ copied ? check : info }
+						size={ 24 }
+						className={ copied ? 'is-copied' : undefined }
+					/>
+					<span>
+						{ status === 'copied' && __( 'Prompt copied to your clipboard' ) }
+						{ status === 'recopied' && __( 'Prompt copied again' ) }
+						{ status === 'copying' && __( 'Copying prompt…' ) }
+						{ status === 'failed' && __( 'Couldn’t copy the prompt' ) }
+						<span className="site-starter-prompt-modal__hint">
+							{ status === 'failed'
+								? __( 'You can still choose an app or copy the text manually.' )
+								: __( 'Paste it into any other AI app.' ) }
 						</span>
-					</p>
-					<div className="site-starter-prompt-modal__links">
-						<Button
-							ref={ copyRef }
-							className="site-starter-prompt-modal__copy"
-							size="compact"
-							icon={ justCopied ? check : copy }
-							label={ getCopyLabel() }
-							showTooltip
-						/>
-					</div>
+					</span>
 				</div>
-				<p
-					ref={ promptRef }
-					className={ clsx( 'site-starter-prompt-modal__prompt', {
-						'has-more-below': hasMoreBelow,
-					} ) }
-					onScroll={ updateHasMoreBelow }
-					// It scrolls, so it takes focus: the keyboard can scroll it too.
-					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-					tabIndex={ 0 }
-					aria-label={ __( 'Prompt' ) }
-				>
-					{ prompt }
-				</p>
+				<div className="site-starter-prompt-modal__controls">
+					<Button
+						__next40pxDefaultSize
+						size="compact"
+						className="site-starter-prompt-modal__toggle"
+						aria-label={ expanded ? __( 'Hide prompt' ) : __( 'View prompt' ) }
+						aria-expanded={ expanded }
+						aria-controls={ promptId }
+						onClick={ () => setExpanded( ! expanded ) }
+					>
+						{ expanded ? __( 'Hide' ) : __( 'View' ) }
+						<Icon icon={ expanded ? chevronUp : chevronDown } size={ 16 } />
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						size="compact"
+						icon={ copy }
+						iconSize={ 18 }
+						label={ __( 'Copy prompt' ) }
+						showTooltip
+						onClick={ onCopy }
+						aria-disabled={ status === 'copying' }
+					/>
+				</div>
+				<div id={ promptId } hidden={ ! expanded } className="site-starter-prompt-modal__details">
+					<textarea
+						className="site-starter-prompt-modal__prompt"
+						dir="auto"
+						aria-label={ __( 'Starter prompt' ) }
+						readOnly
+						value={ prompt }
+						ref={ promptRef }
+					/>
+				</div>
 			</div>
-
-			<section className="site-starter-prompt-modal__agents">
-				<div className="site-starter-prompt-modal__tools">
-					{ AI_TOOLS.map( ( tool ) => (
-						<Button
-							__next40pxDefaultSize
-							key={ tool.key }
-							className="site-starter-prompt-modal__tool"
-							variant="secondary"
-							href={ tool.getUrl( prompt ) }
-							target="_blank"
-							rel="noopener noreferrer"
-							onClick={ () =>
-								recordSiteStartersEvent( 'calypso_site_starters_prompt_open', {
-									tool: tool.key,
-								} )
-							}
-						>
-							<img src={ tool.logo } alt="" width={ 20 } height={ 20 } />
-							{ sprintf(
-								/* translators: %s: an AI tool's name, ChatGPT or Claude. */
-								__( 'Open in %s' ),
-								tool.name
-							) }
-							{ /* The same arrow ExternalLink uses, as the setup guide link below. */ }
-							<span className="site-starter-prompt-modal__external" aria-hidden="true">
-								&#8599;
-							</span>
-							<VisuallyHidden>
-								{
-									/* translators: accessibility text */
-									__( '(opens in a new tab)' )
-								}
-							</VisuallyHidden>
-						</Button>
-					) ) }
-				</div>
-			</section>
 
 			<p className="site-starter-prompt-modal__footer">
 				<ExternalLink href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }>
@@ -180,47 +182,54 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 	);
 }
 
-/**
- * For people who build with their own AI: copies the starter's prompt and shows where to take it.
- */
+/** The sidebar and full preview use the same handoff to the visitor's AI app. */
 export function StarterPrompt( { prompt, className }: { prompt: string; className?: string } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const [ isOpen, setIsOpen ] = useState( false );
-	const [ isCopied, setIsCopied ] = useState( false );
-	// Copy again says "Copied" for a moment, so a second copy shows it worked too.
-	const [ justCopied, setJustCopied ] = useState( false );
+	const [ status, setStatus ] = useState< CopyStatus | null >( null );
+	const attempt = useRef( 0 );
 
 	useEffect( () => {
-		if ( justCopied ) {
-			const timeout = setTimeout( () => setJustCopied( false ), COPIED_DURATION_MS );
+		if ( status === 'recopied' ) {
+			const timeout = setTimeout( () => setStatus( 'copied' ), COPIED_DURATION_MS );
 			return () => clearTimeout( timeout );
 		}
-	}, [ justCopied ] );
-
-	const onCopied = () => {
-		setIsCopied( true );
-		recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
-	};
-	// The button copies the prompt as it opens the modal, so step one is already done.
-	const buttonCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, onCopied );
-	const modalCopyRef = useCopyToClipboard< HTMLButtonElement >( prompt, () => {
-		onCopied();
-		setJustCopied( true );
-	} );
+	}, [ status ] );
 
 	if ( ! prompt ) {
 		return null;
 	}
 
+	// Start the write in the click handler while the browser still has a user gesture.
+	// The app links work independently, even if the browser declines clipboard access.
+	const copyPrompt = async () => {
+		if ( status === 'copying' ) {
+			return;
+		}
+		const request = ++attempt.current;
+		setStatus( 'copying' );
+		try {
+			await navigator.clipboard.writeText( prompt );
+		} catch {
+			if ( request === attempt.current ) {
+				setStatus( 'failed' );
+			}
+			return;
+		}
+		if ( request === attempt.current ) {
+			setStatus( status === 'copied' || status === 'recopied' ? 'recopied' : 'copied' );
+			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
+		}
+	};
+
 	return (
 		<>
 			<Button
 				__next40pxDefaultSize
-				ref={ buttonCopyRef }
 				className={ clsx( 'site-starter-prompt', className ) }
 				variant="secondary"
+				aria-haspopup="dialog"
 				onClick={ () => {
-					setIsOpen( true );
+					void copyPrompt();
 					recordSiteStartersEvent( 'calypso_site_starters_prompt_modal_open' );
 				} }
 			>
@@ -229,16 +238,18 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 						<img key={ tool.key } src={ tool.logo } alt="" width={ 20 } height={ 20 } />
 					) ) }
 				</span>
-				{ __( 'Ask your AI' ) }
+				{ __( 'Build with AI' ) }
 			</Button>
-
-			{ isOpen && (
+			{ status && (
 				<PromptModal
 					prompt={ prompt }
-					isCopied={ isCopied }
-					justCopied={ justCopied }
-					copyRef={ modalCopyRef }
-					onClose={ () => setIsOpen( false ) }
+					status={ status }
+					onCopy={ copyPrompt }
+					onClose={ () => {
+						// A late clipboard response must not reopen the dialog.
+						attempt.current++;
+						setStatus( null );
+					} }
 				/>
 			) }
 		</>

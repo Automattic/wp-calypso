@@ -45,7 +45,7 @@
 .site-starter-details__main {
 	display: contents;
 
-	// On a phone: navigation, title, preview, then Customize and Start.
+	// On a phone: navigation, title, preview, then the build options.
 	@media ( max-width: $break-medium ) {
 		display: flex;
 		flex-direction: column;
@@ -55,14 +55,83 @@
 
 .site-starter-details__stage {
 	position: relative;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr );
 	min-width: 0;
 
 	@media ( max-width: $break-medium ) {
 		order: 2;
 		align-self: stretch;
+	}
+}
+
+// Keep the preview and dock in the same grid cell so changing devices never
+// moves the controls or the content below the site.
+.site-starter-details__viewport {
+	--preview-clearance: 112px;
+
+	grid-area: 1 / 1;
+	display: grid;
+	grid-template: minmax( 0, 1fr ) / minmax( 0, 1fr );
+	place-items: center;
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	max-height: max( 40svh, calc( 100svh - var( --nav-2026-sticky-offset, 0px ) - var( --preview-clearance ) ) );
+	overflow: hidden;
+	border-radius: 8px;
+	background: var( --studio-gray-0 );
+
+	.site-starter-preview {
+		width: 100%;
+		height: 100%;
+	}
+
+	@media ( max-width: $break-medium ) {
+		--preview-clearance: 288px;
+	}
+
+	@media ( max-width: $break-small ) {
+		aspect-ratio: 3 / 4;
+	}
+
+	@media ( min-width: $break-small + 1 ) {
+		&[data-device="mobile"] .site-starter-preview {
+			width: auto;
+			height: calc( 100% - 48px );
+			max-height: 780px;
+			aspect-ratio: 1 / 2;
+			border-radius: 24px;
+			box-shadow:
+				0 0 0 4px var( --studio-gray-100 ),
+				0 8px 24px color-mix( in srgb, var( --studio-black ) 16%, transparent );
+		}
+	}
+}
+
+// Animate only the reveal so device changes apply the new scale immediately.
+@property --site-starter-preview-screens {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+
+// The preview site is cross-origin. Reveal one more screen of the live page by
+// growing the frame upward inside its fixed, clipped window. The dock stays put.
+@media ( hover: hover ) and ( pointer: fine ) and ( prefers-reduced-motion: no-preference ) {
+	.site-starter-details__stage {
+		.site-starter-preview__frame {
+			top: auto;
+			bottom: 0;
+			transform-origin: bottom left;
+			min-height: calc( 100% * var( --site-starter-preview-screens, 1 ) / var( --site-starter-preview-scale ) );
+			transition: --site-starter-preview-screens 2s cubic-bezier( 0.3, 0, 0.7, 1 );
+		}
+
+		&:has( .site-starter-details__full-preview:hover ) .site-starter-preview__frame {
+			--site-starter-preview-screens: 2;
+
+			transition: --site-starter-preview-screens 6s cubic-bezier( 0.15, 0.08, 0.82, 0.99 ) 500ms;
+		}
 	}
 }
 
@@ -94,35 +163,52 @@
 	}
 }
 
-.site-starter-details__full-preview.components-button {
-	flex: none;
-	height: 36px;
-	min-height: 36px;
-	padding-inline: 10px 14px;
+.site-starter-details__dock.site-starter-preview-dock {
+	position: static;
+	grid-area: 1 / 1;
+	place-self: end;
+	z-index: 1;
+	flex-direction: row;
+	align-items: center;
+	margin: 24px;
+	padding: 3px;
 	gap: 4px;
+	max-width: calc( 100% - 48px );
+	box-sizing: border-box;
+
+	@media ( max-width: $break-small ) {
+		margin: 12px;
+		max-width: calc( 100% - 24px );
+	}
+}
+
+.site-starter-details__dock .site-starter-details__full-preview.components-button {
+	position: static;
+	gap: 4px;
+	height: auto;
+	min-height: 32px;
+	padding-inline: 8px 12px;
 	border-radius: 24px;
+	color: var( --studio-gray-100 );
 	font-size: rem( 13px );
 
-	svg {
-		width: 20px;
-		height: 20px;
+	// Extend the click target to the preview, behind the device buttons.
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		cursor: zoom-in;
 	}
-	box-shadow: none;
-	background: var( --studio-white );
-	color: var( --studio-gray-100 );
 
-	&:hover:not( :disabled ) {
-		background: var( --studio-gray-5 );
-		color: var( --studio-gray-100 );
+	@media ( pointer: coarse ) {
+		min-height: 44px;
 	}
 }
 
 .site-starter-details__sidebar {
 	grid-column: 2;
 	grid-row: 2 / span 2;
-	align-self: start;
-	position: sticky;
-	inset-block-start: calc( var( --nav-2026-height, 0px ) + 24px );
+	align-self: stretch;
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
@@ -162,48 +248,89 @@
 	color: var( --studio-gray-60 );
 }
 
-// On a phone, the fields and pickers live in the Customize drawer.
-.site-starter-details__customize {
+.site-starter-details__actions {
+	position: sticky;
+	inset-block-start: calc( var( --nav-2026-sticky-offset, 0px ) + 24px );
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	&:has( .site-starter-details__options ) {
+		gap: 8px;
+	}
+
 	@media ( max-width: $break-medium ) {
-		display: none;
+		position: static;
+		order: 3;
+	}
+
+	@media ( max-height: 600px ) {
+		position: static;
 	}
 }
 
-.site-starter-details__actions {
+.site-starter-details__options {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	font-family: $font-sf-pro-text;
 
-	@media ( max-width: $break-medium ) {
-		order: 3;
-		flex-flow: row wrap;
+	h2 {
+		margin: 0;
+		font-family: inherit;
+		font-size: rem( 18px );
+		font-weight: 600;
+		line-height: 1.4;
+	}
 
-		.site-starter-actions__start {
-			flex: 1;
-		}
-
-		// On its own line under Customize and Start.
-		.site-starter-details__prompt {
-			flex-basis: 100%;
-		}
+	p {
+		margin: 0 0 8px;
+		font-size: rem( 15px );
+		line-height: 1.5;
+		color: var( --studio-gray-60 );
 	}
 }
 
 .site-starter-details__customize-toggle.components-button {
-	display: none;
+	justify-content: center;
+	min-height: 48px;
+	gap: 8px;
+	border-radius: 4px;
+	font-size: rem( 14px );
 
-	@media ( max-width: $break-medium ) {
-		display: inline-flex;
+	&.is-tertiary {
+		align-self: flex-start;
+		padding-inline: 0 8px;
+		color: var( --studio-gray-80 );
+	}
+}
+
+.site-starter-details__highlights {
+	margin-block-start: 16px;
+	padding-block-start: 20px;
+	border-block-start: 1px solid var( --studio-gray-5 );
+	font-family: $font-sf-pro-text;
+
+	ul {
+		display: grid;
+		gap: 10px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		font-size: rem( 14px );
+		line-height: 1.5;
+		color: var( --studio-gray-80 );
+	}
+
+	svg {
 		flex: none;
-		min-height: 48px;
-		border-radius: 4px;
-		color: var( --studio-gray-100 );
-		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
-
-		&:hover:not( :disabled ) {
-			background: var( --studio-gray-0 );
-			color: var( --studio-gray-100 );
-		}
+		color: var( --studio-gray-60 );
 	}
 }
 
