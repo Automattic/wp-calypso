@@ -11,9 +11,8 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { Icon, plus, tip } from '@wordpress/icons';
+import { plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import photon from 'photon';
 import { useEffect, useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
 import { navigate } from 'calypso/lib/navigate';
@@ -33,7 +32,6 @@ import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './creat
  * @param {Function} props.onClose         Called on close, with the site picked, if any.
  * @param {string}   [props.newSiteTheme]  A theme's stylesheet: offers a new site with it, first.
  * @param {string}   [props.newSiteThemeName]       The theme's name, shown while the new site is made.
- * @param {string}   [props.newSiteThemeScreenshot] The theme's screenshot, shown while the new site is made.
  * @param {string}   [props.newSiteStyleVariation] The slug of the style variation the new site gets.
  * @param {Function} [props.onTrack]       Records a Tracks event about the new site: (name, props).
  */
@@ -43,7 +41,6 @@ export default function ThemeSiteSelectorModal( {
 	onClose,
 	newSiteTheme,
 	newSiteThemeName,
-	newSiteThemeScreenshot,
 	newSiteStyleVariation,
 	onTrack = () => {},
 } ) {
@@ -140,7 +137,7 @@ export default function ThemeSiteSelectorModal( {
 			overlayClassName="theme-site-selector-modal"
 			className={ isCreating ? 'is-creating' : undefined }
 			onRequestClose={ onRequestClose }
-			size={ isCreating ? 'large' : 'medium' }
+			size="medium"
 			title={
 				isCreating
 					? undefined
@@ -153,12 +150,6 @@ export default function ThemeSiteSelectorModal( {
 			<div className="theme-site-selector-modal__content">
 				{ isCreating ? (
 					<div className="theme-site-selector-modal__creating">
-						{ newSiteThemeScreenshot && (
-							<figure className="theme-site-selector-modal__creating-theme">
-								<img src={ photon( newSiteThemeScreenshot, { width: 480 } ) } alt="" />
-								{ newSiteThemeName && <figcaption>{ newSiteThemeName }</figcaption> }
-							</figure>
-						) }
 						<VStack spacing={ 4 } role="status">
 							<HStack spacing={ 3 } justify="flex-start">
 								<Spinner />
@@ -176,20 +167,6 @@ export default function ThemeSiteSelectorModal( {
 											"Setting up your site with this theme. You'll be taken to the editor automatically."
 										) }
 							</p>
-							<HStack
-								className="theme-site-selector-modal__creating-tip"
-								spacing={ 2 }
-								justify="flex-start"
-								alignment="top"
-							>
-								<Icon icon={ tip } size={ 20 } />
-								<p>
-									{ translate(
-										'{{strong}}Tip:{{/strong}} You can customize colors and fonts globally in Appearance → Editor.',
-										{ components: { strong: <strong /> } }
-									) }
-								</p>
-							</HStack>
 						</VStack>
 					</div>
 				) : (
