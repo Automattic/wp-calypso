@@ -7,7 +7,7 @@ import { translate, TranslateResult } from 'i18n-calypso';
 import { useMemo, useContext } from 'react';
 import {
 	GlobalStylesContext,
-	mergeBaseAndUserConfigs,
+	mergeBaseAndUserConfigsWithoutBlocks,
 	withExperimentalBlockEditorProvider,
 	isDefaultVariation,
 } from '../../gutenberg-bridge';
@@ -44,19 +44,10 @@ const GlobalStylesVariation = ( {
 	const context = useMemo( () => {
 		const { inline_css: globalStylesVariationInlineCss = '' } = globalStylesVariation;
 		const baseInlineCss = base.inline_css || '';
-		const merged = mergeBaseAndUserConfigs( base, globalStylesVariation );
-		// The preview shows no blocks, and their styles are most of each preview's stylesheet.
-		const { blocks: blockStyles, ...styles } = merged.styles ?? {};
-		const {
-			blocks: blockSettings,
-			...settings
-		}: GlobalStylesObject[ 'settings' ] & {
-			blocks?: unknown;
-		} = merged.settings ?? {};
 		return {
 			user: globalStylesVariation,
 			base,
-			merged: { ...merged, styles, settings },
+			merged: mergeBaseAndUserConfigsWithoutBlocks( base, globalStylesVariation ),
 			inline_css: baseInlineCss + globalStylesVariationInlineCss,
 		};
 	}, [ globalStylesVariation.slug, base ] );
