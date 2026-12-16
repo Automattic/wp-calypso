@@ -598,7 +598,7 @@ describe( '<SiteOverviewScreen>', () => {
 						'href',
 						shareUrl
 					);
-					expect( screen.getByRole( 'link', { name: 'Launch site' } ) ).toHaveAttribute(
+					expect( screen.getByRole( 'link', { name: 'Pick a plan & launch' } ) ).toHaveAttribute(
 						'href',
 						expect.stringMatching(
 							new RegExp( `/setup/launch-site\\?siteSlug=${ previewSite.slug }.*hide_free_plan=1` )
