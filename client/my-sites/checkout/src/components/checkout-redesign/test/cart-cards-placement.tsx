@@ -103,7 +103,7 @@ describe( 'Where the cart cards go', () => {
 	} );
 
 	it.each( [ true, false ] )(
-		'prepares signup defaults only for signed-out carts (logged out = %s)',
+		'shows single-page signup signed in or out (logged out = %s)',
 		async ( loggedOut ) => {
 			const setCart = vi.fn< SetCart >( async () => ( {
 				...getBasicCart(),
@@ -136,10 +136,8 @@ describe( 'Where the cart cards go', () => {
 			await waitFor( () =>
 				expect( container.querySelector( '.checkout-wrapper' ) ).toBeInTheDocument()
 			);
-			expect( !! container.querySelector( '.is-single-page-signup' ) ).toBe( loggedOut );
-			expect( !! window.sessionStorage.getItem( 'checkout-redesign-signup-cart' ) ).toBe(
-				loggedOut
-			);
+			expect( container.querySelector( '.is-single-page-signup' ) ).toBeInTheDocument();
+			expect( window.sessionStorage.getItem( 'checkout-redesign-signup-cart' ) ).toBeTruthy();
 		}
 	);
 	it( 'is the summary in Variant 1, with no list of items beside them', async () => {

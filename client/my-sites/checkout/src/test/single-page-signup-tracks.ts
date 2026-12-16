@@ -52,7 +52,7 @@ it( 'identifies the new user and records the registration once', () => {
 } );
 
 it( 'records a completed signup once, with the plan, domain and site', () => {
-	rememberSignupPurchase();
+	rememberSignupPurchase( { isNewUser: true } );
 	recordSignupComplete( receipt );
 	recordSignupComplete( receipt );
 	expect( recordTracksEvent.mock.calls ).toEqual( [
@@ -73,9 +73,24 @@ it( 'records a completed signup once, with the plan, domain and site', () => {
 	] );
 } );
 
+it( 'records a signed-in buyer’s signup as a new site, not a new account', () => {
+	rememberSignupPurchase( { isNewUser: false } );
+	recordSignupComplete( receipt );
+	expect( recordTracksEvent.mock.calls ).toEqual( [
+		[
+			'calypso_signup_complete',
+			expect.objectContaining( {
+				flow: 'single-page-signup',
+				is_new_user: false,
+				is_new_site: true,
+			} ),
+		],
+	] );
+} );
+
 it( 'records no signup for a purchase made anywhere else', () => {
 	recordSignupComplete( receipt );
-	rememberSignupPurchase();
+	rememberSignupPurchase( { isNewUser: true } );
 	recordSignupComplete( { ...receipt, checkout_type: undefined } );
 	forgetSignupPurchase();
 	recordSignupComplete( receipt );
