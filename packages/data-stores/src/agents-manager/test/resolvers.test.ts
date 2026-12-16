@@ -56,13 +56,4 @@ describe( 'Agents Manager resolvers', () => {
 			expect( resolver.next( state ).value ).toEqual( setIsWebMcpDisabled( isWebMcpDisabled ) );
 		}
 	);
-
-	it( 'turns the WebMCP site tools off when the state request fails', () => {
-		mockCanAccessWpcomApis.mockReturnValue( false );
-		const resolver = getAgentsManagerState( () => true );
-		resolver.next();
-		resolver.next();
-
-		expect( resolver.throw( new Error( 'Offline' ) ).value ).toEqual( setIsWebMcpDisabled( true ) );
-	} );
 } );

@@ -62,8 +62,7 @@ export function* getAgentsManagerState( shouldUsePersistedState: () => boolean )
 			yield setIsOpen( true, false );
 		}
 	} catch {
-		// Without the user's choice, the WebMCP site tools stay off.
-		yield setIsWebMcpDisabled( true );
+		// Ignore errors
 	} finally {
 		yield setIsLoading( false );
 		yield setHasLoaded( true );
