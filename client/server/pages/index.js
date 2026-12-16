@@ -235,7 +235,8 @@ function getDefaultContext( request, response, entrypoint = 'entry-main' ) {
 	const showGdprBanner = shouldSeeCookieBanner(
 		validCountryCodeCookie || geoIPCountryCode,
 		trackingPrefs,
-		getOAuth2RedirectUri( request.query )
+		getOAuth2RedirectUri( request.query ),
+		request.path
 	);
 
 	if ( ! validCountryCodeCookie && geoIPCountryCode ) {
