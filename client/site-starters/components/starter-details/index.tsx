@@ -195,6 +195,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
+					prompt={ user_prompt }
 					customization={ customization }
 					onClose={ closeFullPreview }
 				/>

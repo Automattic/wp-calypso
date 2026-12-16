@@ -91,8 +91,21 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 			>
 				<div className="site-starter-prompt-modal__copied-bar">
 					<p className="site-starter-prompt-modal__status" role="status">
-						{ isCopied && <span className="site-starter-prompt-modal__check">{ check }</span> }
-						{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
+						{ isCopied && (
+							// A stroke, so it can draw itself in.
+							<svg
+								className="site-starter-prompt-modal__check"
+								viewBox="0 0 24 24"
+								width={ 20 }
+								height={ 20 }
+								aria-hidden="true"
+							>
+								<path d="M5 12.5l4.5 4.5L19 7" pathLength={ 1 } />
+							</svg>
+						) }
+						<span className="site-starter-prompt-modal__status-text">
+							{ isCopied ? __( 'Prompt copied' ) : __( 'Copy your prompt' ) }
+						</span>
 					</p>
 					<div className="site-starter-prompt-modal__links">
 						<Button

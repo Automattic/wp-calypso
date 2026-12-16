@@ -1,10 +1,9 @@
 import { Button, Modal } from '@wordpress/components';
-import { useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowLeft, close, settings } from '@wordpress/icons';
+import { arrowLeft } from '@wordpress/icons';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
-import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
 import { StarterPreviewDock } from 'calypso/site-starters/components/starter-preview-dock';
+import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
 
 import './style.scss';
@@ -13,24 +12,23 @@ type StarterFullPreviewProps = {
 	slug: string;
 	title: string;
 	src: string;
+	prompt: string;
 	customization: StarterCustomizationState;
 	onClose: () => void;
 };
 
 /**
  * The preview site filling the window, to browse like the real thing. A small bar in the corner goes
- * back, opens the Customize panel on top of it, or starts.
+ * back, hands the prompt to your AI, or starts.
  */
 export function StarterFullPreview( {
 	slug,
 	title,
 	src,
+	prompt,
 	customization,
 	onClose,
 }: StarterFullPreviewProps ) {
-	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	const panelId = useId();
-
 	// Modal traps focus, returns it on close, closes on Escape (unless a dropdown inside took it) and
 	// stops the page behind from scrolling.
 	return (
@@ -57,27 +55,7 @@ export function StarterFullPreview( {
 				) }
 			/>
 
-			<StarterPreviewDock
-				className={
-					isCustomizing
-						? 'site-starter-full-preview__dock is-customizing'
-						: 'site-starter-full-preview__dock'
-				}
-			>
-				{ isCustomizing && (
-					<div className="site-starter-full-preview__panel" id={ panelId }>
-						<div className="site-starter-full-preview__panel-header">
-							<h2>{ __( 'Customize' ) }</h2>
-							<Button
-								icon={ close }
-								label={ __( 'Close Customize' ) }
-								onClick={ () => setIsCustomizing( false ) }
-							/>
-						</div>
-						<StarterCustomize customization={ customization } />
-					</div>
-				) }
-
+			<StarterPreviewDock className="site-starter-full-preview__dock">
 				<div className="site-starter-full-preview__bar">
 					<Button
 						icon={ arrowLeft }
@@ -89,15 +67,7 @@ export function StarterFullPreview( {
 						showTooltip
 						onClick={ onClose }
 					/>
-					<Button
-						icon={ settings }
-						label={ __( 'Customize' ) }
-						showTooltip
-						isPressed={ isCustomizing }
-						aria-expanded={ isCustomizing }
-						aria-controls={ isCustomizing ? panelId : undefined }
-						onClick={ () => setIsCustomizing( ! isCustomizing ) }
-					/>
+					<StarterPrompt className="site-starter-full-preview__ask" prompt={ prompt } />
 					<StarterActions
 						className="site-starter-full-preview__start"
 						slug={ slug }

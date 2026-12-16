@@ -18,6 +18,7 @@
 		background: var( --studio-gray-0 );
 		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
 	}
+
 }
 
 .site-starter-prompt__logos {
@@ -141,50 +142,35 @@
 	min-height: 48px;
 	box-sizing: border-box;
 	padding-inline: 12px;
-	// A beat after the modal opens, the bar flashes green as "Prompt copied" arrives,
-	// so it's clear the prompt is already on the clipboard.
-	animation: site-starter-copied-flash 1400ms ease-out 600ms backwards;
-
-	.site-starter-prompt-modal__status {
-		animation: site-starter-copied-in 320ms ease-out 600ms backwards;
+	// A beat after the modal opens, the check draws itself and "Prompt copied" slides in
+	// behind it, so it reads as something that just happened.
+	.site-starter-prompt-modal__check path {
+		animation: site-starter-check-draw 280ms cubic-bezier( 0.65, 0, 0.35, 1 ) 200ms backwards;
 	}
 
-	.site-starter-prompt-modal__check {
-		animation: site-starter-copied-check 420ms cubic-bezier( 0.34, 1.56, 0.64, 1 ) 680ms backwards;
+	.site-starter-prompt-modal__status-text {
+		display: inline-block;
+		animation: site-starter-copied-in 200ms ease-out 400ms backwards;
 	}
 
 	@media ( prefers-reduced-motion: reduce ) {
-		&,
-		.site-starter-prompt-modal__status,
-		.site-starter-prompt-modal__check {
+		.site-starter-prompt-modal__check path,
+		.site-starter-prompt-modal__status-text {
 			animation: none;
 		}
 	}
 }
 
-@keyframes site-starter-copied-flash {
-	0% {
-		background: transparent;
-	}
-	20% {
-		background: var( --studio-green-0 );
-	}
-	100% {
-		background: transparent;
+@keyframes site-starter-check-draw {
+	from {
+		stroke-dashoffset: 1;
 	}
 }
 
 @keyframes site-starter-copied-in {
 	from {
 		opacity: 0;
-		transform: translateY( 6px );
-	}
-}
-
-@keyframes site-starter-copied-check {
-	from {
-		opacity: 0;
-		transform: scale( 0.3 );
+		transform: translateX( -6px );
 	}
 }
 
@@ -200,13 +186,17 @@
 
 // The icon is drawn with a stroke in the current color.
 .site-starter-prompt-modal__check {
-	display: flex;
-	color: var( --studio-green-50 );
+	display: block;
+	flex: none;
+	fill: none;
+	stroke: var( --studio-green-50 );
+	stroke-width: 2.25;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 
-	svg {
-		display: block;
-		width: 20px;
-		height: 20px;
+	path {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
 	}
 }
 

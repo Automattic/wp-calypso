@@ -80,11 +80,13 @@
 		position: absolute;
 		inset: auto 0 0;
 		z-index: 1;
-		padding: 56px 18px 16px;
+		padding: 72px 18px 16px;
 		border-radius: 0 0 16px 16px;
+		// Dark enough behind the text to read over any screenshot, even big black type.
 		background: linear-gradient(
 			transparent,
-			color-mix( in srgb, var( --studio-gray-100 ) 72%, transparent )
+			color-mix( in srgb, var( --studio-gray-100 ) 82%, transparent ) 50%,
+			color-mix( in srgb, var( --studio-gray-100 ) 94%, transparent )
 		);
 		color: var( --studio-white );
 		opacity: 0;
