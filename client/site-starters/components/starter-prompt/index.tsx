@@ -45,9 +45,9 @@ export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[]
 
 	return [
 		`${ copyStarter } Then, ask the user the following questions:`,
-		...labels,
+		labels.join( '\n' ),
 		'Edit the text and images on the site to fit the answers.',
-	].join( '\n' );
+	].join( '\n\n' );
 }
 
 function AgentLinks( { prompt }: { prompt: string } ) {
