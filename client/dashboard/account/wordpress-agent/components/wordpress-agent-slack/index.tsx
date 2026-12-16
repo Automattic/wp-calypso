@@ -7,14 +7,16 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Notice, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { plus } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import SlackMark from 'calypso/assets/images/logos/slack-mark.svg';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
-import { Card, CardBody } from '../../../../components/card';
+import { Card, CardBody, CardDivider } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import ChannelTitle from '../channel-title';
 import type { ReactNode } from 'react';
 
 interface WordPressAgentSlackProps {
@@ -55,7 +57,7 @@ export default function WordPressAgentSlack( {
 	const installTitle = __( 'Chat in Slack' );
 	const installDescription = pairToken
 		? __( 'This is a separate step for adding WordPress Agent to a different Slack workspace.' )
-		: __( 'Manage your sites from Slack.' );
+		: __( 'Manage your sites and message your agent from Slack.' );
 	const isActionPending =
 		oauthMutation.isPending || pairMutation.isPending || disconnectMutation.isPending;
 	const error =
@@ -110,35 +112,36 @@ export default function WordPressAgentSlack( {
 		);
 	} else if ( connectionsQuery.data?.length ) {
 		connectionsContent = connectionsQuery.data.map( ( connection ) => (
-			<div key={ connection.team_id }>
-				<CardBody className="wordpress-agent-connection__row">
-					<SectionHeader
-						level={ 3 }
-						title={ connection.team_name }
-						actions={
-							connection.installed && connection.is_owner ? (
-								<Badge intent="informational">{ __( 'Integration owner' ) }</Badge>
-							) : undefined
-						}
-						description={
-							connection.installed
-								? undefined
-								: __( 'The app is no longer installed in this workspace.' )
-						}
-					/>
-					<Button
-						__next40pxDefaultSize
-						variant="secondary"
-						isDestructive
-						onClick={ () => disconnect( connection.team_id ) }
-						isBusy={
-							disconnectMutation.isPending && disconnectMutation.variables === connection.team_id
-						}
-						disabled={ isActionPending }
-					>
-						{ __( 'Disconnect' ) }
-					</Button>
-				</CardBody>
+			<div key={ connection.team_id } className="wordpress-agent-slack__workspace">
+				<span className="wordpress-agent-slack__workspace-avatar" aria-hidden="true">
+					{ connection.team_name.charAt( 0 ).toUpperCase() }
+				</span>
+				<div className="wordpress-agent-slack__workspace-details">
+					<Stack direction="row" align="center" gap="sm">
+						<h4 className="wordpress-agent-slack__workspace-name">{ connection.team_name }</h4>
+						{ connection.installed && <Badge intent="stable">{ __( 'Connected' ) }</Badge> }
+					</Stack>
+					{ ! connection.installed && (
+						<Text variant="muted">
+							{ __( 'The app is no longer installed in this workspace.' ) }
+						</Text>
+					) }
+					{ connection.installed && connection.is_owner && (
+						<Text variant="muted">{ __( 'Integration owner' ) }</Text>
+					) }
+				</div>
+				<Button
+					__next40pxDefaultSize
+					variant="secondary"
+					isDestructive
+					onClick={ () => disconnect( connection.team_id ) }
+					isBusy={
+						disconnectMutation.isPending && disconnectMutation.variables === connection.team_id
+					}
+					disabled={ isActionPending }
+				>
+					{ __( 'Disconnect' ) }
+				</Button>
 			</div>
 		) );
 	} else {
@@ -146,7 +149,20 @@ export default function WordPressAgentSlack( {
 	}
 
 	const hasConnections = Boolean( connectionsQuery.data?.length );
-	const installButton = (
+	const installLabel =
+		pairToken || hasConnections ? __( 'Add to another workspace' ) : __( 'Add to Slack' );
+	const installButton = hasConnections ? (
+		<Button
+			__next40pxDefaultSize
+			variant="secondary"
+			icon={ plus }
+			onClick={ install }
+			isBusy={ oauthMutation.isPending }
+			disabled={ isActionPending }
+		>
+			{ installLabel }
+		</Button>
+	) : (
 		<Button
 			__next40pxDefaultSize
 			variant="primary"
@@ -157,9 +173,7 @@ export default function WordPressAgentSlack( {
 		>
 			<img src={ SlackMark } alt="" width={ 20 } height={ 20 } />
 			{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
-			<span>
-				{ pairToken || hasConnections ? __( 'Add to another workspace' ) : __( 'Add to Slack' ) }
-			</span>
+			<span>{ installLabel }</span>
 		</Button>
 	);
 
@@ -211,21 +225,38 @@ export default function WordPressAgentSlack( {
 
 			<Card>
 				<CardBody className="wordpress-agent-connection__row">
-					<SectionHeader level={ 3 } title={ installTitle } description={ installDescription } />
+					<SectionHeader
+						level={ 3 }
+						title={
+							<ChannelTitle icon={ <img src={ SlackMark } alt="" width={ 24 } height={ 24 } /> }>
+								{ installTitle }
+							</ChannelTitle>
+						}
+						description={ installDescription }
+					/>
 					{ ! hasConnections && installButton }
 				</CardBody>
 
 				{ hasConnections && (
 					<>
-						<div role="group" aria-labelledby={ connectionsLabelId }>
-							<CardBody className="wordpress-agent-slack__connections-label">
-								<Text as="p" variant="muted" id={ connectionsLabelId }>
-									{ __( 'Connected workspaces' ) }
-								</Text>
-							</CardBody>
-							{ connectionsContent }
-						</div>
-						<CardBody>{ installButton }</CardBody>
+						<CardDivider />
+						<CardBody>
+							<Stack direction="column" gap="md">
+								<div role="group" aria-labelledby={ connectionsLabelId }>
+									<Stack direction="column" gap="md">
+										<Text
+											as="p"
+											className="wordpress-agent-slack__connections-label"
+											id={ connectionsLabelId }
+										>
+											{ __( 'Connected workspaces' ) }
+										</Text>
+										{ connectionsContent }
+									</Stack>
+								</div>
+								<div>{ installButton }</div>
+							</Stack>
+						</CardBody>
 					</>
 				) }
 			</Card>

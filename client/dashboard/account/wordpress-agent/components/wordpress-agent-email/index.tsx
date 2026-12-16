@@ -6,9 +6,10 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Spinner, ToggleControl } from '@wordpress/components';
+import { Button, Icon, Spinner, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { envelope } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -32,6 +33,7 @@ import {
 	getAgentEmailVCardFileName,
 } from '../../../../utils/wordpress-agent-email';
 import PreferencesLoginSiteDropdown from '../../../components/site-dropdown';
+import ChannelTitle from '../channel-title';
 import type { Site } from '@automattic/api-core';
 
 function getErrorMessage( error: unknown, fallback: string ): string {
@@ -234,7 +236,11 @@ export default function WordPressAgentEmail() {
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Chat via email' ) }
+						title={
+							<ChannelTitle icon={ <Icon icon={ envelope } size={ 24 } /> }>
+								{ __( 'Chat via email' ) }
+							</ChannelTitle>
+						}
 						description={ __(
 							'Send your agent instructions, questions, or content to publish. Each site’s agent has a unique, private email address.'
 						) }

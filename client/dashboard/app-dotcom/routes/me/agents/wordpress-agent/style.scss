@@ -44,8 +44,51 @@
 	}
 }
 
-.wordpress-agent-slack__connections-label.components-card__body {
-	padding-block-end: 0;
+.wordpress-agent-channel-title__icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.wordpress-agent-slack__connections-label {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: uppercase;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+}
+
+.wordpress-agent-slack__workspace {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
+	border-radius: 4px;
+	background: var( --wpds-color-background-surface-neutral-weak );
+}
+
+.wordpress-agent-slack__workspace-avatar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	font-weight: 500;
+}
+
+.wordpress-agent-slack__workspace-details {
+	flex: 1;
+	min-width: 0;
+}
+
+.wordpress-agent-slack__workspace-name {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+	overflow-wrap: anywhere;
 }
 
 .wordpress-agent-slack__install-button.components-button {
