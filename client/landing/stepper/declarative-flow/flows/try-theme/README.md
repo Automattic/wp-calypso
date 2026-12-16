@@ -2,7 +2,6 @@
 
 "Try this theme" from the theme showcase: makes a new preview site with a WordPress.com theme
 active, so the visitor can look around a site of their own on the theme before buying anything.
-Behind `themes/try-this-theme`.
 
 ```
 /setup/try-theme?theme=<slug>[&style_variation=<slug>]

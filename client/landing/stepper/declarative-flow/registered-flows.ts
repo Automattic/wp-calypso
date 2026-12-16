@@ -156,14 +156,11 @@ const staticSiteImportFlow: Record< string, () => Promise< { default: FlowV2< an
 			}
 		: {};
 
-// "Try this theme" from the theme showcase, while it is an experiment.
-const tryThemeFlow: Record< string, () => Promise< { default: FlowV2< any > } > > =
-	config.isEnabled( 'themes/try-this-theme' )
-		? {
-				[ TRY_THEME_FLOW ]: () =>
-					import( /* webpackChunkName: "try-theme-flow" */ './flows/try-theme/try-theme' ),
-			}
-		: {};
+// "Try this theme" from the theme showcase.
+const tryThemeFlow: Record< string, () => Promise< { default: FlowV2< any > } > > = {
+	[ TRY_THEME_FLOW ]: () =>
+		import( /* webpackChunkName: "try-theme-flow" */ './flows/try-theme/try-theme' ),
+};
 
 const aiSiteBuilderOnboardingFlows: Record< string, () => Promise< { default: FlowV2< any > } > > =
 	{
