@@ -2,8 +2,19 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import type { Site } from '@automattic/api-core';
 
+/**
+ * Checkout reads the site from about twenty components, many mounting after the
+ * first fetch settles; with the default `staleTime: 0` each late mount refetched
+ * it. Purchases still invalidate the site, which refetches regardless.
+ */
+export const CHECKOUT_SITE_STALE_TIME = 30 * 1000;
+
 export function useCheckoutSite( siteId: number | null | undefined ) {
-	return useQuery( { ...siteByIdQuery( siteId ?? 0 ), enabled: !! siteId } );
+	return useQuery( {
+		...siteByIdQuery( siteId ?? 0 ),
+		enabled: !! siteId,
+		staleTime: CHECKOUT_SITE_STALE_TIME,
+	} );
 }
 
 export function getJetpackConnectionActivePlugins( site: Site | undefined ): string[] {

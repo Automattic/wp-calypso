@@ -14,6 +14,8 @@ export default function useCountryList( locale?: string ): CountryListItem[] {
 			persist: false,
 		},
 		refetchOnWindowFocus: false,
+		// The list doesn't change during a session; without this every late mount refetched it.
+		staleTime: Infinity,
 	} );
 	return result.data ?? emptyList;
 }
