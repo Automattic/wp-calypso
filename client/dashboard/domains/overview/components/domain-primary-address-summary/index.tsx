@@ -70,8 +70,7 @@ export default function DomainPrimaryAddressSummary( {
 
 	// A forward of the whole domain takes priority over the redirect to the site address.
 	const rootForward = forwards?.find(
-		( forward ) =>
-			! forward.subdomain && ! forward.source_path && forward.is_active !== false
+		( forward ) => ! forward.subdomain && ! forward.source_path && forward.is_active !== false
 	);
 	let destinationText;
 	if ( rootForward ) {
