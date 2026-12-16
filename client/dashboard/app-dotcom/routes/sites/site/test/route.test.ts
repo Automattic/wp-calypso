@@ -304,6 +304,10 @@ describe( '/sites/$siteSlug for a Free Atomic site migrated from WordPress', () 
 				],
 			};
 		} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
 
 		renderOverview( migratedSite );
 
