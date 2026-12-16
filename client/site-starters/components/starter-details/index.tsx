@@ -74,7 +74,8 @@ function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 }
 
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { title, excerpt, content, images, categories, theme, preview_url, questions } = starter;
+	const { slug, title, excerpt, content, images, categories, theme, preview_url, questions } =
+		starter;
 	const primaryCategory = categories[ 0 ];
 
 	return (
@@ -102,7 +103,12 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						<h1 className="site-starter-details__title">{ title }</h1>
 						{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
 						{ theme && <StarterTheme theme={ theme } /> }
-						<StarterActions previewUrl={ preview_url } title={ title } questions={ questions } />
+						<StarterActions
+							slug={ slug }
+							previewUrl={ preview_url }
+							title={ title }
+							questions={ questions }
+						/>
 						<StarterCategories categories={ categories } />
 					</aside>
 				</div>

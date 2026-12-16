@@ -3,10 +3,8 @@ import { __ } from '@wordpress/i18n';
 import { seen } from '@wordpress/icons';
 import { useState } from 'react';
 import AsyncLoad from 'calypso/components/async-load';
-import {
-	getSupportedQuestions,
-	StarterQuestions,
-} from 'calypso/site-starters/components/starter-questions';
+import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { StarterQuestions } from 'calypso/site-starters/components/starter-questions';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import type { SiteStarterQuestion } from '@automattic/api-core';
 import type { StarterAnswers } from 'calypso/site-starters/components/starter-questions';
@@ -19,6 +17,7 @@ const loadStarterPreviewModal = () =>
 	).then( ( { StarterPreviewModal } ) => ( { default: StarterPreviewModal } ) );
 
 type StarterActionsProps = {
+	slug: string;
 	previewUrl: string;
 	title: string;
 	questions: SiteStarterQuestion[];
@@ -27,14 +26,10 @@ type StarterActionsProps = {
 /**
  * The calls to action. "Use this starter" will join the live preview here, and use the answers.
  */
-export function StarterActions( { previewUrl, title, questions }: StarterActionsProps ) {
+export function StarterActions( { slug, previewUrl, title, questions }: StarterActionsProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ isPreviewOpen, setIsPreviewOpen ] = useState( false );
 	const [ answers, setAnswers ] = useState< StarterAnswers >( {} );
-
-	if ( ! previewUrl && ! getSupportedQuestions( questions ).length ) {
-		return null;
-	}
 
 	return (
 		<div className="site-starter-actions">
@@ -67,6 +62,7 @@ export function StarterActions( { previewUrl, title, questions }: StarterActions
 					) }
 				</div>
 			) }
+			<StarterPrompt slug={ slug } questions={ questions } />
 			<StarterQuestions
 				questions={ questions }
 				answers={ answers }

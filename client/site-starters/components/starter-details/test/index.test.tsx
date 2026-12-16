@@ -4,7 +4,7 @@
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
@@ -231,16 +231,86 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
 	} );
 
-	it( 'renders no calls to action with no preview URL and only unknown question types', () => {
-		const { container } = renderDetails( {
-			data: {
-				...starter,
-				preview_url: '',
-				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
-			},
-		} );
+	it.each( [
+		[ 'ChatGPT', 'chatgpt', 'https://chatgpt.com/' ],
+		[ 'Claude', 'claude', 'https://claude.ai/new' ],
+	] )( 'opens a new %s chat with the starter’s prompt', async ( name, tool, chatUrl ) => {
+		const user = userEvent.setup();
+		const unknown = {
+			...nameQuestion,
+			id: 'style',
+			type: 'select',
+			label: 'Pick a style',
+		} as unknown as SiteStarterQuestion;
+		const blank = { ...nameQuestion, id: 'blank', label: '' };
+		const town = { ...nameQuestion, id: 'town', label: 'Town & opening hours' };
+		renderDetails( { data: { ...starter, questions: [ nameQuestion, unknown, blank, town ] } } );
 
-		expect( container.querySelector( '.site-starter-actions' ) ).toBeNull();
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+
+		const prompt = [
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, ask the user the following questions:',
+			'- What’s your bakery called?',
+			'- Town & opening hours',
+			'Edit the text and images on the site to fit the answers.',
+		].join( '\n' );
+		const link = screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } );
+		expect( link ).toHaveAttribute( 'href', `${ chatUrl }?q=${ encodeURIComponent( prompt ) }` );
+		expect( await screen.findByText( 'Prompt copied to your clipboard' ) ).toBeVisible();
+		expect( await navigator.clipboard.readText() ).toBe( prompt );
+
+		link.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( link );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_prompt_open', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			tool,
+		} );
+	} );
+
+	it( 'leaves the questions out of the prompt when the starter has none', async () => {
+		const user = userEvent.setup();
+		renderDetails( { data: { ...starter, preview_url: '' } } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'View prompt' } ) );
+
+		expect( screen.getByRole( 'textbox', { name: 'Starter prompt' } ) ).toHaveValue(
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, edit the text and images on the site.'
+		);
+	} );
+
+	it( 'selects the prompt for copying by hand when the clipboard is blocked', async () => {
+		const user = userEvent.setup();
+		vi.spyOn( navigator.clipboard, 'writeText' ).mockRejectedValue( new Error( 'Blocked' ) );
+		renderDetails();
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		expect( await screen.findByText( 'Couldn’t copy the prompt' ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'View prompt' } ) );
+
+		const prompt = screen.getByRole< HTMLTextAreaElement >( 'textbox', {
+			name: 'Starter prompt',
+		} );
+		expect( prompt ).toHaveFocus();
+		expect( prompt.selectionEnd ).toBe( prompt.value.length );
+	} );
+
+	it( 'stays closed when the prompt is copied after closing', async () => {
+		const user = userEvent.setup();
+		let finishCopy = () => {};
+		vi.spyOn( navigator.clipboard, 'writeText' ).mockReturnValue(
+			new Promise( ( resolve ) => ( finishCopy = resolve ) )
+		);
+		renderDetails();
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		await act( async () => finishCopy() );
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'clears the answers when another starter opens', async () => {
