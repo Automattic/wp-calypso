@@ -228,6 +228,24 @@
 	color: var( --studio-gray-60 );
 }
 
+.site-starter-details__theme {
+	margin: 12px 0 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+
+	a {
+		color: var( --studio-gray-100 );
+		text-decoration: underline;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration-thickness: 2px;
+		}
+	}
+}
+
 .site-starter-details__actions {
 	position: sticky;
 	inset-block-start: calc( var( --nav-2026-sticky-offset, 0px ) + 24px );

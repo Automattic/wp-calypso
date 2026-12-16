@@ -1,7 +1,9 @@
 import { siteStarterQuery } from '@automattic/api-queries';
+import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
 import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
 import { useCallback, useState } from 'react';
@@ -30,7 +32,9 @@ import {
 import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import { getDraftDescription } from 'calypso/site-starters/lib/draft-description';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
-import type { SiteStarter } from '@automattic/api-core';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import type { SiteStarter, SiteStarterTheme } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -94,8 +98,38 @@ function StarterHighlights( { slug }: { slug: string } ) {
 	);
 }
 
+function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
+	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const localizeUrl = useLocalizeUrl();
+	const isLoggedIn = useSelector( isUserLoggedIn );
+
+	return (
+		<p className="site-starter-details__theme">
+			{ createInterpolateElement(
+				/* translators: <theme /> is the name of the WordPress.com theme the starter is built on, linked to the theme's page. */
+				__( 'Based on the <theme /> theme' ),
+				{
+					theme: (
+						<a
+							href={ localizeUrl( theme.link, undefined, isLoggedIn, true ) }
+							onClick={ () =>
+								recordSiteStartersEvent( 'calypso_site_starters_theme_click', {
+									theme: theme.slug,
+								} )
+							}
+						>
+							{ theme.name }
+						</a>
+					),
+				}
+			) }
+		</p>
+	);
+}
+
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { slug, title, excerpt, content, images, categories, preview_url, user_prompt } = starter;
+	const { slug, title, excerpt, content, images, categories, theme, preview_url, user_prompt } =
+		starter;
 	const { locale } = useSiteStartersContext();
 	const description = getDraftDescription( slug, locale, content );
 	const primaryCategory = categories[ 0 ];
@@ -214,6 +248,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						<div className="site-starter-details__intro">
 							<h1 className="site-starter-details__title">{ title }</h1>
 							{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
+							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
 							{ ! showFields && prompt && (
