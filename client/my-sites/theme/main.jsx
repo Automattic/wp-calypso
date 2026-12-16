@@ -1340,6 +1340,7 @@ class ThemeSheet extends Component {
 							? this.props.stylesheet
 							: undefined
 					}
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
 					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );

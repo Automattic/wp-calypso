@@ -230,6 +230,24 @@ describe( 'createSiteWithTheme', () => {
 		} );
 	} );
 
+	it.each( [
+		[ 'dawn', { style_variation: 'dawn' } ],
+		[ 'default', {} ],
+		[ undefined, {} ],
+	] )( 'gives the new site the style variation %s', async ( styleVariation, extraArgs ) => {
+		vi.mocked( createWowFunnelSite ).mockResolvedValue( {
+			siteId: 42,
+			siteSlug: 'new.wordpress.com',
+		} );
+
+		await createSiteWithTheme( 'pub/assembler', { styleVariation } );
+		expect( vi.mocked( createWowFunnelSite ).mock.calls[ 0 ][ 0 ].funnelArgs ).toStrictEqual( {
+			source: 'blank',
+			themes: [ 'pub/assembler' ],
+			...extraArgs,
+		} );
+	} );
+
 	it( 'still opens the site when the hand-off wait runs out', async () => {
 		vi.mocked( createWowFunnelSite ).mockResolvedValue( {
 			siteId: 42,

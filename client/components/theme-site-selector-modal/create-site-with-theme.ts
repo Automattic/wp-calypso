@@ -158,16 +158,27 @@ export async function waitForSampleContent(
  * ready to open.
  * @param stylesheet The theme's stylesheet, e.g. `pub/assembler`.
  * @param options    Options.
- * @param options.handoffWaitMs How long to wait for the hand-off before opening the site anyway.
+ * @param options.handoffWaitMs  How long to wait for the hand-off before opening the site anyway.
+ * @param options.styleVariation The slug of the style variation picked on the theme sheet, e.g.
+ *                               `dawn`: the new site gets it too. `default` is the theme's own look.
  * @returns The new site.
  */
 export async function createSiteWithTheme(
 	stylesheet: string,
-	{ handoffWaitMs = HANDOFF_WAIT_MS }: { handoffWaitMs?: number } = {}
+	{
+		handoffWaitMs = HANDOFF_WAIT_MS,
+		styleVariation,
+	}: { handoffWaitMs?: number; styleVariation?: string } = {}
 ): Promise< { siteId: number; siteSlug: string } > {
 	const site = await createWowFunnelSite( {
 		funnelSlug: PREVIEW_FUNNEL,
-		funnelArgs: { source: 'blank', themes: [ stylesheet ] },
+		funnelArgs: {
+			source: 'blank',
+			themes: [ stylesheet ],
+			...( styleVariation && styleVariation !== 'default'
+				? { style_variation: styleVariation }
+				: {} ),
+		},
 		fromWfm: true,
 		// The theme is the point: no AI launchpad over it.
 		aiLaunchpadEnabled: false,

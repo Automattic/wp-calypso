@@ -20,6 +20,7 @@ import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './creat
  * @param {boolean}  props.navigateOnClose Whether picking a site navigates to the current route on it.
  * @param {Function} props.onClose         Called on close, with the site picked, if any.
  * @param {string}   [props.newSiteTheme]  A theme's stylesheet: offers a new site with it, first.
+ * @param {string}   [props.newSiteStyleVariation] The slug of the style variation the new site gets.
  * @param {Function} [props.onTrack]       Records a Tracks event about the new site: (name, props).
  */
 export default function ThemeSiteSelectorModal( {
@@ -27,6 +28,7 @@ export default function ThemeSiteSelectorModal( {
 	navigateOnClose = true,
 	onClose,
 	newSiteTheme,
+	newSiteStyleVariation,
 	onTrack = () => {},
 } ) {
 	const store = useStore();
@@ -84,7 +86,9 @@ export default function ThemeSiteSelectorModal( {
 		setCreateError( null );
 		onTrack( 'calypso_theme_site_selector_new_site_click', { theme: newSiteTheme } );
 		try {
-			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme );
+			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme, {
+				styleVariation: newSiteStyleVariation,
+			} );
 			if ( creation !== creationRef.current ) {
 				return;
 			}
