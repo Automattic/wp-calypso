@@ -21,7 +21,7 @@ export default function AgentsScreen() {
 				<PageHeader
 					title={ __( 'AI agents' ) }
 					description={ __(
-						'Build and edit your sites with the AI you prefer, or with the one built into WordPress.com.'
+						'Manage the AI agents that work with your WordPress.com account and sites.'
 					) }
 				/>
 			}
