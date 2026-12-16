@@ -8,19 +8,14 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../../app-dotcom/routes/me/billing/purchases/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -117,7 +112,7 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 		return (
 			<RouterLinkButton
 				{ ...buttonProps }
-				to={ purchasesRoute.fullPath }
+				to={ billingPurchasesRoute.fullPath }
 				search={ { site: site.ID } }
 			>
 				{ isTrialSite( site ) ? __( 'Cancel trial' ) : __( 'Manage purchases' ) }
@@ -259,7 +254,7 @@ function SiteDeleteConfirmContent( {
 				</>
 			) }
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< SiteDeleteFormData >
 						data={ formData }
 						fields={ fields }
@@ -288,7 +283,7 @@ function SiteDeleteConfirmContent( {
 							{ __( 'Delete site' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</>
 	);
@@ -316,13 +311,13 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 
 	return (
 		<Modal title={ title } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ canBeDeleted ? (
 					<SiteDeleteConfirmContent site={ site } isPreview={ isPreview } onClose={ onClose } />
 				) : (
 					<SiteDeleteWarningContent site={ site } onClose={ onClose } />
 				) }
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

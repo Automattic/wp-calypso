@@ -1,3 +1,7 @@
+## 1.4.0
+
+- added `browserLocation`, which tests can spy on to check navigations
+
 ## 1.3.0
 
 - exported `isAllowedOrigin` helper

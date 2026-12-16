@@ -1,10 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { vi } from 'vitest';
+import { init as initWpcom } from '../../../panel/rest-client/wpcom';
 import { store } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { approveNote } from '../../../panel/state/notes/actions';
@@ -12,6 +13,8 @@ import { renderWithProvider } from '../../../testing-library';
 import { AppProvider } from '../../context';
 import NoteActions from '../actions';
 import SimplifiedActions from '../simplified-actions';
+
+vi.mock( '../../../panel/helpers/log-error', () => ( { reportRequestError: vi.fn() } ) );
 
 const noop = () => {};
 
@@ -116,6 +119,33 @@ describe( 'comment action placement', () => {
 			...( note as object ),
 			body: [ { type: 'comment', text: 'A short reply', actions } ],
 		} ) as never;
+
+	it( 'restores the original like button after a failed request and a refresh', async () => {
+		vi.useFakeTimers();
+		try {
+			const getNote = vi.fn();
+			const post = vi.fn().mockRejectedValue( new Error( 'Offline' ) );
+			initWpcom( { req: { post } } );
+			renderWithProvider(
+				<AppProvider client={ { getNote } as never } locale="en">
+					<SimplifiedActions note={ pendingNote( { 'like-comment': false } ) } goBack={ noop } />
+				</AppProvider>
+			);
+			fireEvent.click( screen.getByRole( 'button', { name: 'Like comment' } ) );
+			await act( async () => {
+				await vi.advanceTimersByTimeAsync( 1 );
+			} );
+			expect( post ).toHaveBeenCalledTimes( 1 );
+			expect( getNote ).toHaveBeenCalledWith( 1 );
+			expect( screen.getByRole( 'button', { name: 'Remove like from comment' } ) ).toBeVisible();
+			await act( async () => {
+				await vi.advanceTimersByTimeAsync( 10000 );
+			} );
+			expect( screen.getByRole( 'button', { name: 'Like comment' } ) ).toBeVisible();
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
 
 	it( 'puts Approve beside Like instead of in the menu while the comment is pending', async () => {
 		renderWithProvider(
@@ -280,13 +310,13 @@ describe( 'comment action placement', () => {
 		const approve = () => screen.getByRole( 'button', { name: 'Approve comment' } );
 		const renderExpanded = ( expandedNote: never ) =>
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ expandedNote } goBack={ noop } />
 				</AppProvider>
 			);
 		const expanded = ( shown: never ) => (
 			<Provider store={ store }>
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ shown } goBack={ noop } />
 				</AppProvider>
 			</Provider>
@@ -395,7 +425,7 @@ describe( 'comment action placement', () => {
 			const goBack = vi.fn();
 			spamNote.mockResolvedValue( undefined );
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
 			);
@@ -411,7 +441,7 @@ describe( 'comment action placement', () => {
 			const goBack = vi.fn();
 			spamNote.mockRejectedValue( { status: 500 } );
 			renderWithProvider(
-				<AppProvider client={ null } locale="en" hasExpandedActions>
+				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
 			);

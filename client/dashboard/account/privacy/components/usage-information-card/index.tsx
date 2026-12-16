@@ -1,11 +1,11 @@
 import { userSettingsMutation, userSettingsQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { DataForm, Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
@@ -59,11 +59,11 @@ export default function UsageInformationCard() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Usage information' ) }
 						description={
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<Text variant="muted" lineHeight="20px">
 									{ __( 'We collect usage information to improve your experience.' ) }
 								</Text>
@@ -117,7 +117,7 @@ export default function UsageInformationCard() {
 										}
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 						}
 						level={ 3 }
 					/>
@@ -127,7 +127,7 @@ export default function UsageInformationCard() {
 						form={ form }
 						onChange={ handleChange }
 					/>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -60,8 +60,6 @@ function mockPendingSave() {
 }
 
 describe( '<SiteSettings>', () => {
-	afterEach( () => nock.cleanAll() );
-
 	test.each( [ 'Web', 'Email', 'Devices' ] )(
 		'%s: "Apply to all sites" stays idle during a per-site save, and the dialog waits for it',
 		async ( tab ) => {

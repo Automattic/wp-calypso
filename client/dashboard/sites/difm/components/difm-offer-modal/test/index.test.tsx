@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -33,8 +34,6 @@ const expectedTracksProps = {
 	upsell_id: 'difm-offer-modal',
 	upsell_feature_id: 'difm-offer',
 };
-
-const originalLocation = window.location;
 
 function renderModal( onClose = vi.fn() ) {
 	nock( API ).persist().get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
@@ -85,19 +84,13 @@ async function expectModalNotToClose(
 beforeEach( () => {
 	mockAddProductsToCart.mockReset();
 	mockAddProductsToCart.mockResolvedValue( undefined );
-	Object.defineProperty( window, 'location', {
-		value: {
-			href: 'https://wordpress.com/sites/example.wordpress.com',
-			origin: 'https://wordpress.com',
-			hostname: 'wordpress.com',
-			search: '',
-		},
-		writable: true,
-	} );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	window.history.replaceState( null, '', '/sites/example.wordpress.com' );
 } );
 
 afterEach( () => {
-	Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+	vi.restoreAllMocks();
+	window.history.replaceState( null, '', '/' );
 } );
 
 describe( '<DifmOfferModal>', () => {
@@ -212,9 +205,11 @@ describe( '<DifmOfferModal>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Submit request' } ) );
 
 		await waitFor( () =>
-			expect( window.location.href ).toContain( '/checkout/example.wordpress.com' )
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				expect.stringContaining( '/checkout/example.wordpress.com' )
+			)
 		);
-		const checkoutUrl = new URL( window.location.href );
+		const checkoutUrl = new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] );
 		expect( checkoutUrl.searchParams.get( 'cancel_to' ) ).toContain(
 			'/sites/example.wordpress.com'
 		);
@@ -295,7 +290,9 @@ describe( '<DifmOfferModal>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Submit request' } ) );
 
 		await waitFor( () =>
-			expect( window.location.href ).toContain( '/checkout/example.wordpress.com' )
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				expect.stringContaining( '/checkout/example.wordpress.com' )
+			)
 		);
 		expect( mockAddProductsToCart ).toHaveBeenCalledTimes( 2 );
 	} );

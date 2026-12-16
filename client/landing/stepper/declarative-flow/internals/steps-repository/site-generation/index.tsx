@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { useReducedMotion } from '@wordpress/compose';
 import { useTranslate } from 'i18n-calypso';
 import { useMemo, useState } from 'react';
@@ -68,7 +69,7 @@ const SiteGeneration: StepType = function SiteGeneration() {
 	const streamRequested = streamingEnabled && Boolean( state.streamInfo );
 
 	const reload = () => {
-		window.location.reload();
+		browserLocation.reload();
 	};
 
 	return (

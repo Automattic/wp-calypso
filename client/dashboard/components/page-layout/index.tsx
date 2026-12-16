@@ -1,4 +1,5 @@
 import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { createContext, useContext } from 'react';
 import type { CSSProperties } from 'react';
 import './style.scss';
@@ -65,10 +66,10 @@ function PageLayout( {
 			{ header }
 			{ subNav }
 			{ notices ?? hostNotices }
-			<VStack spacing={ 6 } className="dashboard-page-layout__content">
+			<Stack direction="column" gap="xl" className="dashboard-page-layout__content">
 				{ /* A PageLayout nested in this one must not repeat the host notices. */ }
 				<PageNoticesContext.Provider value={ null }>{ children }</PageNoticesContext.Provider>
-			</VStack>
+			</Stack>
 		</VStack>
 	);
 }

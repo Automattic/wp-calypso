@@ -8,13 +8,12 @@ import { speak } from '@wordpress/a11y';
 import {
 	Button,
 	RadioControl,
-	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
@@ -229,8 +228,8 @@ export default function AssignLicenseModal( {
 	const errorSiteUrl = selectedSite ? getSiteUrl( selectedSite ) : '';
 
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="xs">
 				<Heading level={ 2 } size={ 15 } weight={ 500 }>
 					{ productName }
 				</Heading>
@@ -259,7 +258,7 @@ export default function AssignLicenseModal( {
 						) }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 			{ assignError === 'woocommerce-not-installed' && (
 				<Notice
 					ref={ errorRef }
@@ -346,8 +345,8 @@ export default function AssignLicenseModal( {
 					) }
 				</Notice>
 			) }
-			<VStack spacing={ 3 }>
-				<VStack spacing={ 1 }>
+			<Stack direction="column" gap="md">
+				<Stack direction="column" gap="xs">
 					<Heading level={ 2 } size={ 15 } weight={ 500 }>
 						{ __( 'Select a site' ) }
 					</Heading>
@@ -359,8 +358,13 @@ export default function AssignLicenseModal( {
 							{ a: <RouterLink to="/sites" /> }
 						) }
 					</Text>
-				</VStack>
-				<VStack className="dashboard-marketplace-purchases__site-list" justify="flex-start">
+				</Stack>
+				<Stack
+					direction="column"
+					gap="sm"
+					justify="flex-start"
+					className="dashboard-marketplace-purchases__site-list"
+				>
 					<DataViewsCard>
 						<DataViews< AgencySite >
 							data={ sites }
@@ -378,15 +382,20 @@ export default function AssignLicenseModal( {
 							defaultLayouts={ { table: {} } }
 						>
 							{ /* A one-column site list has nothing to filter or configure, so only the search is kept. */ }
-							<HStack className="dashboard-marketplace-purchases__site-search" justify="flex-start">
+							<Stack
+								gap="sm"
+								align="center"
+								justify="flex-start"
+								className="dashboard-marketplace-purchases__site-search"
+							>
 								<DataViews.Search />
-							</HStack>
+							</Stack>
 							<DataViews.Layout />
 							<DataViews.Pagination />
 						</DataViews>
 					</DataViewsCard>
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 			<ModalStickyFooter>
 				<ButtonStack justify="flex-end">
 					<Button
@@ -408,6 +417,6 @@ export default function AssignLicenseModal( {
 					</Button>
 				</ButtonStack>
 			</ModalStickyFooter>
-		</VStack>
+		</Stack>
 	);
 }

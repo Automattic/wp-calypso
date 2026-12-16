@@ -8,7 +8,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import WordPressSettings from '..';
+import SiteSettingsWordPressScreen from '..';
 import { render } from '../../../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
@@ -106,11 +106,11 @@ async function renderSettings() {
 		queryClient.prefetchQuery( siteWordPressPrereleaseQuery( site.ID ) ),
 	] );
 
-	render( <WordPressSettings siteSlug={ site.slug } />, { queryClient } );
+	render( <SiteSettingsWordPressScreen siteSlug={ site.slug } />, { queryClient } );
 	await screen.findByRole( 'heading', { name: 'WordPress' } );
 }
 
-describe( '<WordPressSettings>', () => {
+describe( '<SiteSettingsWordPressScreen>', () => {
 	beforeAll( () => {
 		enable( 'dashboard/wp-beta-program' );
 	} );
@@ -283,7 +283,7 @@ describe( '<WordPressSettings>', () => {
 				.get( `/rest/v1/sites/${ site.ID }/automated-transfers/eligibility` )
 				.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
 
-			render( <WordPressSettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsWordPressScreen siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'WordPress' } );
 
 			expect( screen.getByRole( 'button', { name: 'Activate' } ) ).toBeVisible();
@@ -302,7 +302,7 @@ describe( '<WordPressSettings>', () => {
 				},
 			} as unknown as Site );
 
-			render( <WordPressSettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsWordPressScreen siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'WordPress' } );
 
 			expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
@@ -329,7 +329,7 @@ describe( '<WordPressSettings>', () => {
 		test( 'renders the latest-version notice for a non-staging site', async () => {
 			mockSite( { ...site, is_wpcom_staging_site: false } as Site );
 
-			render( <WordPressSettings siteSlug={ site.slug } /> );
+			render( <SiteSettingsWordPressScreen siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'WordPress' } );
 
 			expect(

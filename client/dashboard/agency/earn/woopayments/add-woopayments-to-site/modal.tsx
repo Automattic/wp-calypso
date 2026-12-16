@@ -1,12 +1,7 @@
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLink from '../../../../components/router-link';
@@ -55,7 +50,7 @@ export default function AddWooPaymentsToSiteModal( {
 			onRequestClose={ onClose }
 			size="large"
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>
 					{ createInterpolateElement(
 						__(
@@ -77,7 +72,7 @@ export default function AddWooPaymentsToSiteModal( {
 					setSelectedSite={ setSelectedSite }
 					recordTracksEvent={ recordTracksEvent }
 				/>
-			</VStack>
+			</Stack>
 			<ModalStickyFooter>
 				<ButtonStack justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>

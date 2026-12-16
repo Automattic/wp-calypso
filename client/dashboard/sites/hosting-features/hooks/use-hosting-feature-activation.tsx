@@ -1,4 +1,5 @@
 import { siteAutomatedTransfersEligibilityQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -62,14 +63,16 @@ export function useHostingFeatureActivation( {
 			feature_id: tracksFeatureId,
 		} );
 
-		window.location.href = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
-			siteId: String( site.ID ),
-			...( feature && { feature } ),
-			initiate_transfer_context: 'hosting',
-			initiate_transfer_geo_affinity: options.geo_affinity || '',
-			redirect_to: redirectTo ?? redirectToDashboardLink( { supportBackport: true } ),
-			dashboard: getCurrentDashboard(),
-		} );
+		browserLocation.assign(
+			addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
+				siteId: String( site.ID ),
+				...( feature && { feature } ),
+				initiate_transfer_context: 'hosting',
+				initiate_transfer_geo_affinity: options.geo_affinity || '',
+				redirect_to: redirectTo ?? redirectToDashboardLink( { supportBackport: true } ),
+				dashboard: getCurrentDashboard(),
+			} )
+		);
 	};
 
 	const closeModal = () => {

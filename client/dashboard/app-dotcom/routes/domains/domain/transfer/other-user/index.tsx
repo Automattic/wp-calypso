@@ -6,17 +6,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../../../../../app/auth';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -70,7 +64,7 @@ const form = {
 	fields: [ 'user' ],
 };
 
-export default function TransferDomainToOtherUser() {
+export default function DomainTransferToOtherUserScreen() {
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 	const { data: users } = useSuspenseQuery(
@@ -161,7 +155,7 @@ export default function TransferDomainToOtherUser() {
 
 	const renderTransferRegistrationMessage = () => {
 		return (
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text as="p">
 					{ createInterpolateElement(
 						/* Translators: <domain/> is the domain name */
@@ -181,13 +175,13 @@ export default function TransferDomainToOtherUser() {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	};
 
 	const renderTransferConnectionMessage = () => {
 		return (
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text as="p">
 					{ createInterpolateElement(
 						/* Translators: domain is the domain name */
@@ -205,14 +199,14 @@ export default function TransferDomainToOtherUser() {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	};
 
 	const renderConfirmationDialog = () => {
 		return (
 			<Modal title={ __( 'Confirm transfer' ) } onRequestClose={ () => setIsDialogOpen( false ) }>
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<Text>
 						{ createInterpolateElement(
 							isMapping
@@ -250,16 +244,16 @@ export default function TransferDomainToOtherUser() {
 							{ __( 'Confirm transfer' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</Modal>
 		);
 	};
 
 	const renderTransferForm = () => {
 		return (
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<DataForm< TransferFormData >
 							data={ formData }
 							fields={ fields }
@@ -269,7 +263,7 @@ export default function TransferDomainToOtherUser() {
 							} }
 						/>
 						{ renderTransferNotice() }
-						<HStack justify="flex-start">
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Button
 								__next40pxDefaultSize
 								variant="primary"
@@ -278,10 +272,10 @@ export default function TransferDomainToOtherUser() {
 							>
 								{ isMapping ? __( 'Transfer domain connection' ) : __( 'Transfer domain' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</form>
-			</VStack>
+			</Stack>
 		);
 	};
 
@@ -298,15 +292,15 @@ export default function TransferDomainToOtherUser() {
 		>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<SectionHeader title={ __( 'Confirm new owner' ) } />
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							{ isMapping
 								? renderTransferConnectionMessage()
 								: renderTransferRegistrationMessage() }
 							{ renderTransferForm() }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 			{ isDialogOpen && renderConfirmationDialog() }

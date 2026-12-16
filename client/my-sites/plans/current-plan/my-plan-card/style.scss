@@ -29,7 +29,7 @@
 	flex: 1;
 
 	.is-placeholder &::before {
-		@include placeholder( --color-neutral-10 );
+		@include placeholder( --color-neutral-10, $fill-content: false );
 		content: "\00a0";
 		display: inline-block;
 		width: 100%;
@@ -85,7 +85,7 @@
 		}
 
 		&::before {
-			@include placeholder( --color-neutral-10 );
+			@include placeholder( --color-neutral-10, $fill-content: false );
 			content: "\00a0";
 			display: inline-block;
 			width: 64px;
@@ -152,7 +152,7 @@
 	}
 
 	.is-placeholder &::before {
-		@include placeholder( --color-neutral-10 );
+		@include placeholder( --color-neutral-10, $fill-content: false );
 		content: "\00a0";
 		display: inline-block;
 		width: 180px;
@@ -169,7 +169,7 @@
 	}
 
 	.is-placeholder &::before {
-		@include placeholder( --color-neutral-10 );
+		@include placeholder( --color-neutral-10, $fill-content: false );
 		content: "\00a0";
 		display: inline-block;
 		width: 110px;

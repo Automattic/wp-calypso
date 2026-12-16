@@ -1,10 +1,10 @@
 import { siteSettingsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -55,7 +55,7 @@ export default function ContactForm( { site, settings }: { site: Site; settings:
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							title={ __( 'Legacy contact' ) }
 							description={ createInterpolateElement(
@@ -87,7 +87,7 @@ export default function ContactForm( { site, settings }: { site: Site; settings:
 								{ __( 'Save' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

@@ -5,9 +5,9 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { notificationsRoute } from '../route';
+import { meNotificationsRoute } from '../route';
 
-export const notificationsCommentsRoute = createRoute( {
+export const meNotificationsCommentsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -15,7 +15,7 @@ export const notificationsCommentsRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => notificationsRoute,
+	getParentRoute: () => meNotificationsRoute,
 	path: '/comments',
 	loader: () =>
 		Promise.all( [
@@ -24,7 +24,7 @@ export const notificationsCommentsRoute = createRoute( {
 		] ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'notifications-comments' )( {
+		createLazyRoute( 'me-notifications-comments' )( {
 			component: d.default,
 		} )
 	)

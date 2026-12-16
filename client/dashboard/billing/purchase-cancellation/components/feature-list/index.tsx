@@ -1,10 +1,7 @@
-import {
-	Icon,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { close, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { intlFormat } from 'date-fns';
 import { Text } from '../../../../components/text';
 import { DisplayVariant, isExpiredAndInGracePeriod } from '../../../../utils/purchase';
@@ -36,11 +33,15 @@ const CancelPurchaseFeatureList = ( {
 	// Use the server-provided cancellation feature list, falling back to a
 	// per-product-type item so every confirmation screen shows at least one
 	// concrete thing the user is giving up.
-	let lossItems: Array< { key: string; title: string } >;
+	let lossItems: Array< { key: string; title: string; lossDescription?: string } >;
 	if ( cancellationFeatures.length ) {
 		lossItems = cancellationFeatures
 			.filter( ( feature ): feature is CancellationFeature => Boolean( feature ) )
-			.map( ( feature ) => ( { key: String( feature.feature_id ), title: feature.title } ) );
+			.map( ( feature ) => ( {
+				key: String( feature.feature_id ),
+				title: feature.title,
+				lossDescription: feature.loss_description,
+			} ) );
 	} else {
 		lossItems = getFallbackLossItems( purchase ).map( ( title, idx ) => ( {
 			key: `fallback-${ idx }`,
@@ -70,7 +71,7 @@ const CancelPurchaseFeatureList = ( {
 			: getCancelLossIntro( purchase, fullExpiryDate, inGracePeriod );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ lossItems.length === 1 ? (
 				<Text as="p">
 					{ displayVariant === 'remove'
@@ -79,12 +80,17 @@ const CancelPurchaseFeatureList = ( {
 				</Text>
 			) : (
 				lossItems.length > 0 && (
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<Text as="p">{ introCopy }</Text>
-						<VStack as="ul" spacing={ 1 } style={ { listStyle: 'none', padding: 0, margin: 0 } }>
+						<Stack
+							direction="column"
+							gap="xs"
+							render={ <ul /> }
+							style={ { listStyle: 'none', padding: 0, margin: 0 } }
+						>
 							{ lossItems.map( ( item ) => (
 								<li key={ item.key }>
-									<HStack alignment="topLeft">
+									<Stack gap="sm" align="flex-start" justify="flex-start">
 										<Icon
 											size={ 20 }
 											icon={ close }
@@ -93,25 +99,35 @@ const CancelPurchaseFeatureList = ( {
 												color: 'var( --dashboard__foreground-color-error )',
 											} }
 										/>
-										<span>{ item.title }</span>
-									</HStack>
+										<Stack direction="column" gap="xs">
+											<span>{ item.title }</span>
+											{ item.lossDescription && (
+												<Text variant="muted">{ item.lossDescription }</Text>
+											) }
+										</Stack>
+									</Stack>
 								</li>
 							) ) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				)
 			) }
 			{ cancellationChanges.length > 0 && (
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Text as="p">
 						{ purchase.is_plan
 							? __( 'We will also make these changes to your site:' )
 							: __( "Here's what will happen:" ) }
 					</Text>
-					<VStack as="ul" spacing={ 1 } style={ { listStyle: 'none', padding: 0, margin: 0 } }>
+					<Stack
+						direction="column"
+						gap="xs"
+						render={ <ul /> }
+						style={ { listStyle: 'none', padding: 0, margin: 0 } }
+					>
 						{ cancellationChanges.map( ( change ) => (
 							<li key={ change.getSlug() }>
-								<HStack alignment="topLeft">
+								<Stack gap="sm" align="flex-start" justify="flex-start">
 									<Icon
 										size={ 20 }
 										icon={ info }
@@ -121,13 +137,13 @@ const CancelPurchaseFeatureList = ( {
 										} }
 									/>
 									<span>{ change.getTitle() }</span>
-								</HStack>
+								</Stack>
 							</li>
 						) ) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			) }
-		</VStack>
+		</Stack>
 	);
 };
 

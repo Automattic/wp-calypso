@@ -1,8 +1,9 @@
 import { deleteSiteMigrationPendingStatusQuery } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -46,7 +47,7 @@ function CancellationModal( { site, onClose }: { site: Site; onClose: () => void
 
 	return (
 		<Modal title={ __( 'Cancel migration' ) } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ __(
 						'When you cancel your migration your original site will stay as is. You can always restart the migration when you’re ready.'
@@ -74,7 +75,7 @@ function CancellationModal( { site, onClose }: { site: Site; onClose: () => void
 						{ __( 'Cancel migration' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }
@@ -85,7 +86,7 @@ export function PendingContentInfo( { site }: { site: Site } ) {
 
 	return (
 		<>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<MigrationCard
 					title={ __( 'Your WordPress site is ready to be migrated' ) }
 					description={ __(
@@ -114,7 +115,7 @@ export function PendingContentInfo( { site }: { site: Site } ) {
 					}
 				/>
 				<HostingCards />
-			</VStack>
+			</Stack>
 			{ isCancellationModalOpen && (
 				<CancellationModal site={ site } onClose={ () => setIsCancellationModalOpen( false ) } />
 			) }

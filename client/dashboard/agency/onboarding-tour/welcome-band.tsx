@@ -3,12 +3,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
 	Button,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 import { Card } from '../../components/card';
@@ -189,7 +189,7 @@ export default function WelcomeBand( {
 				</div>
 				<div className="a4a-welcome-band-grid">
 					<div className="a4a-welcome-band-intro">
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Heading level={ 2 } size={ 20 } weight={ 500 } lineHeight="28px">
 								{ isPending
 									? __( 'Welcome to Automattic for Agencies' )
@@ -218,7 +218,7 @@ export default function WelcomeBand( {
 									{ __( 'Take the full tour' ) }
 								</Button>
 							</Text>
-						</VStack>
+						</Stack>
 					</div>
 					<ol className="a4a-welcome-band-steps">
 						{ steps.map( ( step, index ) => (
@@ -252,7 +252,9 @@ export default function WelcomeBand( {
 											{ __( 'Unlocks when your account is approved' ) }
 										</Text>
 									) : (
-										<HStack justify="flex-start">{ step.action }</HStack>
+										<Stack gap="sm" align="center" justify="flex-start">
+											{ step.action }
+										</Stack>
 									) }
 								</div>
 							</li>

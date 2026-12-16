@@ -46,7 +46,7 @@ function mockStopFailure() {
 		.reply( 500, { error: 'unexpected', message: 'Nope' } );
 }
 
-describe( '<MonetizeSubscriptionDetails>', () => {
+describe( '<BillingMonetizeSubscriptionScreen>', () => {
 	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );

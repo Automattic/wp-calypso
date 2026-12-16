@@ -5,6 +5,7 @@ import { resolveCanvasKey } from '../utils/canvas-binding';
 import { deepClone } from '../utils/deep-clone';
 import { isRecord } from '../utils/is-record';
 import { APPLY_BLOCK_EDITS_ABILITY_NAME, GET_BLOCK_TREE_ABILITY_NAME } from './contracts';
+import { withErrorType } from './error-type';
 import { getBlockTreeBlocks } from './tool-calls';
 import type { AbilityResult } from '../abilities/types';
 import type { ToolProvider } from '../extension-types';
@@ -54,8 +55,16 @@ export function withBlockEditCorrections( toolProvider: ToolProvider ): ToolProv
 				} );
 			} catch ( error ) {
 				if ( ! isRecord( error ) || error.code !== 'rest_ability_not_found' ) {
-					return errorResult(
-						isRecord( error ) && typeof error.message === 'string' ? error.message : String( error )
+					const message =
+						isRecord( error ) && typeof error.message === 'string'
+							? error.message
+							: String( error );
+					const isInputRejected =
+						isRecord( error ) && isRecord( error.data ) && error.data.status === 400;
+
+					return withErrorType(
+						isInputRejected ? 'invalid_input' : 'correction_failed',
+						errorResult( message )
 					);
 				}
 			}
@@ -66,7 +75,7 @@ export function withBlockEditCorrections( toolProvider: ToolProvider ): ToolProv
 
 			// The correction round trip leaves time to switch pages, and no chat binds the canvas here.
 			if ( resolveCanvasKey() !== canvasKey ) {
-				return errorResult( CANVAS_MOVED_ERROR );
+				return withErrorType( 'canvas_moved', errorResult( CANVAS_MOVED_ERROR ) );
 			}
 
 			return toolProvider.executeAbility(

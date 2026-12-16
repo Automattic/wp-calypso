@@ -4,9 +4,9 @@ import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -34,13 +34,13 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../../utils/domain';
-import { addMailboxRoute } from '../../add-mailbox/domain/provider/interval/route';
-import { chooseEmailSolutionRoute } from './route';
+import { emailsAddMailboxRoute } from '../../add-mailbox/domain/provider/interval/route';
+import { emailsChooseEmailSolutionDomainRoute } from './route';
 import type { PendingTitanDowngrade } from '../../../../../emails/plans/components/titan-downgrade-modal';
 
 import './style.scss';
 
-export default function ChooseEmailSolution() {
+export default function EmailsChooseEmailSolutionDomainScreen() {
 	const { domain, domainName, site } = useDomainFromUrlParam();
 	const { user } = useAuth();
 
@@ -53,7 +53,7 @@ export default function ChooseEmailSolution() {
 	// keep existing Professional Email subscribers on the plan grid so they can pick
 	// a higher tier instead of being redirected to the add-mailbox flow. Upgrade only
 	// applies to Professional Email (Titan); Google Workspace has no tiers to upgrade.
-	const { intent } = chooseEmailSolutionRoute.useSearch();
+	const { intent } = emailsChooseEmailSolutionDomainRoute.useSearch();
 	const isUpgradeIntent = intent === 'upgrade' && hasTitanMailWithUs( domain );
 
 	// Yearly -> monthly billing downgrade is not supported during an upgrade.
@@ -126,7 +126,7 @@ export default function ChooseEmailSolution() {
 	if ( ! isUpgradeIntent && hasTitanMailWithUs( domain ) && isTitanAvailable ) {
 		const subscriptionTier = getTitanTierFromSlug( titanEmailSubscription?.product_slug );
 		redirectTo = {
-			to: addMailboxRoute.to,
+			to: emailsAddMailboxRoute.to,
 			params: {
 				domain: domainName,
 				provider: MailboxProvider.Titan,
@@ -141,7 +141,7 @@ export default function ChooseEmailSolution() {
 		};
 	} else if ( hasGSuiteWithUs( domain ) && isGoogleAvailable ) {
 		redirectTo = {
-			to: addMailboxRoute.to,
+			to: emailsAddMailboxRoute.to,
 			params: {
 				domain: domainName,
 				provider: MailboxProvider.Google,
@@ -263,7 +263,7 @@ export default function ChooseEmailSolution() {
 				) ) }
 
 			{ isTitanPlanSelectionEnabled && (
-				<VStack className="choose-email-solution-domain-wide" spacing={ 6 }>
+				<Stack direction="column" gap="xl" className="choose-email-solution-domain-wide">
 					<TitanPlanGrid
 						domain={ domain }
 						domainName={ domainName }
@@ -295,7 +295,7 @@ export default function ChooseEmailSolution() {
 							hasFreeTrial={ hasGoogleFreeTrial }
 							onSelect={ () =>
 								navigate( {
-									to: addMailboxRoute.to,
+									to: emailsAddMailboxRoute.to,
 									params: {
 										domain: domainName,
 										provider: MailboxProvider.Google,
@@ -305,7 +305,7 @@ export default function ChooseEmailSolution() {
 							}
 						/>
 					) }
-				</VStack>
+				</Stack>
 			) }
 
 			{ currentTier && (

@@ -78,16 +78,12 @@ function mockPreferences( preferences: Record< string, string > = {} ) {
 
 describe( 'DIFMOfferCard', () => {
 	beforeEach( () => {
+		window.localStorage.clear();
 		mockPreferences();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/products/' )
 			.query( true )
 			.reply( 200, {} );
-	} );
-
-	afterEach( () => {
-		window.localStorage.clear();
-		nock.cleanAll();
 	} );
 
 	test( 'shows the offer copy, and not the DIFM upsell, to an eligible user in a treatment', async () => {

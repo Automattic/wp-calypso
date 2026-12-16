@@ -56,7 +56,7 @@
 		"@wordpress/icons": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
 		"clsx": "^2.1.1",
-		"react-router-dom": "7.18.5",
+		"react-router-dom": "7.18.7",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"private": true,
@@ -65,7 +65,7 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"jsdom": "^20.0.3",
+		"jsdom": "^26.1.0",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",

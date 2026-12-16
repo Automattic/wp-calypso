@@ -5,9 +5,9 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { purchaseSettingsRoute } from '../../route';
+import { billingPurchaseRoute } from '../../route';
 
-export const changePaymentMethodRoute = createRoute( {
+export const billingPurchasePaymentMethodChangeRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -15,7 +15,7 @@ export const changePaymentMethodRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => purchaseSettingsRoute,
+	getParentRoute: () => billingPurchaseRoute,
 	path: 'payment-method/change',
 	loader: () => {
 		queryClient.prefetchQuery( allowedPaymentMethodsQuery() );
@@ -28,7 +28,7 @@ export const changePaymentMethodRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'purchases-purchase-settings-change-payment-method' )( {
+		createLazyRoute( 'billing-purchase-payment-method-change' )( {
 			component: d.default,
 		} )
 	)

@@ -34,7 +34,7 @@ export default function SettingsPlanSummary( {
 
 	// The only relative URL getSitePlanUrl returns is the purchase-management
 	// link, which lives under the `/me/billing` routes.
-	if ( ! ( supports.me && supports.me.billing ) ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 

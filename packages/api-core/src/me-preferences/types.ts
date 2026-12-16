@@ -59,6 +59,8 @@ export interface UserPreferences {
 		string | undefined; // ISO timestamp when the user dismissed the default A records notice for a domain
 	[ key: `hosting-dashboard-domain-dns-default-cname-notice-dismissed-${ string }` ]:
 		string | undefined; // ISO timestamp when the user dismissed the default WWW CNAME record notice for a domain
+	/** The `auto_provisioned_at` of the certificate whose success notice the user dismissed for a domain. */
+	[ key: `hosting-dashboard-ssl-auto-provision-notice-dismissed-${ string }` ]: number | undefined;
 	'hosting-dashboard-welcome-notice-dismissed'?: string; // Timestamp when the user dismissed the notice
 	'hosting-dashboard-difm-offer-dismissed'?: string; // ISO timestamp when the user dismissed the free DIFM offer, on any site
 	'wordpress-labs-opt-in'?: WordPressLabsOptIn;
@@ -70,6 +72,8 @@ export interface UserPreferences {
 	'sites-landing-page'?: SitesLandingPage;
 	'logged-in-homepage'?: LoggedInHomepagePreference;
 	[ key: `cancel-flow-start-${ number }` ]: CancelFlowStart | undefined; // Keyed by site ID
+	[ key: `free-plan-trial-notice-dismissed-${ number }` ]: string | undefined; // The trial stage whose notice the user dismissed, keyed by site ID
+	[ key: `free-plan-trial-offer-dismissed-${ number }` ]: string | undefined; // ISO timestamp when the user dismissed the trial offer for a site
 	[ key: `cancel-purchase-survey-completed-${ string | number }` ]: string | undefined;
 	[ key: `cancellation-offer-accepted-notice-dismissed-${ string | number }` ]: string | undefined;
 	'achievements-visibility'?: 'public' | 'private';
@@ -105,4 +109,6 @@ export interface UserPreferences {
 	'a4a-crossover-dismissed'?: string[];
 	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
 	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
+	/** `true` when the user turned off the site tools Agents Manager offers to AI agents in their browser. */
+	'agents-manager-webmcp-disabled'?: boolean;
 }

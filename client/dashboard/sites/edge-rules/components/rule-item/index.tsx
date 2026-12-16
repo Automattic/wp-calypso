@@ -14,6 +14,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -88,7 +89,7 @@ export default function RuleItem( {
 
 	return (
 		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<Text weight={ 500 }>{ sentence }</Text>
 				<Text variant="muted" size={ 12 }>
 					{ meta.join( ' · ' ) }
@@ -102,11 +103,11 @@ export default function RuleItem( {
 						) }
 					</Text>
 				) }
-			</VStack>
-			<HStack
-				spacing={ 2 }
+			</Stack>
+			<Stack
+				gap="sm"
+				align="center"
 				justify={ isDesktop ? 'flex-end' : 'flex-start' }
-				expanded={ false }
 				style={ { flexShrink: 0 } }
 			>
 				<RuleStatusBadge rule={ rule } />
@@ -165,7 +166,7 @@ export default function RuleItem( {
 						) }
 					</DropdownMenu>
 				) }
-			</HStack>
+			</Stack>
 			<ConfirmModal
 				isOpen={ isConfirmingDelete }
 				confirmButtonProps={ {

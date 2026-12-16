@@ -1,16 +1,12 @@
 import { type DomainContactDetails, DomainContactValidationResponse } from '@automattic/api-core';
 import { countryListQuery, statesListQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
 import { DataForm, Field, useFormValidity, FormField } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ButtonStack } from '../button-stack';
 import { Card, CardBody } from '../card';
@@ -95,7 +91,7 @@ export default function ContactForm( {
 		onSubmit( normalizedFormData );
 	};
 
-	const asyncValidator = useMemo( () => {
+	const { asyncValidator, cancelValidation } = useMemo( () => {
 		type ValidationCallbacks = {
 			resolve: ( value: DomainContactValidationResponse ) => void;
 			reject: ( reason: unknown ) => void;
@@ -117,16 +113,21 @@ export default function ContactForm( {
 				} );
 		};
 
-		const debounced = debounce( performValidation as ( ...args: unknown[] ) => unknown, 800 ) as (
+		const debounced = debounce( performValidation as ( ...args: unknown[] ) => unknown, 800 ) as ( (
 			item: DomainContactDetails
-		) => void;
+		) => void ) & { cancel: () => void };
 
-		return ( item: DomainContactDetails ) =>
-			new Promise< DomainContactValidationResponse >( ( resolve, reject ) => {
-				pendingCallbacks.push( { resolve, reject } );
-				debounced( item );
-			} );
+		return {
+			asyncValidator: ( item: DomainContactDetails ) =>
+				new Promise< DomainContactValidationResponse >( ( resolve, reject ) => {
+					pendingCallbacks.push( { resolve, reject } );
+					debounced( item );
+				} ),
+			cancelValidation: () => debounced.cancel(),
+		};
 	}, [ validate ] );
+
+	useEffect( () => cancelValidation, [ cancelValidation ] );
 
 	const needsUkFields = useMemo( () => hasUkDomain( domainNames ), [ domainNames ] );
 	const ukRegistrantType = getUkExtra( normalizedFormData ).registrantType;
@@ -276,14 +277,14 @@ export default function ContactForm( {
 	}, [ isDirty, fieldErrorKey ] );
 
 	return (
-		<VStack spacing={ 10 }>
+		<Stack direction="column" gap="3xl">
 			{ beforeFormCard }
 
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ title && <SectionHeader title={ title } level={ 3 } /> }
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							{ beforeForm }
 							<div ref={ fieldsContainerRef }>
 								<DataForm< DomainContactDetails >
@@ -328,10 +329,10 @@ export default function ContactForm( {
 									</Button>
 								</ButtonStack>
 							</form>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

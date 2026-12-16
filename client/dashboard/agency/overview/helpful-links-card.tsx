@@ -1,6 +1,5 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import RouterLinkSummaryButton from '../../components/router-link-summary-button';
 import SummaryButton from '../../components/summary-button';
 import { SummaryButtonList } from '../../components/summary-button-list';
@@ -29,10 +28,10 @@ function HelpfulLinkTitle( { link }: { link: HelpfulLink } ) {
 		return label;
 	}
 	return (
-		<HStack alignment="left" spacing={ 2 } expanded={ false }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<Text>{ label }</Text>
 			<Badge intent="stable">{ link.badge }</Badge>
-		</HStack>
+		</Stack>
 	);
 }
 

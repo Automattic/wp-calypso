@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard, OnboardActions } from '@automattic/data-stores';
 import { updateLaunchpadSettings } from '@automattic/launchpad';
 import { EXAMPLE_FLOW } from '@automattic/onboarding';
@@ -124,7 +125,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 						} );
 
 						if ( providedDependencies?.goToHome ) {
-							return window.location.replace( getLaunchDashboardUrl( { siteSlug } ) );
+							return browserLocation.replace( getLaunchDashboardUrl( { siteSlug } ) );
 						}
 
 						if ( providedDependencies?.goToCheckout ) {
@@ -133,7 +134,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 							setSignupCompleteFlowName( flowName );
 
 							// Replace the processing step with checkout step, so going back goes to Plans.
-							return window.location.replace(
+							return browserLocation.replace(
 								`/checkout/${ encodeURIComponent( siteSlug ) }?redirect_to=${ encodeURIComponent(
 									launchpadUrl
 								) }&signup=1`
@@ -146,7 +147,7 @@ const exampleFlow: FlowV2< typeof initialize > = {
 							siteSlug: siteSlug as string,
 						} );
 
-						return window.location.replace( postFlowUrl );
+						return browserLocation.replace( postFlowUrl );
 					}
 					// handle site creation error.
 					return navigate( 'error' );

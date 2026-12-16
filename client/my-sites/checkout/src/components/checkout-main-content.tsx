@@ -131,6 +131,7 @@ import {
 	PaymentErrorRecovery,
 	OrderOneLine,
 	PayBarTotal,
+	PayInSummary,
 	PaymentTabs,
 	OrderReceipt,
 	ORDER_STEP_ID,
@@ -138,6 +139,7 @@ import {
 	StepScreenAction,
 	StepTracker,
 	SummaryCoupon,
+	SummaryPay,
 	SummaryRows,
 	SummaryTotals,
 	useCheckoutRedesignIdeas,
@@ -766,9 +768,15 @@ export default function CheckoutMainContent( {
 
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
-	// Variant 1 on a phone: "Checkout" above the folded summary.
+	// Variant 1 on a phone: "Checkout" above the folded summary. Onboarding's
+	// layout keeps its own heading.
 	const isPhoneTitleInSummary =
-		redesignIdeas.hasRedesignCopy && ! redesignIdeas.hasStepScreens && ! isLargeViewport;
+		! isStepContainerV2 &&
+		redesignIdeas.hasRedesignCopy &&
+		! redesignIdeas.hasStepScreens &&
+		! isLargeViewport;
+	// Single-page signup has no page title: its first section's heading is enough.
+	const hasPageTitle = ! redesignIdeas.isSignup;
 	// Variant 2 names its second step as the form in it is named.
 	const contactStepLabel = String(
 		contactDetailsType === 'domain'
@@ -778,20 +786,27 @@ export default function CheckoutMainContent( {
 	// Phones, Variant 1: a slim summary card under the title, the cart cards in
 	// the page, and the totals just before Pay (order summary at the top).
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
+	const isWideSignup = redesignIdeas.isSignup && isLargeViewport;
+	// Phones, single-page signup: Pay in a bar fixed to the window's foot
+	// (single-page-signup.scss), its money-back and legal lines in the page above it.
+	const isPhoneSignup = redesignIdeas.isSignup && ! isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
 	useCartLocationFromForm( redesignIdeas.isOnePage );
 	// One page (Variant 1): wallets wait for the details first, and Pay says when
 	// checking them changed the total. Elsewhere Pay is as it is.
-	const wrapPay = ( submit: ReactNode ) =>
-		redesignIdeas.isOnePage ? (
+	const wrapPay = ( submit: ReactNode ) => {
+		if ( ! redesignIdeas.isOnePage ) {
+			return submit;
+		}
+		const pay = (
 			<>
 				<TotalChangedNotice />
 				<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
 			</>
-		) : (
-			submit
 		);
+		return isWideSignup ? <PayInSummary slotEl={ submitButtonSlotEl }>{ pay }</PayInSummary> : pay;
+	};
 
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
 		isCheckout: true,
@@ -914,7 +929,7 @@ export default function CheckoutMainContent( {
 			{ isLoading && <LoadingSidebarContent /> }
 			{ ! isLoading && (
 				<>
-					{ isPhoneTitleInSummary && (
+					{ isPhoneTitleInSummary && hasPageTitle && (
 						<WPCheckoutTitle className="checkout__main-title checkout-redesign-phone-title">
 							{ translate( 'Checkout' ) }
 						</WPCheckoutTitle>
@@ -978,12 +993,21 @@ export default function CheckoutMainContent( {
 										<OrderReceipt />
 									</Reveal>
 								) }
-								{ redesignIdeas.hasSummaryRows && (
+								{ redesignIdeas.hasSummaryRows && ! isPhoneSummaryCard && (
 									<SummaryRows
-										setSlotEl={ setSubmitButtonSlotEl }
+										setSlotEl={ isWideSignup ? undefined : setSubmitButtonSlotEl }
 										// On a phone the order step's cards are right above, so its summary is the totals alone.
 										hasItems={ isLargeViewport || stepScreens.activeStepId !== ORDER_STEP_ID }
 										hasIcons={ ! isLargeViewport }
+										plan={
+											isWideSignup && (
+												<CartCards
+													show="plans-in-summary"
+													removeProductFromCart={ removeProductFromCart }
+													onChangeSelection={ changeSelection }
+												/>
+											)
+										}
 										coupon={
 											<SummaryCoupon
 												isCouponFieldVisible={ isCouponFieldVisible }
@@ -1002,6 +1026,7 @@ export default function CheckoutMainContent( {
 									) }
 								{ redesignIdeas.hasCartCards &&
 									! redesignIdeas.hasStepScreens &&
+									! redesignIdeas.isSignup &&
 									! isPhoneSummaryCard && (
 										<CartCards
 											removeProductFromCart={ removeProductFromCart }
@@ -1022,6 +1047,11 @@ export default function CheckoutMainContent( {
 											couponFieldStateProps={ couponFieldStateProps }
 										/>
 									) }
+								{ isWideSignup && (
+									<SummaryPay setSlotEl={ setSubmitButtonSlotEl }>
+										<CheckoutPayButtonFooter cart={ responseCart } />
+									</SummaryPay>
+								) }
 								{ redesignIdeas.hasPinnedTotals && isLargeViewport && <PinnedTotals /> }
 								{ ! redesignIdeas.hasCartCards && (
 									<CheckoutSidebarNudge
@@ -1084,13 +1114,16 @@ export default function CheckoutMainContent( {
 				<DIFMOfferRequestNotice responseCart={ responseCart } />
 				{ isStepContainerV2 ? (
 					<Step.Heading
-						text={ translate( 'Checkout' ) }
+						text={
+							redesignIdeas.hasStepScreens ? translate( 'Your cart' ) : translate( 'Checkout' )
+						}
 						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
 					/>
 				) : (
-					! isPhoneTitleInSummary && (
+					! isPhoneTitleInSummary &&
+					hasPageTitle && (
 						<>
 							<WPCheckoutTitle className="checkout__main-title">
 								{ redesignIdeas.hasStepScreens
@@ -1123,6 +1156,17 @@ export default function CheckoutMainContent( {
 				>
 					<PerformanceTrackerStop />
 					{ infoMessage }
+
+					{ /* On a phone the cards are already above the form, under the summary card. */ }
+					{ isWideSignup && (
+						<div className="checkout-redesign-form-cards">
+							<CartCards
+								show="all-but-plans"
+								removeProductFromCart={ removeProductFromCart }
+								onChangeSelection={ changeSelection }
+							/>
+						</div>
+					) }
 
 					{ redesignIdeas.hasStepScreens && (
 						<CheckoutStep
@@ -1441,9 +1485,11 @@ export default function CheckoutMainContent( {
 						isLargeViewport={ isLargeViewport }
 						hasTermsUnderPay={ redesignIdeas.hasPayInForm || redesignIdeas.hasStepScreens }
 					/>
-					{ redesignIdeas.hasPayInForm && ! isLargeViewport && ! isPhoneSummaryCard && (
-						<CheckoutPayButtonFooter cart={ responseCart } />
-					) }
+					{ redesignIdeas.hasPayInForm &&
+						! isLargeViewport &&
+						( ! isPhoneSummaryCard || isPhoneSignup ) && (
+							<CheckoutPayButtonFooter cart={ responseCart } />
+						) }
 					{ ( isLargeViewport || redesignIdeas.hasStepScreens ) && ! redesignIdeas.hasPayInForm ? (
 						<PortaledCheckoutFormSubmit
 							validateForm={ validateForm }
@@ -1484,9 +1530,8 @@ export default function CheckoutMainContent( {
 								}
 								submitButtonFooter={
 									redesignIdeas.hasPayInForm
-										? ( isLargeViewport || isPhoneSummaryCard ) && (
-												<CheckoutPayButtonFooter cart={ responseCart } />
-											)
+										? ( isLargeViewport || isPhoneSummaryCard ) &&
+											! redesignIdeas.isSignup && <CheckoutPayButtonFooter cart={ responseCart } />
 										: mobileSubmitButtonFooter
 								}
 								disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }
@@ -1521,7 +1566,16 @@ export default function CheckoutMainContent( {
 
 	return (
 		<SubmitButtonSlotContext.Provider value={ submitButtonSlotValue }>
-			<StepContainerV2CheckoutFixer isLargeViewport={ isLargeViewport }>
+			<StepContainerV2CheckoutFixer
+				className={ clsx(
+					getCheckoutRedesignClassName( checkoutRedesignVariant ) && [
+						'checkout-wrapper',
+						'is-step-container-v2',
+						getCheckoutRedesignClassName( checkoutRedesignVariant ),
+					]
+				) }
+				isLargeViewport={ isLargeViewport }
+			>
 				<Step.TwoColumnLayout
 					firstColumnWidth={ 8 }
 					secondColumnWidth={ 4 }
@@ -1570,10 +1624,11 @@ export default function CheckoutMainContent( {
 							return <div className="checkout-top-bar-wrapper">{ topBar }</div>;
 						}
 
+						// Variant 2's summary carries the step's button, so it follows the step.
 						return (
 							<>
 								{ topBar }
-								{ checkoutSummary }
+								{ ! redesignIdeas.hasStepScreens && checkoutSummary }
 							</>
 						);
 					} }
@@ -1588,7 +1643,12 @@ export default function CheckoutMainContent( {
 							);
 						}
 
-						return checkoutMainContent;
+						return (
+							<>
+								{ checkoutMainContent }
+								{ redesignIdeas.hasStepScreens && checkoutSummary }
+							</>
+						);
 					} }
 				</Step.TwoColumnLayout>
 				<LeaveCheckoutModal { ...leaveModalProps } />

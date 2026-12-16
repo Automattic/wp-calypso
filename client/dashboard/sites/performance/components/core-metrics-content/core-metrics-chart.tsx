@@ -4,6 +4,7 @@ import { GlyphCircle, GlyphSquare, GlyphTriangle } from '@visx/glyph';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
@@ -58,11 +59,11 @@ const MetricLabel = ( {
 	value: string;
 } ) => {
 	return (
-		<HStack justify="flex-start" alignment="center" expanded={ false }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<StatusIndicator valuation={ indicator } />
 			<Text size="small">{ label }</Text>
 			<Text>{ value }</Text>
-		</HStack>
+		</Stack>
 	);
 };
 

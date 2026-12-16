@@ -6,7 +6,7 @@ import { cloud } from '@wordpress/icons';
 import RuleWizard from '../../../../../../sites/edge-rules/components/rule-wizard';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 
-export default function AddEdgeRule( { siteSlug }: { siteSlug: string } ) {
+export default function SiteEdgeRulesAddScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

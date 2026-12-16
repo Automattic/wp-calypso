@@ -1,15 +1,9 @@
 import { speak } from '@wordpress/a11y';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Icon, VisuallyHidden } from '@wordpress/components';
 import { useCopyToClipboard, useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { comment, copy, external } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import AgentLogo from '../../../../account/mcp/components/agent-logo';
@@ -361,10 +355,10 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 	}
 
 	return (
-		<VStack
-			spacing={ 6 }
+		<Stack
+			direction="column"
+			gap="xl"
 			className="dashboard-add-new-site-ai-tool"
-			// The menu's width, so the modal keeps its size between the two steps.
 			style={ width ? { width } : undefined }
 		>
 			{ /* Under the modal's own title, one line says what this step is for. It takes focus as the step opens. */ }
@@ -423,6 +417,6 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 					{ __( 'Back' ) }
 				</Button>
 			</div>
-		</VStack>
+		</Stack>
 	);
 }

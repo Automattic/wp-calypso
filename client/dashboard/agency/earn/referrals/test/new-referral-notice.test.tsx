@@ -10,7 +10,7 @@ import NewReferralNotice from '../new-referral-notice';
 const mockUseSearch = vi.fn();
 const mockNavigate = vi.fn();
 
-vi.mock( '../../../../app/router/agency', () => ( {
+vi.mock( '../../../../app-a4a/routes/referrals/route', () => ( {
 	earnReferralsRoute: { useSearch: () => mockUseSearch() },
 } ) );
 

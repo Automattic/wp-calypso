@@ -6,7 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { customLink } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useAnalytics } from '../../../app/analytics';
-import { earnReferralsRoute } from '../../../app/router/agency';
+import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
 import { Notice } from '../../../components/notice';
 
 /**

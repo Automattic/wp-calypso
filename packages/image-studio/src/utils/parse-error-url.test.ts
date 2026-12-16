@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 import { getCheckoutSource, isTrustedUrl, parseErrorUrl } from './parse-error-url';
 
 describe( 'isTrustedUrl', () => {
@@ -182,11 +183,8 @@ describe( 'parseErrorUrl', () => {
 
 		it( 'identifies my-jetpack URL on current origin as upgrade but not plans page', () => {
 			// jsdom defaults to http://localhost — simulate a self-hosted site
-			const savedOrigin = window.location.origin;
-			Object.defineProperty( window, 'location', {
-				value: { origin: 'https://example.com' },
-				writable: true,
-			} );
+			const savedUrl = window.location.href;
+			jsdom.reconfigure( { url: 'https://example.com/' } );
 
 			try {
 				const result = parseErrorUrl(
@@ -198,10 +196,7 @@ describe( 'parseErrorUrl', () => {
 					'https://example.com/wp-admin/admin.php?page=my-jetpack#/add-jetpack-ai'
 				);
 			} finally {
-				Object.defineProperty( window, 'location', {
-					value: new URL( savedOrigin ),
-					writable: true,
-				} );
+				jsdom.reconfigure( { url: savedUrl } );
 			}
 		} );
 
@@ -271,10 +266,8 @@ describe( 'parseErrorUrl', () => {
 		} );
 
 		it( 'allows URLs matching window.location.origin (self-hosted)', () => {
-			Object.defineProperty( window, 'location', {
-				value: { origin: 'https://my-selfhosted-site.org' },
-				writable: true,
-			} );
+			const savedUrl = window.location.href;
+			jsdom.reconfigure( { url: 'https://my-selfhosted-site.org/' } );
 
 			try {
 				const result = parseErrorUrl(
@@ -284,10 +277,7 @@ describe( 'parseErrorUrl', () => {
 					'https://my-selfhosted-site.org/wp-admin/admin.php?page=my-jetpack'
 				);
 			} finally {
-				Object.defineProperty( window, 'location', {
-					value: new URL( 'http://localhost' ),
-					writable: true,
-				} );
+				jsdom.reconfigure( { url: savedUrl } );
 			}
 		} );
 

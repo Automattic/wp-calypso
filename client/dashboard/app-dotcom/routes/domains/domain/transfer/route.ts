@@ -57,7 +57,7 @@ export const domainTransferIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'domain-transfer' )( {
+		createLazyRoute( 'domain-transfer-index' )( {
 			component: d.default,
 		} )
 	)

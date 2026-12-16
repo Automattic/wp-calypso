@@ -1,4 +1,3 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	Icon,
@@ -16,6 +15,7 @@ import {
 	store,
 	trendingUp,
 } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import pressableIcon from 'calypso/assets/images/pressable/pressable-icon.svg';
 import SpotTiles from '../../components/showcase/spot-tiles';
 import jetpackMark from './images/brand-jetpack.svg';
@@ -64,7 +64,12 @@ export const isTileValue = ( value: unknown ): value is TileValue =>
 
 export function CategoryMark( { section }: { section: TileValue | 'other' } ) {
 	return (
-		<HStack expanded={ false } className="dashboard-marketplace-products__section-mark">
+		<Stack
+			gap="sm"
+			align="center"
+			justify="space-between"
+			className="dashboard-marketplace-products__section-mark"
+		>
 			{ isProductBrand( section ) ? (
 				brandMark( section, 24 )
 			) : (
@@ -73,7 +78,7 @@ export function CategoryMark( { section }: { section: TileValue | 'other' } ) {
 					size={ 24 }
 				/>
 			) }
-		</HStack>
+		</Stack>
 	);
 }
 

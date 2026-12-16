@@ -7,6 +7,7 @@ import {
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack as UIStack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { wpcomLink } from '../../utils/link';
 import { Card, CardBody } from '../card';
@@ -83,7 +84,7 @@ export default function OfferCard( {
 					aria-hidden="true"
 				/>
 			) }
-			<VStack spacing={ 1 }>
+			<UIStack direction="column" gap="xs">
 				{ typeof title === 'string' || ! title ? (
 					<Text weight={ isStacked ? undefined : 500 } size={ isStacked ? 'title' : undefined }>
 						{ title ?? offer }
@@ -94,7 +95,7 @@ export default function OfferCard( {
 				<Text variant="muted" as="p">
 					{ descriptionOverride ?? description }
 				</Text>
-			</VStack>
+			</UIStack>
 			<div style={ { flexShrink: 0 } }>
 				<Button
 					variant="link"
@@ -113,7 +114,7 @@ export default function OfferCard( {
 		<Card
 			isBorderless
 			variant="secondary"
-			className={ clsx( className, { 'offer-card--stacked': isStacked } ) }
+			className={ clsx( 'offer-card', className, { 'offer-card--stacked': isStacked } ) }
 		>
 			<CardBody>{ content }</CardBody>
 		</Card>

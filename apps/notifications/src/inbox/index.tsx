@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Provider, useSelector } from 'react-redux';
 import { getClient, initClient, showNotes } from '../app/client';
-import { AppProvider } from '../app/context';
+import { AppProvider, type NotificationFeatures } from '../app/context';
 import ErrorBoundary from '../app/error-boundary';
 import Note from '../app/note';
 import { useNoteNavigation } from '../app/note/hooks';
@@ -35,8 +35,7 @@ type NotificationsInboxProps = {
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 	/** Opens the host's notification settings. Without it, the list header has no settings button. */
 	onViewSettings?: () => void;
-	/** Shows the open note's "Mark as unread" button. */
-	isMarkAsUnreadEnabled?: boolean;
+	features?: NotificationFeatures;
 	/** Where the host shows the inbox, added to the Tracks events it records. */
 	tracksSurface?: TracksSurface;
 	/** Called once, when the first load of the notes list ends, with whether it failed. */
@@ -145,10 +144,7 @@ function InboxPanes( {
 	onViewSettings,
 	onFirstLoad,
 	renderLayout,
-}: Omit<
-	NotificationsInboxProps,
-	'wpcom' | 'locale' | 'isMarkAsUnreadEnabled' | 'tracksSurface'
-> & {
+}: Omit< NotificationsInboxProps, 'wpcom' | 'locale' | 'features' | 'tracksSurface' > & {
 	rootRef: RefObject< HTMLDivElement | null >;
 } ) {
 	const filterName = toFilterName( requestedFilterName );
@@ -202,7 +198,6 @@ function InboxPanes( {
 							actions={
 								onViewSettings ? <NoteSettingsButton onViewSettings={ onViewSettings } /> : null
 							}
-							showMarkAllAsRead
 							filterName={ filterName }
 							setFilterName={ setFilterName }
 							selectedNoteId={ selectedNoteId }
@@ -231,7 +226,7 @@ function InboxPanes( {
 export default function NotificationsInbox( {
 	wpcom,
 	locale,
-	isMarkAsUnreadEnabled = false,
+	features = {},
 	tracksSurface,
 	...paneProps
 }: NotificationsInboxProps ) {
@@ -248,11 +243,14 @@ export default function NotificationsInbox( {
 			<AppProvider
 				client={ getClient() }
 				locale={ locale }
-				isViewSettingsEnabled
-				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-				hasExpandedActions
-				// The list moves with its own arrow keys, which open each note they reach.
-				hasNavigationShortcuts={ false }
+				features={ {
+					viewSettings: true,
+					markAllAsRead: true,
+					expandedActions: true,
+					// The inbox uses arrow keys to open each note as the selection moves.
+					navigationShortcuts: false,
+					...features,
+				} }
 				shortcutScope={ rootRef }
 			>
 				<InboxPanes rootRef={ rootRef } { ...paneProps } />

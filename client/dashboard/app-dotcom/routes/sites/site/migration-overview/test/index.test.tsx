@@ -5,7 +5,7 @@
 import { siteBySlugQuery, siteWordPressMigrationStatusQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import SiteMigrationOverview from '..';
+import SiteMigrationOverviewScreen from '..';
 import { render } from '../../../../../../test-utils';
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
@@ -24,21 +24,18 @@ function createSite( migrationStatus: string | null ): Site {
 	} as unknown as Site;
 }
 
-// The page reads the site with `useSuspenseQuery`, which refetches it when a slow render mounts the
-// page more than a second after the first request.
 function mockSiteApi( site: Site ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.persist()
 		.get( `/rest/v1.1/sites/${ siteSlug }` )
 		.query( true )
 		.reply( 200, site );
 }
 
-describe( '<SiteMigrationOverview>', () => {
+describe( '<SiteMigrationOverviewScreen>', () => {
 	test( 'shows migration content when migration is in progress', async () => {
 		mockSiteApi( createSite( 'migration-started-diy' ) );
 
-		const { router } = render( <SiteMigrationOverview siteSlug={ siteSlug } /> );
+		const { router } = render( <SiteMigrationOverviewScreen siteSlug={ siteSlug } /> );
 
 		await waitFor( () => expect( screen.getByText( 'Your migration is underway' ) ).toBeVisible() );
 
@@ -48,7 +45,7 @@ describe( '<SiteMigrationOverview>', () => {
 	test( 'redirects to the overview with a notice after cancellation', async () => {
 		mockSiteApi( createSite( 'migration-started-diy' ) );
 
-		const { queryClient, router } = render( <SiteMigrationOverview siteSlug={ siteSlug } /> );
+		const { queryClient, router } = render( <SiteMigrationOverviewScreen siteSlug={ siteSlug } /> );
 
 		await waitFor( () => expect( screen.getByText( 'Your migration is underway' ) ).toBeVisible() );
 
@@ -56,7 +53,6 @@ describe( '<SiteMigrationOverview>', () => {
 		queryClient.setQueryData( siteWordPressMigrationStatusQuery( 1 ).queryKey, {
 			status: 'cancelled',
 		} as WordPressMigrationStatus );
-		nock.cleanAll();
 		mockSiteApi( createSite( 'migration-cancelled-diy' ) );
 		await queryClient.invalidateQueries( { queryKey: siteBySlugQuery( siteSlug ).queryKey } );
 

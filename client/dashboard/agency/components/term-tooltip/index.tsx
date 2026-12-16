@@ -1,4 +1,5 @@
-import { Popover, __experimentalVStack as VStack } from '@wordpress/components';
+import { Popover } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps, PointerEvent, ReactNode } from 'react';
 
@@ -151,13 +152,13 @@ export function useTermTooltip< T extends HTMLElement >( content: ReactNode ) {
 			shift
 			onClose={ close }
 		>
-			<VStack
-				spacing={ 0 }
+			<Stack
+				direction="column"
 				className="agency-term-tooltip__content"
 				data-handoff={ isHandoff || undefined }
 			>
 				{ content }
-			</VStack>
+			</Stack>
 		</Popover>
 	);
 

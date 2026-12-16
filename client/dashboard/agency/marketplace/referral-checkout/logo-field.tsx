@@ -1,13 +1,8 @@
-import {
-	Button,
-	DropZone,
-	FormFileUpload,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, DropZone, FormFileUpload } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, upload } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { Text } from '../../../components/text';
@@ -111,7 +106,7 @@ export default function ReferralLogoField( {
 	};
 
 	return (
-		<VStack spacing={ 2 } className="referral-checkout__logo-field">
+		<Stack direction="column" gap="sm" className="referral-checkout__logo-field">
 			<Text as="label" weight={ 600 } size={ 11 } upperCase>
 				{ __( 'Your logo (optional)' ) }
 			</Text>
@@ -122,7 +117,7 @@ export default function ReferralLogoField( {
 							label={ __( 'Drop to upload' ) }
 							onFilesDrop={ ( files ) => pickFile( files[ 0 ] ) }
 						/>
-						<VStack spacing={ 1 } alignment="center">
+						<Stack direction="column" gap="xs" align="center" justify="center">
 							<Icon icon={ upload } />
 							{ withFilePicker( ( openFileDialog ) => (
 								<Text>
@@ -141,21 +136,21 @@ export default function ReferralLogoField( {
 							<Text variant="muted" size={ 12 }>
 								{ __( 'Upload your logo sized at 800px by 320px. JPG or PNG. Max 10 MB.' ) }
 							</Text>
-						</VStack>
+						</Stack>
 					</div>
-					<HStack spacing={ 4 } justify="flex-start" expanded={ false }>
+					<Stack gap="lg" align="center" justify="flex-start">
 						{ otherChoices }
-					</HStack>
+					</Stack>
 				</>
 			) : (
-				<HStack spacing={ 6 } alignment="center" justify="flex-start" expanded={ false }>
+				<Stack gap="xl" align="center" justify="flex-start">
 					<div className="referral-checkout__logo-frame">
 						<img
 							src={ value.type === 'file' ? value.previewUrl : value.url }
 							alt={ __( 'Referral logo' ) }
 						/>
 					</div>
-					<VStack spacing={ 2 } alignment="flex-start">
+					<Stack direction="column" gap="sm" align="flex-start">
 						<Text variant="muted">{ getLabel() }</Text>
 						{ withFilePicker( ( openFileDialog ) => (
 							<Button variant="link" onClick={ openFileDialog }>
@@ -166,13 +161,13 @@ export default function ReferralLogoField( {
 							{ __( 'Send without logo' ) }
 						</Button>
 						{ otherChoices }
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 			) }
 			{ error && <Text intent="error">{ error }</Text> }
 			<Text variant="muted" size={ 12 }>
 				{ __( 'Add a logo to build trust and show this referral comes from you.' ) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

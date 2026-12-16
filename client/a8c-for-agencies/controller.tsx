@@ -1,5 +1,6 @@
 import { isEnabled } from '@automattic/calypso-config';
 import page, { type Callback, type Context } from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { getQueryArgs, addQueryArgs } from '@wordpress/url';
 import { isOnNewAgencyDashboard } from 'calypso/dashboard/agency/lib/dashboard-opt-in';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
@@ -49,7 +50,7 @@ const redirectToNewDashboard = ( agency: Agency, pathname: string, query: Contex
 	}
 	bumpStat( 'a4a-dashboard-redirect', 'opt-in' );
 	// `replace` keeps this page out of history, so Back doesn't bounce here again.
-	window.location.replace( dashboardUrl );
+	browserLocation.replace( dashboardUrl );
 	return true;
 };
 

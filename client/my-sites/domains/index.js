@@ -2,9 +2,8 @@ import page from '@automattic/calypso-router';
 import {
 	makeLayout,
 	render as clientRender,
-	maybeRedirectToMultiSiteDashboard,
+	redirectToMultiSiteDashboard,
 } from 'calypso/controller';
-import { setupPreferences } from 'calypso/controller/preferences';
 import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import {
 	navigation,
@@ -16,23 +15,9 @@ import {
 	noSite,
 } from 'calypso/my-sites/controller';
 import getSelectedSiteSlug from 'calypso/state/ui/selectors/get-selected-site-slug';
-import emailController from '../email/controller';
 import domainsController from './controller';
 import domainManagementController from './domain-management/controller';
-import {
-	DOMAIN_OVERVIEW,
-	EMAIL_MANAGEMENT,
-} from './domain-management/domain-overview-pane/constants';
-import {
-	ADD_MAILBOX,
-	ADD_FORWARDING_EMAIL,
-	COMPARE_EMAIL_PROVIDERS,
-	DNS_RECORDS,
-	ADD_DNS_RECORD,
-	EDIT_DNS_RECORD,
-	EDIT_CONTACT_INFO,
-	TRANSFER_OTHER_SITE,
-} from './domain-management/subpage-wrapper/subpages';
+import { registerDomainPaneRedirects } from './domain-pane-redirects';
 import * as paths from './paths';
 
 /**
@@ -52,6 +37,19 @@ function registerStandardDomainManagementPages( pathFunction, controller, handle
 			pathFunction( ':site', ':domain', paths.domainManagementRoot() ),
 		],
 		handlers: [ ...handlers, ...getCommonHandlers(), controller, makeLayout, clientRender ],
+	} );
+}
+
+/**
+ * Sends both forms of a classic domain management URL to the matching Dashboard page.
+ */
+function registerDashboardRedirect( pathFunction, getDashboardPath ) {
+	registerMultiPage( {
+		paths: [
+			pathFunction( ':site', ':domain' ),
+			pathFunction( ':site', ':domain', paths.domainManagementRoot() ),
+		],
+		handlers: [ redirectToMultiSiteDashboard( getDashboardPath, 'domain-page' ) ],
 	} );
 }
 
@@ -125,13 +123,9 @@ export default function () {
 		domainManagementController.domainManagementRedirectSettings
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementEditContactInfo,
-		domainManagementController.domainManagementEditContactInfo,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/contact-info` ),
-		]
+		( params ) => `/domains/${ params.domain }/contact-info`
 	);
 
 	registerStandardDomainManagementPages(
@@ -144,22 +138,14 @@ export default function () {
 		domainManagementController.domainManagementDomainConnectMapping
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementDns,
-		domainManagementController.domainManagementDns,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/dns` ),
-		]
+		( params ) => `/domains/${ params.domain }/dns`
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementDnsAddRecord,
-		domainManagementController.domainManagementDnsAddRecord,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/dns/add` ),
-		]
+		( params ) => `/domains/${ params.domain }/dns/add`
 	);
 
 	registerStandardDomainManagementPages(
@@ -167,13 +153,9 @@ export default function () {
 		domainManagementController.domainManagementDnsEditRecord
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementTransfer,
-		domainManagementController.domainManagementTransfer,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/transfer` ),
-		]
+		( params ) => `/domains/${ params.domain }/transfer`
 	);
 
 	registerStandardDomainManagementPages(
@@ -181,15 +163,9 @@ export default function () {
 		domainManagementController.domainManagementTransferOut
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementTransferToAnotherUser,
-		domainManagementController.domainManagementTransferToOtherUser,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard(
-				( params ) => `/domains/${ params.domain }/transfer/other-user`
-			),
-		]
+		( params ) => `/domains/${ params.domain }/transfer/other-user`
 	);
 
 	registerStandardDomainManagementPages(
@@ -197,15 +173,9 @@ export default function () {
 		domainManagementController.domainManagementTransferToAnyUser
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementTransferToOtherSite,
-		domainManagementController.domainManagementTransferToOtherSite,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard(
-				( params ) => `/domains/${ params.domain }/transfer/other-site`
-			),
-		]
+		( params ) => `/domains/${ params.domain }/transfer/other-site`
 	);
 
 	// /domains/manage/select-site
@@ -228,26 +198,11 @@ export default function () {
 		return page.redirect( paths.domainManagementRoot() );
 	} );
 
-	page(
-		paths.domainManagementRoot(),
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/domains' ),
-		domainsController.maybeRedirectToDashboard,
-		noSite,
-		...getCommonHandlers( { noSitePath: false, noSiteSelection: true } ),
-		domainManagementController.domainManagementListAllSites,
-		makeLayout,
-		clientRender
-	);
+	page( paths.domainManagementRoot(), redirectToMultiSiteDashboard( '/domains', 'domain-list' ) );
 
 	page(
 		paths.domainManagementList( ':site' ),
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/sites/${ params.site }/domains` ),
-		...getCommonHandlers(),
-		domainManagementController.domainManagementList,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( ( params ) => `/sites/${ params.site }/domains`, 'domain-list' )
 	);
 
 	page(
@@ -267,35 +222,22 @@ export default function () {
 		clientRender
 	);
 
-	registerStandardDomainManagementPages(
-		paths.domainManagementEdit,
-		domainManagementController.domainManagementEdit,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard( ( { domain, site } ) => {
-				if ( site && domain.endsWith( '.wordpress.com' ) ) {
-					return `/sites/${ site }/domains?action=change-site-address`;
-				}
+	registerDashboardRedirect( paths.domainManagementEdit, ( { domain, site } ) => {
+		if ( site && domain.endsWith( '.wordpress.com' ) ) {
+			return `/sites/${ site }/domains?action=change-site-address`;
+		}
 
-				return `/domains/${ domain }`;
-			} ),
-		]
-	);
+		return `/domains/${ domain }`;
+	} );
 
 	registerStandardDomainManagementPages(
 		paths.domainManagementSiteRedirect,
 		domainManagementController.domainManagementSiteRedirect
 	);
 
-	registerStandardDomainManagementPages(
+	registerDashboardRedirect(
 		paths.domainManagementTransferIn,
-		domainManagementController.domainManagementTransferIn,
-		[
-			setupPreferences,
-			maybeRedirectToMultiSiteDashboard(
-				( params ) => `/domains/${ params.domain }/domain-transfer-setup`
-			),
-		]
+		( params ) => `/domains/${ params.domain }/domain-transfer-setup`
 	);
 
 	page(
@@ -401,18 +343,10 @@ export default function () {
 
 	page(
 		paths.domainMappingSetup( ':site', ':domain' ),
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params ) => `/domains/${ params.domain }/domain-connection-setup`
-		),
-		siteSelection,
-		navigation,
-		domainsController.jetpackNoDomainsWarning,
-		stagingSiteNotSupportedRedirect,
-		a4aDevSiteNotSupportedRedirect,
-		domainsController.mapDomainSetup,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard(
+			( params ) => `/domains/${ params.domain }/domain-connection-setup`,
+			'domain-page'
+		)
 	);
 
 	page(
@@ -441,20 +375,7 @@ export default function () {
 		clientRender
 	);
 
-	page(
-		paths.domainUseMyDomain( ':site' ),
-		siteSelection,
-		setupPreferences,
-		domainsController.maybeRedirectUseMyDomainToDashboardSetup,
-		navigation,
-		domainsController.redirectIfNoSite( '/domains/add' ),
-		domainsController.jetpackNoDomainsWarning,
-		stagingSiteNotSupportedRedirect,
-		a4aDevSiteNotSupportedRedirect,
-		domainsController.useMyDomain,
-		makeLayout,
-		clientRender
-	);
+	page( paths.domainUseMyDomain( ':site' ), domainsController.redirectUseMyDomainToStepper );
 
 	page(
 		paths.domainManagementTransferInPrecheck( ':site', ':domain' ),
@@ -471,15 +392,10 @@ export default function () {
 
 	page(
 		paths.domainManagementRoot() + '/:domain/edit',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params ) => `/domains/${ params.domain }?back_to=site-domains`
-		),
-		stagingSiteNotSupportedRedirect,
-		a4aDevSiteNotSupportedRedirect,
-		domainsController.redirectDomainToSite,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard(
+			( params ) => `/domains/${ params.domain }?back_to=site-domains`,
+			'domain-page'
+		)
 	);
 
 	page(
@@ -494,137 +410,9 @@ export default function () {
 		clientRender
 	);
 
-	page(
-		paths.domainManagementOverviewRoot() + '/:domain/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }` ),
-		navigation,
-		domainManagementController.domainManagementV2,
-		domainManagementController.domainManagementPaneView( DOMAIN_OVERVIEW ),
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementAllEmailRoot() + '/:domain/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params ) => `/emails/choose-email-solution/${ params.domain }`
-		),
-		navigation,
-		emailController.emailManagement,
-		domainManagementController.domainManagementPaneView( EMAIL_MANAGEMENT ),
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementAllEmailRoot() + '/:domain/compare/:site',
-		siteSelection,
-		navigation,
-		domainManagementController.domainManagementSubpageParams( COMPARE_EMAIL_PROVIDERS ),
-		emailController.emailManagementInDepthComparison,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementAllEmailRoot() + '/:domain/forwarding/add/:site',
-		siteSelection,
-		navigation,
-		domainManagementController.domainManagementSubpageParams( ADD_FORWARDING_EMAIL ),
-		emailController.emailManagementAddEmailForwards,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementAllRoot() + '/contact-info/edit/:domain/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/contact-info` ),
-		navigation,
-		domainManagementController.domainManagementSubpageParams( EDIT_CONTACT_INFO ),
-		domainManagementController.domainManagementEditContactInfo,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementOverviewRoot() + '/:domain/dns/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/dns` ),
-		navigation,
-		domainManagementController.domainManagementSubpageParams( DNS_RECORDS ),
-		domainManagementController.domainManagementDns,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementOverviewRoot() + '/:domain/dns/add/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( ( params ) => `/domains/${ params.domain }/dns/add` ),
-		navigation,
-		domainManagementController.domainManagementSubpageParams( ADD_DNS_RECORD ),
-		domainManagementController.domainManagementDnsAddRecord,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementOverviewRoot() + '/:domain/dns/edit/:site',
-		siteSelection,
-		navigation,
-		domainManagementController.domainManagementSubpageParams( EDIT_DNS_RECORD ),
-		domainManagementController.domainManagementDnsEditRecord,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementAllEmailRoot() + '/:domain/titan/new/:site',
-		siteSelection,
-		navigation,
-		domainManagementController.domainManagementSubpageParams( ADD_MAILBOX ),
-		emailController.emailManagementNewTitanAccount,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
-
-	page(
-		paths.domainManagementOverviewRoot() + '/:domain/transfer/other-site/:site',
-		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params ) => `/domains/${ params.domain }/transfer/other-site`
-		),
-		navigation,
-		domainManagementController.domainManagementSubpageParams( TRANSFER_OTHER_SITE ),
-		domainManagementController.domainManagementTransferToOtherSite,
-		domainManagementController.domainManagementSubpageView,
-		domainManagementController.domainDashboardLayout,
-		makeLayout,
-		clientRender
-	);
+	registerDomainPaneRedirects( {
+		domainRoot: paths.domainManagementOverviewRoot(),
+		emailRoot: paths.domainManagementAllEmailRoot(),
+		contactInfoRoot: paths.domainManagementAllRoot() + '/contact-info/edit',
+	} );
 }

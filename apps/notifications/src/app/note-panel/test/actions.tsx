@@ -18,7 +18,7 @@ describe( 'NotePanel settings', () => {
 
 		render(
 			<Provider store={ store }>
-				<AppProvider client={ null } locale="en" isViewSettingsEnabled>
+				<AppProvider client={ null } locale="en" features={ { viewSettings: true } }>
 					<NotePanel
 						filterName={ 'all' as FilterName }
 						setFilterName={ noop }

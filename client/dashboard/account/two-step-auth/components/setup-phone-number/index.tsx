@@ -5,11 +5,12 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -151,7 +152,7 @@ export default function SetupPhoneNumber( { userSettings }: { userSettings: User
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					{ showVerifyCode ? (
 						<>
 							<SectionHeader
@@ -195,7 +196,7 @@ export default function SetupPhoneNumber( { userSettings }: { userSettings: User
 								) }
 							/>
 							<form onSubmit={ handleSubmit }>
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<DataForm< SMSSetupFormData >
 										data={ formData }
 										fields={ [ field ] }
@@ -226,11 +227,11 @@ export default function SetupPhoneNumber( { userSettings }: { userSettings: User
 											{ __( 'Cancel' ) }
 										</Button>
 									</ButtonStack>
-								</VStack>
+								</Stack>
 							</form>
 						</>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

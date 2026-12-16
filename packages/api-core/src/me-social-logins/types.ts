@@ -21,7 +21,7 @@ export interface ConnectSocialUserArgs {
 }
 
 export interface PostLoginRequestBodyObj {
-	service: 'google' | 'apple' | 'github' | 'paypal';
+	service: 'google' | 'apple' | 'github' | 'paypal' | 'claude';
 	redirect_uri?: string;
 	state?: string;
 	auth_code: string;

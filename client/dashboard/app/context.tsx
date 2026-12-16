@@ -22,20 +22,6 @@ export type AgencyClientSupports = {
 	subscriptions: boolean;
 };
 
-export type MeBillingSupports = {
-	monetizeSubscriptions: boolean;
-};
-
-export type MeSecuritySupports = {
-	sshKey: boolean;
-};
-
-export type MeSupports = {
-	billing: MeBillingSupports | false;
-	security: MeSecuritySupports | false;
-	apps: boolean;
-};
-
 export type AppConfig = {
 	name: string;
 	unifiedAdminPageViewApp?: 'msd' | 'a4a';
@@ -50,15 +36,12 @@ export type AppConfig = {
 		plugins: boolean;
 		domains: boolean;
 		emails: boolean;
-		reader: boolean;
 		help: boolean;
 		notifications: boolean;
 		resurrectedWelcomeModal: boolean;
-		me: MeSupports | false;
+		me: boolean;
 		commandPalette: boolean;
-		domainOnlySites: boolean;
 		colorScheme: boolean;
-		darkMode: boolean;
 		/** Opens a backup's details at `/sites/$siteSlug/backups/$rewindId` from an Activity Log backup range. */
 		backupDetailsLinks: boolean;
 	};
@@ -93,15 +76,12 @@ export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {
 		plugins: false,
 		domains: false,
 		emails: false,
-		reader: false,
 		help: false,
 		notifications: false,
 		resurrectedWelcomeModal: false,
 		me: false,
 		commandPalette: false,
-		domainOnlySites: false,
 		colorScheme: false,
-		darkMode: false,
 		backupDetailsLinks: false,
 	},
 	components: {},

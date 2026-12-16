@@ -171,12 +171,6 @@
 		color: var( --dashboard__background-color );
 	}
 
-	.search-stream__recommendation-list-item.is-placeholder,
-	.reader__card.card.is-placeholder,
-	.reader__card.card.is-x-post {
-		border-bottom-color: var( --color-border-subtle );
-	}
-
 	.interests-modal__topic-pill.is-selected,
 	.topic-group-card__subscribe.is-subscribed.components-button.is-primary,
 	.subscribe-modal .button.follow-button.has-button-style.is-following,

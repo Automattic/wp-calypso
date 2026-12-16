@@ -63,10 +63,6 @@ describe( 'useSurvicateVisitTraits', () => {
 		mockedUseViewportMatch.mockReturnValue( false );
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'pushes a trait per area with a positive count', async () => {
 		mockGetPreferences( {
 			'hosting-dashboard-visit-count-deployments': { count: 5, lastUpdated: 1 },

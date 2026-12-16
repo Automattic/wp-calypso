@@ -61,8 +61,7 @@ function renderSection( props: Partial< React.ComponentProps< typeof WpcomSectio
 const devSiteButton = () => screen.getByRole( 'button', { name: 'Create a development site' } );
 
 describe( '<WpcomSection>', () => {
-	afterEach( () => {
-		nock.cleanAll();
+	beforeEach( () => {
 		sessionStorage.clear();
 	} );
 

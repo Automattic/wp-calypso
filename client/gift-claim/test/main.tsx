@@ -1,8 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
+/// <reference types="vitest/jsdom" />
 import { JOINED_SITE_FIELDS, JOINED_SITE_OPTIONS } from '@automattic/api-core';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -98,18 +100,13 @@ async function renderChooseSite( sites: object[] = [ pottery, garden ] ) {
 }
 
 describe( 'GiftClaim', () => {
-	const originalLocation = window.location;
-	const assign = vi.fn();
-
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...originalLocation, href: `https://wordpress.com${ claimPath }`, assign },
-		} );
+		jsdom.reconfigure( { url: `https://wordpress.com${ claimPath }` } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		jsdom.reconfigure( { url: 'https://example.com/' } );
 		nock.cleanAll();
 		vi.restoreAllMocks();
 	} );
@@ -187,7 +184,7 @@ describe( 'GiftClaim', () => {
 		await user.click( screen.getByRole( 'radio', { name: 'lenaspottery.wordpress.com' } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Apply gift' } ) );
 		await waitFor( () =>
-			expect( assign ).toHaveBeenCalledWith( '/home/lenaspottery.wordpress.com' )
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/lenaspottery.wordpress.com' )
 		);
 		expect( claim.isDone() ).toBe( true );
 	} );
@@ -225,7 +222,7 @@ describe( 'GiftClaim', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Apply gift' } ) );
 
 		await waitFor( () =>
-			expect( assign ).toHaveBeenCalledWith( '/home/adasstudio.wordpress.com' )
+			expect( browserLocation.assign ).toHaveBeenCalledWith( '/home/adasstudio.wordpress.com' )
 		);
 		expect( secondCreate.scope.isDone() ).toBe( true );
 	} );

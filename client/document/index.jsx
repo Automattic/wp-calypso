@@ -228,6 +228,9 @@ class Document extends Component {
 							dangerouslySetInnerHTML={ { __html: jsonLdStringifyForHtml( structuredData ) } }
 						/>
 					) }
+					{ useViteDevServer && renderedLayout && (
+						<HideUntilStyled inlineScriptNonce={ inlineScriptNonce } />
+					) }
 					{ chunkCssLinks( entrypoint, shouldUseRtlCss ) }
 					{ chunkCssLinks( chunkFiles, shouldUseRtlCss ) }
 					{ chunkFiles.js.map( ( chunk ) => (
@@ -397,6 +400,42 @@ class Document extends Component {
 		);
 	}
 }
+
+/**
+ * Vite injects a section's styles as its modules run, so server-rendered markup would paint
+ * unstyled until then. This hides the markup until the client calls
+ * `revealServerRenderedMarkup()`. It shows anyway if the page throws or one of its entries fails
+ * to load, or if the client still hasn't rendered 10 seconds after the entries ran. Failed
+ * third-party scripts and rejected promises don't count: an ad blocker causes both on every load.
+ * Without JavaScript, nothing is hidden.
+ */
+function HideUntilStyled( { inlineScriptNonce } ) {
+	const script = `
+		( function () {
+			var root = document.documentElement;
+			function reveal() {
+				root.removeAttribute( 'data-calypso-unstyled' );
+			}
+			root.setAttribute( 'data-calypso-unstyled', '' );
+			addEventListener( 'DOMContentLoaded', function () {
+				setTimeout( reveal, 10000 );
+			} );
+			addEventListener( 'error', function ( event ) {
+				if ( event instanceof ErrorEvent || event.target.type === 'module' ) {
+					reveal();
+				}
+			}, true );
+		} )();
+	`;
+	return (
+		<>
+			<style>{ '[data-calypso-unstyled] #wpcom { opacity: 0; }' }</style>
+			{ /* eslint-disable-next-line react/no-danger */ }
+			<script nonce={ inlineScriptNonce } dangerouslySetInnerHTML={ { __html: script } } />
+		</>
+	);
+}
+
 function LoadingPlaceholder( {
 	app,
 	dashboard,

@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import {
-	queryClient,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationStatusQuery,
 } from '@automattic/api-queries';
@@ -12,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { WordPressMigration } from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 const site = {
@@ -96,6 +95,10 @@ const configurePath = '/wpcom/v2/sites/42/wordpress-migration/configure';
 const runPath = '/wpcom/v2/sites/42/wordpress-migration/run';
 
 describe( 'WordPressMigration', () => {
+	beforeEach( () => {
+		window.localStorage.clear();
+	} );
+
 	afterEach( () => {
 		vi.useRealTimers();
 		queryClient.clear();
@@ -104,7 +107,6 @@ describe( 'WordPressMigration', () => {
 		focusManager.setFocused( undefined );
 		window.history.replaceState( {}, '', '/' );
 		window._sva = undefined;
-		window.localStorage.clear();
 	} );
 
 	test( 'asks for the migration survey once per migration, even when the run is resumed', async () => {

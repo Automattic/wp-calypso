@@ -1,11 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Text } from '../../components/text';
-import { ALL_TIERS } from '../tiers/constants';
+import { getAllTiers } from '../tiers/constants';
 import { getDiscount } from './use-certification';
 import type { AgencyTierId } from '@automattic/api-core';
 
@@ -17,17 +13,18 @@ export default function TierDiscountList( {
 	isPromo: boolean;
 } ) {
 	return (
-		<VStack
-			as="ul"
+		<Stack
+			direction="column"
+			gap="md"
+			render={ <ul /> }
 			role="list"
-			spacing={ 3 }
 			style={ { margin: 0, padding: 0, listStyle: 'none' } }
 		>
-			{ ALL_TIERS.map( ( tier ) => {
+			{ getAllTiers().map( ( tier ) => {
 				const isCurrent = tier.id === currentTierId;
 				return (
-					<HStack as="li" key={ tier.id } justify="space-between" alignment="center">
-						<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+					<Stack gap="sm" align="center" justify="space-between" render={ <li /> } key={ tier.id }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Text size={ 13 } weight={ isCurrent ? 500 : 400 } lineHeight="20px">
 								{ tier.name }
 							</Text>
@@ -38,7 +35,7 @@ export default function TierDiscountList( {
 									children={ __( 'Your tier' ) }
 								/>
 							) }
-						</HStack>
+						</Stack>
 						<Text
 							size={ 13 }
 							weight={ isCurrent ? 500 : 400 }
@@ -51,9 +48,9 @@ export default function TierDiscountList( {
 								getDiscount( tier.id, isPromo )
 							) }
 						</Text>
-					</HStack>
+					</Stack>
 				);
 			} ) }
-		</VStack>
+		</Stack>
 	);
 }

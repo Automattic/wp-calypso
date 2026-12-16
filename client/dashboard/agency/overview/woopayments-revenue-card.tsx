@@ -1,13 +1,9 @@
 import { agencyWooPaymentsDataQuery } from '@automattic/api-queries';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Callout } from '../../components/callout';
 import { Card, CardBody } from '../../components/card';
@@ -48,18 +44,18 @@ function WooPaymentsEmptyState( {
 			image={ <WooPaymentsIllustration title={ __( 'A client store using WooPayments' ) } /> }
 			imageVariant="full-bleed"
 			description={
-				<VStack spacing={ 2 }>
+				<Stack direction="column" gap="sm">
 					<Text variant="muted" lineHeight="20px">
 						{ __(
 							'Earn 0.05% on Total Payments Volume when your clients use WooPayments — automatically, with no ongoing management.'
 						) }
 					</Text>
 					{ lockedNote && (
-						<HStack justify="flex-start" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Badge intent="draft">{ lockedNote }</Badge>
-						</HStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			}
 			actions={
 				locked ? undefined : (
@@ -127,11 +123,11 @@ export default function WooPaymentsRevenueCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
 						{ __( 'WooPayments revenue' ) }
 					</Heading>
-					<HStack spacing={ 2 } justify="flex-start" alignment="baseline" expanded={ false }>
+					<Stack gap="sm" align="baseline" justify="flex-start">
 						<Text size={ 20 } weight={ 500 } lineHeight="24px">
 							<TextBlur isBlurred={ isLoading } length={ 6 }>
 								{ formatCurrency( currentQuarter?.payout ?? 0, 'USD' ) }
@@ -140,7 +136,7 @@ export default function WooPaymentsRevenueCard( {
 						<Text intent="success" size={ 12 } lineHeight="16px">
 							{ __( 'estimated this quarter' ) }
 						</Text>
-					</HStack>
+					</Stack>
 					<StatList
 						isLoading={ isLoading }
 						stats={ [
@@ -162,7 +158,7 @@ export default function WooPaymentsRevenueCard( {
 							{ __( 'View WooPayments details' ) }
 						</OverviewLinkButton>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

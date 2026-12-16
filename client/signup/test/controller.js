@@ -3,6 +3,7 @@
  */
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { updateDependencies } from 'calypso/state/signup/actions';
 import controller from '../controller';
@@ -25,22 +26,12 @@ vi.mock( '../utils', async () => ( {
 } ) );
 
 describe( 'redirectLegacyFlow', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, replace: vi.fn() },
-			writable: true,
-			configurable: true,
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			writable: true,
-			configurable: true,
-		} );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	const run = ( params, query = {}, dependencyStore = {} ) => {
@@ -56,7 +47,7 @@ describe( 'redirectLegacyFlow', () => {
 			{ siteSlug: 'example.wordpress.com' }
 		);
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/launch-site?siteSlug=example.wordpress.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -65,7 +56,7 @@ describe( 'redirectLegacyFlow', () => {
 	it( 'falls back to the stored site when the query has none', () => {
 		run( { flowName: 'launch-site' }, {}, { siteSlug: 'stored.wordpress.com' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/launch-site?siteSlug=stored.wordpress.com'
 		);
 	} );
@@ -77,7 +68,7 @@ describe( 'redirectLegacyFlow', () => {
 			{ siteSlug: 'stored.wordpress.com' }
 		);
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/launch-site?siteSlug=example.wordpress.com'
 		);
 	} );
@@ -85,7 +76,7 @@ describe( 'redirectLegacyFlow', () => {
 	it( 'drops the locale, like the server redirect', () => {
 		run( { flowName: 'launch-site', lang: 'es' }, { siteSlug: 'example.wordpress.com' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/launch-site?siteSlug=example.wordpress.com'
 		);
 	} );
@@ -96,7 +87,7 @@ describe( 'redirectLegacyFlow', () => {
 			{ siteSlug: 'example.wordpress.com' }
 		);
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/plugins/woocommerce/example.wordpress.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -112,7 +103,7 @@ describe( 'redirectLegacyFlow', () => {
 			next
 		);
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/start/do-it-for-me/es?siteSlug=example.wordpress.com'
 		);
 		expect( next ).not.toHaveBeenCalled();
@@ -128,14 +119,14 @@ describe( 'redirectLegacyFlow', () => {
 			next
 		);
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/setup/student/es?ref=edu' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/setup/student/es?ref=edu' );
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	it( 'still redirects legacy plan flows', () => {
 		run( { flowName: 'business' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			expect.stringContaining( '/setup/onboarding?' )
 		);
 	} );
@@ -143,7 +134,7 @@ describe( 'redirectLegacyFlow', () => {
 	it( 'leaves other flows alone', () => {
 		const next = run( { flowName: 'domain' } );
 
-		expect( window.location.replace ).not.toHaveBeenCalled();
+		expect( browserLocation.replace ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalled();
 	} );
 } );

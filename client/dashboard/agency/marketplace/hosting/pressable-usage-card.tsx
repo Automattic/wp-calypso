@@ -1,12 +1,8 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../app/locale';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
@@ -68,11 +64,11 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 				/>
 			</CardHeader>
 			<CardBody>
-				<VStack spacing={ 4 } alignment="stretch">
+				<Stack direction="column" gap="lg" align="stretch">
 					<PressableUsageStats usage={ usage } capacity={ capacity } />
 					{ activeTitanOrders.length > 0 && (
-						<VStack spacing={ 4 }>
-							<HStack justify="space-between" alignment="flex-start" wrap>
+						<Stack direction="column" gap="lg">
+							<Stack gap="sm" align="flex-start" justify="space-between" wrap="wrap">
 								<Text weight={ 500 }>{ __( 'Titan Email' ) }</Text>
 								<Text variant="muted">
 									{ sprintf(
@@ -86,10 +82,10 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 										)
 									) }
 								</Text>
-							</HStack>
+							</Stack>
 							{ activeTitanOrders.map( ( order ) => (
-								<HStack key={ order.domain } justify="space-between" alignment="flex-start">
-									<HStack spacing={ 2 } justify="flex-start" expanded={ false } wrap>
+								<Stack gap="sm" align="flex-start" justify="space-between" key={ order.domain }>
+									<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 										<Text weight={ 500 }>{ order.domain }</Text>
 										{ order.trial_end_at && (
 											<Text variant="muted">
@@ -100,11 +96,11 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 												) }
 											</Text>
 										) }
-									</HStack>
+									</Stack>
 									<Text variant="muted">{ formatInboxCount( order.billable_inboxes ) }</Text>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
+						</Stack>
 					) }
 					{ isAgencyOwner && (
 						<>
@@ -116,7 +112,7 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 							</div>
 						</>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

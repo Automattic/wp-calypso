@@ -1,27 +1,30 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { isLoadingWholePage, loadWholePage } from '../load-whole-page';
 
 describe( 'loadWholePage', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
-		vi.stubGlobal( 'location', { href: '/start' } );
+		window.history.replaceState( null, '', '/start' );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
-		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it( 'loads the page after a delay, and counts as loading from the start', () => {
 		loadWholePage( '/destination' );
 
 		expect( isLoadingWholePage() ).toBe( true );
-		expect( window.location.href ).toBe( '/start' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 
 		vi.runAllTimers();
 
 		expect( isLoadingWholePage() ).toBe( true );
-		expect( window.location.href ).toBe( '/destination' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/destination' );
 	} );
 
 	it( 'drops an earlier load for a later one', () => {
@@ -32,7 +35,8 @@ describe( 'loadWholePage', () => {
 		vi.runAllTimers();
 
 		expect( canLeave ).not.toHaveBeenCalled();
-		expect( window.location.href ).toBe( '/later' );
+		expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/later' );
 	} );
 
 	it( 'drops the load when the page can no longer be left', () => {
@@ -41,16 +45,16 @@ describe( 'loadWholePage', () => {
 		vi.runAllTimers();
 
 		expect( isLoadingWholePage() ).toBe( false );
-		expect( window.location.href ).toBe( '/start' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'drops the load when the user moved on', () => {
 		loadWholePage( '/destination' );
-		window.location.href = '/elsewhere';
+		window.history.replaceState( null, '', '/elsewhere' );
 
 		vi.runAllTimers();
 
 		expect( isLoadingWholePage() ).toBe( false );
-		expect( window.location.href ).toBe( '/elsewhere' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );

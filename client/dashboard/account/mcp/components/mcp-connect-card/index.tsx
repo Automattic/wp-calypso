@@ -2,15 +2,10 @@ import './style.scss';
 
 import { formatNumber } from '@automattic/number-formatters';
 import { speak } from '@wordpress/a11y';
-import {
-	__experimentalVStack as VStack,
-	Button,
-	Icon,
-	TextareaControl,
-	VisuallyHidden,
-} from '@wordpress/components';
+import { Button, Icon, TextareaControl, VisuallyHidden } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { arrowUpRight, copy } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMcpTracksAudienceProps } from '../../../../../me/mcp/tracks';
 import { useAnalytics } from '../../../../app/analytics';
@@ -244,7 +239,7 @@ export default function McpConnectCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
 						title={
@@ -285,7 +280,7 @@ export default function McpConnectCard( {
 						) ) }
 					</ul>
 					{ failedCopy && <CopyFallback failure={ failedCopy } /> }
-				</VStack>
+				</Stack>
 			</CardBody>
 			<CardFooter className="mcp-connect__footer">
 				<span>{ __( 'Not sure where to start? Have the agent connect itself.' ) }</span>

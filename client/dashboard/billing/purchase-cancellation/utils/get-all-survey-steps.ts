@@ -10,7 +10,6 @@ import {
 	type CancelIntent,
 } from '../../../utils/purchase';
 import {
-	ATOMIC_REVERT_STEP,
 	CANCEL_CONFIRM_STEP,
 	CANCELLATION_OFFER_STEP,
 	FEEDBACK_STEP,
@@ -124,7 +123,6 @@ export function getAllSurveySteps( {
 	hasQuestionTwo,
 	plans,
 	userHasCompletedCancelSurveyForPurchase,
-	isSplitCancelRemoveEnabled,
 }: {
 	purchase: Purchase;
 	intent: CancelIntent | null;
@@ -133,7 +131,6 @@ export function getAllSurveySteps( {
 	hasQuestionTwo: boolean;
 	plans: PlanProduct[];
 	userHasCompletedCancelSurveyForPurchase: boolean;
-	isSplitCancelRemoveEnabled: boolean;
 } ): string[] {
 	let steps = getBasicSurveySteps( {
 		purchase,
@@ -146,14 +143,6 @@ export function getAllSurveySteps( {
 		getDisplayVariant( intent, flowType ) === 'remove' &&
 		purchase.is_plan &&
 		userHasCompletedCancelSurveyForPurchase;
-
-	if (
-		purchase.will_atomic_revert_after_removal &&
-		flowType === CANCEL_FLOW_TYPE.REMOVE &&
-		! isSplitCancelRemoveEnabled
-	) {
-		steps.push( ATOMIC_REVERT_STEP );
-	}
 
 	// Survey already done: a plan removal starts at REMOVE_PLAN_STEP. Cancel and auto-renew still show the survey.
 	if ( skipRemovePlanSurvey ) {

@@ -11,6 +11,7 @@ import {
 	OPEN_PAGE_ABILITY_NAME,
 	SITE_TITLE_ENTITY,
 } from './contracts';
+import { withErrorType } from './error-type';
 import type { ToolProvider } from '../extension-types';
 
 const PAGE_READ_ABILITY_NAMES = new Set( [
@@ -62,17 +63,17 @@ export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 		getAbilities: () => toolProvider.getAbilities(),
 		executeAbility: async ( name, input ) => {
 			if ( isOpeningPage || isLoadingWholePage() ) {
-				return errorResult( PAGE_OPENING_ERROR );
+				return withErrorType( 'page_opening', errorResult( PAGE_OPENING_ERROR ) );
 			}
 
 			if ( name === OPEN_PAGE_ABILITY_NAME && runningCalls ) {
-				return errorResult( CALL_RUNNING_ERROR );
+				return withErrorType( 'call_running', errorResult( CALL_RUNNING_ERROR ) );
 			}
 
 			const canvasKey = resolveCanvasKey();
 
 			if ( editsOpenPage( name, input ) && canvasKey !== lastReadCanvasKey ) {
-				return errorResult( PAGE_NOT_READ_ERROR );
+				return withErrorType( 'page_not_read', errorResult( PAGE_NOT_READ_ERROR ) );
 			}
 
 			const result = await trackCall( name, () => toolProvider.executeAbility( name, input ) );

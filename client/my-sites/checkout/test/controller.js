@@ -8,6 +8,7 @@ import {
 	PRODUCT_JETPACK_BACKUP_T1_YEARLY,
 } from '@automattic/calypso-products';
 import * as page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
 import { COMPARE_PLANS_QUERY_PARAM } from '../../plans/jetpack-plans/plan-upgrade/constants';
@@ -161,23 +162,18 @@ describe( 'checkoutStudioSiteless', () => {
 } );
 
 describe( 'studentCheckoutRedirect', () => {
-	const originalLocation = window.location;
-
 	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { replace: vi.fn() },
-		} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'sends /checkout/student to the Student flow with its query', () => {
 		studentCheckoutRedirect( { querystring: 'coupon=SAVE10&ref=edu' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith(
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
 			'/setup/student?coupon=SAVE10&ref=edu'
 		);
 	} );
@@ -185,7 +181,7 @@ describe( 'studentCheckoutRedirect', () => {
 	it( 'sends /checkout/student without a query to the Student flow', () => {
 		studentCheckoutRedirect( { querystring: '' } );
 
-		expect( window.location.replace ).toHaveBeenCalledWith( '/setup/student' );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( '/setup/student' );
 	} );
 } );
 

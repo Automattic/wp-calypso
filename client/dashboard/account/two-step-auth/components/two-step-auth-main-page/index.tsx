@@ -1,9 +1,9 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import ApplicationPasswords from '../application-passwords';
@@ -43,7 +43,7 @@ export default function SecurityTwoStepAuthMainPage( {
 	);
 
 	return (
-		<VStack className="security-two-step-auth-main-page" spacing={ 8 }>
+		<Stack direction="column" gap="2xl" className="security-two-step-auth-main-page">
 			<Notice variant="info" title={ __( 'Two-step authentication is enabled' ) }>
 				{ two_step_sms_enabled && (
 					<>
@@ -89,6 +89,6 @@ export default function SecurityTwoStepAuthMainPage( {
 			<ApplicationPasswords />
 			<BackupCodes />
 			<TwoStepAuthActions />
-		</VStack>
+		</Stack>
 	);
 }

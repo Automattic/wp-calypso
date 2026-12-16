@@ -1,6 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import ConfirmModal from '../../../../components/confirm-modal';
 import { Text } from '../../../../components/text';
 
@@ -37,7 +37,7 @@ export default function UsernameUpdateConfirmationModal( {
 			cancelButtonText={ __( 'Cancel' ) }
 			isDismissible={ false }
 		>
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				<Text as="p">
 					{ createInterpolateElement(
 						__(
@@ -60,7 +60,7 @@ export default function UsernameUpdateConfirmationModal( {
 						'If you only want to change the name people see, edit your display name instead.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		</ConfirmModal>
 	);
 }

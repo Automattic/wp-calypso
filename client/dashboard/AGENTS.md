@@ -43,7 +43,7 @@ Translators wrap translated text in `<font>` elements, reparenting nodes React t
 
 ### Testing
 
-- Read [docs/testing.md](./docs/testing.md) before writing or modifying tests.
+- Prefer fewer tests: most changes, bug fixes included, don't need a new one. Read [docs/testing.md](./docs/testing.md) before writing or modifying tests.
 
 ### Dark mode
 

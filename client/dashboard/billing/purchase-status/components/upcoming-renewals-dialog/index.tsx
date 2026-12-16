@@ -4,10 +4,10 @@ import {
 	CheckboxControl,
 	__experimentalText as Text,
 	__experimentalConfirmDialog as ConfirmDialog,
-	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { CardDivider } from '../../../../components/card';
@@ -123,8 +123,8 @@ export function UpcomingRenewalsDialog( {
 			onConfirm={ handleConfirm }
 			onCancel={ onClose }
 		>
-			<VStack spacing={ 4 }>
-				<VStack>
+			<Stack direction="column" gap="lg">
+				<Stack direction="column" gap="sm">
 					<Heading>{ __( 'Upcoming renewals' ) }</Heading>
 					<Text variant="muted" className="upcoming-renewals-dialog__site-label">
 						{
@@ -132,8 +132,8 @@ export function UpcomingRenewalsDialog( {
 							sprintf( __( 'Site: %(siteName)s' ), { siteName: siteDomain } )
 						}
 					</Text>
-				</VStack>
-				<VStack spacing={ 4 }>
+				</Stack>
+				<Stack direction="column" gap="lg">
 					{ purchasesSortByRecentExpiryDate.map( ( item ) => {
 						const id = String( item.ID );
 						return (
@@ -153,8 +153,8 @@ export function UpcomingRenewalsDialog( {
 							</Fragment>
 						);
 					} ) }
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</ConfirmDialog>
 	);
 }

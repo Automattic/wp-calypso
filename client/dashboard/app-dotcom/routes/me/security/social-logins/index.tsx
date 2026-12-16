@@ -2,10 +2,12 @@ import { connectSocialUserMutation, disconnectSocialUserMutation } from '@automa
 import config from '@automattic/calypso-config';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Icon } from '@wordpress/components';
+import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import AppleLogin from '../../../../../account/social-logins/components/apple-login';
+import ClaudeLogin from '../../../../../account/social-logins/components/claude-login';
 import GitHubLogin from '../../../../../account/social-logins/components/github-login';
 import GoogleLogin from '../../../../../account/social-logins/components/google-login';
 import PayPalLogin from '../../../../../account/social-logins/components/paypal-login';
@@ -19,9 +21,11 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import SVGIcon from '../../../../../components/svg-icon';
 import AppleIcon from '../../../../../images/apple-logo.svg';
+import ClaudeIcon from '../../../../../images/claude-logo.svg';
 import GitHubIcon from '../../../../../images/github-logo.svg';
 import GoogleIcon from '../../../../../images/google-logo.svg';
 import PayPalIcon from '../../../../../images/paypal-logo.svg';
+import { wpcomLink } from '../../../../../utils/link';
 import { securitySocialLoginsRoute } from './route';
 import type { SocialLoginButtonProps } from '../../../../../account/social-logins/types';
 import type { SocialLoginConnection, ConnectSocialUserArgs } from '@automattic/api-core';
@@ -54,11 +58,14 @@ const SocialLoginItem = ( {
 	service,
 	decoration,
 	hasMonochromeIcon = false,
+	connectedLink,
 	renderButton,
 }: {
 	service: string;
 	decoration: string;
 	hasMonochromeIcon?: boolean;
+	/** Shown under the row's email while the service is connected. */
+	connectedLink?: React.ReactNode;
 	renderButton: ( {
 		isConnected,
 		responseHandler,
@@ -77,9 +84,11 @@ const SocialLoginItem = ( {
 				__( '%s login disconnected.' ),
 				service
 			),
-			error: __( 'Failed to disconnect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
+	const lowerCaseService = service.toLowerCase();
+
 	const { mutate: connectSocialUser, isPending: isConnectingSocialUser } = useMutation(
 		withSnackbar( connectSocialUserMutation(), {
 			success: sprintf(
@@ -87,18 +96,17 @@ const SocialLoginItem = ( {
 				__( '%s login connected.' ),
 				service
 			),
-			error: __( 'Failed to connect social login.' ),
+			error: { source: 'server' },
 		} )
 	);
 
 	const [ isRemoveDialogOpen, setIsRemoveDialogOpen ] = useState( false );
 
-	const lowerCaseService = service.toLowerCase();
-
 	const socialLoginConnection = user.social_login_connections?.find(
 		( connection: SocialLoginConnection ) => connection.service === lowerCaseService
 	);
 	const isConnected = !! socialLoginConnection;
+	const email = socialLoginConnection?.service_user_email;
 
 	const responseHandler = ( data: ConnectSocialUserArgs ) => {
 		// Redirect to remove the query args
@@ -109,6 +117,9 @@ const SocialLoginItem = ( {
 	};
 
 	const disconnectSocialLogin = () => {
+		recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_click', {
+			social_account_type: lowerCaseService,
+		} );
 		disconnectSocialUser( lowerCaseService, {
 			onSettled: () => {
 				setIsRemoveDialogOpen( false );
@@ -120,7 +131,16 @@ const SocialLoginItem = ( {
 		<>
 			<ActionList.ActionItem
 				title={ service }
-				description={ socialLoginConnection?.service_user_email }
+				description={
+					isConnected && connectedLink ? (
+						<VStack as="span" spacing={ 1 }>
+							{ email && <span>{ email }</span> }
+							{ connectedLink }
+						</VStack>
+					) : (
+						email
+					)
+				}
 				decoration={
 					<SocialLoginIcon
 						service={ service }
@@ -132,7 +152,9 @@ const SocialLoginItem = ( {
 					isConnected,
 					responseHandler,
 					handleDisconnect: () => {
-						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open' );
+						recordTracksEvent( 'calypso_dashboard_security_social_logins_disconnect_dialog_open', {
+							social_account_type: lowerCaseService,
+						} );
 						setIsRemoveDialogOpen( true );
 					},
 					isLoading: isConnectingSocialUser,
@@ -158,7 +180,8 @@ const SocialLoginItem = ( {
 	);
 };
 
-export default function SecuritySocialLogins() {
+export default function SecuritySocialLoginsScreen() {
+	const { recordTracksEvent } = useAnalytics();
 	const redirectUri =
 		typeof window !== 'undefined' ? window.location.origin + window.location.pathname : undefined;
 
@@ -199,34 +222,40 @@ export default function SecuritySocialLogins() {
 						/>
 					) }
 				/>
+				{ config.isEnabled( 'sign-in-with-claude' ) && (
+					<SocialLoginItem
+						service="Claude"
+						decoration={ ClaudeIcon }
+						connectedLink={
+							<Link
+								href={ wpcomLink( '/me/connect-claude' ) }
+								openInNewTab
+								rel="noopener noreferrer"
+								onClick={ () =>
+									recordTracksEvent(
+										'calypso_dashboard_security_social_logins_connector_link_click',
+										{ social_account_type: 'claude' }
+									)
+								}
+							>
+								{ __( 'Use Claude with your WordPress.com sites' ) }
+							</Link>
+						}
+						renderButton={ ( props ) => <ClaudeLogin { ...props } redirectUri={ redirectUri } /> }
+					/>
+				) }
 				<SocialLoginItem
 					service="GitHub"
 					decoration={ GitHubIcon }
 					hasMonochromeIcon
-					renderButton={ ( { isConnected, responseHandler, handleDisconnect, isLoading } ) => (
-						<GitHubLogin
-							isConnected={ isConnected }
-							responseHandler={ responseHandler }
-							redirectUri={ redirectUri }
-							handleDisconnect={ handleDisconnect }
-							isLoading={ isLoading }
-						/>
-					) }
+					renderButton={ ( props ) => <GitHubLogin { ...props } redirectUri={ redirectUri } /> }
 				/>
 
 				{ config.isEnabled( 'sign-in-with-paypal' ) && (
 					<SocialLoginItem
 						service="PayPal"
 						decoration={ PayPalIcon }
-						renderButton={ ( { isConnected, responseHandler, handleDisconnect, isLoading } ) => (
-							<PayPalLogin
-								isConnected={ isConnected }
-								responseHandler={ responseHandler }
-								redirectUri={ redirectUri }
-								handleDisconnect={ handleDisconnect }
-								isLoading={ isLoading }
-							/>
-						) }
+						renderButton={ ( props ) => <PayPalLogin { ...props } redirectUri={ redirectUri } /> }
 					/>
 				) }
 			</ActionList>

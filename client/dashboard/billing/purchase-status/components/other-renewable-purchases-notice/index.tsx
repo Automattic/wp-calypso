@@ -3,8 +3,8 @@ import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,
@@ -136,7 +136,7 @@ function NoticeContent( {
 					noticeActionChangesPaymentMethod ? (
 						<RouterNoticeActionLinkButton
 							variant="solid"
-							to={ changePaymentMethodRoute.fullPath }
+							to={ billingPurchasePaymentMethodChangeRoute.fullPath }
 							params={ { purchaseId: purchase.ID } }
 						>
 							{ noticeActionText }
@@ -252,7 +252,7 @@ export function OtherRenewablePurchasesNotice( {
 	const openUpcomingRenewalsDialog = () => setUpcomingRenewalsDialogVisible( true );
 	const link = <Button variant="link" onClick={ () => openUpcomingRenewalsDialog() } />;
 	const managePurchase = (
-		<RouterLink to={ purchaseSettingsRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+		<RouterLink to={ billingPurchaseRoute.fullPath } params={ { purchaseId: purchase.ID } } />
 	);
 
 	// Scenario 1: current-expires-soon-others-expire-soon

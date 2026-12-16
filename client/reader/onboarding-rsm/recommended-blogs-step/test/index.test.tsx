@@ -17,6 +17,8 @@ vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: vi.fn(),
 } ) );
 
+vi.mock( 'calypso/reader/stats', () => ( { recordFollow: vi.fn(), recordUnfollow: vi.fn() } ) );
+
 const mockFollowedTags = vi.fn();
 
 vi.mock( 'calypso/reader/data/tags', () => ( {

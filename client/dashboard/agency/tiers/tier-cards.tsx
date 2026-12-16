@@ -3,19 +3,17 @@ import {
 	Button,
 	Modal,
 	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState, useEffect } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { useRowScroll } from '../components/showcase/row-arrows';
-import { ALL_TIERS, TARGET_INFLUENCED_REVENUE } from './constants';
+import { getAllTiers, TARGET_INFLUENCED_REVENUE } from './constants';
 import getCurrentAgencyTier from './get-current-agency-tier';
 import type { AgencyTierType, AgencyTierStatus, RecordTracksEvent } from './types';
 
@@ -33,6 +31,7 @@ export default function TierCards( {
 	recordTracksEvent?: RecordTracksEvent;
 } ) {
 	const currentTier = getCurrentAgencyTier( currentAgencyTierId );
+	const currentTierLevel = currentTier?.level;
 
 	const { rowRef, canScroll } = useRowScroll< HTMLDivElement >();
 
@@ -71,7 +70,7 @@ export default function TierCards( {
 	// Level 0 is already at the natural scroll start — only scroll for higher tiers.
 	useEffect( () => {
 		const container = rowRef.current;
-		if ( ! container || ! currentTier || currentTier.level === 0 ) {
+		if ( ! container || ! currentTierLevel ) {
 			return;
 		}
 		const currentCard = container.querySelector< HTMLElement >( '[data-is-current-tier="true"]' );
@@ -94,12 +93,12 @@ export default function TierCards( {
 
 			container.scrollLeft += scrollOffset;
 		}
-	}, [ currentTier, rowRef ] );
+	}, [ currentTierLevel, rowRef ] );
 
-	const cards = ALL_TIERS.map( ( tier ) => {
+	const cards = getAllTiers().map( ( tier ) => {
 		const hasLowerTier = currentTier && currentTier.level > tier.level;
 		const hasHigherTier = currentTier && currentTier.level < tier.level;
-		const isCurrentTier = currentTier === tier;
+		const isCurrentTier = currentTier?.id === tier.id;
 		const isSecondary = hasLowerTier || hasHigherTier;
 
 		return (
@@ -120,8 +119,13 @@ export default function TierCards( {
 					} }
 				>
 					<CardBody style={ { display: 'flex', flexDirection: 'column', height: '100%' } }>
-						<VStack spacing={ 1 } justify="flex-start" style={ { flex: 1 } }>
-							<HStack style={ { marginBlockEnd: '4px' } }>
+						<Stack direction="column" gap="xs" justify="flex-start" style={ { flex: 1 } }>
+							<Stack
+								gap="sm"
+								align="center"
+								justify="space-between"
+								style={ { marginBlockEnd: '4px' } }
+							>
 								<Heading level={ 3 } weight={ 500 }>
 									{ tier.name }
 								</Heading>
@@ -132,7 +136,7 @@ export default function TierCards( {
 										children={ __( 'Your tier' ) }
 									/>
 								) }
-							</HStack>
+							</Stack>
 							{ isCurrentTier && isEarlyAccess && (
 								<Badge
 									style={ { width: 'fit-content' } }
@@ -166,9 +170,10 @@ export default function TierCards( {
 									) }
 								</Text>
 							) }
-						</VStack>
-						<VStack
-							spacing={ 1 }
+						</Stack>
+						<Stack
+							direction="column"
+							gap="xs"
 							justify="flex-start"
 							style={ { flex: 1, marginBlockStart: '8px' } }
 						>
@@ -176,7 +181,7 @@ export default function TierCards( {
 								{ tier.heading }
 							</Text>
 							<Text color={ TEXT_COLOR }>{ tier.subheading }</Text>
-						</VStack>
+						</Stack>
 						<Button
 							onClick={ () => handleViewBenefits( tier.id as string ) }
 							variant={ isSecondary ? 'secondary' : 'primary' }
@@ -209,7 +214,7 @@ export default function TierCards( {
 					onRequestClose={ () => setShowEarlyAccessModal( false ) }
 					title={ __( 'You’ve been granted early access' ) }
 				>
-					<VStack spacing={ 8 }>
+					<Stack direction="column" gap="2xl">
 						<Text>
 							{ sprintf(
 								/* translators: %s is the tier name */
@@ -238,7 +243,7 @@ export default function TierCards( {
 								{ __( 'Got it' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 			{ showTierProtectedModal && currentTier && (
@@ -248,7 +253,7 @@ export default function TierCards( {
 					onRequestClose={ () => setShowTierProtectedModal( false ) }
 					title={ __( 'Your tier level is protected' ) }
 				>
-					<VStack spacing={ 8 }>
+					<Stack direction="column" gap="2xl">
 						<Text>
 							{ sprintf(
 								/* translators: %s is the tier name */
@@ -268,7 +273,7 @@ export default function TierCards( {
 								{ __( 'Got it' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</>

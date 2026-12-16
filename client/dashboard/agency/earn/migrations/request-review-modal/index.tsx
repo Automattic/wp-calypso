@@ -4,16 +4,10 @@ import {
 	requestMigrationReverificationMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	TextareaControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, Modal, TextareaControl, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import type { RecordTracksEvent, ShowSuccessNotice, TaggedSite } from '../types';
 
@@ -87,7 +81,7 @@ export default function RequestReviewModal( {
 			onRequestClose={ handleOnClose }
 			size="medium"
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ createInterpolateElement(
 						sprintf(
@@ -106,7 +100,7 @@ export default function RequestReviewModal( {
 					placeholder={ __( 'Describe why this site needs to be verified again' ) }
 					rows={ 4 }
 				/>
-				<HStack justify="flex-end" spacing={ 3 }>
+				<Stack gap="md" align="center" justify="flex-end">
 					<Button variant="tertiary" onClick={ handleOnClose }>
 						{ __( 'Cancel' ) }
 					</Button>
@@ -118,8 +112,8 @@ export default function RequestReviewModal( {
 					>
 						{ __( 'Submit request' ) }
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }

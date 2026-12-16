@@ -2,10 +2,10 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
-import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { maybeRedirectToMultiSiteDashboard, redirectLoggedOut } from '../index.web';
+import { redirectLoggedOut, redirectToMultiSiteDashboard } from '../index.web';
 
 vi.mock( '@automattic/calypso-router' );
 vi.mock( 'wpcom-proxy-request', () =>
@@ -20,88 +20,43 @@ vi.mock( 'calypso/lib/analytics/mc', () => ( { bumpStat: vi.fn() } ) );
 
 const mockStore = configureStore();
 
-describe( 'maybeRedirectToMultiSiteDashboard', () => {
-	// `config/test.json` enables `dashboard/enable-percentage-rollout`, which now
-	// enrols every user, so `forced-opt-out` is the only way to be unenrolled.
-	const targetPath = ( params ) => `/emails/choose-email-solution/${ params.domain }`;
-
-	const buildContext = ( optIn ) => ( {
-		store: mockStore( {
-			currentUser: { id: 99 },
-			preferences: {
-				remoteValues: optIn ? { 'hosting-dashboard-opt-in': { value: optIn } } : {},
-			},
-		} ),
-		params: { domain: 'example.com', site: 'example.wordpress.com' },
-		query: {},
-		path: '/email/example.com/purchase/example.wordpress.com',
-	} );
-
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
-	let next;
-	let locationReplace;
-
+describe( 'redirectToMultiSiteDashboard', () => {
 	beforeEach( () => {
-		next = vi.fn();
-		locationReplace = vi.fn();
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			writable: true,
-			value: { replace: locationReplace },
-		} );
-		dashboardLink.mockClear();
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
-	it( 'does not redirect when the flag is disabled and the user is not enrolled', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => false )(
-			buildContext( 'forced-opt-out' ),
-			next
-		);
+	it( 'redirects to the given dashboard path', () => {
+		redirectToMultiSiteDashboard( '/emails', 'email-list' )( { params: {}, query: {} } );
 
-		expect( locationReplace ).not.toHaveBeenCalled();
-		expect( next ).toHaveBeenCalled();
+		expect( browserLocation.replace ).toHaveBeenCalledWith( 'https://my.wordpress.com/emails' );
 	} );
 
-	it( 'redirects to the flag target when the predicate returns true', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => true )( buildContext(), next );
+	it( 'builds the dashboard path from the route params and keeps the query string', () => {
+		redirectToMultiSiteDashboard(
+			( params ) => `/domains/${ params.domain }?back_to=site-domains`,
+			'domain-page'
+		)( { params: { domain: 'example.com' }, query: { foo: 'bar' } } );
 
-		expect( locationReplace ).toHaveBeenCalledWith(
-			'https://my.wordpress.com/emails/choose-email-solution/example.com'
+		expect( browserLocation.replace ).toHaveBeenCalledWith(
+			'https://my.wordpress.com/domains/example.com?back_to=site-domains&foo=bar'
 		);
-		expect( next ).not.toHaveBeenCalled();
-	} );
-
-	it( 'redirects force-enrolled users even when the flag is disabled', () => {
-		maybeRedirectToMultiSiteDashboard( targetPath, () => false )(
-			buildContext( 'forced-opt-in' ),
-			next
-		);
-
-		expect( locationReplace ).toHaveBeenCalledWith(
-			'https://my.wordpress.com/emails/choose-email-solution/example.com'
-		);
-		expect( next ).not.toHaveBeenCalled();
 	} );
 } );
 
 describe( 'redirectLoggedOut', () => {
-	const originalLocation = Object.getOwnPropertyDescriptor( window, 'location' );
 	let next;
 
 	beforeEach( () => {
 		next = vi.fn();
-		Object.defineProperty( window, 'location', {
-			value: '',
-			writable: true,
-		} );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+		vi.restoreAllMocks();
 	} );
 
 	it( 'redirects Woo-origin QR login requests back to the Woo mobile login fallback', async () => {
@@ -122,7 +77,9 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.test/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.test/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
@@ -144,7 +101,9 @@ describe( 'redirectLoggedOut', () => {
 
 		await redirectLoggedOut( context, next );
 
-		expect( window.location ).toBe( 'https://woocommerce.com/mobilelogin/?wpcom_auth=missing' );
+		expect( browserLocation.assign ).toHaveBeenCalledWith(
+			'https://woocommerce.com/mobilelogin/?wpcom_auth=missing'
+		);
 		expect( next ).not.toHaveBeenCalled();
 	} );
 
@@ -204,7 +163,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 			expect( next ).not.toHaveBeenCalled();
@@ -217,7 +176,7 @@ describe( 'redirectLoggedOut', () => {
 
 			await redirectLoggedOut( context, next );
 
-			expect( window.location ).toBe(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'/log-in/fr?redirect_to=%2Fme%2Fpurchases&email_address=jane%40example.com'
 			);
 		} );
@@ -225,7 +184,9 @@ describe( 'redirectLoggedOut', () => {
 		it( 'omits both parameters when neither the query nor the store has them', async () => {
 			await redirectLoggedOut( buildImmediateLoginContext(), next );
 
-			expect( window.location ).toBe( '/log-in?redirect_to=%2Fme%2Fpurchases' );
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
+				'/log-in?redirect_to=%2Fme%2Fpurchases'
+			);
 		} );
 	} );
 } );

@@ -7,8 +7,9 @@ import {
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Modal, Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Modal, Button } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import { useExperiment } from 'calypso/lib/explat';
 import { recoveryEmailMatchesAccountEmail } from '../../account/account-recovery/utils';
@@ -225,14 +226,14 @@ export default function AccountRecoveryInterstitial() {
 				properties={ tracksProperties }
 			/>
 			<img className="account-recovery-interstitial__hero" src={ heroIllustration } alt="" />
-			<VStack className="account-recovery-interstitial__body" spacing={ 6 }>
-				<VStack spacing={ 2 }>
+			<Stack direction="column" gap="xl" className="account-recovery-interstitial__body">
+				<Stack direction="column" gap="sm">
 					<Text id={ titleId } as="h1" size={ 20 } weight={ 500 }>
 						{ copy.title }
 					</Text>
 					<Text>{ copy.description }</Text>
-				</VStack>
-				<VStack className="account-recovery-interstitial__actions" spacing={ 2 }>
+				</Stack>
+				<Stack direction="column" gap="sm" className="account-recovery-interstitial__actions">
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
@@ -252,8 +253,8 @@ export default function AccountRecoveryInterstitial() {
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ handleSnooze }>
 						{ remindLabel }
 					</Button>
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }

@@ -1,3 +1,5 @@
+/// <reference types="vitest/jsdom" />
+import { browserLocation } from '@automattic/calypso-url';
 import { fireEvent, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { getOrCreateSessionId, saveSessionId } from '../../utils/agent-session';
@@ -13,13 +15,10 @@ vi.mock( '../../contexts', () => ( { useAgentsManagerContext: () => mockContext 
 
 const CALYPSO_LINK = 'https://wordpress.com/home/example.com';
 const HANDED_OFF_LINK = `${ CALYPSO_LINK }?wp-agent-chat=sess&wp-agent-site=111`;
-const assign = vi.fn();
 
 beforeAll( () => {
-	// A writable stub, so the handoff does not hit jsdom's unimplemented navigation.
-	Reflect.deleteProperty( window, 'location' );
-	( window as { location: unknown } ).location = { origin: 'https://example.com', assign };
-	// Swallow the clicks the hook leaves to the browser, for the same reason.
+	// Swallow the clicks the hook leaves to the browser, so they do not hit jsdom's
+	// unimplemented navigation.
 	window.addEventListener( 'click', ( event ) => event.preventDefault() );
 } );
 
@@ -36,18 +35,24 @@ function renderLink( attributes: Record< string, string > ): HTMLAnchorElement {
 function handoffOnClick(
 	attributes: Record< string, string >,
 	init?: MouseEventInit
-): string | undefined {
+): string | URL | undefined {
 	fireEvent.click( renderLink( attributes ), init );
-	return assign.mock.calls[ 0 ]?.[ 0 ];
+	return vi.mocked( browserLocation.assign ).mock.calls[ 0 ]?.[ 0 ];
 }
 
 describe( 'useSessionHandoffLinks', () => {
 	beforeEach( () => {
-		assign.mockClear();
+		jsdom.reconfigure( { url: 'https://example.com/' } );
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		document.body.innerHTML = '';
 		sessionStorage.clear();
 		mockContext.siteKey = '111';
 		saveSessionId( 'sess', 'wp-orchestrator', '111', 7 );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		jsdom.reconfigure( { url: 'http://localhost/' } );
 	} );
 
 	it.each( [
@@ -74,7 +79,7 @@ describe( 'useSessionHandoffLinks', () => {
 
 		fireEvent.click( label );
 
-		expect( assign ).toHaveBeenCalledWith( HANDED_OFF_LINK );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( HANDED_OFF_LINK );
 	} );
 
 	it.each( [
@@ -97,14 +102,14 @@ describe( 'useSessionHandoffLinks', () => {
 
 		fireEvent.click( anchor );
 
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'ignores clicks dispatched on the document itself', () => {
 		renderHook( () => useSessionHandoffLinks( 'wp-orchestrator' ) );
 
 		expect( () => fireEvent.click( document ) ).not.toThrow();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [

@@ -47,8 +47,10 @@ function isCandidateForContentImage( image ) {
 const detectImage = ( image ) => {
 	if ( isCandidateForContentImage( image ) ) {
 		const { width, height } = deduceImageWidthAndHeight( image ) || { width: 0, height: 0 };
+		const originalSrc = image.getAttribute( 'data-orig-file' );
 		return {
 			src: maxWidthPhotonishURL( image.getAttribute( 'src' ), READER_CONTENT_WIDTH ),
+			...( originalSrc && { originalSrc } ),
 			width: width,
 			height: height,
 			mediaType: 'image',

@@ -1,9 +1,6 @@
-import {
-	RadioControl,
-	TextareaControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { RadioControl, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Notice } from '../../../../components/notice';
 import { getCancellationReasons } from '../../utils/cancellation-reasons';
@@ -76,7 +73,7 @@ function CancellationReason( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<RadioControl
 				label={ getReasonLabel() }
 				selected={ value }
@@ -114,7 +111,7 @@ function CancellationReason( {
 					onChange={ onTextAreaChange }
 				/>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -188,7 +185,7 @@ export default function FeedbackStep( {
 	const showCancellationReason = shouldShowCancellationReason( purchase );
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ showCancellationReason && (
 				<CancellationReason
 					plans={ plans }
@@ -202,6 +199,6 @@ export default function FeedbackStep( {
 			{ showCancellationReason && isImport && (
 				<ImportQuestion onChange={ onChangeImportFeedback } />
 			) }
-		</VStack>
+		</Stack>
 	);
 }

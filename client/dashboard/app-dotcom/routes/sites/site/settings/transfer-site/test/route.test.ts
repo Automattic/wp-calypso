@@ -3,9 +3,8 @@
  */
 
 import { screen } from '@testing-library/react';
-import { defaultUser } from '../../../../../../../test-utils';
 import {
-	mockPreferences,
+	defaultUser,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -17,13 +16,11 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/settings/transfer-site', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite( { ...testSite, site_owner: defaultUser.ID } as Site );
 		mockSiteSettings();
 	} );
 
 	test( 'renders', async () => {
-		mockSite( { ...testSite, site_owner: defaultUser.ID } as Site );
-
 		renderRoute( `/sites/${ testSite.slug }/settings/transfer-site` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Transfer site' } ) ).toBeVisible();

@@ -1,6 +1,10 @@
 import { isRTL } from '@wordpress/i18n';
 import { SVG, Rect, Path, G, Circle, Stop } from '@wordpress/primitives';
 
+const skeletonFill = {
+	fill: 'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
+};
+
 export const DomainUpsellIllustraction = ( {
 	title,
 	domain,
@@ -18,7 +22,6 @@ export const DomainUpsellIllustraction = ( {
 		viewBox="0 0 318 192"
 		fill="none"
 		xmlns="http://www.w3.org/2000/svg"
-		xmlnsXlink="http://www.w3.org/1999/xlink"
 		preserveAspectRatio="xMinYMin slice"
 	>
 		{ title && <title>{ title }</title> }
@@ -38,26 +41,9 @@ export const DomainUpsellIllustraction = ( {
 				d="M37 49C37 42.3726 42.3726 37 49 37H325V196H37V49Z"
 				style={ { fill: 'var(--wpds-color-background-surface-neutral-strong)' } }
 			/>
-			<Rect
-				x="51"
-				y="89"
-				width="162"
-				height="20"
-				rx="4"
-				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
-			/>
-			<Rect
-				x="51"
-				y="119"
-				width="288"
-				height="90"
-				rx="4"
-				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
-			/>
-			<Path
-				d="M37 49C37 42.3726 42.3726 37 49 37H325V75H37V49Z"
-				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
-			/>
+			<Rect x="51" y="89" width="162" height="20" rx="4" style={ skeletonFill } />
+			<Rect x="51" y="119" width="288" height="90" rx="4" style={ skeletonFill } />
+			<Path d="M37 49C37 42.3726 42.3726 37 49 37H325V75H37V49Z" style={ skeletonFill } />
 			{ [ 55, 67, 79 ].map( ( cx ) => (
 				<Circle
 					key={ cx }
@@ -102,13 +88,11 @@ export const DomainUpsellIllustraction = ( {
 			/>
 		</G>
 		<defs>
-			<pattern
-				id="pattern0_8083_30798"
-				patternContentUnits="objectBoundingBox"
-				width="0.0188679"
-				height="0.03125"
-			>
-				<use xlinkHref="#image0_8083_30798" transform="scale(0.00157233 0.00260417)" />
+			<pattern id="pattern0_8083_30798" patternUnits="userSpaceOnUse" width="6" height="6">
+				<Path
+					d="M3 2.5h.5V3H4v.5h-.5V4H3v-.5h-.5V3H3z"
+					style={ { fill: 'var(--wpds-color-foreground-content-neutral)' } }
+				/>
 			</pattern>
 			<linearGradient
 				id="paint0_linear_8083_30798"
@@ -124,13 +108,6 @@ export const DomainUpsellIllustraction = ( {
 			<clipPath id="clip0_8083_30798">
 				<Rect width="318" height="192" fill="white" />
 			</clipPath>
-			<image
-				id="image0_8083_30798"
-				width="12"
-				height="12"
-				preserveAspectRatio="none"
-				xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMCAYAAABWdVznAAAAGklEQVR4nGNgGAUo4D82QSYCirFqIsmG4QAAKKwD//0jFGoAAAAASUVORK5CYII="
-			/>
 		</defs>
 	</SVG>
 );

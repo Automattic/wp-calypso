@@ -1,9 +1,6 @@
-import {
-	TextControl,
-	TextareaControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { TextControl, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { Text } from '../../../components/text';
 import ReferralLogoField from './logo-field';
@@ -35,8 +32,8 @@ export default function RequestClientPaymentForm( {
 	const { recordTracksEvent } = useAnalytics();
 
 	return (
-		<VStack spacing={ 6 }>
-			<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xl">
+			<Stack direction="column" gap="xs">
 				<TextControl
 					__next40pxDefaultSize
 					__nextHasNoMarginBottom
@@ -56,7 +53,7 @@ export default function RequestClientPaymentForm( {
 						{ emailError }
 					</Text>
 				) }
-			</VStack>
+			</Stack>
 			<TextareaControl
 				__nextHasNoMarginBottom
 				label={ __( 'Custom message' ) }
@@ -72,6 +69,6 @@ export default function RequestClientPaymentForm( {
 				profileLogoUrl={ profileLogoUrl }
 				lastReferralLogoUrl={ lastReferralLogoUrl }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

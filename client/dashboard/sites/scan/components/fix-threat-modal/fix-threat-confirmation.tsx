@@ -1,8 +1,9 @@
-import { Button, Icon, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { trash } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
@@ -49,7 +50,7 @@ export function FixThreatConfirmation( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ threat.fixable?.extensionStatus === 'active' ? (
 				<Notice variant="error">
 					{ /* Wrap conditionals in spans; avoids a Google Translate DOM crash (react/react#11538) */ }
@@ -154,6 +155,6 @@ export function FixThreatConfirmation( {
 					{ __( 'Confirm deletion' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

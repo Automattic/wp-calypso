@@ -33,7 +33,6 @@ const UserPosts = ( { user }: UserPostsProps ): JSX.Element => {
 				showFollowButton={ false }
 				showSiteNameOnCards
 				sidebarTabTitle={ translate( 'Related' ) }
-				useCompactCards
 				trackScrollPage={ () => {} }
 				emptyContent={ () => (
 					<EmptyContent

@@ -3,8 +3,6 @@ import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
 import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	Button,
 	ToggleControl,
@@ -13,6 +11,7 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useEffect, useRef, useState } from 'react';
 import {
 	groupIntentKey,
@@ -52,7 +51,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function McpRead() {
+export default function PreferencesMcpReadScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -261,7 +260,7 @@ export default function McpRead() {
 				</McpToolsToolbar>
 
 				{ groups.length > 0 ? (
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						{ groups.map( ( { group: descriptor, label, tools: groupTools }: ToolGroup ) => {
 							const groupKey = descriptor?.name ?? '__other__';
 							const ordinaryGroupTools = getOrdinaryTools( groupTools );
@@ -284,8 +283,8 @@ export default function McpRead() {
 								<Card key={ groupKey } id={ groupKey } className="mcp-tools-anchor">
 									<CardBody>
 										{ isDesktop && ! groupHelp ? (
-											<HStack justify="space-between" alignment="center" spacing={ 4 }>
-												<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
+											<Stack gap="lg" align="center" justify="space-between">
+												<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 													<Text truncate weight={ 600 } size={ 14 }>
 														{ label }
 													</Text>
@@ -294,7 +293,7 @@ export default function McpRead() {
 															{ descriptor.description }
 														</Text>
 													) }
-												</VStack>
+												</Stack>
 												{ groupToggle }
 												<Button
 													icon={ isOpen ? chevronUp : chevronDown }
@@ -302,11 +301,11 @@ export default function McpRead() {
 													aria-expanded={ isOpen }
 													onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
 												/>
-											</HStack>
+											</Stack>
 										) : (
-											<VStack spacing={ 2 }>
-												<HStack justify="space-between" alignment="center">
-													<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
+											<Stack direction="column" gap="sm">
+												<Stack gap="sm" align="center" justify="space-between">
+													<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 														<Text truncate weight={ 600 } size={ 14 }>
 															{ label }
 														</Text>
@@ -315,16 +314,16 @@ export default function McpRead() {
 																{ descriptor.description }
 															</Text>
 														) }
-													</VStack>
+													</Stack>
 													<Button
 														icon={ isOpen ? chevronUp : chevronDown }
 														label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
 														aria-expanded={ isOpen }
 														onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
 													/>
-												</HStack>
+												</Stack>
 												{ groupToggle }
-											</VStack>
+											</Stack>
 										) }
 									</CardBody>
 									{ isOpen &&
@@ -343,14 +342,10 @@ export default function McpRead() {
 														</CardBody>
 													) }
 													<CardBody>
-														<VStack spacing={ 4 }>
+														<Stack direction="column" gap="lg">
 															{ subTools.map( ( [ toolId, tool ] ) => (
 																<div key={ toolId } id={ toolId } className="mcp-tools-anchor">
-																	<HStack
-																		justify="space-between"
-																		alignment="flex-start"
-																		spacing={ 2 }
-																	>
+																	<Stack gap="sm" align="flex-start" justify="space-between">
 																		<div style={ { flex: 1, minWidth: 0 } }>
 																			<McpToolToggle
 																				tool={ tool }
@@ -365,10 +360,10 @@ export default function McpRead() {
 																			/>
 																		</div>
 																		<AnchorCopyButton anchor={ toolId } />
-																	</HStack>
+																	</Stack>
 																</div>
 															) ) }
-														</VStack>
+														</Stack>
 													</CardBody>
 												</Fragment>
 											)
@@ -376,7 +371,7 @@ export default function McpRead() {
 								</Card>
 							);
 						} ) }
-					</VStack>
+					</Stack>
 				) : (
 					<Card>
 						<CardBody>

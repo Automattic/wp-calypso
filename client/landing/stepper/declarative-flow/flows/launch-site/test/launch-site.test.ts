@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { fetchShoppingCart, launchSite } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { addProductsToCart, clearStepPersistedState } from '@automattic/onboarding';
 import { renderHook } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
@@ -22,6 +23,8 @@ import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { Store } from 'redux';
 
 let mockQuery: Record< string, string > = {};
+// The URL's query string, for a test that repeats a param, which `mockQuery` can't hold.
+let mockSearch: string | undefined;
 let mockOnboard: {
 	domainCartItem?: MinimalRequestCartProduct;
 	domainCartItems?: MinimalRequestCartProduct[];
@@ -65,6 +68,12 @@ vi.mock( '@automattic/api-core', () =>
 	lazilyOverride( '@automattic/api-core', {
 		launchSite: vi.fn( () => Promise.resolve() ),
 		fetchShoppingCart: vi.fn( () => Promise.resolve( mockCart ) ),
+	} )
+);
+
+vi.mock( '@automattic/i18n-utils', () =>
+	lazilyOverride( '@automattic/i18n-utils', {
+		useHasEnTranslation: () => () => true,
 	} )
 );
 
@@ -150,7 +159,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
 } ) );
 
 vi.mock( 'calypso/landing/stepper/utils/get-current-query-params', () => ( {
-	getCurrentQueryParams: () => new URLSearchParams( mockQuery ),
+	getCurrentQueryParams: () => new URLSearchParams( mockSearch ?? mockQuery ),
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
@@ -224,16 +233,16 @@ const initializeWith = ( site: unknown, domains: unknown[] | Error ) => {
 	return launchSiteFlow.initialize( reduxStore );
 };
 
-const assigned = () => ( window.location.assign as Mock ).mock.calls[ 0 ]?.[ 0 ];
-const replaced = () => ( window.location.replace as Mock ).mock.calls[ 0 ]?.[ 0 ];
+const assigned = () => vi.mocked( browserLocation.assign ).mock.calls[ 0 ]?.[ 0 ];
+const replaced = () => vi.mocked( browserLocation.replace ).mock.calls[ 0 ]?.[ 0 ];
 const checkoutParam = ( name: string ) =>
 	new URL( replaced(), 'http://localhost/' ).searchParams.get( name );
-const originalLocation = window.location;
 
 describe( 'launch-site flow', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockQuery = { siteSlug: 'example.wordpress.com' };
+		mockSearch = undefined;
 		mockUserId = 1;
 		mockOnboard = {};
 		mockSetupError = {};
@@ -247,16 +256,13 @@ describe( 'launch-site flow', () => {
 				is_privacy_protection_product_purchase_allowed: false,
 			},
 		};
-		Object.defineProperty( window, 'location', {
-			value: {
-				...window.location,
-				href: 'http://localhost/setup/launch-site/domains?siteSlug=example.wordpress.com',
-				search: '?siteSlug=example.wordpress.com',
-				assign: vi.fn(),
-				replace: vi.fn(),
-			},
-			writable: true,
-		} );
+		window.history.replaceState(
+			null,
+			'',
+			'/setup/launch-site/domains?siteSlug=example.wordpress.com'
+		);
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 		mockSite = null;
 		mockPending = undefined;
 		mockDomains = [];
@@ -264,8 +270,9 @@ describe( 'launch-site flow', () => {
 		setFlowSteps( ALL_STEPS );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'domains', () => {
@@ -356,7 +363,11 @@ describe( 'launch-site flow', () => {
 
 	describe( 'back', () => {
 		const goBack = ( currentStep: string, search: string ) => {
-			window.location.href = `http://localhost/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`;
+			window.history.replaceState(
+				null,
+				'',
+				`/setup/launch-site/${ currentStep }?siteSlug=example.wordpress.com${ search }`
+			);
 			const navigate = vi.fn();
 			const { goBack: goBackStep } = launchSiteFlow.useStepNavigation(
 				currentStep as Parameters< typeof launchSiteFlow.useStepNavigation >[ 0 ],
@@ -459,58 +470,30 @@ describe( 'launch-site flow', () => {
 			} );
 		} );
 
-		it( 'lets a preview site skip the plans', () => {
+		it( 'offers a preview site only the paid plans, without a way to skip them', () => {
 			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-				skippable: true,
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
+
+			expect( props ).toMatchObject( {
+				intent: 'plans-ai-assembler-paid-only',
+				deemphasizeFreePlan: false,
 			} );
+			expect( props ).not.toHaveProperty( 'skippable' );
 		} );
 
 		it.each( [
 			[ 'a site that is not a preview', { preview_sites: [ { blog_id: 2 } ] } ],
 			[ 'a user without previews', { preview_sites: undefined } ],
-		] )( 'does not let %s skip the plans', ( _name, pending ) => {
+		] )( 'keeps the free plan for %s', ( _name, pending ) => {
 			mockSite = freeSite;
 			mockPending = pending;
 
-			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).not.toHaveProperty(
-				'skippable'
-			);
-		} );
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
 
-		it( 'opens the preview at its share link when the plans are skipped', () => {
-			mockSite = freeSite;
-			mockPending = {
-				preview_sites: [ { blog_id: 1, share_url: 'https://example.com/?share=x' } ],
-			};
-
-			const { navigate } = submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( 'https://example.com/?share=x' );
-			expect( navigate ).not.toHaveBeenCalled();
-			expect( mockOnboard.pendingAction ).toBeUndefined();
-		} );
-
-		it( 'opens the preview’s Overview when a skipped preview has no share link yet', () => {
-			mockSite = freeSite;
-			mockPending = { preview_sites: [ { blog_id: 1 } ] };
-			mockQuery.back_to = '/sites';
-
-			submit( STEPS.UNIFIED_PLANS.slug, {
-				stepName: 'plans',
-				cartItems: null,
-				action: 'skip_plan',
-			} );
-
-			expect( assigned() ).toBe( buildDashboardLink( 'dotcom', '/sites/example.wordpress.com' ) );
+			expect( props ).toMatchObject( { deemphasizeFreePlan: true } );
+			expect( props ).not.toHaveProperty( 'intent' );
 		} );
 
 		it( 'returns to where the user came from on Back when plans is the first step', () => {
@@ -520,7 +503,7 @@ describe( 'launch-site flow', () => {
 			launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ]?.wrapperProps?.goBack?.();
 
 			expect( assigned() ).toBe( '/sites' );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -591,23 +574,46 @@ describe( 'launch-site flow', () => {
 			} );
 
 			expect( navigate ).toHaveBeenCalledWith( destination );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
-		it( 'starts the launch when the flow begins at processing', () => {
-			const { navigate } = submit( STEPS.PROCESSING.slug, {
-				processingResult: ProcessingResult.NO_ACTION,
-			} );
+		it( 'launches once the user confirms', async () => {
+			mockSite = paidSite;
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
+			const { navigate } = submit( STEPS.SITE_LAUNCH.slug );
 
-			expect( mockOnboard.pendingAction ).toBeDefined();
 			expect( navigate ).toHaveBeenCalledWith( STEPS.PROCESSING.slug );
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
+				siteSlug: 'example.wordpress.com',
+				launched: true,
+			} );
+			expect( launchSite ).toHaveBeenCalledWith( 1 );
 		} );
+
+		it.each( [
+			[ 'the confirmation', [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the plans', [ STEPS.UNIFIED_PLANS, STEPS.PROCESSING, STEPS.ERROR ] ],
+			[ 'the domains', ALL_STEPS ],
+		] )(
+			'goes back to %s, without launching, when the flow is opened at processing',
+			( _name, steps ) => {
+				mockSite = paidSite;
+				setFlowSteps( steps );
+				const { navigate } = submit( STEPS.PROCESSING.slug, {
+					processingResult: ProcessingResult.NO_ACTION,
+				} );
+
+				expect( mockOnboard.pendingAction ).toBeUndefined();
+				expect( navigate ).toHaveBeenCalledWith( steps[ 0 ].slug, undefined, true );
+				expect( launchSite ).not.toHaveBeenCalled();
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+			}
+		);
 
 		it( 'lands on the destination when there is nothing to buy', async () => {
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( addProductsToCart ).not.toHaveBeenCalled();
 			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
@@ -729,7 +735,7 @@ describe( 'launch-site flow', () => {
 		} );
 
 		it( 'ignores a plan and domain saved by another flow when this one skips those steps', async () => {
-			setFlowSteps( [ STEPS.PROCESSING, STEPS.ERROR ] );
+			setFlowSteps( [ STEPS.SITE_LAUNCH, STEPS.PROCESSING, STEPS.ERROR ] );
 			mockOnboard.domainCartItems = [ domainItem ];
 			mockOnboard.planCartItem = planItem;
 
@@ -785,10 +791,10 @@ describe( 'launch-site flow', () => {
 
 			const { result } = submit( STEPS.PROCESSING.slug, launched );
 
-			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 			finishAdding();
 			await result;
-			expect( window.location.replace ).toHaveBeenCalled();
+			expect( browserLocation.replace ).toHaveBeenCalled();
 		} );
 
 		describe( 'connecting a domain', () => {
@@ -824,7 +830,11 @@ describe( 'launch-site flow', () => {
 
 			it( 'lands on the dotcom Dashboard connection setup for a launch from A4A', async () => {
 				mockQuery.dashboard = 'a4a';
-				window.location.search = '?dashboard=a4a';
+				window.history.replaceState(
+					null,
+					'',
+					'/setup/launch-site/processing?siteSlug=example.wordpress.com&dashboard=a4a'
+				);
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -1044,8 +1054,8 @@ describe( 'launch-site flow', () => {
 				steps &&
 					steps.every( ( step ) => 'requiresLoggedInUser' in step && step.requiresLoggedInUser )
 			).toBe( true );
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).not.toHaveBeenCalled();
 		} );
 
@@ -1059,6 +1069,32 @@ describe( 'launch-site flow', () => {
 		it( 'leaves for the sites list when the site cannot be found', async () => {
 			expect( await launchSiteFlow.initialize( reduxStore ) ).toBe( false );
 			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it( 'leaves for the sites list when siteId names a different site from siteSlug', async () => {
+			mockQuery.siteId = '2';
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it.each( [
+			[ 'siteId', 'siteSlug=example.wordpress.com&siteId=1&siteId=2' ],
+			[ 'siteSlug', 'siteSlug=example.wordpress.com&siteSlug=other.wordpress.com' ],
+		] )( 'leaves for the sites list when the URL repeats %s', async ( _param, search ) => {
+			mockSearch = search;
+
+			expect( await initializeWith( paidSite, [ customDomain ] ) ).toBe( false );
+			expect( replaced() ).toBe( '/sites' );
+		} );
+
+		it( 'goes on when siteId names the same site as siteSlug', async () => {
+			mockQuery.siteId = '1';
+
+			const steps = await initializeWith( paidSite, [ customDomain ] );
+
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.SITE_LAUNCH.slug );
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'asks for everything on a free site without a custom domain', async () => {
@@ -1082,6 +1118,7 @@ describe( 'launch-site flow', () => {
 			const steps = await initializeWith( paidSite, [ wpcomDomain, customDomain ] );
 
 			expect( steps && steps.map( ( step ) => step.slug ) ).toEqual( [
+				STEPS.SITE_LAUNCH.slug,
 				STEPS.PROCESSING.slug,
 				STEPS.ERROR.slug,
 			] );

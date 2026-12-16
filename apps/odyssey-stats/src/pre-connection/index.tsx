@@ -1,4 +1,5 @@
 import { PRODUCT_JETPACK_STATS_YEARLY } from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
 import { Notice } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useState } from 'react';
@@ -41,7 +42,7 @@ const TRACKS_FLUSH_DELAY = 250;
 
 const navigateOnceRecorded = ( url: string ) => {
 	setTimeout( () => {
-		window.location.href = url;
+		browserLocation.assign( url );
 	}, TRACKS_FLUSH_DELAY );
 };
 

@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { Visibility } from '@automattic/data-stores';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
@@ -49,7 +50,7 @@ export const goToUnifiedCheckout = ( {
 	const currentQuery = new URLSearchParams( window.location.search );
 	// Checkout takes the page's place in history, as with `goToCheckout()`, so leaving it back to the
 	// page doesn't leave checkout behind that page's Back.
-	window.location.replace(
+	browserLocation.replace(
 		addQueryArgs( `/checkout/unified/${ encodeURIComponent( plan ) }`, {
 			...Object.fromEntries(
 				[ 'coupon', 'ref', 'source' ]
@@ -112,7 +113,7 @@ export const goToCheckout = ( {
 	// If the flag forceRedirection is true, we also go to the checkout page via redirection.
 	// The theme upsell link does not work with siteId and requires a siteSlug.
 	// See https://github.com/Automattic/wp-calypso/pull/64899
-	window.location.replace(
+	browserLocation.replace(
 		addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }${ productSlugs }`, params )
 	);
 };

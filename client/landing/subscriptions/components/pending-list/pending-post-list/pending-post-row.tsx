@@ -1,6 +1,6 @@
+import { getUrlParts } from '@automattic/calypso-url';
 import { TimeSince } from '@automattic/components';
 import { Reader, SubscriptionManager } from '@automattic/data-stores';
-import { useMemo } from 'react';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import { PendingSubscriptionSettingsPopover } from 'calypso/landing/subscriptions/components/settings';
 
@@ -14,7 +14,7 @@ export default function PendingPostRow( {
 	site_url,
 	site_title,
 }: Reader.PendingPostSubscription ) {
-	const hostname = useMemo( () => new URL( post_url ).hostname, [ post_url ] );
+	const { hostname } = getUrlParts( post_url );
 
 	const { mutate: confirmPendingSubscription, isPending: confirmingPendingSubscription } =
 		SubscriptionManager.usePendingPostConfirmMutation();
@@ -26,7 +26,7 @@ export default function PendingPostRow( {
 			<div className="row" role="row">
 				<span className="post" role="cell">
 					<div className="title">
-						<a href={ post_url } target="_blank" rel="noreferrer noopener">
+						<a href={ hostname ? post_url : undefined } target="_blank" rel="noreferrer noopener">
 							{ post_title }
 						</a>
 					</div>

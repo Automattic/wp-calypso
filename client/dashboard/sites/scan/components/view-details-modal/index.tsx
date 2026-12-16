@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ThreatDescription } from '../threat-description';
@@ -18,9 +18,9 @@ export function ViewDetailsModal( { items, site }: ViewDetailsModalProps ) {
 	}, [ recordTracksEvent ] );
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<ThreatsDetailCard threats={ items } />
 			<ThreatDescription threat={ items[ 0 ] } site={ site } />
-		</VStack>
+		</Stack>
 	);
 }

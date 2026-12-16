@@ -3,29 +3,29 @@ import { createRootRouteWithContext, createRouter } from '@tanstack/react-router
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
 import * as appRouterDomains from 'calypso/dashboard/app-dotcom/routes/domains/domain/route';
-import { addMailboxRoute } from 'calypso/dashboard/app-dotcom/routes/emails/add-mailbox/domain/provider/interval/route';
+import { emailsAddMailboxRoute } from 'calypso/dashboard/app-dotcom/routes/emails/add-mailbox/domain/provider/interval/route';
 import * as appRouterEmails from 'calypso/dashboard/app-dotcom/routes/emails/route';
-import { receiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
+import { billingHistoryReceiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
 import {
 	billingHistoryIndexRoute,
 	billingHistoryRoute as meBillingHistoryRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/route';
-import { addPaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
+import { billingPaymentMethodsAddRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
 import {
-	paymentMethodsIndexRoute,
-	paymentMethodsRoute as mePaymentMethodsRoute,
+	billingPaymentMethodsIndexRoute,
+	billingPaymentMethodsRoute as mePaymentMethodsRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/route';
-import { cancelPurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
-import { movePurchaseRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
-import { changePaymentMethodRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseCancelRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseMoveRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { billingPurchasePaymentMethodChangeRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import {
-	purchaseSettingsIndexRoute,
-	purchaseSettingsRoute,
+	billingPurchaseIndexRoute,
+	billingPurchaseRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
-import { siteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
+import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
 import {
-	purchasesIndexRoute,
-	purchasesRoute,
+	billingPurchasesIndexRoute,
+	billingPurchasesRoute,
 } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/route';
 import { siteRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
@@ -85,7 +85,7 @@ export const rootRoute = createRootRouteWithContext< RootRouterContext >()( {
 
 const createRouteTree = () => {
 	const subscriptionsRoute = rehome(
-		purchasesRoute,
+		billingPurchasesRoute,
 		() => rootRoute,
 		'purchases/subscriptions/$siteSlug'
 	);
@@ -104,22 +104,27 @@ const createRouteTree = () => {
 
 	return rootRoute.addChildren( [
 		subscriptionsRoute.addChildren( [
-			purchasesIndexRoute,
-			purchaseSettingsRoute.addChildren( [
-				purchaseSettingsIndexRoute,
-				changePaymentMethodRoute,
-				cancelPurchaseRoute,
-				siteActionsRoute,
-				...( calypsoConfig.isEnabled( 'purchases/site-transfer' ) ? [ movePurchaseRoute ] : [] ),
+			billingPurchasesIndexRoute,
+			billingPurchaseRoute.addChildren( [
+				billingPurchaseIndexRoute,
+				billingPurchasePaymentMethodChangeRoute,
+				billingPurchaseCancelRoute,
+				billingPurchaseSiteActionsRoute,
+				...( calypsoConfig.isEnabled( 'purchases/site-transfer' )
+					? [ billingPurchaseMoveRoute ]
+					: [] ),
 			] ),
 		] ),
-		billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, receiptRoute ] ),
-		paymentMethodsRoute.addChildren( [ paymentMethodsIndexRoute, addPaymentMethodRoute ] ),
+		billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, billingHistoryReceiptRoute ] ),
+		paymentMethodsRoute.addChildren( [
+			billingPaymentMethodsIndexRoute,
+			billingPaymentMethodsAddRoute,
+		] ),
 		createExitRoute( siteRoute, () => rootRoute, 'sites/$siteSlug' ),
 		createExitRoute( appRouterDomains.domainRoute, () => rootRoute, 'domains/$domainName' ),
 		emailsRoute.addChildren( [
 			createExitRoute(
-				addMailboxRoute,
+				emailsAddMailboxRoute,
 				() => emailsRoute,
 				'add-mailbox/$domain/$provider/$interval'
 			),

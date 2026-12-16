@@ -1,4 +1,5 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useQuery } from '@tanstack/react-query';
 import debugFactory from 'debug';
@@ -47,7 +48,7 @@ export function useFilledAgencyCart(
 
 	useEffect( () => {
 		if ( isNotApproved ) {
-			window.location.replace( notApprovedExitUrl );
+			browserLocation.replace( notApprovedExitUrl );
 		}
 	}, [ isNotApproved, notApprovedExitUrl ] );
 

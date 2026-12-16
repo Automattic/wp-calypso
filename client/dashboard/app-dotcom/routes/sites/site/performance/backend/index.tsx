@@ -2,13 +2,10 @@ import { type Site } from '@automattic/api-core';
 import { siteApmAggregateRollingQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	privateApis,
-} from '@wordpress/components';
+import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { Card } from '../../../../../../components/card';
 import { getBackendCalloutProps } from '../../../../../../sites/apm/components/backend-callout';
@@ -122,7 +119,7 @@ function ApmDashboard( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<BackendStatusNotice
 				summary={ summary }
 				apmEnabled={ apmEnabled }
@@ -148,11 +145,11 @@ function ApmDashboard( {
 					</div>
 				</HStack>
 			</Tabs>
-		</VStack>
+		</Stack>
 	);
 }
 
-export default function SitePerformanceBackend( {
+export default function SitePerformanceBackendScreen( {
 	siteSlug,
 	tab = 'overview',
 }: {
@@ -173,10 +170,10 @@ export default function SitePerformanceBackend( {
 			}
 			actions={
 				userHasBackendAccess ? (
-					<HStack spacing={ 2 } justify="flex-end" expanded={ false }>
+					<Stack gap="sm" align="center" justify="flex-end">
 						<TimeframeSelector value={ timeframe } onChange={ setTimeframe } />
 						{ ! apmEnabled && <StartCapturingButton site={ site } /> }
-					</HStack>
+					</Stack>
 				) : undefined
 			}
 		>

@@ -1,15 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../../../app/snackbars';
-import { render } from '../../../../../../test-utils';
-import BlockedSites from '../index';
+import { render, queryClient } from '../../../../../../test-utils';
+import PreferencesBlockedSitesScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
 const blockedSite = { ID: 7, name: 'Cat Blog', URL: 'https://cat.example.com' };
@@ -25,7 +24,7 @@ function mockUnblock( status = 200 ) {
 async function unblock() {
 	const result = render(
 		<>
-			<BlockedSites />
+			<PreferencesBlockedSitesScreen />
 			<Snackbars />
 		</>
 	);
@@ -37,7 +36,7 @@ async function unblock() {
 const getSnackbar = ( text: string ) =>
 	screen.getByText( text, { ignore: '.a11y-speak-region, script, style' } );
 
-describe( '<BlockedSites>', () => {
+describe( '<PreferencesBlockedSitesScreen>', () => {
 	beforeEach( () => {
 		// The notices store outlives each test's render.
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
@@ -46,7 +45,7 @@ describe( '<BlockedSites>', () => {
 	test( 'removes a site from the list once it is unblocked', async () => {
 		const otherSite = { ID: 8, name: 'Dog Blog', URL: 'https://dog.example.com' };
 		mockBlockedSites( [ blockedSite, otherSite ] );
-		render( <BlockedSites />, { queryClient } );
+		render( <PreferencesBlockedSitesScreen />, { queryClient } );
 		expect( await screen.findByText( 'Cat Blog' ) ).toBeVisible();
 
 		mockBlockedSites( [ otherSite ] );

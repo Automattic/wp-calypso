@@ -2,18 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import {
-	queryClient,
-	siteAbilitiesQuery,
-	siteBySlugQuery,
-	userSettingsQuery,
-} from '@automattic/api-queries';
+import { siteAbilitiesQuery, siteBySlugQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import SiteAIToolsWrite from '..';
-import { render } from '../../../../../../../../test-utils';
+import SiteSettingsAIToolsWriteScreen from '..';
+import { render, queryClient } from '../../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {
@@ -61,7 +56,6 @@ function seedReadOnlyAccount( sites: unknown[] = [], groupIntents?: Record< stri
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,
@@ -78,10 +72,10 @@ beforeEach( () => {
 		.reply( 200, { number: 0, teams: [] } );
 } );
 
-describe( '<SiteAIToolsWrite>', () => {
+describe( '<SiteSettingsAIToolsWriteScreen>', () => {
 	test( 'shows every switch off for a Read-only account on a site with nothing saved', () => {
 		seedReadOnlyAccount();
-		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// Page, WordPress.com group and site-published group, in document order.
 		const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
@@ -104,7 +98,7 @@ describe( '<SiteAIToolsWrite>', () => {
 				],
 				writeIntent === undefined ? undefined : { write: writeIntent }
 			);
-			render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+			render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 			const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
 			expect( toggles[ 2 ] ).toHaveProperty( 'checked', groupOn );
@@ -114,7 +108,7 @@ describe( '<SiteAIToolsWrite>', () => {
 	test( 'the first tool switched on saves only that tool', async () => {
 		const user = userEvent.setup();
 		seedReadOnlyAccount();
-		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/settings', {
@@ -137,7 +131,7 @@ describe( '<SiteAIToolsWrite>', () => {
 	test( 'the first save on a site with MCP switched on also saves the read tools the site grants', async () => {
 		const user = userEvent.setup();
 		seedReadOnlyAccount( [ { blog_id: JETPACK_SITE.ID, site_level_enabled: true } ] );
-		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		render( <SiteSettingsAIToolsWriteScreen siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/settings', {

@@ -1,7 +1,8 @@
 import { userNotificationsSettingsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
@@ -140,12 +141,12 @@ export const EmailSettings = ( { siteId }: { siteId: number } ) => {
 				isBusy={ isUpdating }
 				isOpen={ isConfirmDialogOpen }
 			/>
-			<VStack spacing={ 4 } alignment="start">
+			<Stack direction="column" gap="lg" align="start">
 				<SettingsPanel disabled={ isUpdating } options={ options } onChange={ handleChange } />
 				<Button onClick={ askForConfirmation } variant="primary">
 					{ __( 'Apply to all sites' ) }
 				</Button>
-			</VStack>
+			</Stack>
 		</>
 	);
 };

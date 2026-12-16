@@ -1,17 +1,17 @@
 import { JETPACK_CONTACT_SUPPORT } from '@automattic/urls';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, Icon, Popover, Button } from '@wordpress/components';
+import { Icon, Popover, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { brush, cloud, code, envelope, globe, info, plugins, wordpress } from '@wordpress/icons';
-import { Link as UILink } from '@wordpress/ui';
+import { Link as UILink, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
 import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
-import { paymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
-import { purchaseSettingsRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPaymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
+import { billingPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import {
@@ -38,7 +38,7 @@ import {
 	getNextRenewalDate,
 } from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
-import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
+import type { DomainSummary, StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
 import type { ColumnStyle, SortDirection, View, Fields } from '@wordpress/dataviews';
 import type { ReactNode, ComponentProps, ReactElement } from 'react';
 
@@ -200,7 +200,7 @@ function BackupPaymentMethodNotice() {
 	const noticeText = createInterpolateElement(
 		__( 'If the renewal fails, a <link>backup payment method</link> may be used.' ),
 		{
-			link: <RouterLink to={ paymentMethodsRoute.fullPath } />,
+			link: <RouterLink to={ billingPaymentMethodsRoute.fullPath } />,
 		}
 	);
 	return <BillingPurchaseInfoPopover>{ noticeText }</BillingPurchaseInfoPopover>;
@@ -276,7 +276,7 @@ function PurchaseSettingLink( {
 	return (
 		<Link
 			{ ...props }
-			to={ purchaseSettingsRoute.fullPath }
+			to={ billingPurchaseRoute.fullPath }
 			params={ Object.assign( {}, props.params, { purchaseId: purchase.ID } ) }
 			title={ __( 'Manage purchase' ) }
 			disabled={ disabled }
@@ -291,8 +291,11 @@ function PurchaseSettingLink( {
 	);
 }
 
+export type DomainOnlySite = Pick< DomainSummary, 'blog_id' | 'blog_name' | 'site_slug' >;
+
 export function getFields( {
 	sites,
+	domainOnlySites = [],
 	paymentMethods,
 	transferredPurchases,
 	siteFilter,
@@ -300,6 +303,7 @@ export function getFields( {
 	canFilterBySite = true,
 }: {
 	sites: Site[];
+	domainOnlySites?: DomainOnlySite[];
 	paymentMethods: Array< StoredPaymentMethod >;
 	transferredPurchases: Array< Purchase >;
 	siteFilter?: number;
@@ -312,7 +316,19 @@ export function getFields( {
 
 	// No point in having a filter if there's only one site, or if the host has
 	// already scoped this screen to one site.
-	const shouldAllowSiteFilter = canFilterBySite && sites.length > 1;
+	const filterableSites = [
+		...sites.map( ( { ID, name, slug } ) => ( { ID, name, slug } ) ),
+		...domainOnlySites.map( ( { blog_id, blog_name, site_slug } ) => ( {
+			ID: blog_id,
+			name: blog_name,
+			slug: site_slug,
+		} ) ),
+	];
+	// The sites list leaves out domain-only sites, so a purchase on one has no
+	// site in it even though the user still has access.
+	const isSiteMissing = ( purchase: Purchase, site?: Site ) =>
+		! site && ! domainOnlySites.some( ( { blog_id } ) => blog_id === purchase.blog_id );
+	const shouldAllowSiteFilter = canFilterBySite && filterableSites.length > 1;
 	return [
 		{
 			id: 'site',
@@ -323,7 +339,7 @@ export function getFields( {
 			enableHiding: false,
 			...( shouldAllowSiteFilter
 				? {
-						elements: sites.map( ( site ) => {
+						elements: filterableSites.map( ( site ) => {
 							return { value: String( site.ID ), label: `${ site.name } (${ site.slug })` };
 						} ),
 						filterBy: { operators: [ 'isAny' ], ...( siteFilter && { isPrimary: true } ) },
@@ -368,7 +384,7 @@ export function getFields( {
 			render: ( { item }: { item: Purchase } ) => {
 				const isTransferred = isTransferredOwnership( item.ID, transferredPurchases );
 				return (
-					<HStack justify="flex-start" spacing={ 1 }>
+					<Stack gap="xs" align="center" justify="flex-start">
 						<PurchaseSettingLink purchase={ item } disabled={ isTransferred }>
 							{ isGiftedPlanPurchase( item ) ? (
 								<GiftPurchaseTitle purchase={ item } />
@@ -378,7 +394,7 @@ export function getFields( {
 						</PurchaseSettingLink>
 						<ReceivedGiftBadge purchase={ item } />
 						<OwnerInfo purchase={ item } isTransferredOwnership={ isTransferred } />
-					</HStack>
+					</Stack>
 				);
 			},
 		},
@@ -405,7 +421,10 @@ export function getFields( {
 								{ isGiftedPlanPurchase( item ) ? (
 									<GiftPurchaseStatusBadge purchase={ item } />
 								) : (
-									<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
+									<PurchaseNextRenewal
+										purchase={ item }
+										isSiteMissing={ isSiteMissing( item, site ) }
+									/>
 								) }
 							</div>
 						) }
@@ -519,7 +538,7 @@ export function getFields( {
 				return isGiftedPlanPurchase( item ) ? (
 					<GiftPurchaseStatusBadge purchase={ item } />
 				) : (
-					<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
+					<PurchaseNextRenewal purchase={ item } isSiteMissing={ isSiteMissing( item, site ) } />
 				);
 			},
 		},
@@ -553,7 +572,7 @@ export function getFields( {
 				return (
 					<PurchasePaymentMethodCell
 						purchase={ item }
-						isSiteMissing={ ! site }
+						isSiteMissing={ isSiteMissing( item, site ) }
 						isBackupMethodAvailable={ isBackupMethodAvailable }
 					/>
 				);

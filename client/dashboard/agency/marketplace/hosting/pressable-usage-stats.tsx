@@ -1,6 +1,7 @@
 import { formatNumber, formatNumberCompact } from '@automattic/number-formatters';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Stat } from '../../../components/stat';
 import type { PressableCapacity } from './lib/pressable-capacity';
 import type { AgencyPressableUsage } from '@automattic/api-core';
@@ -25,7 +26,7 @@ export default function PressableUsageStats( {
 	const visitsPercent = percentage( visitsUsed, capacity.visits );
 
 	return (
-		<VStack spacing={ 4 } alignment="stretch">
+		<Stack direction="column" gap="lg" align="stretch">
 			{ ! usage && (
 				<Text variant="muted">{ __( 'View your usage data here when it’s available.' ) }</Text>
 			) }
@@ -71,6 +72,6 @@ export default function PressableUsageStats( {
 				progressValue={ storagePercent }
 				progressColor={ storagePercent > USAGE_WARNING_THRESHOLD ? 'alert-yellow' : undefined }
 			/>
-		</VStack>
+		</Stack>
 	);
 }

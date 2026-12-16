@@ -41,10 +41,6 @@ async function renderLoadedHook( agency: nock.Scope ) {
 }
 
 describe( 'useCanTagSitesForCommission', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'returns false and omits the incentive tag while the agency is still loading', async () => {
 		const agency = mockAgency();
 

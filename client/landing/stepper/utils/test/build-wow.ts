@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import config from '@automattic/calypso-config';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';

@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import DomainAddDNS from '..';
+import DomainDnsAddScreen from '..';
 import { render } from '../../../../../../../test-utils';
 import type { Domain, DnsRecord } from '@automattic/api-core';
 
@@ -54,10 +54,10 @@ async function selectType( type: string ) {
 const getTtlInput = () => screen.getByRole( 'spinbutton', { name: /TTL/ } );
 const getNameInput = () => screen.getByRole( 'textbox', { name: /Name/ } );
 
-describe( '<DomainAddDNS>', () => {
+describe( '<DomainDnsAddScreen>', () => {
 	test( 'pre-fills the TTL of the existing records with the same name and type', async () => {
 		mockApi();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'MX' );
 
@@ -67,7 +67,7 @@ describe( '<DomainAddDNS>', () => {
 	test( 'uses the default TTL when no existing record has the same name and type', async () => {
 		const user = userEvent.setup();
 		mockApi();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'MX' );
 		await user.type( getNameInput(), 'mail' );
@@ -78,7 +78,7 @@ describe( '<DomainAddDNS>', () => {
 	test( 'keeps a TTL the user typed when the name changes', async () => {
 		const user = userEvent.setup();
 		mockApi();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'MX' );
 		await user.clear( getTtlInput() );
@@ -92,7 +92,7 @@ describe( '<DomainAddDNS>', () => {
 		const user = userEvent.setup();
 		mockApi();
 		const { scope, getRecordsToAdd } = mockUpdateDns();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'MX' );
 		await user.type( screen.getByRole( 'textbox', { name: 'Handled by' } ), 'mx-c.example.net' );
@@ -106,7 +106,7 @@ describe( '<DomainAddDNS>', () => {
 		const user = userEvent.setup();
 		mockApi();
 		const { scope } = mockUpdateDns();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'MX' );
 		await user.type( screen.getByRole( 'textbox', { name: 'Handled by' } ), 'mx-c.example.net' );
@@ -124,7 +124,7 @@ describe( '<DomainAddDNS>', () => {
 		const user = userEvent.setup();
 		mockApi();
 		const { scope } = mockUpdateDns();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'CNAME' );
 		await user.type( getNameInput(), 'a' );
@@ -140,7 +140,7 @@ describe( '<DomainAddDNS>', () => {
 		const user = userEvent.setup();
 		mockApi();
 		const { scope, getRecordsToAdd } = mockUpdateDns();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'TXT' );
 		await user.type( getNameInput(), '_dmarc' );
@@ -156,7 +156,7 @@ describe( '<DomainAddDNS>', () => {
 	test( 'shows the common record types first and the rest on request', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		expect( await screen.findByRole( 'radio', { name: 'TXT' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'radio', { name: 'AAAA' } ) ).not.toBeInTheDocument();
@@ -177,7 +177,7 @@ describe( '<DomainAddDNS>', () => {
 	test( 'keeps a selected uncommon record type visible after showing fewer types', async () => {
 		mockApi();
 		const user = userEvent.setup();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Show all record types' } ) );
 		await selectType( 'AAAA' );
@@ -189,7 +189,7 @@ describe( '<DomainAddDNS>', () => {
 
 	test( 'explains when to pick TXT over CNAME', async () => {
 		mockApi();
-		render( <DomainAddDNS /> );
+		render( <DomainDnsAddScreen /> );
 
 		await selectType( 'TXT' );
 

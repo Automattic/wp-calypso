@@ -1,7 +1,4 @@
 export interface CancelPurchaseState {
-	atomicRevertCheckOne?: boolean;
-	atomicRevertCheckTwo?: boolean;
-	atomicRevertConfirmed?: boolean;
 	cancelBundledDomain?: boolean;
 	cancelIntent?: 'refund' | null;
 	confirmCancelBundledDomain?: boolean;

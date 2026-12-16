@@ -5,9 +5,9 @@ import {
 	Modal,
 	TextareaControl,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import { getFeedbackCopy, type FeedbackCopyArgs } from './copy';
@@ -55,7 +55,7 @@ export default function MilestoneFeedbackModal( {
 			shouldCloseOnEsc={ ! isSubmitting }
 			shouldCloseOnClickOutside={ false }
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Text>{ description }</Text>
 				<ExperienceControl
 					label={ __( 'What was your experience like?' ) }
@@ -63,7 +63,7 @@ export default function MilestoneFeedbackModal( {
 					onChange={ setRating }
 				/>
 				{ suggestion && (
-					<VStack spacing={ 2 } role="group" aria-labelledby={ suggestionLabelId }>
+					<Stack direction="column" gap="sm" role="group" aria-labelledby={ suggestionLabelId }>
 						<Text id={ suggestionLabelId }>{ suggestion.label }</Text>
 						{ suggestion.options.map( ( option ) => (
 							<CheckboxControl
@@ -74,7 +74,7 @@ export default function MilestoneFeedbackModal( {
 								onChange={ () => toggleSuggestion( option.value ) }
 							/>
 						) ) }
-					</VStack>
+					</Stack>
 				) }
 				<TextareaControl
 					__nextHasNoMarginBottom
@@ -105,7 +105,7 @@ export default function MilestoneFeedbackModal( {
 						{ __( 'Send your feedback' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

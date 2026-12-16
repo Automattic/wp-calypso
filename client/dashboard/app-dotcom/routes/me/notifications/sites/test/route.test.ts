@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockSite,
 	mockSites,
 	mockUserSettings,
 	renderRoute,
@@ -15,7 +14,6 @@ describe( '/me/notifications/sites', () => {
 	beforeEach( () => {
 		mockUserSettings();
 		mockSites();
-		mockSite();
 	} );
 
 	test( 'renders', async () => {

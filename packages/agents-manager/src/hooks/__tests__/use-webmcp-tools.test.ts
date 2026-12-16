@@ -14,8 +14,19 @@ import type { WebMcpTool } from '../../webmcp/types';
 import type { Ability } from '@wordpress/abilities';
 
 const { stopRegistrySubscription } = vi.hoisted( () => ( { stopRegistrySubscription: vi.fn() } ) );
+let mockIsWebMcpDisabled = false;
 
 vi.mock( '@wordpress/api-fetch' );
+
+vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
+	useSelect: ( mapSelect: ( select: () => unknown ) => unknown ) =>
+		mapSelect( () => ( {
+			getAgentsManagerState: () => ( { isWebMcpDisabled: mockIsWebMcpDisabled } ),
+		} ) ),
+} ) );
+
+vi.mock( '../../stores', () => ( { AGENTS_MANAGER_STORE: 'agents-manager' } ) );
 
 vi.mock( '../../utils/canvas-binding', () => ( { resolveCanvasKey: vi.fn( () => 'page:1' ) } ) );
 
@@ -54,15 +65,13 @@ describe( 'useWebMcpTools', () => {
 	beforeEach( () => {
 		vi.mocked( apiFetch ).mockReset().mockResolvedValue( [] );
 		document.body.className = 'site-editor-php';
-		window.history.replaceState( {}, '', '/' );
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
+		window.pagenow = 'site-editor';
+		mockIsWebMcpDisabled = false;
 		Object.defineProperty( navigator, 'modelContext', { configurable: true, value: undefined } );
 	} );
 
 	afterEach( () => {
-		delete ( globalThis as { agentsManagerData?: unknown } ).agentsManagerData;
+		delete window.pagenow;
 		Object.defineProperty( document, 'modelContext', { configurable: true, value: undefined } );
 	} );
 
@@ -197,9 +206,6 @@ describe( 'useWebMcpTools', () => {
 		};
 		document.body.className = 'wp-admin';
 		window.pagenow = 'woocommerce_page_wc-orders';
-		onTestFinished( () => {
-			delete window.pagenow;
-		} );
 
 		const { unmount } = renderHook( () =>
 			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
@@ -303,14 +309,17 @@ describe( 'useWebMcpTools', () => {
 		);
 	} );
 
-	it( 'does not load tools outside development mode', async () => {
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: false,
-		};
+	it.each< [ string, boolean, string | undefined, boolean ] >( [
+		[ 'turned off', true, 'site-editor', true ],
+		[ 'outside wp-admin', false, undefined, true ],
+		[ 'in a browser without WebMCP', false, 'site-editor', false ],
+	] )( 'does not load tools %s', async ( _case, isDisabled, pagenow, hasWebMcp ) => {
+		mockIsWebMcpDisabled = isDisabled;
+		window.pagenow = pagenow;
 		const registerTool = vi.fn();
 		Object.defineProperty( document, 'modelContext', {
 			configurable: true,
-			value: { registerTool },
+			value: hasWebMcp ? { registerTool } : undefined,
 		} );
 		const toolProvider: ToolProvider = {
 			getAbilities: vi.fn( async () => [ ability ] ),
@@ -320,10 +329,11 @@ describe( 'useWebMcpTools', () => {
 		const { unmount } = renderHook( () =>
 			useWebMcpTools( { providers: { toolProvider }, scope: 'site-1' } )
 		);
-		await Promise.resolve();
+		onTestFinished( unmount );
 
+		await new Promise( ( resolve ) => setTimeout( resolve ) );
+
+		expect( toolProvider.getAbilities ).not.toHaveBeenCalled();
 		expect( registerTool ).not.toHaveBeenCalled();
-
-		unmount();
 	} );
 } );

@@ -1,13 +1,9 @@
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useDispatch, useRegistry } from '@wordpress/data';
 import { DataViews as WPDataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useId, useState } from 'react';
 import { Card, CardBody, CardFooter } from '../../../../components/card';
 import { DataViewsActionModal } from '../../../../components/dataviews-action-modal';
@@ -109,8 +105,8 @@ function DomainCard( {
 	return (
 		<Card className="domain-cards__card" size="small" role="group" aria-labelledby={ titleId }>
 			<CardBody className="domain-cards__body">
-				<HStack alignment="topLeft" spacing={ 2 }>
-					<VStack className="domain-cards__title" spacing={ 1 }>
+				<Stack gap="sm" align="flex-start" justify="flex-start">
+					<Stack direction="column" gap="xs" className="domain-cards__title">
 						<Heading
 							id={ titleId }
 							level={ 3 }
@@ -131,8 +127,8 @@ function DomainCard( {
 								{ note }
 							</Text>
 						) }
-					</VStack>
-				</HStack>
+					</Stack>
+				</Stack>
 				<dl className="domain-cards__fields">
 					{ fields.map(
 						( field ) =>
@@ -212,16 +208,21 @@ export function DomainCardsLayout( {
 	return (
 		<>
 			{ /* These class names give the toolbar the same padding as DataViews' default composition. */ }
-			<HStack className="dataviews__view-actions" alignment="top" justify="space-between">
-				<HStack className="dataviews__search" justify="flex-start" expanded={ false }>
+			<Stack
+				gap="sm"
+				align="flex-start"
+				justify="space-between"
+				className="dataviews__view-actions"
+			>
+				<Stack gap="sm" align="center" justify="flex-start" className="dataviews__search">
 					<WPDataViews.Search />
 					<WPDataViews.FiltersToggle />
-				</HStack>
-				<HStack justify="flex-end" expanded={ false } spacing={ 1 }>
+				</Stack>
+				<Stack gap="xs" align="center" justify="flex-end">
 					<WPDataViews.LayoutSwitcher />
 					<WPDataViews.ViewConfig />
-				</HStack>
-			</HStack>
+				</Stack>
+			</Stack>
 			<WPDataViews.FiltersToggled className="dataviews-filters__container" />
 			{ data.length > 0 ? (
 				<Grid

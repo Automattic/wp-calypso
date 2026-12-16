@@ -144,7 +144,6 @@ module.exports = {
 				if (
 					! [
 						'lodash',
-						'lodash-es',
 						'react',
 						'react-dom',
 						'react-dom/client',
