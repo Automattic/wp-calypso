@@ -250,8 +250,8 @@ describe( 'SiteStarterDetails', () => {
 
 		const prompt = [
 			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, ask the user the following questions:',
-			'- What’s your bakery called?',
-			'- Town & opening hours',
+			'1. What’s your bakery called?',
+			'2. Town & opening hours',
 			'Edit the text and images on the site to fit the answers.',
 		].join( '\n' );
 		const link = screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } );

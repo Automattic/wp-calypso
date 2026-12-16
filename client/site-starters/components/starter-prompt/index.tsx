@@ -37,7 +37,7 @@ export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[]
 	const copyStarter = `Use the WordPress.com connector to copy the ${ slug } starter site.`;
 	const labels = getSupportedQuestions( questions )
 		.filter( ( { label } ) => label.trim() )
-		.map( ( { label } ) => `- ${ label }` );
+		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
 
 	if ( ! labels.length ) {
 		return `${ copyStarter } Then, edit the text and images on the site.`;
