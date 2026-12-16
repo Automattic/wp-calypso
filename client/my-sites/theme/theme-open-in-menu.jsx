@@ -102,7 +102,7 @@ export default function ThemeOpenInMenu( {
 
 	return (
 		<Menu.Root modal={ ! inPreview }>
-			<Menu.Trigger render={ <Button primary={ inPreview } className="theme__open-in-button" /> }>
+			<Menu.Trigger render={ <Button className="theme__open-in-button" /> }>
 				{ translate( 'Start with AI' ) }
 				<Icon icon={ chevronDown } size={ 18 } />
 			</Menu.Trigger>
