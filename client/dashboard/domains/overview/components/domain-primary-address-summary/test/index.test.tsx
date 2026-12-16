@@ -1,8 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { DomainSubtype, type Domain, type Site, type User } from '@automattic/api-core';
-import { siteByIdQuery } from '@automattic/api-queries';
+import {
+	DomainSubtype,
+	type Domain,
+	type DomainForwarding,
+	type Site,
+	type User,
+} from '@automattic/api-core';
+import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import DomainPrimaryAddressSummary from '..';
@@ -20,12 +26,14 @@ function renderSummary( {
 	planFeatures = [],
 	isFreePlan = true,
 	isRedirect = false,
+	forwards = [],
 	user = userRequiringPlan,
 }: {
 	domain?: Partial< Domain >;
 	planFeatures?: string[];
 	isFreePlan?: boolean;
 	isRedirect?: boolean;
+	forwards?: Partial< DomainForwarding >[];
 	user?: User;
 } = {} ) {
 	const domain = {
@@ -49,6 +57,10 @@ function renderSummary( {
 		site_migration: {},
 		options: { is_redirect: isRedirect },
 	} as unknown as Site );
+	queryClient.setQueryData(
+		domainForwardingQuery( domain.domain ).queryKey,
+		forwards as DomainForwarding[]
+	);
 
 	return render( <DomainPrimaryAddressSummary domain={ domain } />, { queryClient, user } );
 }
@@ -70,6 +82,19 @@ describe( 'DomainPrimaryAddressSummary', () => {
 		expect( row ).toHaveTextContent( 'Redirects to example.wordpress.com' );
 		expect( row ).not.toHaveTextContent( 'Upgrade to make primary' );
 		expect( row ).toHaveAttribute( 'href', '/sites/example.wordpress.com/domains' );
+	} );
+
+	test( 'names the forward target when a forward of the whole domain exists', async () => {
+		renderSummary( {
+			forwards: [
+				{ subdomain: 'blog', target_host: 'blog.example.org' },
+				{ subdomain: '', target_host: 'example.org' },
+			],
+		} );
+
+		const row = await screen.findByRole( 'link', { name: /Primary site address/ } );
+		expect( row ).toHaveTextContent( 'Forwards to example.org' );
+		expect( row ).not.toHaveTextContent( 'Redirects to' );
 	} );
 
 	test( 'marks the primary domain as primary', async () => {

@@ -1,5 +1,5 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { siteByIdQuery } from '@automattic/api-queries';
+import { domainForwardingQuery, siteByIdQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
@@ -28,6 +28,10 @@ export default function DomainPrimaryAddressSummary( {
 	const { data: site } = useQuery( {
 		...siteByIdQuery( domain.blog_id ),
 		enabled: ! domain.is_domain_only_site,
+	} );
+	const { data: forwards } = useQuery( {
+		...domainForwardingQuery( domain.domain ),
+		enabled: ! domain.is_domain_only_site && ! domain.primary_domain,
 	} );
 
 	if (
@@ -59,10 +63,20 @@ export default function DomainPrimaryAddressSummary( {
 		return null;
 	}
 
-	// translators: %s is the site address that visitors to this domain are sent to, e.g. example.wordpress.com.
-	const redirectsText = sprintf( __( 'Redirects to %s' ), getSiteDisplayUrl( site ) );
+	// A forward of the whole domain takes priority over the redirect to the site address.
+	const rootForward = forwards?.find(
+		( forward ) => ! forward.subdomain && forward.is_active !== false
+	);
+	let destinationText;
+	if ( rootForward ) {
+		// translators: %s is the host that a domain forward sends visitors to, e.g. example.org.
+		destinationText = sprintf( __( 'Forwards to %s' ), rootForward.target_host );
+	} else {
+		// translators: %s is the site address that visitors to this domain are sent to, e.g. example.wordpress.com.
+		destinationText = sprintf( __( 'Redirects to %s' ), getSiteDisplayUrl( site ) );
+	}
 	// A domain that does not point to WordPress.com does not redirect to the site address.
-	const showRedirect = domain.points_to_wpcom;
+	const showDestination = domain.points_to_wpcom;
 
 	if ( ! canUserSetPrimaryDomain( site, user ) ) {
 		return (
@@ -70,7 +84,7 @@ export default function DomainPrimaryAddressSummary( {
 				href={ getSitePlanUpgradeUrl( site ) }
 				title={ title }
 				badges={ [
-					...( showRedirect ? [ { text: redirectsText, intent: 'medium' as const } ] : [] ),
+					...( showDestination ? [ { text: destinationText, intent: 'medium' as const } ] : [] ),
 					{ text: __( 'Upgrade to make primary' ) },
 				] }
 				density="medium"
@@ -84,7 +98,7 @@ export default function DomainPrimaryAddressSummary( {
 		<RouterLinkSummaryButton
 			to={ `/sites/${ site.slug }/domains` }
 			title={ title }
-			badges={ showRedirect ? [ { text: redirectsText } ] : [] }
+			badges={ showDestination ? [ { text: destinationText } ] : [] }
 			density="medium"
 			disabled={ isDisabled }
 			onClick={ () => onClick?.( 'change' ) }
