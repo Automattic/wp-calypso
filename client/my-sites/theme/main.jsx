@@ -1334,7 +1334,8 @@ class ThemeSheet extends Component {
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
 					newSiteTheme={
-						this.props.themeTier?.slug === 'free' && this.props.stylesheet?.startsWith( 'pub/' )
+						! this.props.isExternallyManagedTheme &&
+						/^(pub|premium)\//.test( this.props.stylesheet ?? '' )
 							? this.props.themeId
 							: undefined
 					}
