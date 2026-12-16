@@ -22,7 +22,6 @@ vi.mock( '@automattic/load-script', () => ( { loadScript: vi.fn( () => Promise.r
 
 const API = 'https://public-api.wordpress.com';
 const PAGE = '/me/security/social-logins';
-const CLAUDE_QUERY = '?signin_claude=1';
 const GRANT_FAILURE = { error: 'claude_grant_invalid', message: 'GRANT-MESSAGE' };
 
 const enableFlags = ( ...flags: string[] ) =>
@@ -87,18 +86,10 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		vi.mocked( isEnabled ).mockReset();
 	} );
 
-	test( 'hides the Claude row when the URL does not ask for it', () => {
+	test( 'shows a Claude row when sign-in-with-claude is on', () => {
 		enableFlags( 'sign-in-with-claude', 'sign-in-with-paypal' );
 
-		renderPage( { connections: [ { service: 'claude', service_user_email: 'a@example.com' } ] } );
-
-		expect( rowTitles() ).toEqual( [ 'Google', 'Apple', 'GitHub', 'PayPal' ] );
-	} );
-
-	test( 'shows a Claude row when the URL asks for it', () => {
-		enableFlags( 'sign-in-with-claude', 'sign-in-with-paypal' );
-
-		renderPage( { query: CLAUDE_QUERY } );
+		renderPage();
 
 		expect( rowTitles() ).toEqual( [ 'Google', 'Apple', 'Claude', 'GitHub', 'PayPal' ] );
 		expect( screen.getAllByRole( 'button', { name: 'Connect' } ) ).toHaveLength( 5 );
@@ -163,7 +154,6 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		const name = /^Use Claude with your WordPress\.com sites/;
 
 		const { unmount } = renderPage( {
-			query: CLAUDE_QUERY,
 			connections: [
 				{ service: 'claude', service_user_email: 'a@example.com' },
 				{ service: 'google', service_user_email: 'g@example.com' },
@@ -178,7 +168,7 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		expect( link ).toHaveAttribute( 'rel', expect.stringContaining( 'noopener' ) );
 		unmount();
 
-		renderPage( { query: CLAUDE_QUERY } );
+		renderPage();
 
 		expect( screen.getByText( 'Claude' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name } ) ).not.toBeInTheDocument();
@@ -189,7 +179,6 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		enableFlags( 'sign-in-with-claude' );
 		const disconnects = mockSocialLogin( 'disconnect' );
 		const { recordTracksEvent } = renderPage( {
-			query: CLAUDE_QUERY,
 			connections: [ { service: 'claude', service_user_email: 'a@example.com' } ],
 		} );
 
