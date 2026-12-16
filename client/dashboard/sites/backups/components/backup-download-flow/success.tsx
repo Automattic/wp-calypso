@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { Notice, NoticeActionButton } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -30,7 +30,7 @@ function SiteBackupDownloadSuccess( {
 				</NoticeActionButton>
 			}
 		>
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<Text>
 					{ sprintf(
 						/* translators: %s is the date of the download point */
@@ -43,7 +43,7 @@ function SiteBackupDownloadSuccess( {
 						'For your convenience, we’ve emailed you a link to your downloadable backup file.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

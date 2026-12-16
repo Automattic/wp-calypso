@@ -1,10 +1,11 @@
 import { getRefusedKnownThreats } from '@automattic/api-core';
 import { siteBackupRestoreInitiateMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -181,7 +182,7 @@ function SiteBackupRestoreForm( {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<p ref={ restorePointRef } tabIndex={ -1 }>
 					{ createInterpolateElement(
 						__( 'Choose what to restore from your <restorePointDate /> backup:' ),
@@ -235,7 +236,7 @@ function SiteBackupRestoreForm( {
 						</Text>
 					) }
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
