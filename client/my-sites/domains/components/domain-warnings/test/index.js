@@ -7,6 +7,7 @@ import {
 	MAP_EXISTING_DOMAIN_UPDATE_DNS,
 	MAP_SUBDOMAIN,
 } from '@automattic/urls';
+import { screen } from '@testing-library/react';
 import moment from 'moment';
 import { createRef } from 'react';
 import { vi } from 'vitest';
@@ -236,6 +237,42 @@ describe( 'index', () => {
 				"Some of your domains' name server records need to be configured"
 			);
 			expect( links.some( ( link ) => link.href === MAP_EXISTING_DOMAIN_UPDATE_DNS ) ).toBeTruthy();
+		} );
+	} );
+
+	describe( 'expired domain in auction', () => {
+		const renderExpiredDomain = ( domainProps ) =>
+			renderWithProvider(
+				<DomainWarnings
+					translate={ translate }
+					moment={ moment }
+					selectedSite={ { domain: 'example.com' } }
+					allowedRules={ [ 'expiredDomainsCanManage' ] }
+					domain={ {
+						name: 'example.com',
+						type: domainTypes.REGISTERED,
+						currentUserCanManage: true,
+						expired: true,
+						expiry: moment().subtract( 35, 'days' ).toISOString(),
+						aftermarketAuction: true,
+						subscriptionId: '123',
+						...domainProps,
+					} }
+				/>
+			);
+
+		test( 'should link to the renewal checkout while the domain is renewable', () => {
+			const { container } = renderExpiredDomain( { isRenewable: true } );
+
+			expect( screen.getByRole( 'link' ) ).toHaveAttribute( 'href', '/checkout/renew/123' );
+			expect( container ).not.toHaveTextContent( 'no longer available to manage or renew' );
+		} );
+
+		test( 'should say the domain cannot be renewed once it is not renewable', () => {
+			const { container } = renderExpiredDomain( { isRenewable: false } );
+
+			expect( screen.getByRole( 'link' ) ).not.toHaveAttribute( 'href', '/checkout/renew/123' );
+			expect( container ).toHaveTextContent( 'no longer available to manage or renew' );
 		} );
 	} );
 
