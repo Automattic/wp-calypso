@@ -24,6 +24,17 @@ vi.mock( 'i18n-calypso', () =>
 	} )
 );
 
+const previewProps = vi.hoisted( () => ( {
+	current: null as { onHomeReady?: ( ready: boolean ) => void } | null,
+} ) );
+
+vi.mock( '../stream/html-preview', () => ( {
+	BuildHtmlPreview: ( props: { onHomeReady?: ( ready: boolean ) => void } ) => {
+		previewProps.current = props;
+		return null;
+	},
+} ) );
+
 const idleState = {
 	retryBuild: null,
 	isRetryingBuild: false,
@@ -99,6 +110,33 @@ describe( 'SiteGenerationView progress and fallback states', () => {
 		expect( liveCanvas.getByRole( 'heading', { name: 'Palette' } ) ).toBeVisible();
 		expect( liveCanvas.queryByRole( 'button' ) ).not.toBeInTheDocument();
 		expect( container.querySelector( '.site-generation__page-preview' ) ).toBeNull();
+	} );
+
+	it( 'keeps the placeholder for a starter build until its first page can be shown', () => {
+		const info = {
+			...progressStream.info,
+			graph: 'starter',
+			capabilities: [ 'progress', 'images', 'preview:dsl-html' ],
+			previewUrl: 'https://example.com/preview',
+		};
+		const { container } = render(
+			<SiteGenerationView
+				onReload={ vi.fn() }
+				state={ { ...idleState, status: 'working', steps: [], streamInfo: info } }
+				stream={ { ...progressStream, info } }
+				streamRequested
+			/>
+		);
+		const placeholder = () => container.querySelector( '.site-generation__page-preview' );
+
+		expect( placeholder() ).toBeVisible();
+		expect( screen.queryByText( 'Your site is taking shape' ) ).not.toBeInTheDocument();
+
+		act( () => previewProps.current?.onHomeReady?.( true ) );
+
+		expect( placeholder() ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'region', { name: 'Live site build' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'radio' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the planned pages and image slots in the brief, but not section names', () => {

@@ -617,6 +617,10 @@ type CanvasProps = {
 	imageBaseUrl?: string;
 	hostState?: string;
 	isComplete?: boolean;
+	/** False for a build that takes its design from a starter, so there is none to follow. */
+	hasDesign?: boolean;
+	/** Whether the canvas has moved on to the page renders. */
+	onHandOff?: ( handedOff: boolean ) => void;
 	onPreviewReady?: ( ready: boolean ) => void;
 };
 
@@ -644,6 +648,8 @@ function Canvas( {
 	reassurance,
 	hostState,
 	isComplete: isCompleteProp = false,
+	hasDesign = true,
+	onHandOff,
 	onPreviewReady,
 }: CanvasProps ) {
 	const [ handedOff, setHandedOff ] = useState( false );
@@ -715,6 +721,10 @@ function Canvas( {
 		onPreviewReady?.( previewReady );
 	}, [ onPreviewReady, previewReady ] );
 
+	useEffect( () => {
+		onHandOff?.( handedOff );
+	}, [ onHandOff, handedOff ] );
+
 	return (
 		<section
 			aria-label={ __( 'Live site build' ) }
@@ -729,24 +739,30 @@ function Canvas( {
 				</p>
 			) }
 
-			{ handedOff && canPreview && <ViewSwitch onChange={ setChosenView } view={ view } /> }
+			{ hasDesign && handedOff && canPreview && (
+				<ViewSwitch onChange={ setChosenView } view={ view } />
+			) }
 
 			<div className="site-generation-canvas__body">
-				<div
-					className="site-generation-canvas__design"
-					aria-hidden={ view !== 'design' }
-					inert={ view !== 'design' }
-				>
-					<DesignBrief
-						imageSources={ imageSources }
-						isComplete={ isComplete }
-						isFinishing={ isFinishing }
-						isGenerating={ isGenerating }
-						onJump={ canPreview && handedOff ? handleJump : undefined }
-						stream={ stream }
-					/>
-					{ reassurance && <p className="site-generation-canvas__reassurance">{ reassurance }</p> }
-				</div>
+				{ hasDesign && (
+					<div
+						className="site-generation-canvas__design"
+						aria-hidden={ view !== 'design' }
+						inert={ view !== 'design' }
+					>
+						<DesignBrief
+							imageSources={ imageSources }
+							isComplete={ isComplete }
+							isFinishing={ isFinishing }
+							isGenerating={ isGenerating }
+							onJump={ canPreview && handedOff ? handleJump : undefined }
+							stream={ stream }
+						/>
+						{ reassurance && (
+							<p className="site-generation-canvas__reassurance">{ reassurance }</p>
+						) }
+					</div>
+				) }
 				{ stream && canPreview && (
 					<div
 						className="site-generation-canvas__site"
