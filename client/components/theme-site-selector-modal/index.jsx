@@ -2,27 +2,110 @@ import './style.scss';
 import { browserLocation } from '@automattic/calypso-url';
 import {
 	Button,
-	Card,
-	CardBody,
+	Dropdown,
+	ExternalLink,
 	Modal,
 	Notice,
 	Spinner,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { plus } from '@wordpress/icons';
+import { Icon, info, plus } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import SiteSelector from 'calypso/components/site-selector';
+import {
+	getUserVisibleSiteCountForPlatform,
+	MANAGE_HIDDEN_SITES_URL,
+} from 'calypso/components/site-selector/utils';
 import { navigate } from 'calypso/lib/navigate';
 import { addSiteFragment } from 'calypso/lib/route';
 import { useSelector, useStore } from 'calypso/state';
+import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import getSitesItems from 'calypso/state/selectors/get-sites-items';
 import getVisibleSites from 'calypso/state/selectors/get-visible-sites';
-import { getSiteSlug, getSiteTitle } from 'calypso/state/sites/selectors';
+import { requestSites } from 'calypso/state/sites/actions';
+import {
+	getSiteSlug,
+	getSiteTitle,
+	hasAllSitesList,
+	isRequestingSites,
+} from 'calypso/state/sites/selectors';
 import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './create-site-with-theme';
+
+function HiddenSitesHelp( { descriptionId } ) {
+	const translate = useTranslate();
+	const description = translate( 'Hidden sites only appear in search results.' );
+
+	return (
+		<>
+			<span id={ descriptionId } hidden>
+				{ description }
+			</span>
+			<Dropdown
+				className="theme-site-selector-modal__search-help"
+				contentClassName="theme-site-selector-modal__search-popover"
+				popoverProps={ { inline: true, placement: 'bottom-end', offset: 6 } }
+				renderToggle={ ( { isOpen, onToggle } ) => (
+					<Button
+						__next40pxDefaultSize
+						size="compact"
+						icon={ info }
+						iconSize={ 20 }
+						label={ translate( 'About hidden sites' ) }
+						aria-expanded={ isOpen }
+						onClick={ onToggle }
+					/>
+				) }
+				renderContent={ () => (
+					<VStack spacing={ 2 } alignment="flex-start">
+						<span>{ description }</span>
+						<ExternalLink href={ MANAGE_HIDDEN_SITES_URL }>
+							{ translate( 'Manage hidden sites' ) }
+						</ExternalLink>
+					</VStack>
+				) }
+			/>
+		</>
+	);
+}
+
+function SitesPlaceholder() {
+	const translate = useTranslate();
+	const store = useStore();
+	const isRequesting = useSelector( isRequestingSites );
+	const [ hasStarted, setHasStarted ] = useState( false );
+
+	useEffect( () => {
+		// The layout usually starts this request before the picker opens.
+		if ( ! isRequestingSites( store.getState() ) && ! hasAllSitesList( store.getState() ) ) {
+			store.dispatch( requestSites() );
+		}
+		setHasStarted( true );
+	}, [ store ] );
+
+	return (
+		<div className="theme-site-selector-modal__list-status" role="status">
+			{ ! hasStarted || isRequesting ? (
+				<>
+					<Spinner />
+					{ translate( 'Loading sites…' ) }
+				</>
+			) : (
+				<>
+					{ translate( 'We couldn’t load your sites.' ) }
+					<Button
+						__next40pxDefaultSize
+						variant="link"
+						onClick={ () => store.dispatch( requestSites() ) }
+					>
+						{ translate( 'Try again' ) }
+					</Button>
+				</>
+			) }
+		</div>
+	);
+}
 
 /**
  * Lists the user's sites to pick one for a theme.
@@ -30,8 +113,8 @@ import { createSiteWithTheme, getCreateSiteWithThemeErrorMessage } from './creat
  * @param {boolean}  props.isOpen          Whether it's open.
  * @param {boolean}  props.navigateOnClose Whether picking a site navigates to the current route on it.
  * @param {Function} props.onClose         Called on close, with the site picked, if any.
- * @param {string}   [props.newSiteTheme]  A theme's stylesheet: offers a new site with it, first.
- * @param {string}   [props.newSiteThemeName]       The theme's name, shown while the new site is made.
+ * @param {string}   [props.newSiteTheme]  A theme's stylesheet to offer when creating a new site.
+ * @param {string}   [props.newSiteThemeName]       The name of the chosen theme.
  * @param {string}   [props.newSiteStyleVariation] The slug of the style variation the new site gets.
  * @param {Function} [props.onTrack]       Records a Tracks event about the new site: (name, props).
  */
@@ -46,13 +129,22 @@ export default function ThemeSiteSelectorModal( {
 } ) {
 	const store = useStore();
 	const translate = useTranslate();
+	const labelId = useId();
+	const descriptionId = useId();
+	const searchDescriptionId = useId();
 
 	const currentRoute = useSelector( getCurrentRoute );
-	const sites = useSelector( ( state ) => getSitesItems( state ) );
-	const visibleSites = useSelector( ( state ) => getVisibleSites( state ) );
-	const hasNonVisibleSites = Object.keys( sites ).length !== visibleSites.length;
+	const hasSiteList = useSelector( hasAllSitesList );
+	const user = useSelector( getCurrentUser );
+	const sites = useSelector( getSitesItems );
+	const visibleSites = useSelector( getVisibleSites );
+	// Reserve the list's space from the account counts while the full list is loading.
+	const visibleSiteCount = hasSiteList
+		? visibleSites.length
+		: getUserVisibleSiteCountForPlatform( user );
 
-	const [ isCreating, setIsCreating ] = useState( false );
+	const [ creationStage, setCreationStage ] = useState( null );
+	const isCreating = creationStage !== null;
 	const [ createError, setCreateError ] = useState( null );
 	// Bumped when a creation starts or the modal closes: a creation answers only while it's current,
 	// so one they walked away from can't send them anywhere.
@@ -61,7 +153,7 @@ export default function ThemeSiteSelectorModal( {
 		// A creation belongs to the open picker, theme and page it started on: closed, on another
 		// theme's sheet, or gone from the page (Back, another route), a late answer can't pull them
 		// away.
-		setIsCreating( false );
+		setCreationStage( null );
 		setCreateError( null );
 		return () => {
 			// A counter, not a DOM node: bumping its latest value is the point.
@@ -71,9 +163,8 @@ export default function ThemeSiteSelectorModal( {
 	}, [ isOpen, newSiteTheme, currentRoute ] );
 
 	const onSiteSelect = ( siteId ) => {
-		// A new site is on its way, and opening it is where they're headed.
 		if ( isCreating ) {
-			return;
+			return true;
 		}
 		const state = store.getState();
 
@@ -88,7 +179,7 @@ export default function ThemeSiteSelectorModal( {
 	const onRequestClose = () => {
 		if ( isCreating ) {
 			creationRef.current++;
-			setIsCreating( false );
+			setCreationStage( null );
 			onTrack( 'calypso_theme_site_selector_new_site_abandoned', { theme: newSiteTheme } );
 		}
 		onClose();
@@ -96,16 +187,22 @@ export default function ThemeSiteSelectorModal( {
 
 	const onCreateSite = async () => {
 		const creation = ++creationRef.current;
-		setIsCreating( true );
+		setCreationStage( 'creating' );
 		setCreateError( null );
 		onTrack( 'calypso_theme_site_selector_new_site_click', { theme: newSiteTheme } );
 		try {
 			const { siteId, siteSlug } = await createSiteWithTheme( newSiteTheme, {
 				styleVariation: newSiteStyleVariation,
+				onApplyingTheme: () => {
+					if ( creation === creationRef.current ) {
+						setCreationStage( 'theme' );
+					}
+				},
 			} );
 			if ( creation !== creationRef.current ) {
 				return;
 			}
+			setCreationStage( 'opening' );
 			onTrack( 'calypso_theme_site_selector_new_site_ready', {
 				theme: newSiteTheme,
 				blog_id: siteId,
@@ -124,7 +221,7 @@ export default function ThemeSiteSelectorModal( {
 				getCreateSiteWithThemeErrorMessage( error ) ??
 					translate( "We couldn't create your site. Please try again." )
 			);
-			setIsCreating( false );
+			setCreationStage( null );
 		}
 	};
 
@@ -132,91 +229,97 @@ export default function ThemeSiteSelectorModal( {
 		return null;
 	}
 
+	// Domain-only sites are excluded from search, even when hidden.
+	const hasHiddenSites =
+		hasSiteList &&
+		Object.values( sites ).some(
+			( site ) => site.visible === false && ! site.options?.is_domain_only
+		);
+
+	const getNewSiteDescription = () => {
+		switch ( creationStage ) {
+			case 'theme':
+				return newSiteThemeName
+					? translate( 'Applying %(themeName)s…', { args: { themeName: newSiteThemeName } } )
+					: translate( 'Applying your theme…' );
+			case 'opening':
+				return translate( 'Opening the editor…' );
+			case 'creating':
+				return translate( 'We’ll open the editor when it’s ready.' );
+			default:
+				return newSiteThemeName
+					? translate( 'Try %(themeName)s without changing your existing sites.', {
+							args: { themeName: newSiteThemeName },
+						} )
+					: translate( 'Try this theme without changing your existing sites.' );
+		}
+	};
+
 	return (
 		<Modal
 			overlayClassName="theme-site-selector-modal"
-			className={ isCreating ? 'is-creating' : undefined }
 			onRequestClose={ onRequestClose }
 			size="medium"
-			title={
-				isCreating
-					? undefined
-					: translate( 'Select a site', {
-							comment: 'Title for a modal dialog that lists all the user sites',
-						} )
-			}
-			contentLabel={ isCreating ? translate( 'Creating your site' ) : undefined }
+			title={ translate( 'Select a site', {
+				comment: 'Title for a modal dialog that lists all the user sites',
+			} ) }
 		>
-			<div className="theme-site-selector-modal__content">
-				{ isCreating ? (
-					<div className="theme-site-selector-modal__creating">
-						<VStack spacing={ 4 } role="status">
-							<HStack spacing={ 3 } justify="flex-start">
-								<Spinner />
-								<Heading level={ 1 } size={ 20 } weight={ 600 }>
-									{ translate( 'Creating your site' ) }
-								</Heading>
-							</HStack>
-							<p className="theme-site-selector-modal__creating-message">
-								{ newSiteThemeName
-									? translate(
-											"Setting up your site with the %(themeName)s theme. You'll be taken to the editor automatically.",
-											{ args: { themeName: newSiteThemeName } }
-										)
-									: translate(
-											"Setting up your site with this theme. You'll be taken to the editor automatically."
-										) }
-							</p>
-						</VStack>
-					</div>
-				) : (
-					<VStack spacing={ 6 }>
+			<VStack className="theme-site-selector-modal__content" spacing={ 0 }>
+				<VStack
+					className="theme-site-selector-modal__existing-sites"
+					style={ { '--visible-site-count': visibleSiteCount } }
+					spacing={ 0 }
+					inert={ isCreating }
+				>
+					<SiteSelector
+						showListBottomAdornment={ false }
+						searchDescribedBy={ hasHiddenSites ? searchDescriptionId : undefined }
+						searchControl={
+							hasHiddenSites && <HiddenSitesHelp descriptionId={ searchDescriptionId } />
+						}
+						sitesPlaceholder={ <SitesPlaceholder /> }
+						onSiteSelect={ onSiteSelect }
+						className="theme-site-selector-modal__selector"
+						searchPlaceholder={
+							newSiteTheme ? translate( 'Search by name or domain…' ) : undefined
+						}
+						// eslint-disable-next-line jsx-a11y/no-autofocus
+						autoFocus
+					/>
+				</VStack>
+				{ newSiteTheme && (
+					<VStack className="theme-site-selector-modal__footer" spacing={ 2 }>
+						<Button
+							__next40pxDefaultSize
+							className="theme-site-selector-modal__new-site-button"
+							aria-labelledby={ labelId }
+							aria-describedby={ descriptionId }
+							disabled={ isCreating }
+							accessibleWhenDisabled
+							onClick={ onCreateSite }
+						>
+							<span className="theme-site-selector-modal__icon" aria-hidden="true">
+								{ isCreating ? <Spinner /> : <Icon icon={ plus } /> }
+							</span>
+							<span className="theme-site-selector-modal__label" role="status" aria-atomic="true">
+								<span id={ labelId }>
+									{ isCreating
+										? translate( 'Creating your site' )
+										: translate( 'Create a new site' ) }
+								</span>
+								<span id={ descriptionId } className="theme-site-selector-modal__description">
+									{ getNewSiteDescription() }
+								</span>
+							</span>
+						</Button>
 						{ createError && (
 							<Notice status="error" isDismissible={ false }>
 								{ createError }
 							</Notice>
 						) }
-						{ newSiteTheme && (
-							<Card className="theme-site-selector-modal__new-site">
-								<CardBody>
-									<VStack spacing={ 4 }>
-										<Heading level={ 2 } size={ 15 } weight={ 500 }>
-											{ translate( 'Want a new site with this theme?' ) }
-										</Heading>
-										<Button
-											__next40pxDefaultSize
-											className="theme-site-selector-modal__new-site-button"
-											variant="primary"
-											icon={ plus }
-											onClick={ onCreateSite }
-										>
-											{ translate( 'Create new site' ) }
-										</Button>
-									</VStack>
-								</CardBody>
-							</Card>
-						) }
-						<VStack spacing={ 2 }>
-							{ newSiteTheme && (
-								<Heading level={ 2 } size={ 15 } weight={ 500 }>
-									{ translate( 'Or apply to an existing site' ) }
-								</Heading>
-							) }
-							<SiteSelector
-								onSiteSelect={ onSiteSelect }
-								className="theme-site-selector-modal__selector"
-								// eslint-disable-next-line jsx-a11y/no-autofocus
-								autoFocus
-							/>
-							{ hasNonVisibleSites && (
-								<p className="theme-site-selector-modal__hidden-sites">
-									{ translate( 'Some unsupported sites are hidden.' ) }
-								</p>
-							) }
-						</VStack>
 					</VStack>
 				) }
-			</div>
+			</VStack>
 		</Modal>
 	);
 }

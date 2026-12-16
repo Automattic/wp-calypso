@@ -207,7 +207,8 @@ describe( 'createSiteWithTheme', () => {
 			siteSlug: 'new.wordpress.com',
 		} );
 
-		await expect( createSiteWithTheme( 'pub/assembler' ) ).resolves.toEqual( {
+		const onApplyingTheme = vi.fn();
+		await expect( createSiteWithTheme( 'pub/assembler', { onApplyingTheme } ) ).resolves.toEqual( {
 			siteId: 42,
 			siteSlug: 'new.wordpress.com',
 		} );
@@ -221,6 +222,8 @@ describe( 'createSiteWithTheme', () => {
 			'new.wordpress.com',
 			expect.any( Object )
 		);
+		expect( onApplyingTheme ).toHaveBeenCalledAfter( vi.mocked( waitForWowFunnelHandoff ) );
+		expect( onApplyingTheme ).toHaveBeenCalledBefore( get );
 		expect( get ).toHaveBeenCalledWith( '/sites/new.wordpress.com/themes/mine', {
 			apiVersion: '1.1',
 		} );
@@ -305,7 +308,11 @@ describe( 'createSiteWithTheme', () => {
 		} );
 		vi.mocked( createWowFunnelSite ).mockRejectedValue( refusal );
 
-		await expect( createSiteWithTheme( 'pub/assembler' ) ).rejects.toBe( refusal );
+		const onApplyingTheme = vi.fn();
+		await expect( createSiteWithTheme( 'pub/assembler', { onApplyingTheme } ) ).rejects.toBe(
+			refusal
+		);
+		expect( onApplyingTheme ).not.toHaveBeenCalled();
 		expect( waitForWowFunnelHandoff ).not.toHaveBeenCalled();
 	} );
 } );

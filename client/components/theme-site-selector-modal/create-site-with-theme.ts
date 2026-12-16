@@ -161,6 +161,7 @@ export async function waitForSampleContent(
  * @param options.handoffWaitMs  How long to wait for the hand-off before opening the site anyway.
  * @param options.styleVariation The slug of the style variation picked on the theme sheet, e.g.
  *                               `dawn`: the new site gets it too. `default` is the theme's own look.
+ * @param options.onApplyingTheme Called when the site is handed off for theme setup.
  * @returns The new site.
  */
 export async function createSiteWithTheme(
@@ -168,7 +169,8 @@ export async function createSiteWithTheme(
 	{
 		handoffWaitMs = HANDOFF_WAIT_MS,
 		styleVariation,
-	}: { handoffWaitMs?: number; styleVariation?: string } = {}
+		onApplyingTheme,
+	}: { handoffWaitMs?: number; styleVariation?: string; onApplyingTheme?: () => void } = {}
 ): Promise< { siteId: number; siteSlug: string } > {
 	const site = await createWowFunnelSite( {
 		funnelSlug: PREVIEW_FUNNEL,
@@ -202,6 +204,7 @@ export async function createSiteWithTheme(
 	} finally {
 		stopHandoffWait.abort();
 	}
+	onApplyingTheme?.();
 	// Then the theme's sample content, so they open the site they saw rather than an empty one.
 	if ( await waitForActiveTheme( site.siteSlug, stylesheet ) ) {
 		await waitForSampleContent( site.siteId );
