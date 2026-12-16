@@ -50,6 +50,7 @@ export default function BillingHistoryScreen() {
 		queryParams: searchParams,
 		queryParamFilterFields: [ 'site' ],
 		lockQueryParamFilters: ! supportsMe,
+		syncQueryParamFilters: true,
 	} );
 
 	const ref = useResizeObserver( ( entries ) => {
