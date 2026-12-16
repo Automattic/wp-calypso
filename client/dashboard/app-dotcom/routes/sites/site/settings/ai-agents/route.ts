@@ -6,26 +6,18 @@ import {
 	queryClient,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
-import { createLazyRoute, createRoute } from '@tanstack/react-router';
-import { __ } from '@wordpress/i18n';
+import { createRoute } from '@tanstack/react-router';
 import {
 	dashboardRedirect,
 	redirectAsNotAllowed,
 	redirectIfTwoStepReauthRequired,
-} from '../../../../../app/router/redirect';
-import { ensureFreePlanTrialOfferData } from '../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
-import { siteRoute } from '../route';
+} from '../../../../../../app/router/redirect';
+import { ensureFreePlanTrialOfferData } from '../../../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
+import { siteSettingsRoute } from '../route';
 
 export const siteAIAgentsRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsGeneralAITools' },
-	head: () => ( {
-		meta: [
-			{
-				title: __( 'AI agents' ),
-			},
-		],
-	} ),
-	getParentRoute: () => siteRoute,
+	getParentRoute: () => siteSettingsRoute,
 	path: 'ai-agents',
 	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
 		if ( cause === 'preload' ) {
@@ -33,7 +25,7 @@ export const siteAIAgentsRoute = createRoute( {
 		}
 
 		if ( ! isEnabled( 'wordpress-ai-tools' ) ) {
-			throw redirectAsNotAllowed( { to: siteRoute.fullPath, params: { siteSlug } } );
+			throw redirectAsNotAllowed( { to: siteSettingsRoute.fullPath, params: { siteSlug } } );
 		}
 
 		if ( cause === 'enter' ) {
@@ -58,13 +50,10 @@ export const siteAIAgentsRoute = createRoute( {
 export const siteAIAgentsIndexRoute = createRoute( {
 	getParentRoute: () => siteAIAgentsRoute,
 	path: '/',
-} ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-ai-agents-index' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
-		} )
-	)
-);
+	beforeLoad: ( { params: { siteSlug } } ) => {
+		throw dashboardRedirect( { to: siteSettingsRoute.fullPath, params: { siteSlug } } );
+	},
+} );
 
 /**
  * Redirects a connected-agent screen to the site's AI agents hub while those settings are turned off.

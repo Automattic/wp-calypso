@@ -9,11 +9,11 @@ export function getSiteAIToolsLegacyRedirectPath( siteSlug: string, subpage?: st
 	switch ( subpage ) {
 		case 'read':
 		case 'write':
-			return `/sites/${ siteSlug }/ai-agents/permissions/${ subpage }`;
+			return `/sites/${ siteSlug }/settings/ai-agents/permissions/${ subpage }`;
 		case 'setup':
-			return `/sites/${ siteSlug }/ai-agents/connect/setup`;
+			return `/sites/${ siteSlug }/settings/ai-agents/connect/setup`;
 		default:
-			return `/sites/${ siteSlug }/ai-agents`;
+			return `/sites/${ siteSlug }/settings`;
 	}
 }
 

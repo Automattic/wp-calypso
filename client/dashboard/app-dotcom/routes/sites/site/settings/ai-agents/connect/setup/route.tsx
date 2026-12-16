@@ -1,7 +1,7 @@
 import { userSettingsQuery, siteBySlugQuery, queryClient } from '@automattic/api-queries';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../../route';
+import { siteRoute } from '../../../../route';
 import { redirectSiteAIAgentsSubpageToHub } from '../../route';
 import { siteAIAgentsConnectRoute } from '../route';
 

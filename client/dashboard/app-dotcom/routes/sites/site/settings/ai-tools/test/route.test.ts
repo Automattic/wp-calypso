@@ -13,9 +13,8 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
-import '../../../ai-agents';
-import '../../../ai-agents/connect/setup';
-import '../../../ai-agents/permissions/read';
+import '../../ai-agents/connect/setup';
+import '../../ai-agents/permissions/read';
 import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/ai-tools', () => {
@@ -47,9 +46,8 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 	} );
 
 	test.each( [
-		[ '', '/ai-agents', 'AI agents' ],
-		[ '/read', '/ai-agents/permissions/read', 'Read' ],
-		[ '/setup', '/ai-agents/connect/setup', 'Connect AI agent' ],
+		[ '/read', '/settings/ai-agents/permissions/read', 'Read' ],
+		[ '/setup', '/settings/ai-agents/connect/setup', 'Connect AI agent' ],
 	] )( 'redirects settings/ai-tools%s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( `/sites/${ testSite.slug }/settings/ai-tools${ from }` );
 

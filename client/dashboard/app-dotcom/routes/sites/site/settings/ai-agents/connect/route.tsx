@@ -1,27 +1,27 @@
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../route';
+import { siteRoute } from '../../../route';
 import { siteAIAgentsRoute, redirectSiteAIAgentsSubpageToHub } from '../route';
 
-export const siteAIAgentsPermissionsRoute = createRoute( {
+export const siteAIAgentsConnectRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Permissions' ),
+				title: __( 'Connected agents' ),
 			},
 		],
 	} ),
 	getParentRoute: () => siteAIAgentsRoute,
-	path: 'permissions',
+	path: 'connect',
 	beforeLoad: redirectSiteAIAgentsSubpageToHub,
 } );
 
-export const siteAIAgentsPermissionsIndexRoute = createRoute( {
-	getParentRoute: () => siteAIAgentsPermissionsRoute,
+export const siteAIAgentsConnectIndexRoute = createRoute( {
+	getParentRoute: () => siteAIAgentsConnectRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-ai-agents-permissions-index' )( {
+		createLazyRoute( 'site-ai-agents-connect-index' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

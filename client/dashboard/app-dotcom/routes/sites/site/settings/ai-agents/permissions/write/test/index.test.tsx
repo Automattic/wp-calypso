@@ -8,7 +8,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteSettingsAIToolsWriteScreen from '..';
-import { render, queryClient } from '../../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {

@@ -1,4 +1,5 @@
 import { siteBySlugQuery, siteSettingsQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -8,6 +9,7 @@ import PageLayout from '../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../components/section-header';
 import { SummaryButtonList } from '../../../../../components/summary-button-list';
 import AgencySettingsSummary from '../../../../../sites/agency/components/agency-summary';
+import AIAgentsSettingsSection from '../../../../../sites/ai-agents/components/ai-agents-settings-section';
 import ApmSettingsSummary from '../../../../../sites/apm/components/apm-summary';
 import { useCanViewApm } from '../../../../../sites/apm/utils/backend-access';
 import CachingSettingsSummary from '../../../../../sites/caching/components/caching-summary';
@@ -94,6 +96,9 @@ export default function SiteSettingsScreen( { siteSlug }: { siteSlug: string } )
 				</Stack>
 			) }
 			<SiteActions site={ site } />
+			{ isEnabled( 'wordpress-ai-tools' ) && siteTypeSupports.settingsGeneralAITools && (
+				<AIAgentsSettingsSection site={ site } />
+			) }
 			<DangerZone site={ site } />
 			<PerformanceTrackerStop />
 		</PageLayout>

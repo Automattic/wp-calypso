@@ -19,7 +19,7 @@ import {
 } from 'calypso/my-sites/site-settings/settings-controller';
 
 function redirectToAiToolsSettings( context ) {
-	return page.redirect( `/sites/${ context.params.site }/ai-agents` );
+	return page.redirect( `/sites/${ context.params.site }/settings/ai-tools` );
 }
 
 export default function () {

@@ -6,32 +6,25 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
+	mockUserSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../../test-utils/render-route';
 import '..';
-import '../../layout';
+import '../../../../../layout';
 
-describe( '/sites/$siteSlug/ai-agents', () => {
+describe( '/sites/$siteSlug/settings/ai-agents/connect/setup', () => {
 	beforeEach( () => {
 		config.enable( 'wordpress-ai-tools' );
-		mockPreferences();
+		mockSite();
+		mockUserSettings();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/sites/${ testSite.ID }/big-sky-plugin` )
 			.query( true )
 			.reply( 200, {} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/me/settings' )
-			.query( true )
-			.reply( 200, {} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { number: 0, teams: [] } );
 	} );
 
 	afterEach( () => {
@@ -41,8 +34,8 @@ describe( '/sites/$siteSlug/ai-agents', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		renderRoute( `/sites/${ testSite.slug }/ai-agents` );
+		renderRoute( `/sites/${ testSite.slug }/settings/ai-agents/connect/setup` );
 
-		expect( await screen.findByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
 	} );
 } );

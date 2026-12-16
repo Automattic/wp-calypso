@@ -11,10 +11,13 @@ import { __experimentalText as Text, ToggleControl, SearchControl } from '@wordp
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
-import { getOrdinaryTools } from '../../../../../../../../me/mcp/group-intents';
-import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../../../me/mcp/groups';
-import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../../me/mcp/opt-in-controls';
-import { useMcpTracksAudienceProps } from '../../../../../../../../me/mcp/tracks';
+import { getOrdinaryTools } from '../../../../../../../../../me/mcp/group-intents';
+import {
+	groupToolsByGroup,
+	groupToolsBySubCategory,
+} from '../../../../../../../../../me/mcp/groups';
+import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../../../me/mcp/opt-in-controls';
+import { useMcpTracksAudienceProps } from '../../../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
 	getEnabledSiteIds,
@@ -28,27 +31,27 @@ import {
 	isRemoteAbilityOptIn,
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
-} from '../../../../../../../../me/mcp/utils';
+} from '../../../../../../../../../me/mcp/utils';
 import {
 	McpToolsPage,
 	McpToolsToolbar,
-} from '../../../../../../../account/mcp/components/mcp-tools-page';
-import { isWriteTool, sortTools } from '../../../../../../../account/mcp/utils/categories';
-import { useAnalytics } from '../../../../../../../app/analytics';
-import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { useLocale } from '../../../../../../../app/locale';
-import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
-import AnchorCopyButton from '../../../../../../../components/anchor-copy-button';
-import { Card, CardBody } from '../../../../../../../components/card';
-import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
-import { PageHeader } from '../../../../../../../components/page-header';
-import PageLayout from '../../../../../../../components/page-layout';
-import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
+} from '../../../../../../../../account/mcp/components/mcp-tools-page';
+import { isWriteTool, sortTools } from '../../../../../../../../account/mcp/utils/categories';
+import { useAnalytics } from '../../../../../../../../app/analytics';
+import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
+import { useLocale } from '../../../../../../../../app/locale';
+import { withSnackbar } from '../../../../../../../../app/snackbars/with-snackbar';
+import AnchorCopyButton from '../../../../../../../../components/anchor-copy-button';
+import { Card, CardBody } from '../../../../../../../../components/card';
+import ComponentViewTracker from '../../../../../../../../components/component-view-tracker';
+import { PageHeader } from '../../../../../../../../components/page-header';
+import PageLayout from '../../../../../../../../components/page-layout';
+import McpGroupCard from '../../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
 	getRemoteBulkKeys,
 	isRemoteBulkEnabled,
-} from '../../../../../../../sites/ai-tools/components/remote-abilities-section';
+} from '../../../../../../../../sites/ai-tools/components/remote-abilities-section';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
 
 const TOOL_CATEGORY = 'read' as const;

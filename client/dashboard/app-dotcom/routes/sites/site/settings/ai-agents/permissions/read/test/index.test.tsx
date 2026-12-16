@@ -8,7 +8,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteSettingsAIToolsReadScreen from '..';
-import { render, queryClient } from '../../../../../../../../test-utils';
+import { render, queryClient } from '../../../../../../../../../test-utils';
 import SiteSettingsAIToolsWriteScreen from '../../write';
 import type { Site, UserSettings } from '@automattic/api-core';
 

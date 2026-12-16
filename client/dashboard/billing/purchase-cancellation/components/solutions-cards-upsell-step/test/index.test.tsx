@@ -415,7 +415,7 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 		const user = userEvent.setup();
 		const recordEvent = vi.fn();
 		const open = vi.spyOn( window, 'open' ).mockImplementation( () => null );
-		const aiToolsUrl = dashboardLink( '/sites/example.wordpress.com/ai-agents' );
+		const aiToolsUrl = dashboardLink( '/sites/example.wordpress.com/settings/ai-agents/connect' );
 
 		try {
 			render(

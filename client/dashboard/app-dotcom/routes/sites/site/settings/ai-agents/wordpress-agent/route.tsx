@@ -1,6 +1,6 @@
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../route';
+import { siteRoute } from '../../../route';
 import { siteAIAgentsRoute } from '../route';
 
 export const siteAIAgentsWordPressAgentRoute = createRoute( {
