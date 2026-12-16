@@ -20,6 +20,6 @@ describe( '/me/agents', () => {
 	test( 'renders', async () => {
 		renderRoute( '/me/agents' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Agents' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
 	} );
 } );

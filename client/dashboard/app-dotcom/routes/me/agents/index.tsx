@@ -19,7 +19,7 @@ export default function AgentsScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'Agents' ) }
+					title={ __( 'AI agents' ) }
 					description={ __(
 						'Build and edit your sites with the AI you prefer, or with the one built into WordPress.com.'
 					) }

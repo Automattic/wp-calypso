@@ -70,7 +70,7 @@ function MeMenuSidebar() {
 				suffix={ <AgentLogoStack /> }
 				to="/me/agents"
 			>
-				{ __( 'Agents' ) }
+				{ __( 'AI agents' ) }
 			</SidebarMenuItem>
 		</SidebarMenu>
 	);

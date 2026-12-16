@@ -7,7 +7,7 @@ export const agentsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Agents' ),
+				title: __( 'AI agents' ),
 			},
 		],
 	} ),
