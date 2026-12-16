@@ -59,6 +59,7 @@ export const buildNamePulseAvailabilityEntry = ( raw_price = 24 ): NamePulseAvai
 	is_available: true,
 	cost: `$${ raw_price }.00`,
 	raw_price,
+	renew_cost: `$${ raw_price }`,
 	currency_code: 'USD',
 } );
 
