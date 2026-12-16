@@ -14028,7 +14028,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.11.0"
+    cronstrue: "npm:^3.68.0"
     d3-array: "npm:^3.2.5"
     d3-axis: "npm:^1.0.12"
     d3-scale: "npm:^4.0.2"
@@ -14041,7 +14041,7 @@ __metadata:
     deepmerge: "npm:^4.3.1"
     diff: "npm:^4.0.4"
     dompurify: "npm:3.5.1"
-    dotenv: "npm:^16.4.5"
+    dotenv: "npm:^16.6.1"
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.16.0"
@@ -14050,7 +14050,7 @@ __metadata:
     fake-indexeddb: "npm:^6.2.9"
     fast-deep-equal: "npm:^3.1.3"
     fast-json-stable-stringify: "npm:^2.1.0"
-    flag-icons: "npm:^7.5.0"
+    flag-icons: "npm:^7.8.0"
     get-video-id: "npm:^3.1.4"
     hash.js: "npm:^1.1.7"
     he: "npm:^1.2.0"
@@ -14060,7 +14060,7 @@ __metadata:
     ignore-loader: "npm:^0.1.2"
     is-my-json-valid: "npm:^2.20.6"
     jsdom: "npm:^26.1.0"
-    lottie-web: "npm:^5.9.6"
+    lottie-web: "npm:^5.13.0"
     lru: "npm:^3.1.0"
     mock-fs: "npm:^5.5.0"
     moment: "npm:^2.31.0"
@@ -14963,12 +14963,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.11.0":
-  version: 3.11.0
-  resolution: "cronstrue@npm:3.11.0"
+"cronstrue@npm:^3.68.0":
+  version: 3.68.0
+  resolution: "cronstrue@npm:3.68.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/16ecc85750b55df41f16e0f2f10bef81f8954bbcdfc31912e66e2f46cdb0e33c059a7645e9d01080a3f0739d9d88a2a93cb86811597adc07b44255bc94bf118c
+  checksum: 10c0/91ae74e3875abfccc1457329e05e27217f05e64721acaaf9a167cb3e058c4a5b0e0b8afbab20315ab5e859a0058dc052dd452af4502ed4b5ec1f13363e1fcfc6
   languageName: node
   linkType: hard
 
@@ -15866,7 +15866,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv@npm:^16.4.5":
+"dotenv@npm:^16.4.5, dotenv@npm:^16.6.1":
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10c0/15ce56608326ea0d1d9414a5c8ee6dcf0fffc79d2c16422b4ac2268e7e2d76ff5a572d37ffe747c377de12005f14b3cc22361e79fc7f1061cce81f77d2c973dc
@@ -17381,10 +17381,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"flag-icons@npm:^7.5.0":
-  version: 7.5.0
-  resolution: "flag-icons@npm:7.5.0"
-  checksum: 10c0/c81e20c1751833882c95633349ba7e76e74d7d86c317e4ac2bac86589325430a3181913453fa3824edabaa1a84469f7ae4fd50c388027079048a5c3be438874a
+"flag-icons@npm:^7.8.0":
+  version: 7.8.0
+  resolution: "flag-icons@npm:7.8.0"
+  checksum: 10c0/74290d82d38d315aa67db2abcacb0070c2db4169635e0035a15a06bd44646770d164259121a994886b8aaf4aab54c86fb4661879e9750ceafc28c4dd908a6061
   languageName: node
   linkType: hard
 
@@ -20192,10 +20192,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lottie-web@npm:^5.9.6":
-  version: 5.9.6
-  resolution: "lottie-web@npm:5.9.6"
-  checksum: 10c0/694e80629fc839aaafac35cb7cf3589bd3714cb0ffd7ab3594b02d915e18096c64bf074f89edbd727fb3a4b43f176c54e2dc4c1a56d38c7b20918520844946f5
+"lottie-web@npm:^5.13.0":
+  version: 5.13.0
+  resolution: "lottie-web@npm:5.13.0"
+  checksum: 10c0/b463ad462169df3f7e04b7f3716274e269842554f1d72b8303ca7245628f2512982a59ae31698b3d57fbcda886228ae160fcb2aa518c6cecd8a95974db2458ee
   languageName: node
   linkType: hard
 
@@ -25668,19 +25668,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stream-chain@npm:^4.2.5":
-  version: 4.2.5
-  resolution: "stream-chain@npm:4.2.5"
-  checksum: 10c0/c47e3895344e356d0aa641b08735c9f4cc7486a12275cef9549a114ea0e8348f75443f31f75053eefef0eee620a13bf6e9841479c64954b8d4dcc1a41a5511b8
+"stream-chain@npm:^4.4.2":
+  version: 4.4.2
+  resolution: "stream-chain@npm:4.4.2"
+  checksum: 10c0/171d4f0ee4f4b697a22fed9734ad5e39a1190cb3dc9ffbae5682fd6036dddf3aefd3685a00a935c72b8478c34c800c031c078c2ec382356127df537fad6c30c9
   languageName: node
   linkType: hard
 
-"stream-json@npm:^3.7.0":
-  version: 3.7.0
-  resolution: "stream-json@npm:3.7.0"
+"stream-json@npm:^3.9.0":
+  version: 3.9.0
+  resolution: "stream-json@npm:3.9.0"
   dependencies:
-    stream-chain: "npm:^4.2.5"
-  checksum: 10c0/5f56acbd01245580f947697de546f469c67714656ee31765631972841aed336984a25ebeb70fcb6cccf1c638827a9655d552a4f7a4ab9687bf26463e0cf24394
+    stream-chain: "npm:^4.4.2"
+  checksum: 10c0/07c2691057d874f78bb9dd1453666dbdd4e66819125def54140665677fd344f1156b756c9529aec212e6145bcb9a0c4ff3f5fc794fc607c58aa3881d596febb4
   languageName: node
   linkType: hard
 
@@ -26244,10 +26244,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:^8.0.5":
-  version: 8.0.5
-  resolution: "tar@npm:8.0.5"
-  checksum: 10c0/7cd9daf67c4e0892122205185dc76bed338f0c7fde888d87fbb4be3a77dc7ef063eefbf7600da92d12373f0da5d570296ededf201573e09721d83cb225067fc3
+"tar@npm:^8.1.8":
+  version: 8.1.8
+  resolution: "tar@npm:8.1.8"
+  checksum: 10c0/e32426b6256d49d1247b6c0c9b641252d475281a4cbde9e9addba5049c18336747b7bbf2a30a17672f7247557584f8ba2599b14463aa9eaaab402930a1a038d5
   languageName: node
   linkType: hard
 
@@ -28163,7 +28163,7 @@ __metadata:
     chroma-js: "npm:^2.6.0"
     d3-time-format: "npm:^4.1.1"
     debug: "npm:^4.4.3"
-    dotenv: "npm:^16.4.5"
+    dotenv: "npm:^16.6.1"
     enhanced-resolve: "npm:^5.27.2"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.2.0"
@@ -28185,7 +28185,7 @@ __metadata:
     husky: "npm:^7.0.4"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^26.1.0"
-    lottie-web: "npm:^5.9.6"
+    lottie-web: "npm:^5.13.0"
     mixedindentlint: "npm:^1.2.0"
     moment: "npm:^2.31.0"
     nock: "npm:^15.0.7"
@@ -28209,7 +28209,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     semver: "npm:^7.8.6"
     storybook: "npm:^11.0.4"
-    stream-json: "npm:^3.7.0"
+    stream-json: "npm:^3.9.0"
     stylelint: "npm:^17.16.0"
     stylelint-scss: "npm:^7.5.0"
     swiper: "npm:^12.2.0"
@@ -28258,7 +28258,7 @@ __metadata:
     "@playwright/browser-chromium": "npm:1.66.0"
     "@playwright/test": "npm:1.66.0"
     "@zip.js/zip.js": "npm:2.8.17"
-    dotenv: "npm:^16.4.5"
+    dotenv: "npm:^16.6.1"
     eslint: "npm:^10.14.0"
     eslint-plugin-playwright: "npm:^2.10.1"
     mailosaur: "npm:^8.4.0"
