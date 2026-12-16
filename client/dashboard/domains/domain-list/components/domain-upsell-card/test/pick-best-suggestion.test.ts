@@ -80,19 +80,65 @@ describe( 'pickBestSuggestion', () => {
 		expect( result?.domain_name ).toBe( 'bluefernbakerycafe.com' );
 	} );
 
+	test( 'spells letters without accents the way the vendor does', () => {
+		expect(
+			pickBestSuggestion(
+				[ suggestion( 'so-renblog.com' ), suggestion( 'sorenblog.com' ) ],
+				'Søren Blog'
+			)?.domain_name
+		).toBe( 'sorenblog.com' );
+		expect(
+			pickBestSuggestion( [ suggestion( 'strasecafe.com' ) ], 'Straße Café' )?.domain_name
+		).toBe( 'strasecafe.com' );
+	} );
+
 	test( 'accepts a hyphen where a site title has a space', () => {
 		const result = pickBestSuggestion( [ suggestion( 'blue-fern.com' ) ], 'Blue Fern' );
 		expect( result?.domain_name ).toBe( 'blue-fern.com' );
 	} );
 
+	test( 'rejects a hyphen that is not between the words of a site title', () => {
+		const result = pickBestSuggestion(
+			[ suggestion( 'bl-uefern.com' ), suggestion( 'bluefern.com' ) ],
+			'Blue Fern'
+		);
+		expect( result?.domain_name ).toBe( 'bluefern.com' );
+	} );
+
+	test( 'rejects a lone exact match with a hyphen inside a word', () => {
+		expect( pickBestSuggestion( [ suggestion( 'bl-uefern.com' ) ], 'Blue Fern' ) ).toBeUndefined();
+	} );
+
+	test( 'accepts a top result that adds a hyphenated word to a hyphenated address', () => {
+		const result = pickBestSuggestion( [ suggestion( 'mycoolblog-online.com' ) ], 'my-cool-blog' );
+		expect( result?.domain_name ).toBe( 'mycoolblog-online.com' );
+	} );
+
+	test( 'rejects a top result that starts with the title and a hyphen inside a word', () => {
+		expect(
+			pickBestSuggestion( [ suggestion( 'bl-uefernbakery-shop.com' ) ], 'Blue Fern Bakery' )
+		).toBeUndefined();
+		expect(
+			pickBestSuggestion( [ suggestion( 'blue-fernbakery-shop.com' ) ], 'Blue Fern Bakery' )
+				?.domain_name
+		).toBe( 'blue-fernbakery-shop.com' );
+	} );
+
+	test( 'rejects consecutive hyphens', () => {
+		expect( pickBestSuggestion( [ suggestion( 'blue--fern.com' ) ], 'Blue Fern' ) ).toBeUndefined();
+	} );
+
 	test( 'counts punctuation between words as one gap', () => {
-		const result = pickBestSuggestion( [ suggestion( 'bl-ue-fern.com' ) ], 'Blue & Fern' );
+		const result = pickBestSuggestion( [ suggestion( 'blue-fern-shop.com' ) ], 'Blue & Fern' );
 		expect( result ).toBeUndefined();
 	} );
 
-	test( 'counts no gap inside a word with an accent or an apostrophe', () => {
-		expect( pickBestSuggestion( [ suggestion( 'cr-eme.com' ) ], 'Crème' ) ).toBeUndefined();
-		expect( pickBestSuggestion( [ suggestion( 'jo-es.com' ) ], 'Joe’s' ) ).toBeUndefined();
-		expect( pickBestSuggestion( [ suggestion( 'jo-es.com' ) ], "Joe's" ) ).toBeUndefined();
+	test( 'counts no gap inside a word with an accent, an apostrophe or a letter like ø', () => {
+		expect( pickBestSuggestion( [ suggestion( 'cre-me.com' ) ], 'Crème' ) ).toBeUndefined();
+		expect( pickBestSuggestion( [ suggestion( 'joe-s.com' ) ], 'Joe’s' ) ).toBeUndefined();
+		expect( pickBestSuggestion( [ suggestion( 'joe-s.com' ) ], "Joe's" ) ).toBeUndefined();
+		expect(
+			pickBestSuggestion( [ suggestion( 's-orenblog.com' ) ], 'Søren Blog' )
+		).toBeUndefined();
 	} );
 } );
