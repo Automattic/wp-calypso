@@ -1,7 +1,7 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { WooCommerceWooLogo } from '@automattic/components/src/logos/woocommerce-woo-logo';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import pressableIcon from 'calypso/assets/images/pressable/pressable-icon.svg';
 import type { AgencyPartnerDirectorySlug } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -56,9 +56,15 @@ export function getBrandMeta(
 		// The fixed-width box keeps rows aligned: the Woo wordmark is wider
 		// than the square logos, and the decoration slot sizes to content.
 		icon: (
-			<HStack as="span" expanded={ false } justify="center" style={ { width: '36px' } }>
+			<Stack
+				gap="sm"
+				align="center"
+				justify="center"
+				render={ <span /> }
+				style={ { width: '36px' } }
+			>
 				{ brand.icon }
-			</HStack>
+			</Stack>
 		),
 		url,
 		profileUrl: `${ url }${ agencySlug }/${ agency?.id ?? '' }`,

@@ -1,5 +1,6 @@
-import { Button, Tooltip, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button, Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import AmplifyLearnMoreModal from './learn-more-modal';
@@ -67,7 +68,7 @@ export default function AmplifyHeaderActions( {
 	);
 
 	return (
-		<HStack spacing={ 2 } alignment="center" expanded={ false }>
+		<Stack gap="sm" align="center" justify="center">
 			{ page.state === 'reports' && (
 				<Button
 					__next40pxDefaultSize
@@ -95,6 +96,6 @@ export default function AmplifyHeaderActions( {
 				/>
 			) }
 			{ isLearnMoreOpen && <AmplifyLearnMoreModal onClose={ () => setIsLearnMoreOpen( false ) } /> }
-		</HStack>
+		</Stack>
 	);
 }

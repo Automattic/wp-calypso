@@ -1,4 +1,4 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../components/card';
 import { TextSkeleton } from '../../components/text-skeleton';
 import type { ComponentProps, CSSProperties } from 'react';
@@ -15,15 +15,15 @@ export default function CertificationCardSkeleton( {
 	return (
 		<Card size={ size } style={ style } aria-hidden="true">
 			<CardBody>
-				<VStack spacing={ 4 } alignment="flex-start">
+				<Stack direction="column" gap="lg" align="flex-start">
 					<TextSkeleton length={ 30 } />
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<TextSkeleton length={ 60 } />
 						<TextSkeleton length={ 45 } />
-					</VStack>
+					</Stack>
 					<TextSkeleton length={ 24 } />
 					<TextSkeleton length={ 16 } />
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

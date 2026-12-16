@@ -1,6 +1,7 @@
-import { Icon, ToggleControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Icon, ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { connection, listView, pencil, seen } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody, CardDivider } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import SummaryButton from '../../../components/summary-button';
@@ -81,10 +82,10 @@ export default function McpOverview( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'External AI agent access' ) }
@@ -99,7 +100,7 @@ export default function McpOverview( {
 							label={ __( 'Enable MCP access' ) }
 							onChange={ onMainToggle }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 
 				{ mcpEnabled && (
@@ -147,6 +148,6 @@ export default function McpOverview( {
 					/>
 				</>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

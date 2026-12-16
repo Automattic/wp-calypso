@@ -1,15 +1,8 @@
 import { agencyPartnerDirectoryApplicationMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	BaseControl,
-	Button,
-	CheckboxControl,
-	TextControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { BaseControl, Button, CheckboxControl, TextControl } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import fastDeepEqual from 'fast-deep-equal/es6';
 import { useRef, useState } from 'react';
 import { NavigationBlocker } from '../../../app/navigation-blocker';
@@ -132,14 +125,14 @@ export default function PartnerDirectoryExpertiseContent( {
 	const pendingDirectories = formData.directories.filter( ( { status } ) => status !== 'approved' );
 
 	return (
-		<VStack ref={ contentRef } spacing={ 8 }>
+		<Stack direction="column" gap="2xl" ref={ contentRef }>
 			<NavigationBlocker shouldBlock={ isDirty && ! isSubmitting } />
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader level={ 3 } title={ __( 'Product and service' ) } />
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'What services do you offer?' ) }
 								options={ availableServices }
@@ -158,9 +151,9 @@ export default function PartnerDirectoryExpertiseContent( {
 									'We allow each agency to offer up to five services to help you focus on what you do best.'
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'What products do you work with?' ) }
 								options={ availableProducts }
@@ -173,28 +166,28 @@ export default function PartnerDirectoryExpertiseContent( {
 							{ validationError.products && (
 								<Text intent="error">{ validationError.products }</Text>
 							) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 
 			<Card>
 				<CardBody>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<SectionHeader level={ 3 } title={ __( 'Partner Directories' ) } />
 
-						<VStack spacing={ 3 }>
-							<VStack spacing={ 1 }>
+						<Stack direction="column" gap="md">
+							<Stack direction="column" gap="xs">
 								<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 									{ __( 'Automattic Partner Directories' ) }
 								</BaseControl.VisualLabel>
 								<Text variant="muted">
 									{ __( 'Select the Automattic directories you would like to appear on.' ) }
 								</Text>
-							</VStack>
-							<VStack spacing={ 2 }>
+							</Stack>
+							<Stack direction="column" gap="sm">
 								{ SELECTABLE_DIRECTORIES.map( ( directory ) => (
-									<HStack key={ directory } justify="flex-start" expanded={ false }>
+									<Stack gap="sm" align="center" justify="flex-start" key={ directory }>
 										<CheckboxControl
 											__nextHasNoMarginBottom
 											label={ DIRECTORY_NAMES[ directory ] }
@@ -208,17 +201,17 @@ export default function PartnerDirectoryExpertiseContent( {
 										{ isDirectoryApproved( directory ) && (
 											<Badge intent={ approvedBadge.intent }>{ approvedBadge.label }</Badge>
 										) }
-									</HStack>
+									</Stack>
 								) ) }
-							</VStack>
+							</Stack>
 							{ validationError.directories && (
 								<Text intent="error">{ validationError.directories }</Text>
 							) }
-						</VStack>
+						</Stack>
 
 						{ pendingDirectories.length > 0 && (
-							<VStack spacing={ 4 }>
-								<VStack spacing={ 1 }>
+							<Stack direction="column" gap="lg">
+								<Stack direction="column" gap="xs">
 									<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 										{ __( 'Client sites' ) }
 									</BaseControl.VisualLabel>
@@ -227,13 +220,13 @@ export default function PartnerDirectoryExpertiseContent( {
 											'For each directory you selected, provide URLs of 5 client sites you’ve worked on. This helps us gauge your expertise.'
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 								<div className="partner-directory-expertise__client-sites">
 									{ pendingDirectories.map( ( { directory } ) => {
 										const samples = getDirectoryClientSamples( directory );
 
 										return (
-											<VStack spacing={ 2 } key={ directory }>
+											<Stack direction="column" gap="sm" key={ directory }>
 												<Text weight={ 500 }>
 													{ sprintf(
 														/* translators: %s is the directory name, e.g. "WordPress.com" */
@@ -264,17 +257,17 @@ export default function PartnerDirectoryExpertiseContent( {
 														} }
 													/>
 												) ) }
-											</VStack>
+											</Stack>
 										);
 									} ) }
 								</div>
 								{ validationError.clientSites && (
 									<Text intent="error">{ validationError.clientSites }</Text>
 								) }
-							</VStack>
+							</Stack>
 						) }
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TextControl
 								__next40pxDefaultSize
 								__nextHasNoMarginBottom
@@ -295,8 +288,8 @@ export default function PartnerDirectoryExpertiseContent( {
 									'Share a link to your customer feedback from Google, Clutch, Facebook, etc., or testimonials featured on your website. If you don’t have online reviews, provide a link to client references or case studies.'
 								) }
 							</Text>
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 
@@ -321,6 +314,6 @@ export default function PartnerDirectoryExpertiseContent( {
 					{ __( 'Cancel' ) }
 				</LinkButton>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

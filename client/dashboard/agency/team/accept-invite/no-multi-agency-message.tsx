@@ -1,9 +1,6 @@
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { ActionList } from '../../../components/action-list';
 import InlineSupportLink from '../../../components/inline-support-link';
@@ -109,7 +106,7 @@ export default function NoMultiAgencyMessage( {
 				/>
 			</ActionList>
 			{ isOwner && <Text>{ __( 'No other team members? Contact support for help.' ) }</Text> }
-			<VStack spacing={ 3 } alignment="flex-start">
+			<Stack direction="column" gap="md" align="flex-start">
 				<SectionHeader level={ 3 } title={ __( 'Learn more about Agency membership' ) } />
 				<InlineSupportLink
 					supportLink={ TEAM_MEMBERS_SUPPORT_URL }
@@ -127,7 +124,7 @@ export default function NoMultiAgencyMessage( {
 				>
 					{ __( 'Contact support' ) }
 				</Button>
-			</VStack>
+			</Stack>
 		</>
 	);
 }

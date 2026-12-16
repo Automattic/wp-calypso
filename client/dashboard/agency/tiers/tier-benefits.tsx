@@ -1,14 +1,7 @@
-import {
-	Button,
-	Icon,
-	Tooltip,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Icon, Tooltip, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../components/card';
 import RouterLinkButton from '../../components/router-link-button';
@@ -197,20 +190,20 @@ function BenefitRow( {
 
 		if ( isSmallViewport ) {
 			return (
-				<VStack spacing={ 2 } style={ { paddingBlockStart: '8px', width: '100%' } }>
+				<Stack direction="column" gap="sm" style={ { paddingBlockStart: '8px', width: '100%' } }>
 					{ buttons }
-				</VStack>
+				</Stack>
 			);
 		}
 		return (
-			<HStack spacing={ 2 } justify="flex-start" style={ { paddingBlockStart: '8px' } }>
+			<Stack gap="sm" align="center" justify="flex-start" style={ { paddingBlockStart: '8px' } }>
 				{ buttons }
-			</HStack>
+			</Stack>
 		);
 	};
 
 	return (
-		<HStack spacing={ 4 } alignment="flex-start" justify="flex-start">
+		<Stack gap="lg" align="flex-start" justify="flex-start">
 			{ ! isSmallViewport && (
 				<div
 					aria-hidden="true"
@@ -230,13 +223,13 @@ function BenefitRow( {
 					<Icon icon={ benefit.icon } size={ 28 } />
 				</div>
 			) }
-			<VStack spacing={ 2 } style={ { flexGrow: 1 } }>
-				<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+			<Stack direction="column" gap="sm" style={ { flexGrow: 1 } }>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Text weight={ 500 } variant={ isLocked ? 'muted' : undefined }>
 						{ benefit.title }
 					</Text>
 					{ benefit.status && <Badge intent="draft" children={ benefit.status } /> }
-				</HStack>
+				</Stack>
 				<Text size={ 12 } variant="muted" style={ { textWrap: 'pretty' } }>
 					{ benefit.description }
 				</Text>
@@ -246,8 +239,8 @@ function BenefitRow( {
 					</Text>
 				) }
 				{ renderActions() }
-			</VStack>
-		</HStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -298,7 +291,7 @@ export default function TierBenefits( {
 	const allTiersToShow = [ currentTier, ...lowerTiers, ...higherTiers ];
 
 	return (
-		<VStack spacing={ 6 } alignment="center">
+		<Stack direction="column" gap="xl" align="center" justify="center">
 			{ allTiersToShow.map( ( tier ) => {
 				const isCurrentTier = tier.id === currentAgencyTierId;
 				const isLowerTier = tier.level < currentTier.level;
@@ -362,6 +355,6 @@ export default function TierBenefits( {
 					</Card>
 				);
 			} ) }
-		</VStack>
+		</Stack>
 	);
 }
