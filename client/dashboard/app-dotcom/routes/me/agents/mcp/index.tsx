@@ -126,7 +126,7 @@ export default function AgentsMcpScreen() {
 				<PageHeader
 					title={ __( 'MCP settings' ) }
 					description={ __(
-						'Control how external AI agents interact with your WordPress.com account and sites.'
+						'Control how connected agents interact with your WordPress.com account and sites.'
 					) }
 					prefix={ <Breadcrumbs length={ 2 } /> }
 				/>
@@ -141,9 +141,9 @@ export default function AgentsMcpScreen() {
 					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
-							title={ __( 'External AI agent access' ) }
+							title={ __( 'Connect agent' ) }
 							description={ __(
-								'Allow external AI agents to access your WordPress.com account and sites via MCP.'
+								'Allow connected agents to access your WordPress.com account and sites via MCP.'
 							) }
 						/>
 						<ToggleControl
