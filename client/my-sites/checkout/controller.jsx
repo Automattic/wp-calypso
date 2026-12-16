@@ -145,7 +145,10 @@ export function checkoutMarketplaceSiteless( context, next ) {
 }
 
 export function checkoutUnifiedSiteless( context, next ) {
-	sitelessCheckout( context, next, { sitelessCheckoutType: 'unified' } );
+	sitelessCheckout( context, next, {
+		sitelessCheckoutType: 'unified',
+		claimPreviewId: Number( context.query.claim_preview ) || undefined,
+	} );
 }
 
 export function checkoutWpcomSiteless( context, next ) {
