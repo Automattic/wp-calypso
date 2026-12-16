@@ -91,6 +91,7 @@ beforeEach( () => {
 afterEach( () => {
 	cleanup?.();
 	document.body.innerHTML = '';
+	Reflect.deleteProperty( document, 'elementsFromPoint' );
 	vi.useRealTimers();
 } );
 
@@ -313,5 +314,136 @@ describe( 'initDeadClickMonitor, for presses whose click goes astray', () => {
 		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
 
 		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'initDeadClickMonitor, for links covered by another element', () => {
+	/**
+	 * Renders an element over a sidebar link. jsdom doesn't paint, so
+	 * `elementsFromPoint` returns what a browser would: the cover, then the link.
+	 */
+	function renderCoveredLink( cover: HTMLElement = document.createElement( 'div' ) ) {
+		const { link, label } = renderLink();
+		cover.className = 'stuck-overlay';
+		cover.style.position = 'fixed';
+		cover.style.opacity = '0';
+		document.body.appendChild( cover );
+		document.elementsFromPoint = vi.fn( () => [ cover, label, link, document.body ] );
+		return cover;
+	}
+
+	test( 'reports a press that an element over the link took, when no navigation follows', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		cover.dispatchEvent(
+			new MouseEvent( 'click', { bubbles: true, cancelable: true, button: 0 } )
+		);
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).toHaveBeenCalledTimes( 1 );
+		expect( mockedLogToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				severity: 'error',
+				properties: expect.objectContaining( {
+					kind: 'link-covered',
+					path: '/sites',
+					href: '/domains',
+					pointer_type: 'mouse',
+					covering_elements: 'div.stuck-overlay',
+					opacity: '0',
+					position: 'fixed',
+					dialog_open: false,
+				} ),
+			} )
+		);
+	} );
+
+	test( 'does not report a covered press followed by a navigation', () => {
+		const { router, startNavigation } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		startNavigation();
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
+	test( 'ignores a press on an interactive element over the link', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink( document.createElement( 'button' ) );
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
+	test( 'ignores a press whose target is not under the pointer, with the link on top', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+		const link = document.querySelector( 'a' )!;
+		document.elementsFromPoint = vi.fn( () => [ link, document.body ] );
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
+	test( 'ignores a press with no link under it', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+		document.elementsFromPoint = vi.fn( () => [ cover, document.body ] );
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
+	test( 'ignores a covered press released elsewhere', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', document.body, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).not.toHaveBeenCalled();
+	} );
+
+	test( 'logs a covered press as a hint while a dialog is open', () => {
+		const { router } = createRouter();
+		cleanup = initDeadClickMonitor( router );
+		const cover = renderCoveredLink();
+		const dialog = document.createElement( 'div' );
+		dialog.setAttribute( 'role', 'dialog' );
+		dialog.getClientRects = () => [ { width: 100, height: 100 } ] as unknown as DOMRectList;
+		document.body.appendChild( dialog );
+
+		pointer( 'pointerdown', cover, 0 );
+		pointer( 'pointerup', cover, 100 );
+		vi.advanceTimersByTime( DEAD_CLICK_TIMEOUT_MS );
+
+		expect( mockedLogToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				severity: 'debug',
+				properties: expect.objectContaining( { kind: 'link-covered', dialog_open: true } ),
+			} )
+		);
 	} );
 } );

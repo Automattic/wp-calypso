@@ -21,6 +21,7 @@ import {
 } from 'calypso/reader/social';
 import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
 import { projectAtmosphereError } from './error-projection';
+import { getAtmosphereNetworkLabel } from './helper';
 import { followErrorMessage } from './profile-errors';
 import { DID_RE, getBlueskyProfileUrl, getProfileUrl } from './route';
 import type { AtmosphereError, AtmosphereScopedProfileSummary } from '@automattic/api-core';
@@ -194,7 +195,7 @@ export function FollowingView( { connectionId, actor }: Props ) {
 		return (
 			<ReaderMain className="atmosphere-view">
 				<EmptyContent
-					title={ String( translate( 'Couldn’t load your ATmosphere connection' ) ) }
+					title={ String( translate( 'Couldn’t load your Bluesky connection' ) ) }
 					line={ String( translate( 'Something went wrong.' ) ) }
 				/>
 			</ReaderMain>
@@ -205,12 +206,16 @@ export function FollowingView( { connectionId, actor }: Props ) {
 		return null;
 	}
 
+	const network = getAtmosphereNetworkLabel( connection.pds_hostname );
+
 	return (
 		<ReaderMain className="atmosphere-view">
 			<DocumentHead
 				title={ String(
-					translate( 'Following · @%(actor)s ‹ ATmosphere ‹ Reader', {
-						args: { actor },
+					translate( 'Following · @%(actor)s ‹ %(network)s ‹ Reader', {
+						args: { actor, network },
+						comment:
+							'%(network)s is a brand name ("Bluesky" or "ATmosphere") and should not be translated.',
 					} )
 				) }
 			/>
@@ -225,7 +230,7 @@ export function FollowingView( { connectionId, actor }: Props ) {
 						args: { actor },
 					} )
 				) }
-				protocolLabel="ATmosphere"
+				protocolLabel={ network }
 				protocolHomeURL="https://bsky.app"
 				protocolHomeLabel="Bluesky"
 				authRequiredCopy={ {

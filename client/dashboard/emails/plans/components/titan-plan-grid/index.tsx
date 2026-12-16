@@ -1,11 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { PriceDisplay } from '../../../../components/price-display';
 import { Text } from '../../../../components/text';
@@ -275,14 +271,24 @@ export function TitanPlanGrid( {
 					( isDowngrade && ! isPendingDowngrade && ! isDowngradeAvailable );
 
 				return (
-					<VStack className="email-titan-plan" key={ `titan-plan-${ plan.tier }` } spacing={ 4 }>
-						<VStack spacing={ 2 }>
+					<Stack
+						direction="column"
+						gap="lg"
+						className="email-titan-plan"
+						key={ `titan-plan-${ plan.tier }` }
+					>
+						<Stack direction="column" gap="sm">
 							<Text as="h2" size={ 28 } lineHeight="36px">
 								{ planName }
 							</Text>
 							<Text className="email-titan-plan-description">{ details.description }</Text>
-						</VStack>
-						<VStack spacing={ 2 } justify="flex-start" className="email-titan-plan-pricing">
+						</Stack>
+						<Stack
+							direction="column"
+							gap="sm"
+							justify="flex-start"
+							className="email-titan-plan-pricing"
+						>
 							{ hasAnyFreeTrial && (
 								<Badge
 									intent="stable"
@@ -298,10 +304,10 @@ export function TitanPlanGrid( {
 									) }
 								</Badge>
 							) }
-							<HStack
-								alignment="topLeft"
-								spacing={ 1 }
-								expanded={ false }
+							<Stack
+								gap="xs"
+								align="flex-start"
+								justify="flex-start"
 								className="email-titan-plan-price"
 							>
 								<PriceDisplay
@@ -318,7 +324,7 @@ export function TitanPlanGrid( {
 								<Text variant="muted" size={ 16 } lineHeight="24px">
 									{ __( '/month' ) }
 								</Text>
-							</HStack>
+							</Stack>
 							<Text variant="muted">
 								{ interval === IntervalLength.Annually
 									? __( 'per month, per mailbox, billed every 12 months.' )
@@ -327,7 +333,7 @@ export function TitanPlanGrid( {
 							{ ! available && (
 								<Text variant="muted">{ __( 'Not available for this domain name.' ) }</Text>
 							) }
-						</VStack>
+						</Stack>
 						<Button
 							__next40pxDefaultSize
 							className="email-titan-plan-action"
@@ -375,7 +381,7 @@ export function TitanPlanGrid( {
 								{ __( 'Switch back to your current billing period to downgrade.' ) }
 							</Text>
 						) }
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text weight={ 600 } className="email-titan-plan-everything-in">
 								{ plan.everythingInName &&
 									sprintf(
@@ -389,13 +395,13 @@ export function TitanPlanGrid( {
 									<li key={ `feature-${ plan.tier }-${ featureIndex }` }>{ feature }</li>
 								) ) }
 							</ul>
-						</VStack>
+						</Stack>
 						<img
 							className="email-titan-plan-powered-by"
 							src={ poweredByTitanLogo }
 							alt={ __( 'Powered by Titan' ) }
 						/>
-					</VStack>
+					</Stack>
 				);
 			} ) }
 		</div>

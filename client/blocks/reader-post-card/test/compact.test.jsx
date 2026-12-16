@@ -9,10 +9,6 @@ vi.mock( '@automattic/viewport-react', () => ( {
 	useBreakpoint: () => false,
 } ) );
 vi.mock( 'calypso/blocks/reader-excerpt', () => ( { default: () => null } ) );
-vi.mock( 'calypso/blocks/reader-post-options-menu/reader-post-ellipsis-menu', () => ( {
-	default: () => null,
-} ) );
-vi.mock( 'calypso/reader/follow-button', () => ( { default: () => null } ) );
 vi.mock( '../featured-asset', () => ( { default: () => null } ) );
 vi.mock( '../freshly-pressed-badge', () => ( {
 	FreshlyPressedBadge: ( { displayedOn } ) => <div>Freshly Pressed on { displayedOn }</div>,

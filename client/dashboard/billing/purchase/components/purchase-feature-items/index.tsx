@@ -1,27 +1,34 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { __experimentalText as Text, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import type { CancellationFeature } from '@automattic/api-core';
 
 import './style.scss';
 
 export default function PurchaseFeatureItems( { features }: { features: CancellationFeature[] } ) {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text weight="bold">{ __( 'Included with your purchase' ) }</Text>
-			<VStack as="ul" spacing={ 1 } className="purchase-settings__feature-list">
+			<Stack
+				direction="column"
+				gap="xs"
+				render={ <ul /> }
+				className="purchase-settings__feature-list"
+			>
 				{ features.map( ( feature ) => (
-					<HStack key={ feature.feature_id } as="li" justify="flex-start" spacing={ 3 }>
+					<Stack
+						gap="md"
+						align="center"
+						justify="flex-start"
+						render={ <li /> }
+						key={ feature.feature_id }
+					>
 						<Icon icon={ check } size={ 24 } className="purchase-settings__feature-icon" />
 						<Text>{ feature.title }</Text>
-					</HStack>
+					</Stack>
 				) ) }
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

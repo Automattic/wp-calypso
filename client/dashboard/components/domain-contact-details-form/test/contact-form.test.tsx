@@ -4,7 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
 import ContactForm from '../contact-form';
 import type { DomainContactDetails } from '@automattic/api-core';
@@ -55,10 +55,6 @@ describe( '<ContactForm>', () => {
 			] );
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
 		render(
 			<ContactForm
@@ -106,7 +102,7 @@ describe( '<ContactForm>', () => {
 
 		const save = await screen.findByRole( 'button', { name: 'Save' } );
 		await user.type( await screen.findByRole( 'textbox', { name: 'City' } ), 'x' );
-		await waitFor( () => expect( save ).toBeEnabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeEnabled() );
 		await user.click( save );
 
 		expect( onSubmit ).toHaveBeenCalledWith(
@@ -151,6 +147,31 @@ describe( '<ContactForm>', () => {
 		const icannLink = screen.getByRole( 'link', { name: /^ICANN/ } );
 		expect( icannLink ).toHaveAttribute( 'target', '_blank' );
 		expect( icannLink ).not.toHaveTextContent( '\u2197' );
+	} );
+
+	test( 'does not validate the contact details after it unmounts', async () => {
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
+		onTestFinished( () => {
+			vi.useRealTimers();
+		} );
+		const validate = vi.fn( () =>
+			Promise.resolve( { success: true } )
+		) as unknown as ContactFormProps[ 'validate' ];
+		const { unmount } = render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+		expect( await screen.findByRole( 'textbox', { name: 'Email' } ) ).toBeVisible();
+
+		unmount();
+		await vi.advanceTimersByTimeAsync( 1000 );
+
+		expect( validate ).not.toHaveBeenCalled();
 	} );
 
 	test( 'shows the section title above the form when given', async () => {
@@ -201,15 +222,12 @@ describe( '<ContactForm>', () => {
 			'organization'
 		);
 
-		await waitFor(
-			() => {
-				expect(
-					screen.queryByText( /An individual \.fr registrant cannot have an organization/ )
-				).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect(
+				screen.queryByText( /An individual \.fr registrant cannot have an organization/ )
+			).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 
 	// Regression test for DOMENG-1172: the registry rejects address lines shorter
@@ -236,17 +254,14 @@ describe( '<ContactForm>', () => {
 		await user.tab();
 
 		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
-		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeDisabled() );
 
 		await user.type( address1, 'b' );
 
-		await waitFor(
-			() => {
-				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 
 	// The second address line is optional, so an empty value must stay valid while
@@ -274,18 +289,15 @@ describe( '<ContactForm>', () => {
 		await user.tab();
 
 		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
-		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeDisabled() );
 
 		// Clearing it back to empty is valid — the field is optional — so saving is
 		// unblocked even though line 2 is now blank.
 		await user.clear( address2 );
 
-		await waitFor(
-			() => {
-				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 } );

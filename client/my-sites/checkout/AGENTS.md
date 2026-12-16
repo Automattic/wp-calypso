@@ -198,8 +198,9 @@ Two surfaces with opposite fates:
    thank-you routes without updating both.
 
 6. **`navigate()` silently fails for `/setup/` routes** — `navigate()` uses
-   `page.show()` which doesn't work for Stepper routes. Use `window.location.href`
-   for cross-origin or setup redirects. See `calypso-checkout-leave.ts`.
+   `page.show()` which doesn't work for Stepper routes. Use a full page load,
+   `browserLocation.assign()` from `@automattic/calypso-url`, for cross-origin or
+   setup redirects. See `calypso-checkout-leave.ts`.
 
 7. **3DS challenges not guaranteed** — Stripe 3D Secure may or may not trigger.
    Processors must handle both paths (direct success and challenge flow).

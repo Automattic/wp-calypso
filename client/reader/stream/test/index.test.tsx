@@ -452,6 +452,16 @@ describe( 'Stream — keyboard navigation', () => {
 		return utils;
 	}
 
+	it( 'leaves Enter on a focused link to the browser without opening the Reader post', async () => {
+		await setupAndSelectFirst();
+		const link = screen.getAllByRole( 'link', { name: 'link' } )[ 0 ];
+		expect( link ).toHaveFocus();
+		vi.mocked( page ).mockClear();
+
+		expect( fireEvent.keyDown( link, { key: 'Enter' } ) ).toBe( true );
+		expect( page ).not.toHaveBeenCalled();
+	} );
+
 	it( 'j moves the selection forward', async () => {
 		const { getByTestId } = await setupAndSelectFirst();
 		fireEvent.keyDown( document, { key: 'j' } );

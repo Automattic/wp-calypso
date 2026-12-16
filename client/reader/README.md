@@ -125,12 +125,12 @@ Reader Previews
 
 1. `client/reader/index.js`
 2. `client/reader/controller.js`
-3. `client/reader/following/main.jsx`
+3. `client/reader/following/main.tsx`
 4. `client/reader/stream/index.jsx`
 5. `client/reader/stream/post-lifecycle.jsx`
 6. `client/reader/stream/post.jsx`
-7. `client/blocks/reader-post-card/standard.jsx`
-8. `client/blocks/reader-excerpt/index.jsx`
+7. `client/blocks/reader-post-card/index.jsx`
+8. `client/blocks/reader-post-card/stream-post.tsx`
 
 Reader Posts
 

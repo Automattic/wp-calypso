@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -215,18 +216,12 @@ describe( '<SiteLaunchButton>', () => {
 		mockDomainsApi( [ createMockDomain( 'kaonashi.wordpress.com', false ) ] );
 		const launchScope = mockLaunchApi();
 
-		const originalLocation = window.location;
-		const assign = vi.fn();
-		Object.defineProperty( window, 'location', {
-			writable: true,
-			value: {
-				href: 'http://localhost/sites/kaonashi.wordpress.com/settings/site-visibility',
-				origin: 'http://localhost',
-				pathname: '/sites/kaonashi.wordpress.com/settings/site-visibility',
-				search: '',
-				assign,
-			},
-		} );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		window.history.replaceState(
+			null,
+			'',
+			'/sites/kaonashi.wordpress.com/settings/site-visibility'
+		);
 		try {
 			render(
 				<SiteLaunchButton
@@ -249,7 +244,8 @@ describe( '<SiteLaunchButton>', () => {
 			await waitFor( () => expect( launchButton ).not.toHaveClass( 'is-busy' ) );
 			expect( assign ).not.toHaveBeenCalled();
 		} finally {
-			Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+			assign.mockRestore();
+			window.history.replaceState( null, '', '/' );
 		}
 	} );
 

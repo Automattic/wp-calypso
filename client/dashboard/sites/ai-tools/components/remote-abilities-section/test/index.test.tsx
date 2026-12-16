@@ -2,13 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, siteAbilitiesQuery, userSettingsQuery } from '@automattic/api-queries';
+import { siteAbilitiesQuery, userSettingsQuery } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import RemoteAbilitiesSection from '../index';
 import type { Site, SiteAbility, UserSettings } from '@automattic/api-core';
 
@@ -136,7 +136,6 @@ function getPluginExpander( plugin: string ) {
 
 beforeEach( () => {
 	window.location.hash = '';
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

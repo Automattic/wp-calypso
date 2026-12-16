@@ -1,10 +1,11 @@
 import { TitanControlPanelContext } from '@automattic/api-core';
 import { domainQuery, titanControlPanelAutoLoginUrlMutation } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Icon, Spinner } from '@wordpress/components';
+import { Icon, Spinner } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { cloudUpload, desktop, login, mobile, settings, tool } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -123,7 +124,7 @@ export default function TitanControlPanelModal( { domainName }: { domainName: st
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>
 				{ sprintf(
 					/* translators: %s is a domain name, e.g. example.com */
@@ -168,6 +169,6 @@ export default function TitanControlPanelModal( { domainName }: { domainName: st
 					);
 				} ) }
 			</SummaryButtonList>
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { earnReferralsRoute } from '../../../app/router/agency';
+import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
 import { MilestoneFeedbackModal, useMilestoneFeedback } from '../../feedback';
 
 /**

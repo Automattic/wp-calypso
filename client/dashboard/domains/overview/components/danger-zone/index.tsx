@@ -2,18 +2,15 @@ import { DomainSubtype } from '@automattic/api-core';
 import { domainQuery, disconnectDomainMutation, purchaseQuery } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalConfirmDialog as ConfirmDialog,
-} from '@wordpress/components';
+import { Button, __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { domainTransferRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/route';
-import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { ActionList } from '../../../../components/action-list';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -86,7 +83,7 @@ export default function DangerZone( { isDisabled }: { isDisabled?: boolean } ) {
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<DomainOverviewSectionHeader title={ __( 'Danger zone' ) } />
 			<ActionList>
 				{ availableActions.transfer && (
@@ -144,7 +141,7 @@ export default function DangerZone( { isDisabled }: { isDisabled?: boolean } ) {
 								size="compact"
 								variant="secondary"
 								isDestructive
-								to={ cancelPurchaseRoute.fullPath }
+								to={ billingPurchaseCancelRoute.fullPath }
 								onClick={ () => trackItem( 'action-remove' ) }
 								params={ { purchaseId: purchase.ID } }
 								search={ { intent: 'remove', ...cancelPurchaseSearch } }
@@ -185,6 +182,6 @@ export default function DangerZone( { isDisabled }: { isDisabled?: boolean } ) {
 					) }
 				/>
 			</ConfirmDialog>
-		</VStack>
+		</Stack>
 	);
 }

@@ -11,12 +11,9 @@ import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { usePersistentView } from '../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../app/performance-tracking';
-import {
-	agencySitesRoute,
-	hasAnyCapability,
-	isRouteAllowedByCapabilities,
-	marketplaceRoute,
-} from '../../app/router/agency';
+import { marketplaceRoute } from '../../app-a4a/routes/marketplace/route';
+import { hasAnyCapability, isRouteAllowedByCapabilities } from '../../app-a4a/routes/route';
+import { agencySitesRoute } from '../../app-a4a/routes/sites/route';
 import { DataViews } from '../../components/dataviews';
 import { DataViewsCard } from '../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';

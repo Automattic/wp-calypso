@@ -11,7 +11,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
-import { earnWooPaymentsSetupRoute } from '../../../app/router/agency';
+import { earnWooPaymentsSetupRoute } from '../../../app-a4a/routes/woopayments/setup/site/route';
 import { DataViewsCard } from '../../../components/dataviews-card';
 import EmptyState from '../../../components/empty-state';
 import { PageHeader } from '../../../components/page-header';
@@ -100,7 +100,7 @@ export default function EarnWooPayments() {
 			description={ __( 'Earn revenue share from WooPayments on your clients’ stores.' ) }
 			actions={
 				hasSites ? (
-					<HStack spacing={ 2 } alignment="center" expanded={ false }>
+					<HStack spacing={ 2 } alignment="left" expanded={ false } wrap>
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"

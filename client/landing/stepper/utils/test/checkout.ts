@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
 import { Visibility } from '@automattic/data-stores';
 import { vi } from 'vitest';
 import { persistSignupDestination, setSignupCompleteFlowName } from 'calypso/signup/storageUtils';
@@ -8,8 +9,6 @@ import { goToUnifiedCheckout } from '../checkout';
 
 vi.mock( 'calypso/signup/storageUtils' );
 
-const originalLocation = window.location;
-const replace = vi.fn();
 const options = {
 	flowName: 'static-site-import',
 	plan: 'business-bundle',
@@ -21,21 +20,15 @@ const options = {
 };
 
 describe( 'goToUnifiedCheckout', () => {
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...originalLocation, replace, search: '' },
-		} );
-	} );
-
-	afterAll( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation } );
-	} );
-
 	beforeEach( () => {
 		vi.clearAllMocks();
 		window.localStorage.clear();
-		window.location.search = '';
+		vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	it.each( [ false, true ] )(
@@ -43,7 +36,10 @@ describe( 'goToUnifiedCheckout', () => {
 		( userIsLoggedIn ) => {
 			goToUnifiedCheckout( { ...options, userIsLoggedIn } );
 
-			const url = new URL( replace.mock.calls[ 0 ][ 0 ], 'https://example.com' );
+			const url = new URL(
+				vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
+				'https://example.com'
+			);
 			expect( url.pathname ).toBe( '/checkout/unified/business-bundle' );
 			expect( url.searchParams.get( 'signup' ) ).toBe( userIsLoggedIn ? null : '1' );
 			expect( url.searchParams.get( 'flow' ) ).toBe( options.flowName );
@@ -76,10 +72,17 @@ describe( 'goToUnifiedCheckout', () => {
 	} );
 
 	it( 'carries campaign and coupon parameters over from the current page', () => {
-		window.location.search = '?from=source.example.com&coupon=PROMO&ref=migration&source=campaign';
+		window.history.replaceState(
+			null,
+			'',
+			'/?from=source.example.com&coupon=PROMO&ref=migration&source=campaign'
+		);
 		goToUnifiedCheckout( options );
 
-		const url = new URL( replace.mock.calls[ 0 ][ 0 ], 'https://example.com' );
+		const url = new URL(
+			vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
+			'https://example.com'
+		);
 		expect( Object.fromEntries( url.searchParams ) ).toMatchObject( {
 			coupon: 'PROMO',
 			ref: 'migration',

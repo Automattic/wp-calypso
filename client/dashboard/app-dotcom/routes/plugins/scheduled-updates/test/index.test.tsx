@@ -8,7 +8,7 @@ import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
 import { render } from '../../../../../test-utils';
 import { createPluginsRoutes } from '../../../tree';
-import PluginsScheduledUpdates from '../index';
+import PluginsScheduledUpdatesScreen from '../index';
 
 const API_BASE = 'https://public-api.wordpress.com';
 
@@ -40,7 +40,7 @@ function mockSites() {
 		.reply( 200, [] );
 }
 
-describe( '<PluginsScheduledUpdates>', () => {
+describe( '<PluginsScheduledUpdatesScreen>', () => {
 	test( 'does not show the empty state when the sites fail to load', async () => {
 		nock( API_BASE ).get( '/rest/v1.2/me/sites' ).query( true ).reply( 500, {} );
 		const schedulesScope = nock( API_BASE )
@@ -48,7 +48,7 @@ describe( '<PluginsScheduledUpdates>', () => {
 			.query( true )
 			.reply( 200, {} );
 
-		render( <PluginsScheduledUpdates /> );
+		render( <PluginsScheduledUpdatesScreen /> );
 
 		expect( await screen.findByText( 'No results' ) ).toBeVisible();
 		expect( schedulesScope.isDone() ).toBe( true );
@@ -62,7 +62,7 @@ describe( '<PluginsScheduledUpdates>', () => {
 		mockSites();
 		nock( API_BASE ).get( '/wpcom/v2/hosting/update-schedules' ).query( true ).reply( 500, {} );
 
-		render( <PluginsScheduledUpdates /> );
+		render( <PluginsScheduledUpdatesScreen /> );
 
 		expect( await screen.findByText( 'No results' ) ).toBeVisible();
 		expect( screen.getByRole( 'searchbox', { name: 'Search' } ) ).toBeVisible();

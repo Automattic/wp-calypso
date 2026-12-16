@@ -11,7 +11,7 @@ const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
 
 const mockUseSearch = vi.fn();
-vi.mock( '../../../../app/router/agency', () => ( {
+vi.mock( '../../../../app-a4a/routes/referrals/route', () => ( {
 	earnReferralsRoute: { useSearch: () => mockUseSearch() },
 } ) );
 
@@ -29,10 +29,6 @@ function mockApi( feedback: Record< string, unknown > = {} ) {
 }
 
 describe( '<NewReferralFeedback>', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'asks about the first referral sent to a client', async () => {
 		mockUseSearch.mockReturnValue( {
 			new_referral_order_email: 'client@example.com',

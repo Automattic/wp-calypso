@@ -3,13 +3,14 @@ import { debounce } from '@wordpress/compose';
 import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
-import ReaderPostEllipsisMenu from 'calypso/blocks/reader-post-options-menu/reader-post-ellipsis-menu';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import { getSiteName } from 'calypso/reader/get-helpers';
+import { getPostIcon, getSiteName } from 'calypso/reader/get-helpers';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
 import { getPermalinkClickHandlers } from 'calypso/reader/stats';
+import { BylineLayout } from './byline-layout';
+import { StreamPostIcon } from './stream-post';
 import UnreadIndicator from './unread-indicator';
 
 class PostByline extends Component {
@@ -19,10 +20,9 @@ class PostByline extends Component {
 		feed: PropTypes.object,
 		showSiteName: PropTypes.bool,
 		showAvatar: PropTypes.bool,
-		teams: PropTypes.array,
-		showFollow: PropTypes.bool,
+		inline: PropTypes.bool,
 		compact: PropTypes.bool,
-		openSuggestedFollows: PropTypes.func,
+		postOptions: PropTypes.node,
 		showBylineSecondarySiteLink: PropTypes.bool,
 		isUnread: PropTypes.bool,
 	};
@@ -80,6 +80,9 @@ class PostByline extends Component {
 	}
 
 	componentDidMount() {
+		if ( this.props.inline ) {
+			return;
+		}
 		this.organizeBullets();
 		window.addEventListener( 'resize', this.debouncedOrganizeBullets );
 	}
@@ -89,7 +92,9 @@ class PostByline extends Component {
 	}
 
 	componentDidUpdate() {
-		this.organizeBullets();
+		if ( ! this.props.inline ) {
+			this.organizeBullets();
+		}
 	}
 
 	render() {
@@ -99,9 +104,9 @@ class PostByline extends Component {
 			feed,
 			showSiteName,
 			showAvatar,
-			teams,
+			inline,
 			compact,
-			openSuggestedFollows,
+			postOptions,
 			showBylineSecondarySiteLink,
 			isUnread,
 		} = this.props;
@@ -112,100 +117,88 @@ class PostByline extends Component {
 		const siteUrl = site?.URL;
 		const siteName = getSiteName( { site, feed, post } );
 		const hasAuthorName = !! ( post?.author?.name ?? null );
-		const shouldDisplayAuthor = hasAuthorName && ! isAuthorNameBlocked( post.author.name );
+		const shouldDisplayAuthor =
+			hasAuthorName &&
+			! isAuthorNameBlocked( post.author.name ) &&
+			( ! inline || post.author.name !== siteName );
 		const streamUrl = getStreamUrl( feedId, siteId );
-		const siteIcon = site?.icon?.img;
+		const icon = feedIcon || site?.icon?.img || ( inline ? getPostIcon( post ) : undefined );
 
 		// Use the siteName if not showing it elsewhere, otherwise use the slug.
 		const bylineSiteName = ! showSiteName ? siteName : siteSlug;
-		const showDate = post.date && post.URL;
-		const showSecondarySiteLink = showBylineSecondarySiteLink && bylineSiteName;
+		const showDate = !! ( post.date && post.URL );
+		const showSecondarySiteLink = ! inline && showBylineSecondarySiteLink && !! bylineSiteName;
 
-		/* eslint-disable wpcalypso/jsx-gridicon-size */
+		const avatar =
+			inline && ! icon ? (
+				<StreamPostIcon author={ post.author } href={ streamUrl } size={ 40 } title={ siteName } />
+			) : (
+				<SiteIcon
+					iconUrl={ icon }
+					href={ streamUrl }
+					size={ 40 }
+					title={ inline ? siteName : undefined }
+				/>
+			);
+
 		return (
-			<div className="reader-post-card__byline ignore-click">
-				{ isUnread && <UnreadIndicator /> }
-				{ showAvatar && (
-					<SiteIcon iconUrl={ feedIcon || siteIcon } href={ streamUrl } size={ 40 } />
-				) }
-				<div className="reader-post-card__byline-details">
-					{ showSiteName && ! compact && (
-						<div className="reader-post-card__byline-site">
-							<ReaderSiteStreamLink
-								className="reader-post-card__site reader-post-card__link"
-								feedId={ feedId }
-								siteId={ siteId }
-								post={ post }
-							>
-								{ siteName }
-							</ReaderSiteStreamLink>
-						</div>
-					) }
-					<div className="reader-post-card__author-and-timestamp">
-						{ ( shouldDisplayAuthor || showSecondarySiteLink || showDate ) && (
-							<span className="reader-post-card__byline-secondary" ref={ this.secondaryBylineRef }>
-								{ shouldDisplayAuthor && (
-									<>
-										<ReaderAuthorLink
-											className="reader-post-card__byline-secondary-item"
-											author={ post.author }
-											siteUrl={ streamUrl }
-											post={ post }
-										>
-											{ post.author.name }
-										</ReaderAuthorLink>
-										{ ( showSecondarySiteLink || showDate ) && (
-											<span className="reader-post-card__byline-secondary-bullet-wrapper">
-												<span className="reader-post-card__byline-secondary-bullet">·</span>
-											</span>
-										) }
-									</>
-								) }
-								{ showSecondarySiteLink && (
-									<>
-										<a
-											className="reader-post-card__byline-secondary-item"
-											{ ...getPermalinkClickHandlers( 'stub_url_card', post ) }
-											href={ siteUrl }
-											target="_blank"
-											rel="noopener noreferrer"
-										>
-											{ bylineSiteName }
-										</a>
-										{ showDate && (
-											<span className="reader-post-card__byline-secondary-bullet-wrapper">
-												<span className="reader-post-card__byline-secondary-bullet">·</span>
-											</span>
-										) }
-									</>
-								) }
-								{ showDate && (
-									<a
-										className="reader-post-card__byline-secondary-item"
-										{ ...getPermalinkClickHandlers( 'timestamp_card', post ) }
-										href={ post.URL }
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										<TimeSince date={ post.date } />
-									</a>
-								) }
-							</span>
-						) }
-					</div>
-				</div>
-				{ ! compact && (
-					<ReaderPostEllipsisMenu
-						site={ site }
-						teams={ teams }
+			<BylineLayout
+				icon={
+					<>
+						{ isUnread && <UnreadIndicator /> }
+						{ showAvatar && avatar }
+					</>
+				}
+				site={
+					showSiteName &&
+					! compact && (
+						<ReaderSiteStreamLink
+							className="reader-post-card__site reader-post-card__link"
+							feedId={ feedId }
+							siteId={ siteId }
+							post={ post }
+						>
+							{ siteName }
+						</ReaderSiteStreamLink>
+					)
+				}
+				secondaryRef={ this.secondaryBylineRef }
+				options={ ! compact && postOptions }
+			>
+				{ shouldDisplayAuthor && (
+					<ReaderAuthorLink
+						className="reader-post-card__byline-secondary-item"
+						author={ post.author }
+						siteUrl={ streamUrl }
 						post={ post }
-						showFollow
-						openSuggestedFollows={ openSuggestedFollows }
-					/>
+					>
+						{ post.author.name }
+					</ReaderAuthorLink>
 				) }
-			</div>
+				{ showSecondarySiteLink && (
+					<a
+						className="reader-post-card__byline-secondary-item"
+						{ ...getPermalinkClickHandlers( 'stub_url_card', post ) }
+						href={ siteUrl }
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{ bylineSiteName }
+					</a>
+				) }
+				{ showDate && (
+					<a
+						className="reader-post-card__byline-secondary-item"
+						{ ...getPermalinkClickHandlers( 'timestamp_card', post ) }
+						href={ post.URL }
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<TimeSince date={ post.date } />
+					</a>
+				) }
+			</BylineLayout>
 		);
-		/* eslint-enable wpcalypso/jsx-gridicon-size */
 	}
 }
 

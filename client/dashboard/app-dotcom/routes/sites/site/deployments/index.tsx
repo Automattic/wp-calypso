@@ -72,7 +72,7 @@ function DeploymentsEmptyState( { view, siteSlug }: { view: View; siteSlug: stri
 	return <DataViewsEmptyStateLayout isBorderless title={ title } description={ description } />;
 }
 
-function DeploymentsList( {
+export default function SiteDeploymentsScreen( {
 	siteSlug,
 	search = {},
 }: {
@@ -278,5 +278,3 @@ function DeploymentsList( {
 		</PageLayout>
 	);
 }
-
-export default DeploymentsList;

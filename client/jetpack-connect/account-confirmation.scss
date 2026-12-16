@@ -1,0 +1,15 @@
+@import '@wordpress/base-styles/variables';
+
+.jetpack-connect__account-confirmation {
+	display: flex;
+	flex-direction: column;
+	gap: $grid-unit-20;
+	min-width: 0;
+	margin-block-end: $grid-unit-20;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+.jetpack-connect__woo-connect-screen-content .jetpack-connect__account-confirmation {
+	margin-block-start: $grid-unit-20;
+}

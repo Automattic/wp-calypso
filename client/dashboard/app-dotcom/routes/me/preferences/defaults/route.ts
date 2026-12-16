@@ -3,7 +3,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { preferencesRoute } from '../route';
 
-export const wordpressDefaultsRoute = createRoute( {
+export const preferencesDefaultsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{

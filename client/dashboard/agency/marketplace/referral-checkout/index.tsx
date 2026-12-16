@@ -8,7 +8,7 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
-import { marketplaceReferralCheckoutRoute } from '../../../app/router/agency';
+import { marketplaceReferralCheckoutRoute } from '../../../app-a4a/routes/referral-checkout/route';
 import { Notice } from '../../../components/notice';
 import FullscreenPage from '../../components/fullscreen-page';
 import { MARKETPLACE_PRODUCTS_ROUTE } from '../paths';

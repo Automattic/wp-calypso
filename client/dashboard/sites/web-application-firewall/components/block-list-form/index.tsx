@@ -1,9 +1,10 @@
 import { JetpackModules } from '@automattic/api-core';
 import { siteJetpackSettingsQuery, siteJetpackSettingsMutation } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { TextareaControl, __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { TextareaControl, Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -91,7 +92,7 @@ export default function BlockListForm( { site }: { site: Site } ) {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							title={ __( 'Block specific IP addresses' ) }
 							description={ __(
@@ -118,7 +119,7 @@ export default function BlockListForm( { site }: { site: Site } ) {
 								{ __( 'Save' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

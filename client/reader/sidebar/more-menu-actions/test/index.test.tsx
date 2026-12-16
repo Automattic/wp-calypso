@@ -203,4 +203,54 @@ describe( 'MoreMenuActions', () => {
 			expect( onUnsubscribed ).toHaveBeenCalled();
 		} );
 	} );
+
+	describe( 'sorting', () => {
+		test( 'renders sort choices and notifies on selection with tracks event', async () => {
+			const user = userEvent.setup();
+			const onSortChange = vi.fn();
+			renderMoreMenuActions( { sortOrder: 'recent', onSortChange } );
+
+			await openMoreActionsMenu( user );
+
+			expect( screen.getByRole( 'menuitemradio', { name: 'Recent' } ) ).toHaveAttribute(
+				'aria-checked',
+				'true'
+			);
+			const alphabeticalItem = screen.getByRole( 'menuitemradio', { name: 'Alphabetical' } );
+			expect( alphabeticalItem ).toHaveAttribute( 'aria-checked', 'false' );
+
+			await user.click( alphabeticalItem );
+
+			expect( onSortChange ).toHaveBeenCalledWith( 'alphabetical' );
+			expect( mockRecordReaderTracksEvent ).toHaveBeenCalledWith(
+				'calypso_reader_sidebar_sort_changed',
+				{ source: defaultProps.source, sort: 'alphabetical' }
+			);
+		} );
+
+		test( 'still renders sort choices on a section header when seen posts UI is disabled', async () => {
+			const user = userEvent.setup();
+			mockSeenPostsUiEnabled = false;
+			renderMoreMenuActions( { sortOrder: 'recent', onSortChange: vi.fn() } );
+
+			await openMoreActionsMenu( user );
+
+			expect(
+				screen.queryByRole( 'menuitem', { name: 'Mark all as read' } )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'menuitemradio', { name: 'Recent' } ) ).toBeEnabled();
+			expect( screen.getByRole( 'menuitemradio', { name: 'Alphabetical' } ) ).toBeEnabled();
+		} );
+
+		test( 'omits sort choices when sort props are not provided', async () => {
+			const user = userEvent.setup();
+			renderMoreMenuActions();
+
+			await openMoreActionsMenu( user );
+
+			expect(
+				screen.queryByRole( 'menuitemradio', { name: 'Alphabetical' } )
+			).not.toBeInTheDocument();
+		} );
+	} );
 } );

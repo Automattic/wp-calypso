@@ -26,7 +26,7 @@ export const securityTwoStepAuthIndexRoute = createRoute( {
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'security-two-step-auth' )( {
+		createLazyRoute( 'security-two-step-auth-index' )( {
 			component: d.default,
 		} )
 	)

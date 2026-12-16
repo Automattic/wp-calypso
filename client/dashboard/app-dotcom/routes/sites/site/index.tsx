@@ -35,6 +35,8 @@ import TwoStepRequiredNotice, {
 import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
+import { FreePlanTrialOfferNotice } from '../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
@@ -68,8 +70,6 @@ import type { Site } from '@automattic/api-core';
 import './style.scss';
 
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
-
-type WPBreakpoint = Parameters< typeof useViewportMatch >[ 0 ];
 
 const SPACING = {
 	DEFAULT: 6,
@@ -175,19 +175,17 @@ function SiteOverviewSecondaryCards( {
 	);
 }
 
-function SiteOverview( {
+export default function SiteOverviewScreen( {
 	siteSlug,
 	search = {},
-	breakpoints,
 }: {
 	siteSlug: string;
 	search?: SiteOverviewSearch;
-	breakpoints?: { large: WPBreakpoint; small: WPBreakpoint };
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
-	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isLargeViewport = useViewportMatch( 'wide' );
+	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
@@ -214,6 +212,7 @@ function SiteOverview( {
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const renderActions = () => {
 		if ( ! site.options?.admin_url ) {
@@ -281,6 +280,9 @@ function SiteOverview( {
 						{ isSiteCopyCompletedNoticeVisible && (
 							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
 						) }
+						{ showFreePlanTrialOffer && (
+							<FreePlanTrialOfferNotice site={ site } surface="overview" />
+						) }
 					</SitesNoticeArbiter>
 				</>
 			}
@@ -333,5 +335,3 @@ function SiteOverview( {
 		</PageLayout>
 	);
 }
-
-export default SiteOverview;

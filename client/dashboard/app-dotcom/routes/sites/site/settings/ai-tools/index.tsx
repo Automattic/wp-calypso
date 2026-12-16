@@ -15,8 +15,6 @@ import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	Icon,
@@ -36,7 +34,7 @@ import {
 	seen,
 	termDescription,
 } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
@@ -75,6 +73,8 @@ import { ThemedIllustration } from '../../../../../../components/themed-illustra
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
+import { FreePlanTrialOfferNotice } from '../../../../../../sites/free-plan-trial/components/free-plan-trial-offer-notice';
+import { useShouldShowFreePlanTrialOffer } from '../../../../../../sites/free-plan-trial/hooks/use-should-show-free-plan-trial-offer';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
@@ -205,7 +205,7 @@ function EmailAssistantCard( {
 	return (
 		<Card className={ disabled ? 'ai-tools-settings__locked-card' : undefined }>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Email WordPress Agent' ) }
 						description={ __( 'Email this site’s WordPress Agent using a private address.' ) }
@@ -227,14 +227,14 @@ function EmailAssistantCard( {
 						</Notice>
 					) }
 					{ agentEmailAddress && (
-						<VStack spacing={ 3 }>
+						<Stack direction="column" gap="md">
 							<ClipboardInputControl
 								label={ __( 'WordPress Agent email address' ) }
 								value={ agentEmailAddress }
 								readOnly
 								onCopy={ handleCopyAddress }
 							/>
-							<HStack justify="flex-start">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Button
 									__next40pxDefaultSize
 									variant="secondary"
@@ -253,20 +253,21 @@ function EmailAssistantCard( {
 								>
 									{ __( 'Regenerate address' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
 }
 
-export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: pluginStatus } = useSuspenseQuery( bigSkyPluginQuery( site.ID ) );
+	const showFreePlanTrialOffer = useShouldShowFreePlanTrialOffer( site );
 
 	const isEnabled = pluginStatus?.enabled ?? false;
 	const isAvailable = pluginStatus?.available ?? false;
@@ -463,7 +464,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 						/>
 						<Card className="mcp-settings__access-card">
 							<CardBody>
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<SectionHeader
 										title={ __( 'External AI agent access' ) }
 										description={ __( 'Allow external AI agents to access this site via MCP.' ) }
@@ -476,7 +477,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 										label={ __( 'Enable MCP access for this site' ) }
 										onChange={ handleMcpToggle }
 									/>
-								</VStack>
+								</Stack>
 							</CardBody>
 							{ isMcpEnabled && (
 								<>
@@ -500,7 +501,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 						</Card>
 					</>
 				) }
-				{ ! isAvailable && (
+				{ ! isAvailable && showFreePlanTrialOffer && (
+					<FreePlanTrialOfferNotice site={ site } surface="ai-tools" />
+				) }
+				{ ! isAvailable && ! showFreePlanTrialOffer && (
 					<UpsellCallout
 						site={ site }
 						feature={ HostingFeatures.BIG_SKY }
@@ -521,7 +525,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 				) }
 				<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader
 								title={ __( 'WordPress Agent' ) }
 								description={ __( 'Helps with site setup, content, design, and more.' ) }
@@ -535,13 +539,18 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 								label={ __( 'Enable WordPress Agent' ) }
 								onChange={ handleToggle }
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 					{ ! isEnabled && (
 						<CardFooter className="ai-tools-settings__features-footer">
-							<VStack as="ul" spacing={ 1 } style={ { padding: 0, margin: 0 } }>
+							<Stack
+								direction="column"
+								gap="xs"
+								render={ <ul /> }
+								style={ { padding: 0, margin: 0 } }
+							>
 								{ features.map( ( feature, i ) => (
-									<HStack key={ i } as="li" justify="flex-start" spacing={ 3 }>
+									<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ i }>
 										<Icon
 											icon={ check }
 											style={ {
@@ -551,9 +560,9 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 											} }
 										/>
 										<Text>{ feature }</Text>
-									</HStack>
+									</Stack>
 								) ) }
-							</VStack>
+							</Stack>
 						</CardFooter>
 					) }
 				</Card>
@@ -599,9 +608,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 					</ConfirmModal>
 				) }
 				{ isEnabled && (
-					<VStack
+					<Stack
+						direction="column"
+						gap="md"
 						className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }
-						spacing={ 3 }
 					>
 						<SectionHeader
 							title={ __( 'Ways to get started' ) }
@@ -651,7 +661,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 								} }
 							/>
 						</SummaryButtonList>
-					</VStack>
+					</Stack>
 				) }
 			</>
 		);

@@ -2,15 +2,14 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import PreferencesAppearance from '..';
-import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import { isDashboardBackport } from '../../../../../utils/is-dashboard-backport';
 
 vi.mock( '@automattic/calypso-config', async () => {
@@ -31,28 +30,21 @@ vi.mock( '../../../../../utils/is-dashboard-backport', () => ( {
 const mockIsDashboardBackport = vi.mocked( isDashboardBackport );
 const mockIsEnabled = vi.mocked( isEnabled );
 
-const dashboardConfig = {
-	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: {
-		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		colorScheme: true,
-		darkMode: true,
-	},
-};
-
 function renderPreferencesAppearance( {
-	config = dashboardConfig,
 	colorScheme = 'dark',
 	hasUsedColorScheme = true,
+	isDarkMode = true,
 	isDarkModeRollout = false,
 }: {
-	config?: typeof dashboardConfig;
 	colorScheme?: string;
 	hasUsedColorScheme?: boolean;
+	isDarkMode?: boolean;
 	isDarkModeRollout?: boolean;
 } = {} ) {
 	mockIsEnabled.mockImplementation(
-		( flag ) => flag === 'dashboard/dark-mode-rollout' && isDarkModeRollout
+		( flag ) =>
+			( flag === 'dark-mode' && isDarkMode ) ||
+			( flag === 'dashboard/dark-mode-rollout' && isDarkModeRollout )
 	);
 
 	const preferences: Record< string, unknown > = {
@@ -67,17 +59,14 @@ function renderPreferencesAppearance( {
 	queryClient.setQueryData( rawUserPreferencesQuery().queryKey, preferences );
 
 	return render(
-		<AppProvider config={ config }>
-			<ColorSchemeProvider>
-				<PreferencesAppearance />
-			</ColorSchemeProvider>
-		</AppProvider>,
+		<ColorSchemeProvider>
+			<PreferencesAppearance />
+		</ColorSchemeProvider>,
 		{ queryClient }
 	);
 }
 
 beforeEach( () => {
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: { retry: false, staleTime: Infinity },
 	} );
@@ -125,33 +114,8 @@ test( 'does not render in the Dashboard backport', async () => {
 	} );
 } );
 
-test( 'does not render when dark mode is not supported', async () => {
-	renderPreferencesAppearance( {
-		config: {
-			...dashboardConfig,
-			supports: {
-				...dashboardConfig.supports,
-				darkMode: false,
-			},
-		},
-	} );
-
-	await waitFor( () => {
-		expect( screen.queryByRole( 'link', { name: /Appearance/i } ) ).not.toBeInTheDocument();
-	} );
-} );
-
-test( 'does not render when color scheme is not supported', async () => {
-	renderPreferencesAppearance( {
-		config: {
-			...dashboardConfig,
-			supports: {
-				...dashboardConfig.supports,
-				colorScheme: false,
-				darkMode: true,
-			},
-		},
-	} );
+test( 'does not render when the dark mode flag is off', async () => {
+	renderPreferencesAppearance( { isDarkMode: false } );
 
 	await waitFor( () => {
 		expect( screen.queryByRole( 'link', { name: /Appearance/i } ) ).not.toBeInTheDocument();

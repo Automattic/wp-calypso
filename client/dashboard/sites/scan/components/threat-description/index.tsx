@@ -1,8 +1,7 @@
 import { Threat, type Site } from '@automattic/api-core';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import MarkedLines from '../../../../components/marked-lines';
 import { Text } from '../../../../components/text';
@@ -145,7 +144,7 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ /* Do not show the threat summarized description if the source is present, it's redundant */ }
 			{ ! threat.source && <Text variant="muted">{ threat.description }</Text> }
 			{ threat.payload_description && <Text>{ threat.payload_description }</Text> }
@@ -168,6 +167,6 @@ export function ThreatDescription( { threat, site }: { threat: Threat; site: Sit
 				</Text>
 			) }
 			{ renderFix() }
-		</VStack>
+		</Stack>
 	);
 }

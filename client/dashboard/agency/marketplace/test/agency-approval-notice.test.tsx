@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { queryClient } from '@automattic/api-queries';
 // Loaded lazily when the notice opens the Help Center; importing it here keeps its first load out
 // of the `waitFor` timeout.
 // eslint-disable-next-line no-restricted-imports
@@ -11,7 +10,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { select } from '@wordpress/data';
 import nock from 'nock';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import AgencyApprovalNotice from '../agency-approval-notice';
 import type { Agency } from '@automattic/api-core';
 
@@ -45,7 +44,6 @@ function renderNotice( value: Agency ) {
 describe( '<AgencyApprovalNotice>', () => {
 	beforeEach( () => {
 		nock.cleanAll();
-		queryClient.clear();
 	} );
 
 	test( 'tells a pending agency what is locked', async () => {

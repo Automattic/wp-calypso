@@ -61,8 +61,10 @@ const NamePulseTestSearch = ( {
 	showContinueCtaInCart = false,
 	showSelectCta = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
+	bundleSuggestion,
 	skippable = false,
 	skipSuggestionPlacement,
+	allowedTlds,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 	priceRules,
@@ -82,8 +84,10 @@ const NamePulseTestSearch = ( {
 	showContinueCtaInCart?: boolean;
 	showSelectCta?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+	bundleSuggestion?: ( query: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
+	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 	priceRules?: PriceRulesConfig;
 	includeOwnedDomainInSuggestions?: boolean;
@@ -100,6 +104,7 @@ const NamePulseTestSearch = ( {
 			showBundleSuggestions,
 			skippable,
 			skipSuggestionPlacement,
+			allowedTlds,
 			showContinueCtaInCart,
 			showSelectCta,
 			includeOwnedDomainInSuggestions,
@@ -131,6 +136,7 @@ const NamePulseTestSearch = ( {
 					tlds: tldsResponse,
 					domainAvailability,
 					bundleForDomain,
+					bundleSuggestion,
 				} ) }
 			>
 				<NamePulseResults />
@@ -1087,6 +1093,43 @@ describe( 'NamePulseResults', () => {
 		SLOW_TEST_TIMEOUT
 	);
 
+	it(
+		'narrows the results and the filter to the endings the page allows',
+		async () => {
+			const user = userEvent.setup();
+			const suggestions = vi.fn( async () => ( { suggestions: [], errors: [] } ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+
+			render(
+				<NamePulseTestSearch
+					query="ice cream"
+					allowedTlds={ [ 'com', 'blog' ] }
+					showBundleSuggestions
+					suggestions={ suggestions }
+					bundleForDomain={ bundleForDomain }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com' ] )
+			);
+			expect( suggestions ).toHaveBeenCalledWith(
+				expect.objectContaining( { tlds: [ 'blog', 'com' ] } )
+			);
+			// The icecream.com bundle has a .net companion, which the page does not allow.
+			await waitFor( () => expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-bundle-card' ) ).not.toBeInTheDocument()
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			expect(
+				( await screen.findAllByRole( 'option' ) ).map( ( option ) => option.textContent )
+			).toEqual( [ '.blog', '.com' ] );
+		},
+		SLOW_TEST_TIMEOUT
+	);
+
 	it( 'keeps the ending of a typed domain when the filter leaves it out', async () => {
 		const user = userEvent.setup();
 
@@ -1647,6 +1690,166 @@ describe( 'NamePulseResults', () => {
 			);
 
 			expect( bundleForDomain ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		describe( 'when no anchor has one', () => {
+			// icecream.com is taken, so neither the typed domain nor a Top result
+			// (blog, org, net) is a `.com` to anchor a bundle on.
+			const takenComProps = {
+				query: 'icecream.com',
+				showBundleSuggestions: true,
+				availability: async ( domainNames: string[] ) => ( {
+					...buildNamePulseAvailabilityResponse( domainNames ),
+					'icecream.com': { is_available: false },
+				} ),
+				domainAvailability: async ( domainName: string ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER,
+					} ),
+			};
+
+			const buildSearchBundle = ( primary: string, companions: string[] ) => {
+				const bundle = buildNamePulseBundle( 'icecream.com' ) as BundleSuggestion;
+
+				return {
+					...bundle,
+					domains: [ primary, ...companions ].map( ( domain, index ) => ( {
+						...bundle.domains[ 0 ],
+						domain,
+						role: index === 0 ? ( 'primary' as const ) : ( 'companion' as const ),
+					} ) ),
+					bundle_group_id: `${ primary }-search-group`,
+				};
+			};
+
+			it( 'shows the bundle for the whole search under Top results', async () => {
+				const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.site', 'icecream.dev' ] )
+				);
+
+				render(
+					<NamePulseTestSearch
+						{ ...takenComProps }
+						bundleForDomain={ bundleForDomain }
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				const bundle = await findBundleCard();
+
+				expect( isAfterTopResults( bundle ) ).toBe( true );
+				expect( bundle.querySelector( '.name-pulse-bundle-card__tlds' ) ).toHaveTextContent(
+					'.tech+.site+.dev'
+				);
+				expect( bundleSuggestion ).toHaveBeenCalledWith( 'icecream.com' );
+				expect( bundleForDomain ).not.toHaveBeenCalled();
+			} );
+
+			it( 'skips the bundle for the whole search when its primary is not listed', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecreamery.tech', [ 'icecream.site' ] )
+				);
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'skips the bundle for the whole search when a member was found taken', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.online' ] )
+				);
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'skips the bundle for the whole search when its unlisted primary has no role', async () => {
+				const bundle = buildSearchBundle( 'icecreamery.tech', [ 'icecream.site' ] );
+				const bundleSuggestion = vi.fn( async () => ( {
+					...bundle,
+					domains: bundle.domains.map( ( domain ) => ( { ...domain, role: undefined } ) ),
+				} ) );
+
+				render(
+					<NamePulseTestSearch { ...takenComProps } bundleSuggestion={ bundleSuggestion } />
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'skips the bundle for the whole search when a companion has an ending the page does not allow', async () => {
+				const bundleSuggestion = vi.fn( async () =>
+					buildSearchBundle( 'icecream.tech', [ 'icecream.dev' ] )
+				);
+
+				render(
+					<NamePulseTestSearch
+						{ ...takenComProps }
+						allowedTlds={ [ 'com', 'tech', 'site' ] }
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				await waitFor( () => expect( bundleSuggestion ).toHaveBeenCalled() );
+				await waitFor( () =>
+					expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull()
+				);
+			} );
+
+			it( 'shows the bundle for the whole search when an available .com has none', async () => {
+				const bundleForDomain = vi.fn( async () => null );
+
+				render(
+					<NamePulseTestSearch
+						query="icecream"
+						showBundleSuggestions
+						bundleForDomain={ bundleForDomain }
+						bundleSuggestion={ async () =>
+							buildSearchBundle( 'icecream.tech', [ 'icecream.site' ] )
+						}
+					/>
+				);
+
+				const bundle = await findBundleCard();
+
+				expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' );
+				expect( bundle.querySelector( '.name-pulse-bundle-card__tlds' ) ).toHaveTextContent(
+					'.tech+.site'
+				);
+			} );
+
+			it( 'is not asked for when an anchor has a bundle', async () => {
+				const bundleSuggestion = vi.fn( async () => null );
+
+				render(
+					<NamePulseTestSearch
+						query="icecream"
+						showBundleSuggestions
+						bundleSuggestion={ bundleSuggestion }
+					/>
+				);
+
+				await findBundleCard();
+
+				expect( bundleSuggestion ).not.toHaveBeenCalled();
+			} );
 		} );
 
 		it( 'holds its place under Top results while the bundle loads', async () => {

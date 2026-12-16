@@ -1,5 +1,6 @@
 import { DotcomPlans } from '@automattic/api-core';
 import { domainsQuery, siteLaunchMutation } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
@@ -113,7 +114,7 @@ export function useSiteLaunch(
 
 	const redirectAfterLaunch = () => {
 		if ( postLaunchUrl ) {
-			window.location.assign( postLaunchUrl );
+			browserLocation.assign( postLaunchUrl );
 		}
 	};
 

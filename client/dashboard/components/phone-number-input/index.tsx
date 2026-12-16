@@ -1,8 +1,8 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack, ComboboxControl, Disabled } from '@wordpress/components';
+import { ComboboxControl, Disabled } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { ValidatedInputControl } from '@wordpress/ui';
+import { ValidatedInputControl, Stack } from '@wordpress/ui';
 import type { ClipboardEventHandler } from 'react';
 
 import './style.scss';
@@ -56,7 +56,7 @@ export default function PhoneNumberInput( {
 	};
 
 	return (
-		<HStack className="phone-number-input" spacing={ 4 }>
+		<Stack gap="lg" align="center" justify="space-between" className="phone-number-input">
 			<div className="phone-number-input__country-code-input">
 				<Disabled isDisabled={ isDisabled }>
 					<ComboboxControl
@@ -82,6 +82,6 @@ export default function PhoneNumberInput( {
 					disabled={ isDisabled }
 				/>
 			</div>
-		</HStack>
+		</Stack>
 	);
 }

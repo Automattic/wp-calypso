@@ -40,7 +40,7 @@ modal waits for an eligible user's assignment before deciding which experience t
   selects a CTA.
 - The content variation fetches only the latest modified draft and keeps the modal visible while
   that request resolves.
-- The classic Calypso `/sites` mount and the Dashboard client served at `my.wordpress.com` use
+- The classic Calypso mounts and the Dashboard client served at `my.wordpress.com` use
   separate eligibility adapters for the shared modal.
 
 ## Analytics

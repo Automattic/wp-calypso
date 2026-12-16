@@ -65,7 +65,7 @@ function isRouteModule( filePath ) {
 }
 
 const queryMockMessage =
-	'Mocking `{{ module }}` replaces the code under test. Mock the network request with `nock`, or pass a `QueryClient` holding the data to `render()` from test-utils. See docs/testing.md.';
+	'Mocking `{{ module }}` replaces the code under test. Mock the network request with `nock`, or pass a `QueryClient` holding the data to `render()` from test-utils.';
 
 const bannedPackages = {
 	'@tanstack/react-query': 'queryMock',
@@ -82,7 +82,7 @@ const noBannedModuleMocks = {
 		messages: {
 			queryMock: queryMockMessage,
 			apiCoreMock:
-				'Mocking `@automattic/api-core` skips the request the code under test makes. Mock the network request with `nock` instead. See docs/testing.md.',
+				'Mocking `@automattic/api-core` skips the request the code under test makes. Mock the network request with `nock` instead.',
 			i18nMock:
 				'Don’t mock `@wordpress/i18n`. In tests, `__()` and the other functions already return the strings they’re given.',
 		},
@@ -113,7 +113,7 @@ const noRouterMocks = {
 		},
 		messages: {
 			routerMock:
-				'Mocking `@tanstack/react-router`, `app/router/*` or a `route.ts` breaks whenever the code reads a route the mock doesn’t define. Build the real route tree and a test router instead. See docs/testing.md.',
+				'Mocking `@tanstack/react-router`, `app/router/*` or a `route.ts` breaks whenever the code reads a route the mock doesn’t define. Build the real route tree and a test router instead, as client/dashboard/domains/domain-list/components/domain-name-field/test/index.test.tsx does.',
 		},
 		schema: [],
 	},

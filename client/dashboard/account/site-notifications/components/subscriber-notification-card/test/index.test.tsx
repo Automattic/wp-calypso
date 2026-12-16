@@ -1,11 +1,11 @@
 /** @vitest-environment jsdom */
-import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import { SubscriberNotificationCard } from '../index';
 
 vi.mock( '@automattic/calypso-config', () => ( { isEnabled: vi.fn() } ) );
@@ -22,7 +22,6 @@ function setup( value?: boolean ) {
 
 describe( 'SubscriberNotificationCard', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		vi.mocked( isEnabled ).mockReturnValue( true );
 		queryClient.setQueryDefaults( rawUserPreferencesQuery().queryKey, {
 			staleTime: Infinity,

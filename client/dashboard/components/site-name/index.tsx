@@ -1,6 +1,5 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useInView } from 'react-intersection-observer';
 import { getSiteBadge } from '../../utils/site-badge';
 import { Text } from '../text';
@@ -64,7 +63,7 @@ export function NameRenderer( {
 	};
 
 	return (
-		<HStack justify="flex-start" alignment="center" spacing={ 1 }>
+		<Stack gap="xs" align="center" justify="flex-start">
 			{ muted ? (
 				<Text variant="muted" style={ titleFieldTextOverflowStyles }>
 					{ value }
@@ -80,6 +79,6 @@ export function NameRenderer( {
 						</span>
 					)
 			) }
-		</HStack>
+		</Stack>
 	);
 }

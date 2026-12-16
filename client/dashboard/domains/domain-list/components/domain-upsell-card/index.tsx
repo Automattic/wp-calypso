@@ -1,4 +1,5 @@
 import { domainSuggestionsQuery, siteCurrentPlanQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -105,23 +106,27 @@ const DomainUpsellCardContent = ( {
 		}
 
 		if ( requiresPlanUpgrade( site ) ) {
-			window.location.href = wpcomLink(
-				getDomainAndPlanUpsellUrl( {
-					siteSlug: site.slug,
-					backUrl,
-					step: 'plans',
-				} )
+			browserLocation.assign(
+				wpcomLink(
+					getDomainAndPlanUpsellUrl( {
+						siteSlug: site.slug,
+						backUrl,
+						step: 'plans',
+					} )
+				)
 			);
 		} else if ( ! suggestedDomain ) {
 			// Nothing to add to the cart, so send the user to pick a domain
 			// instead of landing on an empty checkout.
-			window.location.href = chooseYourOwnUrl;
+			browserLocation.assign( chooseYourOwnUrl );
 		} else {
-			window.location.href = addQueryArgs( wpcomLink( `/checkout/${ site.slug }` ), {
-				cancel_to: backUrl,
-				redirect_to: backUrl,
-				dashboard: getCurrentDashboard(),
-			} );
+			browserLocation.assign(
+				addQueryArgs( wpcomLink( `/checkout/${ site.slug }` ), {
+					cancel_to: backUrl,
+					redirect_to: backUrl,
+					dashboard: getCurrentDashboard(),
+				} )
+			);
 		}
 	};
 

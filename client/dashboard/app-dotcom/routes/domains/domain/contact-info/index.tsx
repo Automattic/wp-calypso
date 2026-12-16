@@ -7,10 +7,10 @@ import {
 	domainWhoisQuery,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
@@ -34,7 +34,7 @@ import { domainRoute } from '../route';
 import { DomainContactDetailsLayout } from './layout';
 import type { DomainContactDetails, DomainContactDetailsExtra } from '@automattic/api-core';
 
-export default function DomainContactInfo() {
+export default function DomainContactInfoScreen() {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
 	const { domainName } = domainRoute.useParams();
@@ -167,7 +167,7 @@ export default function DomainContactInfo() {
 				title={ __( 'Contact details' ) }
 				beforeFormCard={
 					! domain.is_hundred_year_domain && (
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader title={ __( 'Privacy protection' ) } level={ 3 } />
 							<ContactFormPrivacy
 								domainName={ domainName }
@@ -175,7 +175,7 @@ export default function DomainContactInfo() {
 								onTogglePrivacyProtection={ handleTogglePrivacyProtection }
 								onTogglePrivacyDisclosure={ handleTogglePrivacyDisclosure }
 							/>
-						</VStack>
+						</Stack>
 					)
 				}
 				key={ key }

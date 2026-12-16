@@ -1,13 +1,9 @@
 import { transferDomainToSiteMutation, domainQuery } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Modal,
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Modal, Button, __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
@@ -20,7 +16,7 @@ import { domainRoute } from '../../route';
 import { domainTransferToOtherSiteRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
-export default function DomainTransferToOtherSite() {
+export default function DomainTransferToOtherSiteScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainTransferToOtherSiteRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -85,7 +81,7 @@ export default function DomainTransferToOtherSite() {
 					__experimentalHideHeader
 					onRequestClose={ () => ! isTransferringDomain && setIsConfirmDialogOpen( false ) }
 				>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<Text as="p">
 							{ sprintf(
 								// translators: %1$s is the domain name, %2$s is the site name
@@ -120,7 +116,7 @@ export default function DomainTransferToOtherSite() {
 								{ __( 'Confirm attachment' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</PageLayout>

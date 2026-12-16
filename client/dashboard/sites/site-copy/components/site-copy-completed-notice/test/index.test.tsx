@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -47,11 +46,6 @@ function Harness( { site }: { site: Site } ) {
 	const shouldShow = useShouldShowSiteCopyCompletedNotice( site );
 	return shouldShow ? <SiteCopyCompletedNotice key={ site.ID } site={ site } /> : <p>No notice</p>;
 }
-
-afterEach( () => {
-	nock.cleanAll();
-	queryClient.clear();
-} );
 
 test( 'confirms a copy that has completed, with a link to the site', async () => {
 	mockPreferences();

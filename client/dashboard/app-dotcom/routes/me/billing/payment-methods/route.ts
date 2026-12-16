@@ -3,7 +3,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { billingRoute } from '../route';
 
-export const paymentMethodsRoute = createRoute( {
+export const billingPaymentMethodsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -15,8 +15,8 @@ export const paymentMethodsRoute = createRoute( {
 	path: 'payment-methods',
 } );
 
-export const paymentMethodsIndexRoute = createRoute( {
-	getParentRoute: () => paymentMethodsRoute,
+export const billingPaymentMethodsIndexRoute = createRoute( {
+	getParentRoute: () => billingPaymentMethodsRoute,
 	path: '/',
 	loader: () => {
 		queryClient.prefetchQuery(
@@ -27,7 +27,7 @@ export const paymentMethodsIndexRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'payment-methods' )( {
+		createLazyRoute( 'billing-payment-methods-index' )( {
 			component: d.default,
 		} )
 	)

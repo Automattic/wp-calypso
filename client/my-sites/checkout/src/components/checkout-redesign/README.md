@@ -22,13 +22,13 @@ ExPlat records exposure when the assignment is fetched, which happens once eligi
 
 ## Who gets it
 
-Only WordPress.com checkout in the classic layout (`isEligibleForCheckoutRedesign`). Everyone else stays on control:
+Only WordPress.com checkout, in the classic layout and in onboarding's StepContainerV2 layout (`isEligibleForCheckoutRedesign`). Everyone else stays on control:
 
 - Jetpack, Akismet, A4A and Passport checkouts, and siteless Marketplace checkout (a site's cart with a Marketplace product is eligible)
 - Gravatar domains
 - gifts
 - renewals
-- the onboarding (StepContainerV2) layout
+- the `copy-site` and `onboarding-pm` flows
 - the WordPress.com siteless types `unified`, `wpcom` and `studio`, including the logged-out plan checkout
 
 Logged-out domain-only checkout (`/checkout/no-site?isDomainOnly=1`, siteless type `domainonly`) is in the test.
@@ -74,6 +74,21 @@ Variant 1's cards, coupon, decline recovery, no cardholder name, total on Pay, d
 
 - **One step at a time (`hasStepScreens`, `step-screens.tsx`).** Your order, Contact information (or Billing information) and Payment each take the screen, under a tracker whose done steps go back. The summary's button reads "Continue to …" until payment, then it's Pay. Checkout opens on the order when there's something to choose there (a new plan's term, a domain, email); otherwise on the details, or on payment when those are on file. That's decided once the cart has loaded, so removing an item never skips past the order. Phones show "Step 1 of 3" and the step's name in place of the tracker.
 - **Summary as rows (`hasSummaryRows`, `summary-rows.tsx`).** The summary lists each item with its price (rows fold away and grow in as the cart changes), then the totals, the step's button and the coupon in one card.
+
+## Single-page signup (preview only, not in the experiment)
+
+`single_page_signup` is a separate option built from the same components, for someone with no account who has already picked a plan. Open `/checkout/unified/<plan>?checkout_redesign=signup` signed out. It needs the flag `checkout/single-page-signup`, on in development, wpcalypso and stage, and off in production, horizon and test. It works with either setting of `checkout/redesign-2026`. Use a single Personal, Premium, Business or Commerce plan without a flow parameter. Gift and renewal QA overrides do not apply. ExPlat never assigns it, and it covers the logged-out plan checkout (`unified`) and nothing else; the two arms still leave that checkout on control.
+
+The `isSignup` setting builds on Variant 1. Desktop shows domain search and contact details on the left, with the plan, totals and Pay in the summary. On phones the plan sits above the form and Pay comes last. Both sizes use the payment list and Variant 1's billing term radios.
+
+- `signup-plans.ts` keeps the term the address names, so a plain `premium` is one year, picked on purpose (the pricing page opens at three years). It also accepts short names like `premium-2y` and `premium-3y`. Domains start at two years, or three for a three-year plan. Changing the plan later leaves domain terms alone.
+- `cart-cards/plan-extras.tsx` shows the standalone value of included extras over the plan term when prices are available in the cart currency. The crossed-out prices still need legal review.
+- `signup-defaults.ts` marks added domains for unified checkout and supplies Coming Soon settings for the new site. Payment retries reuse the created site.
+- `use-signup-cart-memory.ts` restores products and the coupon in the same tab for the same plan URL, on a refresh or Back and Forward only: a link from the pricing page starts from its own term. `use-signup-leave.ts` sends every way out (Back, the masterbar's Back, an emptied cart) to wordpress.com/pricing in the visitor's language, never to onboarding or `cancel_to`. Checkout sets `signupCheckoutStore` and Calypso's `leaveCheckout()` reads it.
+- Tracks (`lib/single-page-signup-tracks.ts`): `calypso_checkout_page_view` carries `checkout_variant: single_page_signup`. Creating the account records `calypso_user_registration_complete` and ties the visitor's earlier events to the new user. The pending page records `calypso_signup_complete` and `calypso_new_user_site_creation`. All three use the flow `single-page-signup`, and unlike onboarding's they don't call Google Analytics or the ad platforms.
+- `use-renewal-cost.ts` reads regular plan prices from the cart's variants.
+
+Scope signup styles to `.is-single-page-signup` in `single-page-signup.scss`. Keep the experiment's settings unchanged.
 
 ## Outside this folder
 
@@ -148,4 +163,4 @@ The search shows only for a site's cart, since it adds to that site's cart.
 
 ## Removing it
 
-Delete this folder, both flags (`checkout/redesign-2026` and `checkout/redesign-2026-qa`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.
+Delete this folder, its flags (`checkout/redesign-2026`, `checkout/redesign-2026-qa` and `checkout/single-page-signup`) from every `config/*.json`, the ExPlat experiment, and the touchpoints listed above. The `isOnePage` option and `getCardholderName` can stay or go; nothing else uses them.

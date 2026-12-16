@@ -1,4 +1,5 @@
 import { DomainSuggestion } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard, OnboardActions } from '@automattic/data-stores';
 import { updateLaunchpadSettings } from '@automattic/launchpad';
 import { NEWSLETTER_FLOW } from '@automattic/onboarding';
@@ -173,7 +174,7 @@ const newsletter: Flow = {
 					}
 
 					if ( providedDependencies?.goToHome && providedDependencies?.siteSlug ) {
-						return window.location.replace(
+						return browserLocation.replace(
 							getLaunchDashboardUrl( { siteSlug: providedDependencies.siteSlug as string } )
 						);
 					}
@@ -192,14 +193,14 @@ const newsletter: Flow = {
 						setSignupCompleteSlug( providedDependencies?.siteSlug );
 						setSignupCompleteFlowName( flowName );
 
-						return window.location.assign(
+						return browserLocation.assign(
 							`/checkout/${ encodeURIComponent(
 								providedDependencies?.siteSlug as string
 							) }?redirect_to=${ encodeURIComponent( destination ) }&signup=1`
 						);
 					}
 
-					return window.location.assign( destination );
+					return browserLocation.assign( destination );
 				}
 
 				case 'subscribers':

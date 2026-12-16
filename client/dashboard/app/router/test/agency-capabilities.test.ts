@@ -2,15 +2,14 @@
  * @vitest-environment jsdom
  */
 
+import { earnPayoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
+import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
 import {
-	createAgencyRoutes,
-	earnPayoutSettingsRoute,
-	earnReferralsRoute,
-	earnSectionRoutes,
-	hasAnyCapability,
 	isAllowedByCapabilities,
 	isRouteAllowedByCapabilities,
-} from '../agency';
+} from '../../../app-a4a/routes/route';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
+import { getEarnSectionRoutes } from '../../responsive-sidebar/agency';
 import type { StaticDataRouteOption } from '@tanstack/react-router';
 
 type RouteNode = {
@@ -47,32 +46,6 @@ function collectUnguardedRoutes(
 		unguarded
 	);
 }
-
-describe( 'hasAnyCapability', () => {
-	test( 'returns true when the single required capability is present', () => {
-		expect( hasAnyCapability( [ 'a4a_read_reports' ], 'a4a_read_reports' ) ).toBe( true );
-	} );
-
-	test( 'returns false when the single required capability is absent', () => {
-		expect( hasAnyCapability( [ 'a4a_read_users' ], 'a4a_read_reports' ) ).toBe( false );
-	} );
-
-	test( 'returns true when at least one of an array is present (any-of)', () => {
-		expect(
-			hasAnyCapability( [ 'a4a_read_users' ], [ 'a4a_read_reports', 'a4a_read_users' ] )
-		).toBe( true );
-	} );
-
-	test( 'returns false when none of an array is present', () => {
-		expect(
-			hasAnyCapability( [ 'a4a_read_marketplace' ], [ 'a4a_read_reports', 'a4a_read_users' ] )
-		).toBe( false );
-	} );
-
-	test( 'returns false for an empty capabilities list', () => {
-		expect( hasAnyCapability( [], 'a4a_read_reports' ) ).toBe( false );
-	} );
-} );
 
 describe( 'isAllowedByCapabilities', () => {
 	test( 'allows a route with no capability requirement', () => {
@@ -126,9 +99,9 @@ describe( 'createAgencyRoutes capability coverage', () => {
 	} );
 } );
 
-describe( 'earnSectionRoutes', () => {
+describe( 'getEarnSectionRoutes', () => {
 	const firstAllowed = ( capabilities: string[] ) =>
-		earnSectionRoutes.find( ( route ) => isRouteAllowedByCapabilities( route, capabilities ) );
+		getEarnSectionRoutes().find( ( route ) => isRouteAllowedByCapabilities( route, capabilities ) );
 
 	test( 'sends referral users to Referrals', () => {
 		expect( firstAllowed( [ 'a4a_read_referrals' ] ) ).toBe( earnReferralsRoute );

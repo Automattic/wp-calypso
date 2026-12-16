@@ -2,9 +2,10 @@
  * @vitest-environment jsdom
  */
 
-import { agencyQuery, queryClient } from '@automattic/api-queries';
+import { agencyQuery } from '@automattic/api-queries';
 import nock from 'nock';
 import { AgencyAccountMismatchError } from '../../../agency/lib/signup-redirect-loop';
+import { queryClient } from '../../../test-utils';
 import { a4aLink } from '../../../utils/link';
 import { rootRoute } from '../root';
 
@@ -32,7 +33,6 @@ function replyWithNoAgency() {
 
 describe( 'rootRoute signup redirect', () => {
 	beforeEach( () => {
-		queryClient.clear();
 		window.sessionStorage.clear();
 	} );
 

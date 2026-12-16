@@ -1,115 +1,54 @@
-import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
 	makeLayout,
 	render as clientRender,
-	maybeRedirectToMultiSiteDashboard,
+	redirectToMultiSiteDashboard,
 } from 'calypso/controller';
 import { setupPreferences } from 'calypso/controller/preferences';
 import { sidebar } from 'calypso/me/controller';
-import {
-	accountRecovery,
-	connectedApplications,
-	dolly,
-	password,
-	qrCodeAppLogin,
-	securityAccountEmail,
-	securityCheckup,
-	socialLogin,
-	sshKey,
-	twoStep,
-} from './controller';
+import { qrCodeAppLogin } from './controller';
 
 export default function () {
-	const mainPageFunction = isEnabled( 'security/security-checkup' ) ? securityCheckup : password;
-	page(
-		'/me/security',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security' ),
-		sidebar,
-		mainPageFunction,
-		makeLayout,
-		clientRender
-	);
+	page( '/me/security', redirectToMultiSiteDashboard( '/me/security', 'me-security' ) );
 
 	page(
 		'/me/security/account-email',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/profile' ),
-		sidebar,
-		securityAccountEmail,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/profile', 'me-security' )
 	);
 
 	page(
 		'/me/security/password',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/password' ),
-		sidebar,
-		password,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/password', 'me-security' )
 	);
 
 	page(
 		'/me/security/social-login',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/social-logins' ),
-		sidebar,
-		socialLogin,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/social-logins', 'me-security' )
 	);
 
 	page(
 		'/me/security/ai-assistant',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/ai-assistant' ),
-		sidebar,
-		dolly,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/ai-assistant', 'me-security' )
 	);
 
 	page(
 		'/me/security/two-step',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/two-step-auth' ),
-		sidebar,
-		twoStep,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/two-step-auth', 'me-security' )
 	);
 
 	page(
 		'/me/security/connected-applications',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/connected-apps' ),
-		sidebar,
-		connectedApplications,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/connected-apps', 'me-security' )
 	);
 
 	page(
 		'/me/security/account-recovery',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/account-recovery' ),
-		sidebar,
-		accountRecovery,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/account-recovery', 'me-security' )
 	);
 
 	page(
 		'/me/security/ssh-key',
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard( '/me/security/ssh-key' ),
-		sidebar,
-		sshKey,
-		makeLayout,
-		clientRender
+		redirectToMultiSiteDashboard( '/me/security/ssh-key', 'me-security' )
 	);
 
 	page(

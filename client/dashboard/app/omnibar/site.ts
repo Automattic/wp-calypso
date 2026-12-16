@@ -1,7 +1,6 @@
-import { omnibarCurrentUrlQuery, omnibarSiteIdQuery, queryClient } from '@automattic/api-queries';
+import { omnibarSiteIdQuery, queryClient } from '@automattic/api-queries';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { redirectToDashboardLink } from '../../utils/link';
 import type { Site } from '@automattic/api-core';
 
 function isMemberOfSite( site: Site ) {
@@ -10,7 +9,7 @@ function isMemberOfSite( site: Site ) {
 }
 
 /**
- * Keeps the omnibar's current site and current page in sync with the URL.
+ * Keeps the omnibar's current site in sync with the URL.
  */
 export function useSyncOmnibarSite() {
 	const router = useRouter();
@@ -24,10 +23,6 @@ export function useSyncOmnibarSite() {
 			const omnibarSiteId = routeSite && isMemberOfSite( routeSite ) ? routeSite.ID : null;
 
 			queryClient.setQueryData( omnibarSiteIdQuery().queryKey, () => omnibarSiteId );
-
-			queryClient.setQueryData( omnibarCurrentUrlQuery().queryKey, () =>
-				redirectToDashboardLink( { supportBackport: true } )
-			);
 		}
 
 		syncOmnibarSite();

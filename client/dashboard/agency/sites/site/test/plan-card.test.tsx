@@ -2,13 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { activeAgencyQuery } from '@automattic/api-queries';
-import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
 import AgencySitePlanCard from '../plan-card';
-import type { Agency, AgencySite, Site } from '@automattic/api-core';
+import type { AgencySite, Site } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 1;
@@ -35,25 +33,27 @@ const signature4 = {
 };
 
 function mockAgency( { capabilities = [ 'a4a_read_marketplace' ] } = {} ) {
-	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-	queryClient.setQueryData( activeAgencyQuery().queryKey, {
-		id: AGENCY_ID,
-		user: { capabilities },
-		third_party: {
-			pressable: {
-				pressable_id: 1,
-				a4a_id: String( AGENCY_ID ),
-				usage: { sites_count: 3, visits_count: 20000, storage_gb: 10 },
+	nock( API )
+		.get( '/wpcom/v2/agency' )
+		.query( true )
+		.reply( 200, [
+			{
+				id: AGENCY_ID,
+				user: { capabilities },
+				third_party: {
+					pressable: {
+						pressable_id: 1,
+						a4a_id: String( AGENCY_ID ),
+						usage: { sites_count: 3, visits_count: 20000, storage_gb: 10 },
+					},
+				},
 			},
-		},
-	} as Agency );
+		] );
 
 	nock( API )
 		.get( '/wpcom/v2/agency/products' )
 		.query( true )
 		.reply( 200, [ { slug: 'pressable-hosting', products: [ signature4 ] } ] );
-
-	return queryClient;
 }
 
 function mockLicenses( items: unknown[] ) {
@@ -97,39 +97,33 @@ const signature4License = {
 
 describe( '<AgencySitePlanCard>', () => {
 	test( 'shows the agency’s Pressable plan on a Pressable site', async () => {
-		const queryClient = mockAgency();
+		mockAgency();
 		mockLicenses( [ signature4License ] );
 		mockSitePlanQueries();
 
-		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } />, {
-			queryClient,
-		} );
+		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
 		const planLink = await screen.findByRole( 'link', { name: /Pressable Signature 4/ } );
 		expect( planLink ).toHaveAttribute( 'href', '/hosting/pressable' );
 	} );
 
 	test( 'does not link the plan to the marketplace without marketplace access', async () => {
-		const queryClient = mockAgency( { capabilities: [] } );
+		mockAgency( { capabilities: [] } );
 		mockLicenses( [ signature4License ] );
 		mockSitePlanQueries();
 
-		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } />, {
-			queryClient,
-		} );
+		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
 		expect( await screen.findByText( 'Pressable Signature 4' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'falls back to the Jetpack card when the agency has no Pressable plan', async () => {
-		const queryClient = mockAgency();
+		mockAgency();
 		mockLicenses( [] );
 		mockSitePlanQueries();
 
-		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } />, {
-			queryClient,
-		} );
+		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
 		expect( await screen.findByText( 'Jetpack Free' ) ).toBeVisible();

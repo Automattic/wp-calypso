@@ -87,6 +87,7 @@ const HELP_CENTER_FAB_SECTIONS = [
 	'plugins',
 	'reader',
 	'site-profiler',
+	'site-starters',
 	'theme',
 	'themes',
 ];
@@ -251,6 +252,7 @@ const LayoutLoggedOut = ( {
 			'plugins',
 			'reader',
 			'site-profiler',
+			'site-starters',
 			'subscriptions',
 			'theme',
 			'themes',
@@ -348,7 +350,7 @@ const LayoutLoggedOut = ( {
 					</>
 				) }
 
-				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
+				{ [ 'patterns', 'reader', 'site-starters' ].includes( sectionName ) && (
 					<GlobalFooter
 						currentRoute={ currentRoute }
 						isLoggedIn={ isLoggedIn }

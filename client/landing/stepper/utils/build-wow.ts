@@ -226,18 +226,18 @@ export async function requestPreviewBuild(
 ): Promise< PreviewBuildResponse > {
 	const streamEvents = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
 
-	return wpcom.req.post(
-		{
-			path: '/big-sky/preview-build',
-			apiNamespace: 'wpcom/v2',
-		},
-		{
-			spec_id: specId,
-			...( graph ? { graph } : {} ),
-			...( streamEvents ? { stream_events: true } : {} ),
-			...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
-		}
-	);
+	const params = {
+		path: '/big-sky/preview-build',
+		apiNamespace: 'wpcom/v2',
+	};
+	const body = {
+		spec_id: specId,
+		...( graph ? { graph } : {} ),
+		...( streamEvents ? { stream_events: true } : {} ),
+		...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
+	};
+
+	return wpcom.req.post( params, body );
 }
 
 export async function waitForBuildWowSiteEditorReady(

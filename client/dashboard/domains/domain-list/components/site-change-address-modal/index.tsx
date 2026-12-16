@@ -7,12 +7,12 @@ import {
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, closeSmall, globe } from '@wordpress/icons';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { withSnackbar, type SnackbarNotice } from '../../../../app/snackbars/with-snackbar';
@@ -218,7 +218,7 @@ const NewSiteAddressForm = ( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ !! siteDomains && ! hasCustomDomain && <CustomDomainSuggestion site={ site } /> }
 			<Text as="p">
 				{ createInterpolateElement(
@@ -231,7 +231,7 @@ const NewSiteAddressForm = ( {
 				) }
 			</Text>
 			<form ref={ formRef } onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< NewSiteAddressFormData >
 						data={ formData }
 						fields={ fields }
@@ -254,9 +254,9 @@ const NewSiteAddressForm = ( {
 							{ __( 'Next' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
-		</VStack>
+		</Stack>
 	);
 };
 
@@ -336,7 +336,7 @@ const ConfirmNewSiteAddressForm = ( {
 	};
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text as="p">{ __( 'Once you confirm, this will be the new address for your site:' ) }</Text>
 			<Text as="p" intent="success" style={ { display: 'flex', alignItems: 'center ' } }>
 				<Icon icon={ check } size={ 24 } />
@@ -350,7 +350,7 @@ const ConfirmNewSiteAddressForm = ( {
 				{ DOMAIN_SUFFIX }
 			</Text>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<DataForm< ConfirmNewSiteAddressFormData >
 						data={ formData }
 						fields={ fields }
@@ -372,9 +372,9 @@ const ConfirmNewSiteAddressForm = ( {
 							{ __( 'Confirm' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
-		</VStack>
+		</Stack>
 	);
 };
 

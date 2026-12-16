@@ -1,10 +1,6 @@
-import {
-	RadioControl,
-	SelectControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { RadioControl, SelectControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import type { Frequency, Weekday } from '../../types';
 
@@ -29,7 +25,7 @@ function ScheduledUpdatesFrequencySelection( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<RadioControl
 						selected={ frequency }
 						onChange={ ( val: string ) =>
@@ -42,8 +38,8 @@ function ScheduledUpdatesFrequencySelection( {
 					/>
 
 					{ frequency === 'weekly' ? (
-						<HStack spacing={ 6 } justify="space-between" alignment="start">
-							<VStack spacing={ 2 } style={ { flex: 1 } }>
+						<Stack gap="xl" align="start" justify="space-between">
+							<Stack direction="column" gap="sm" style={ { flex: 1 } }>
 								<SelectControl
 									__next40pxDefaultSize
 									__nextHasNoMarginBottom
@@ -62,8 +58,8 @@ function ScheduledUpdatesFrequencySelection( {
 										{ label: __( 'Sunday' ), value: 'Sunday' },
 									] }
 								/>
-							</VStack>
-							<VStack spacing={ 2 } style={ { flex: 1 } }>
+							</Stack>
+							<Stack direction="column" gap="sm" style={ { flex: 1 } }>
 								<SelectControl
 									__next40pxDefaultSize
 									__nextHasNoMarginBottom
@@ -72,8 +68,8 @@ function ScheduledUpdatesFrequencySelection( {
 									onChange={ ( val: string ) => onChange( { frequency, weekday, time: val } ) }
 									options={ HOUR_OPTIONS_24 }
 								/>
-							</VStack>
-						</HStack>
+							</Stack>
+						</Stack>
 					) : (
 						<SelectControl
 							__next40pxDefaultSize
@@ -84,7 +80,7 @@ function ScheduledUpdatesFrequencySelection( {
 							options={ HOUR_OPTIONS_24 }
 						/>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

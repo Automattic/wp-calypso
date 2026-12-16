@@ -22,10 +22,6 @@ function mockDomainQuery( domainName: string, overrides = {} ) {
 }
 
 describe( '<PendingPrimaryDomainNotice>', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'renders the notice with the domain name', async () => {
 		mockDomainQuery( 'example.com' );
 		render( <PendingPrimaryDomainNotice domainName="example.com" /> );

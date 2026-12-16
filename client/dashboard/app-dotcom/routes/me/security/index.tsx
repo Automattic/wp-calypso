@@ -13,11 +13,10 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 
-function Security() {
+export default function SecurityScreen() {
 	const { supports } = useAppContext();
-	const supportsSecurity = supports.me && supports.me.security;
 
-	if ( ! supportsSecurity ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 
@@ -36,7 +35,7 @@ function Security() {
 				<SecurityPasswordSummary />
 				<SecurityAccountRecoverySummary />
 				<SecurityTwoStepAuthSummary />
-				{ supportsSecurity.sshKey ? <SecuritySshKeySummary /> : null }
+				<SecuritySshKeySummary />
 				<SecurityConnectedAppsSummary />
 				<SecuritySocialLoginsSummary />
 				<SecurityLegacyContactSummary />
@@ -45,5 +44,3 @@ function Security() {
 		</PageLayout>
 	);
 }
-
-export default Security;

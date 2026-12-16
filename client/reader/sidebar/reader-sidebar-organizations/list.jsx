@@ -14,7 +14,20 @@ import { AUTOMATTIC_ORG_ID, P2_ORG_ID } from 'calypso/state/reader/organizations
 import { toggleReaderSidebarOrganization } from 'calypso/state/reader-ui/sidebar/actions';
 import { isOrganizationOpen } from 'calypso/state/reader-ui/sidebar/selectors';
 import MoreMenuActions from '../more-menu-actions';
+import { useSidebarSiteSort, useSortedSidebarSites } from '../site-sort';
 import ReaderSidebarOrganizationsListItem from './list-item';
+
+function identifierForOrganizationId( organizationId ) {
+	if ( organizationId === AUTOMATTIC_ORG_ID ) {
+		return 'a8c';
+	}
+
+	if ( organizationId === P2_ORG_ID ) {
+		return 'p2';
+	}
+
+	return `organization-${ organizationId }`;
+}
 
 export class ReaderSidebarOrganizationsList extends Component {
 	static propTypes = {
@@ -28,6 +41,8 @@ export class ReaderSidebarOrganizationsList extends Component {
 			feedUrls: PropTypes.array,
 		} ),
 		showUnseenCounts: PropTypes.bool,
+		sortOrder: PropTypes.oneOf( [ 'recent', 'alphabetical' ] ),
+		onSortChange: PropTypes.func,
 	};
 
 	toggleMenu = () => {
@@ -60,20 +75,9 @@ export class ReaderSidebarOrganizationsList extends Component {
 		);
 	}
 
-	identifierForOrganizationId( organizationId ) {
-		if ( organizationId === AUTOMATTIC_ORG_ID ) {
-			return 'a8c';
-		}
-
-		if ( organizationId === P2_ORG_ID ) {
-			return 'p2';
-		}
-
-		return `organization-${ organizationId }`;
-	}
-
 	render() {
-		const { organization, path, sites, feedsInfo, showUnseenCounts } = this.props;
+		const { organization, path, sites, feedsInfo, showUnseenCounts, sortOrder, onSortChange } =
+			this.props;
 
 		if ( ! organization.sites_count ) {
 			return null;
@@ -98,12 +102,14 @@ export class ReaderSidebarOrganizationsList extends Component {
 				} ) }
 				moreMenuActions={
 					<MoreMenuActions
-						identifier={ this.identifierForOrganizationId( organization.id ) }
+						identifier={ identifierForOrganizationId( organization.id ) }
 						isSingleFeed={ false }
 						feedIds={ feedsInfo.feedIds }
 						feedUrls={ feedsInfo.feedUrls }
 						source="reader-organization-header"
 						unseenCount={ feedsInfo.unseenCount }
+						sortOrder={ sortOrder }
+						onSortChange={ onSortChange }
 					/>
 				}
 			>
@@ -114,16 +120,21 @@ export class ReaderSidebarOrganizationsList extends Component {
 }
 
 function OrganizationsListWithFollows( props ) {
+	const identifier = identifierForOrganizationId( props.organization.id );
 	const sites = useOrganizationSiteSubscriptions( props.organization.id );
+	const [ sortOrder, setSortOrder ] = useSidebarSiteSort( identifier );
+	const sortedSites = useSortedSidebarSites( sites, sortOrder );
 	const feedsInfo = useOrganizationFeedsInfo( props.organization.id );
 	const showUnseenCounts = useSeenPostsPreferenceEnabled();
 
 	return (
 		<ReaderSidebarOrganizationsList
 			{ ...props }
-			sites={ sites }
+			sites={ sortedSites }
 			feedsInfo={ feedsInfo }
 			showUnseenCounts={ showUnseenCounts }
+			sortOrder={ sortOrder }
+			onSortChange={ setSortOrder }
 		/>
 	);
 }

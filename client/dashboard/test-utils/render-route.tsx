@@ -1,4 +1,3 @@
-import { queryClient } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
@@ -7,13 +6,21 @@ import { beforeEach, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import { AnalyticsProvider } from '../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../app/auth';
-import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../app/context';
+import { AppProvider } from '../app/context';
 import { createRouteTree } from '../app/router';
-import { defaultUser } from '.';
+import { a4aConfig } from '../app-a4a/config';
+import { dotcomConfig } from '../app-dotcom/config';
+import { defaultUser, queryClient } from '.';
 import type { AppConfig } from '../app/context';
 import type {
+	Agency,
+	AgencyProductFamily,
+	AgencySite,
+	AgencySiteWithPlugin,
 	Domain,
+	EmailAccount,
 	Purchase,
+	ReferralApiResponse,
 	Site,
 	SiteMediaStorage,
 	User,
@@ -21,23 +28,15 @@ import type {
 } from '@automattic/api-core';
 import type { RenderOptions } from '@testing-library/react';
 
-const config: AppConfig = {
-	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: {
-		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		sites: true,
-		domains: true,
-		plugins: true,
-		emails: true,
-		reader: true,
-		me: {
-			billing: { monetizeSubscriptions: true },
-			security: { sshKey: true },
-			apps: true,
-		},
-		colorScheme: true,
-		darkMode: true,
-	},
+/**
+ * Root renders these on every page, so each would need its own request mocks. A test that needs one
+ * turns it on with `supports`.
+ */
+const TEST_SUPPORTS: Partial< AppConfig[ 'supports' ] > = {
+	help: false,
+	notifications: false,
+	commandPalette: false,
+	resurrectedWelcomeModal: false,
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
@@ -51,43 +50,50 @@ queryClient.setDefaultOptions( {
 
 beforeEach( () => {
 	window.localStorage.clear();
-	queryClient.clear();
 } );
 
 /**
  * Replies to the requests that the routes above the pages make. nock uses the first mock that
  * matches, so a test can mock any of these itself before it renders.
  */
-function mockParentRoutes() {
-	const api = nock( 'https://public-api.wordpress.com' ).persist();
-
+function mockParentRoutes( app: RenderRouteOptions[ 'app' ] ) {
 	// The root route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/me/sites' )
 		.query( ( query ) => query.fields === 'jetpack,URL' )
 		.reply( 200, { sites: [] } );
-	api.get( '/rest/v1.1/me/preferences' ).query( true ).reply( 200, { calypso_preferences: {} } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 
 	// The site route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-menu\/$/ )
 		.query( true )
 		.reply( 200, [] );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-bar$/ )
 		.query( true )
 		.reply( 200, { nodes: [] } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/upgrades' )
 		.query( ( query ) => 'site' in query )
 		.reply( 200, [] );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/atomic\/transfers\/latest$/ )
 		.query( true )
 		.reply( 404, { code: 'no_transfer', message: 'The site was never transferred.' } );
 
 	// The site settings route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/rest\/v1.4\/sites\/\d+\/plans$/ )
 		.query( true )
 		.reply( 200, {
@@ -95,26 +101,50 @@ function mockParentRoutes() {
 		} );
 
 	// The domain routes.
-	api.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains: [] } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/all-domains' )
+		.query( true )
+		.reply( 200, { domains: [] } );
 
 	// The account routes.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.1/me/two-step' )
 		.query( true )
 		.reply( 200, { two_step_reauthorization_required: false } );
+
+	if ( app === 'a4a' ) {
+		// The agency routes.
+		mockAgency();
+		mockUserSettings();
+	}
 }
 
 interface RenderRouteOptions {
+	/** The app whose routes to render: the dotcom Dashboard, or Automattic for Agencies. */
+	app?: 'dotcom' | 'a4a';
 	user?: User;
+	/** Overrides what the app supports, which decides the routes it has. */
+	supports?: Partial< AppConfig[ 'supports' ] >;
 	onCaughtError?: RenderOptions[ 'onCaughtError' ];
 }
 
+// Route tests import these from here, not from `test-utils`: importing `test-utils` first loads
+// `@automattic/calypso-config` before the mock above.
+export { defaultUser, queryClient };
+
 export function renderRoute(
 	url: string,
-	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
+	{ app = 'dotcom', user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
 ) {
+	const appConfig = app === 'a4a' ? a4aConfig : dotcomConfig;
+	const config = {
+		...appConfig,
+		supports: { ...appConfig.supports, ...TEST_SUPPORTS, ...supports },
+	};
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
-	mockParentRoutes();
+	mockParentRoutes( app );
 
 	const router = createRouter( {
 		routeTree: createRouteTree( config ),
@@ -180,21 +210,31 @@ export function mockMediaStorage(
 export function mockSiteOverview( site: Site = testSite ) {
 	mockMediaStorage( site );
 
-	const api = nock( 'https://public-api.wordpress.com' ).persist();
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ site.ID }/activity` )
 		.query( true )
 		.reply( 200, { current: { orderedItems: [] } } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
 		.query( true )
 		.reply( 200, { data: { periods: [] } } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/agency/blog/${ site.ID }` )
 		.query( true )
 		.reply( 404, { code: 'not_found', message: 'The site has no agency.' } );
-	api.get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
-	api.get( '/rest/v1.1/domains/suggestions' ).query( true ).reply( 200, [] );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/wow-funnel/pending' )
+		.query( true )
+		.reply( 200, { pending: false } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/domains/suggestions' )
+		.query( true )
+		.reply( 200, [] );
 }
 
 export function mockSites( sites: Site[] = [ testSite ] ) {
@@ -221,6 +261,33 @@ export function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.reply( 200, { calypso_preferences: preferences } );
 }
 
+/** Replies to the check for whether the user is an Automattician, which some pages make. */
+export function mockTeams( teams: { slug: string }[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: teams.length, teams } );
+}
+
+export function mockSmsCountryCodes() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/meta/sms-country-codes/' )
+		.query( true )
+		.reply( 200, [
+			{ code: 'US', country_name: 'United States', name: 'United States', numeric_code: '+1' },
+		] );
+}
+
+export function mockSupportedCountries() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/domains/supported-countries' )
+		.query( true )
+		.reply( 200, [] );
+}
+
 export const testDomain = {
 	domain: 'example.com',
 	blog_id: testSite.ID,
@@ -241,6 +308,16 @@ export function mockDomain( domain: Domain = testDomain ) {
 		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
 		.query( true )
 		.reply( 200, domain );
+}
+
+export function mockMailboxAccounts( accounts: EmailAccount[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get(
+			`/wpcom/v2/sites/${ testDomain.blog_id }/emails/accounts/${ testDomain.domain }/mailboxes`
+		)
+		.query( true )
+		.reply( 200, { accounts } );
 }
 
 export function mockUserSettings( settings: Partial< UserSettings > = {} ) {
@@ -286,4 +363,131 @@ export function mockPurchase( purchase: Purchase = testPurchase ) {
 		.get( `/rest/v1.2/upgrades/${ purchase.ID }` )
 		.query( true )
 		.reply( 200, purchase );
+}
+
+/** Replies to the request for all the user's purchases, which the site route's request is not. */
+export function mockPurchases( purchases: Purchase[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => ! query.site && ! query.type )
+		.reply( 200, purchases );
+}
+
+export const testAgency = {
+	id: 1234,
+	name: 'Test Agency',
+	billing_system: 'billingdragon',
+	user: {
+		capabilities: [
+			'a4a_read_managed_sites',
+			'a4a_read_marketplace',
+			'a4a_read_referrals',
+			'a4a_read_migrations',
+			'a4a_read_partner_directory',
+			'a4a_read_agency_tier',
+			'a4a_read_users',
+			'a4a_read_learn',
+			'a4a_read_amplify',
+			'a4a_read_exclusive_offers',
+			'a4a_jetpack_licensing',
+		],
+	},
+} as unknown as Agency;
+
+/** Replies to the request for the user's agencies, which every agency route makes. */
+export function mockAgency( agency: Agency = testAgency ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/agency' )
+		.query( true )
+		.reply( 200, [ agency ] );
+}
+
+export const testAgencySite = {
+	blog_id: testSite.ID,
+	blogname: testSite.name,
+} as AgencySite;
+
+/** Replies to the search for the site among the agency's sites, which every agency site route makes. */
+export function mockAgencySite( agencySite: AgencySite = testAgencySite ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/jetpack-agency/sites' )
+		.query( true )
+		.reply( 200, { sites: [ agencySite ] } );
+}
+
+/** Replies to the request for the agency's sites that have given plugins. */
+export function mockAgencySitesWithPlugins( sites: AgencySiteWithPlugin[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/sites` )
+		.query( true )
+		.reply( 200, sites );
+}
+
+export function mockPendingSites() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/sites/pending` )
+		.query( true )
+		.reply( 200, [] );
+}
+
+export function mockAnnouncements() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/announcements` )
+		.query( true )
+		.reply( 200, [] );
+}
+
+export function mockAmplifyReports() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/amplify/reports` )
+		.query( true )
+		.reply( 200, {} );
+}
+
+/** Replies to the request for the products agencies can buy, which the marketplace and referrals pages make. */
+export function mockAgencyProducts( products: AgencyProductFamily[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/agency/products' )
+		.query( true )
+		.reply( 200, products );
+}
+
+export function mockLicenses() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/jetpack-licensing/licenses' )
+		.query( true )
+		.reply( 200, { items: [] } );
+}
+
+export function mockReferrals( referrals: ReferralApiResponse[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/referrals` )
+		.query( true )
+		.reply( 200, referrals );
+}
+
+export function mockCommissionPayout() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/referrals/commission-payout` )
+		.query( true )
+		.reply( 200, {} );
+}
+
+export function mockWooCountryRegions() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/woocommerce/countries/regions/' )
+		.query( true )
+		.reply( 200, {} );
 }

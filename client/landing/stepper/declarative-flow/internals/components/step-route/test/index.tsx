@@ -3,6 +3,7 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 
+import { browserLocation } from '@automattic/calypso-url';
 import { waitFor } from '@testing-library/react';
 import { addQueryArgs } from '@wordpress/url';
 import React, { FC, Suspense, type JSX } from 'react';
@@ -94,22 +95,17 @@ const render = ( { step, renderStep = fakeRenderStep }: RenderProps ) => {
 };
 
 describe( 'StepRoute', () => {
-	// we need to save the original object for later to not affect tests from other files
-	const originalLocation = window.location;
-
 	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn() },
-		} );
 		( useIntent as Mock ).mockReturnValue( 'build' );
 	} );
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
-	afterAll( () => {
-		Object.defineProperty( window, 'location', originalLocation );
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'renders the step content', async () => {
@@ -129,7 +125,7 @@ describe( 'StepRoute', () => {
 			render( { step: requiresLoginStep } );
 
 			await waitFor( () =>
-				expect( window.location.assign ).toHaveBeenCalledWith(
+				expect( browserLocation.assign ).toHaveBeenCalledWith(
 					addQueryArgs( '/start/account/user-social', {
 						variationName: 'some-flow',
 						redirect_to: '/setup/some-flow/some-step-slug?param=example.com',

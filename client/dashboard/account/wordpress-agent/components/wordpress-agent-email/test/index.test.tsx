@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 import {
 	bigSkyPluginQuery,
-	queryClient,
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
@@ -15,7 +14,7 @@ import WordPressAgentEmail from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
 import { createSitesRoutes } from '../../../../../app-dotcom/routes/tree';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
@@ -78,19 +77,13 @@ function seedQueries( postByEmailAddress?: string, site = SITE ) {
 // `sitePlansRoute.fullPath` is only populated once a router builds the real route tree.
 beforeAll( () => {
 	createRouter( {
-		routeTree: rootRoute.addChildren(
-			createSitesRoutes( {
-				...APP_CONTEXT_DEFAULT_CONFIG,
-				supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
-			} )
-		),
+		routeTree: rootRoute.addChildren( createSitesRoutes() ),
 		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 } );
 
 beforeEach( () => {
 	vi.mocked( isEnabled ).mockReturnValue( false );
-	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
 			retry: false,

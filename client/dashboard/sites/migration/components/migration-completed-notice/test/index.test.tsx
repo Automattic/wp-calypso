@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { createRouter } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,7 +11,7 @@ import { MigrationCompletedNotice, useShouldShowMigrationCompletedNotice } from 
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { rootRoute } from '../../../../../app/router/root';
 import { createDomainsRoutes } from '../../../../../app-dotcom/routes/tree';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
 
@@ -88,6 +87,7 @@ function Harness( { site }: { site: Site } ) {
 }
 
 beforeEach( () => {
+	window.localStorage.clear();
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.2/all-domains' )
@@ -95,12 +95,9 @@ beforeEach( () => {
 		.reply( () => mockDomainsResponse );
 } );
 afterEach( () => {
-	nock.cleanAll();
 	mockDomainsResponse = [ 200, { domains: [] } ];
 	mockIsBackport = false;
-	queryClient.clear();
 	window._sva = undefined;
-	window.localStorage.clear();
 } );
 
 test( 'confirms a migration that just finished, with a link to connect its domain', async () => {

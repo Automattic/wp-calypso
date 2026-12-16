@@ -204,13 +204,7 @@ export function devOverlay( { entries, sections = [], httpServer } ) {
 			preprocessorOptions: {
 				scss: {
 					quietDeps: true,
-					silenceDeprecations: [
-						'import',
-						'global-builtin',
-						'mixed-decls',
-						'color-functions',
-						'slash-div',
-					],
+					silenceDeprecations: [ 'import', 'global-builtin', 'color-functions', 'slash-div' ],
 				},
 			},
 		},

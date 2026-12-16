@@ -121,11 +121,10 @@ export const setupRoutes = () => {
 	}
 };
 
-// `module` only exists in CommonJS-style bundles such as webpack's.
-if ( typeof module !== 'undefined' && module.hot ) {
-	module.hot.accept( './sections', () => {
-		const updatedSections = require( './sections' ).default;
-		receiveSections( updatedSections );
+// Webpack updates the imported `sections` binding before calling this.
+if ( import.meta.webpackHot ) {
+	import.meta.webpackHot.accept( './sections', () => {
+		receiveSections( sections );
 		setupRoutes();
 	} );
 }

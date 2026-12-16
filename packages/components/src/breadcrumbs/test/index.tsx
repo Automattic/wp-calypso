@@ -93,9 +93,9 @@ describe( 'Breadcrumbs', () => {
 
 		await user.click( dropdownTrigger );
 
-		middleItems.forEach( ( item ) => {
-			expect( screen.getByRole( 'menuitem', { name: item.label } ) ).toBeVisible();
-		} );
+		for ( const item of middleItems ) {
+			expect( await screen.findByRole( 'menuitem', { name: item.label } ) ).toBeVisible();
+		}
 	} );
 
 	it( 'does not render a dropdown menu for middle items when there are less than 4 items', () => {
@@ -122,11 +122,7 @@ describe( 'Breadcrumbs', () => {
 						event.preventDefault();
 						consoleLog( `clicked ${ label }` );
 					};
-					return (
-						<a href={ href } { ...props } onClick={ onClick }>
-							{ label }
-						</a>
-					);
+					return <a href={ href } { ...props } onClick={ onClick } />;
 				} }
 				variant="compact"
 				showCurrentItem
@@ -152,7 +148,7 @@ describe( 'Breadcrumbs', () => {
 		const dropdownTrigger = screen.getByRole( 'button', { name: 'More breadcrumb items' } );
 		await user.click( dropdownTrigger );
 		const secondItemLabel = FIVE_ITEMS[ 1 ].label;
-		await user.click( screen.getByRole( 'menuitem', { name: secondItemLabel } ) );
+		await user.click( await screen.findByRole( 'menuitem', { name: secondItemLabel } ) );
 		expect( consoleLog ).toHaveBeenCalledTimes( 2 );
 		expect( consoleLog ).toHaveBeenCalledWith( `clicked ${ secondItemLabel }` );
 	} );

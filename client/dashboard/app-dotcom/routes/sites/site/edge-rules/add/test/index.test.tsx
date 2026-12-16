@@ -2,12 +2,11 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import AddEdgeRule from '..';
-import { render } from '../../../../../../../test-utils';
+import SiteEdgeRulesAddScreen from '..';
+import { render, queryClient } from '../../../../../../../test-utils';
 import type { EdgeRuleCatalog, Site } from '@automattic/api-core';
 
 const site = {
@@ -164,7 +163,7 @@ function mockValidate( ruleKey: string, definition: nock.DataMatcherMap ) {
 }
 
 function mockPage( { edgeCacheActive = true } = {} ) {
-	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	api().get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site ).persist();
 	api()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/catalog` )
 		.query( true )
@@ -191,13 +190,12 @@ const redirectDefinition = {
 	},
 };
 
-describe( '<AddEdgeRule>', () => {
+describe( '<SiteEdgeRulesAddScreen>', () => {
 	beforeEach( () => {
 		window.app = { ...window.app, clientIp: visitorIp };
 	} );
 
 	afterEach( () => {
-		queryClient.clear();
 		vi.restoreAllMocks();
 		delete window.app;
 	} );
@@ -205,7 +203,7 @@ describe( '<AddEdgeRule>', () => {
 	test( 'offers one entry per v1 rule type, with its impact', async () => {
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose a rule' } ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: /^Redirect/ } ) ).toBeVisible();
@@ -225,7 +223,7 @@ describe( '<AddEdgeRule>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
 		expect( screen.getByRole( 'radio', { name: 'Block: refuse the request' } ) ).toBeChecked();
@@ -260,7 +258,7 @@ describe( '<AddEdgeRule>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
 		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
@@ -296,7 +294,7 @@ describe( '<AddEdgeRule>', () => {
 		mockPage();
 		api().get( '/geo/' ).query( true ).reply( 500 );
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
 		await user.type( screen.getByLabelText( 'Value' ), 'CN' );
@@ -320,7 +318,7 @@ describe( '<AddEdgeRule>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
 		await user.type( screen.getByLabelText( 'Value' ), 'PL' );
@@ -362,7 +360,7 @@ describe( '<AddEdgeRule>', () => {
 		mockPage();
 		mockGeo();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block or challenge/ } ) );
 		await user.click(
@@ -391,7 +389,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^IP allowlist/ } ) );
 		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
@@ -423,7 +421,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Block AI crawlers/ } ) );
 		expect( screen.queryByLabelText( 'Matches on' ) ).not.toBeInTheDocument();
@@ -445,7 +443,7 @@ describe( '<AddEdgeRule>', () => {
 		vi.spyOn( Date, 'now' ).mockReturnValue( 1_700_000_000_000 );
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Redirect/ } ) );
 		expect( screen.getByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
@@ -507,7 +505,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
 		await user.type( screen.getByLabelText( 'Value' ), '/cart' );
@@ -543,7 +541,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Redirect/ } ) );
 		await user.type( screen.getByLabelText( 'Redirect to' ), 'ftp://nope' );
@@ -578,7 +576,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
 		await user.selectOptions( screen.getByLabelText( 'Matches on' ), 'http.cookie' );
@@ -603,7 +601,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage( { edgeCacheActive: false } );
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
 
@@ -614,7 +612,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
 		await user.click( screen.getByRole( 'radio', { name: 'One domain' } ) );
@@ -631,7 +629,7 @@ describe( '<AddEdgeRule>', () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <AddEdgeRule siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
 
 		await user.click( await screen.findByRole( 'button', { name: /^Cache bypass/ } ) );
 		await user.click(

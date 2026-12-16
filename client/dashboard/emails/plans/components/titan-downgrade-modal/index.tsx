@@ -2,7 +2,7 @@ import { formatCurrency } from '@automattic/number-formatters';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
 import ConfirmModal from '../../../../components/confirm-modal';
 import RouterLink from '../../../../components/router-link';
 import { formatDate } from '../../../../utils/datetime';
@@ -110,7 +110,12 @@ export function TitanDowngradeModal( {
 						'Your new plan is charged at your next renewal, so a payment method is required. <link>Add a payment method</link> to schedule this change.'
 					),
 					{
-						link: <RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId } } />,
+						link: (
+							<RouterLink
+								to={ billingPurchasePaymentMethodChangeRoute.fullPath }
+								params={ { purchaseId } }
+							/>
+						),
 					}
 				)
 			: null;

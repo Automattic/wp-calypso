@@ -1,13 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient, siteWordPressMigrationStatusQuery } from '@automattic/api-queries';
+import { siteWordPressMigrationStatusQuery } from '@automattic/api-queries';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { WordPressMigration } from '..';
-import { render } from '../../../../../test-utils';
+import { render, queryClient } from '../../../../../test-utils';
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
 const { setShowHelpCenter } = vi.hoisted( () => ( { setShowHelpCenter: vi.fn() } ) );
@@ -55,7 +55,6 @@ beforeEach( () => {
 		.reply( 200, { available_source_connections: [] } );
 } );
 afterEach( () => {
-	queryClient.clear();
 	vi.clearAllMocks();
 } );
 

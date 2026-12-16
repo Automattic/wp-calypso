@@ -1,5 +1,6 @@
-import { __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useCallback, type JSX } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
@@ -66,7 +67,7 @@ export function ExtrasToggleCard< Key extends keyof WpcomNotificationSettings & 
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 8 }>
+				<Stack direction="column" gap="2xl">
 					<SectionHeader level={ 3 } title={ sectionTitle } description={ sectionDescription } />
 
 					<ToggleControl
@@ -81,7 +82,7 @@ export function ExtrasToggleCard< Key extends keyof WpcomNotificationSettings & 
 						disabled={ isSaving || ! extraSettings }
 					/>
 
-					<VStack>
+					<Stack direction="column" gap="sm">
 						{ optionKeys.map( ( key ) => (
 							<ToggleControl
 								key={ key }
@@ -93,8 +94,8 @@ export function ExtrasToggleCard< Key extends keyof WpcomNotificationSettings & 
 								disabled={ isSaving || ! extraSettings }
 							/>
 						) ) }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

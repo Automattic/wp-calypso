@@ -87,7 +87,7 @@ const NoteList = ( {
 	const isLoading = useSelector( ( state ) => getIsLoading( state ) );
 	const filteredLoading = useSelector( ( state ) => getFilteredLoading( state ) );
 	const loadFailed = useSelector( ( state ) => hasLoadFailed( state, filterName ) );
-	const { client, isViewSettingsEnabled } = useAppContext();
+	const { client, features } = useAppContext();
 
 	// Everything the render needs that depends on which tab is active, derived in
 	// one place so the All-vs-filtered split lives here and nowhere else.
@@ -191,7 +191,7 @@ const NoteList = ( {
 	};
 
 	// Field identities must stay stable or DataViews remounts every cell per re-render.
-	const layoutStyle = isViewSettingsEnabled ? 'simplified' : 'detailed';
+	const layoutStyle = features.viewSettings ? 'simplified' : 'detailed';
 	const fields = useMemo( () => getFields( layoutStyle ), [ layoutStyle ] );
 
 	const { data, paginationInfo } = filterSortAndPaginate( visibleNotes, view, fields );

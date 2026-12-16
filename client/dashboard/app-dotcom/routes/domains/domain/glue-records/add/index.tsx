@@ -12,7 +12,7 @@ import DomainGlueRecordsForm from '../../../../../../domains/glue-records/compon
 import { domainRoute } from '../../route';
 import { domainGlueRecordsRoute } from '../route';
 
-export default function AddDomainGlueRecords() {
+export default function DomainGlueRecordsAddScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainRoute.useParams();
 	const createMutation = useMutation(

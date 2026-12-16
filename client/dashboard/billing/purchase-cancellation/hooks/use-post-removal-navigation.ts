@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { useCallback } from 'react';
-import { purchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
+import { billingPurchasesRoute } from '../../../app-dotcom/routes/me/billing/purchases/route';
 import { siteRoute } from '../../../app-dotcom/routes/sites/site/route';
 import type { Purchase } from '@automattic/api-core';
 
@@ -20,7 +20,7 @@ export function usePostRemovalNavigation( purchase: Purchase ) {
 				navigate( { to: siteRoute.fullPath, params: { siteSlug: purchase.site_slug } } );
 				return;
 			}
-			navigate( { to: purchasesRoute.to } );
+			navigate( { to: billingPurchasesRoute.to } );
 		},
 		[ purchase, navigate, createSuccessNotice ]
 	);

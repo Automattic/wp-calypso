@@ -28,8 +28,6 @@ function mockSite( previewSites: { blog_id: number; expires_at: number }[] ) {
 }
 
 describe( '<SiteDeleteModal>', () => {
-	afterEach( () => nock.cleanAll() );
-
 	test( 'deletes a preview site through its own teardown once the owner types its address', async () => {
 		const user = userEvent.setup();
 		mockSite( [ { blog_id: site.ID, expires_at: Date.UTC( 2026, 11, 16 ) / 1000 } ] );

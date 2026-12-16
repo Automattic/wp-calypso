@@ -22,7 +22,7 @@ vi.mock( 'calypso/reader/stream', () => ( {
 		showFollowButton,
 		showSiteNameOnCards,
 		sidebarTabTitle,
-		useCompactCards,
+		useCompactCards = false,
 	} ) => (
 		<div data-testid="reader-stream" data-stream-key={ streamKey } className={ className }>
 			<div data-testid="stream-props">
@@ -95,9 +95,8 @@ describe( 'UserPosts', () => {
 		expect( propsContainer.querySelector( '[data-prop="sidebarTabTitle"]' ) ).toHaveTextContent(
 			'Related'
 		);
-		// @ts-expect-error -- jest-dom matchers are available globally
 		expect( propsContainer.querySelector( '[data-prop="useCompactCards"]' ) ).toHaveTextContent(
-			'true'
+			'false'
 		);
 	} );
 

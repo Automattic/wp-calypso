@@ -31,6 +31,7 @@ import safeImageProperties from 'calypso/lib/post-normalizer/rule-safe-image-pro
 import stripHtml from 'calypso/lib/post-normalizer/rule-strip-html';
 import waitForImagesToLoad from 'calypso/lib/post-normalizer/rule-wait-for-images-to-load';
 import withContentDom from 'calypso/lib/post-normalizer/rule-with-content-dom';
+import { applyKnownImages, resolveKnownImageDimensions } from 'calypso/lib/post-normalizer/utils';
 import DISPLAY_TYPES from '../display-types';
 import {
 	READER_CONTENT_WIDTH,
@@ -123,6 +124,25 @@ function identifyRedditPost( post ) {
 	return post;
 }
 
+// Some Jetpack sites rotate Open Graph banners as featured images on otherwise text-only posts.
+function skipSharingBanner( post ) {
+	if ( ! post.is_jetpack || ! post.featured_image || post.use_excerpt || ! post.content ) {
+		return post;
+	}
+
+	const { width, height } = post.post_thumbnail ?? {};
+	const filename = post.featured_image.split( /[?#]/ )[ 0 ].split( '/' ).pop();
+	if (
+		width === 1200 &&
+		( height === 628 || height === 630 ) &&
+		/(?:^|[-_])(?:og[-_]?images?|open[-_]?graph)(?:[-_.]|$)/i.test( filename )
+	) {
+		post.featured_image = null;
+		post.post_thumbnail = null;
+	}
+	return post;
+}
+
 // Order matters here: `removeEventHandlers` has to precede `detectMedia`, which snapshots markup
 // into post fields that are later rendered with `dangerouslySetInnerHTML`; `removeNoscript` has to
 // follow `detectMedia` and `detectPolls`, which read `noscript` fallbacks; and `makeContentLinksSafe`
@@ -156,6 +176,23 @@ export const contentSanitizers = [
 	makeContentLinksSafe,
 ];
 
+const slowSyncRules = flow( [
+	keepValidImages( MIN_IMAGE_WIDTH, MIN_IMAGE_HEIGHT ),
+	pickCanonicalImage,
+	pickCanonicalMedia,
+	classifyPost,
+] );
+
+function finalizeKnownImageDimensions( post ) {
+	const resolution = resolveKnownImageDimensions( post );
+	if ( resolution.hasUnknownImages ) {
+		return post;
+	}
+
+	applyKnownImages( post, resolution );
+	return slowSyncRules( post );
+}
+
 const fastPostNormalizationRules = flow( [
 	decodeEntities,
 	stripHtml,
@@ -163,6 +200,7 @@ const fastPostNormalizationRules = flow( [
 	makeSiteIdSafeForApi,
 	pickPrimaryTag,
 	safeImageProperties( READER_CONTENT_WIDTH ),
+	skipSharingBanner,
 	makeLinksSafe,
 	withContentDom( contentDomRules, contentSanitizers ),
 	createBetterExcerpt,
@@ -171,6 +209,7 @@ const fastPostNormalizationRules = flow( [
 	pickCanonicalMedia,
 	identifyRedditPost,
 	classifyPost,
+	finalizeKnownImageDimensions,
 ] );
 
 export function runFastRules( post ) {
@@ -182,12 +221,12 @@ export function runFastRules( post ) {
 	return post;
 }
 
-const slowSyncRules = flow( [
-	keepValidImages( MIN_IMAGE_WIDTH, MIN_IMAGE_HEIGHT ),
-	pickCanonicalImage,
-	pickCanonicalMedia,
-	classifyPost,
-] );
+export function needsSlowNormalization( post ) {
+	if ( ! post ) {
+		return false;
+	}
+	return resolveKnownImageDimensions( post ).hasUnknownImages;
+}
 
 export function runSlowRules( post ) {
 	post = Object.assign( {}, post );

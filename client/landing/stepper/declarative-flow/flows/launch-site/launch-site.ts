@@ -1,5 +1,7 @@
 import { DomainProductSlugs, fetchShoppingCart, launchSite } from '@automattic/api-core';
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
+import { browserLocation } from '@automattic/calypso-url';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
 	addProductsToCart,
 	clearStepPersistedState,
@@ -142,15 +144,25 @@ async function initialize( reduxStore: Store ) {
 		return stepsWithRequiredLogin( getLaunchSiteSteps( null, null ) );
 	}
 
-	const siteSlug = getCurrentQueryParams().get( 'siteSlug' );
+	const query = getCurrentQueryParams();
+	const siteSlug = query.get( 'siteSlug' );
+	const siteIdParam = query.get( 'siteId' );
 	const site = siteSlug
 		? await resolveSelect( SITE_STORE )
 				.getSite( siteSlug )
 				.catch( () => undefined )
 		: undefined;
 
-	if ( ! site ) {
-		window.location.replace( '/sites' );
+	// The site-launch step shows the site `siteId` names, when there is one, but the flow launches
+	// the one `siteSlug` names, so both must be the same site. Navigating keeps a repeated param's
+	// last value, while this reads the first, so a repeated one is refused too.
+	const isSiteAmbiguous =
+		query.getAll( 'siteSlug' ).length > 1 ||
+		query.getAll( 'siteId' ).length > 1 ||
+		( !! siteIdParam && siteIdParam !== String( site?.ID ) );
+
+	if ( ! site || isSiteAmbiguous ) {
+		browserLocation.replace( '/sites' );
 		return false;
 	}
 
@@ -219,10 +231,9 @@ function useLaunchParams(): LaunchParams {
 }
 
 /**
- * The site being launched, when it's an unpaid preview: WordPress.com lists those apart, each with
- * the address that gets past Coming Soon.
+ * Whether the site being launched is an unpaid preview, which WordPress.com lists apart.
  */
-function usePreviewSite() {
+function useIsPreviewSite() {
 	const siteSlug = useQuery().get( 'siteSlug' ) ?? '';
 	const siteId = useSelect(
 		( select ) =>
@@ -231,9 +242,7 @@ function usePreviewSite() {
 	);
 	const { data } = useApiQuery( { ...wowFunnelPendingQuery(), enabled: !! siteId } );
 
-	return siteId
-		? data?.preview_sites?.find( ( preview ) => preview.blog_id === siteId )
-		: undefined;
+	return !! siteId && !! data?.preview_sites?.some( ( preview ) => preview.blog_id === siteId );
 }
 
 const launchSiteFlow: FlowV2< typeof initialize > = {
@@ -283,7 +292,8 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepsProps() {
 		const launchParams = useLaunchParams();
-		const previewSite = usePreviewSite();
+		const isPreviewSite = useIsPreviewSite();
+		const hasEnTranslation = useHasEnTranslation();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
 		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
 		// subheader instead.
@@ -294,13 +304,18 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				isInSignup: true,
 				isLaunchPage: true,
 				isCustomDomainAllowedOnFreePlan: true,
-				deemphasizeFreePlan: ! hideFreePlan,
+				deemphasizeFreePlan: ! hideFreePlan && ! isPreviewSite,
 				...( hideFreePlan && { hideFreePlan } ),
-				// A preview can be looked around without a plan, so it can leave the plans for now.
-				...( previewSite && { skippable: true } ),
+				...( isPreviewSite && {
+					intent: 'plans-ai-assembler-paid-only' as const,
+					headerText: __( 'Launch your site' ),
+					subHeaderText: hasEnTranslation( 'Choose a plan to take your preview live.' )
+						? __( 'Choose a plan to take your preview live.' )
+						: __( 'Pick a plan that fits your needs.' ),
+				} ),
 				...( isPlansFirstStep && {
 					wrapperProps: {
-						goBack: () => window.location.assign( getLaunchReturnUrl( launchParams ) ),
+						goBack: () => browserLocation.assign( getLaunchReturnUrl( launchParams ) ),
 					},
 				} ),
 			},
@@ -309,7 +324,6 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 	useStepNavigation( currentStepSlug, navigate ) {
 		const launchParams = useLaunchParams();
-		const previewSite = usePreviewSite();
 		const stepSlugs = getStepSlugs( this );
 		const productsList = useSelector( getProductsList );
 		const { getDomainCartItem, getDomainCartItems, getPlanCartItem, getProductCartItems } =
@@ -427,7 +441,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			}
 
 			if ( cartItems?.length === 0 ) {
-				return window.location.replace( launchDestination );
+				return browserLocation.replace( launchDestination );
 			}
 
 			try {
@@ -460,7 +474,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			setSignupCompleteSlug( launchParams.siteSlug );
 			setSignupCompleteFlowName( LAUNCH_SITE_FLOW );
 
-			return window.location.replace(
+			return browserLocation.replace(
 				getLaunchCheckoutUrl( launchParams, destination, { launched } )
 			);
 		};
@@ -514,15 +528,6 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
-					// Skipping leaves the preview unlaunched, so it goes back to the preview itself, or to its
-					// Overview until its first build gives it a share link.
-					if ( providedDependencies?.action === 'skip_plan' ) {
-						return window.location.assign(
-							previewSite?.share_url ||
-								buildDashboardLink( 'dotcom', `/sites/${ launchParams.siteSlug }` )
-						);
-					}
-
 					const [ planCartItem, ...productCartItems ] = providedDependencies?.cartItems ?? [];
 
 					setPlanCartItem( planCartItem ?? null );
@@ -531,6 +536,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 					return launch();
 				}
+
+				case STEPS.SITE_LAUNCH.slug:
+					return launch();
 
 				case STEPS.PROCESSING.slug: {
 					if ( providedDependencies?.processingResult === ProcessingResult.FAILURE ) {
@@ -552,9 +560,14 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return navigate( STEPS.ERROR.slug );
 					}
 
-					// Nothing was queued: the flow started here (no domain or plan step) or was refreshed.
+					// Nothing was queued: the page was opened at this step or refreshed on it. Start over,
+					// so the site launches only once the user has asked for it.
 					if ( providedDependencies?.processingResult === ProcessingResult.NO_ACTION ) {
-						return launch();
+						return navigate(
+							( stepSlugs[ 0 ] ?? STEPS.DOMAIN_SEARCH.slug ) as typeof currentStepSlug,
+							undefined,
+							true
+						);
 					}
 
 					const isLaunchRefused =

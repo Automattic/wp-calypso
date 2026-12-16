@@ -1,10 +1,8 @@
 import './style.scss';
 
-import { UserResponse } from '@automattic/api-core';
-import { Popover } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useCallback, useRef, useState } from 'react';
-import UserHovercard from 'calypso/blocks/user-avatar/user-hovercard';
+import { useCallback, useRef } from 'react';
+import { useUserHovercard } from 'calypso/blocks/user-avatar/user-hovercard/use-user-hovercard';
 import PreloadedImage from 'calypso/components/preloaded-image';
 import UserAvatarDefaultIcon from 'calypso/reader/components/icons/user-avatar-default-icon';
 import { getUserProfileUrl } from 'calypso/reader/user-profile/user-profile.utils';
@@ -34,12 +32,11 @@ export default function UserAvatar( { user, size = 32, hideHovercard = false }: 
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const avatarRef = useRef< HTMLDivElement >( null );
-	const [ isHovered, setIsHovered ] = useState( false );
-	const [ placement, setPlacement ] = useState< 'bottom-start' | 'top-start' | 'right' | 'left' >(
-		'bottom-start'
-	);
-	// Using this to add a delay before showing the hovercard, to avoid it flashing when the user is just moving their mouse across the avatar.
-	const hoverTimerRef = useRef< ReturnType< typeof setTimeout > | null >( null );
+	const { handleShowHovercard, handleHideHovercard, hovercardPopover } = useUserHovercard( {
+		anchorRef: avatarRef,
+		user,
+		enabled: ! hideHovercard,
+	} );
 	const wpcomProfileUrl = user?.wpcom_login ? getUserProfileUrl( user?.wpcom_login ) : null; // Only navigate to profile page. Avoid navigating to any external links to keep UX consistent.
 	const name = user?.display_name || user?.name || '';
 	const avatarUrl = user?.avatar_URL ? getProcessedGravatarUrl( user.avatar_URL ) : null;
@@ -56,58 +53,6 @@ export default function UserAvatar( { user, size = 32, hideHovercard = false }: 
 	) : (
 		<UserAvatarDefaultIcon iconSize={ size } />
 	);
-
-	// Compute the placement of the hovercard based on available space in the viewport.
-	// This is done after we load the user data, so that we can take into account the height
-	// of the hovercard which can vary based on the user data.
-	const computePlacement = useCallback( ( user: UserResponse | null ) => {
-		if ( ! avatarRef.current ) {
-			return;
-		}
-
-		const hasPrimaryBlog = !! user?.primary_blog;
-		const hasRecommendedBlogs = !! user?.recommended_blogs_count;
-
-		let hovercardHeight = 330;
-		if ( hasPrimaryBlog ) {
-			hovercardHeight = 450;
-		}
-		if ( hasPrimaryBlog && hasRecommendedBlogs ) {
-			hovercardHeight = 650;
-		}
-
-		const OFFSET = 5;
-		const rect = avatarRef.current.getBoundingClientRect();
-		const spaceBelow = window.innerHeight - rect.bottom - OFFSET;
-		const spaceAbove = rect.top - OFFSET;
-
-		if ( spaceBelow >= hovercardHeight ) {
-			setPlacement( 'bottom-start' );
-		} else if ( spaceAbove >= hovercardHeight ) {
-			setPlacement( 'top-start' );
-		} else {
-			const spaceRight = window.innerWidth - rect.right - OFFSET;
-			const spaceLeft = rect.left - OFFSET;
-			setPlacement( spaceRight >= spaceLeft ? 'right' : 'left' );
-		}
-	}, [] );
-
-	const clearHoverTimer = useCallback( () => {
-		if ( hoverTimerRef.current ) {
-			clearTimeout( hoverTimerRef.current );
-			hoverTimerRef.current = null;
-		}
-	}, [] );
-
-	const handleShowHovercard = useCallback( () => {
-		clearHoverTimer();
-		hoverTimerRef.current = setTimeout( () => setIsHovered( true ), 200 );
-	}, [ clearHoverTimer ] );
-
-	const handleHideHovercard = useCallback( () => {
-		clearHoverTimer();
-		hoverTimerRef.current = setTimeout( () => setIsHovered( false ), 100 );
-	}, [ clearHoverTimer ] );
 
 	const handleAvatarClick = useCallback( () => {
 		dispatch( recordReaderTracksEvent( 'calypso_reader_user_avatar_clicked' ) );
@@ -129,26 +74,7 @@ export default function UserAvatar( { user, size = 32, hideHovercard = false }: 
 				avatarImg
 			) }
 
-			{ user && ! hideHovercard && isHovered && (
-				<Popover
-					anchor={ avatarRef.current }
-					variant="unstyled"
-					offset={ 5 }
-					placement={ placement }
-					flip={ false } // We compute our own placement and don't want Popover to change it.
-					focusOnMount={ false }
-					noArrow
-					onMouseEnter={ clearHoverTimer }
-					onMouseLeave={ handleHideHovercard }
-					onKeyDown={ ( e ) => {
-						if ( e.key === 'Escape' ) {
-							setIsHovered( false );
-						}
-					} }
-				>
-					<UserHovercard user={ user } onUserLoaded={ computePlacement } />
-				</Popover>
-			) }
+			{ hovercardPopover }
 		</div>
 	);
 }

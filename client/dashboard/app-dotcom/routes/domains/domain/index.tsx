@@ -9,9 +9,9 @@ import { Breadcrumbs } from '@automattic/components/src/breadcrumbs';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
@@ -36,7 +36,7 @@ import { domainRoute } from './route';
 
 import './style.scss';
 
-export default function DomainOverview() {
+export default function DomainOverviewScreen() {
 	const locale = useLocale();
 	const { domainName } = domainRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -98,16 +98,12 @@ export default function DomainOverview() {
 									{ label: __( 'Domains' ), href: '/domains' },
 									{ label: domain.domain, href: '' },
 								] }
-								renderItemLink={ ( { href, label, ...rest } ) => (
-									<Link to={ href } { ...rest }>
-										{ label }
-									</Link>
-								) }
+								renderItemLink={ ( { href, label, ...rest } ) => <Link to={ href } { ...rest } /> }
 							/>
 						}
 						title={ wrappableDomainName }
 						description={
-							<HStack spacing={ 2 } alignment="center" justify="flex-start" wrap>
+							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 								{ domain.subtype.id !== DomainSubtype.DOMAIN_REGISTRATION && (
 									<Badge>{ getDomainTypeLabel( domain ) }</Badge>
 								) }
@@ -115,7 +111,7 @@ export default function DomainOverview() {
 								<span>
 									{ [ getRegistrationNote(), renewalNote ].filter( Boolean ).join( ' · ' ) }
 								</span>
-							</HStack>
+							</Stack>
 						}
 						actions={
 							( purchase?.can_explicit_renew || purchase?.is_renewable ) &&

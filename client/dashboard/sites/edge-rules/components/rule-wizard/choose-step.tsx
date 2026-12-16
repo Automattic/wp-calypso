@@ -1,6 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Notice } from '../../../../components/notice';
 import SummaryButton from '../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
@@ -34,10 +33,10 @@ export default function ChooseStep( {
 						key={ entry.rule_key }
 						title={ getRuleTypeLabel( entry.rule_key ) }
 						description={
-							<VStack as="span" spacing={ 3 } alignment="flex-start">
+							<Stack direction="column" gap="md" align="flex-start" render={ <span /> }>
 								<span>{ getRuleTypeDescription( entry.rule_key, entry.description ) }</span>
 								<Badge intent={ impact.intent }>{ impact.text }</Badge>
-							</VStack>
+							</Stack>
 						}
 						onClick={ () => onChoose( entry.rule_key ) }
 					/>

@@ -8,12 +8,12 @@ import {
 	Modal,
 	Button,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	__experimentalInputControl as InputControl,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { updateCurrentUser } from '../../../../app/auth';
@@ -148,7 +148,7 @@ export default function DisableTwoStepDialog( { onClose }: { onClose: () => void
 	return (
 		<Modal onRequestClose={ onClose } title={ __( 'Disable two-step authentication' ) }>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 4 } style={ { maxWidth: '450px' } }>
+				<Stack direction="column" gap="lg" style={ { maxWidth: '450px' } }>
 					<Text as="p">
 						{ createInterpolateElement(
 							/* translators: username is the username of the account */
@@ -211,7 +211,7 @@ export default function DisableTwoStepDialog( { onClose }: { onClose: () => void
 							{ __( 'Disable' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</Modal>
 	);

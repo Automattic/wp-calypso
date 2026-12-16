@@ -3,6 +3,7 @@
  */
 
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { pollForBuildWowStatus } from '../build-status-poller';
@@ -55,7 +56,6 @@ vi.mock( '../view', () => ( {
 } ) );
 
 describe( 'SiteGeneration recovery', () => {
-	const originalLocation = window.location;
 	const navigation = { submit: vi.fn() };
 	const useSiteGenerationMock = useSiteGeneration as Mock;
 
@@ -74,22 +74,18 @@ describe( 'SiteGeneration recovery', () => {
 			retryBuild: null,
 			isRetryingBuild: false,
 		};
-		Object.defineProperty( window, 'location', {
-			value: {
-				search:
-					'?build_wow=1&siteId=123&siteSlug=example.wordpress.com&specId=spec-1&editorUrl=https%3A%2F%2Fexample.wordpress.com%2Fwp-admin%2Fadmin.php%3Fpage%3Deasy-site-editor&ref=site-card&source=site-overview',
-				assign: vi.fn(),
-				reload: vi.fn(),
-			},
-			configurable: true,
-		} );
+		window.history.replaceState(
+			null,
+			'',
+			'/?build_wow=1&siteId=123&siteSlug=example.wordpress.com&specId=spec-1&editorUrl=https%3A%2F%2Fexample.wordpress.com%2Fwp-admin%2Fadmin.php%3Fpage%3Deasy-site-editor&ref=site-card&source=site-overview'
+		);
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
 	} );
 
 	afterEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: originalLocation,
-			configurable: true,
-		} );
+		window.history.replaceState( null, '', '/' );
+		vi.restoreAllMocks();
 	} );
 
 	const renderStep = () =>
@@ -117,7 +113,7 @@ describe( 'SiteGeneration recovery', () => {
 			if ( editorUrl ) {
 				query.set( 'editorUrl', editorUrl );
 			}
-			window.location.search = `?${ query }`;
+			window.history.replaceState( null, '', `?${ query }` );
 			useSiteGenerationMock.mockImplementation(
 				(
 					await vi.importActual< typeof import( '../use-site-generation' ) >(
@@ -130,7 +126,7 @@ describe( 'SiteGeneration recovery', () => {
 			const statusPollMock = pollForBuildWowStatus as Mock;
 			expect( statusPollMock ).toHaveBeenCalledTimes( 1 );
 			expect( statusPollMock.mock.calls[ 0 ][ 0 ].siteIdentifier ).toBe( 'example.wordpress.com' );
-			expect( window.location.assign ).not.toHaveBeenCalled();
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 			act( () =>
 				statusPollMock.mock.calls[ 0 ][ 0 ].onReady( {
 					build_status: 'live',
@@ -138,7 +134,7 @@ describe( 'SiteGeneration recovery', () => {
 						'https://new-domain.com/wp-admin/site-editor.php?p=%2Fpage%2F12&canvas=edit',
 				} )
 			);
-			expect( window.location.assign ).toHaveBeenCalledWith(
+			expect( browserLocation.assign ).toHaveBeenCalledWith(
 				'https://new-domain.com/wp-admin/site-editor.php?p=%2Fpage%2F12&canvas=edit&source=sites-dashboard'
 			);
 		}
@@ -155,7 +151,11 @@ describe( 'SiteGeneration recovery', () => {
 					flag === 'site-spec/build-wow-streaming' ||
 					( flagOn && flag === 'site-spec/design-candidates' )
 			);
-			window.location.search = '?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=2';
+			window.history.replaceState(
+				null,
+				'',
+				'?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=2'
+			);
 			renderStep();
 
 			expect( useSiteGenerationMock ).toHaveBeenCalledWith(
@@ -166,7 +166,11 @@ describe( 'SiteGeneration recovery', () => {
 
 	it( 'gives the picked design to the retry of an Automattician with the flag off', () => {
 		mockIsAutomattician = true;
-		window.location.search = '?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=3';
+		window.history.replaceState(
+			null,
+			'',
+			'?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=3'
+		);
 		renderStep();
 
 		expect( useSiteGenerationMock ).toHaveBeenCalledWith(
@@ -176,7 +180,11 @@ describe( 'SiteGeneration recovery', () => {
 
 	it( 'keeps the picked design for the retry while the Automattician check runs', () => {
 		mockIsAutomatticianLoading = true;
-		window.location.search = '?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=3';
+		window.history.replaceState(
+			null,
+			'',
+			'?siteSlug=example.wordpress.com&specId=spec-1&designCandidate=3'
+		);
 		renderStep();
 
 		expect( useSiteGenerationMock ).toHaveBeenCalledWith(
@@ -188,8 +196,8 @@ describe( 'SiteGeneration recovery', () => {
 		renderStep();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Recover' } ) );
 
-		expect( window.location.reload ).toHaveBeenCalledTimes( 1 );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.reload ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it( 'uses the same fallback step IDs as the server checklist', () => {
@@ -210,7 +218,7 @@ describe( 'SiteGeneration recovery', () => {
 		'waits for the server to advertise a stream with streaming enabled: %s',
 		( enabled ) => {
 			vi.mocked( config.isEnabled ).mockReturnValue( enabled );
-			window.location.search = '?build_wow=1&siteSlug=example.wordpress.com';
+			window.history.replaceState( null, '', '?build_wow=1&siteSlug=example.wordpress.com' );
 			mockState = { ...mockState, status: 'working', streamInfo: null };
 			renderStep();
 
@@ -226,7 +234,7 @@ describe( 'SiteGeneration recovery', () => {
 		'gates a server-advertised stream with streaming enabled: %s',
 		( enabled ) => {
 			vi.mocked( config.isEnabled ).mockReturnValue( enabled );
-			window.location.search = '?build_wow=1&siteSlug=example.wordpress.com';
+			window.history.replaceState( null, '', '?build_wow=1&siteSlug=example.wordpress.com' );
 			mockState = {
 				...mockState,
 				status: 'working',
@@ -254,17 +262,21 @@ describe( 'SiteGeneration recovery', () => {
 		renderStep();
 		fireEvent.click( screen.getByRole( 'button', { name: 'Recover' } ) );
 
-		expect( window.location.reload ).toHaveBeenCalledTimes( 1 );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.reload ).toHaveBeenCalledTimes( 1 );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [
 		[ 'preview=1', true ],
 		[ '', false ],
 	] )( 'passes isPreview=%s from the URL to useSiteGeneration (%s)', ( previewParam, expected ) => {
-		window.location.search = `?build_wow=1&siteId=4242&siteSlug=stub4242.wordpress.com&specId=spec-1&ref=site-card${
-			previewParam ? `&${ previewParam }` : ''
-		}`;
+		window.history.replaceState(
+			null,
+			'',
+			`?build_wow=1&siteId=4242&siteSlug=stub4242.wordpress.com&specId=spec-1&ref=site-card${
+				previewParam ? `&${ previewParam }` : ''
+			}`
+		);
 		renderStep();
 
 		expect( useSiteGenerationMock ).toHaveBeenCalledWith(

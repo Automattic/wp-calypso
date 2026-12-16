@@ -1,7 +1,7 @@
 import { apiFetch } from '@wordpress/data-controls';
 import { type MockedFunction, vi } from 'vitest';
 import { canAccessWpcomApis } from '../../wpcom-request';
-import { setHasLoaded, setIsLoading } from '../actions';
+import { setHasLoaded, setIsLoading, setIsWebMcpDisabled } from '../actions';
 import { getAgentsManagerState } from '../resolvers';
 
 vi.mock( '../../wpcom-request', () => ( {
@@ -39,4 +39,21 @@ describe( 'Agents Manager resolvers', () => {
 			} )
 		);
 	} );
+
+	it.each( [
+		[ 'the user turned them off', true, { 'agents-manager-webmcp-disabled': true }, true ],
+		[ 'WordPress.com has no setting saved', true, {}, false ],
+		[ 'Jetpack passes the setting on', false, { 'agents-manager-webmcp-disabled': false }, false ],
+		[ 'an older Jetpack drops the setting', false, {}, true ],
+	] )(
+		'sets whether the WebMCP site tools are off when %s',
+		( _case, isFromWpcom, state, isWebMcpDisabled ) => {
+			mockCanAccessWpcomApis.mockReturnValue( isFromWpcom );
+			const resolver = getAgentsManagerState( () => true );
+			resolver.next();
+			resolver.next();
+
+			expect( resolver.next( state ).value ).toEqual( setIsWebMcpDisabled( isWebMcpDisabled ) );
+		}
+	);
 } );

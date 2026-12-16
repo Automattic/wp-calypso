@@ -5,6 +5,7 @@ import { type Mock, type MockInstance, vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { createWebMcpAdapter, normalizeInputSchema, shouldExposeWebMcpAbility } from '../adapter';
 import { WEBMCP_SERVER_ABILITY_NAMES } from '../contracts';
+import { withErrorType } from '../error-type';
 import { runWithSaveTracking } from '../save-tracking';
 import { withServerAbilities } from '../server-ability-provider';
 import type { ToolProvider } from '../../extension-types';
@@ -120,6 +121,13 @@ const createSiteInfoAbility = (): Ability =>
 			},
 		},
 	} );
+
+function expectRecordedError( errorType: string, abilityName = 'big-sky/apply-block-edits' ) {
+	expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+		'calypso_agents_manager_webmcp_tool_called',
+		{ ability_name: abilityName, outcome: 'error', error_type: errorType }
+	);
+}
 
 function createHarness( initialAbilities: Ability[] = [ createAbility() ] ) {
 	let abilities = initialAbilities;
@@ -507,37 +515,45 @@ describe( 'WebMCP adapter', () => {
 		);
 	} );
 
-	it( 'records a call that reports failure as an error, and still returns its result', async () => {
-		const harness = createHarness();
-		( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( {
-			result: { success: false },
-		} );
-		await harness.adapter.sync();
+	it.each( [
+		[ 'an ability', 'ability_error', { result: { success: false } } ],
+		[
+			'a guard',
+			'page_not_read',
+			withErrorType( 'page_not_read', { result: { success: false } } ),
+		],
+	] )(
+		'records a failure %s reports as %s, and still returns its result',
+		async ( _case, errorType, result ) => {
+			const harness = createHarness();
+			( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( result );
+			await harness.adapter.sync();
 
-		await expect(
-			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
-		).resolves.toEqual( { result: { success: false } } );
+			await expect(
+				harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+			).resolves.toBe( result );
 
-		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
-			'calypso_agents_manager_webmcp_tool_called',
-			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
-		);
-	} );
+			expectRecordedError( errorType );
+		}
+	);
 
-	it( 'records a call that throws as an error, and still rejects with its error', async () => {
-		const harness = createHarness();
-		( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( new Error( 'Failed' ) );
-		await harness.adapter.sync();
+	it.each( [
+		[ 'an ability', 'ability_error', new Error( 'Failed' ) ],
+		[ "the abilities API's schema check", 'invalid_input', { code: 'ability_invalid_input' } ],
+	] )(
+		'records an error %s throws as %s, and still rejects with it',
+		async ( _case, errorType, error ) => {
+			const harness = createHarness();
+			( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( error );
+			await harness.adapter.sync();
 
-		await expect(
-			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
-		).rejects.toThrow( 'Failed' );
+			await expect( harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} ) ).rejects.toBe(
+				error
+			);
 
-		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
-			'calypso_agents_manager_webmcp_tool_called',
-			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
-		);
-	} );
+			expectRecordedError( errorType );
+		}
+	);
 
 	describe( 'when recording throws', () => {
 		let consoleError: MockInstance;
@@ -589,10 +605,7 @@ describe( 'WebMCP adapter', () => {
 		).rejects.toThrow( 'aborted' );
 
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
-		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
-			'calypso_agents_manager_webmcp_tool_called',
-			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
-		);
+		expectRecordedError( 'aborted' );
 	} );
 
 	it( 'records a server ability call under its ability name', async () => {
@@ -795,6 +808,7 @@ describe( 'WebMCP adapter', () => {
 			} )
 		).rejects.toThrow( 'did not contain any Gutenberg blocks' );
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
+		expectRecordedError( 'invalid_input' );
 	} );
 
 	it( "exposes only the open post's fields, site title and menu edits for the entity record tool", async () => {
@@ -919,7 +933,13 @@ describe( 'WebMCP adapter', () => {
 	} );
 
 	it.each( [
-		[ 'a template is open', 'wp_template', { title: 'Home' }, 'does not have a post or page open' ],
+		[
+			'a template is open',
+			'wp_template',
+			{ title: 'Home' },
+			'does not have a post or page open',
+			'no_page_open',
+		],
 		[ 'a field is not allowed', 'post', { status: 'publish' }, 'Unknown field: status' ],
 		[ 'a field is not a string', 'post', { title: 7 }, 'must be strings' ],
 		[ 'the site title is not a string', 'post', { siteTitle: null }, 'must be strings' ],
@@ -938,16 +958,20 @@ describe( 'WebMCP adapter', () => {
 			'together with navigationItems',
 		],
 		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt' ],
-	] )( 'refuses an entity record edit when %s', async ( _case, postType, input, message ) => {
-		openInEditor( postType, 42 );
-		const harness = createHarness( [ createEditEntityRecordAbility() ] );
-		await harness.adapter.sync();
+	] )(
+		'refuses an entity record edit when %s',
+		async ( _case, postType, input, message, errorType = 'invalid_input' ) => {
+			openInEditor( postType, 42 );
+			const harness = createHarness( [ createEditEntityRecordAbility() ] );
+			await harness.adapter.sync();
 
-		await expect(
-			harness.tools.get( 'big_sky__edit_entity_record' )?.execute( input )
-		).rejects.toThrow( message );
-		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
-	} );
+			await expect(
+				harness.tools.get( 'big_sky__edit_entity_record' )?.execute( input )
+			).rejects.toThrow( message );
+			expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
+			expectRecordedError( errorType, 'big-sky/edit-entity-record' );
+		}
+	);
 
 	it( "uses a client ability's own description and leaves out its chat instructions", async () => {
 		const ability = createEditEntityRecordAbility();
@@ -970,17 +994,6 @@ describe( 'WebMCP adapter', () => {
 
 		await expect( harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} ) ).resolves.toBe(
 			result
-		);
-	} );
-
-	it( 'preserves provider execution rejections', async () => {
-		const harness = createHarness();
-		const error = new Error( 'Canvas rejected the edit' );
-		( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( error );
-		await harness.adapter.sync();
-
-		await expect( harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} ) ).rejects.toBe(
-			error
 		);
 	} );
 
@@ -1051,6 +1064,7 @@ describe( 'WebMCP adapter', () => {
 			);
 
 			expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
+			expectRecordedError( 'tool_unavailable', ability.name );
 		}
 	);
 

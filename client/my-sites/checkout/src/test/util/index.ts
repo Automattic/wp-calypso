@@ -1388,11 +1388,6 @@ export function mockTransactionsEndpoint( transactionsEndpointResponse ) {
 	return transactionsEndpoint;
 }
 
-export function setMockLocation( href: string ) {
-	const url = new URL( href );
-	vi.spyOn( window, 'location', 'get' ).mockReturnValue( url );
-}
-
 export const mockCreateAccountSiteNotCreatedResponse = () => [ 200, { success: true } ];
 
 export const mockCreateAccountSiteCreatedResponse = () => [

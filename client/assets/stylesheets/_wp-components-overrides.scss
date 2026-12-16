@@ -14,7 +14,7 @@
  * trigger's transition can be measured, so `data-enter` is never stamped on `MenuSurface`,
  * the companion `MenuMotionRoot:has(> MenuSurface[data-enter])` rule never matches, and
  * the popover stays at `opacity: 0`. This breaks the DataViews "Add filter" popover on
- * /p2s, /sites/<slug>/logs/*, etc.
+ * /sites/<slug>/logs/*, etc.
  *
  * Adding a tiny transition directly on `MenuSurface` makes Ariakit's `getComputedStyle()`
  * check non-zero regardless of trigger timing, so the pipeline always stamps `data-enter`.

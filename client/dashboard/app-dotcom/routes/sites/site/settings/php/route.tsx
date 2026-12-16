@@ -5,7 +5,7 @@ import { hasHostingFeature } from '../../../../../../utils/site-features';
 import { siteRoute } from '../../route';
 import { siteSettingsRoute } from '../route';
 
-export const siteSettingsPHPRoute = createRoute( {
+export const siteSettingsPhpRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsServer' },
 	head: () => ( {
 		meta: [

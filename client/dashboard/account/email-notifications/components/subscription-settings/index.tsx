@@ -4,12 +4,9 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
@@ -91,7 +88,7 @@ export const SubscriptionSettings = () => {
 		<Card>
 			<CardBody>
 				<form onSubmit={ handleSubmit }>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<NavigationBlocker shouldBlock={ isDataStateDirty } />
 						<SubscriptionSettingsForm
 							data={ dataState }
@@ -99,7 +96,7 @@ export const SubscriptionSettings = () => {
 							onChange={ handleChange }
 						/>
 
-						<HStack alignment="start" justify="flex-start">
+						<Stack gap="sm" align="start" justify="flex-start">
 							<Button
 								type="submit"
 								variant="primary"
@@ -108,8 +105,8 @@ export const SubscriptionSettings = () => {
 							>
 								{ __( 'Save' ) }
 							</Button>
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</form>
 			</CardBody>
 		</Card>

@@ -23,7 +23,7 @@ import DomainConnectionVerification from '../../../../../domains/connection-setu
 import { domainRoute } from '../route';
 import { domainConnectionSetupRoute } from './route';
 
-export default function DomainConnection() {
+export default function DomainConnectionSetupScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { domainName } = domainRoute.useParams();
 	const {
