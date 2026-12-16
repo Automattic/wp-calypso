@@ -152,7 +152,6 @@ describe( '<WordPressAgentEmail />', () => {
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable WordPress Agent email address' } )
 		).toBeDisabled();
-		expect( screen.getByText( 'Upgrade required' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ SITE.slug }/plans`
@@ -184,7 +183,6 @@ describe( '<WordPressAgentEmail />', () => {
 		expect(
 			screen.getByText( 'Agent email is only available on sites hosted on WordPress.com.' )
 		).toBeVisible();
-		expect( screen.queryByText( 'Upgrade required' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: 'View plans' } ) ).not.toBeInTheDocument();
 	} );
 

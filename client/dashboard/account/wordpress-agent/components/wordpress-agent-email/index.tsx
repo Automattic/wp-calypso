@@ -6,10 +6,10 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Spinner, ToggleControl } from '@wordpress/components';
+import { Button, Spinner, ToggleControl, VisuallyHidden } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Badge, Stack } from '@wordpress/ui';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
@@ -17,7 +17,6 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { sitePlansRoute } from '../../../../app-dotcom/routes/sites/site/plans/route';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
-import Divider from '../../../../components/divider';
 import {
 	Notice,
 	NoticeActionLinkButton,
@@ -60,33 +59,39 @@ function ViewPlansAction( { site }: { site: Site } ) {
 }
 
 /**
- * The switch that turns a site's agent email address on or off, with a badge or spinner beside it.
+ * The switch that turns a site's agent email address on or off, showing a spinner in place of its label while busy.
  */
 function EmailToggle( {
 	checked = false,
 	disabled = true,
 	isBusy = false,
-	needsUpgrade = false,
 	onChange = () => {},
 }: {
 	checked?: boolean;
 	disabled?: boolean;
 	isBusy?: boolean;
-	needsUpgrade?: boolean;
 	onChange?: ( enabled: boolean ) => void;
 } ) {
+	const label = __( 'Enable WordPress Agent email address' );
+
 	return (
-		<Stack direction="row" gap="sm" align="center">
-			<ToggleControl
-				__nextHasNoMarginBottom
-				checked={ checked }
-				disabled={ disabled }
-				label={ __( 'Enable WordPress Agent email address' ) }
-				onChange={ onChange }
-			/>
-			{ needsUpgrade && <Badge intent="informational">{ __( 'Upgrade required' ) }</Badge> }
-			{ isBusy && <Spinner /> }
-		</Stack>
+		<ToggleControl
+			__nextHasNoMarginBottom
+			className="wordpress-agent-email__toggle"
+			checked={ checked }
+			disabled={ disabled }
+			label={
+				isBusy ? (
+					<>
+						<Spinner />
+						<VisuallyHidden>{ label }</VisuallyHidden>
+					</>
+				) : (
+					label
+				)
+			}
+			onChange={ onChange }
+		/>
 	);
 }
 
@@ -140,7 +145,6 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 				checked={ Boolean( agentEmailAddress ) }
 				disabled={ ! isAvailable || isLoading || Boolean( error ) || emailMutation.isPending }
 				isBusy={ isLoading || emailMutation.isPending }
-				needsUpgrade={ needsUpgrade }
 				onChange={ toggleEmail }
 			/>
 			{ error && (
@@ -241,7 +245,6 @@ export default function WordPressAgentEmail() {
 						label={ __( 'Select site' ) }
 						isLoading={ sitesResult.isLoading }
 					/>
-					<Divider />
 					{ selectedSite ? (
 						<WordPressAgentEmailForSite key={ selectedSite.ID } site={ selectedSite } />
 					) : (
