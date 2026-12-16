@@ -297,20 +297,22 @@ describe( 'useWebMcpTools', () => {
 		);
 	} );
 
-	it.each< [ string, boolean, string | undefined ] >( [
-		[ 'turned off', true, 'site-editor' ],
-		[ 'outside wp-admin', false, undefined ],
-	] )( 'does not load tools %s', async ( _case, isDisabled, pagenow ) => {
+	it.each< [ string, boolean, string | undefined, boolean ] >( [
+		[ 'turned off', true, 'site-editor', true ],
+		[ 'outside wp-admin', false, undefined, true ],
+		[ 'in a browser without WebMCP', false, 'site-editor', false ],
+	] )( 'does not load tools %s', async ( _case, isDisabled, pagenow, hasWebMcp ) => {
 		window.pagenow = pagenow;
 		const registerTool = vi.fn();
 		Object.defineProperty( document, 'modelContext', {
 			configurable: true,
-			value: { registerTool },
+			value: hasWebMcp ? { registerTool } : undefined,
 		} );
 		const toolProvider: ToolProvider = {
 			getAbilities: vi.fn( async () => [ ability ] ),
 			executeAbility: vi.fn(),
 		};
+
 		const { unmount } = renderHook( () =>
 			useWebMcpTools( { isDisabled, providers: { toolProvider }, scope: 'site-1' } )
 		);
