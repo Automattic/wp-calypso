@@ -105,11 +105,15 @@ describe( '<PreferencesMcpScreen>', () => {
 				return { calypso_preferences: { 'agents-manager-webmcp-disabled': disabled } };
 			} );
 
-		await user.click( screen.getByRole( 'checkbox', { name: 'Enable site tools for AI agents' } ) );
+		const toggle = screen.getByRole( 'checkbox', { name: 'Enable site tools for AI agents' } );
+		await user.click( toggle );
 
 		await waitFor( () => {
 			expect( saveScope.isDone() ).toBe( true );
 		} );
 		expect( body?.calypso_preferences ).toEqual( { 'agents-manager-webmcp-disabled': disabled } );
+		await waitFor( () => {
+			expect( toggle ).toHaveProperty( 'checked', ! disabled );
+		} );
 	} );
 } );
