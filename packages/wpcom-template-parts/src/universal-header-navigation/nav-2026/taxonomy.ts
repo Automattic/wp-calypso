@@ -180,7 +180,7 @@ export function getNav2026Menus( {
 						},
 						{
 							label: __( 'WordPress Studio', __i18n_text_domain__ ),
-							url: localizeUrl( '//developer.wordpress.com/studio/' ),
+							url: 'https://wordpress.studio/',
 							target: '_self',
 							isExternal: true,
 						},
@@ -227,7 +227,7 @@ export function getNav2026Menus( {
 					items: [
 						{
 							label: __( 'Developer tools', __i18n_text_domain__ ),
-							url: localizeUrl( '//developer.wordpress.com/docs/developer-tools/' ),
+							url: localizeUrl( '//developer.wordpress.com/' ),
 						},
 						{
 							label: __( 'Developer blog', __i18n_text_domain__ ),
@@ -235,7 +235,7 @@ export function getNav2026Menus( {
 							target: '_self',
 						},
 						{
-							label: __( 'Rest API', __i18n_text_domain__ ),
+							label: __( 'REST API', __i18n_text_domain__ ),
 							url: localizeUrl( '//developer.wordpress.com/docs/api/' ),
 						},
 						{

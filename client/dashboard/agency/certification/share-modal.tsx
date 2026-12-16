@@ -1,10 +1,6 @@
-import {
-	Button,
-	Modal,
-	TextareaControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import Notice from '../../components/notice';
 
@@ -25,7 +21,7 @@ export default function CertificationShareModal( {
 } ) {
 	return (
 		<Modal title={ __( 'Share with your team' ) } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				{ hasCopyFailed && (
 					<Notice variant="error">
 						{ __( 'Couldn’t copy the message. Select it below and copy it instead.' ) }
@@ -49,7 +45,7 @@ export default function CertificationShareModal( {
 						{ __( 'Copy message' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

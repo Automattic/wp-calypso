@@ -42,7 +42,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
-		config: { showNamePulseSearch?: boolean };
+		config: { showNamePulseSearch?: boolean; hidePremiumSuggestions?: boolean };
 		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
 		events: {
 			onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
@@ -51,6 +51,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		<div>
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
+			{ config.hidePremiumSuggestions && <span>premium suggestions hidden</span> }
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -148,6 +149,7 @@ describe( 'DomainSearchStep Name Pulse flag', () => {
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
+		expect( screen.getByText( 'premium suggestions hidden' ) ).toBeVisible();
 	} );
 
 	it( 'keeps the classic results in other flows when the flag is on', () => {

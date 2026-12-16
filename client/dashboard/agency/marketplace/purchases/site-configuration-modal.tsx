@@ -14,12 +14,11 @@ import {
 	Modal,
 	Spinner,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { getPHPVersions } from 'calypso/data/php-versions';
 import { useAnalytics } from '../../../app/analytics';
@@ -338,7 +337,7 @@ export function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<AddressField siteAddress={ siteAddress } />
 				<DataForm< SiteConfigurationFormData >
 					data={ formData }
@@ -371,14 +370,14 @@ export function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 						{ __( 'Create site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
 
 function NothingToConfigure( { closeModal }: { closeModal?: () => void } ) {
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ __(
 					'This license has no site left to set up. If you just created one, it may still be provisioning.'
@@ -389,7 +388,7 @@ function NothingToConfigure( { closeModal }: { closeModal?: () => void } ) {
 					{ __( 'Close' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -414,9 +413,9 @@ export default function SiteConfigurationModal( {
 
 	if ( isLoadingAgency || isLoadingPendingSites ) {
 		return (
-			<VStack spacing={ 4 } alignment="center">
+			<Stack direction="column" gap="lg" align="center" justify="center">
 				<Spinner />
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -465,9 +464,9 @@ export function DevSiteConfigurationModal( { closeModal }: { closeModal: () => v
 			shouldCloseOnClickOutside={ ! isCreating }
 		>
 			{ isLoading && (
-				<VStack spacing={ 4 } alignment="center">
+				<Stack direction="column" gap="lg" align="center" justify="center">
 					<Spinner />
-				</VStack>
+				</Stack>
 			) }
 			{ ! isLoading && ! agency?.id && (
 				<Notice variant="error">

@@ -1,10 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../components/consolidated-stat-card';
 import Grid from '../../../components/grid';
 import InlineSupportLink from '../../../components/inline-support-link';
@@ -99,7 +96,7 @@ export default function ConsolidatedViews( {
 				}
 				popoverTitle={ __( 'Total payouts' ) }
 				popoverContent={
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<Text>{ __( 'The exact amount your agency has been paid out for referrals.' ) }</Text>
 						<Text>
 							<InlineSupportLink
@@ -109,7 +106,7 @@ export default function ConsolidatedViews( {
 								{ __( 'Learn more' ) }
 							</InlineSupportLink>
 						</Text>
-					</VStack>
+					</Stack>
 				}
 				isLoading={ isLoading || isLoadingCommissionPayout }
 			/>
@@ -124,7 +121,7 @@ export default function ConsolidatedViews( {
 				footerText={ __( 'Pending referral orders' ) }
 				popoverTitle={ __( 'Pending orders' ) }
 				popoverContent={
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<Text>{ __( 'These are the number of pending referrals (unpaid carts).' ) }</Text>
 						<Text>
 							<InlineSupportLink
@@ -134,7 +131,7 @@ export default function ConsolidatedViews( {
 								{ __( 'Learn more' ) }
 							</InlineSupportLink>
 						</Text>
-					</VStack>
+					</Stack>
 				}
 				isLoading={ isLoading }
 			/>

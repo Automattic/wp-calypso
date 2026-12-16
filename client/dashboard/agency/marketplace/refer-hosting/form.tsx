@@ -3,10 +3,11 @@ import {
 	agencyVipPartnerOpportunityMutation,
 } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import emailValidator from 'email-validator';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -304,11 +305,11 @@ export default function ReferHostingForm( {
 	return (
 		<form onSubmit={ handleSubmit } autoComplete="off">
 			{ isGateOpen && <ApprovalGate kind="referral" onClose={ () => setIsGateOpen( false ) } /> }
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				{ sections.map( ( section ) => (
 					<Card key={ section.id }>
 						<CardBody>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<SectionHeader level={ 3 } title={ section.title } />
 								<DataForm< ReferHostingFormData >
 									data={ formData }
@@ -317,7 +318,7 @@ export default function ReferHostingForm( {
 									validity={ validity }
 									onChange={ handleChange }
 								/>
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 				) ) }
@@ -339,7 +340,7 @@ export default function ReferHostingForm( {
 						{ config.ctaText }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }

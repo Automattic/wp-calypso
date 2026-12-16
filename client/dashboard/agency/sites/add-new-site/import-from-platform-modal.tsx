@@ -12,10 +12,10 @@ import {
 	Modal,
 	Spinner,
 	TextControl,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { ButtonStack } from '../../../components/button-stack';
@@ -49,8 +49,13 @@ function ImportProgress( {
 	const isMoving = ! isFailed && ! isFinished;
 
 	return (
-		<VStack spacing={ 4 }>
-			<VStack spacing={ 4 } className="a4a-import-from-platform__state" hidden={ ! isMoving }>
+		<Stack direction="column" gap="lg">
+			<Stack
+				direction="column"
+				gap="lg"
+				className="a4a-import-from-platform__state"
+				hidden={ ! isMoving }
+			>
 				<Text>
 					<Spinner />
 					{ __( 'Moving your site…' ) }
@@ -65,8 +70,13 @@ function ImportProgress( {
 						{ __( 'Go to Sites' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
-			<VStack spacing={ 4 } className="a4a-import-from-platform__state" hidden={ ! isFinished }>
+			</Stack>
+			<Stack
+				direction="column"
+				gap="lg"
+				className="a4a-import-from-platform__state"
+				hidden={ ! isFinished }
+			>
 				<Notice variant="success" title={ __( 'Your site is ready to review' ) }>
 					{ __(
 						'The import is on your development site. Review it, then launch it when the client is ready.'
@@ -87,8 +97,13 @@ function ImportProgress( {
 						{ __( 'Review the site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
-			<VStack spacing={ 4 } className="a4a-import-from-platform__state" hidden={ ! isFailed }>
+			</Stack>
+			<Stack
+				direction="column"
+				gap="lg"
+				className="a4a-import-from-platform__state"
+				hidden={ ! isFailed }
+			>
 				<Notice variant="error" title={ __( 'We couldn’t move this site' ) }>
 					{ __(
 						'Your development site was created, but the import did not finish. Start again with the address to try once more.'
@@ -99,8 +114,8 @@ function ImportProgress( {
 						{ __( 'Start again' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }
 
@@ -157,7 +172,7 @@ export default function ImportFromPlatformModal( { onClose }: { onClose: () => v
 	} else {
 		body = (
 			<form onSubmit={ onSubmit }>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Text>
 						{ __(
 							'Enter the address of a Wix, Squarespace, or other non-WordPress site. We build it on a free development site you can review before you pay.'
@@ -193,7 +208,7 @@ export default function ImportFromPlatformModal( { onClose }: { onClose: () => v
 							{ __( 'Continue' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		);
 	}

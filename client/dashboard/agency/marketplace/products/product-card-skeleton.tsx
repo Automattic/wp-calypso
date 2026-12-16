@@ -1,7 +1,4 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../components/card';
 import { TextSkeleton } from '../../../components/text-skeleton';
 
@@ -12,24 +9,29 @@ export default function ProductCardSkeleton() {
 	return (
 		<Card className="dashboard-body-card" aria-hidden="true">
 			<CardBody className="dashboard-body-card__body">
-				<VStack spacing={ 3 } justify="flex-start" className="dashboard-body-card__stack">
-					<HStack spacing={ 3 } justify="flex-start">
+				<Stack
+					direction="column"
+					gap="md"
+					justify="flex-start"
+					className="dashboard-body-card__stack"
+				>
+					<Stack gap="md" align="center" justify="flex-start">
 						<span className="dashboard-marketplace-products__skeleton-tile" />
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<TextSkeleton length={ 14 } />
 							<TextSkeleton length={ 8 } />
-						</VStack>
-					</HStack>
-					<VStack spacing={ 1 }>
+						</Stack>
+					</Stack>
+					<Stack direction="column" gap="xs">
 						<TextSkeleton length={ 30 } />
 						<TextSkeleton length={ 22 } />
-					</VStack>
+					</Stack>
 					<TextSkeleton length={ 12 } />
-					<HStack spacing={ 3 } justify="flex-start">
+					<Stack gap="md" align="center" justify="flex-start">
 						<TextSkeleton length={ 10 } />
 						<TextSkeleton length={ 10 } />
-					</HStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

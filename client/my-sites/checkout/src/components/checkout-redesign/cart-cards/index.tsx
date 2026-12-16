@@ -32,6 +32,7 @@ import {
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
+import { useCheckoutRedesignIdeas } from '../ideas-context';
 import { DomainsCard } from './domains-card';
 import { BreakAtDots, CartCard, CartItem, RemoveLink } from './item';
 import { PlanCard } from './plan-card';
@@ -43,16 +44,34 @@ import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/sho
 import type { ReactNode } from 'react';
 
 /**
+ * A plan with terms to pick. A gift is bought outright for someone else: a
+ * one-time item, no term to pick.
+ */
+export function isNewPlan( product: ResponseCartProduct ) {
+	return (
+		isWpComPlan( product.product_slug ) &&
+		! isWpComProductRenewal( product ) &&
+		! product.is_gift_purchase &&
+		! is100Year( product )
+	);
+}
+
+/**
  * The cart as cards, in one order: plans, then every domain in one card, then
  * everything else. Each card uses the cart's own data and today's actions for
  * changing a term or a registration length and for removing an item.
+ *
+ * `show` splits them between two places for signup: the plans as rows for
+ * the summary's card, and the cards for everything else.
  */
 export function CartCards( {
 	removeProductFromCart,
 	onChangeSelection,
+	show = 'all',
 }: {
 	removeProductFromCart: RemoveProductFromCart;
 	onChangeSelection?: OnChangeItemVariant;
+	show?: 'all' | 'plans-in-summary' | 'all-but-plans';
 } ) {
 	const translate = useTranslate();
 	const cartKey = useCheckoutCartKey();
@@ -66,18 +85,19 @@ export function CartCards( {
 		! getPartnerCoupon( { coupon: responseCart.coupon } ) && ! products.some( is100Year );
 	const termChangeFor = ( product: ResponseCartProduct ) =>
 		canChangeTerms && ! product.extra?.hideProductVariants ? onChangeSelection : undefined;
-	// The search adds to the site's cart; siteless carts don't offer it.
 	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
+	// The search adds to the site's cart. Siteless carts don't offer it, except
+	// single-page signup's, where the domain is picked before the site exists.
+	const { isSignup } = useCheckoutRedesignIdeas();
+	const hasDomainSearch = !! siteId || isSignup;
 
-	// A gift is bought outright for someone else: a one-time item, no term to pick.
-	const isNewPlan = ( product: ResponseCartProduct ) =>
-		isWpComPlan( product.product_slug ) &&
-		! isWpComProductRenewal( product ) &&
-		! product.is_gift_purchase &&
-		! is100Year( product );
 	const isDomain = ( product: ResponseCartProduct ) =>
 		isDomainProduct( product ) || isDomainTransfer( product );
 	const plans = products.filter( isNewPlan );
+	// A plan switched to monthly keeps its `domain_to_bundle`, but the domain isn't free.
+	const plansWithFreeDomain = plans.filter(
+		( plan ) => Number( plan.months_per_bill_period ) >= 12
+	);
 	const domains = products.filter( ( product ) => ! isNewPlan( product ) && isDomain( product ) );
 	// The plan's own domain first, as the domain search's cart lists it. The
 	// free year can move to another domain when a length changes; the rows
@@ -172,31 +192,40 @@ export function CartCards( {
 		);
 	};
 
+	const planCards = plans.map( ( product, index ) => (
+		<PlanCard
+			// Changing the term replaces the product (a new uuid); keeping the
+			// card mounted keeps focus on the term the shopper just picked.
+			// eslint-disable-next-line react/no-array-index-key
+			key={ `plan-${ index }` }
+			product={ product }
+			hasDomainInCart={ domains.length > 0 }
+			onChangeSelection={ termChangeFor( product ) }
+			remove={ getRemove( product ) }
+			isDisabled={ isDisabled }
+			isInSummary={ show === 'plans-in-summary' }
+		/>
+	) );
+	if ( show === 'plans-in-summary' ) {
+		return <>{ planCards }</>;
+	}
+
 	return (
 		<div className="checkout-redesign-cart-cards">
-			{ plans.map( ( product, index ) => (
-				<PlanCard
-					// Changing the term replaces the product (a new uuid); keeping the
-					// card mounted keeps focus on the term the shopper just picked.
-					// eslint-disable-next-line react/no-array-index-key
-					key={ `plan-${ index }` }
-					product={ product }
-					hasDomainInCart={ domains.length > 0 }
-					onChangeSelection={ termChangeFor( product ) }
-					remove={ getRemove( product ) }
-					isDisabled={ isDisabled }
-				/>
-			) ) }
-			{ ( domains.length > 0 || ( plans.length > 0 && siteId ) ) && (
+			{ show === 'all' && planCards }
+			{ ( domains.length > 0 || ( plans.length > 0 && hasDomainSearch ) ) && (
 				<DomainsCard
 					siteId={ siteId }
+					hasSearch={ hasDomainSearch }
+					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
 					products={ domains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
 					planDomain={
-						plans.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra.domain_to_bundle
+						plansWithFreeDomain.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra
+							.domain_to_bundle
 					}
 				/>
 			) }

@@ -47,6 +47,7 @@ vi.mock( 'calypso/lib/user/store', async ( importOriginal ) => {
 } );
 
 beforeEach( () => {
+	window.sessionStorage.clear();
 	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
 } );
@@ -107,7 +108,6 @@ describe( '<AuthProvider> stats', () => {
 	afterEach( () => {
 		config.disable( 'wpcom-user-bootstrap' );
 		delete window.currentUser;
-		window.sessionStorage.clear();
 	} );
 
 	test( 'bumps a success stat when the bootstrapped user is available', async () => {
@@ -250,7 +250,6 @@ describe( 'requestOAuthToken', () => {
 
 	afterEach( () => {
 		config.disable( 'oauth' );
-		window.sessionStorage.clear();
 		delete window.isSupportSession;
 	} );
 
@@ -326,7 +325,6 @@ describe( 'getOAuthToken', () => {
 	afterEach( () => {
 		config.disable( 'oauth' );
 		store.remove( 'wpcom_token' );
-		window.sessionStorage.clear();
 		delete window.isSupportSession;
 	} );
 
@@ -407,7 +405,6 @@ describe( '<AuthProvider> user fetch errors', () => {
 	afterEach( () => {
 		config.disable( 'wpcom-user-bootstrap' );
 		delete window.currentUser;
-		window.sessionStorage.clear();
 		focusManager.setFocused( undefined );
 	} );
 

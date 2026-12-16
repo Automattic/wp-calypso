@@ -14,6 +14,7 @@ import {
 	createTransactionEndpointRequestPayload,
 	createTransactionEndpointCartFromResponseCart,
 } from './translate-cart';
+import type { ApplePayFlow } from './apple-pay-flow';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { StripeConfiguration } from '@automattic/calypso-stripe';
 import type { PaymentProcessorResponse } from '@automattic/composite-checkout';
@@ -26,6 +27,7 @@ type WebPayTransactionRequest = {
 	stripeConfiguration: StripeConfiguration;
 	paymentMethodToken: string;
 	name: string | undefined;
+	applePayFlow?: ApplePayFlow;
 };
 
 export default async function webPayProcessor(
@@ -36,7 +38,8 @@ export default async function webPayProcessor(
 	if ( ! isValidWebPayTransactionData( submitData ) ) {
 		throw new Error( 'Required purchase data is missing' );
 	}
-	recordTransactionBeginAnalytics( { paymentMethodId: webPaymentType } );
+	const { applePayFlow } = submitData;
+	recordTransactionBeginAnalytics( { paymentMethodId: webPaymentType, applePayFlow } );
 
 	const { includeDomainDetails, includeGSuiteDetails, responseCart, siteId, contactDetails } =
 		transactionOptions;
@@ -59,6 +62,7 @@ export default async function webPayProcessor(
 		} ),
 		paymentMethodType: 'WPCOM_Billing_Stripe_Payment_Method',
 		paymentPartnerProcessorId: transactionOptions.stripeConfiguration?.processor_id,
+		applePayFlow,
 	} );
 	debug( 'submitting web-pay transaction', formattedTransactionData );
 	let paymentIntentId: string | undefined = undefined;
@@ -86,6 +90,7 @@ export default async function webPayProcessor(
 			recordTracksEvent( 'calypso_checkout_web_pay_transaction_failed', {
 				payment_intent_id: paymentIntentId ?? '',
 				error: error.message,
+				...( applePayFlow ? { apple_pay_flow: applePayFlow } : undefined ),
 			} );
 			logStashEvent( 'calypso_checkout_web_pay_transaction_failed', {
 				payment_intent_id: paymentIntentId ?? '',

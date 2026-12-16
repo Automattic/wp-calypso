@@ -1,9 +1,6 @@
-import {
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import ResourceProductLogo from '../resource-product-logo';
 import ResourceIllustration from './illustration';
 import { useFitTitle } from './use-fit-title';
@@ -34,18 +31,18 @@ export default function ResourceCardHeader( {
 			data-content-type={ resource.content_type ?? undefined }
 		>
 			<ResourceIllustration resource={ resource } />
-			<VStack
-				spacing={ 2 }
-				alignment="flex-start"
+			<Stack
+				direction="column"
+				gap="sm"
+				align="flex-start"
 				justify="flex-start"
-				expanded={ false }
 				className="dashboard-resources-learn__card-label"
 			>
 				<ResourceProductLogo product={ resource.product } />
 				{ resource.is_featured && (
 					<Badge className="dashboard-resources-learn__top-badge">{ __( 'Top resource' ) }</Badge>
 				) }
-			</VStack>
+			</Stack>
 			<Heading
 				ref={ titleRef }
 				level={ 3 }

@@ -19,6 +19,7 @@ import { useAppContext } from '../../../../../../app/context';
 import { ManageSubscriptionCard } from '../../../../../../billing/auto-renew/components/manage-subscription-card';
 import GiftPurchaseSettings, {
 	ReceivedGiftBadge,
+	ReceivedGiftPurchasedByCard,
 } from '../../../../../../billing/components/gift-purchase';
 import AkismetApiKeyCard from '../../../../../../billing/license-keys/components/akismet-api-key-card';
 import JetpackLicenseKeyCard from '../../../../../../billing/license-keys/components/jetpack-license-key-card';
@@ -346,6 +347,7 @@ function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 							/>
 						) ) }
 					<PurchasePriceCard purchase={ purchase } />
+					<ReceivedGiftPurchasedByCard purchase={ purchase } />
 					{ isEmailPlan && ownerOrMailboxCard }
 					{ isEmailPlan && siteCard }
 					{ purchase.is_jetpack_plan_or_product && (

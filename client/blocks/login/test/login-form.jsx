@@ -356,16 +356,10 @@ describe( 'LoginForm', () => {
 		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'top@example.com' );
 	} );
 
-	test.each( [
-		[ 'shows', { signin_claude: '1' }, 1 ],
-		[ 'hides', {}, 0 ],
-		[ 'hides', { idp_hint: 'claude' }, 0 ],
-	] )( '%s the Claude button for the query %o', ( name, current, count ) => {
-		render( <LoginForm />, { initialState: { route: { query: { current, initial: {} } } } } );
+	test( 'shows the Claude button', () => {
+		render( <LoginForm /> );
 
-		expect( screen.queryAllByRole( 'button', { name: 'Continue with Claude' } ) ).toHaveLength(
-			count
-		);
+		expect( screen.getByRole( 'button', { name: 'Continue with Claude' } ) ).toBeVisible();
 	} );
 
 	describe( 'social login redirect', () => {

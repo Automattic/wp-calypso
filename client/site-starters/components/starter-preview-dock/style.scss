@@ -27,28 +27,28 @@
 	align-items: center;
 	flex: none;
 	gap: 2px;
+}
 
-	.components-button.has-icon.is-compact {
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		color: var( --studio-gray-60 );
+.site-starter-preview-dock .components-button.has-icon.is-compact {
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	color: var( --studio-gray-60 );
 
-		&:hover:not( :disabled ) {
-			background: var( --studio-gray-0 );
-			color: var( --studio-gray-100 );
-		}
+	&:hover:not( :disabled ) {
+		background: var( --studio-gray-0 );
+		color: var( --studio-gray-100 );
+	}
 
-		&[aria-pressed="true"] {
-			background: var( --studio-gray-5 );
-			color: var( --studio-gray-100 );
-		}
+	&[aria-pressed="true"] {
+		background: var( --studio-gray-5 );
+		color: var( --studio-gray-100 );
+	}
 
-		@media ( pointer: coarse ) {
-			width: 44px;
-			height: 44px;
-		}
+	@media ( pointer: coarse ) {
+		width: 44px;
+		height: 44px;
 	}
 }
 

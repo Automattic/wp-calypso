@@ -1,4 +1,5 @@
-import { __experimentalVStack as VStack, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../../components/card';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
@@ -42,7 +43,12 @@ export default function MonitoringCard( {
 	return (
 		<Card className={ clsx( 'dashboard-monitoring-card', className ) }>
 			<CardBody>
-				<VStack spacing={ 4 } className="dashboard-monitoring-card__body" justify="flex-start">
+				<Stack
+					direction="column"
+					gap="lg"
+					justify="flex-start"
+					className="dashboard-monitoring-card__body"
+				>
 					{ tracksId && (
 						<ComponentViewTracker
 							eventName="calypso_dashboard_monitoring_card_impression"
@@ -51,11 +57,16 @@ export default function MonitoringCard( {
 					) }
 					<SectionHeader level={ 3 } title={ title } description={ description } />
 					{ children && (
-						<VStack className={ contentClassNames } spacing={ 2 } justify="space-between">
+						<Stack
+							direction="column"
+							gap="sm"
+							justify="space-between"
+							className={ contentClassNames }
+						>
 							{ renderContent() }
-						</VStack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -19,7 +19,6 @@ function mockTwoStep() {
 
 describe( '/me', () => {
 	test( 'sends the user to reauthorize when their two-step session has expired', async () => {
-		mockUserSettings();
 		mockTwoStep().reply( 200, { two_step_reauthorization_required: true } );
 
 		const { router } = renderRoute( '/me/notifications' );

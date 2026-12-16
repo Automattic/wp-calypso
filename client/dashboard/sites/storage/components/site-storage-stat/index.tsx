@@ -1,11 +1,8 @@
 import { siteMediaStorageQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { ErrorBoundary } from '../../../../components/error-boundary';
@@ -54,7 +51,7 @@ function SiteStorageStatInner( { site }: { site: Site } ) {
 	const isSharedQuota = isStagingSite( site ) || hasStagingSite( site );
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<Stat
 				density="high"
 				strapline={ __( 'Storage' ) }
@@ -85,7 +82,7 @@ function SiteStorageStatInner( { site }: { site: Site } ) {
 					/>
 				</>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 

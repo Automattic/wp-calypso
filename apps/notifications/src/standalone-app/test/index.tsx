@@ -15,7 +15,6 @@ const host = vi.hoisted( () => ( {
 	messages: [] as HostMessage[],
 	roots: [] as Root[],
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
-	teams: Promise.resolve( { teams: [] as { slug: string }[] } ),
 	get: vi.fn(),
 	startup: [] as string[],
 	// More unread notes than Mark all as read marks without asking first.
@@ -92,9 +91,9 @@ const recordedEvents = ( name: string ) =>
 		.filter( ( [ command, event ] ) => command === 'recordEvent' && event === name )
 		.map( ( [ , , properties ] ) => properties );
 
-// Boots the iframe app with the given `features` in its address, as the host page loads it, and opens the panel.
+// Boots the iframe app with the given `features` in its address, as the host page loads it, with the panel closed.
 // The current user loads once `me` resolves, which is at once unless a test holds it back.
-const openPanel = async (
+const bootApp = async (
 	features: string | undefined,
 	me: Promise< { ID: number; username: string } > = Promise.resolve( {
 		ID: 1,
@@ -130,6 +129,11 @@ const openPanel = async (
 
 	await act( () => import( '../index' ) );
 	await waitFor( () => expect( host.received ).toContain( 'iFrameReady' ), BOOT_WAIT );
+	return store;
+};
+
+const openPanel = async ( ...args: Parameters< typeof bootApp > ) => {
+	await bootApp( ...args );
 	act( () => host.send( { action: 'togglePanel', showing: true } ) );
 	await screen.findByRole( 'button', { name: 'First comment' }, BOOT_WAIT );
 };
@@ -148,11 +152,10 @@ describe( 'Notifications iframe app', () => {
 
 	beforeEach( () => {
 		vi.spyOn( window, 'open' ).mockImplementation( () => null );
-		host.teams = Promise.resolve( { teams: [ { slug: 'a8c' } ] } );
 		host.startup = [];
-		host.get.mockReset().mockImplementation( ( path ) => {
-			host.startup.push( path === '/me' ? 'tracks' : 'teams' );
-			return path === '/me' ? host.me : host.teams;
+		host.get.mockReset().mockImplementation( () => {
+			host.startup.push( 'tracks' );
+			return host.me;
 		} );
 	} );
 
@@ -162,51 +165,20 @@ describe( 'Notifications iframe app', () => {
 		vi.restoreAllMocks();
 	} );
 
-	it.each( [ true, false ] )(
-		'without host features, enables the three actions only for Automattic users (membership: %s)',
-		async ( isAutomattician ) => {
-			host.teams = Promise.resolve( { teams: isAutomattician ? [ { slug: 'a8c' } ] : [] } );
+	it(
+		'without host features, enables the three actions and the detailed layout for everyone',
+		async () => {
 			await openPanel( undefined );
-			expect( host.get ).toHaveBeenCalledWith( { path: '/read/teams', apiVersion: '1.2' } );
-			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
-			expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe(
-				isAutomattician
-			);
-			await waitFor( () =>
-				expect( !! screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).toBe(
-					isAutomattician
-				)
-			);
+			expect( host.startup ).toEqual( [ 'tracks', 'render' ] );
+
+			const { default: RestClient } = await import( '../../panel/rest-client' );
+			expect( RestClient ).toHaveBeenCalledWith( { includeNoteContext: false } );
+			expect( screen.getByRole( 'button', { name: 'Open full view' } ) ).toBeVisible();
+			expect(
+				await screen.findByRole( 'button', { name: 'Mark 21 as read' }, BOOT_WAIT )
+			).toBeVisible();
 			const note = await openNote( userEvent.setup() );
-			expect( !! note.queryByRole( 'button', { name: 'Mark as unread' } ) ).toBe( isAutomattician );
-		},
-		TEST_TIMEOUT
-	);
-
-	it.each( [ 'success', 'failure' ] )(
-		'opens before membership settles and updates the open panel on lookup %s',
-		async ( outcome ) => {
-			let settleTeams = () => {};
-			host.teams = new Promise( ( resolve, reject ) => {
-				settleTeams = () =>
-					outcome === 'success'
-						? resolve( { teams: [ { slug: 'a8c' } ] } )
-						: reject( new Error( 'Unavailable' ) );
-			} );
-
-			await openPanel( undefined );
-			expect( host.startup ).toEqual( [ 'teams', 'tracks', 'render' ] );
-			const note = await openNote( userEvent.setup() );
-			const expectActions = ( enabled: boolean ) => {
-				expect( !! screen.queryByRole( 'button', { name: 'Open full view' } ) ).toBe( enabled );
-				expect( !! screen.queryByRole( 'button', { name: 'Mark 21 as read' } ) ).toBe( enabled );
-				expect( !! note.queryByRole( 'button', { name: 'Mark as unread' } ) ).toBe( enabled );
-			};
-			expectActions( false );
-
-			await act( async () => settleTeams() );
-			await waitFor( () => expectActions( outcome === 'success' ) );
-			expect( host.received.filter( ( action ) => action === 'iFrameReady' ) ).toHaveLength( 1 );
+			expect( note.getByRole( 'button', { name: 'Mark as unread' } ) ).toBeVisible();
 		},
 		TEST_TIMEOUT
 	);
@@ -218,7 +190,7 @@ describe( 'Notifications iframe app', () => {
 		'full-view,mark-all-as-read',
 		'view-settings,full-view,mark-as-unread,mark-all-as-read',
 	] )(
-		'uses only the host features "%s" without requesting membership',
+		'uses only the host features "%s"',
 		async ( features ) => {
 			await openPanel( features );
 			expect( host.startup ).toEqual( [ 'tracks', 'render' ] );
@@ -289,6 +261,40 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
+		'tells the bell about new notes before the panel first opens, while it is open and after it closes',
+		async () => {
+			const store = await bootApp( 'view-settings' );
+			const { default: RestClient } = await import( '../../panel/rest-client' );
+			expect( RestClient ).toHaveBeenCalledWith( { includeNoteContext: true } );
+
+			const bellMessages = () =>
+				host.messages.filter( ( { action } ) => [ 'render', 'renderAllSeen' ].includes( action ) );
+			const receiveNotes = ( newNoteCount: number ) => {
+				host.messages = [];
+				act( () => {
+					store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount, latestType: 'comment' } );
+				} );
+			};
+			const newNotes = { action: 'render', num_new: 2, latest_type: 'comment' };
+
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+
+			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			await screen.findByRole( 'button', { name: 'First comment' }, BOOT_WAIT );
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+
+			act( () => host.send( { action: 'togglePanel', showing: false } ) );
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+			receiveNotes( 0 );
+			expect( bellMessages() ).toEqual( [ { action: 'renderAllSeen' } ] );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
 		'unmounts when hidden and reopens with no selected note',
 		async () => {
 			const user = userEvent.setup();
@@ -303,7 +309,7 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'opens the full page on the current tab, in a new browser tab and with the panel left open, for an Automattic user',
+		'opens the full page on the current tab, in a new browser tab and with the panel left open',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( undefined );
@@ -386,7 +392,7 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'shows "Mark as unread" on the open note for an Automattic user',
+		'shows "Mark as unread" on the open note',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( undefined );
@@ -400,7 +406,7 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'asks first, and marks them all from the modal without closing the panel, for an Automattic user',
+		'asks first, and marks them all from the modal without closing the panel',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( undefined );

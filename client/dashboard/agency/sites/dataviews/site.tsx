@@ -1,10 +1,9 @@
 import { jetpackTestConnectionQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link as UILink } from '@wordpress/ui';
+import { Badge, Link as UILink, Stack } from '@wordpress/ui';
 import { useInView } from 'react-intersection-observer';
 import { titleFieldTextOverflowStyles } from '../../../components/site-name';
 import SitePreview from '../../../sites/components/site-preview';
@@ -22,9 +21,9 @@ export function getSiteIconField( viewType?: string ): Field< AgencySite > {
 		enableSorting: false,
 		render: ( { item } ) =>
 			isGrid ? (
-				<HStack alignment="center" justify="center" style={ { width: '100%', height: '100%' } }>
+				<Stack gap="sm" align="center" justify="center" style={ { width: '100%', height: '100%' } }>
 					<AgencySiteIcon site={ item } size={ 64 } />
-				</HStack>
+				</Stack>
 			) : (
 				<AgencySiteIcon site={ item } size={ 48 } />
 			),
@@ -69,7 +68,7 @@ function Name( {
 	const isUnreachable = useIsAgencySiteUnreachable( site, inView );
 
 	return (
-		<HStack ref={ ref } justify="flex-start" alignment="center" spacing={ 1 } expanded={ false }>
+		<Stack gap="xs" align="center" justify="flex-start" ref={ ref }>
 			<Link
 				to="/sites/$siteSlug"
 				params={ { siteSlug: site.url } }
@@ -88,7 +87,7 @@ function Name( {
 					<Badge intent="high">{ __( 'Unreachable' ) }</Badge>
 				</span>
 			) }
-		</HStack>
+		</Stack>
 	);
 }
 

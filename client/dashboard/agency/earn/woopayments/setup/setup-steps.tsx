@@ -1,10 +1,6 @@
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { ActionList } from '../../../../components/action-list';
 import Notice from '../../../../components/notice';
 
@@ -34,7 +30,7 @@ export default function SetupSteps( {
 	onViewCommissionsClick,
 }: SetupStepsProps ) {
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			{ hasError && (
 				<Notice variant="error">
 					<Text>
@@ -77,11 +73,11 @@ export default function SetupSteps( {
 					}
 				/>
 			</ActionList>
-			<HStack justify="flex-start">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Button variant="tertiary" onClick={ onViewCommissionsClick }>
 					{ __( 'View WooPayments commissions' ) }
 				</Button>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

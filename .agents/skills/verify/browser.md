@@ -82,7 +82,7 @@ await stub.write( endpoint, ( body ) => {
 
 The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, so on A4A URLs `browse.cjs` uses `automatticForAgenciesUser` unless you pass `--as`. Other test accounts get sent to signup or stopped at an approval screen.
 
-- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard. It needs a server started with `yarn start-dashboard`: `yarn start` doesn't serve A4A.
+- **Locally**, pass the full URL, since a bare path opens the WordPress.com Dashboard.
 
   ```bash
   node .agents/skills/verify/scripts/browse.cjs 'http://my.a4a.localhost/sites/{site}'
@@ -100,9 +100,9 @@ The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, 
 
 `browse.cjs` finds this checkout's dev server, or stops if none is running. Then go back to [Choosing where to test](#choosing-where-to-test) instead of starting one.
 
-- **To start one**, once the user agrees, run `yarn start-dashboard`, or `yarn start` for classic Calypso or the Reader, in the background with the Node version in `.nvmrc`. The first build takes several minutes; rerun the script until it gets past it.
+- **To start one**, once the user agrees, run `yarn start`, in the background with the Node version in `.nvmrc`. The first build takes several minutes; rerun the script until it gets past it.
 - **Never use another checkout's server**: it runs that checkout's code. If one is running, say so when you ask, since a second one adds to its memory use.
-- **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start-dashboard`.
+- **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start`.
 - **Stop a server you started** once your checks are done. Never stop, restart or take the port of one you didn't start.
 - **Browse any server that serves this checkout**, whoever started it: the rule above is about controlling a server, not using it.
 

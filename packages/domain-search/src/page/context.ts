@@ -89,6 +89,7 @@ export const DEFAULT_CONTEXT_VALUE: DomainSearchContextType = {
 		showBundleSuggestions: false,
 		showNamePulseSearch: false,
 		showNamePulseTypedExamples: false,
+		hidePremiumSuggestions: false,
 		priceRules: {
 			hidePrice: false,
 			oneTimePrice: false,

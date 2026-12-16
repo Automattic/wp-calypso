@@ -13,7 +13,6 @@ import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
 import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter-customize-drawer';
-import { StarterFullPreview } from 'calypso/site-starters/components/starter-full-preview';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
 import {
@@ -34,6 +33,13 @@ import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
 
 import './style.scss';
+
+const loadPreview = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-components-starter-preview-modal" */
+		'calypso/site-starters/components/starter-preview-modal'
+	);
+type PreviewModule = Awaited< ReturnType< typeof loadPreview > >;
 
 function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -94,7 +100,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const description = getDraftDescription( slug, locale, content );
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const customization = useStarterCustomization();
+	const customization = useStarterCustomization( starter.questions );
 	const prompt =
 		user_prompt &&
 		[
@@ -116,18 +122,19 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isPhone = useMediaQuery( '(max-width: 600px)' );
 	const [ selectedDevice, setSelectedDevice ] = useState< PreviewDevice >();
 	const device = selectedDevice ?? ( isPhone ? 'mobile' : 'desktop' );
-	const [ isFullPreviewOpen, setIsFullPreviewOpen ] = useState( false );
+	const [ previewModule, setPreviewModule ] = useState< PreviewModule | null >( null );
+	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
 	const showFields = ! isMobile && ( isCustomizing || ! prompt );
-	const changeFullPreview = useCallback( ( isOpen: boolean ) => {
+	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
 			! window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches
 		) {
 			document.documentElement.classList.add( 'is-starter-preview-transition' );
 			const transition = document.startViewTransition( () => {
-				flushSync( () => setIsFullPreviewOpen( isOpen ) );
+				flushSync( () => setPreviewModule( next ) );
 			} );
 			void transition.finished
 				.finally( () => {
@@ -135,10 +142,10 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 				} )
 				.catch( () => {} );
 		} else {
-			setIsFullPreviewOpen( isOpen );
+			setPreviewModule( next );
 		}
 	}, [] );
-	const closeFullPreview = useCallback( () => changeFullPreview( false ), [ changeFullPreview ] );
+	const closeFullPreview = useCallback( () => changeFullPreview( null ), [ changeFullPreview ] );
 	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
 
 	return (
@@ -187,9 +194,10 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											setIsPreviewHovered( event.pointerType === 'mouse' )
 										}
 										onPointerLeave={ () => setIsPreviewHovered( false ) }
-										onClick={ () => {
-											changeFullPreview( true );
-											recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );
+										onClick={ async () => {
+											recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
+											// Load the dialog before capturing the toolbar's view transition.
+											changeFullPreview( await loadPreview() );
 										} }
 									>
 										<Icon icon={ fullscreen } size={ 18 } />
@@ -276,20 +284,21 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 				<RelatedStarters category={ primaryCategory } excludeSlug={ starter.slug } />
 			) }
 
-			{ isFullPreviewOpen && previewSrc && (
-				<StarterFullPreview
+			{ previewModule && previewSrc && (
+				<previewModule.StarterPreviewModal
+					previewUrl={ preview_url }
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
 					prompt={ prompt }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
-					customization={ customization }
+					customization={ customization.values }
 					onClose={ closeFullPreview }
 				/>
 			) }
 
-			{ isMobile && isCustomizing && (
+			{ isMobile && isCustomizing && ! isFullPreviewOpen && (
 				<StarterCustomizeDrawer
 					slug={ slug }
 					title={ title }

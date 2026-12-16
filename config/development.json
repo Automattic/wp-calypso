@@ -5,7 +5,25 @@
 	"client_slug": "browser",
 	"protocol": "http",
 	"hostname": "calypso.localhost",
-	"hostname_allowlist": [ "calypso.localhost", "my.localhost" ],
+	"hostname_allowlist": [ "calypso.localhost", "my.localhost", "my.a4a.localhost" ],
+	"hostname_overrides": {
+		"my.a4a.localhost": {
+			"favicon_url": "/calypso/images/favicons/favicon-a4a-dev.ico",
+			"favicon_brand": "a4a",
+			"site_name": "Automattic for Agencies",
+			"oauth_client_id": 95928,
+			"logout_url": "https://automattic.com/for/agencies",
+			"survicate_enabled": false,
+			"wpcom_login_url": false,
+			"features": {
+				"oauth": true,
+				"always_use_logout_url": true,
+				"a4a-dashboard-opt-in": true,
+				"a4a-spacefast-promo": true,
+				"a4a/static-site-import": true
+			}
+		}
+	},
 	"port": 3000,
 	"i18n_default_locale_slug": "en",
 	"siftscience_key": "e00e878351",
@@ -54,8 +72,10 @@
 		"calypso/domains-dataviews": true,
 		"calypso/refund-eligibility-notice": false,
 		"calypso/write-on-flow": true,
+		"checkout/apple-pay-all-browsers": true,
 		"checkout/redesign-2026": true,
 		"checkout/redesign-2026-qa": true,
+		"checkout/single-page-signup": true,
 		"checkout/stripe-upi": true,
 		"checkout/stripe-wallet": true,
 		"checkout/support-routing": true,

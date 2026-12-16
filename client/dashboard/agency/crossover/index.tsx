@@ -5,11 +5,10 @@ import {
 	CheckboxControl,
 	Modal,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, close, external } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { ButtonStack } from '../../components/button-stack';
@@ -41,9 +40,9 @@ function CrossoverArc() {
 
 function ProductMark( { src }: { src: string } ) {
 	return (
-		<HStack className="a4a-crossover-ring" justify="center" alignment="center" expanded={ false }>
+		<Stack gap="sm" align="center" justify="center" className="a4a-crossover-ring">
 			<img className="a4a-crossover-mark" src={ src } alt="" />
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -101,57 +100,74 @@ function CrossoverModal( {
 			onRequestClose={ onCancel }
 			__experimentalHideHeader
 		>
-			<VStack className="a4a-crossover" spacing={ 0 }>
-				<HStack className="a4a-crossover-close" justify="flex-end" alignment="top">
+			<Stack direction="column" className="a4a-crossover">
+				<Stack gap="sm" align="flex-start" justify="flex-end" className="a4a-crossover-close">
 					<Button
 						__next40pxDefaultSize
 						icon={ close }
 						label={ __( 'Close' ) }
 						onClick={ onCancel }
 					/>
-				</HStack>
-				<HStack
+				</Stack>
+				<Stack
+					align="flex-start"
+					justify="center"
 					className="a4a-crossover-field"
 					style={ { backgroundImage: `url(${ glow })` } }
-					spacing={ 0 }
-					justify="center"
-					alignment="top"
 				>
-					<VStack className="a4a-crossover-product" spacing={ 3 } alignment="center">
+					<Stack
+						direction="column"
+						gap="md"
+						align="center"
+						justify="center"
+						className="a4a-crossover-product"
+					>
 						<ProductMark src={ agenciesMark } />
 						<Text size={ 12 } lineHeight="16px">
 							{ __( 'Automattic for Agencies' ) }
 						</Text>
-					</VStack>
+					</Stack>
 					<CrossoverArc />
-					<VStack className="a4a-crossover-product" spacing={ 3 } alignment="center">
+					<Stack
+						direction="column"
+						gap="md"
+						align="center"
+						justify="center"
+						className="a4a-crossover-product"
+					>
 						<ProductMark src={ destination.mark } />
 						<Text size={ 12 } lineHeight="16px">
 							{ destination.product }
 						</Text>
-					</VStack>
-				</HStack>
-				<VStack className="a4a-crossover-content" spacing={ 6 }>
+					</Stack>
+				</Stack>
+				<Stack direction="column" gap="xl" className="a4a-crossover-content">
 					<Heading level={ 2 } size={ 20 } weight={ 500 } lineHeight="28px">
 						{ destination.title }
 					</Heading>
-					<VStack as="ul" spacing={ 4 } className="a4a-crossover-rows">
+					<Stack direction="column" gap="lg" render={ <ul /> } className="a4a-crossover-rows">
 						{ rows.map( ( row ) => (
-							<HStack
-								as="li"
+							<Stack
+								gap="md"
+								align="flex-start"
+								justify="flex-start"
+								render={ <li /> }
 								key={ row.text }
 								className="a4a-crossover-row"
-								spacing={ 3 }
-								alignment="top"
-								justify="flex-start"
 							>
 								<Icon className="a4a-crossover-row-icon" icon={ row.icon } size={ 24 } />
 								<Text>{ row.text }</Text>
-							</HStack>
+							</Stack>
 						) ) }
-					</VStack>
-				</VStack>
-				<HStack className="a4a-crossover-actions" justify="space-between" wrap>
+					</Stack>
+				</Stack>
+				<Stack
+					gap="sm"
+					align="center"
+					justify="space-between"
+					wrap="wrap"
+					className="a4a-crossover-actions"
+				>
 					<CheckboxControl
 						__nextHasNoMarginBottom
 						label={ __( 'Don’t show this again' ) }
@@ -171,8 +187,8 @@ function CrossoverModal( {
 							</NewTabLabel>
 						</Button>
 					</ButtonStack>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }

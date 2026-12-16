@@ -6,12 +6,11 @@ import { DomainSubtype, DomainTransferStatus } from '@automattic/api-core';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockDomain,
+	mockMailboxAccounts,
 	mockSite,
 	renderRoute,
 	testDomain,
-	testSite,
 } from '../../../../../../test-utils/render-route';
 import '..';
 import '../..';
@@ -19,18 +18,14 @@ import '../../domain-transfer-setup';
 import type { Domain } from '@automattic/api-core';
 
 describe( '/domains/$domainName/transfer', () => {
-	beforeEach( () => {
-		mockPreferences();
-	} );
-
 	test( 'renders', async () => {
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/example.com/whois' )
+			.get( `/rest/v1.1/domains/${ testDomain.domain }/whois` )
 			.query( true )
 			.reply( 200, [] );
 
-		renderRoute( '/domains/example.com/transfer' );
+		renderRoute( `/domains/${ testDomain.domain }/transfer` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Transfer' } ) ).toBeVisible();
 	} );
@@ -51,42 +46,47 @@ describe( '/domains/$domainName/transfer', () => {
 		test( 'to /domain-transfer-setup while the transfer is waiting to start', async () => {
 			mockTransfer( DomainTransferStatus.PENDING_START );
 			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.3/domains/example.com/is-available' )
+				.get( `/rest/v1.3/domains/${ testDomain.domain }/is-available` )
 				.query( true )
 				.reply( 200, {} );
 			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.1/domains/example.com/inbound-transfer-status' )
+				.get( `/rest/v1.1/domains/${ testDomain.domain }/inbound-transfer-status` )
 				.query( true )
 				.reply( 200, {} );
 
-			const { router } = renderRoute( '/domains/example.com/transfer?back_to=site-domains' );
+			const { router } = renderRoute(
+				`/domains/${ testDomain.domain }/transfer?back_to=site-domains`
+			);
 
+			await waitFor( () =>
+				expect( router.state.location.pathname ).toBe(
+					`/domains/${ testDomain.domain }/domain-transfer-setup`
+				)
+			);
+			expect( router.state.location.search ).toEqual( { back_to: 'site-domains' } );
 			expect(
 				await screen.findByRole( 'heading', { name: 'Domain name transfer setup' } )
 			).toBeVisible();
-			expect( router.state.location.pathname ).toBe( '/domains/example.com/domain-transfer-setup' );
-			expect( router.state.location.search ).toEqual( { back_to: 'site-domains' } );
 		} );
 
 		test( 'to the domain overview once the transfer is complete', async () => {
 			mockTransfer( DomainTransferStatus.COMPLETED );
+			mockMailboxAccounts();
 			nock( 'https://public-api.wordpress.com' )
-				.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
-				.query( true )
-				.reply( 200, { accounts: [] } );
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/domains/diagnostics/example.com/' )
+				.get( `/wpcom/v2/domains/diagnostics/${ testDomain.domain }/` )
 				.query( true )
 				.reply( 200, {} );
 
-			const { router } = renderRoute( '/domains/example.com/transfer?back_to=site-domains' );
+			const { router } = renderRoute(
+				`/domains/${ testDomain.domain }/transfer?back_to=site-domains`
+			);
 
 			await waitFor( () =>
-				expect( router.state.location.pathname ).toBe( '/domains/example.com' )
+				expect( router.state.location.pathname ).toBe( `/domains/${ testDomain.domain }` )
 			);
 			expect( router.state.location.search ).toEqual( { back_to: 'site-domains' } );
 			expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
-				'example.com'
+				testDomain.domain
 			);
 		} );
 	} );

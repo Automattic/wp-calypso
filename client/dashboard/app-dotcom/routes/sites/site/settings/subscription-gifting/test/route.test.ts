@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -16,16 +15,14 @@ import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/settings/subscription-gifting', () => {
 	beforeEach( () => {
-		mockPreferences();
-		mockSiteSettings();
-	} );
-
-	test( 'renders', async () => {
 		mockSite( {
 			...testSite,
 			plan: { features: { active: [ 'subscription-gifting' ] } },
 		} as unknown as Site );
+		mockSiteSettings();
+	} );
 
+	test( 'renders', async () => {
 		renderRoute( `/sites/${ testSite.slug }/settings/subscription-gifting` );
 
 		expect(

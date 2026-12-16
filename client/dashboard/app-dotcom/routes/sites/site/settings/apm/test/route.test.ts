@@ -6,20 +6,20 @@ import config from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
+	mockTeams,
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '..';
-import '../..';
 import '../../../layout';
+import '../..';
 
 describe( '/sites/$siteSlug/settings/apm', () => {
 	beforeEach( () => {
 		config.enable( 'performance/apm' );
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 	} );
 
@@ -27,16 +27,8 @@ describe( '/sites/$siteSlug/settings/apm', () => {
 		config.disable( 'performance/apm' );
 	} );
 
-	function mockTeams( teams: { slug: string }[] ) {
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { teams } );
-	}
-
 	test( 'renders', async () => {
 		mockTeams( [ { slug: 'a8c' } ] );
-		mockSite();
 
 		renderRoute( `/sites/${ testSite.slug }/settings/apm` );
 
@@ -48,8 +40,7 @@ describe( '/sites/$siteSlug/settings/apm', () => {
 	} );
 
 	test( 'redirects to /settings when the user isn’t an Automattician', async () => {
-		mockTeams( [] );
-		mockSite();
+		mockTeams();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/agency/blog/${ testSite.ID }` )
 			.query( true )

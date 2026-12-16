@@ -1,12 +1,7 @@
-import {
-	Button,
-	SelectControl,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, SelectControl, __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import BodyCard from '../../components/showcase/body-card';
 import { getPressableMemoryTarget, isPressablePhpMemoryAddon } from './lib/pressable-memory-addon';
@@ -112,7 +107,7 @@ export default function ProductStoreCard( {
 							} }
 						/>
 					) }
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						<ProductPrice
 							priceInfo={ getProductPriceInfo( product, term ) }
 							currency={ product.currency }
@@ -122,12 +117,12 @@ export default function ProductStoreCard( {
 								{ termNote }
 							</Text>
 						) }
-					</VStack>
-					<HStack
-						spacing={ 4 }
+					</Stack>
+					<Stack
+						gap="lg"
+						align="center"
 						justify="flex-start"
-						expanded={ false }
-						wrap
+						wrap="wrap"
 						className="dashboard-marketplace-products__card-actions"
 					>
 						<Button
@@ -143,7 +138,7 @@ export default function ProductStoreCard( {
 								{ __( 'View details' ) }
 							</Button>
 						) }
-					</HStack>
+					</Stack>
 				</>
 			}
 		/>

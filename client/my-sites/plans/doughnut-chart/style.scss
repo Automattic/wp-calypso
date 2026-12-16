@@ -1,13 +1,13 @@
 @import "@automattic/typography/styles/variables";
 
-.doughnut-chart__wrapper {
+// percentage (0 to 100)
+@property --percentage {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
 
-	// percentage (0 to 100)
-	@property --percentage {
-		syntax: "<number>";
-		inherits: true;
-		initial-value: 0;
-	}
+.doughnut-chart__wrapper {
 	--width: 80px;
 	--line-width: 9px;
 	--main-color: var(--color-accent);

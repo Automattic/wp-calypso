@@ -6,7 +6,7 @@ type SiteStartersEventName =
 	| 'calypso_site_starters_page_view'
 	| 'calypso_site_starters_category_click'
 	| 'calypso_site_starters_starter_click'
-	| 'calypso_site_starters_full_preview_open'
+	| 'calypso_site_starters_preview_click'
 	| 'calypso_site_starters_customize_open'
 	| 'calypso_site_starters_start_click'
 	| 'calypso_site_starters_prompt_copy'

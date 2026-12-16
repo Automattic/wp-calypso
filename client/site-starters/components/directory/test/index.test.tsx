@@ -167,6 +167,7 @@ describe( 'SiteStartersDirectory', () => {
 			content: '',
 			user_prompt: '',
 			preview_url: '',
+			questions: [],
 			link: '',
 			locale: 'en',
 			images: shots.map( ( alt, id ) => ( {

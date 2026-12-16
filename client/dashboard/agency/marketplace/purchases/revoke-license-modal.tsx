@@ -11,10 +11,10 @@ import {
 	TextareaControl,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
@@ -144,7 +144,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 
 	if ( isPressableConfirmStep ) {
 		return (
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Heading level={ 2 } size={ 15 } weight={ 500 }>
 					{ __( 'Are you sure you want to revoke your Pressable plan?' ) }
 				</Heading>
@@ -173,7 +173,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 						{ __( 'Revoke Pressable plan license' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -206,11 +206,11 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>{ getRevokeMessage() }</Text>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						{ license.siteurl && (
 							<Text>
 								<strong>{ __( 'Site:' ) }</strong>{ ' ' }
@@ -229,11 +229,11 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 							<strong>{ __( 'License:' ) }</strong>{ ' ' }
 							<code style={ { wordBreak: 'break-all' } }>{ license.license_key }</code>
 						</Text>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<Text variant="muted">{ __( 'Please note this action cannot be undone.' ) }</Text>
-			<VStack spacing={ 2 } role="group" aria-labelledby={ reasonsLabelId }>
+			<Stack direction="column" gap="sm" role="group" aria-labelledby={ reasonsLabelId }>
 				<Text id={ reasonsLabelId } weight={ 500 }>
 					{ sprintf(
 						// translators: %s is the name of the product being revoked.
@@ -251,7 +251,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 						disabled={ revoke.isPending }
 					/>
 				) ) }
-			</VStack>
+			</Stack>
 			<TextareaControl
 				__nextHasNoMarginBottom
 				label={ __( 'Anything else we should know?' ) }
@@ -282,6 +282,6 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 					{ isBundle ? __( 'Revoke bundle' ) : __( 'Revoke license' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -5,8 +5,12 @@ import type { PreviewDevice } from 'calypso/site-starters/components/starter-pre
 
 import './style.scss';
 
+// Keep forms in the embedded previews from sending entries to the demo site.
+export const PREVIEW_SANDBOX =
+	'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+
 // Match the desktop viewport used for the starter library's cover screenshots.
-const DEVICE_WIDTHS = { desktop: 1600, mobile: 390 };
+const DEVICE_WIDTHS = { desktop: 1600, tablet: 768, mobile: 390 };
 // Below this, the preview shows the site's own phone layout at its real size.
 const PHONE_BREAKPOINT = 600;
 
@@ -119,6 +123,7 @@ export function StarterPreview( {
 				ref={ frameRef }
 				className="site-starter-preview__frame"
 				src={ frameSrc }
+				sandbox={ PREVIEW_SANDBOX }
 				onLoad={ () => setLoaded( true ) }
 				title={ sprintf(
 					/* translators: %s is the starter's name, e.g. "Design studio". */

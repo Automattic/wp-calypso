@@ -1,4 +1,9 @@
-import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
+import {
+	userPreferenceMutation,
+	userPreferenceQuery,
+	userSettingsQuery,
+	userSettingsMutation,
+} from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { formatNumber } from '@automattic/number-formatters';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
@@ -84,6 +89,9 @@ export default function PreferencesMcpScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
+	const { data: isWebMcpDisabled } = useSuspenseQuery(
+		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
+	);
 	const mcpAbilities = getAccountMcpAbilities( userSettings || {} );
 	const availableTools = (
 		Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] >
@@ -131,6 +139,24 @@ export default function PreferencesMcpScreen() {
 			error: __( 'Failed to save settings.' ),
 		} )
 	);
+
+	const webMcpMutation = useMutation(
+		withSnackbar( userPreferenceMutation( 'agents-manager-webmcp-disabled' ), {
+			success: __( 'Settings saved.' ),
+			error: __( 'Failed to save settings.' ),
+		} )
+	);
+
+	const handleWebMcpToggle = ( enabled: boolean ) => {
+		webMcpMutation.mutate( ! enabled, {
+			onSuccess: () => {
+				recordTracksEvent( 'calypso_dashboard_mcp_site_tools_toggled', {
+					...tracksAudienceProps,
+					enabled,
+				} );
+			},
+		} );
+	};
 
 	const handleMcpToggle = ( enabled: boolean, source: 'toggle' | 'connect_notice' = 'toggle' ) => {
 		// Turning access on leaves opt-in tools alone. Turning it off includes them:
@@ -253,6 +279,20 @@ export default function PreferencesMcpScreen() {
 						/>
 					</>
 				) }
+			</Card>
+			<Card>
+				<CardBody>
+					<ToggleControl
+						__nextHasNoMarginBottom
+						checked={ ! isWebMcpDisabled }
+						disabled={ webMcpMutation.isPending }
+						label={ __( 'Enable site tools for AI agents' ) }
+						help={ __(
+							'AI agents in your browser, like ChatGPT, can use WebMCP to work on the pages you open.'
+						) }
+						onChange={ handleWebMcpToggle }
+					/>
+				</CardBody>
 			</Card>
 		</PageLayout>
 	);

@@ -151,7 +151,7 @@ describe( 'Claude connector login flow', () => {
 		const clickStore = createTestStore( {
 			route: {
 				path: { current: '/log-in' },
-				query: { current: { signin_claude: '1' }, initial: {} },
+				query: { current: {}, initial: {} },
 			},
 		} );
 		const { unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
@@ -558,6 +558,7 @@ describe( 'Claude connector login flow', () => {
 			);
 			expect( form.querySelector( 'input[name="log"]' ) ).toHaveValue( 'newclaudeuser' );
 			expect( form.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( CONNECTOR_REDIRECT );
+			expect( submitSpy ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		expect( mockRecordRegistration ).toHaveBeenCalledTimes( 1 );
@@ -860,7 +861,7 @@ describe( 'Claude connector login flow', () => {
 			login: { redirectTo: { original: null } },
 			route: {
 				path: { current: '/log-in' },
-				query: { current: { signin_claude: '1' }, initial: {} },
+				query: { current: {}, initial: {} },
 			},
 		} );
 

@@ -5,7 +5,6 @@ import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { styles } from '@wordpress/icons';
 import { useColorScheme, type ColorScheme } from 'calypso/lib/color-scheme/shared';
-import { useAppContext } from '../../../../app/context';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import type { Density } from '@automattic/components/src/summary-button/types';
@@ -37,12 +36,11 @@ function PreferencesAppearanceSummary( { density }: { density?: Density } ) {
 }
 
 export default function PreferencesAppearance( { density }: { density?: Density } ) {
-	const config = useAppContext();
 	const isDarkModeRollout = isEnabled( 'dashboard/dark-mode-rollout' );
 	const { data: preferences } = useSuspenseQuery( rawUserPreferencesQuery() );
 	const hasUsedColorScheme = preferences[ 'hosting-dashboard-color-scheme' ] !== undefined;
 
-	if ( ! config.supports.darkMode || ! config.supports.colorScheme || isDashboardBackport() ) {
+	if ( ! isEnabled( 'dark-mode' ) || isDashboardBackport() ) {
 		return null;
 	}
 

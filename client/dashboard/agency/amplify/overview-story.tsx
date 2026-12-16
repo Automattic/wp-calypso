@@ -1,9 +1,6 @@
-import {
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../app/analytics';
 import { Text } from '../../components/text';
 import { useTermTooltip } from '../components/term-tooltip';
@@ -113,7 +110,7 @@ function ScoreCategories() {
 	const perspectives = getPerspectives();
 	return (
 		<section className="dashboard-amplify-story__rubric" aria-labelledby="amplify-rubric-title">
-			<VStack spacing={ 3 }>
+			<Stack direction="column" gap="md">
 				<Heading id="amplify-rubric-title" level={ 2 }>
 					{ __( 'What each score looks for' ) }
 				</Heading>
@@ -128,7 +125,7 @@ function ScoreCategories() {
 						'Each lens looks at eight categories. Together, they show where a homepage is doing well and where it needs improvements.'
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 			<div className="dashboard-amplify-story__rubric-columns">
 				{ ( [ 'human', 'ai' ] as const ).map( ( type ) => (
 					<section
@@ -136,7 +133,7 @@ function ScoreCategories() {
 						key={ type }
 						aria-labelledby={ `amplify-rubric-${ type }` }
 					>
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Heading id={ `amplify-rubric-${ type }` } level={ 3 } size={ 20 } lineHeight="27px">
 								{ perspectives[ type ].title }
 							</Heading>
@@ -157,7 +154,7 @@ function ScoreCategories() {
 											) }
 								</span>
 							</Text>
-						</VStack>
+						</Stack>
 						<div className="dashboard-amplify-story__rubric-grid">
 							{ perspectives[ type ].metrics.map( ( metric ) => (
 								<RubricItem
@@ -192,11 +189,11 @@ export default function AmplifyOverviewStory() {
 						} }
 					/>
 				</div>
-				<VStack spacing={ 4 } className="dashboard-amplify-story__copy">
+				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
 					<Heading id="amplify-categories-title" level={ 2 }>
 						{ __( 'What’s in the report' ) }
 					</Heading>
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<Text
 							as="p"
 							className="dashboard-amplify-story__copy-text"
@@ -218,8 +215,8 @@ export default function AmplifyOverviewStory() {
 						>
 							{ __( 'View a sample report' ) }
 						</Link>
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</section>
 
 			<section
@@ -229,7 +226,7 @@ export default function AmplifyOverviewStory() {
 				<div className="dashboard-amplify-story__graphic">
 					<CategoryGraphic />
 				</div>
-				<VStack spacing={ 4 } className="dashboard-amplify-story__copy">
+				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
 					<Heading id="amplify-perspectives-title" level={ 2 }>
 						{ __( 'Specific findings you can pitch' ) }
 					</Heading>
@@ -244,14 +241,14 @@ export default function AmplifyOverviewStory() {
 							'Each finding names the problem, explains why it costs the business customers, and shows how to fix it. You walk into the pitch with specifics, not opinions.'
 						) }
 					</Text>
-				</VStack>
+				</Stack>
 			</section>
 
 			<section className="dashboard-amplify-story__section" aria-labelledby="amplify-prompts-title">
 				<div className="dashboard-amplify-story__graphic">
 					<PromptGraphic />
 				</div>
-				<VStack spacing={ 4 } className="dashboard-amplify-story__copy">
+				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
 					<Heading id="amplify-prompts-title" level={ 2 }>
 						{ __( 'Turn it into your pitch' ) }
 					</Heading>
@@ -266,7 +263,7 @@ export default function AmplifyOverviewStory() {
 							'Feed the PDF into your AI tool of choice to turn it into a branded report or pitch deck in your agency’s voice.'
 						) }
 					</Text>
-				</VStack>
+				</Stack>
 			</section>
 
 			<section
@@ -276,7 +273,7 @@ export default function AmplifyOverviewStory() {
 				<div className="dashboard-amplify-story__graphic">
 					<AudiencesGraphic />
 				</div>
-				<VStack spacing={ 4 } className="dashboard-amplify-story__copy">
+				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
 					<Heading id="amplify-audiences-title" level={ 2 }>
 						{ __( 'Not just for new clients' ) }
 					</Heading>
@@ -291,13 +288,13 @@ export default function AmplifyOverviewStory() {
 							'Run one on a current client’s site to plan their next round of work, or on your own homepage to see it the way prospects do.'
 						) }
 					</Text>
-				</VStack>
+				</Stack>
 			</section>
 
 			<ScoreCategories />
 
 			<section className="dashboard-amplify-story__faq" aria-labelledby="amplify-faq-title">
-				<VStack spacing={ 3 }>
+				<Stack direction="column" gap="md">
 					<Heading id="amplify-faq-title" level={ 2 }>
 						{ __( 'Frequently asked questions' ) }
 					</Heading>
@@ -310,10 +307,15 @@ export default function AmplifyOverviewStory() {
 					>
 						{ __( 'A few things to know before you create or share a report.' ) }
 					</Text>
-				</VStack>
+				</Stack>
 				<div className="dashboard-amplify-story__faq-list">
 					{ getFaqs().map( ( faq ) => (
-						<VStack spacing={ 2 } className="dashboard-amplify-story__faq-item" key={ faq.id }>
+						<Stack
+							direction="column"
+							gap="sm"
+							className="dashboard-amplify-story__faq-item"
+							key={ faq.id }
+						>
 							<Heading level={ 3 } size={ 18 } weight={ 600 } lineHeight="25px">
 								{ faq.question }
 							</Heading>
@@ -326,7 +328,7 @@ export default function AmplifyOverviewStory() {
 							>
 								{ faq.answer }
 							</Text>
-						</VStack>
+						</Stack>
 					) ) }
 				</div>
 			</section>

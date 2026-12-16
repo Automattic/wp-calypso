@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { SiteStarterQuestion } from '@automattic/api-core';
+import type { StarterAnswers } from 'calypso/site-starters/components/starter-questions';
 
 export type StarterCustomization = {
 	siteTitle: string;
@@ -9,12 +11,18 @@ export type StarterCustomization = {
 export type StarterCustomizationState = {
 	values: StarterCustomization;
 	update: ( changes: Partial< StarterCustomization > ) => void;
+	questions: SiteStarterQuestion[];
+	answers: StarterAnswers;
+	updateAnswer: ( id: string, value: string ) => void;
 };
 
 /**
  * What the visitor has set for their copy of a starter.
  */
-export function useStarterCustomization(): StarterCustomizationState {
+export function useStarterCustomization(
+	questions: SiteStarterQuestion[]
+): StarterCustomizationState {
+	const [ answers, setAnswers ] = useState< StarterAnswers >( {} );
 	const [ values, setValues ] = useState< StarterCustomization >( {
 		siteTitle: '',
 		heading: '',
@@ -24,6 +32,9 @@ export function useStarterCustomization(): StarterCustomizationState {
 	return {
 		values,
 		update: ( changes ) => setValues( ( current ) => ( { ...current, ...changes } ) ),
+		questions,
+		answers,
+		updateAnswer: ( id, value ) => setAnswers( ( current ) => ( { ...current, [ id ]: value } ) ),
 	};
 }
 

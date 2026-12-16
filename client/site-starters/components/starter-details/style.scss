@@ -23,6 +23,8 @@
 .site-starter-details__page {
 	display: grid;
 	grid-template-columns: minmax( 0, 1fr ) 360px;
+	// Long questionnaires should leave the description directly below the preview.
+	grid-template-rows: auto auto 1fr;
 	align-items: start;
 	gap: 24px 48px;
 	padding-block-start: 32px;
@@ -95,7 +97,8 @@
 	}
 
 	@media ( min-width: $break-small + 1 ) {
-		&[data-device="mobile"] .site-starter-preview {
+		&[data-device="mobile"] .site-starter-preview,
+		&[data-device="tablet"] .site-starter-preview {
 			width: auto;
 			height: calc( 100% - 48px );
 			max-height: 780px;
@@ -104,6 +107,10 @@
 			box-shadow:
 				0 0 0 4px var( --studio-gray-100 ),
 				0 8px 24px color-mix( in srgb, var( --studio-black ) 16%, transparent );
+		}
+
+		&[data-device="tablet"] .site-starter-preview {
+			aspect-ratio: 3 / 4;
 		}
 	}
 }

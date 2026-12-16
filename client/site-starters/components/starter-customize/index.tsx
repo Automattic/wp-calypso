@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { plus } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useState } from 'react';
+import { StarterQuestions } from 'calypso/site-starters/components/starter-questions';
 import type { StarterCustomizationState } from 'calypso/site-starters/hooks/use-starter-customization';
 
 import './style.scss';
@@ -16,7 +17,7 @@ type StarterCustomizeProps = {
  * The visitor's own details for their copy of the starter.
  */
 export function StarterCustomize( { customization, className }: StarterCustomizeProps ) {
-	const { values, update } = customization;
+	const { values, update, questions, answers, updateAnswer } = customization;
 	const [ isDetailsOpen, setIsDetailsOpen ] = useState( !! values.details );
 
 	return (
@@ -33,6 +34,8 @@ export function StarterCustomize( { customization, className }: StarterCustomize
 				value={ values.heading }
 				onChange={ ( heading ) => update( { heading } ) }
 			/>
+
+			<StarterQuestions questions={ questions } answers={ answers } onChange={ updateAnswer } />
 
 			{ isDetailsOpen ? (
 				<TextareaControl

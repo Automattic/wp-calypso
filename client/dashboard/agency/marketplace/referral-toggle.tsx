@@ -1,9 +1,9 @@
 import { activeAgencyQuery, referralsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack, ToggleControl } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ApprovalGate } from '../approval-gate';
 import {
 	HOSTING_REFERRAL_COMMISSION_PERCENTAGE,
@@ -23,7 +23,7 @@ export default function ReferralToggle( { kind }: { kind: 'products' | 'hosting'
 	const showEarnings = checked && ! isMobile && referrals?.length === 0;
 
 	return (
-		<HStack spacing={ 2 } expanded={ false } alignment="center">
+		<Stack gap="sm" align="center" justify="center">
 			{ isGateOpen && <ApprovalGate kind="referral" onClose={ closeGate } /> }
 			{ showEarnings && (
 				<Badge intent="informational">
@@ -47,6 +47,6 @@ export default function ReferralToggle( { kind }: { kind: 'products' | 'hosting'
 				label={ __( 'Refer to clients' ) }
 				onChange={ onChange }
 			/>
-		</HStack>
+		</Stack>
 	);
 }
