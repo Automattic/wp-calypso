@@ -1,3 +1,16 @@
+$upgrade-badges: '.dashboard-section-header__actions, .summary-button-badge-list';
+
+.ai-tools-settings__locked-card,
+.ai-tools-settings__locked-card :has( #{$upgrade-badges} ) {
+	> :not( #{$upgrade-badges}, :has( #{$upgrade-badges} ) ) {
+		opacity: 0.7;
+	}
+}
+
+.ai-tools-settings__locked-card .summary-button.components-button[aria-disabled='true'] {
+	opacity: 1;
+}
+
 .ai-tools-settings__features-footer {
 	background: color-mix(
 		in srgb,
