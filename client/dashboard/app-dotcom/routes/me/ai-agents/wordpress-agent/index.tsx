@@ -31,7 +31,7 @@ export default function AgentsWordPressAgentScreen() {
 				<PageHeader
 					title={ __( 'WordPress Agent' ) }
 					description={ __(
-						'WordPress Agent helps you manage your site, create content, and monitor performance. Choose how you want to reach your agents.'
+						'Message WordPress Agent to manage your sites and create content. Choose where you want to chat with it.'
 					) }
 					prefix={ <Breadcrumbs length={ 2 } /> }
 				/>
