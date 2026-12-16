@@ -80,7 +80,10 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 
 	const isProvisioned = autoProvision.data?.status === 'certificate_provisioned';
 	const provisionedAt = isProvisioned ? autoProvision.data?.data?.auto_provisioned_at : undefined;
-	const autoProvisionedAt = provisionedAt ?? sslDetails?.auto_provisioned_at;
+	// A disabled query still returns cached data, so apply the same gate as `enabled` above.
+	const autoProvisionedAt =
+		provisionedAt ??
+		( isDomainEligible && sslStatus === 'active' ? sslDetails?.auto_provisioned_at : undefined );
 	const hasSuccess = isProvisioned || !! autoProvisionedAt;
 
 	const { data: dismissedAt, isPending: isDismissedAtPending } = useQuery( {
