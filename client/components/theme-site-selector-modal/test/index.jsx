@@ -89,7 +89,7 @@ describe( 'ThemeSiteSelectorModal', () => {
 
 		expect( screen.getByRole( 'heading', { name: 'Creating your site' } ) ).toBeVisible();
 		expect( screen.getByRole( 'status' ) ).toHaveTextContent(
-			"We're setting up a new site with this theme."
+			'Setting up your site with this theme.'
 		);
 		expect( screen.queryByTestId( 'site-selector' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Create new site' } ) ).not.toBeInTheDocument();

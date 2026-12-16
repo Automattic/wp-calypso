@@ -1340,6 +1340,8 @@ class ThemeSheet extends Component {
 							? this.props.stylesheet
 							: undefined
 					}
+					newSiteThemeName={ this.props.name }
+					newSiteThemeScreenshot={ this.props.screenshot }
 					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
 					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
