@@ -1,3 +1,4 @@
+import { isWordPressComPage } from 'calypso/blocks/import/capture/url-validation-message-helper';
 import type { UrlData } from 'calypso/blocks/import/types';
 
 /**
@@ -7,6 +8,11 @@ import type { UrlData } from 'calypso/blocks/import/types';
  */
 export const isSourceUnreachable = ( siteInfo: UrlData | undefined, error: unknown ) => {
 	const hasError = !! error;
+	// A *.wordpress.com address with no site behind it redirects to WordPress.com's own "typo" page,
+	// which the analyzer reports as a WordPress site at a WordPress.com address. No site is there to move.
+	if ( ! hasError && siteInfo && isWordPressComPage( siteInfo.url ) ) {
+		return true;
+	}
 	const errorData =
 		error && typeof error === 'object' && 'data' in error ? ( error.data as unknown ) : undefined;
 	const errorHealth =
