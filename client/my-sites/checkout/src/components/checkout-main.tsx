@@ -288,7 +288,9 @@ export default function CheckoutMain( {
 		isJetpackNotAtomic,
 		isGravatarDomain,
 		isWooMobileApp: isWcMobileApp(),
-		signupFlowName: signupFlow?.name,
+		// `flow=coming_from_login` is the sign-in link's way back, not a flow that
+		// sent the buyer: single-page signup carries on after it.
+		signupFlowName: isUserComingFromLoginForm ? null : signupFlow?.name,
 	};
 	const signupPlan = getRequestedSignupPlan( {
 		...checkoutContext,
@@ -307,7 +309,7 @@ export default function CheckoutMain( {
 	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
 		isEnabled: !! signupPlan,
 		productAlias: productAliasFromUrl,
-		isBackFromLogin: isUserComingFromLoginForm,
+		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
 	} );
 
 	const {

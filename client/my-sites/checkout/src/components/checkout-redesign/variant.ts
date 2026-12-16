@@ -93,20 +93,8 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 	return { variant, includeGiftsAndRenewals: canPreviewGiftsAndRenewals( search ) };
 }
 
-/**
- * The `flow` checkout's sign-in link adds to its way back, for an email that
- * already has an account. It names no flow that sent the buyer, so single-page
- * signup carries on after it.
- */
-const LOGIN_RETURN_FLOW = 'coming_from_login';
-
-function isSignupFlowName( signupFlowName: string | null | undefined ) {
-	return ! signupFlowName || signupFlowName === LOGIN_RETURN_FLOW;
-}
-
 // Cart preparation runs before the server can confirm the contents of the cart.
-// Signed out, the plan checkout without a site uses the visitor's own cart
-// (`no-user`); signed in, the account's cart for no site (`no-site`).
+// Signed in or out, it's the cart for no site, not a site's.
 export function getRequestedSignupPlan( request: {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
@@ -122,10 +110,7 @@ export function getRequestedSignupPlan( request: {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
-	if (
-		request.sitelessCheckoutType !== 'unified' ||
-		( request.cartKey !== 'no-user' && request.cartKey !== 'no-site' )
-	) {
+	if ( request.sitelessCheckoutType !== 'unified' || typeof request.cartKey === 'number' ) {
 		return undefined;
 	}
 	if (
@@ -134,7 +119,7 @@ export function getRequestedSignupPlan( request: {
 		request.isJetpackNotAtomic ||
 		request.isGravatarDomain ||
 		request.isWooMobileApp ||
-		! isSignupFlowName( request.signupFlowName )
+		request.signupFlowName
 	) {
 		return undefined;
 	}
@@ -193,7 +178,7 @@ export function isEligibleForCheckoutRedesign( {
 	if ( previewVariant === 'single_page_signup' ) {
 		if (
 			sitelessCheckoutType !== 'unified' ||
-			! isSignupFlowName( signupFlowName ) ||
+			signupFlowName ||
 			! hasSignupProducts( responseCart.products ) ||
 			responseCart.products.some( ( product ) => product.is_gift_purchase )
 		) {

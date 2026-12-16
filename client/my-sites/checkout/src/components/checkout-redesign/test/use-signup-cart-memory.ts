@@ -12,9 +12,9 @@ const cartOf = (
 	changes: Partial< ResponseCart > = {}
 ): ResponseCart => ( { ...getEmptyResponseCart(), products, ...changes } );
 
-const open = ( productAlias = 'personal', isEnabled = true, isBackFromLogin = false ) =>
-	renderHook( () => useSignupCartMemory( { isEnabled, productAlias, isBackFromLogin } ) ).result
-		.current;
+const open = ( productAlias = 'personal', isEnabled = true, isUserComingFromLoginForm = false ) =>
+	renderHook( () => useSignupCartMemory( { isEnabled, productAlias, isUserComingFromLoginForm } ) )
+		.result.current;
 
 let navigationType = 'reload';
 

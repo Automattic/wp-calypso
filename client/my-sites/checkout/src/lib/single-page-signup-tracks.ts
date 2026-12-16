@@ -26,11 +26,10 @@ export function forgetSignupPurchase() {
 	} catch {}
 }
 
-/** The buyer's account, new or existing, when this tab paid in single-page signup. */
+/** What `rememberSignupPurchase` stored, if this tab paid in single-page signup. */
 function getSignupPurchase() {
 	try {
-		const value = window.sessionStorage.getItem( PURCHASE_KEY );
-		return value === 'new-user' || value === 'existing-user' ? value : null;
+		return window.sessionStorage.getItem( PURCHASE_KEY );
 	} catch {
 		return null;
 	}

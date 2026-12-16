@@ -108,17 +108,19 @@ function isReturningToPage() {
 export function useSignupCartMemory( {
 	isEnabled,
 	productAlias,
-	isBackFromLogin = false,
+	isUserComingFromLoginForm,
 }: {
 	/** Whether this is single-page signup. Anything else reads and saves nothing. */
 	isEnabled: boolean;
 	productAlias: string | null | undefined;
 	/** Whether checkout opened from its sign-in link (`flow=coming_from_login`). */
-	isBackFromLogin?: boolean;
+	isUserComingFromLoginForm: boolean;
 } ) {
 	const alias = isEnabled ? productAlias : undefined;
 	const [ savedCart ] = useState( () =>
-		alias && ( isBackFromLogin || isReturningToPage() ) ? readSavedCart( alias ) : undefined
+		alias && ( isUserComingFromLoginForm || isReturningToPage() )
+			? readSavedCart( alias )
+			: undefined
 	);
 	const isForgotten = useRef( false );
 

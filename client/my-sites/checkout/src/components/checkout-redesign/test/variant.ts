@@ -117,11 +117,8 @@ describe( 'getRequestedSignupPlan', () => {
 			expect( getRequestedSignupPlan( { ...request, productAlias } ) ).toBeDefined();
 		}
 	);
-	it( 'accepts a signed-in purchase, and one back from signing in', () => {
+	it( 'accepts a signed-in purchase', () => {
 		expect( getRequestedSignupPlan( { ...request, cartKey: 'no-site' } ) ).toBeDefined();
-		expect(
-			getRequestedSignupPlan( { ...request, signupFlowName: 'coming_from_login' } )
-		).toBeDefined();
 	} );
 	it.each( [
 		{ preview: null },
@@ -190,13 +187,6 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		expect( isEligibleForCheckoutRedesign( { ...signup, sitelessCheckoutType: 'unified' } ) ).toBe(
 			true
 		);
-		expect(
-			isEligibleForCheckoutRedesign( {
-				...signup,
-				sitelessCheckoutType: 'unified',
-				signupFlowName: 'coming_from_login',
-			} )
-		).toBe( true );
 		expect(
 			isEligibleForCheckoutRedesign( {
 				...signup,
