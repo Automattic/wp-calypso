@@ -6,11 +6,13 @@ type SiteStartersEventName =
 	| 'calypso_site_starters_page_view'
 	| 'calypso_site_starters_category_click'
 	| 'calypso_site_starters_starter_click'
-	| 'calypso_site_starters_preview_click';
+	| 'calypso_site_starters_preview_click'
+	| 'calypso_site_starters_theme_click';
 
 type SiteStartersEventProperties = {
 	slug?: string;
 	category?: string;
+	theme?: string;
 };
 
 /**

@@ -119,6 +119,24 @@
 	}
 }
 
+.site-starter-details__theme {
+	margin: 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
+
+	a {
+		color: var( --studio-gray-100 );
+		text-decoration: underline;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration-thickness: 2px;
+		}
+	}
+}
+
 .site-starter-details__description {
 	max-width: 720px;
 
