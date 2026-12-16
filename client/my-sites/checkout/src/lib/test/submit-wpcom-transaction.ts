@@ -18,7 +18,7 @@ vi.mock( '../create-wpcom-account-before-transaction', () => ( {
 const payload = {
 	cart: { products: [] },
 	payment: { payment_method: 'stripe' },
-} as WPCOMTransactionEndpointRequestPayload;
+} as unknown as WPCOMTransactionEndpointRequestPayload;
 const options = { createUserAndSiteBeforeTransaction: false } as PaymentProcessorOptions;
 const response = { order_id: 123, paypal_order_id: 'test' };
 const responseEvent = 'calypso_checkout_transaction_response';
