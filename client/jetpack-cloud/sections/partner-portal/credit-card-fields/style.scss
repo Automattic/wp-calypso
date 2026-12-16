@@ -111,7 +111,7 @@
 			content: "";
 			width: 30%;
 			height: 25px;
-			@include placeholder( --color-neutral-10 );
+			@include placeholder( --color-neutral-10, $fill-content: false );
 		}
 	}
 }
