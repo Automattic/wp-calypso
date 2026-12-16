@@ -252,7 +252,7 @@ describe( '<SiteOverviewScreen>', () => {
 			await waitForPlanName( 'Business' );
 
 			expect( await getCard( 'Finish setting up your site' ) ).toBeVisible();
-			expect( await getCard( 'We’ll bring your vision to life' ) ).toBeVisible();
+			expect( await getCard( 'Build your site with your AI agent' ) ).toBeVisible();
 			expect( await getCard( 'The perfect domain awaits' ) ).toBeVisible();
 		} );
 

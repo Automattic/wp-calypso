@@ -98,7 +98,7 @@ describe( 'DIFMOfferCard', () => {
 			screen.getByText( 'Let us take that off your plate. Ready in 4 days and free with Business.' )
 		).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'See the offer' } ) ).toBeVisible();
-		expect( screen.queryByText( 'We’ll bring your vision to life' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Build your site with your AI agent' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'records the variation on the offer impression and click events', async () => {
@@ -159,7 +159,7 @@ describe( 'DIFMOfferCard', () => {
 		render( <DIFMOfferCard site={ mockSite } /> );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'We’ll bring your vision to life' } )
+			await screen.findByRole( 'heading', { name: 'Build your site with your AI agent' } )
 		).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'See the offer' } ) ).not.toBeInTheDocument();
 	} );
@@ -175,7 +175,7 @@ describe( 'DIFMOfferCard', () => {
 		resolveExperiment();
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'We’ll bring your vision to life' } )
+			await screen.findByRole( 'heading', { name: 'Build your site with your AI agent' } )
 		).toBeVisible();
 	} );
 
@@ -198,7 +198,7 @@ describe( 'DIFMOfferCard', () => {
 		);
 
 		expect(
-			screen.getByRole( 'heading', { name: 'We’ll bring your vision to life' } )
+			screen.getByRole( 'heading', { name: 'Build your site with your AI agent' } )
 		).toBeVisible();
 		expect(
 			screen.queryByRole( 'heading', { name: 'No time to build your site?' } )
@@ -218,7 +218,7 @@ describe( 'DIFMOfferCard', () => {
 			expect( queryClient.getQueryState( [ 'me', 'preferences' ] )?.status ).toBe( 'success' )
 		);
 		expect( container ).toBeEmptyDOMElement();
-		expect( screen.queryByText( 'We’ll bring your vision to life' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Build your site with your AI agent' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'dismissing hides the offer, saves the dismissal for the user, and records the event', async () => {
@@ -232,7 +232,7 @@ describe( 'DIFMOfferCard', () => {
 		expect(
 			screen.queryByRole( 'heading', { name: 'No time to build your site?' } )
 		).not.toBeInTheDocument();
-		expect( screen.queryByText( 'We’ll bring your vision to life' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Build your site with your AI agent' ) ).not.toBeInTheDocument();
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_banner_dismiss', {
 			cta_name: 'site-overview-difm-offer',
 			upsell_id: 'site-overview-difm-offer',
@@ -254,7 +254,7 @@ describe( 'DIFMOfferCard', () => {
 		render( <DIFMOfferCard site={ mockSite } /> );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'We’ll bring your vision to life' } )
+			await screen.findByRole( 'heading', { name: 'Build your site with your AI agent' } )
 		).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
 	} );
