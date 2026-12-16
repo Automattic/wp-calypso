@@ -843,4 +843,70 @@ describe( '<ContactForm>', () => {
 		expect( screen.getByText( 'Invalid organization.' ) ).toBeVisible();
 		expect( save ).toBeDisabled();
 	} );
+	test( 'keeps the endpoint’s missing organization error for a domain that is not .fr', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( ( item: DomainContactDetails ) =>
+			Promise.resolve(
+				item.organization
+					? { success: true }
+					: { success: false, messages: { organization: [ 'Organization is required.' ] } }
+			)
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ { ...frIndividualContact, extra: { ca: { lang: 'EN', legalType: 'CCO' } } } }
+				domainNames={ [ 'example.ca' ] }
+				agreements={ automatticAgreement }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		await user.type( screen.getByRole( 'textbox', { name: 'Last name' } ), 'x' );
+
+		expect( await screen.findByText( 'Organization is required.', {} ) ).toBeVisible();
+		expect( save ).toBeDisabled();
+	} );
+	test( 'keeps focus in the .fr organization field when clearing it while another field has an endpoint error', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( () =>
+			Promise.resolve( { success: false, messages: { first_name: [ 'Invalid first name.' ] } } )
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					organization: 'Acme',
+					extra: { fr: { registrantType: 'organization' } },
+				} }
+				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const firstName = await screen.findByRole( 'textbox', { name: 'First name' } );
+		await user.type( screen.getByRole( 'textbox', { name: 'Last name' } ), 'x' );
+		// The endpoint's new error takes focus to the field it is about.
+		await waitFor( () => expect( firstName ).toHaveFocus() );
+
+		const organization = screen.getByRole( 'textbox', { name: 'Organization' } );
+		await user.clear( organization );
+		expect(
+			await screen.findByText( /Enter the name of the company or organization/ )
+		).toBeVisible();
+		await act( async () => {
+			await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+		} );
+		await user.keyboard( 'Beta' );
+
+		expect( organization ).toHaveValue( 'Beta' );
+		expect( firstName ).toHaveValue( 'Marie' );
+	} );
 } );

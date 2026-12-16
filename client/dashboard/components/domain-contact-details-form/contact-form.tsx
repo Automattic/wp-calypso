@@ -279,19 +279,25 @@ export default function ContactForm( {
 		const errors = mapValidationMessagesToFieldErrors(
 			lastValidation && ! lastValidation.result.success ? lastValidation.result.messages : undefined
 		);
-		// Keep the endpoint's verdict on the organization only for the name it was
-		// given. It rejects a missing name only for the .fr registrant type, which
-		// the cross-field rule below derives from the current data, and nothing
-		// requests a new validation when the name is cleared or that type changes.
-		if (
-			errors.organization &&
-			( ! lastValidation?.item.organization ||
-				lastValidation.item.organization !== normalizedFormData.organization )
-		) {
-			delete errors.organization;
+		// For a .fr domain, keep the endpoint's verdict on the organization only
+		// while it still applies. Nothing requests a new validation when the name is
+		// cleared or the .fr registrant type changes, so a rejection of another name
+		// would stay, and so would the endpoint's own missing-name error for a .fr
+		// company or organization, which the cross-field rule below derives from
+		// the current data. Other TLDs have no such rule here, so theirs stay.
+		if ( needsFrFields && errors.organization && lastValidation ) {
+			const validated = lastValidation.item;
+			const isForAnotherName =
+				( validated.organization ?? '' ) !== ( normalizedFormData.organization ?? '' );
+			const isFrMissingName =
+				! validated.organization &&
+				hasFrOrganizationFields( getFrExtra( validated ).registrantType );
+			if ( isForAnotherName || isFrMissingName ) {
+				delete errors.organization;
+			}
 		}
 		return errors;
-	}, [ lastValidation, normalizedFormData.organization ] );
+	}, [ lastValidation, needsFrFields, normalizedFormData.organization ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
@@ -327,8 +333,11 @@ export default function ContactForm( {
 	const fieldsContainerRef = useRef< HTMLDivElement >( null );
 	const revealedErrorKeyRef = useRef( '' );
 	const fieldErrorKey = Object.keys( fieldErrors ).sort().join( ',' );
-	const hasServerFieldErrors = Object.keys( serverFieldErrors ).length > 0;
+	const revealedServerErrorKeyRef = useRef( '' );
+	const serverFieldErrorKey = Object.keys( serverFieldErrors ).sort().join( ',' );
 	useEffect( () => {
+		const revealedServerFieldIds = revealedServerErrorKeyRef.current.split( ',' );
+		revealedServerErrorKeyRef.current = isDirty ? serverFieldErrorKey : '';
 		if ( ! isDirty || ! fieldErrorKey ) {
 			revealedErrorKeyRef.current = '';
 			return;
@@ -337,6 +346,9 @@ export default function ContactForm( {
 			return;
 		}
 		revealedErrorKeyRef.current = fieldErrorKey;
+		const hasNewServerFieldError = serverFieldErrorKey
+			.split( ',' )
+			.some( ( fieldId ) => fieldId && ! revealedServerFieldIds.includes( fieldId ) );
 
 		// Defer so DataForm has applied the custom validity to the inputs first.
 		const raf = requestAnimationFrame( () => {
@@ -350,19 +362,20 @@ export default function ContactForm( {
 				)
 			);
 			// filter (not find) so checkValidity() runs on every control and reveals
-			// each invalid field, then focus the first invalid one. A cross-field
-			// error appears on the keystroke that causes it, so focus stays where it
-			// was: the controls focus themselves when they receive `invalid`.
+			// each invalid field, then focus the first invalid one when the endpoint
+			// reported a field it hadn't before. Otherwise the change is a cross-field
+			// error, which appears on the keystroke that causes it, so focus stays
+			// where it was: the controls focus themselves when they receive `invalid`.
 			const focusedBefore = container.ownerDocument.activeElement;
 			const invalidControls = controls.filter( ( control ) => ! control.checkValidity() );
-			if ( hasServerFieldErrors ) {
+			if ( hasNewServerFieldError ) {
 				invalidControls[ 0 ]?.focus();
 			} else if ( focusedBefore instanceof HTMLElement ) {
 				focusedBefore.focus();
 			}
 		} );
 		return () => cancelAnimationFrame( raf );
-	}, [ isDirty, fieldErrorKey, hasServerFieldErrors ] );
+	}, [ isDirty, fieldErrorKey, serverFieldErrorKey ] );
 
 	return (
 		<Stack direction="column" gap="3xl">
