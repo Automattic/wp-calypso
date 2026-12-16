@@ -22,7 +22,7 @@ import { DataViewsCard } from '../../../components/dataviews-card';
 import EmptyState from '../../../components/empty-state';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { earnWooPaymentsSetupRoute } from './setup/site/route';
+import { wooPaymentsSetupRoute } from './setup/site/route';
 
 // Agencies with sites only need the landing content once they open “Learn more”.
 const WooPaymentsLanding = lazy(
@@ -38,7 +38,7 @@ const WooPaymentsLearnMoreModal = lazy(
 		)
 );
 
-export default function EarnWooPayments() {
+export default function WooPaymentsScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const agencyId = agency?.id ?? 0;
 
@@ -70,7 +70,7 @@ export default function EarnWooPayments() {
 	const navigateToSiteSetup = useCallback(
 		( siteId: number ) =>
 			router.navigate( {
-				to: earnWooPaymentsSetupRoute.fullPath,
+				to: wooPaymentsSetupRoute.fullPath,
 				params: { siteId: String( siteId ) },
 			} ),
 		[ router ]

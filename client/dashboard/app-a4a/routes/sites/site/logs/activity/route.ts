@@ -5,7 +5,7 @@ import { validateDateRangeSearch } from '../../../../../../utils/date-range-sear
 import { agencySiteLogsRoute } from '../route';
 
 // `/sites/$siteSlug/logs/activity` – activity log detailed view
-export const agencySiteActivityRoute = createRoute( {
+export const agencySiteLogsActivityRoute = createRoute( {
 	head: () => ( { meta: [ { title: __( 'Activity' ) } ] } ),
 	getParentRoute: () => agencySiteLogsRoute,
 	path: 'activity',
@@ -18,7 +18,7 @@ export const agencySiteActivityRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-activity' )( {
+		createLazyRoute( 'agency-site-logs-activity' )( {
 			component: d.default,
 		} )
 	)

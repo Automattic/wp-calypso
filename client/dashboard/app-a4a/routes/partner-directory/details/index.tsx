@@ -18,7 +18,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';
 
-export default function AgencyPartnerDirectoryDetails() {
+export default function PartnerDirectoryDetailsScreen() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const navigate = useNavigate();

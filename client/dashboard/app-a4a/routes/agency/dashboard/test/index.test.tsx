@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { OWNER_ROLE } from '../../../../../agency/team/constants';
 import { render } from '../../../../../test-utils';
-import AgencyDashboardOptIn from '../index';
+import AgencyDashboardScreen from '../index';
 import type { Agency } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', async () => ( {
@@ -27,10 +27,10 @@ function renderPage() {
 		dashboard_opt_in: { value: 'forced-opt-in', updated_at: '', source: 'rollout' },
 		user: { role: OWNER_ROLE },
 	} as Agency );
-	return render( <AgencyDashboardOptIn />, { queryClient } );
+	return render( <AgencyDashboardScreen />, { queryClient } );
 }
 
-describe( '<AgencyDashboardOptIn>', () => {
+describe( '<AgencyDashboardScreen>', () => {
 	beforeEach( () => {
 		vi.mocked( isEnabled ).mockReturnValue( true );
 	} );

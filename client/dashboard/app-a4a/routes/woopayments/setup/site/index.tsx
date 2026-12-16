@@ -9,10 +9,10 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { TextSkeleton } from '../../../../../components/text-skeleton';
 import { getSiteDisplayUrl } from '../../../../../utils/site-url';
-import { earnWooPaymentsSetupRoute } from './route';
+import { wooPaymentsSetupRoute } from './route';
 
-export default function EarnWooPaymentsSetup() {
-	const { siteId: siteIdParam } = earnWooPaymentsSetupRoute.useParams();
+export default function WooPaymentsSetupScreen() {
+	const { siteId: siteIdParam } = wooPaymentsSetupRoute.useParams();
 	const siteId = Number( siteIdParam );
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();

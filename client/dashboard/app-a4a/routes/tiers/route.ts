@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { agencyRoute } from '../route';
 
 // `/tiers` – agency tiers & benefits
-export const agencyTiersRoute = createRoute( {
+export const tiersRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_agency_tier' },
 	head: () => ( {
 		meta: [
@@ -18,7 +18,7 @@ export const agencyTiersRoute = createRoute( {
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-tiers' )( {
+		createLazyRoute( 'tiers' )( {
 			component: d.default,
 		} )
 	)

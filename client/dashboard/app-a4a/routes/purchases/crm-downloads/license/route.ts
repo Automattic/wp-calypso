@@ -1,10 +1,10 @@
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { CRM_DOWNLOADS_SEGMENT } from '../../../../../agency/marketplace/paths';
-import { marketplacePurchasesRoute } from '../../route';
+import { purchasesRoute } from '../../route';
 
 // `/purchases/crm-downloads/$licenseKey` – Jetpack CRM extension downloads
-export const marketplacePurchasesCrmDownloadsRoute = createRoute( {
+export const purchasesCrmDownloadsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -12,11 +12,11 @@ export const marketplacePurchasesCrmDownloadsRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => marketplacePurchasesRoute,
+	getParentRoute: () => purchasesRoute,
 	path: `${ CRM_DOWNLOADS_SEGMENT }/$licenseKey`,
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-purchases-crm-downloads' )( {
+		createLazyRoute( 'purchases-crm-downloads' )( {
 			component: d.default,
 		} )
 	)

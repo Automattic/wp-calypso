@@ -13,7 +13,7 @@ import { pressableLicensesQuery } from '../../../../agency/marketplace/hosting/l
 import { CheckoutSuccessFlashMessage } from '../../../../app/checkout-success-flash/checkout-success-flash-message';
 import Snackbars from '../../../../app/snackbars';
 import { render, queryClient as apiQueryClient } from '../../../../test-utils';
-import MarketplacePurchases from '../index';
+import PurchasesScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
@@ -134,7 +134,7 @@ async function assignLicense() {
 	return user;
 }
 
-describe( '<MarketplacePurchases>', () => {
+describe( '<PurchasesScreen>', () => {
 	beforeEach( () => {
 		sessionStorage.clear();
 	} );
@@ -164,7 +164,7 @@ describe( '<MarketplacePurchases>', () => {
 		const { recordTracksEvent } = render(
 			<>
 				<CheckoutSuccessFlashMessage />
-				<MarketplacePurchases />
+				<PurchasesScreen />
 			</>
 		);
 
@@ -194,7 +194,7 @@ describe( '<MarketplacePurchases>', () => {
 			'/purchases?receipt_id=123&flash=checkout-success&purchased_plan=a4a_jetpack_backup_t1_monthly'
 		);
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 
 		await waitFor( () =>
 			expect( window.location.search ).toBe(
@@ -213,7 +213,7 @@ describe( '<MarketplacePurchases>', () => {
 		sessionStorage.setItem( 'marketplace-type', 'referral' );
 		window.history.replaceState( {}, '', '/purchases?cart=referral&receipt_id=123' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 		expect( sessionStorage.getItem( 'referrals-shopping-card-selected-items' ) ).toBeNull();
@@ -241,7 +241,7 @@ describe( '<MarketplacePurchases>', () => {
 		await apiQueryClient.fetchQuery( activeAgencyQuery() );
 		window.history.replaceState( {}, '', '/purchases?receipt_id=123' );
 
-		render( <MarketplacePurchases />, { queryClient: apiQueryClient } );
+		render( <PurchasesScreen />, { queryClient: apiQueryClient } );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 
 		const licenses = await apiQueryClient.fetchQuery( pressableLicensesQuery( AGENCY_ID ) );
@@ -279,7 +279,7 @@ describe( '<MarketplacePurchases>', () => {
 		await apiQueryClient.fetchQuery( activeAgencyQuery() );
 		window.history.replaceState( {}, '', '/purchases?receipt_id=123' );
 
-		render( <MarketplacePurchases />, { queryClient: apiQueryClient } );
+		render( <PurchasesScreen />, { queryClient: apiQueryClient } );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 
 		const products = await apiQueryClient.fetchQuery( agencyProductsQuery( AGENCY_ID ) );
@@ -293,7 +293,7 @@ describe( '<MarketplacePurchases>', () => {
 		mockPendingSites( 'pending' );
 		sessionStorage.setItem( 'shopping-card-selected-items', 'jetpack-backup-t1:1' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 
 		expect( sessionStorage.getItem( 'shopping-card-selected-items' ) ).toBe(
@@ -307,7 +307,7 @@ describe( '<MarketplacePurchases>', () => {
 		mockLicenses();
 		mockPendingSites( 'provisioning' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 
 		expect( await screen.findByText( 'Being created…' ) ).toBeVisible();
 	} );
@@ -318,7 +318,7 @@ describe( '<MarketplacePurchases>', () => {
 		mockLicenses();
 		mockPendingSites( 'provisioning' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 		await screen.findByText( 'Being created…' );
 		await openRowActions();
 
@@ -336,7 +336,7 @@ describe( '<MarketplacePurchases>', () => {
 		mockLicenses();
 		mockPendingSites( 'pending' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 		await openRowActions();
 
@@ -357,7 +357,7 @@ describe( '<MarketplacePurchases>', () => {
 		] );
 		mockPendingSites( 'pending' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 
 		expect( await screen.findByText( /owns this/ ) ).toHaveTextContent(
 			'owner@example.com owns this'
@@ -371,7 +371,7 @@ describe( '<MarketplacePurchases>', () => {
 		mockLicenses();
 		mockPendingSites( 'pending' );
 
-		render( <MarketplacePurchases /> );
+		render( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 
 		expect( screen.queryByText( /owns this/ ) ).not.toBeInTheDocument();
@@ -387,7 +387,7 @@ describe( '<MarketplacePurchases>', () => {
 
 		render(
 			<>
-				<MarketplacePurchases />
+				<PurchasesScreen />
 				<Snackbars />
 			</>
 		);
@@ -441,7 +441,7 @@ describe( '<MarketplacePurchases>', () => {
 			const open = vi.spyOn( window, 'open' ).mockImplementation( () => null );
 			render(
 				<>
-					<MarketplacePurchases />
+					<PurchasesScreen />
 					<CrossoverModalHost />
 				</>
 			);

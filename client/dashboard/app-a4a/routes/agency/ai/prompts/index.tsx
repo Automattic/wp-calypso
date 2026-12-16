@@ -5,7 +5,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 
-export default function McpStarterPromptsScreen() {
+export default function AgencyAIPromptsScreen() {
 	const recordTracksEvent = useRecordMcpTracksEvent();
 
 	return (

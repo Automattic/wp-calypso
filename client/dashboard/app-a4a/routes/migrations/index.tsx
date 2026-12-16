@@ -18,7 +18,7 @@ import { DataViewsCard } from '../../../components/dataviews-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 
-export default function EarnMigrations() {
+export default function MigrationsScreen() {
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );

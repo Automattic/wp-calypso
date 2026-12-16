@@ -60,7 +60,7 @@ import Grid from '../../../components/grid';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { SectionHeader } from '../../../components/section-header';
-import { marketplaceProductsRoute } from './route';
+import { productsRoute } from './route';
 import type { TileValue } from '../../../agency/marketplace/products/category-tiles';
 import type {
 	ProductBrand,
@@ -113,7 +113,7 @@ const PRODUCT_GRID_COLUMNS = 'repeat( auto-fill, minmax( 300px, 1fr ) )';
 
 // TODO: Still missing from the classic Products page:
 // - the guided tour
-export default function MarketplaceProducts() {
+export default function ProductsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const isSmallScreen = useViewportMatch( 'small', '<' );
 	const { marketplaceType, updateMarketplaceType } = useMarketplaceType();
@@ -141,7 +141,7 @@ export default function MarketplaceProducts() {
 			: marketplaceProducts.filter( ( product ) => ! isPressableAddon( product ) );
 	}, [ allProducts, showPressableAddons ] );
 
-	const searchParams = marketplaceProductsRoute.useSearch() as ProductsSearchParams;
+	const searchParams = productsRoute.useSearch() as ProductsSearchParams;
 	const {
 		items: cartItems,
 		hasItem,

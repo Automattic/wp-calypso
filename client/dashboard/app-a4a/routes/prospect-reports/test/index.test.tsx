@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
-import AgencyAmplify from '../index';
+import ProspectReportsScreen from '../index';
 import type { AmplifyReport, AmplifyUsage } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
@@ -58,7 +58,7 @@ function mockSites() {
 		.persist();
 }
 
-describe( '<AgencyAmplify>', () => {
+describe( '<ProspectReportsScreen>', () => {
 	// jsdom has no Web Animations API, which the score preview uses when the report type changes.
 	const originalAnimate = Element.prototype.animate;
 	beforeAll( () => {
@@ -83,7 +83,7 @@ describe( '<AgencyAmplify>', () => {
 	test( 'shows the overview and the reports left to a new agency', async () => {
 		mockReports( [] );
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', {
@@ -98,7 +98,7 @@ describe( '<AgencyAmplify>', () => {
 		mockReports( [] );
 		const user = userEvent.setup();
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		const full = await screen.findByRole( 'radio', { name: /^Full report/ } );
 		expect( full ).toHaveAttribute( 'aria-checked', 'true' );
@@ -121,7 +121,7 @@ describe( '<AgencyAmplify>', () => {
 	test( 'lists reports with the monthly usage', async () => {
 		mockReports( [ report ] );
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		expect( await screen.findByText( '3 of 15 reports' ) ).toBeVisible();
 		expect( screen.getByRole( 'meter', { name: 'Reports used this month' } ) ).toBeVisible();
@@ -131,7 +131,7 @@ describe( '<AgencyAmplify>', () => {
 	test( 'stops new reports once the monthly allowance is used up', async () => {
 		mockReports( [ report ], { used: 15 } );
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		expect( await screen.findByText( 'You’ve used all 15 reports this month' ) ).toBeVisible();
 		// Disabled but still focusable, so its tooltip can explain why.
@@ -144,7 +144,7 @@ describe( '<AgencyAmplify>', () => {
 	test( 'shows no allowance to an agency without a monthly limit', async () => {
 		mockReports( [ report ], { used: 80, limit: null } );
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		expect( await screen.findByRole( 'button', { name: 'New report' } ) ).toBeEnabled();
 		expect( screen.queryByRole( 'meter' ) ).not.toBeInTheDocument();
@@ -156,7 +156,7 @@ describe( '<AgencyAmplify>', () => {
 			.query( true )
 			.reply( 500, { code: 'internal_error', message: 'Error' } );
 
-		render( <AgencyAmplify /> );
+		render( <ProspectReportsScreen /> );
 
 		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
 			'Unable to load reports. Please try again.'

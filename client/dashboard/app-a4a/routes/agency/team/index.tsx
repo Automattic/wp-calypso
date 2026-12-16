@@ -28,7 +28,7 @@ import type { TeamMember } from '@automattic/api-core';
 const REMOVE_USERS_CAPABILITY = 'a4a_remove_users';
 const INVITE_USERS_CAPABILITY = 'a4a_edit_user_invites';
 
-export default function AgencyTeam() {
+export default function AgencyTeamScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { user } = useAuth();
 	const { data: activeAgency } = useQuery( activeAgencyQuery() );

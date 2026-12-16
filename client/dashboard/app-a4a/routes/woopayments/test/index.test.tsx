@@ -7,7 +7,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
-import EarnWooPayments from '../index';
+import WooPaymentsScreen from '../index';
 // Loaded lazily, with the landing page it imports; importing it here keeps its first load out
 // of the `findByRole` timeout.
 import '../../../../agency/earn/woopayments/landing/learn-more-modal';
@@ -81,7 +81,7 @@ function mockWooPaymentsSite() {
 
 const PICKER = { name: 'Which site would you like to add WooPayments to?' };
 
-describe( 'EarnWooPayments', () => {
+describe( '<WooPaymentsScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
@@ -91,7 +91,7 @@ describe( 'EarnWooPayments', () => {
 		mockLicenses( [] );
 		mockSitesWithPlugins( [] );
 
-		render( <EarnWooPayments /> );
+		render( <WooPaymentsScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', {
@@ -112,7 +112,7 @@ describe( 'EarnWooPayments', () => {
 		mockSitesWithPlugins( [] );
 		window.history.replaceState( null, '', '/woopayments?add-woopayments-to-site=true&keep=1' );
 
-		const { recordTracksEvent } = render( <EarnWooPayments /> );
+		const { recordTracksEvent } = render( <WooPaymentsScreen /> );
 
 		expect( await screen.findByRole( 'dialog', PICKER ) ).toBeVisible();
 		await waitFor( () => expect( window.location.search ).toBe( '?keep=1' ) );
@@ -129,7 +129,7 @@ describe( 'EarnWooPayments', () => {
 		mockSitesWithPlugins( [] );
 		window.history.replaceState( null, '', '/woopayments?add-woopayments-to-site=true' );
 
-		const { recordTracksEvent, router } = render( <EarnWooPayments /> );
+		const { recordTracksEvent, router } = render( <WooPaymentsScreen /> );
 		await screen.findByRole( 'dialog', PICKER );
 		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
@@ -148,7 +148,7 @@ describe( 'EarnWooPayments', () => {
 		mockSitesWithPlugins( [] );
 		window.history.replaceState( null, '', '/woopayments?add-woopayments-to-site=true' );
 
-		const { queryClient, recordTracksEvent } = render( <EarnWooPayments /> );
+		const { queryClient, recordTracksEvent } = render( <WooPaymentsScreen /> );
 		await screen.findByRole( 'dialog', PICKER );
 		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
@@ -180,7 +180,7 @@ describe( 'EarnWooPayments', () => {
 		} as never );
 		window.history.replaceState( null, '', '/woopayments?add-woopayments-to-site=true' );
 
-		const { recordTracksEvent, router } = render( <EarnWooPayments />, { queryClient } );
+		const { recordTracksEvent, router } = render( <WooPaymentsScreen />, { queryClient } );
 
 		expect( await screen.findByRole( 'dialog', PICKER ) ).toBeVisible();
 		expect( await screen.findByText( 'store.example.com' ) ).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe( 'EarnWooPayments', () => {
 		mockLicenses( [] );
 		mockWooPaymentsSite();
 
-		render( <EarnWooPayments /> );
+		render( <WooPaymentsScreen /> );
 
 		expect( await screen.findByText( 'store.example.com' ) ).toBeVisible();
 		expect( screen.getByText( 'Total WooPayments commissions paid' ) ).toBeVisible();

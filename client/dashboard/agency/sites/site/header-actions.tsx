@@ -9,7 +9,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { hasAnyCapability } from '../../../app-a4a/routes/route';
 import { agencySitesRoute } from '../../../app-a4a/routes/sites/route';
-import { agencySiteActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
+import { agencySiteLogsActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
 import { agencySiteSettingsSiteVisibilityRoute } from '../../../app-a4a/routes/sites/site/settings/site-visibility/route';
 import { PageHeader } from '../../../components/page-header';
 import RouterLinkButton from '../../../components/router-link-button';
@@ -108,7 +108,7 @@ export default function AgencySiteHeaderActions( {
 									onClick={ () => {
 										track( 'view-activity' );
 										navigate( {
-											to: agencySiteActivityRoute.fullPath,
+											to: agencySiteLogsActivityRoute.fullPath,
 											params: { siteSlug: site.url },
 										} );
 									} }

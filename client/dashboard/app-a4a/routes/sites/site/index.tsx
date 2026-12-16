@@ -36,7 +36,7 @@ function getGridLayout( {
 	return { columns: 2, rows: 2 };
 }
 
-export default function AgencySiteOverview() {
+export default function AgencySiteOverviewScreen() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const site = agencySiteRoute.useLoaderData();
 	const { data: fullSite } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

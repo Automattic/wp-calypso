@@ -6,18 +6,18 @@ import { activeAgencyQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ExclusiveOffers from '..';
+import ExclusiveOffersScreen from '..';
 import { render } from '../../../../test-utils';
 import type { Agency } from '@automattic/api-core';
 
-describe( '<ExclusiveOffers>', () => {
+describe( '<ExclusiveOffersScreen>', () => {
 	test( 'opens the approval gate instead of a referral offer while the agency is in review', async () => {
 		const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 		queryClient.setQueryData( activeAgencyQuery().queryKey, {
 			id: 1,
 			approval_status: 'pending',
 		} as Agency );
-		const { router } = render( <ExclusiveOffers />, { queryClient } );
+		const { router } = render( <ExclusiveOffersScreen />, { queryClient } );
 		const startPath = router.state.location.pathname;
 
 		await userEvent.click( await screen.findByRole( 'link', { name: 'Refer WordPress.com' } ) );

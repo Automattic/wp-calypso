@@ -6,7 +6,7 @@ import { useRecordMcpTracksEvent } from '../../../../agency/resources/mcp/use-re
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 
-export default function Mcp() {
+export default function AgencyAIScreen() {
 	const recordTracksEvent = useRecordMcpTracksEvent();
 	const navigate = useNavigate();
 	const { settings, isLoading, isSaving, save } = useMcpSettings();
