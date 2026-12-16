@@ -117,6 +117,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const [ selectedDevice, setSelectedDevice ] = useState< PreviewDevice >();
 	const device = selectedDevice ?? ( isPhone ? 'mobile' : 'desktop' );
 	const [ isFullPreviewOpen, setIsFullPreviewOpen ] = useState( false );
+	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
 	const showFields = ! isMobile && ( isCustomizing || ! prompt );
 	const changeFullPreview = useCallback( ( isOpen: boolean ) => {
@@ -165,7 +166,12 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						{ previewSrc ? (
 							<>
 								<div className="site-starter-details__viewport" data-device={ device }>
-									<StarterPreview src={ previewSrc } title={ title } device={ device } />
+									<StarterPreview
+										src={ previewSrc }
+										title={ title }
+										device={ device }
+										isHovered={ isPreviewHovered && ! isFullPreviewOpen }
+									/>
 								</div>
 								<StarterPreviewDock
 									className="site-starter-details__dock"
@@ -177,6 +183,10 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 										size="compact"
 										className="site-starter-details__full-preview"
 										aria-haspopup="dialog"
+										onPointerEnter={ ( event: React.PointerEvent ) =>
+											setIsPreviewHovered( event.pointerType === 'mouse' )
+										}
+										onPointerLeave={ () => setIsPreviewHovered( false ) }
 										onClick={ () => {
 											changeFullPreview( true );
 											recordSiteStartersEvent( 'calypso_site_starters_full_preview_open' );

@@ -108,33 +108,6 @@
 	}
 }
 
-// Animate only the reveal so device changes apply the new scale immediately.
-@property --site-starter-preview-screens {
-	syntax: '<number>';
-	inherits: false;
-	initial-value: 1;
-}
-
-// The preview site is cross-origin. Reveal one more screen of the live page by
-// growing the frame upward inside its fixed, clipped window. The dock stays put.
-@media ( hover: hover ) and ( pointer: fine ) and ( prefers-reduced-motion: no-preference ) {
-	.site-starter-details__stage {
-		.site-starter-preview__frame {
-			top: auto;
-			bottom: 0;
-			transform-origin: bottom left;
-			min-height: calc( 100% * var( --site-starter-preview-screens, 1 ) / var( --site-starter-preview-scale ) );
-			transition: --site-starter-preview-screens 2s cubic-bezier( 0.3, 0, 0.7, 1 );
-		}
-
-		&:has( .site-starter-details__full-preview:hover ) .site-starter-preview__frame {
-			--site-starter-preview-screens: 2;
-
-			transition: --site-starter-preview-screens 6s cubic-bezier( 0.15, 0.08, 0.82, 0.99 ) 500ms;
-		}
-	}
-}
-
 .site-starter-details__stage-bar {
 	grid-column: 1 / -1;
 	align-self: stretch;

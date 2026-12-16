@@ -4,7 +4,7 @@
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMediaQuery } from '@wordpress/compose';
 import { calendar, list, mapMarker } from '@wordpress/icons';
@@ -331,9 +331,47 @@ describe( 'SiteStarterDetails', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const dialog = within( screen.getByRole( 'dialog' ) );
+		url.searchParams.delete( 'calypso_token' );
 		expect( dialog.getByTitle( title ) ).toHaveAttribute( 'src', url.href );
 		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
 		expect( screen.getByTitle( title ) ).toBe( frame );
+	} );
+
+	it( 'reveals more of the site without resizing the viewport or reloading it', async () => {
+		const user = userEvent.setup();
+		renderDetails();
+		const frame = screen.getByTitle< HTMLIFrameElement >( 'Preview of Neighbourhood bakery' );
+		const url = new URL( frame.src );
+		const token = url.searchParams.get( 'calypso_token' );
+		expect( token ).toBeTruthy();
+		const send = vi.spyOn( frame.contentWindow!, 'postMessage' );
+		const preview = screen.getByRole( 'button', { name: 'Full preview' } );
+		const height = frame.style.height;
+
+		await user.hover( preview );
+		expect( send ).not.toHaveBeenCalled();
+		fireEvent.load( frame );
+		expect( send ).toHaveBeenLastCalledWith(
+			{
+				channel: `preview-${ token }`,
+				type: 'inline-css',
+				inline_css: expect.stringContaining( '-100vh' ),
+			},
+			url.origin
+		);
+		expect( frame.style.height ).toBe( height );
+		expect( frame.src ).toBe( url.href );
+
+		await user.unhover( preview );
+		expect( send ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { inline_css: expect.not.stringContaining( '-100vh' ) } ),
+			url.origin
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Mobile preview' } ) );
+		expect( send ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { inline_css: '' } ),
+			url.origin
+		);
 	} );
 
 	it( 'switches devices in place and keeps the selection across full preview', async () => {

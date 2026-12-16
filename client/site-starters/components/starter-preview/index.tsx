@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import clsx from 'clsx';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { PreviewDevice } from 'calypso/site-starters/components/starter-preview-dock';
 
 import './style.scss';
@@ -10,11 +10,28 @@ const DEVICE_WIDTHS = { desktop: 1600, mobile: 390 };
 // Below this, the preview shows the site's own phone layout at its real size.
 const PHONE_BREAKPOINT = 600;
 
+// Growing the iframe also grows viewport-height heroes. Move the page inside
+// the preview instead, by at most one screen or the remaining page height.
+const REVEAL_CSS = `
+	@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+		body {
+			translate: 0 clamp(-100vh, 100vh - 100%, 0px);
+			transition: translate 6s cubic-bezier(0.15, 0.08, 0.82, 0.99) 500ms;
+		}
+	}
+`;
+const RETURN_CSS = `
+	@media (prefers-reduced-motion: no-preference) {
+		body { transition: translate 2s cubic-bezier(0.3, 0, 0.7, 1); }
+	}
+`;
+
 type StarterPreviewProps = {
 	src: string;
 	title: string;
 	className?: string;
 	device?: PreviewDevice;
+	isHovered?: boolean;
 	/**
 	 * Off, the site is a picture: the page scrolls over it.
 	 * On, it is the site, to scroll and click through.
@@ -30,10 +47,39 @@ export function StarterPreview( {
 	title,
 	className,
 	device,
+	isHovered,
 	interactive = false,
 }: StarterPreviewProps ) {
 	const ref = useRef< HTMLDivElement >( null );
+	const frameRef = useRef< HTMLIFrameElement >( null );
+	const previousDevice = useRef( device );
+	const previewId = useId();
+	const [ loaded, setLoaded ] = useState( false );
 	const [ size, setSize ] = useState( { width: 0, height: 0 } );
+
+	let frameSrc = src;
+	if ( isHovered !== undefined ) {
+		const url = new URL( src );
+		url.searchParams.set( 'calypso_token', previewId );
+		frameSrc = url.href;
+	}
+
+	useEffect( () => {
+		if ( ! loaded || isHovered === undefined ) {
+			return;
+		}
+		// Use the same channel as WebPreview. Switching devices cancels any return in progress.
+		const css = isHovered ? REVEAL_CSS : RETURN_CSS;
+		frameRef.current?.contentWindow?.postMessage(
+			{
+				channel: `preview-${ previewId }`,
+				type: 'inline-css',
+				inline_css: previousDevice.current === device ? css : '',
+			},
+			new URL( src ).origin
+		);
+		previousDevice.current = device;
+	}, [ device, isHovered, loaded, previewId, src ] );
 
 	useLayoutEffect( () => {
 		const element = ref.current;
@@ -70,8 +116,10 @@ export function StarterPreview( {
 		>
 			{ /* Start loading with the page and resize the same frame once we know its bounds. */ }
 			<iframe
+				ref={ frameRef }
 				className="site-starter-preview__frame"
-				src={ src }
+				src={ frameSrc }
+				onLoad={ () => setLoaded( true ) }
 				title={ sprintf(
 					/* translators: %s is the starter's name, e.g. "Design studio". */
 					__( 'Preview of %s' ),
