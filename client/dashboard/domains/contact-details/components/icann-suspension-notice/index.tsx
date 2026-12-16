@@ -1,15 +1,16 @@
 import { resendIcannVerificationEmailMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { domainContactInfoRoute } from '../../../../app-dotcom/routes/domains/domain/contact-info/route';
-import Notice from '../../../../components/notice';
-import RouterLink from '../../../../components/router-link';
+import Notice, {
+	NoticeActionButton,
+	RouterNoticeActionLinkButton,
+} from '../../../../components/notice';
 import { formatDate } from '../../../../utils/datetime';
 import type { Domain } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -59,6 +60,20 @@ function getPendingSentences( domain: Domain, formattedDeadline: string ) {
 		sentences.push( getContactAddressHint() );
 	}
 
+	sentences.push(
+		__(
+			'If the address is correct but you can’t find the email, use the button below to resend it.'
+		)
+	);
+
+	if ( domain.current_user_is_owner ) {
+		sentences.push(
+			__(
+				'If you no longer have access to it, change the contact email address and we’ll send a new verification email.'
+			)
+		);
+	}
+
 	return sentences;
 }
 
@@ -66,7 +81,7 @@ function getSuspendedSentences( domain: Domain ) {
 	const sentences: ReactNode[] = [
 		createInterpolateElement(
 			/* translators: <domainName /> is the domain name */
-			__( '<domainName /> was suspended because its contact email address was not verified.' ),
+			__( 'We suspended <domainName /> because its contact email address wasn’t verified.' ),
 			{ domainName: <strong>{ domain.domain }</strong> }
 		),
 	];
@@ -75,17 +90,22 @@ function getSuspendedSentences( domain: Domain ) {
 		sentences.push(
 			createInterpolateElement(
 				/* translators: <registrantEmail /> is the email address the ICANN verification email was sent to */
-				__(
-					'To reactivate it, follow the instructions in the verification email we sent to <registrantEmail />.'
-				),
+				__( 'To reactivate it, open the verification email we sent to <registrantEmail />.' ),
 				{ registrantEmail: <strong>{ domain.domain_registrant_email }</strong> }
-			),
-			getContactAddressHint()
+			)
 		);
 	} else {
 		sentences.push(
 			__(
-				'To reactivate it, follow the instructions in the verification email we sent to your domain’s contact address, which may differ from your WordPress.com account email.'
+				'To reactivate it, open the verification email we sent to your domain’s contact address, which may differ from your WordPress.com account email.'
+			)
+		);
+	}
+
+	if ( domain.current_user_is_owner ) {
+		sentences.push(
+			__(
+				'If you no longer have access to that address, change it and we’ll send a new verification email.'
 			)
 		);
 	}
@@ -137,48 +157,50 @@ export default function IcannSuspensionNotice( { domain }: { domain: Domain } ) 
 	const formattedDeadline =
 		deadline && deadline > new Date() ? formatDate( deadline, locale, { dateStyle: 'long' } ) : '';
 
-	const sentences = [
-		...( isSuspended
-			? getSuspendedSentences( domain )
-			: getPendingSentences( domain, formattedDeadline ) ),
-		__(
-			'If the address is correct but you can’t find the email, use the button below to resend it.'
-		),
-	];
-
-	if ( domain.current_user_is_owner ) {
-		sentences.push(
-			createInterpolateElement(
-				__(
-					'If you no longer have access to it, <link>change the contact email address</link> and we’ll send a new verification email.'
-				),
-				{ link: <RouterLink to={ domainContactInfoRoute.fullPath } params={ { domainName } } /> }
-			)
-		);
-	}
+	const sentences = isSuspended
+		? getSuspendedSentences( domain )
+		: getPendingSentences( domain, formattedDeadline );
 
 	return (
 		<Notice
 			variant="error"
-			title={ isSuspended ? __( 'Domain suspended' ) : __( 'Email verification required' ) }
+			title={ isSuspended ? __( 'Domain name suspended' ) : __( 'Email verification required' ) }
+			actions={
+				<>
+					<NoticeActionButton
+						variant="solid"
+						onClick={ onClick }
+						disabled={ resendIcannVerificationEmail.isPending }
+						loading={ resendIcannVerificationEmail.isPending }
+					>
+						{ __( 'Resend email' ) }
+					</NoticeActionButton>
+					{ domain.current_user_is_owner && (
+						<RouterNoticeActionLinkButton
+							variant="outline"
+							to={ domainContactInfoRoute.fullPath }
+							params={ { domainName } }
+							onClick={ () =>
+								recordTracksEvent(
+									'calypso_dashboard_domains_icann_suspension_notice_change_email_click',
+									{ domain_name: domainName }
+								)
+							}
+						>
+							{ __( 'Change email address' ) }
+						</RouterNoticeActionLinkButton>
+					) }
+				</>
+			}
 		>
-			<Stack direction="column" gap="lg">
-				<Text>
-					{ sentences.map( ( sentence, index ) => (
-						<span key={ index }>
-							{ index > 0 && ' ' }
-							{ sentence }
-						</span>
-					) ) }
-				</Text>
-				<Button
-					variant="link"
-					onClick={ onClick }
-					disabled={ resendIcannVerificationEmail.isPending }
-				>
-					{ resendIcannVerificationEmail.isPending ? __( 'Sending…' ) : __( 'Resend email' ) }
-				</Button>
-			</Stack>
+			<Text>
+				{ sentences.map( ( sentence, index ) => (
+					<span key={ index }>
+						{ index > 0 && ' ' }
+						{ sentence }
+					</span>
+				) ) }
+			</Text>
 		</Notice>
 	);
 }
