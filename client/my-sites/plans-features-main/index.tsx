@@ -97,6 +97,7 @@ import { useFreeTrialPlanSlugs } from 'calypso/my-sites/plans-features-main/hook
 import usePlanDifferentiatorsExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plan-differentiators-experiment';
 import usePlanTypeDestinationCallback from 'calypso/my-sites/plans-features-main/hooks/use-plan-type-destination-callback';
 import usePlansGridRedesignExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plans-grid-redesign-experiment';
+import useWooBundleExperiment from 'calypso/my-sites/plans-features-main/hooks/use-woo-bundle-experiment';
 import { getCurrentUserName } from 'calypso/state/current-user/selectors';
 import { errorNotice } from 'calypso/state/notices/actions';
 import canUpgradeToPlan from 'calypso/state/selectors/can-upgrade-to-plan';
@@ -880,6 +881,13 @@ const PlansFeaturesMain = ( {
 		useMcpFeature,
 	} = usePlanDifferentiatorsExperiment( { flowName, intent, isInSignup, siteId } );
 
+	const { isLoading: isWooBundleExperimentLoading, showWooBundle } = useWooBundleExperiment( {
+		flowName,
+		intent,
+		isInSignup,
+		siteId,
+	} );
+
 	const eligibleForFreeHostingTrial = useSelector( isUserEligibleForFreeHostingTrial );
 
 	// The WordPress Agent's Upgrade button opens the plans page with this source when the site runs
@@ -1207,6 +1215,7 @@ const PlansFeaturesMain = ( {
 		usePlansGridRedesignFeatures,
 		usePlansGridRedesignNewDescription,
 		useMcpFeature,
+		showWooBundle,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
 		hideFreeDomainBadge: isDomainMove,
 		showAiCredits,
@@ -1519,6 +1528,7 @@ const PlansFeaturesMain = ( {
 		! isRenewalPricingExperimentLoading &&
 		! isPlansGridRedesignExperimentLoading &&
 		! isPlanDifferentiatorsExperimentLoading &&
+		! isWooBundleExperimentLoading &&
 		! isSiteFeaturesLoading;
 
 	useEffect( () => {
@@ -1567,6 +1577,7 @@ const PlansFeaturesMain = ( {
 			// titles with a control list.
 			isExperimentVariant: ! hasTailoredFeatureList( intent ),
 			useMcpFeature,
+			showWooBundle,
 		} );
 	}
 

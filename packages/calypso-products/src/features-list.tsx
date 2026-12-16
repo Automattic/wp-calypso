@@ -344,6 +344,8 @@ import {
 	FEATURE_GUIDED_WEBSITE_BUILDER,
 	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
 	FEATURE_CONNECT_AI_AGENTS,
+	FEATURE_WOO_BUNDLE_PAYMENTS,
+	FEATURE_WOO_BUNDLE_BOOKINGS,
 	FEATURE_AI_WRITER_DESIGNER,
 	FEATURE_AI_WRITER_DESIGNER_LIMITED,
 	FEATURE_ENHANCED_AI_ASSISTANT_AND_TOOLS,
@@ -3301,6 +3303,22 @@ const FEATURES_LIST: FeatureList = {
 		getDescription: () =>
 			i18n.translate(
 				'MCP (Model Context Protocol) lets AI assistants like ChatGPT and Claude work directly with your site. Ask them to edit content, check your stats, or manage your site.'
+			),
+	},
+	[ FEATURE_WOO_BUNDLE_PAYMENTS ]: {
+		getSlug: () => FEATURE_WOO_BUNDLE_PAYMENTS,
+		getTitle: () => i18n.translate( 'Sell subscriptions and tickets' ),
+		getDescription: () =>
+			i18n.translate(
+				'Sell subscriptions and event tickets with WooCommerce Subscriptions and Box Office, included in your plan. Collect one-time payments and donations with PayPal and Stripe.'
+			),
+	},
+	[ FEATURE_WOO_BUNDLE_BOOKINGS ]: {
+		getSlug: () => FEATURE_WOO_BUNDLE_BOOKINGS,
+		getTitle: () => i18n.translate( 'Accept bookings and appointments' ),
+		getDescription: () =>
+			i18n.translate(
+				'Take bookings for appointments, classes, and rentals with WooCommerce Bookings, included in your plan.'
 			),
 	},
 	[ FEATURE_AI_WRITER_DESIGNER ]: {

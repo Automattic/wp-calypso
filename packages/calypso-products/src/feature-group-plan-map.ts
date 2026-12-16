@@ -157,6 +157,8 @@ import {
 	FEATURE_AI_ASSISTANT,
 	FEATURE_BUILT_IN_SITE_ASSISTANT,
 	FEATURE_CONNECT_AI_AGENTS,
+	FEATURE_WOO_BUNDLE_BOOKINGS,
+	FEATURE_WOO_BUNDLE_PAYMENTS,
 	FEATURE_ENHANCED_AI_ASSISTANT_AND_TOOLS,
 	FEATURE_AI_WRITER_DESIGNER,
 	FEATURE_GUIDED_WEBSITE_BUILDER,
@@ -741,8 +743,9 @@ export function resolveFeatureGroupsForFeaturesGrid( {
 export function resolveFeatureGroupsForComparisonGrid( props?: {
 	isExperimentVariant?: boolean;
 	useMcpFeature?: boolean;
+	showWooBundle?: boolean;
 } ): Partial< FeatureGroupMap > {
-	const { isExperimentVariant, useMcpFeature } = props || {};
+	const { isExperimentVariant, useMcpFeature, showWooBundle } = props || {};
 
 	// For experiment variants, add FEATURE_WORDPRESS_STUDIO_SYNC
 	const developerToolsGroup = isExperimentVariant
@@ -781,6 +784,7 @@ export function resolveFeatureGroupsForComparisonGrid( props?: {
 					FEATURE_VIDEO_UPLOADS,
 					FEATURE_DONATIONS_AND_TIPS_JP,
 					FEATURE_PAYMENT_BUTTONS_JP,
+					...( showWooBundle ? [ FEATURE_WOO_BUNDLE_PAYMENTS, FEATURE_WOO_BUNDLE_BOOKINGS ] : [] ),
 					FEATURE_PAYPAL_JP,
 					FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 					FEATURE_BLAZE_AD_CREDITS,

@@ -340,6 +340,7 @@ const useGridPlans: UseGridPlansType = ( {
 	isDomainOnlySite,
 	reflectStorageSelectionInPlanPrices,
 	usePlansGridRedesignNewDescription,
+	showWooBundle,
 	showBillingDescriptionForIncreasedRenewalPrice,
 } ) => {
 	const translate = useTranslate();
@@ -553,6 +554,19 @@ const useGridPlans: UseGridPlansType = ( {
 						? translate( 'Publish securely at enterprise scale.' )
 						: existingTagline;
 			}
+		}
+
+		if ( showWooBundle && ! hasIntentSpecificTagline && isBusinessPlan( planSlug ) ) {
+			const existingTagline = tagline;
+			tagline =
+				i18n.getLocaleSlug()?.startsWith( 'en' ) ||
+				i18n.hasTranslation(
+					'For businesses and developers who need tools, priority support, and more ways to earn.'
+				)
+					? translate(
+							'For businesses and developers who need tools, priority support, and more ways to earn.'
+						)
+					: existingTagline;
 		}
 
 		// Per-flow tagline override wins over the computed/experiment copy above.

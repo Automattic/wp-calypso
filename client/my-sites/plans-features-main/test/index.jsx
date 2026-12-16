@@ -104,6 +104,14 @@ vi.mock( 'calypso/my-sites/plans-features-main/hooks/use-plans-grid-redesign-exp
 vi.mock( 'calypso/my-sites/plans-features-main/hooks/use-plan-differentiators-experiment', () => ( {
 	default: vi.fn(),
 } ) );
+vi.mock( 'calypso/my-sites/plans-features-main/hooks/use-woo-bundle-experiment', () => ( {
+	default: vi.fn( () => ( {
+		isLoading: false,
+		variant: 'control',
+		showWooBundle: false,
+		isExperimentEligible: false,
+	} ) ),
+} ) );
 vi.mock( 'calypso/state/selectors/is-eligible-for-wpcom-monthly-plan', () => ( {
 	default: vi.fn(),
 } ) );
