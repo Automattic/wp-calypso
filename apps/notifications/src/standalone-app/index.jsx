@@ -6,6 +6,7 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { subscribeUnseenCount } from '../app/client';
 import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
@@ -66,17 +67,12 @@ const fetchLocale = async ( localeSlug ) => {
 	} catch {}
 };
 
+const updateBell = ( newNoteCount, latestType ) =>
+	newNoteCount > 0
+		? sendMessage( { action: 'render', num_new: newNoteCount, latest_type: latestType } )
+		: sendMessage( { action: 'renderAllSeen' } );
+
 const ACTION_HANDLERS = {
-	APP_RENDER_NOTES: [
-		( st, { latestType, newNoteCount } ) =>
-			newNoteCount > 0
-				? sendMessage( {
-						action: 'render',
-						num_new: newNoteCount,
-						latest_type: latestType,
-					} )
-				: sendMessage( { action: 'renderAllSeen' } ),
-	],
 	CLOSE_PANEL: [ () => sendMessage( { action: 'togglePanel' } ) ],
 	OPEN_LINK: [ ( st, { href } ) => window.open( href, '_blank', 'noopener' ) ],
 	OPEN_SITE: [
@@ -136,6 +132,16 @@ const NotesWrapper = ( { wpcom } ) => {
 		}
 		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
 	}, [ isShowing, isVisible ] );
+
+	// NotificationApp only mounts while the panel is open, and the host's bell has to light up for
+	// new notes while it's closed too.
+	useEffect(
+		() =>
+			subscribeUnseenCount( wpcom, updateBell, undefined, {
+				includeNoteContext: features.viewSettings,
+			} ),
+		[ wpcom ]
+	);
 
 	useEffect( () => {
 		if ( isShowing ) {
