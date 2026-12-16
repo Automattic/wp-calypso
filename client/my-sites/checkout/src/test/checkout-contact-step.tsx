@@ -118,8 +118,13 @@ describe( 'Checkout contact step', () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout' ] } );
 		onTestFinished( () => vi.useRealTimers() );
 		render( <MockCheckout { ...defaultPropsForMockCheckout } /> );
-		expect( await screen.findByText( 'Retrieving contact details…' ) ).toBeInTheDocument();
-		expect( await screen.findByLabelText( 'Continue to the next step' ) ).toBeDisabled();
+		// Query inside `waitFor` rather than asserting on a `findBy*` result: with fake
+		// timers, `findBy*` advances the clock once more after matching, and a re-render
+		// from that can swap the matched node out before the assertion reads it.
+		await waitFor( () => {
+			expect( screen.getByText( 'Retrieving contact details…' ) ).toBeInTheDocument();
+			expect( screen.getByLabelText( 'Continue to the next step' ) ).toBeDisabled();
+		} );
 		releaseCachedContactDetails();
 		await waitFor(
 			() => {
