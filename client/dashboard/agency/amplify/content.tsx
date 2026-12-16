@@ -1,5 +1,6 @@
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
 import AmplifyReportCreator from './report-creator';
@@ -21,7 +22,7 @@ export default function AmplifyContent( {
 } ) {
 	const { agencyId, state, usage, usageStatus, tierId } = page;
 	return (
-		<VStack spacing={ 0 } className="dashboard-amplify-view">
+		<Stack direction="column" className="dashboard-amplify-view">
 			{ state === 'empty' && (
 				<Card>
 					<AmplifyReportCreator
@@ -36,7 +37,7 @@ export default function AmplifyContent( {
 				</Card>
 			) }
 			{ state === 'reports' && (
-				<VStack className="dashboard-amplify-results" spacing={ 4 }>
+				<Stack direction="column" gap="lg" className="dashboard-amplify-results">
 					<AmplifyUsageCard
 						agencyId={ agencyId }
 						usage={ usage }
@@ -46,7 +47,7 @@ export default function AmplifyContent( {
 					/>
 					<ProspectReportsSpacefastBanner reports={ page.reports } />
 					<AmplifyReportsList agencyId={ agencyId } reports={ page.reports } />
-				</VStack>
+				</Stack>
 			) }
 			{ state === 'loading' && (
 				<AmplifyReportsList agencyId={ agencyId } reports={ [] } isLoading />
@@ -54,15 +55,15 @@ export default function AmplifyContent( {
 			{ state === 'error' && (
 				<Card>
 					<CardBody>
-						<VStack role="alert" spacing={ 4 } alignment="flex-start">
+						<Stack direction="column" gap="lg" align="flex-start" role="alert">
 							<Text>{ __( 'Unable to load reports. Please try again.' ) }</Text>
 							<Button __next40pxDefaultSize variant="secondary" onClick={ page.refetch }>
 								{ __( 'Retry' ) }
 							</Button>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,7 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import type { ProductPriceInfo } from './lib/product-pricing';
 
 interface ProductPriceProps {
@@ -24,7 +24,7 @@ export default function ProductPrice( {
 	}
 
 	return (
-		<HStack spacing={ 2 } justify="flex-start" alignment="baseline" wrap expanded={ false }>
+		<Stack gap="sm" align="baseline" justify="flex-start" wrap="wrap">
 			<Text weight={ 600 } size={ size === 'large' ? 24 : undefined }>
 				{ formatCurrency( priceInfo.price, currency ) }
 			</Text>
@@ -43,6 +43,6 @@ export default function ProductPrice( {
 					) }
 				</Badge>
 			) }
-		</HStack>
+		</Stack>
 	);
 }

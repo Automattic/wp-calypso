@@ -4,9 +4,9 @@ import {
 	agencyProductsQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
 import PressableUsageLimitNotice, {
@@ -193,10 +193,15 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 					}
 					actions={
 						// Below large the controls can wrap under the title, so they line up with it.
-						<HStack spacing={ 4 } justify={ isBelowLarge ? 'flex-start' : 'flex-end' } wrap>
+						<Stack
+							gap="lg"
+							align="center"
+							justify={ isBelowLarge ? 'flex-start' : 'flex-end' }
+							wrap="wrap"
+						>
 							{ /* Only the WordPress.com and Pressable pages show prices. */ }
 							{ section && section !== 'vip' && <TermPricingToggle short={ isSmallScreen } /> }
-							<HStack spacing={ 4 } expanded={ false }>
+							<Stack gap="lg" align="center" justify="space-between">
 								<ReferralToggle kind="hosting" />
 								<CartMenu
 									items={ cartItems }
@@ -210,8 +215,8 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 									onRemove={ removeItem }
 									onSetQuantity={ setItemQuantity }
 								/>
-							</HStack>
-						</HStack>
+							</Stack>
+						</Stack>
 					}
 				/>
 			}

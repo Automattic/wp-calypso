@@ -1,9 +1,6 @@
-import {
-	SelectControl,
-	ToggleControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { SelectControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getAvailableLanguages } from '../options';
 import TokenSelector from '../token-selector';
 import {
@@ -90,7 +87,7 @@ export default function LeadMatchingSectionFields( {
 		{ sort = false, help = selectAllThatApply }: { sort?: boolean; help?: string } = {}
 	) => {
 		return (
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<TokenSelector
 					label={ label }
 					help={ help }
@@ -99,7 +96,7 @@ export default function LeadMatchingSectionFields( {
 					sortSuggestions={ sort }
 					onChange={ ( value ) => onChange( { [ field ]: value } ) }
 				/>
-			</VStack>
+			</Stack>
 		);
 	};
 

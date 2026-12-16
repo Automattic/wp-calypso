@@ -94,10 +94,10 @@ export function getCheckoutRedesignPreview( search: string ): CheckoutRedesignPr
 }
 
 // Cart preparation runs before the server can confirm the contents of the cart.
+// Signed in or out, it's the cart for no site, not a site's.
 export function getRequestedSignupPlan( request: {
 	preview: CheckoutRedesignPreview | null;
 	cartKey: CartKey;
-	isLoggedOutCart?: boolean;
 	sitelessCheckoutType?: SitelessCheckoutType;
 	productAlias?: string;
 	purchaseId?: number | string;
@@ -110,11 +110,7 @@ export function getRequestedSignupPlan( request: {
 	if ( request.preview?.variant !== 'single_page_signup' || ! canPreviewSignup() ) {
 		return undefined;
 	}
-	if (
-		request.sitelessCheckoutType !== 'unified' ||
-		request.cartKey !== 'no-user' ||
-		! request.isLoggedOutCart
-	) {
+	if ( request.sitelessCheckoutType !== 'unified' || typeof request.cartKey === 'number' ) {
 		return undefined;
 	}
 	if (
@@ -145,8 +141,9 @@ export function toCheckoutRedesignVariant(
  * items today's checkout shows together (a domain bundle, merged identical
  * items) keep today's checkout.
  *
- * Single-page signup is the reverse on one point: it covers the logged-out plan
- * checkout (`unified`), which the experiment leaves out, and nothing else.
+ * Single-page signup is the reverse on one point: it covers the plan checkout
+ * without a site (`unified`), signed in or out, which the experiment leaves
+ * out, and nothing else.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,

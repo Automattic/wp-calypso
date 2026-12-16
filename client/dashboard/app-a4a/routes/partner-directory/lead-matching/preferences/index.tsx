@@ -7,10 +7,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, ToggleControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { Fragment, useMemo, useState } from 'react';
 import { getAvailabilityUpdate } from '../../../../../agency/partner-directory/lead-matching/availability';
 import ContactOptionsPreview from '../../../../../agency/partner-directory/lead-matching/contact-options-preview';
@@ -223,7 +224,7 @@ function LeadMatchingPreferencesForm( {
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<NavigationBlocker
 				shouldBlock={ ( hasAvailabilityChange || hasAnswerChanges ) && ! isSubmitting }
 			/>
@@ -231,7 +232,7 @@ function LeadMatchingPreferencesForm( {
 				<Fragment key={ section }>
 					<Card>
 						<CardBody>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<SectionHeader level={ 3 } title={ getLeadMatchingSectionTitle( section ) } />
 								{ section === 'availability' ? (
 									<ToggleControl
@@ -248,7 +249,7 @@ function LeadMatchingPreferencesForm( {
 										onChange={ onFieldsChange }
 									/>
 								) }
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 					{ section === 'availability' && (
@@ -282,6 +283,6 @@ function LeadMatchingPreferencesForm( {
 					{ __( 'Cancel' ) }
 				</RouterLinkButton>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

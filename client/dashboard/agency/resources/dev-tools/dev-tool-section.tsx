@@ -2,12 +2,10 @@ import {
 	Button,
 	Icon,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { check } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Card, CardBody, CardMedia } from '../../../components/card';
 import NewTabLabel from '../../components/new-tab-label';
 import type { CSSProperties, ReactNode } from 'react';
@@ -65,25 +63,32 @@ export default function DevToolSection( {
 				) }
 			</CardMedia>
 			<CardBody>
-				<VStack spacing={ 4 } alignment="flex-start">
-					<VStack spacing={ 2 }>
-						<HStack alignment="left" wrap>
+				<Stack direction="column" gap="lg" align="flex-start">
+					<Stack direction="column" gap="sm">
+						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 							<Heading level={ 2 } size={ 20 } weight={ 500 }>
 								{ name }
 							</Heading>
 							<Badge intent="draft">{ badge }</Badge>
-						</HStack>
+						</Stack>
 						<Text weight={ 500 }>{ tagline }</Text>
-					</VStack>
+					</Stack>
 					<Text size={ 15 }>{ description }</Text>
-					<VStack
-						as="ul"
+					<Stack
+						direction="column"
+						gap="xs"
+						render={ <ul /> }
 						role="list"
-						spacing={ 1 }
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
 						{ features.map( ( feature ) => (
-							<HStack as="li" key={ feature } alignment="topLeft" spacing={ 1 }>
+							<Stack
+								gap="xs"
+								align="flex-start"
+								justify="flex-start"
+								render={ <li /> }
+								key={ feature }
+							>
 								<Icon
 									icon={ check }
 									size={ 24 }
@@ -92,9 +97,9 @@ export default function DevToolSection( {
 								<Text size={ 15 } lineHeight="24px">
 									{ feature }
 								</Text>
-							</HStack>
+							</Stack>
 						) ) }
-					</VStack>
+					</Stack>
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
@@ -105,7 +110,7 @@ export default function DevToolSection( {
 					>
 						<NewTabLabel>{ cta.label }</NewTabLabel>
 					</Button>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

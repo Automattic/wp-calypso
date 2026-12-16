@@ -1,10 +1,8 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import FullscreenPage from '../../../agency/components/fullscreen-page';
 import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/marketplace/paths';
@@ -102,7 +100,7 @@ export default function ReferralCheckout() {
 		<FullscreenPage backTo={ backTo }>
 			{ notice ?? (
 				<div className="referral-checkout__body">
-					<VStack className="referral-checkout__main" spacing={ 6 }>
+					<Stack direction="column" gap="xl" className="referral-checkout__main">
 						<Heading level={ 1 } size={ 28 } weight={ 500 }>
 							{ __( 'Request client payment' ) }
 						</Heading>
@@ -125,7 +123,7 @@ export default function ReferralCheckout() {
 								onLogoChange={ request.onLogoChange }
 							/>
 						) }
-					</VStack>
+					</Stack>
 					<aside className="referral-checkout__aside">
 						<ReferralSummary
 							lines={ cart.lines }

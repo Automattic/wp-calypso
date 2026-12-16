@@ -151,7 +151,7 @@ describe( 'Claude connector login flow', () => {
 		const clickStore = createTestStore( {
 			route: {
 				path: { current: '/log-in' },
-				query: { current: { signin_claude: '1' }, initial: {} },
+				query: { current: {}, initial: {} },
 			},
 		} );
 		const { unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
@@ -861,7 +861,7 @@ describe( 'Claude connector login flow', () => {
 			login: { redirectTo: { original: null } },
 			route: {
 				path: { current: '/log-in' },
-				query: { current: { signin_claude: '1' }, initial: {} },
+				query: { current: {}, initial: {} },
 			},
 		} );
 

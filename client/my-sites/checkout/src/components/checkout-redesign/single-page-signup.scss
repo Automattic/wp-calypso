@@ -129,12 +129,10 @@
 	}
 
 	// What the plan includes, under its term: a row for each, with what
-	// it would cost on its own.
+	// it would cost on its own. The card's 16px gap above it, as above the nudge.
 	.checkout-redesign-plan-extras {
-		border-block-start: 1px solid rgba( $black, 0.08 );
 		font-size: $font-size-small;
 		line-height: 20px;
-		padding-block-start: 12px;
 	}
 
 	.checkout-redesign-plan-extras__title {
@@ -171,11 +169,6 @@
 		s {
 			color: var( --studio-gray-50 );
 		}
-	}
-
-	// "You save" as what those extras come to, under Due today's amount.
-	.checkout-redesign-totals__saving.is-plan-extras {
-		text-align: end;
 	}
 
 	// Pay at the end of the summary (SummaryPay). In its tray at the window's
@@ -249,6 +242,15 @@
 		.checkout__summary-area {
 			top: min( 32px, calc( 100vh - var( --checkout-redesign-summary-height, 0px ) - 32px ) );
 		}
+	}
+
+	// The totals, Pay's line and the coupon sit on the pane, not in a card, as
+	// in Variant 1: level with the plan card's edges and 24px under it.
+	.checkout-redesign-summary-rows__card.is-totals {
+		background: none;
+		border: 0;
+		border-radius: 0;
+		padding: 0;
 	}
 
 	// The rule between the plan and the first row under it, as between rows.

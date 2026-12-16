@@ -1,10 +1,6 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import ActionList from '../../../components/action-list';
 import RouterLinkButton from '../../../components/router-link-button';
@@ -176,8 +172,8 @@ export default function LeadMatchingSummary( {
 	const copy = getStatusCopy( status, answered );
 
 	return (
-		<VStack spacing={ 8 }>
-			<VStack spacing={ 4 }>
+		<Stack direction="column" gap="2xl">
+			<Stack direction="column" gap="lg">
 				<SectionHeader
 					level={ 3 }
 					title={ __( 'Get matched with clients' ) }
@@ -189,10 +185,10 @@ export default function LeadMatchingSummary( {
 					<ActionList.ActionItem
 						layout={ isMobile ? 'stacked' : 'inline' }
 						title={
-							<HStack justify="flex-start" spacing={ 2 } as="span" wrap>
+							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 								<span>{ __( 'Lead matching' ) }</span>
 								<Badge intent={ copy.intent }>{ copy.badge }</Badge>
-							</HStack>
+							</Stack>
 						}
 						description={ copy.description }
 						actions={
@@ -210,9 +206,9 @@ export default function LeadMatchingSummary( {
 						}
 					/>
 				</ActionList>
-			</VStack>
+			</Stack>
 
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader
 					level={ 3 }
 					title={ __( 'Your preferences' ) }
@@ -232,7 +228,7 @@ export default function LeadMatchingSummary( {
 						/>
 					) ) }
 				</ActionList>
-			</VStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

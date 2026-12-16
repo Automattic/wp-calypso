@@ -1,13 +1,10 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
 	isPressablePlanLicense,
@@ -432,11 +429,11 @@ export default function MarketplaceProducts() {
 						'Buy extensions, plans, and add-ons directly, or refer them to clients and earn commission.'
 					) }
 					actions={
-						<HStack spacing={ 4 } expanded={ false } wrap>
+						<Stack gap="lg" align="center" justify="space-between" wrap="wrap">
 							{ /* Below 600px the billing term drops "Billed" so the row still fits. */ }
 							<TermPricingToggle short={ isSmallScreen } />
 							{ /* Refer and the cart wrap together, so the cart never sits alone. */ }
-							<HStack spacing={ 4 } expanded={ false }>
+							<Stack gap="lg" align="center" justify="space-between">
 								<ReferralToggle kind="products" />
 								<CartMenu
 									items={ cartItems }
@@ -450,8 +447,8 @@ export default function MarketplaceProducts() {
 									onRemove={ removeItem }
 									onSetQuantity={ setItemQuantity }
 								/>
-							</HStack>
-						</HStack>
+							</Stack>
+						</Stack>
 					}
 				/>
 			}
@@ -510,16 +507,17 @@ export default function MarketplaceProducts() {
 						onSelect={ handleTileSelect }
 						brands={ productBrands }
 						lead={
-							<HStack
-								spacing={ 2 }
+							<Stack
+								gap="sm"
+								align="center"
 								justify="flex-start"
-								wrap
+								wrap="wrap"
 								className="dashboard-marketplace-products__toolbar"
 							>
 								<DataViews.Search />
 								<DataViews.FiltersToggle />
 								<DataViews.FiltersToggled />
-							</HStack>
+							</Stack>
 						}
 					/>
 				</DataViews>
@@ -532,8 +530,9 @@ export default function MarketplaceProducts() {
 				</Grid>
 			) }
 			{ ! isLoading && isNarrowed && (
-				<VStack
-					spacing={ 4 }
+				<Stack
+					direction="column"
+					gap="lg"
 					justify="flex-start"
 					className="dashboard-marketplace-products__results"
 				>
@@ -559,32 +558,32 @@ export default function MarketplaceProducts() {
 						<SectionHeader level={ 2 } title={ resultCount } />
 					) }
 					{ filteredItems.length === 0 ? (
-						<VStack spacing={ 1 }>
+						<Stack direction="column" gap="xs">
 							<Text weight={ 500 }>{ __( 'Sorry, no results found.' ) }</Text>
 							<Text variant="muted">
 								{ __(
 									'Please try refining your search and filtering to find what you’re looking for.'
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 					) : (
 						renderGrid( filteredItems )
 					) }
-				</VStack>
+				</Stack>
 			) }
 			{ ! isLoading && ! isNarrowed && (
-				<VStack spacing={ 10 }>
+				<Stack direction="column" gap="3xl">
 					{ sections.map( ( section ) => (
-						<VStack key={ section.key } spacing={ 4 }>
+						<Stack direction="column" gap="lg" key={ section.key }>
 							<SectionHeader
 								level={ 2 }
 								title={ getSectionTitle( section.key ) }
 								decoration={ <CategoryMark section={ section.key } /> }
 							/>
 							{ renderGrid( section.items ) }
-						</VStack>
+						</Stack>
 					) ) }
-				</VStack>
+				</Stack>
 			) }
 		</PageLayout>
 	);

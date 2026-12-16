@@ -4,14 +4,9 @@ import {
 	agencyDashboardOptInMutation,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	Modal,
-	TextareaControl,
-	ToggleControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Modal, TextareaControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import DashboardFeedbackCard from '../../../../agency/dashboard-opt-in/feedback-card';
 import {
@@ -129,10 +124,10 @@ export default function AgencyDashboardOptIn() {
 				/>
 			}
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 } alignment="flex-start">
+						<Stack direction="column" gap="lg" align="flex-start">
 							<SectionHeader
 								title={ __( 'New dashboard' ) }
 								description={ __(
@@ -148,7 +143,7 @@ export default function AgencyDashboardOptIn() {
 								disabled={ ! isOwner || isPending }
 								onChange={ handleToggle }
 							/>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 				{ isOptedIn && agency && <DashboardFeedbackCard agencyId={ agency.id } /> }
@@ -169,14 +164,14 @@ export default function AgencyDashboardOptIn() {
 						{ __( 'Your team will use the classic dashboard until you turn the new one back on.' ) }
 					</Notice>
 				) }
-			</VStack>
+			</Stack>
 			{ isConfirmOpen && (
 				<Modal
 					title={ __( 'Switch to the classic dashboard?' ) }
 					size="medium"
 					onRequestClose={ isSwitchingBack ? () => {} : handleCancelSwitchBack }
 				>
-					<VStack spacing={ 6 }>
+					<Stack direction="column" gap="xl">
 						<Text>
 							{ __(
 								'Your whole team will use the classic dashboard. You can turn the new one back on here at any time.'
@@ -210,7 +205,7 @@ export default function AgencyDashboardOptIn() {
 								{ __( 'Switch to the classic dashboard' ) }
 							</Button>
 						</ButtonStack>
-					</VStack>
+					</Stack>
 				</Modal>
 			) }
 		</PageLayout>

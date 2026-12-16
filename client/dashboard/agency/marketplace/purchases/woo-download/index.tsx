@@ -3,11 +3,12 @@ import {
 	jetpackAgencyLicenseDownloadUrlMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Modal, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -37,7 +38,7 @@ function WooDownloadStep( { licenseKey, productName, siteUrl }: WooDownloadReque
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ createInterpolateElement(
 					__(
@@ -70,7 +71,7 @@ function WooDownloadStep( { licenseKey, productName, siteUrl }: WooDownloadReque
 					{ __( 'Download' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 

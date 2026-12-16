@@ -5,12 +5,7 @@ import { productsQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { planWithoutDomain } from '../../../test/util';
-import {
-	getPlanExtras,
-	getYearlyPrice,
-	PlanExtras,
-	PlanExtrasSaving,
-} from '../cart-cards/plan-extras';
+import { getPlanExtras, getYearlyPrice, PlanExtras } from '../cart-cards/plan-extras';
 import type { Product } from '@automattic/api-core';
 
 const PRICES: Record< string, number > = {
@@ -40,7 +35,6 @@ function renderExtras( products: Record< string, Product >, changes = {} ) {
 	return render(
 		<QueryClientProvider client={ client }>
 			<PlanExtras product={ product } />
-			<PlanExtrasSaving product={ product } fallback="The order's own saving" />
 		</QueryClientProvider>
 	);
 }
@@ -63,37 +57,34 @@ describe( 'getPlanExtras', () => {
 } );
 
 describe( 'PlanExtras', () => {
-	it( 'shows each price by the year, and their total', () => {
+	it( 'shows each price by the year', () => {
 		renderExtras( getProducts() );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
 		expect( screen.getAllByText( '$119.40/yr' ) ).toHaveLength( 2 );
-		expect( screen.getByText( 'You save $238.80' ) ).toBeInTheDocument();
 	} );
 
 	it.each( [
-		[ 1, '$9.95/mo', '$19.90' ],
-		[ 24, '$238.80', '$477.60' ],
-		[ 36, '$358.20', '$716.40' ],
-	] )( 'prices and totals %i months at the yearly price', ( months, price, total ) => {
+		[ 1, '$9.95/mo' ],
+		[ 24, '$238.80' ],
+		[ 36, '$358.20' ],
+	] )( 'prices %i months at the yearly price', ( months, price ) => {
 		renderExtras( getProducts(), { months_per_bill_period: months } );
 		expect( screen.getAllByText( price ) ).toHaveLength( 2 );
-		expect( screen.getByText( `You save ${ total }` ) ).toBeInTheDocument();
 	} );
 
-	it( 'lists premium support as included, worth nothing in the total', () => {
+	it( 'lists premium support as included', () => {
 		renderExtras( getProducts(), { product_slug: 'value_bundle' } );
 		expect( screen.getByText( 'Premium support' ).closest( 'li' ) ).toHaveTextContent(
 			/^Premium supportIncluded$/
 		);
 		expect( screen.getByText( '$100/yr' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'You save $338.80' ) ).toBeInTheDocument();
 	} );
 
-	it( 'leaves the order’s own saving when a price is missing or in another currency', () => {
+	it( 'shows nothing when a price is missing or in another currency', () => {
 		const { jetpack_anti_spam: _antiSpam, ...withoutAntiSpam } = getProducts();
 		for ( const products of [ withoutAntiSpam, getProducts( 'EUR' ) ] ) {
 			const { container, unmount } = renderExtras( products );
-			expect( container ).toHaveTextContent( /^The order's own saving$/ );
+			expect( container ).toBeEmptyDOMElement();
 			unmount();
 		}
 	} );

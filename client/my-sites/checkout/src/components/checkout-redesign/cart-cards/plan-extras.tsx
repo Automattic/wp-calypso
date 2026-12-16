@@ -3,10 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { InfoTip } from '../info-tip';
 import { getSignupPlan } from '../signup-plans';
-import { formatPrice, formatTotal } from './prices';
+import { formatPrice } from './prices';
 import type { Product } from '@automattic/api-core';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
-import type { ReactNode } from 'react';
 
 const SOLD_AS = {
 	security: 'jetpack_scan',
@@ -62,7 +61,6 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 		return null;
 	}
 	const rows: { id: PlanExtraId; price: number | null }[] = [];
-	let total = 0;
 	for ( const id of extras ) {
 		if ( id === 'support' ) {
 			rows.push( { id, price: null } );
@@ -74,15 +72,13 @@ export function usePlanExtras( product?: ResponseCartProduct ) {
 		}
 		const price = Math.round( ( yearlyPrice * months ) / 12 );
 		rows.push( { id, price } );
-		total += price;
 	}
-	return { rows, months, total };
+	return { rows, months };
 }
 
 /**
  * Single-page signup's list of what the plan includes, under its term: each
  * extra with Jetpack.com's price for it crossed out, or "Included" without one.
- * What they come to is the totals' "You save" (`PlanExtrasSaving`).
  */
 export function PlanExtras( { product }: { product: ResponseCartProduct } ) {
 	const translate = useTranslate();
@@ -159,29 +155,4 @@ function ExtraPrice( { price, months }: { price: string; months: number } ) {
 		);
 	}
 	return <>{ price }</>;
-}
-
-/**
- * "You save" under Due today, as what the plan's extras come to. `fallback`, the
- * order's own saving, shows when there's no list to add up.
- */
-export function PlanExtrasSaving( {
-	product,
-	fallback,
-}: {
-	product?: ResponseCartProduct;
-	fallback: ReactNode;
-} ) {
-	const translate = useTranslate();
-	const extras = usePlanExtras( product );
-	if ( ! product || ! extras ) {
-		return <>{ fallback }</>;
-	}
-	return (
-		<p className="checkout-redesign-totals__saving is-plan-extras">
-			{ translate( 'You save %(amount)s', {
-				args: { amount: formatTotal( extras.total, product.currency ) },
-			} ) }
-		</p>
-	);
 }

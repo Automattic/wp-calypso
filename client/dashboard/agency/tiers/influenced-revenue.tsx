@@ -1,13 +1,8 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	Popover,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Popover } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { Progress } from '@wordpress/ui';
+import { Progress, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import InlineSupportLink from '../../components/inline-support-link';
 import { Text } from '../../components/text';
@@ -33,7 +28,7 @@ function InfluencedRevenueStrapline( {
 	};
 
 	return (
-		<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+		<Stack gap="xs" align="center" justify="flex-start">
 			<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 				{ __( 'Influenced revenue' ) }
 			</Text>
@@ -51,7 +46,7 @@ function InfluencedRevenueStrapline( {
 					focusOnMount
 					onClose={ () => setShowPopover( false ) }
 				>
-					<VStack spacing={ 3 } style={ { width: '280px', padding: '8px' } }>
+					<Stack direction="column" gap="md" style={ { width: '280px', padding: '8px' } }>
 						<Text size={ 13 } lineHeight="20px">
 							{ __(
 								'Influenced revenue is revenue connected to your agency’s direct influence through referrals, client purchases, and managed sites using Automattic products.'
@@ -73,10 +68,10 @@ function InfluencedRevenueStrapline( {
 								{ __( 'Learn more' ) }
 							</InlineSupportLink>
 						</Text>
-					</VStack>
+					</Stack>
 				</Popover>
 			) }
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -159,7 +154,7 @@ export default function InfluencedRevenue( {
 	const { headline, caption, label, value } = getProgress( currentTier, totalInfluencedRevenue );
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<InfluencedRevenueStrapline recordTracksEvent={ recordTracksEvent } />
 			<Text size={ 15 } weight={ 500 } lineHeight="20px" style={ { textWrap: 'balance' } }>
 				{ headline }
@@ -176,6 +171,6 @@ export default function InfluencedRevenue( {
 			<Text variant="muted" size={ 12 } lineHeight="20px" style={ { textWrap: 'balance' } }>
 				{ caption }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

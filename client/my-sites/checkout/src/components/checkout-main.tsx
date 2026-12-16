@@ -288,13 +288,14 @@ export default function CheckoutMain( {
 		isJetpackNotAtomic,
 		isGravatarDomain,
 		isWooMobileApp: isWcMobileApp(),
-		signupFlowName: signupFlow?.name,
+		// `flow=coming_from_login` is the sign-in link's way back, not a flow that
+		// sent the buyer: single-page signup carries on after it.
+		signupFlowName: isUserComingFromLoginForm ? null : signupFlow?.name,
 	};
 	const signupPlan = getRequestedSignupPlan( {
 		...checkoutContext,
 		preview: checkoutRedesignPreview,
 		cartKey,
-		isLoggedOutCart,
 		sitelessCheckoutType,
 		productAlias: productAliasFromUrl,
 		purchaseId,
@@ -308,6 +309,7 @@ export default function CheckoutMain( {
 	const { savedCart, rememberCart, forgetCart } = useSignupCartMemory( {
 		isEnabled: !! signupPlan,
 		productAlias: productAliasFromUrl,
+		isUserComingFromLoginForm: !! isUserComingFromLoginForm,
 	} );
 
 	const {
@@ -936,7 +938,7 @@ export default function CheckoutMain( {
 		( args: PaymentEventCallbackArguments ) => {
 			if ( isSignup ) {
 				forgetCart();
-				rememberSignupPurchase();
+				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
 			}
 			onPaymentSubmittedAndProcessing?.( args );
 			recordTracksEvent( 'calypso_checkout_composite_step_complete', {
@@ -944,7 +946,7 @@ export default function CheckoutMain( {
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ isSignup, forgetCart, onPaymentSubmittedAndProcessing ]
+		[ isSignup, forgetCart, createUserAndSiteBeforeTransaction, onPaymentSubmittedAndProcessing ]
 	);
 
 	const handlePaymentError = useCallback(
@@ -990,13 +992,13 @@ export default function CheckoutMain( {
 
 	const handlePaymentRedirect = useCallback( () => {
 		if ( isSignup ) {
-			rememberSignupPurchase();
+			rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
 		}
 		notices.showNotice( {
 			status: 'info',
 			content: translate( 'Redirecting to payment partner…' ),
 		} );
-	}, [ isSignup, notices, translate ] );
+	}, [ isSignup, createUserAndSiteBeforeTransaction, notices, translate ] );
 
 	const initiallySelectedPaymentMethodId = getInitiallySelectedPaymentMethodId(
 		responseCart,
