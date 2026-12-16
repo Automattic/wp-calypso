@@ -145,7 +145,7 @@ describe( 'createSiteWithTheme', () => {
 		vi.mocked( waitForWowFunnelHandoff ).mockReset();
 		get
 			.mockReset()
-			.mockImplementation( async ( request ) =>
+			.mockImplementation( async ( request: unknown ) =>
 				typeof request === 'string'
 					? { id: 'assembler' }
 					: { preview_sites: [ { blog_id: 42, sample_content: { status: 'imported' } } ] }
@@ -216,7 +216,7 @@ describe( 'createSiteWithTheme', () => {
 			siteId: 42,
 			siteSlug: 'new.wordpress.com',
 		} );
-		get.mockImplementation( async ( request ) =>
+		get.mockImplementation( async ( request: unknown ) =>
 			typeof request === 'string' ? { id: 'twentytwentyfive' } : {}
 		);
 		vi.useFakeTimers();
