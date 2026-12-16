@@ -133,12 +133,6 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 				</p>
 			</div>
 
-			<p className="site-starter-prompt-modal__intro">
-				{ __(
-					'Paste this prompt into your AI app to build a site like this one on WordPress.com. Your agent will ask about you and your business.'
-				) }
-			</p>
-
 			<section className="site-starter-prompt-modal__agents">
 				<div className="site-starter-prompt-modal__tools">
 					{ AI_TOOLS.map( ( tool ) => (
