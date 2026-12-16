@@ -87,6 +87,7 @@ function Harness( { site }: { site: Site } ) {
 }
 
 beforeEach( () => {
+	window.localStorage.clear();
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.2/all-domains' )
@@ -97,7 +98,6 @@ afterEach( () => {
 	mockDomainsResponse = [ 200, { domains: [] } ];
 	mockIsBackport = false;
 	window._sva = undefined;
-	window.localStorage.clear();
 } );
 
 test( 'confirms a migration that just finished, with a link to connect its domain', async () => {
