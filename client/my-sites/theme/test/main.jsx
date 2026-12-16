@@ -88,8 +88,8 @@ describe( 'main', () => {
 	test.each( [
 		[ {}, staff, true, true ],
 		[ {}, staff, false, false ],
-		[ {}, undefined, true, false ],
-		[ {}, [ { slug: 'other' } ], true, false ],
+		[ {}, undefined, true, true ],
+		[ {}, [ { slug: 'other' } ], true, true ],
 		[ { retired: true }, staff, true, false ],
 		[ { soft_launched: true }, staff, true, false ],
 	] )(

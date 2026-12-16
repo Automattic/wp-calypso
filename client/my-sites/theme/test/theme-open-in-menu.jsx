@@ -1,14 +1,38 @@
 // @vitest-environment jsdom
+import { isAutomatticianQuery } from '@automattic/api-queries';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import ThemeOpenInMenu from '../theme-open-in-menu';
 
+function renderMenu( menu, teams = [] ) {
+	const client = new QueryClient();
+	client.setQueryData( isAutomatticianQuery().queryKey, { teams } );
+	return render( <QueryClientProvider client={ client }>{ menu }</QueryClientProvider> );
+}
+
 describe( 'ThemeOpenInMenu', () => {
+	test.each( [ { teams: [] }, { teams: [ { slug: 'other' } ] } ] )(
+		'offers the public actions without WordPress Studio for $teams',
+		async ( { teams } ) => {
+			renderMenu(
+				<ThemeOpenInMenu name="Lather" canonicalUrl="https://wordpress.com/theme/lather" />,
+				teams
+			);
+			fireEvent.click( screen.getByRole( 'button', { name: 'Start with AI' } ) );
+			expect(
+				( await screen.findAllByRole( 'menuitem' ) ).map( ( item ) => item.textContent )
+			).toEqual( [ 'ChatGPT', 'Claude', 'Copy prompt' ] );
+		}
+	);
+
 	test( 'copies the same prompt as the assistant links and keeps the menu open', async () => {
 		const writeText = vi.fn().mockResolvedValue( undefined );
 		Object.defineProperty( navigator, 'clipboard', { configurable: true, value: { writeText } } );
 		try {
-			render( <ThemeOpenInMenu name="Lather" canonicalUrl="https://wordpress.com/theme/lather" /> );
+			renderMenu(
+				<ThemeOpenInMenu name="Lather" canonicalUrl="https://wordpress.com/theme/lather" />
+			);
 			fireEvent.click( screen.getByRole( 'button', { name: 'Start with AI' } ) );
 			const link = await screen.findByRole( 'menuitem', { name: /ChatGPT/ } );
 			fireEvent.click( screen.getByRole( 'menuitem', { name: 'Copy prompt' } ) );
@@ -26,7 +50,7 @@ describe( 'ThemeOpenInMenu', () => {
 		'links to %s with a public theme prompt and tracks the choice',
 		async ( name, destination ) => {
 			const recordTracksEvent = vi.fn();
-			render(
+			renderMenu(
 				<ThemeOpenInMenu
 					name="A & B"
 					canonicalUrl="https://wordpress.com/theme/a-b#private"
@@ -34,7 +58,8 @@ describe( 'ThemeOpenInMenu', () => {
 					themeType="premium"
 					themeTier={ { slug: 'personal' } }
 					recordTracksEvent={ recordTracksEvent }
-				/>
+				/>,
+				name === 'WordPress Studio' ? [ { slug: 'a8c' } ] : []
 			);
 			fireEvent.click( screen.getByRole( 'button', { name: 'Start with AI' } ) );
 			const link = await screen.findByRole( 'menuitem', { name: new RegExp( name ) } );

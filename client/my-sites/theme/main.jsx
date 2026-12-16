@@ -219,11 +219,6 @@ function BlueprintCtaButton( {
 	);
 }
 
-function AutomatticianThemeOpenInMenu( props ) {
-	const { data: isAutomattician } = useQuery( isAutomatticianQuery() );
-	return isAutomattician ? <ThemeOpenInMenu { ...props } /> : null;
-}
-
 class ThemeSheet extends Component {
 	static displayName = 'ThemeSheet';
 
@@ -763,7 +758,7 @@ class ThemeSheet extends Component {
 			return null;
 		}
 		return (
-			<AutomatticianThemeOpenInMenu
+			<ThemeOpenInMenu
 				inPreview={ inPreview }
 				name={ name }
 				canonicalUrl={ canonicalUrl }

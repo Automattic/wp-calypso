@@ -1,4 +1,6 @@
+import { isAutomatticianQuery } from '@automattic/api-queries';
 import { Button } from '@automattic/components';
+import { useQuery } from '@tanstack/react-query';
 import { speak } from '@wordpress/a11y';
 import { useCopyToClipboard, useDebounce } from '@wordpress/compose';
 import { check, chevronDown, copy, Icon } from '@wordpress/icons';
@@ -52,13 +54,10 @@ export default function ThemeOpenInMenu( {
 	recordTracksEvent,
 } ) {
 	const translate = useTranslate();
+	const { data: isAutomattician } = useQuery( isAutomatticianQuery() );
 	const args = { theme: name, url: canonicalUrl.split( '#' )[ 0 ] };
 	const prompt = translate(
 		'Create a new private preview site on WordPress.com using the %(theme)s theme (%(url)s). Ask me what the site is for before you begin. Use the theme’s design and customize the content for my site. Share the preview link when it’s ready.',
-		{ args }
-	);
-	const studioPrompt = translate(
-		'Activate the %(theme)s theme (%(url)s) on this new site. Then ask me what the site is for before customizing its content.',
 		{ args }
 	);
 	const assistants = [
@@ -76,16 +75,23 @@ export default function ThemeOpenInMenu( {
 			logo: logoBase + 'claude.svg',
 			href: addQueryArgs( 'https://claude.ai/new', { q: prompt } ),
 		},
-		{
+	];
+	if ( isAutomattician ) {
+		const studioPrompt = translate(
+			'Activate the %(theme)s theme (%(url)s) on this new site. Then ask me what the site is for before customizing its content.',
+			{ args }
+		);
+		assistants.push( {
 			id: 'studio',
 			logoSize: 16,
 			name: 'WordPress Studio',
 			logo: studioAppLogo,
+			prompt: studioPrompt,
 			href: addQueryArgs( studioOrigin + '/new', {
 				prompt: studioPrompt,
 			} ),
-		},
-	];
+		} );
+	}
 	const [ feedback, setFeedback ] = useState( null );
 	const clearFeedback = useDebounce( setFeedback, 1600 );
 	const showFeedback = ( success ) => {
@@ -130,7 +136,7 @@ export default function ThemeOpenInMenu( {
 						}
 						onClick={ ( event ) => {
 							if ( assistant.id === 'studio' ) {
-								openStudio( event, assistant.href, name, studioPrompt );
+								openStudio( event, assistant.href, name, assistant.prompt );
 							}
 							recordTracksEvent( 'calypso_theme_sheet_open_in_click', {
 								assistant: assistant.id,
