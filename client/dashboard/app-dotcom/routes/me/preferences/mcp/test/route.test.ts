@@ -32,7 +32,7 @@ describe( '/me/preferences/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/preferences/mcp', '/me/agents/permissions', 'Agent permissions' ],
+		[ '/me/preferences/mcp', '/me/agents/permissions', 'Permissions' ],
 		[ '/me/preferences/mcp/write', '/me/agents/permissions/write', 'Write' ],
 		[ '/me/preferences/mcp/setup', '/me/agents/connect/setup', 'Connect AI agent' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {

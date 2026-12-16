@@ -25,13 +25,13 @@ describe( '/me/mcp', () => {
 	} );
 
 	test.each( [
-		[ '/me/mcp', '/me/agents/permissions', 'Agent permissions' ],
+		[ '/me/mcp', '/me/agents/permissions', 'Permissions' ],
 		[ '/me/mcp/read', '/me/agents/permissions/read', 'Read' ],
 		[ '/me/mcp/write', '/me/agents/permissions/write', 'Write' ],
 		[ '/me/mcp/mcp-sites', '/me/agents/permissions/sites', 'Manage access by site' ],
 		[ '/me/mcp/add-site', '/me/agents/permissions/sites', 'Manage access by site' ],
 		[ '/me/mcp/setup', '/me/agents/connect/setup', 'Connect AI agent' ],
-		[ '/me/mcp/unknown', '/me/agents/permissions', 'Agent permissions' ],
+		[ '/me/mcp/unknown', '/me/agents/permissions', 'Permissions' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );
 

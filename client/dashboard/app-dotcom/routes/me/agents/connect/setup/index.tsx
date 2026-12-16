@@ -46,7 +46,7 @@ export default function AgentsConnectSetupScreen() {
 								</Text>
 								<Text as="p" variant="muted">
 									{ __(
-										'Agent permissions define what your agent can do and see on your account. Turn on access in Agent permissions before setting up your agent.'
+										'Permissions define what your agent can do and see on your account. Turn on access in Permissions before setting up your agent.'
 									) }
 								</Text>
 								<RouterLinkButton
@@ -54,7 +54,7 @@ export default function AgentsConnectSetupScreen() {
 									variant="primary"
 									className="mcp-setup__action-button"
 								>
-									{ __( 'Go to Agent permissions' ) }
+									{ __( 'Go to Permissions' ) }
 								</RouterLinkButton>
 							</Stack>
 						</Stack>

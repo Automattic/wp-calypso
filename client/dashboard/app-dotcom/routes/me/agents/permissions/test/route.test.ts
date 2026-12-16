@@ -25,6 +25,6 @@ describe( '/me/agents/permissions', () => {
 	test( 'renders', async () => {
 		renderRoute( '/me/agents/permissions' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Agent permissions' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Permissions' } ) ).toBeVisible();
 	} );
 } );

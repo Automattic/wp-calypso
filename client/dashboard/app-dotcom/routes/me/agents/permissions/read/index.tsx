@@ -131,8 +131,8 @@ export default function AgentsPermissionsReadScreen() {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'Agent permissions saved.' ),
-			error: __( 'Failed to save agent permissions.' ),
+			success: __( 'Permissions saved.' ),
+			error: __( 'Failed to save permissions.' ),
 		} )
 	);
 

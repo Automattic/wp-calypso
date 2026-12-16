@@ -122,7 +122,7 @@ export default function AgentsPermissionsScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'Agent permissions' ) }
+					title={ __( 'Permissions' ) }
 					description={ __(
 						'Control how connected agents interact with your WordPress.com account and sites.'
 					) }

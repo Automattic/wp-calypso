@@ -7,7 +7,7 @@ export const agentsPermissionsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Agent permissions' ),
+				title: __( 'Permissions' ),
 			},
 		],
 	} ),
