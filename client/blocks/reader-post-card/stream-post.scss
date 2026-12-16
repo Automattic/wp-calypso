@@ -183,6 +183,20 @@
 			}
 		}
 
+		// Put all parts in one row, so that only the site and the author are cut.
+		.reader-post-card__byline-details:has(.is-named-like-site) {
+			.reader-post-card__author-and-timestamp,
+			.reader-post-card__byline-secondary {
+				display: contents;
+			}
+
+			.reader-post-card__byline-secondary::before,
+			.reader-post-card__byline-secondary-bullet-wrapper,
+			.reader-post-card__byline-secondary-item:last-child {
+				flex-shrink: 0;
+			}
+		}
+
 		.reader-post-actions__item button {
 			min-height: 40px;
 		}
