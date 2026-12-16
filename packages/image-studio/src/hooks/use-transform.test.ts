@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { type Mock, vi } from 'vitest';
-import { trackImageStudioError } from '../utils/tracking';
+import { trackImageStudioError, trackImageStudioTransformApplied } from '../utils/tracking';
 import { useTransform } from './use-transform';
 import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 
@@ -56,6 +56,7 @@ vi.mock( '@wordpress/core-data', () => ( {
 
 vi.mock( '../utils/tracking', () => ( {
 	trackImageStudioError: vi.fn(),
+	trackImageStudioTransformApplied: vi.fn(),
 } ) );
 
 vi.mock( '@wordpress/i18n', () => ( {
@@ -125,6 +126,7 @@ describe( 'useTransform', () => {
 		expect( mockSetImageStudioOriginalImageUrl ).toHaveBeenCalledWith(
 			'https://example.com/edited.png'
 		);
+		expect( trackImageStudioTransformApplied ).toHaveBeenCalledWith( modifiers );
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenNthCalledWith( 1, {
 			source: 'transform',
 			value: true,
@@ -178,6 +180,7 @@ describe( 'useTransform', () => {
 			errorType: 'transform_failed',
 			attachmentId: 42,
 		} );
+		expect( trackImageStudioTransformApplied ).not.toHaveBeenCalled();
 		expect( mockSetDraftIds ).not.toHaveBeenCalled();
 		expect( mockAddTransformedAttachmentId ).not.toHaveBeenCalled();
 		expect( mockUpdateImageStudioCanvas ).not.toHaveBeenCalled();
@@ -247,6 +250,7 @@ describe( 'useTransform', () => {
 		);
 		expect( mockSetDraftIds ).not.toHaveBeenCalled();
 		expect( mockUpdateImageStudioCanvas ).not.toHaveBeenCalled();
+		expect( trackImageStudioTransformApplied ).not.toHaveBeenCalled();
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenCalledTimes( 1 );
 	} );
 

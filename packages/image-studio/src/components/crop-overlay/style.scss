@@ -8,18 +8,14 @@
 
 	position: absolute;
 	inset: 0;
+	display: grid;
+	grid-template-rows: minmax(148px, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr);
 	background-color: $color-background;
 
-	&__cropper {
-		position: absolute;
-		inset: 0;
-	}
-
 	&__controls {
-		position: absolute;
-		inset-inline: 0;
-		inset-block-end: -4px;
-		transform: translateY(100%);
+		// A 4px gap and one 40px row hang below the image; extra rows shrink the cropper.
+		margin-block: 4px -44px;
 		z-index: 100;
 		display: flex;
 		// Keeps Cancel and Apply on the line next to the image when the controls wrap.

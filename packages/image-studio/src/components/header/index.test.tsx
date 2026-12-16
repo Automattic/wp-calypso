@@ -408,7 +408,9 @@ describe( 'Header', () => {
 
 			const button = screen.getByRole( 'button', { name: 'Crop & rotate' } );
 			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
-			expect( button ).toHaveAccessibleDescription( "This image format can't be edited." );
+			expect( button ).toHaveAccessibleDescription(
+				"This image format can't be cropped, rotated or flipped."
+			);
 		} );
 
 		it( 'disables crop & rotate while saving', () => {

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as imageStudioStore } from '../store';
 import { ImageStudioMode } from '../types';
-import { trackImageStudioError } from '../utils/tracking';
+import { trackImageStudioError, trackImageStudioTransformApplied } from '../utils/tracking';
 import type { ImageStudioActions } from '../store';
 import type { CurriedImageStudioSelectors } from '../types/wordpress';
 import type { ImageEditModifier } from '../utils/image-edit-modifiers';
@@ -131,6 +131,7 @@ export function useTransform() {
 				await addTransformedAttachmentId( media.id );
 				await updateImageStudioCanvas( media.source_url, media.id, false );
 				await setImageStudioOriginalImageUrl( media.source_url );
+				trackImageStudioTransformApplied( modifiers );
 				return true;
 			} catch ( error ) {
 				window.console?.error?.( error );

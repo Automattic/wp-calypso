@@ -123,7 +123,7 @@ export const Header = ( {
 	const cropLabel = __( 'Crop & rotate', __i18n_text_domain__ );
 	const cropUnsupportedReason = isTransformSupported
 		? undefined
-		: __( "This image format can't be edited.", __i18n_text_domain__ );
+		: __( "This image format can't be cropped, rotated or flipped.", __i18n_text_domain__ );
 
 	// Helper function to get save button text based on entry point
 	const getSaveButtonText = ( currentEntryPoint: ImageStudioEntryPoint | null ): string => {

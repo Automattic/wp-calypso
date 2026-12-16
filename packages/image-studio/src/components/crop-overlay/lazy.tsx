@@ -67,7 +67,7 @@ export function createLazyCropOverlay(
 				if ( event.key !== 'Escape' || event.defaultPrevented || event.isComposing ) {
 					return;
 				}
-				// A dialog opened over Image Studio (e.g. the unsaved-changes prompt) handles its own Escape.
+				// A dialog opened over Image Studio handles its own Escape.
 				const targetModal =
 					event.target instanceof Element
 						? event.target.closest( '.components-modal__screen-overlay' )

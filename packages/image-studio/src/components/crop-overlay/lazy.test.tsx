@@ -180,7 +180,7 @@ describe( 'createLazyCropOverlay', () => {
 		popover.appendChild( popoverButton );
 		document.body.appendChild( popover );
 
-		fireEvent.keyDown( popoverButton, { key: 'Escape' } );
+		expect( fireEvent.keyDown( popoverButton, { key: 'Escape' } ) ).toBe( true );
 		popover.remove();
 
 		expect( onCancel ).not.toHaveBeenCalled();
