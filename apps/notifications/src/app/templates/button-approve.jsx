@@ -1,12 +1,9 @@
 import { __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
 import { useRef } from 'react';
-import { connect } from 'react-redux';
-import { getReferenceId } from '../../panel/helpers/notes';
-import { approveNote as approveNoteAction } from '../../panel/state/notes/actions';
-import { setApproveStatus as setApproveStatusAction } from '../../panel/state/notes/thunks';
-import { useAppContext } from '../context';
+import { approveNote } from '../inbox-cache';
 import ActionButton from './action-button';
+import { useApproveNote } from './use-note-mutations';
 
 const check = (
 	<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -29,8 +26,8 @@ const cross = (
 	</svg>
 );
 
-const ApproveButton = ( { approveNote, isApproved, isMinimal, note, setApproveStatus } ) => {
-	const { client } = useAppContext();
+const ApproveButton = ( { isApproved, isMinimal, note } ) => {
+	const approve = useApproveNote( note );
 	// The approval last asked for on each note whose request is still out. It is per note,
 	// since the same button shows the next note opened meanwhile.
 	const wantedRef = useRef( new Map() );
@@ -52,14 +49,7 @@ const ApproveButton = ( { approveNote, isApproved, isMinimal, note, setApproveSt
 		let sent;
 		do {
 			sent = wanted.get( note.id );
-			await setApproveStatus(
-				note.id,
-				getReferenceId( note, 'site' ),
-				getReferenceId( note, 'comment' ),
-				sent,
-				note.type,
-				client
-			);
+			await approve( sent );
 		} while ( wanted.get( note.id ) !== sent );
 		wanted.delete( note.id );
 	};
@@ -90,7 +80,4 @@ ApproveButton.propTypes = {
 	note: PropTypes.object.isRequired,
 };
 
-export default connect( null, {
-	approveNote: approveNoteAction,
-	setApproveStatus: setApproveStatusAction,
-} )( ApproveButton );
+export default ApproveButton;

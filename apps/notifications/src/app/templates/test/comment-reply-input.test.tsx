@@ -5,20 +5,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import repliesCache from '../../../panel/comment-replies-cache';
-import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
-import { store } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
-import { renderWithProvider } from '../../../testing-library';
+import { renderWithInbox } from '../../../testing-library';
 import { AppProvider, NoteOpenContext } from '../../context';
+import { init as initWpcom } from '../../requests';
 import CommentReplyInput from '../comment-reply-input';
-
-vi.mock( 'calypso/lib/wp', () => ( {
-	default: {
-		get req() {
-			return wpcom().req;
-		},
-	},
-} ) );
 
 vi.mock( '../../../panel/helpers/log-error', () => ( { reportRequestError: vi.fn() } ) );
 
@@ -32,7 +22,7 @@ describe( 'CommentReplyInput', () => {
 	const reply = vi.fn();
 
 	const renderReplyInput = () =>
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<CommentReplyInput note={ note } defaultValue="Reply to Jane" />
 				<button>Elsewhere on the page</button>
@@ -45,15 +35,12 @@ describe( 'CommentReplyInput', () => {
 		initWpcom( {
 			req: {
 				post: reply,
-				get: vi.fn(),
+				get: async () => ( {
+					suggestions: [ { ID: 1, user_login: 'alice', display_name: 'Alice' } ],
+				} ),
 			},
 		} );
 	} );
-
-	const enableShortcuts = () =>
-		act( () => {
-			store.dispatch( actions.ui.enableKeyboardShortcuts() );
-		} );
 
 	it.each( [
 		[ 'r', 'r' ],
@@ -61,7 +48,6 @@ describe( 'CommentReplyInput', () => {
 	] )( 'goes to the reply box on %s', async ( _key, keys ) => {
 		const user = userEvent.setup();
 		renderReplyInput();
-		enableShortcuts();
 
 		await user.keyboard( keys );
 
@@ -69,12 +55,10 @@ describe( 'CommentReplyInput', () => {
 		expect( screen.getByPlaceholderText( 'Reply to Jane' ) ).toHaveValue( '' );
 	} );
 
-	it( 'leaves the focus where it is on Ctrl+R, or with the shortcuts off', async () => {
+	it( 'leaves the focus where it is on Ctrl+R', async () => {
 		const user = userEvent.setup();
 		renderReplyInput();
 
-		await user.keyboard( 'r' );
-		enableShortcuts();
 		await user.keyboard( '{Control>}r{/Control}' );
 
 		expect( screen.getByPlaceholderText( 'Reply to Jane' ) ).not.toHaveFocus();
@@ -82,14 +66,13 @@ describe( 'CommentReplyInput', () => {
 
 	it( 'leaves the focus where it is on r once its note has closed', async () => {
 		const user = userEvent.setup();
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<NoteOpenContext.Provider value={ false }>
 					<CommentReplyInput note={ note } defaultValue="Reply to Jane" />
 				</NoteOpenContext.Provider>
 			</AppProvider>
 		);
-		enableShortcuts();
 
 		await user.keyboard( 'r' );
 
@@ -265,7 +248,7 @@ describe( 'CommentReplyInput', () => {
 				req: { post: add, get: async () => ( { suggestions: [] } ) },
 			} );
 			const user = userEvent.setup();
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en">
 					<CommentReplyInput
 						note={ { id: 2, type: 'mention', meta: { ids: { site: 10, post: 30 } } } as never }
@@ -332,13 +315,6 @@ describe( 'CommentReplyInput', () => {
 		it( 'does not let an open mention suggestion eat into a pasted link', async () => {
 			const user = userEvent.setup();
 			renderReplyInput();
-			act( () => {
-				store.dispatch(
-					actions.suggestions.storeSuggestions( 10, [
-						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
-					] )
-				);
-			} );
 			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
 
 			await user.type( textarea, 'hi @al' );
@@ -353,13 +329,6 @@ describe( 'CommentReplyInput', () => {
 		it( 'does not use an open suggestion for a mention the paste added', async () => {
 			const user = userEvent.setup();
 			renderReplyInput();
-			act( () => {
-				store.dispatch(
-					actions.suggestions.storeSuggestions( 10, [
-						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
-					] )
-				);
-			} );
 			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
 
 			await user.type( textarea, 'hi @al' );

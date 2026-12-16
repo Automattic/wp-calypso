@@ -14,12 +14,12 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Notice } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { reportRequestError } from '../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../panel/helpers/stats';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import { useAppContext } from '../context';
+import { useInboxQuery } from '../use-inbox-query';
 import markAllRead from './mark-all-read-action';
 import type { Note } from '../types';
 import type { KeyboardEvent } from 'react';
@@ -46,7 +46,7 @@ const getNewestNoteKey = ( state: unknown ) => {
  * marking all as read reaches up to the newest note, so it can mark notes the count missed.
  */
 function useUnreadCount( linkId: string ) {
-	const newestNoteKey = useSelector( getNewestNoteKey );
+	const newestNoteKey = useInboxQuery( getNewestNoteKey );
 	const { data, error, isPending, isPlaceholderData, refetch } = useQuery(
 		notificationUnreadIdsQuery( UNREAD_IDS_LIMIT, linkId, newestNoteKey )
 	);
@@ -66,7 +66,7 @@ function useUnreadCount( linkId: string ) {
 		}
 	}, [ error ] );
 
-	const count = useSelector( ( state ) => {
+	const count = useInboxQuery( ( state ) => {
 		const ids = new Set( unreadIds );
 		( getAllNotes( state ) as Note[] ).forEach( ( note ) => {
 			if ( getIsNoteRead( state, note ) ) {

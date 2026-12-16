@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
 import { vi } from 'vitest';
-import { init as initStore } from '../../../panel/state';
-import { addListeners } from '../../../panel/state/create-listener-middleware';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
+import { listen } from '../../events';
 import NotePanel from '../index';
 import type { FilterName } from '../../types';
 
@@ -12,25 +11,24 @@ const noop = () => {};
 
 describe( 'NotePanel settings', () => {
 	it( 'opens the notification settings straight from the gear', async () => {
-		const store = initStore();
+		resetInbox();
 		const onViewSettings = vi.fn();
-		store.dispatch( addListeners( { VIEW_SETTINGS: [ onViewSettings ] } ) );
+		const stop = listen( { VIEW_SETTINGS: [ onViewSettings ] } );
 
 		render(
-			<Provider store={ store }>
-				<AppProvider client={ null } locale="en" features={ { viewSettings: true } }>
-					<NotePanel
-						filterName={ 'all' as FilterName }
-						setFilterName={ noop }
-						selectedNoteId={ undefined }
-						setSelectedNoteId={ noop }
-					/>
-				</AppProvider>
-			</Provider>
+			<AppProvider client={ null } locale="en" features={ { viewSettings: true } }>
+				<NotePanel
+					filterName={ 'all' as FilterName }
+					setFilterName={ noop }
+					selectedNoteId={ undefined }
+					setSelectedNoteId={ noop }
+				/>
+			</AppProvider>
 		);
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Settings' } ) );
 
+		stop();
 		expect( onViewSettings ).toHaveBeenCalled();
 	} );
 } );

@@ -1,10 +1,7 @@
-import { reportError, reportRequestError } from '../../../helpers/log-error';
-import { bumpStat } from '../../../rest-client/bump-stat';
-import { isReadStatusPending, markReadStatus, markPostAsSeen } from '../../../rest-client/wpcom';
+import { markAsRead as markNotificationRead } from '../../../../shared/read-status';
+import * as requests from '../../../rest-client/wpcom';
 import * as types from '../../action-types';
 import { resetLocalRead } from '../../notes/actions';
-import getIsNoteRead from '../../selectors/get-is-note-read';
-import getNote from '../../selectors/get-note';
 import getNotes from '../../selectors/get-notes';
 
 /** @type {number} number of ms a note marked as unread ignores what the server sends */
@@ -46,7 +43,7 @@ export const releaseLocalUnreads = (
 			delete localUnreadHolds[ id ];
 			return;
 		}
-		if ( requestedAt < ( localUnreadHolds[ id ] ?? 0 ) || isReadStatusPending( id ) ) {
+		if ( requestedAt < ( localUnreadHolds[ id ] ?? 0 ) || requests.isReadStatusPending( id ) ) {
 			return;
 		}
 		delete localUnreadHolds[ id ];
@@ -54,49 +51,8 @@ export const releaseLocalUnreads = (
 	} );
 };
 
-export const markAsRead = ( { getState }, { noteId } ) => {
-	const state = getState();
-	const note = getNote( state, noteId );
-
-	if ( ! note || getIsNoteRead( state, note ) ) {
-		return;
-	}
-
-	const isSeenSupportedType = note.type === 'automattcher' || note.type === 'new_post';
-	const hasRequiredIds = note.meta && note.meta.ids && note.meta.ids.site && note.meta.ids.post;
-	if ( isSeenSupportedType && hasRequiredIds ) {
-		// Mark post as seen if notification is open.
-		markPostAsSeen( note.meta.ids.site, note.meta.ids.post );
-	}
-
-	// If the note hasn't yet been marked as read then mark it
-	try {
-		localStorage.setItem( `note_read_status_${ noteId }`, '1' );
-	} catch ( e ) {}
-
-	bumpStat( 'notes-read-type', note.type );
-
-	markReadStatus( noteId, true, ( error, data ) => {
-		if ( error || ! data.success ) {
-			if ( error ) {
-				reportRequestError( 'read', error );
-			} else {
-				reportError( 'read', data );
-			}
-			try {
-				return localStorage.removeItem( `note_read_status_${ noteId }` );
-			} catch ( e ) {}
-		}
-
-		if ( ! getIsNoteRead( getState(), note ) ) {
-			return;
-		}
-
-		try {
-			localStorage.setItem( `note_read_status_${ noteId }`, '1' );
-		} catch ( e ) {}
-	} );
-};
+export const markAsRead = ( { getState }, { noteId } ) =>
+	markNotificationRead( getState, noteId, requests );
 
 export default {
 	[ types.NOTES_ADD ]: [ clearReadCache, releaseLocalUnreads ],

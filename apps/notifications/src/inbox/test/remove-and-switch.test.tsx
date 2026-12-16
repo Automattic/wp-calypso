@@ -1,10 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
-import { store, init as initState } from '../../panel/state';
-import actions from '../../panel/state/actions';
-import { spamNote as spamNoteAction } from '../../panel/state/notes/actions';
+import { inboxData } from '../../app/inbox-cache';
+import { resetQueryClient } from '../../app/query-client';
+import { resetInbox } from '../../testing-library/reset-inbox';
 import NotificationsInbox from '../index';
 
 let isLargeScreen = true;
@@ -24,22 +24,21 @@ vi.mock( '../../panel/rest-client', () => ( {
 		};
 	} ),
 } ) );
-vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: async () => ( { notes: [] } ) } } } ) );
-vi.mock( '../../panel/rest-client/wpcom', () => ( {
-	init: vi.fn(),
-	listNotes: vi.fn( async () => ( { notes: [] } ) ),
-	markReadStatus: vi.fn(),
-	markPostAsSeen: vi.fn(),
-} ) );
-
 // Each request to mark a comment as spam waits until the test lets it land.
 const pending: Array< () => void > = [];
-vi.mock( '../../panel/state/notes/thunks', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '../../panel/state/notes/thunks' ) >() ),
-	spamNote: ( note: { id: number } ) => async ( dispatch: ( action: unknown ) => void ) => {
-		await new Promise< void >( ( resolve ) => pending.push( resolve ) );
-		dispatch( spamNoteAction( note.id ) );
-	},
+vi.mock( 'calypso/lib/wp', () => {
+	const provider = {
+		req: {
+			get: async () => ( { notes: [], suggestions: [] } ),
+			put: () => new Promise< void >( ( resolve ) => pending.push( resolve ) ),
+		},
+	};
+	return { default: provider };
+} );
+vi.mock( '../../app/requests', () => ( {
+	init: vi.fn(),
+	markReadStatus: vi.fn(),
+	markPostAsSeen: vi.fn(),
 } ) );
 
 const comment = ( id: number, name: string, text: string ) => ( {
@@ -96,6 +95,8 @@ function Host() {
 	);
 }
 
+beforeEach( resetQueryClient );
+
 describe( 'marking a comment as spam, then opening another before it lands', () => {
 	const list = () => within( screen.getByRole( 'region', { name: 'List' } ) );
 	const openNote = () => within( screen.getByRole( 'region', { name: 'Open note' } ) );
@@ -105,16 +106,14 @@ describe( 'marking a comment as spam, then opening another before it lands', () 
 	} );
 
 	beforeEach( () => {
-		initState();
+		resetInbox();
 		pending.length = 0;
 		isLargeScreen = true;
-		store.dispatch(
-			actions.notes.addNotes( [
-				comment( 801, 'Ada Example', 'First comment text' ),
-				comment( 802, 'Eve Demo', 'Second comment text' ),
-			] )
-		);
-		store.dispatch( actions.ui.loadedNotes() );
+		inboxData.addNotes( [
+			comment( 801, 'Ada Example', 'First comment text' ),
+			comment( 802, 'Eve Demo', 'Second comment text' ),
+		] );
+		inboxData.loadedNotes();
 	} );
 
 	const openSecondWhileFirstIsMarked = async () => {
@@ -141,7 +140,7 @@ describe( 'marking a comment as spam, then opening another before it lands', () 
 
 		await act( async () => pending[ 0 ]() );
 
-		expect( list().queryByText( /Ada Example/ ) ).not.toBeInTheDocument();
+		await waitFor( () => expect( list().queryByText( /Ada Example/ ) ).not.toBeInTheDocument() );
 		expect( openNote().getByText( 'Second comment text' ) ).toBeVisible();
 	} );
 

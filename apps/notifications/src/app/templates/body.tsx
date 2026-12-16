@@ -9,12 +9,12 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useMemo } from 'react';
-import { useSelector } from 'react-redux';
 import { getModerateCommentsLink } from '../../panel/helpers/notes';
 import { html } from '../../panel/indices-to-html';
 import { bumpStat } from '../../panel/rest-client/bump-stat';
 import getIsNotePendingApproval from '../../panel/state/selectors/get-is-note-pending-approval';
 import { p, zipWithSignature } from '../../panel/templates/functions';
+import { useInboxQuery } from '../use-inbox-query';
 import NoteActions from './actions';
 import Comment from './block-comment';
 import Post from './block-post';
@@ -131,7 +131,7 @@ export const NoteBody = ( {
 	hidePendingApproval?: boolean;
 } ) => {
 	const blocks: BlockWithSignature[] = zipWithSignature( note.body, note );
-	const isPendingApproval = useSelector( ( state ) => getIsNotePendingApproval( state, note ) );
+	const isPendingApproval = useInboxQuery( ( state ) => getIsNotePendingApproval( state, note ) );
 	const showPendingApprovalBadge = isPendingApproval && ! hidePendingApproval;
 
 	const firstNonTextBlockIndex = blocks.findIndex( ( block ) => {

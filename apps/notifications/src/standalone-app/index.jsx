@@ -6,10 +6,9 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { getClient } from '../app/client';
+import { emit } from '../app/events';
 import { openFullViewInNewTab } from '../app/open-full-view';
-import { store } from '../panel/state';
-import { SET_IS_SHOWING } from '../panel/state/action-types';
-import actions from '../panel/state/actions';
 import { receiveMessage, sendMessage } from '../standalone/messaging';
 import { initTracks, recordPanelOpen } from '../standalone/tracks';
 import { createClient } from './client';
@@ -119,18 +118,12 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
-	// Mirror the host-driven open/visibility state into the app's store. The
-	// APP_REFRESH_NOTES handler (registered by the app) reads the panel-open
-	// flag back out of the store and forwards both values to the REST client,
-	// so SET_IS_SHOWING must be dispatched first.
 	useEffect( () => {
-		store.dispatch( { type: SET_IS_SHOWING, isShowing } );
 		if ( ! isShowing ) {
-			// Unselect the note so key handlers don't steal keystrokes while hidden.
-			store.dispatch( actions.ui.unselectNote() );
-			store.dispatch( actions.ui.closeShortcutsPopover() );
+			emit( { type: 'CLOSE_SHORTCUTS_POPOVER' } );
 		}
-		store.dispatch( { type: 'APP_REFRESH_NOTES', isVisible } );
+		getClient()?.setVisibility( { isShowing, isVisible } );
+		refreshNotes();
 	}, [ isShowing, isVisible ] );
 
 	useEffect( () => {
@@ -163,7 +156,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 			}
 			// Stop the click from starting a text selection on the backdrop.
 			event.preventDefault();
-			store.dispatch( actions.ui.closePanel() );
+			emit( { type: 'CLOSE_PANEL' } );
 		};
 
 		document.addEventListener( 'mousedown', handleClickOutside );
@@ -177,7 +170,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 
 		const handleKeyDown = ( event ) => {
 			if ( event.key === 'Escape' && ! event.defaultPrevented ) {
-				store.dispatch( actions.ui.closePanel() );
+				emit( { type: 'CLOSE_PANEL' } );
 			}
 		};
 
@@ -202,11 +195,11 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 			}
 
 			if ( 'closeShortcutsPopover' === action ) {
-				store.dispatch( actions.ui.closeShortcutsPopover() );
+				emit( { type: 'CLOSE_SHORTCUTS_POPOVER' } );
 			}
 
 			if ( 'toggleShortcutsPopover' === action ) {
-				store.dispatch( actions.ui.toggleShortcutsPopover() );
+				emit( { type: 'TOGGLE_SHORTCUTS_POPOVER' } );
 			}
 		};
 

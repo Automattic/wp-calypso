@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { useSelector } from 'react-redux';
 import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
 import getIsLoading from '../../panel/state/selectors/get-is-loading';
-import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
-import { getFilters } from '../../panel/templates/filters';
+import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
+import { getFilters } from '../../shared/filters';
 import { useAppContext } from '../context';
+import { useInboxQuery } from '../use-inbox-query';
 import type { FilterName, Note } from '../types';
 
 export type NoteNavigation = {
@@ -25,14 +25,14 @@ export function useNoteNavigation( {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 } ): NoteNavigation {
-	const { client, features } = useAppContext();
-	const areKeyboardShortcutsEnabled =
-		useSelector( getKeyboardShortcutsEnabled ) && features.navigationShortcuts;
-	const isLoading = useSelector( getIsLoading );
-	const notes = useSelector( ( state ) => ( getAllNotes( state ) || [] ) as Note[] );
-	const hiddenNoteIds = useSelector( getHiddenNoteIds );
+	const { client, features, keyboardShortcutsEnabled } = useAppContext();
+	const areKeyboardShortcutsEnabled = keyboardShortcutsEnabled && features.navigationShortcuts;
+	const inbox = useInboxQuery( ( state ) => state );
+	const isLoading = getIsLoading( inbox );
+	const notes = getAllNotes( inbox ) as Note[];
+	const hiddenNoteIds = getHiddenNoteIds( inbox );
 
-	const filter = getFilters()[ filterName ];
+	const filter = getFilters( ( note ) => getIsNoteRead( inbox, note ) )[ filterName ];
 	// Keep the selected note in the navigation list at its natural position even
 	// if it no longer matches the active filter. Opening a note marks it read,
 	// so on the "Unread" tab the selected note would otherwise drop out of the

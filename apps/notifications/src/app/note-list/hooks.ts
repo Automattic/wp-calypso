@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { useSelector } from 'react-redux';
 import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
-import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { useAppContext } from '../context';
+import { useInboxQuery } from '../use-inbox-query';
 import type { Note } from '../types';
 
 import './style.scss';
@@ -69,7 +68,7 @@ export function useNoteListFocusOnNoteClose( {
 	notes: Note[];
 	selectedNoteId: string | undefined;
 } ) {
-	const hiddenNoteIds = useSelector( getHiddenNoteIds );
+	const hiddenNoteIds = useInboxQuery( getHiddenNoteIds );
 	const previousNoteIdRef = useRef( selectedNoteId );
 	// The list as it was while the note was open, which still holds a row that closing removed.
 	const previousNotesRef = useRef( notes );
@@ -127,9 +126,8 @@ export function useNoteListNavigationKeyboardShortcuts( {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 } ) {
-	const { features } = useAppContext();
-	const areKeyboardShortcutsEnabled =
-		useSelector( getKeyboardShortcutsEnabled ) && features.navigationShortcuts;
+	const { features, keyboardShortcutsEnabled } = useAppContext();
+	const areKeyboardShortcutsEnabled = keyboardShortcutsEnabled && features.navigationShortcuts;
 
 	useEffect( () => {
 		const stopEvent = ( event: KeyboardEvent ) => {

@@ -1,13 +1,13 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import NotificationApp from '../../app';
-import { getClient, initClient, showNotes } from '../../app/client';
-import { listNotes } from '../../panel/rest-client/wpcom';
-import { store, init as initState } from '../../panel/state';
-import actions from '../../panel/state/actions';
-import getIsPanelOpen from '../../panel/state/selectors/get-is-panel-open';
-import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
+import { isShowingNotes, getClient, initClient, showNotes } from '../../app/client';
+import { AppProvider, useAppContext } from '../../app/context';
+import { emit } from '../../app/events';
+import { inboxData } from '../../app/inbox-cache';
+import { init as initWpcom } from '../../app/requests';
+import { resetInbox } from '../../testing-library/reset-inbox';
 import NotificationsInbox from '../index';
 import type { ComponentProps } from 'react';
 
@@ -26,15 +26,25 @@ vi.mock( '../../panel/rest-client', () => ( {
 	} ),
 } ) );
 const { post } = vi.hoisted( () => ( { post: vi.fn( async () => ( {} ) ) } ) );
-vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: () => listNotes() } } } ) );
-vi.mock( '../../panel/rest-client/wpcom', () => ( {
-	init: vi.fn(),
-	fetchSuggestions: vi.fn(),
-	listNotes: vi.fn( async () => ( { notes: [] } ) ),
-	markReadStatus: vi.fn(),
-	markPostAsSeen: vi.fn(),
-	wpcom: () => ( { req: { post } } ),
-} ) );
+const listNotes = vi.hoisted( () =>
+	vi.fn( async (): Promise< { notes: { id: number }[] } > => ( { notes: [] } ) )
+);
+vi.mock( '../../app/requests', async ( importOriginal ) => {
+	const api = await importOriginal< typeof import( '../../app/requests' ) >();
+	const provider = {
+		req: {
+			get: ( { path }: { path: string } ) =>
+				path === '/users/suggest' ? { suggestions: [] } : listNotes(),
+			post,
+		},
+	};
+	return {
+		...api,
+		init: () => api.init( provider ),
+		markReadStatus: vi.fn(),
+		markPostAsSeen: vi.fn(),
+	};
+} );
 
 const makeNote = ( id: number, label: string ) => ( {
 	id,
@@ -67,8 +77,8 @@ const makeComment = ( id: number, label: string ) => {
 const loadNotes = (
 	...notes: Array< ReturnType< typeof makeNote > | ReturnType< typeof makeComment > >
 ) => {
-	store.dispatch( actions.notes.addNotes( notes ) );
-	store.dispatch( actions.ui.loadedNotes() );
+	inboxData.addNotes( notes );
+	inboxData.loadedNotes();
 };
 
 const renderInbox = (
@@ -121,7 +131,8 @@ describe( 'NotificationsInbox', () => {
 	} );
 
 	beforeEach( () => {
-		initState();
+		initWpcom( {} );
+		resetInbox();
 	} );
 
 	it( 'hands the host the note list and the open note', () => {
@@ -291,8 +302,8 @@ describe( 'NotificationsInbox', () => {
 
 		act( () => loadNotes( makeNote( 801, 'First' ) ) );
 		act( () => {
-			store.dispatch( actions.ui.loadNotes() );
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.loadNotes();
+			inboxData.loadedNotes();
 		} );
 
 		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
@@ -304,13 +315,13 @@ describe( 'NotificationsInbox', () => {
 		renderInbox( undefined, { onFirstLoad } );
 
 		act( () => {
-			store.dispatch( actions.ui.loadNotes( { filter: 'unread' } ) );
-			store.dispatch( actions.ui.loadNotesFailed( { filter: 'unread' } ) );
-			store.dispatch( actions.ui.loadedNotes( { filter: 'unread' } ) );
+			inboxData.loadNotes( { filter: 'unread' } );
+			inboxData.loadNotesFailed( { filter: 'unread' } );
+			inboxData.loadedNotes( { filter: 'unread' } );
 		} );
 		expect( onFirstLoad ).not.toHaveBeenCalled();
 
-		act( () => store.dispatch( actions.ui.loadNotesFailed() ) );
+		act( () => inboxData.loadNotesFailed() );
 		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
 		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
 	} );
@@ -319,7 +330,7 @@ describe( 'NotificationsInbox', () => {
 		const onFirstLoad = vi.fn();
 		renderInbox( undefined, { onFirstLoad } );
 
-		act( () => store.dispatch( actions.ui.loadNotesFailed() ) );
+		act( () => inboxData.loadNotesFailed() );
 		act( () => loadNotes( makeNote( 801, 'First' ) ) );
 
 		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
@@ -328,7 +339,7 @@ describe( 'NotificationsInbox', () => {
 
 	it( 'tells the host that the first load failed when it failed before the inbox mounted', () => {
 		const onFirstLoad = vi.fn();
-		store.dispatch( actions.ui.loadNotesFailed() );
+		inboxData.loadNotesFailed();
 
 		renderInbox( undefined, { onFirstLoad } );
 		act( () => loadNotes( makeNote( 801, 'First' ) ) );
@@ -427,11 +438,11 @@ describe( 'NotificationsInbox', () => {
 	it( 'keeps the notes showing while it is mounted', () => {
 		const { unmount } = renderInbox();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( true );
+		expect( isShowingNotes() ).toBe( true );
 
 		unmount();
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( false );
+		expect( isShowingNotes() ).toBe( false );
 	} );
 
 	it( 'keeps the notes showing when the panel closes after the inbox has opened', () => {
@@ -440,7 +451,7 @@ describe( 'NotificationsInbox', () => {
 
 		act( () => closePanel() );
 
-		expect( getIsPanelOpen( store.getState() ) ).toBe( true );
+		expect( isShowingNotes() ).toBe( true );
 		expect( getClient().setVisibility ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { isShowing: true } )
 		);
@@ -451,20 +462,19 @@ describe( 'NotificationsInbox', () => {
 			post.mockClear();
 		} );
 
-		it( "leaves the panel's shortcut switch alone", () => {
-			// Off, as while the panel's reply box has focus.
-			store.dispatch( actions.ui.disableKeyboardShortcuts() );
-
-			renderInbox();
-
-			expect( getKeyboardShortcutsEnabled( store.getState() ) ).toBe( false );
-
-			// On, as when the panel opens.
-			act( () => {
-				store.dispatch( actions.ui.enableKeyboardShortcuts() );
+		it( 'leaves the panel shortcut setting alone when the inbox mounts', () => {
+			const { result } = renderHook( useAppContext, {
+				wrapper: ( { children } ) => (
+					<AppProvider client={ null } locale="en">
+						{ children }
+					</AppProvider>
+				),
 			} );
-
-			expect( getKeyboardShortcutsEnabled( store.getState() ) ).toBe( true );
+			act( () => result.current.setKeyboardShortcutsEnabled( false ) );
+			renderInbox();
+			expect( result.current.keyboardShortcutsEnabled ).toBe( false );
+			act( () => result.current.setKeyboardShortcutsEnabled( true ) );
+			expect( result.current.keyboardShortcutsEnabled ).toBe( true );
 		} );
 
 		it( 'likes the open comment with l', async () => {
@@ -504,7 +514,7 @@ describe( 'NotificationsInbox', () => {
 			expect( post ).not.toHaveBeenCalled();
 		} );
 
-		it( 'leaves l typed into the reply box alone, whatever the shared switch says', async () => {
+		it( 'leaves l typed into the reply box alone, while it has focus', async () => {
 			const user = userEvent.setup();
 			loadNotes( makeComment( 801, 'First comment' ) );
 			renderInbox( '801' );
@@ -512,10 +522,6 @@ describe( 'NotificationsInbox', () => {
 				'textbox'
 			);
 			await user.click( reply );
-			// On, as when React misses the reply box getting the focus back.
-			act( () => {
-				store.dispatch( actions.ui.enableKeyboardShortcuts() );
-			} );
 
 			await user.keyboard( 'l' );
 
@@ -549,8 +555,7 @@ describe( 'NotificationsInbox', () => {
 			const user = userEvent.setup();
 			const setSelectedNoteId = vi.fn();
 			const setFilterName = vi.fn();
-			// On, as after the panel was opened.
-			store.dispatch( actions.ui.enableKeyboardShortcuts() );
+
 			loadNotes( makeNote( 801, 'First comment' ), makeNote( 802, 'Second comment' ) );
 			const { unmount } = renderInbox( '802', { setSelectedNoteId } );
 
@@ -572,7 +577,7 @@ describe( 'NotificationsInbox', () => {
 		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
 		renderInbox();
 
-		store.dispatch( { type: 'OPEN_LINK', href: 'https://example.com/post' } );
+		emit( { type: 'OPEN_LINK', href: 'https://example.com/post' } );
 
 		expect( open ).toHaveBeenCalledWith( 'https://example.com/post', '_blank', 'noopener' );
 		open.mockRestore();
@@ -587,7 +592,7 @@ describe( 'NotificationsInbox', () => {
 			<NotificationApp wpcom={ {} } actionHandlers={ { VIEW_SETTINGS: [ openFromPanel ] } } />
 		);
 
-		store.dispatch( actions.ui.viewSettings() );
+		emit( { type: 'VIEW_SETTINGS' } );
 
 		expect( openFromPanel ).toHaveBeenCalledTimes( 1 );
 		expect( onViewSettings ).not.toHaveBeenCalled();
@@ -608,13 +613,13 @@ describe( 'NotificationsInbox', () => {
 			<NotificationApp wpcom={ {} } actionHandlers={ { EDIT_COMMENT: [ openFromPanel ] } } />
 		);
 
-		store.dispatch( { type: 'EDIT_COMMENT', href: 'https://example.com/edit' } );
+		emit( { type: 'EDIT_COMMENT', href: 'https://example.com/edit' } );
 
 		expect( open ).toHaveBeenCalledTimes( 1 );
 		expect( open ).toHaveBeenCalledWith( 'https://example.com/edit', '_blank', 'noopener' );
 
 		panel.unmount();
-		store.dispatch( { type: 'EDIT_COMMENT', href: 'https://example.com/edit' } );
+		emit( { type: 'EDIT_COMMENT', href: 'https://example.com/edit' } );
 
 		expect( open ).toHaveBeenCalledTimes( 2 );
 		open.mockRestore();

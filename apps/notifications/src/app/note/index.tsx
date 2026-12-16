@@ -11,19 +11,19 @@ import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, arrowUp, arrowDown } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { getActions } from '../../panel/helpers/notes';
-import actions from '../../panel/state/actions';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNotePendingApproval from '../../panel/state/selectors/get-is-note-pending-approval';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import { useAppContext } from '../context';
+import { openNote } from '../inbox-cache';
 import SimplifiedNote, { hasNoteContext } from '../note-simplified';
 import { getTemporaryNoteTitle, toSentenceCase } from '../note-simplified/labels';
 import { NoteBody, ActionBlock, ReplyFooter, SimplifiedActionBlock } from '../templates/body';
 import CloseButton from '../templates/close-button';
 import MarkUnreadButton from '../templates/mark-unread-button';
 import NoteSummary from '../templates/note-summary';
+import { useInboxQuery } from '../use-inbox-query';
 import './style.scss';
 import type { NoteNavigation } from './hooks';
 import type { Note as NoteObject, Block } from '../types';
@@ -74,7 +74,6 @@ type NoteProps = {
 };
 
 const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: NoteProps ) => {
-	const dispatch = useDispatch();
 	const isLargeScreen = useViewportMatch( 'large' );
 
 	// Spam and trash go back once their request lands, and by then another note may be open, in
@@ -92,20 +91,20 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 		}
 	};
 
-	const notes = useSelector( ( state ) => ( getAllNotes( state ) || [] ) as NoteObject[] );
+	const notes = useInboxQuery( ( state ) => ( getAllNotes( state ) || [] ) as NoteObject[] );
 	const note = notes.find( ( note ) => String( note.id ) === noteId );
 
-	const isPendingApproval = useSelector(
+	const isPendingApproval = useInboxQuery(
 		( state ) => !! note && getIsNotePendingApproval( state, note )
 	);
-	const isRead = useSelector( ( state ) => note && getIsNoteRead( state, note ) );
+	const isRead = useInboxQuery( ( state ) => note && getIsNoteRead( state, note ) );
 	const { features, locale } = useAppContext();
 
 	useEffect( () => {
 		if ( note?.id ) {
-			dispatch( actions.ui.selectNote( note.id ) );
+			openNote( note.id );
 		}
-	}, [ note?.id, dispatch ] );
+	}, [ note?.id ] );
 
 	if ( ! note ) {
 		return null;

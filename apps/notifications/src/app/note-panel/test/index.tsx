@@ -3,22 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { recordTracksEvent } from '../../../panel/helpers/stats';
-import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
-import { store } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
-import { renderWithProvider } from '../../../testing-library';
+import { renderWithInbox } from '../../../testing-library';
 import { AppProvider } from '../../context';
+import { inboxData } from '../../inbox-cache';
+import { init as initWpcom } from '../../requests';
 import NodePanel, { getNotificationTabs } from '../index';
 import type { FilterName } from '../../types';
 import type { ComponentProps } from 'react';
-
-vi.mock( 'calypso/lib/wp', () => ( {
-	default: {
-		get req() {
-			return wpcom().req;
-		},
-	},
-} ) );
 
 vi.mock( '../../../panel/helpers/stats', () => ( { recordTracksEvent: vi.fn() } ) );
 
@@ -62,7 +53,7 @@ async function waitForComponentToBeInitializedWithSelectedTab(
 
 describe( 'NotePanel', () => {
 	it( 'should render correctly', async () => {
-		const { getByText } = renderWithProvider( <NodePanel { ...defaultProps } /> );
+		const { getByText } = renderWithInbox( <NodePanel { ...defaultProps } /> );
 
 		await waitForComponentToBeInitializedWithSelectedTab( getNotificationTabs()[ 0 ].title );
 
@@ -83,7 +74,7 @@ describe( 'NotePanel', () => {
 				/>
 			);
 		};
-		renderWithProvider( <ControlledPanel /> );
+		renderWithInbox( <ControlledPanel /> );
 
 		await waitForComponentToBeInitializedWithSelectedTab( getNotificationTabs()[ 0 ].title );
 
@@ -101,7 +92,7 @@ describe( 'NotePanel', () => {
 
 	it( 'offers the full view when the host provides one', async () => {
 		const onOpenFullView = vi.fn();
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider
 				client={ null }
 				locale="en"
@@ -119,7 +110,7 @@ describe( 'NotePanel', () => {
 
 	it( 'opens the full view on the selected tab and records the click', async () => {
 		const onOpenFullView = vi.fn();
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider
 				client={ null }
 				locale="en"
@@ -140,7 +131,7 @@ describe( 'NotePanel', () => {
 	} );
 
 	it( 'has no full view button when the host provides none', async () => {
-		renderWithProvider( <NodePanel { ...defaultProps } /> );
+		renderWithInbox( <NodePanel { ...defaultProps } /> );
 
 		await waitForComponentToBeInitializedWithSelectedTab( getNotificationTabs()[ 0 ].title );
 
@@ -148,7 +139,7 @@ describe( 'NotePanel', () => {
 	} );
 
 	it( 'titles the panel with a third-level heading and shows its header actions by default', async () => {
-		renderWithProvider( <NodePanel { ...defaultProps } /> );
+		renderWithInbox( <NodePanel { ...defaultProps } /> );
 
 		await waitForComponentToBeInitializedWithSelectedTab( getNotificationTabs()[ 0 ].title );
 
@@ -158,7 +149,7 @@ describe( 'NotePanel', () => {
 	} );
 
 	it( 'can title a page and take other header actions', async () => {
-		renderWithProvider(
+		renderWithInbox(
 			<NodePanel
 				{ ...defaultProps }
 				headingLevel={ 1 }
@@ -191,14 +182,14 @@ describe( 'NotePanel', () => {
 			markAllAsRead = false
 		) => {
 			initWpcom( { req: { get: async () => ( { notes: [ { id: unreadNote.id } ] } ) } } );
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en" features={ { markAllAsRead } }>
 					<NodePanel { ...defaultProps } { ...props } />
 				</AppProvider>
 			);
 			act( () => {
-				store.dispatch( actions.notes.addNotes( [ unreadNote ] ) );
-				store.dispatch( actions.ui.loadedNotes() );
+				inboxData.addNotes( [ unreadNote ] );
+				inboxData.loadedNotes();
 			} );
 		};
 

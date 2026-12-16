@@ -1,18 +1,13 @@
 import { __ } from '@wordpress/i18n';
 import { starEmpty, starFilled, thumbsUp } from '@wordpress/icons';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
-import { getReferenceId } from '../../panel/helpers/notes';
-import { setLikeStatus } from '../../panel/state/notes/thunks/index';
-import { useAppContext } from '../context';
 import ActionButton from './action-button';
+import { useLikeNote } from './use-note-mutations';
 
 const getStar = ( isLiked ) => ( isLiked ? starFilled : starEmpty );
 
-// eslint-disable-next-line no-shadow
-const LikeButton = ( { commentId, isLiked, isMinimal, note, setLikeStatus } ) => {
-	const { client } = useAppContext();
-
+const LikeButton = ( { commentId, isLiked, isMinimal, note } ) => {
+	const toggleLike = useLikeNote( note );
 	let title;
 
 	if ( isLiked ) {
@@ -33,16 +28,7 @@ const LikeButton = ( { commentId, isLiked, isMinimal, note, setLikeStatus } ) =>
 			isMinimal={ isMinimal }
 			isActive={ isLiked }
 			hotkey="l"
-			onToggle={ () =>
-				setLikeStatus(
-					note.id,
-					getReferenceId( note, 'site' ),
-					getReferenceId( note, 'post' ),
-					getReferenceId( note, 'comment' ),
-					! isLiked,
-					client
-				)
-			}
+			onToggle={ () => toggleLike( ! isLiked ) }
 			text={ isLiked ? __( 'Liked' ) : __( 'Like' ) }
 			title={ title }
 		/>
@@ -56,4 +42,4 @@ LikeButton.propTypes = {
 	note: PropTypes.object.isRequired,
 };
 
-export default connect( null, { setLikeStatus } )( LikeButton );
+export default LikeButton;

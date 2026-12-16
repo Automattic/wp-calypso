@@ -3,11 +3,10 @@
  */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
 import { vi } from 'vitest';
-import { init as initStore } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
+import { inboxData } from '../../inbox-cache';
 import NotificationApp from '../../index';
 import NoteList from '../index';
 import type { FilterName } from '../../types';
@@ -29,7 +28,7 @@ const makeNote = ( id: number, label: string ) => ( {
 	body: [],
 } );
 
-const renderTab = ( store: ReturnType< typeof initStore >, filterName: FilterName = 'all' ) => {
+const renderTab = ( filterName: FilterName = 'all' ) => {
 	const client = {
 		hasMoreNotes: () => false,
 		loadMore: noop,
@@ -37,15 +36,9 @@ const renderTab = ( store: ReturnType< typeof initStore >, filterName: FilterNam
 		retryLoad: vi.fn(),
 	};
 	const view = render(
-		<Provider store={ store }>
-			<AppProvider client={ client as never } locale="en">
-				<NoteList
-					filterName={ filterName }
-					selectedNoteId={ undefined }
-					setSelectedNoteId={ noop }
-				/>
-			</AppProvider>
-		</Provider>
+		<AppProvider client={ client as never } locale="en">
+			<NoteList filterName={ filterName } selectedNoteId={ undefined } setSelectedNoteId={ noop } />
+		</AppProvider>
 	);
 	return { ...view, client };
 };
@@ -58,12 +51,8 @@ describe( 'NoteList when the first load fails', () => {
 	it( 'retries the failed first request and displays the returned notes', async () => {
 		const user = userEvent.setup();
 		const page = { notes: [ makeNote( 1, 'A comment' ) ], last_seen_time: 1 };
-		initStore();
-		const get = vi
-			.fn( ( endpoint, query, callback ) => queueMicrotask( () => callback( null, page ) ) )
-			.mockImplementationOnce( ( endpoint, query, callback ) =>
-				queueMicrotask( () => callback( { status: 503 } ) )
-			);
+		resetInbox();
+		const get = vi.fn().mockRejectedValueOnce( { status: 503 } ).mockResolvedValue( page );
 
 		const wpcom = {
 			req: { get, post: vi.fn().mockResolvedValue( { success: true } ) },
@@ -75,16 +64,52 @@ describe( 'NoteList when the first load fails', () => {
 		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'loads the new host while the previous host still has a pending first page', async () => {
+		resetInbox();
+		const connect = vi.fn();
+		let finish!: ( data: unknown ) => void;
+		const get = vi.fn(
+			() =>
+				new Promise( ( resolve ) => {
+					finish = resolve;
+				} )
+		);
+		const first = { pinghub: { connect }, req: { get, post: vi.fn().mockResolvedValue( {} ) } };
+		const second = {
+			pinghub: { connect: noop },
+			req: {
+				get: vi
+					.fn()
+					.mockResolvedValue( { notes: [ makeNote( 2, 'New host' ) ], last_seen_time: 1 } ),
+				post: vi.fn().mockResolvedValue( {} ),
+			},
+		};
+		const panel = render( <NotificationApp wpcom={ first } /> );
+		await waitFor( () => expect( get ).toHaveBeenCalled() );
+		panel.rerender( <NotificationApp wpcom={ second } /> );
+		await screen.findByRole( 'button', { name: 'New host' } );
+		const receive = connect.mock.calls[ 0 ][ 1 ];
+		await act( async () => {
+			receive( null, {
+				response: { type: 'message', data: JSON.stringify( { action: 'push', note_id: 4 } ) },
+			} );
+			finish( { notes: [ makeNote( 3, 'Previous host' ) ], last_seen_time: 1 } );
+		} );
+		expect( screen.queryByRole( 'button', { name: 'Previous host' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'button', { name: 'New host' } ) ).toBeVisible();
+		expect( second.req.get ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'replaces the spinner with an error and announces it', async () => {
-		const store = initStore();
-		const { container } = renderTab( store );
+		resetInbox();
+		const { container } = renderTab();
 		expect( container.querySelector( '.components-spinner' ) ).toBeTruthy();
 
 		act( () => {
-			store.dispatch( actions.ui.loadNotesFailed() );
+			inboxData.loadNotesFailed();
 		} );
 
-		expect( screen.getByText( ERROR_MESSAGE ) ).toBeVisible();
+		expect( await screen.findByText( ERROR_MESSAGE ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toBeVisible();
 		expect( container.querySelector( '.components-spinner' ) ).toBeNull();
 		await waitFor( () =>
@@ -94,9 +119,9 @@ describe( 'NoteList when the first load fails', () => {
 
 	it( 'tries again once per click', async () => {
 		const user = userEvent.setup();
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
-		const { client } = renderTab( store );
+		resetInbox();
+		inboxData.loadNotesFailed();
+		const { client } = renderTab();
 
 		await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
@@ -105,10 +130,10 @@ describe( 'NoteList when the first load fails', () => {
 	} );
 
 	it( 'announces an error that was already there when the list opened', async () => {
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
+		resetInbox();
+		inboxData.loadNotesFailed();
 
-		renderTab( store );
+		renderTab();
 
 		await waitFor( () =>
 			expect( screen.getByRole( 'status' ) ).toHaveTextContent( ERROR_MESSAGE )
@@ -117,74 +142,78 @@ describe( 'NoteList when the first load fails', () => {
 
 	it( 'moves focus to the first note when a retry brings the notes', async () => {
 		const user = userEvent.setup();
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
-		const { container } = renderTab( store );
+		resetInbox();
+		inboxData.loadNotesFailed();
+		const { container } = renderTab();
 
 		await user.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
 		act( () => {
-			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'A comment' ) ] ) );
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.addNotes( [ makeNote( 801, 'A comment' ) ] );
+			inboxData.loadedNotes();
 		} );
 
-		expect( container.querySelector( '.dataviews-view-list__item' ) ).toHaveFocus();
-	} );
-
-	it( 'keeps the error up, with the button busy, while a retry is in flight', () => {
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
-		renderTab( store );
-
-		act( () => {
-			store.dispatch( actions.ui.loadNotes() );
-		} );
-
-		expect( screen.getByText( ERROR_MESSAGE ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toHaveAttribute(
-			'aria-disabled',
-			'true'
+		await waitFor( () =>
+			expect( container.querySelector( '.dataviews-view-list__item' ) ).toHaveFocus()
 		);
 	} );
 
-	it( 'shows the notes once a load succeeds', () => {
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
-		renderTab( store );
+	it( 'keeps the error up, with the button busy, while a retry is in flight', async () => {
+		resetInbox();
+		inboxData.loadNotesFailed();
+		renderTab();
 
 		act( () => {
-			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'A comment' ) ] ) );
-			store.dispatch( actions.ui.loadedNotes() );
+			inboxData.loadNotes();
 		} );
 
-		expect( screen.getByText( 'A comment' ) ).toBeVisible();
+		expect( screen.getByText( ERROR_MESSAGE ) ).toBeVisible();
+		await waitFor( () =>
+			expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toHaveAttribute(
+				'aria-disabled',
+				'true'
+			)
+		);
+	} );
+
+	it( 'shows the notes once a load succeeds', async () => {
+		resetInbox();
+		inboxData.loadNotesFailed();
+		renderTab();
+
+		act( () => {
+			inboxData.addNotes( [ makeNote( 801, 'A comment' ) ] );
+			inboxData.loadedNotes();
+		} );
+
+		expect( await screen.findByText( 'A comment' ) ).toBeVisible();
 		expect( screen.queryByText( ERROR_MESSAGE ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the error over notes that another tab loaded', () => {
-		const store = initStore();
-		store.dispatch( actions.ui.loadNotesFailed() );
-		store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'A comment' ) ] ) );
-		store.dispatch( actions.notes.setFilteredNoteIds( 'comments', [ 801 ] ) );
-		store.dispatch( actions.ui.loadedNotes( { filter: 'comments' } ) );
+		resetInbox();
+		inboxData.loadNotesFailed();
+		inboxData.addNotes( [ makeNote( 801, 'A comment' ) ] );
+		inboxData.setFilteredNoteIds( 'comments', [ 801 ] );
+		inboxData.loadedNotes( { filter: 'comments' } );
 
-		renderTab( store );
+		renderTab();
 
 		expect( screen.getByText( ERROR_MESSAGE ) ).toBeVisible();
 		expect( screen.queryByText( 'A comment' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows a filtered tab’s error on that tab only', () => {
-		const store = initStore();
-		store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'A comment' ) ] ) );
-		store.dispatch( actions.ui.loadedNotes() );
-		store.dispatch( actions.ui.loadNotesFailed( { filter: 'unread' } ) );
+		resetInbox();
+		inboxData.addNotes( [ makeNote( 801, 'A comment' ) ] );
+		inboxData.loadedNotes();
+		inboxData.loadNotesFailed( { filter: 'unread' } );
 
-		const allTab = renderTab( store );
+		const allTab = renderTab();
 		expect( screen.getByText( 'A comment' ) ).toBeVisible();
 		expect( screen.queryByText( ERROR_MESSAGE ) ).not.toBeInTheDocument();
 		allTab.unmount();
 
-		renderTab( store, 'unread' as FilterName );
+		renderTab( 'unread' as FilterName );
 		expect( screen.getByText( ERROR_MESSAGE ) ).toBeVisible();
 	} );
 } );

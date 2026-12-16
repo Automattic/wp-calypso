@@ -4,10 +4,10 @@ import {
 } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import PropTypes from 'prop-types';
-import { connect } from 'react-redux';
 import { getActions, getReferenceId } from '../../panel/helpers/notes';
 import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
 import getIsNoteLiked from '../../panel/state/selectors/get-is-note-liked';
+import { useInboxQuery } from '../use-inbox-query';
 import AnswerPromptButton from './button-answer-prompt';
 import ApproveButton from './button-approve';
 import EditButton from './button-edit';
@@ -43,7 +43,9 @@ export const getInitialReplyValue = ( note ) => {
 	return getType( note ) === 'post' ? __( 'Reply to post…' ) : __( 'Reply to comment…' );
 };
 
-const ActionsPane = ( { isApproved, isLiked, note, goBack } ) => {
+const ActionsPane = ( { note, goBack } ) => {
+	const isApproved = useInboxQuery( ( state ) => getIsNoteApproved( state, note ) );
+	const isLiked = useInboxQuery( ( state ) => getIsNoteLiked( state, note ) );
 	const actions = getActions( note );
 	const hasAction = ( types ) =>
 		[].concat( types ).some( ( type ) => actions.hasOwnProperty( type ) );
@@ -84,15 +86,8 @@ const ActionsPane = ( { isApproved, isLiked, note, goBack } ) => {
 };
 
 ActionsPane.propTypes = {
-	isApproved: PropTypes.bool.isRequired,
-	isLiked: PropTypes.bool.isRequired,
 	note: PropTypes.object.isRequired,
 	goBack: PropTypes.func.isRequired,
 };
 
-const mapStateToProps = ( state, { note } ) => ( {
-	isApproved: getIsNoteApproved( state, note ),
-	isLiked: getIsNoteLiked( state, note ),
-} );
-
-export default connect( mapStateToProps )( ActionsPane );
+export default ActionsPane;

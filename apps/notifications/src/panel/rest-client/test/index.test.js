@@ -6,6 +6,7 @@ import { addTracksSurface } from '../../helpers/stats';
 import { store, init as initState } from '../../state';
 import actions from '../../state/actions';
 import { addListeners, removeListeners } from '../../state/create-listener-middleware';
+import { legacyData } from '../../state/legacy-data';
 import getAllNotes from '../../state/selectors/get-all-notes';
 import getFilteredLoading from '../../state/selectors/get-filtered-loading';
 import getFilteredNoteIds from '../../state/selectors/get-filtered-note-ids';
@@ -83,7 +84,7 @@ describe( 'RestClient', () => {
 				},
 			},
 		} );
-		client = new Client();
+		client = new Client( legacyData );
 		// Pretend the panel is open without going through setVisibility(), which
 		// would kick off an unrelated fetch.
 		client.isVisible = true;

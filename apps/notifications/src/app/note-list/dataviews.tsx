@@ -3,12 +3,12 @@ import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
 import { createContext, useContext } from 'react';
-import { useSelector } from 'react-redux';
 import { html } from '../../panel/indices-to-html';
 import getIsNotePendingApproval from '../../panel/state/selectors/get-is-note-pending-approval';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import NoteIcon from '../note-icon';
 import { getNotePreview } from '../note-simplified';
+import { useInboxQuery } from '../use-inbox-query';
 import { getTypeIcon } from './type-icons';
 import type { LayoutStyle, Note, Range, Subject } from '../types';
 import type { Field } from '@wordpress/dataviews';
@@ -74,11 +74,11 @@ export const SelectedNoteIdContext = createContext< string | undefined >( undefi
 // Row state is read here rather than from the item: DataViews keeps its own copy of
 // rendered rows and only refreshes those in the current window.
 const useIsUnapproved = ( note: Note ) =>
-	useSelector( ( state ) => getIsNotePendingApproval( state, note ) );
+	useInboxQuery( ( state ) => getIsNotePendingApproval( state, note ) );
 
 const NoteSubject = ( { note, subject }: { note: Note; subject: string } ) => {
 	const isActive = useContext( SelectedNoteIdContext ) === note.id.toString();
-	const isRead = useSelector( ( state ) => getIsNoteRead( state, note ) );
+	const isRead = useInboxQuery( ( state ) => getIsNoteRead( state, note ) );
 	const isUnapproved = useIsUnapproved( note );
 
 	return (

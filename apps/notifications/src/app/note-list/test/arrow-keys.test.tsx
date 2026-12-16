@@ -4,10 +4,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { Provider } from 'react-redux';
-import { init as initStore } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
+import { resetInbox } from '../../../testing-library/reset-inbox';
 import { AppProvider } from '../../context';
+import { inboxData } from '../../inbox-cache';
 import NoteList from '../index';
 
 const noop = () => {};
@@ -40,23 +39,19 @@ const OpenableNoteList = ( { openNoteOnArrowKeys }: { openNoteOnArrowKeys?: bool
 };
 
 const renderNoteList = ( props: { openNoteOnArrowKeys?: boolean } = {} ) => {
-	const store = initStore();
+	resetInbox();
 	// Newest first: 803, 802, 801.
-	store.dispatch(
-		actions.notes.addNotes( [
-			makeNote( 801, 'First comment' ),
-			makeNote( 802, 'Second comment' ),
-			makeNote( 803, 'Third comment' ),
-		] )
-	);
-	store.dispatch( actions.ui.loadedNotes() );
+	inboxData.addNotes( [
+		makeNote( 801, 'First comment' ),
+		makeNote( 802, 'Second comment' ),
+		makeNote( 803, 'Third comment' ),
+	] );
+	inboxData.loadedNotes();
 
 	return render(
-		<Provider store={ store }>
-			<AppProvider client={ client as never } locale="en">
-				<OpenableNoteList { ...props } />
-			</AppProvider>
-		</Provider>
+		<AppProvider client={ client as never } locale="en">
+			<OpenableNoteList { ...props } />
+		</AppProvider>
 	);
 };
 

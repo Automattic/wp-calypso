@@ -3,14 +3,10 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
 import { vi } from 'vitest';
-import { init as initWpcom } from '../../../panel/rest-client/wpcom';
-import { store } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
-import { approveNote } from '../../../panel/state/notes/actions';
-import { renderWithProvider } from '../../../testing-library';
+import { renderWithInbox } from '../../../testing-library';
 import { AppProvider } from '../../context';
+import { init as initWpcom } from '../../requests';
 import NoteActions from '../actions';
 import SimplifiedActions from '../simplified-actions';
 
@@ -37,31 +33,11 @@ vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	},
 } ) );
 
-// Approving updates the store, and when the request lands and whether marking as spam works are
-// up to each test, so no request is made.
 const { approveRequest, spamNote, trashNote } = vi.hoisted( () => ( {
 	approveRequest: vi.fn(),
 	spamNote: vi.fn(),
 	trashNote: vi.fn(),
 } ) );
-vi.mock( '../../../panel/state/notes/thunks', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '../../../panel/state/notes/thunks' ) >() ),
-	setApproveStatus:
-		( noteId: number, _siteId: number, _commentId: number, isApproved: boolean ) =>
-		( dispatch: ( action: unknown ) => void ) => {
-			dispatch( approveNote( noteId, isApproved ) );
-			return approveRequest( isApproved );
-		},
-	spamNote:
-		( ...args: unknown[] ) =>
-		() =>
-			spamNote( ...args ),
-	trashNote:
-		( ...args: unknown[] ) =>
-		() =>
-			trashNote( ...args ),
-} ) );
-
 const note = {
 	id: 1,
 	type: 'comment',
@@ -81,9 +57,26 @@ const note = {
 	meta: { ids: { site: 10, comment: 20, post: 30 } },
 } as never;
 
+beforeEach( () => {
+	initWpcom( {
+		req: {
+			get: async () => ( {} ),
+			put: ( _path: string, _query: unknown, { status }: { status: string } ) => {
+				if ( status === 'spam' ) {
+					return spamNote();
+				}
+				if ( status === 'trash' ) {
+					return trashNote();
+				}
+				return approveRequest( status === 'approved' );
+			},
+		},
+	} );
+} );
+
 describe( 'comment action placement', () => {
 	it( 'renders Spam and Trash as inline action buttons alongside the safe actions', () => {
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<NoteActions note={ note } goBack={ noop } />
 			</AppProvider>
@@ -98,7 +91,7 @@ describe( 'comment action placement', () => {
 	} );
 
 	it( 'collects the comment actions in the Actions menu in the simplified layout', async () => {
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<SimplifiedActions note={ note } goBack={ noop } />
 			</AppProvider>
@@ -120,35 +113,45 @@ describe( 'comment action placement', () => {
 			body: [ { type: 'comment', text: 'A short reply', actions } ],
 		} ) as never;
 
-	it( 'restores the original like button after a failed request and a refresh', async () => {
-		vi.useFakeTimers();
-		try {
-			const getNote = vi.fn();
-			const post = vi.fn().mockRejectedValue( new Error( 'Offline' ) );
-			initWpcom( { req: { post } } );
-			renderWithProvider(
-				<AppProvider client={ { getNote } as never } locale="en">
-					<SimplifiedActions note={ pendingNote( { 'like-comment': false } ) } goBack={ noop } />
-				</AppProvider>
-			);
-			fireEvent.click( screen.getByRole( 'button', { name: 'Like comment' } ) );
-			await act( async () => {
-				await vi.advanceTimersByTimeAsync( 1 );
-			} );
-			expect( post ).toHaveBeenCalledTimes( 1 );
-			expect( getNote ).toHaveBeenCalledWith( 1 );
-			expect( screen.getByRole( 'button', { name: 'Remove like from comment' } ) ).toBeVisible();
-			await act( async () => {
-				await vi.advanceTimersByTimeAsync( 10000 );
-			} );
-			expect( screen.getByRole( 'button', { name: 'Like comment' } ) ).toBeVisible();
-		} finally {
-			vi.useRealTimers();
+	it.each( [
+		[ 'like-comment', 'Like comment', 'Remove like from comment' ],
+		[ 'approve-comment', 'Approve comment', 'Unapprove comment' ],
+	] )(
+		'restores the original button after a failed %s request and a refresh',
+		async ( action, original, optimistic ) => {
+			vi.useFakeTimers();
+			try {
+				const getNote = vi.fn();
+				const request = vi.fn().mockRejectedValue( new Error( 'Offline' ) );
+				initWpcom( { req: { post: request, put: request } } );
+				renderWithInbox(
+					<AppProvider
+						client={ { getNote } as never }
+						locale="en"
+						features={ { expandedActions: true } }
+					>
+						<SimplifiedActions note={ pendingNote( { [ action ]: false } ) } goBack={ noop } />
+					</AppProvider>
+				);
+				fireEvent.click( screen.getByRole( 'button', { name: original } ) );
+				await act( async () => {
+					await vi.advanceTimersByTimeAsync( 1 );
+				} );
+				expect( request ).toHaveBeenCalledTimes( 1 );
+				expect( getNote ).toHaveBeenCalledWith( 1 );
+				expect( screen.getByRole( 'button', { name: optimistic } ) ).toBeVisible();
+				await act( async () => {
+					await vi.advanceTimersByTimeAsync( 10000 );
+				} );
+				expect( screen.getByRole( 'button', { name: original } ) ).toBeVisible();
+			} finally {
+				vi.useRealTimers();
+			}
 		}
-	} );
+	);
 
 	it( 'puts Approve beside Like instead of in the menu while the comment is pending', async () => {
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<SimplifiedActions
 					note={ pendingNote( {
@@ -170,7 +173,7 @@ describe( 'comment action placement', () => {
 	} );
 
 	it( 'drops the Actions menu when Approve is the only moderation action', () => {
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<SimplifiedActions note={ pendingNote( { 'approve-comment': false } ) } goBack={ noop } />
 			</AppProvider>
@@ -183,17 +186,15 @@ describe( 'comment action placement', () => {
 	// The same footer shows the next note opened while a request is out, as with j or k in the panel.
 	const otherNote = ( shown: never ) => ( { ...( shown as object ), id: 2 } ) as never;
 	const show = ( ui: React.ReactElement ) => (
-		<Provider store={ store }>
-			<AppProvider client={ null } locale="en">
-				{ ui }
-			</AppProvider>
-		</Provider>
+		<AppProvider client={ null } locale="en">
+			{ ui }
+		</AppProvider>
 	);
 
 	it( 'shows a pending Mark as spam as busy only on the notes it was chosen on', async () => {
 		const user = userEvent.setup();
 		spamNote.mockReset().mockImplementation( () => new Promise( () => {} ) );
-		const { rerender } = renderWithProvider(
+		const { rerender } = renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<SimplifiedActions note={ note } goBack={ noop } />
 			</AppProvider>
@@ -218,7 +219,7 @@ describe( 'comment action placement', () => {
 	it( 'shows a pending Trash as busy only on the note it was pressed on', async () => {
 		const user = userEvent.setup();
 		trashNote.mockReset().mockImplementation( () => new Promise( () => {} ) );
-		const { rerender } = renderWithProvider(
+		const { rerender } = renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<NoteActions note={ note } goBack={ noop } />
 			</AppProvider>
@@ -243,14 +244,11 @@ describe( 'comment action placement', () => {
 		trashNote
 			.mockReset()
 			.mockImplementation( () => new Promise( ( _resolve, reject ) => ( fail = reject ) ) );
-		renderWithProvider(
+		renderWithInbox(
 			<AppProvider client={ null } locale="en">
 				<NoteActions note={ note } goBack={ noop } />
 			</AppProvider>
 		);
-		act( () => {
-			store.dispatch( actions.ui.enableKeyboardShortcuts() );
-		} );
 
 		await user.keyboard( 't' );
 		await user.keyboard( 't' );
@@ -259,9 +257,11 @@ describe( 'comment action placement', () => {
 
 		await act( async () => fail( new Error( 'Offline' ) ) );
 
-		expect( screen.getByRole( 'button', { name: 'Trash comment' } ) ).not.toHaveAttribute(
-			'aria-disabled',
-			'true'
+		await waitFor( () =>
+			expect( screen.getByRole( 'button', { name: 'Trash comment' } ) ).not.toHaveAttribute(
+				'aria-disabled',
+				'true'
+			)
 		);
 
 		await user.keyboard( 't' );
@@ -280,14 +280,11 @@ describe( 'comment action placement', () => {
 			approveRequest
 				.mockReset()
 				.mockImplementation( () => new Promise< void >( ( resolve ) => ( land = resolve ) ) );
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en">
 					<NoteActions note={ pendingNote( { 'approve-comment': false } ) } goBack={ noop } />
 				</AppProvider>
 			);
-			act( () => {
-				store.dispatch( actions.ui.enableKeyboardShortcuts() );
-			} );
 
 			for ( const key of keys ) {
 				await user.keyboard( key );
@@ -309,17 +306,15 @@ describe( 'comment action placement', () => {
 	describe( 'with expanded actions, as on the full page', () => {
 		const approve = () => screen.getByRole( 'button', { name: 'Approve comment' } );
 		const renderExpanded = ( expandedNote: never ) =>
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ expandedNote } goBack={ noop } />
 				</AppProvider>
 			);
 		const expanded = ( shown: never ) => (
-			<Provider store={ store }>
-				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
-					<SimplifiedActions note={ shown } goBack={ noop } />
-				</AppProvider>
-			</Provider>
+			<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
+				<SimplifiedActions note={ shown } goBack={ noop } />
+			</AppProvider>
 		);
 
 		beforeEach( () => {
@@ -424,7 +419,7 @@ describe( 'comment action placement', () => {
 			const user = userEvent.setup();
 			const goBack = vi.fn();
 			spamNote.mockResolvedValue( undefined );
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
@@ -440,7 +435,7 @@ describe( 'comment action placement', () => {
 			const user = userEvent.setup();
 			const goBack = vi.fn();
 			spamNote.mockRejectedValue( { status: 500 } );
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en" features={ { expandedActions: true } }>
 					<SimplifiedActions note={ note } goBack={ goBack } />
 				</AppProvider>
@@ -583,7 +578,7 @@ describe( 'comment action placement', () => {
 		} );
 
 		it( 'leaves the panel as it is', () => {
-			renderWithProvider(
+			renderWithInbox(
 				<AppProvider client={ null } locale="en">
 					<SimplifiedActions note={ note } goBack={ noop } />
 				</AppProvider>

@@ -6,20 +6,12 @@ import { markAllNotificationsReadMutation } from '@automattic/api-queries';
 import { vi } from 'vitest';
 import { reportError, reportRequestError } from '../../../panel/helpers/log-error';
 import { addTracksSurface } from '../../../panel/helpers/stats';
-import { init as initWpcom, wpcom } from '../../../panel/rest-client/wpcom';
-import { store, init as initState } from '../../../panel/state';
-import actions from '../../../panel/state/actions';
 import getIsNoteRead from '../../../panel/state/selectors/get-is-note-read';
+import { resetInbox } from '../../../testing-library/reset-inbox';
+import { getInbox, inboxData } from '../../inbox-cache';
 import { queryClient } from '../../query-client';
+import { init as initWpcom } from '../../requests';
 import markAllRead from '../mark-all-read-action';
-
-vi.mock( 'calypso/lib/wp', () => ( {
-	default: {
-		get req() {
-			return wpcom().req;
-		},
-	},
-} ) );
 
 vi.mock( '../../../panel/helpers/log-error', () => ( {
 	reportError: vi.fn(),
@@ -46,7 +38,7 @@ describe( 'markAllRead', () => {
 	let restClient;
 	let markAllAsRead;
 
-	const isRead = ( note ) => getIsNoteRead( store.getState(), note );
+	const isRead = ( note ) => getIsNoteRead( getInbox(), note );
 	const storedStatus = ( note ) => localStorage.getItem( `note_read_status_${ note.id }` );
 
 	beforeEach( () => {
@@ -55,8 +47,7 @@ describe( 'markAllRead', () => {
 		vi.mocked( reportError ).mockClear();
 		vi.mocked( reportRequestError ).mockClear();
 
-		// The redux store is a shared singleton; re-init it so each test starts empty.
-		initState();
+		resetInbox();
 
 		postCalls = [];
 		const provider = {
@@ -77,7 +68,7 @@ describe( 'markAllRead', () => {
 				.execute( time );
 		restClient = { refreshFilteredNotes: vi.fn() };
 
-		store.dispatch( actions.notes.addNotes( [ older, alreadyRead, newest ] ) );
+		inboxData.addNotes( [ older, alreadyRead, newest ] );
 	} );
 
 	it( 'asks the server to mark everything up to the newest loaded note, and sends nothing else', async () => {
@@ -111,7 +102,7 @@ describe( 'markAllRead', () => {
 	} );
 
 	it( 'marks a note as read that was marked as unread on this device', async () => {
-		store.dispatch( actions.notes.unreadNote( alreadyRead.id ) );
+		inboxData.unreadNote( alreadyRead.id );
 		localStorage.setItem( `note_read_status_${ alreadyRead.id }`, '0' );
 
 		const marking = markAllRead( restClient, markAllAsRead );
@@ -127,7 +118,7 @@ describe( 'markAllRead', () => {
 		const arrived = makeNote( 4, '2026-06-04T00:00:00+00:00' );
 		const marking = markAllRead( restClient, markAllAsRead );
 
-		store.dispatch( actions.notes.addNotes( [ arrived ] ) );
+		inboxData.addNotes( [ arrived ] );
 		await flushRequests();
 		respond.resolve( { success: true, count: 2 } );
 		await marking;
@@ -183,7 +174,7 @@ describe( 'markAllRead', () => {
 	} );
 
 	it( 'sends nothing when no notes are loaded', async () => {
-		initState();
+		resetInbox();
 
 		await expect( markAllRead( restClient, markAllAsRead ) ).resolves.toBe( false );
 		expect( postCalls ).toEqual( [] );

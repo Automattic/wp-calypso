@@ -1,9 +1,8 @@
 import { reportError, reportRequestError } from '../../panel/helpers/log-error';
 import { getTracksSurface, recordTracksEvent } from '../../panel/helpers/stats';
-import { store } from '../../panel/state';
-import { readNotes } from '../../panel/state/notes/actions';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
+import { getInbox, readNotes } from '../inbox-cache';
 
 const toSeconds = ( timestamp ) => Math.floor( Date.parse( timestamp ) / 1000 );
 
@@ -13,8 +12,7 @@ const toSeconds = ( timestamp ) => Math.floor( Date.parse( timestamp ) / 1000 );
  * Notes newer than the newest loaded one stay unread: they arrived after the count the person saw.
  */
 const markAllRead = async ( restClient, markAllAsRead ) => {
-	const { dispatch, getState } = store;
-	const newestNote = getAllNotes( getState() )[ 0 ];
+	const newestNote = getAllNotes( getInbox() )[ 0 ];
 	if ( ! newestNote ) {
 		return false;
 	}
@@ -35,7 +33,7 @@ const markAllRead = async ( restClient, markAllAsRead ) => {
 
 	recordTracksEvent( 'calypso_notification_mark_all_read', { surface, count: response.count } );
 
-	const state = getState();
+	const state = getInbox();
 	const noteIds = getAllNotes( state )
 		.filter( ( note ) => toSeconds( note.timestamp ) <= time && ! getIsNoteRead( state, note ) )
 		.map( ( note ) => note.id );
@@ -47,7 +45,7 @@ const markAllRead = async ( restClient, markAllAsRead ) => {
 		} catch ( e ) {}
 	} );
 
-	dispatch( readNotes( noteIds ) );
+	readNotes( noteIds );
 	restClient?.refreshFilteredNotes();
 
 	return true;

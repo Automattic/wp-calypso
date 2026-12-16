@@ -1,19 +1,25 @@
 import RestClient from '../panel/rest-client';
-import { init as initAPI } from '../panel/rest-client/wpcom';
-import { store } from '../panel/state';
-import { SET_IS_SHOWING } from '../panel/state/action-types';
-import { addListeners, removeListeners } from '../panel/state/create-listener-middleware';
+import { listen } from './events';
+import { inboxData } from './inbox-cache';
+import { init as initAPI } from './requests';
 
 let client: any;
+let provider: unknown;
+
+let surfacesShowingNotes = 0;
+export const isShowingNotes = () => surfacesShowingNotes > 0;
 
 export type ClientOptions = { includeNoteContext?: boolean };
 
 export function initClient( wpcom: any, options: ClientOptions = {} ) {
-	initAPI( wpcom );
-
-	if ( ! client ) {
-		client = new RestClient( options );
-		client.setVisibility( { isShowing: false, isVisible: ! document.hidden } );
+	const nextProvider = initAPI( wpcom );
+	if ( client && provider === nextProvider ) {
+		return;
+	}
+	provider = nextProvider;
+	if ( client ) {
+		client.dispose();
+	} else {
 		document.addEventListener( 'visibilitychange', () => {
 			client.setVisibility( { isShowing: client.isShowing, isVisible: ! document.hidden } );
 			if ( ! document.hidden ) {
@@ -21,16 +27,15 @@ export function initClient( wpcom: any, options: ClientOptions = {} ) {
 			}
 		} );
 	}
+	client = new RestClient( inboxData, options );
+	client.setVisibility( { isShowing: isShowingNotes(), isVisible: ! document.hidden } );
 }
 
 export function getClient() {
 	return client;
 }
 
-let surfacesShowingNotes = 0;
-
 function setIsShowing( isShowing: boolean ) {
-	store.dispatch( { type: SET_IS_SHOWING, isShowing } );
 	client?.setVisibility( { isShowing, isVisible: ! document.hidden } );
 }
 
@@ -69,7 +74,7 @@ export function subscribeUnseenCount(
 
 	const handlers = {
 		APP_RENDER_NOTES: [
-			( _store: unknown, action: unknown ) => {
+			( _source: unknown, action: unknown ) => {
 				const { newNoteCount, subscriberNotifications } = action as {
 					newNoteCount: number;
 					subscriberNotifications?: SubscriberNotification[];
@@ -90,7 +95,5 @@ export function subscribeUnseenCount(
 		],
 	};
 
-	store.dispatch( addListeners( handlers ) );
-
-	return () => store.dispatch( removeListeners( handlers ) );
+	return listen( handlers );
 }

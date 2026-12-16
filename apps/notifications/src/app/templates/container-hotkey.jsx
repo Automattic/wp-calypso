@@ -1,8 +1,6 @@
 import PropTypes from 'prop-types';
 import { Component } from 'react';
-import { connect } from 'react-redux';
 import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
-import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { NoteOpenContext, useAppContext } from '../context';
 import { isPanelMounted } from '../panel-mounted';
 
@@ -14,7 +12,7 @@ const handledEvents = new WeakSet();
 
 // A host with a scope, like the full page, shares the window with the rest of its page and with the
 // panel opened over it. It leaves every key press to a mounted panel, and otherwise takes those from
-// inside the scope or with nothing focused. It doesn't use the shared on/off switch, which a reply
+// inside the scope or with nothing focused. It doesn't use the panel’s on/off switch, which a reply
 // box turns back on only if React sees it lose focus.
 const isForScope = ( { target }, shortcutScope ) =>
 	! isPanelMounted() &&
@@ -81,14 +79,13 @@ export class HotkeyContainer extends Component {
 	}
 }
 
-const mapStateToProps = ( state ) => ( {
-	keyboardShortcutsAreEnabled: getKeyboardShortcutsEnabled( state ),
-} );
-
-const ConnectedHotkeyContainer = connect( mapStateToProps )( HotkeyContainer );
-
 export default function ScopedHotkeyContainer( props ) {
-	const { shortcutScope } = useAppContext();
-
-	return <ConnectedHotkeyContainer shortcutScope={ shortcutScope } { ...props } />;
+	const { shortcutScope, keyboardShortcutsEnabled: enabled } = useAppContext();
+	return (
+		<HotkeyContainer
+			keyboardShortcutsAreEnabled={ enabled }
+			shortcutScope={ shortcutScope }
+			{ ...props }
+		/>
+	);
 }

@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { recordTracksEvent } from '../../panel/helpers/stats';
-import { store, init as initState } from '../../panel/state';
-import actions from '../../panel/state/actions';
+import { resetInbox } from '../../testing-library/reset-inbox';
+import { inboxData } from '../inbox-cache';
 import NotificationApp from '../index';
 
 vi.mock( '../../panel/helpers/stats', () => ( { recordTracksEvent: vi.fn() } ) );
@@ -19,28 +19,30 @@ vi.mock( '../../panel/rest-client', () => ( {
 		};
 	} ),
 } ) );
-vi.mock( '../../panel/rest-client/wpcom', () => ( {
+vi.mock( 'calypso/lib/wp', () => {
+	const provider = { req: { get: async () => ( { notes: [], suggestions: [] } ) } };
+	return { default: provider };
+} );
+vi.mock( '../requests', () => ( {
 	init: vi.fn(),
 	markReadStatus: vi.fn(),
 	markPostAsSeen: vi.fn(),
 } ) );
 
 const loadNote = ( id: number, label: string ) => {
-	store.dispatch(
-		actions.notes.addNotes( [
-			{
-				id,
-				type: 'comment',
-				read: 0,
-				noticon: '',
-				timestamp: '2026-06-01T00:00:00+00:00',
-				title: `${ label } title`,
-				subject: [ { text: label, ranges: [], media: [] } ],
-				body: [],
-			},
-		] )
-	);
-	store.dispatch( actions.ui.loadedNotes() );
+	inboxData.addNotes( [
+		{
+			id,
+			type: 'comment',
+			read: 0,
+			noticon: '',
+			timestamp: '2026-06-01T00:00:00+00:00',
+			title: `${ label } title`,
+			subject: [ { text: label, ranges: [], media: [] } ],
+			body: [],
+		},
+	] );
+	inboxData.loadedNotes();
 };
 
 // Opens a note from the list and returns the pane it opens in. The list stays mounted behind it.
@@ -56,7 +58,7 @@ describe( 'NotificationApp full view', () => {
 	} );
 
 	beforeEach( () => {
-		initState();
+		resetInbox();
 		vi.mocked( recordTracksEvent ).mockClear();
 	} );
 
