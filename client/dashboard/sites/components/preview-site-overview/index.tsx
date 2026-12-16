@@ -283,7 +283,7 @@ export default function PreviewSiteOverview( {
 									upsellId="site-overview-preview-launch"
 									upsellFeatureId="plan"
 								>
-									{ __( 'Launch site' ) }
+									{ __( 'Pick a plan & launch' ) }
 								</UpsellCTAButton>
 								<Button
 									__next40pxDefaultSize
