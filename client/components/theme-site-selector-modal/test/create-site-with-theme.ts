@@ -69,6 +69,26 @@ describe( 'waitForActiveTheme', () => {
 		expect( get ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'ends by its deadline when every look stalls', async () => {
+		vi.useFakeTimers();
+		try {
+			get.mockReturnValue( new Promise( () => {} ) );
+			let settled = false;
+			const waiting = waitForActiveTheme( 'new.wordpress.com', 'pub/assembler' ).then(
+				( active ) => {
+					settled = true;
+					return active;
+				}
+			);
+
+			await vi.advanceTimersByTimeAsync( 60000 + 100 );
+			expect( settled ).toBe( true );
+			await expect( waiting ).resolves.toBe( false );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
 	it( 'gives up after its attempts', async () => {
 		get.mockResolvedValue( { id: 'twentytwentyfive' } );
 
@@ -125,6 +145,35 @@ describe( 'waitForSampleContent', () => {
 		await expect( waitForSampleContent( 42, { intervalMs: 0, graceAttempts: 3 } ) ).resolves.toBe(
 			'imported'
 		);
+	} );
+
+	it( 'keeps waiting on an import it has seen, even when a look misses it', async () => {
+		get
+			.mockResolvedValueOnce( pendingWith( { status: 'queued' } ) )
+			.mockResolvedValueOnce( pendingWith() )
+			.mockResolvedValueOnce( pendingWith() )
+			.mockResolvedValueOnce( pendingWith( { status: 'imported' } ) );
+
+		await expect( waitForSampleContent( 42, { intervalMs: 0 } ) ).resolves.toBe( 'imported' );
+		expect( get ).toHaveBeenCalledTimes( 4 );
+	} );
+
+	it( 'ends by its deadline when every look stalls', async () => {
+		vi.useFakeTimers();
+		try {
+			get.mockReturnValue( new Promise( () => {} ) );
+			let settled = false;
+			const waiting = waitForSampleContent( 42, { requestTimeoutMs: 7000 } ).then( ( status ) => {
+				settled = true;
+				return status;
+			} );
+
+			await vi.advanceTimersByTimeAsync( 60000 + 100 );
+			expect( settled ).toBe( true );
+			await expect( waiting ).resolves.toBeUndefined();
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 
 	it( 'gives up after its attempts, even on a stalled look', async () => {

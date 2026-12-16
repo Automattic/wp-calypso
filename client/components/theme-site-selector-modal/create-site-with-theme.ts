@@ -44,6 +44,7 @@ function withTimeout< T >( request: Promise< T >, ms: number ): Promise< T > {
  * @param options.intervalMs  Milliseconds between looks.
  * @param options.maxAttempts Looks before giving up.
  * @param options.requestTimeoutMs How long one look may take: a stalled one counts as "not yet".
+ * @param options.deadlineMs  How long the whole wait may take, stalled looks included.
  * @returns Whether the theme is active.
  */
 export async function waitForActiveTheme(
@@ -53,14 +54,21 @@ export async function waitForActiveTheme(
 		intervalMs = 2000,
 		maxAttempts = 30,
 		requestTimeoutMs = 10000,
-	}: { intervalMs?: number; maxAttempts?: number; requestTimeoutMs?: number } = {}
+		deadlineMs = 60000,
+	}: {
+		intervalMs?: number;
+		maxAttempts?: number;
+		requestTimeoutMs?: number;
+		deadlineMs?: number;
+	} = {}
 ): Promise< boolean > {
 	const themeId = stylesheet.split( '/' )[ 1 ];
-	for ( let attempt = 0; attempt < maxAttempts; attempt++ ) {
+	const endsAt = Date.now() + deadlineMs;
+	for ( let attempt = 0; attempt < maxAttempts && Date.now() < endsAt; attempt++ ) {
 		try {
 			const active = ( await withTimeout(
 				wpcom.req.get( `/sites/${ siteSlug }/themes/mine`, { apiVersion: '1.1' } ),
-				requestTimeoutMs
+				Math.min( requestTimeoutMs, endsAt - Date.now() )
 			) ) as { id?: string };
 			if ( active?.id === themeId ) {
 				return true;
@@ -68,7 +76,7 @@ export async function waitForActiveTheme(
 		} catch {
 			// Not answering yet counts as "not yet".
 		}
-		await wait( intervalMs );
+		await wait( Math.max( 0, Math.min( intervalMs, endsAt - Date.now() ) ) );
 	}
 	return false;
 }
@@ -78,7 +86,7 @@ type SampleContentStatus = 'queued' | 'importing' | 'imported' | 'failed' | 'ski
 const SAMPLE_CONTENT_DONE: SampleContentStatus[] = [ 'imported', 'failed', 'skipped' ];
 
 /**
- * Waits for the theme's sample content (its demo site's posts, pages and images) to be imported
+ * Waits, up to a minute, for the theme's sample content (its demo site's posts, pages and images) to be imported
  * onto the new site, which WordPress.com queues once the theme is active, reading the preview's
  * `sample_content` from GET wow-funnel/pending.
  *
@@ -91,6 +99,7 @@ const SAMPLE_CONTENT_DONE: SampleContentStatus[] = [ 'imported', 'failed', 'skip
  * @param options.maxAttempts      Looks before giving up.
  * @param options.graceAttempts    Looks without a `sample_content` before deciding none is coming.
  * @param options.requestTimeoutMs How long one look may take: a stalled one counts as "not yet".
+ * @param options.deadlineMs       How long the whole wait may take, stalled looks included.
  * @returns How the import ended, or undefined when none came or it ran out of time.
  */
 export async function waitForSampleContent(
@@ -100,19 +109,24 @@ export async function waitForSampleContent(
 		maxAttempts = 30,
 		graceAttempts = 2,
 		requestTimeoutMs = 10000,
+		deadlineMs = 60000,
 	}: {
 		intervalMs?: number;
 		maxAttempts?: number;
 		graceAttempts?: number;
 		requestTimeoutMs?: number;
+		deadlineMs?: number;
 	} = {}
 ): Promise< SampleContentStatus | undefined > {
+	const endsAt = Date.now() + deadlineMs;
 	let looksWithoutImport = 0;
-	for ( let attempt = 0; attempt < maxAttempts; attempt++ ) {
+	// Once an import has shown up, it's coming: a look that misses it doesn't end the wait.
+	let hasSeenImport = false;
+	for ( let attempt = 0; attempt < maxAttempts && Date.now() < endsAt; attempt++ ) {
 		try {
 			const pending = ( await withTimeout(
 				wpcom.req.get( { path: '/wow-funnel/pending', apiNamespace: 'wpcom/v2' } ),
-				requestTimeoutMs
+				Math.min( requestTimeoutMs, endsAt - Date.now() )
 			) ) as {
 				preview_sites?: Array< {
 					blog_id?: number | string;
@@ -125,13 +139,15 @@ export async function waitForSampleContent(
 			if ( status && SAMPLE_CONTENT_DONE.includes( status ) ) {
 				return status;
 			}
-			if ( ! status && ++looksWithoutImport >= graceAttempts ) {
+			if ( status ) {
+				hasSeenImport = true;
+			} else if ( ! hasSeenImport && ++looksWithoutImport >= graceAttempts ) {
 				return undefined;
 			}
 		} catch {
 			// Not answering yet counts as "not yet".
 		}
-		await wait( intervalMs );
+		await wait( Math.max( 0, Math.min( intervalMs, endsAt - Date.now() ) ) );
 	}
 	return undefined;
 }
