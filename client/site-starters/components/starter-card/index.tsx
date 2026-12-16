@@ -1,5 +1,7 @@
+import { useLocale } from '@automattic/i18n-utils';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import { getDemoHighlights } from 'calypso/site-starters/lib/demo-highlights';
 import {
 	getResizedImageSrcSet,
 	getResizedImageUrl,
@@ -22,7 +24,9 @@ type StarterCardProps = {
 
 export function StarterCard( { starter, isAboveTheFold = false }: StarterCardProps ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const locale = useLocale();
 	const { slug, title, excerpt, image } = starter;
+	const highlights = getDemoHighlights( slug, locale );
 	const imageUrl = image ? getResizedImageUrl( image.url, CARD_IMAGE_WIDTHS[ 1 ] ) : null;
 
 	return (
@@ -49,6 +53,13 @@ export function StarterCard( { starter, isAboveTheFold = false }: StarterCardPro
 			<div className="site-starters-card__meta">
 				<h3 className="site-starters-card__title">{ title }</h3>
 				{ excerpt && <p className="site-starters-card__excerpt">{ excerpt }</p> }
+				{ highlights.length > 0 && (
+					<ul className="site-starters-card__highlights">
+						{ highlights.map( ( highlight ) => (
+							<li key={ highlight }>{ highlight }</li>
+						) ) }
+					</ul>
+				) }
 			</div>
 		</LocalizedLink>
 	);

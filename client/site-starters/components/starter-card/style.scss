@@ -2,26 +2,42 @@
 @import '@automattic/typography/styles/variables';
 @import '@automattic/components/src/styles/typography';
 
+// A card: the starter's home page on top, then what it is and what it has.
 .site-starters-card {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	height: 100%;
+	box-sizing: border-box;
+	border-radius: 16px;
+	background: var( --studio-white );
 	color: var( --studio-gray-100 );
+	transition: box-shadow 0.2s ease-out;
+
+	// The border, drawn over the image so its corners stay round.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var( --studio-gray-5 );
+		pointer-events: none;
+		transition: box-shadow 0.2s ease-out;
+	}
 
 	&:hover,
 	&:focus-visible {
 		color: var( --studio-gray-100 );
+		box-shadow: 0 4px 16px color-mix( in srgb, var( --studio-black ) 6%, transparent );
 
-		.site-starters-card__image::after {
-			background: color-mix( in srgb, var( --studio-black ) 4%, transparent );
+		&::after {
+			box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
 		}
 	}
 
 	&:focus-visible {
 		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
 		outline-offset: 4px;
-		border-radius: 16px;
 	}
 }
 
@@ -29,18 +45,9 @@
 	position: relative;
 	aspect-ratio: 16 / 10;
 	overflow: hidden;
-	border-radius: 16px;
+	border-radius: 16px 16px 0 0;
+	border-block-end: 1px solid var( --studio-gray-5 );
 	background: var( --studio-gray-0 );
-
-	// An inner border that stays on top of the image.
-	&::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		box-shadow: inset 0 0 0 1px color-mix( in srgb, var( --studio-black ) 7%, transparent );
-		transition: background 0.2s ease-out;
-	}
 
 	img {
 		display: block;
@@ -52,81 +59,61 @@
 }
 
 .site-starters-card__meta {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
 	min-width: 0;
+	padding: 16px 20px 20px;
+	font-family: $font-sf-pro-text;
 }
 
 .site-starters-card__title {
-	font-family: $font-sf-pro-text;
-	font-size: rem( 14px );
+	margin: 0;
+	font-size: rem( 16px );
 	font-weight: 500;
-	line-height: 1.4;
+	line-height: 1.375;
 }
 
 .site-starters-card__excerpt {
 	margin: 0;
-	font-family: $font-sf-pro-text;
-	font-size: rem( 13px );
-	line-height: 1.4;
-	color: var( --studio-gray-50 );
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
+	font-size: rem( 14px );
+	line-height: 1.5;
+	color: var( --studio-gray-60 );
 }
 
-// On devices that can hover, the title appears over the thumbnail. Touch devices keep it below.
-@media ( hover: hover ) {
-	.site-starters-card__meta {
-		position: absolute;
-		inset: auto 0 0;
-		z-index: 1;
-		padding: 32px 18px 16px;
-		border-radius: 0 0 16px 16px;
-		// Dark enough behind the text to read over any screenshot, even big black type.
-		background: linear-gradient(
-			transparent,
-			color-mix( in srgb, var( --studio-gray-100 ) 82%, transparent ) 40%,
-			color-mix( in srgb, var( --studio-gray-100 ) 94%, transparent )
-		);
-		color: var( --studio-white );
-		opacity: 0;
-		transform: translateY( 6px );
-		transition:
-			opacity 0.25s ease-out,
-			transform 0.25s ease-out;
-		pointer-events: none;
-	}
+// A few things the starter has, as a short list.
+.site-starters-card__highlights {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: rem( 13px );
+	line-height: 1.4;
+	color: var( --studio-gray-80 );
 
-	.site-starters-card__title {
-		font-size: rem( 16px );
-		line-height: 1.375;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
+	li {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
 
-	.site-starters-card__excerpt {
-		font-size: rem( 14px );
-		color: color-mix( in srgb, var( --studio-white ) 80%, transparent );
-		-webkit-line-clamp: 1;
-	}
-
-	.site-starters-card:hover,
-	.site-starters-card:focus-visible {
-		.site-starters-card__meta {
-			opacity: 1;
-			transform: none;
+		&::before {
+			content: '';
+			flex: none;
+			width: 4px;
+			height: 4px;
+			border-radius: 50%;
+			background: var( --studio-gray-30 );
+			transform: translateY( -3px );
 		}
 	}
 }
 
 @media ( prefers-reduced-motion: reduce ) {
-	.site-starters-card__image img,
-	.site-starters-card__meta {
-		transition: none !important;
-	}
-
-	.site-starters-card:hover .site-starters-card__image img {
-		object-position: top center;
+	.site-starters-card,
+	.site-starters-card::after {
+		transition: none;
 	}
 }
