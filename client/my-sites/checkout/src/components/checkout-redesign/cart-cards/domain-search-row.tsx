@@ -30,15 +30,12 @@ export function DomainSearchRow( {
 	siteId,
 	isFirst = false,
 	hasFreeFirstYear = false,
-	planMonths,
 }: {
 	/** None in a siteless cart: the search then adds to the logged-out (or no-site) cart. */
 	siteId?: number;
 	isFirst?: boolean;
 	/** The plan gives a domain its first year free, and the line under "Add a domain" says so. */
 	hasFreeFirstYear?: boolean;
-	/** The plan's term in the cart, which an added domain starts at. */
-	planMonths?: number | string | null;
 } ) {
 	const translate = useTranslate();
 	const label = String( isFirst ? translate( 'Add a domain' ) : translate( 'Add another domain' ) );
@@ -66,9 +63,9 @@ export function DomainSearchRow( {
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
 			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
-				isSignup ? getSignupDomain( product, planMonths ) : product,
+				isSignup ? getSignupDomain( product ) : product,
 		} ),
-		[ setQuery, clearQuery, planMonths, isSignup ]
+		[ setQuery, clearQuery, isSignup ]
 	);
 
 	const field = (

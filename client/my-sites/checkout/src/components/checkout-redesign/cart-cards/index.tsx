@@ -94,6 +94,10 @@ export function CartCards( {
 	const isDomain = ( product: ResponseCartProduct ) =>
 		isDomainProduct( product ) || isDomainTransfer( product );
 	const plans = products.filter( isNewPlan );
+	// A plan switched to monthly keeps its `domain_to_bundle`, but the domain isn't free.
+	const plansWithFreeDomain = plans.filter(
+		( plan ) => Number( plan.months_per_bill_period ) >= 12
+	);
 	const domains = products.filter( ( product ) => ! isNewPlan( product ) && isDomain( product ) );
 	// The plan's own domain first, as the domain search's cart lists it. The
 	// free year can move to another domain when a length changes; the rows
@@ -213,18 +217,15 @@ export function CartCards( {
 				<DomainsCard
 					siteId={ siteId }
 					hasSearch={ hasDomainSearch }
-					// A monthly plan has no free domain.
-					hasFreeFirstYear={
-						isSignup && plans.some( ( plan ) => Number( plan.months_per_bill_period ) >= 12 )
-					}
+					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
 					products={ domains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
-					planMonths={ plans[ 0 ]?.months_per_bill_period }
 					planDomain={
-						plans.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra.domain_to_bundle
+						plansWithFreeDomain.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra
+							.domain_to_bundle
 					}
 				/>
 			) }
