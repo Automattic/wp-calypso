@@ -56,8 +56,8 @@ input in the query string, so keep the input small. Its `meta.instructions` are 
 description.
 
 Calypso and the Dashboard don't offer WebMCP tools yet, because they don't set `pagenow`. To add them,
-let `isWpAdminScreen()` accept the app's screens, and let `isAbilityOnCurrentScreen()` match `screens` against the app's
-own prefixed screen ID, such as `calypso:plugins`.
+give `useWebMcpTools()` and `isAbilityOnCurrentScreen()` the app's own prefixed screen ID, such as
+`calypso:plugins`, where they read `pagenow`.
 
 ### When a tool doesn't show up
 
