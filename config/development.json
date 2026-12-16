@@ -237,6 +237,7 @@
 		"themes/showcase-modern": true,
 		"themes/site-redesign": true,
 		"themes/site-redesign-fixtures": true,
+		"themes/try-this-theme": true,
 		"themes/universal-header": true,
 		"titan/iframe-control-panel": false,
 		"two-factor/enhanced-security": true,
