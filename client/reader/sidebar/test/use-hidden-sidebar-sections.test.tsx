@@ -57,7 +57,6 @@ function renderSections( {
 describe( 'useHiddenSidebarSections', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		nock.disableNetConnect();
 	} );
 
 	afterEach( () => {
@@ -86,16 +85,16 @@ describe( 'useHiddenSidebarSections', () => {
 	} );
 
 	it.each( [
-		[ 'nothing', undefined ],
-		[ 'an older list', { [ KEY ]: [ 'lists' ] } ],
-	] )( 'keeps editing off after a failed fetch with %s cached', async ( _label, cached ) => {
+		[ 'nothing', undefined, [] ],
+		[ 'an older list', { [ KEY ]: [ 'lists' ] }, [ 'lists' ] ],
+	] )( 'keeps editing off after a failed fetch with %s cached', async ( _label, cached, shown ) => {
 		nock( API_BASE ).get( PREFERENCES_PATH ).reply( 500, { error: 'server_error' } );
 		const { result, queryClient } = renderSections( { cached: cached as UserPreferences } );
 
 		await waitFor( () => expect( queryClient.getQueryState( queryKey )?.status ).toBe( 'error' ) );
 
 		expect( result.current.canEdit ).toBe( false );
-		expect( result.current.hiddenSections ).toEqual( cached?.[ KEY ] ?? [] );
+		expect( result.current.hiddenSections ).toEqual( shown );
 	} );
 
 	it( 'saves the new list, keeps other preferences, and records the event only once saved', async () => {
@@ -131,6 +130,21 @@ describe( 'useHiddenSidebarSections', () => {
 			[ KEY ]: [ 'social', 'tags' ],
 			'reader-seen-posts': false,
 		} );
+	} );
+
+	it( 'shows a hidden section again when it is turned back on', async () => {
+		mockFetch( [ 'social', 'tags' ] );
+		mockSave( [ 'tags' ] );
+		const { result } = renderSections( {} );
+		await waitFor( () => expect( result.current.canEdit ).toBe( true ) );
+
+		await act( () => result.current.setSectionHidden( 'social', false ) );
+
+		expect( result.current.hiddenSections ).toEqual( [ 'tags' ] );
+		expect( mockRecordTracks ).toHaveBeenCalledWith(
+			'calypso_reader_sidebar_section_visibility_toggled',
+			{ section: 'social', hidden: 0 }
+		);
 	} );
 
 	it( 'rolls back, refetches and shows an error notice when a save fails', async () => {

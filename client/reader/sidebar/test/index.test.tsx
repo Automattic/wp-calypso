@@ -147,23 +147,30 @@ describe( 'ReaderSidebar', () => {
 			);
 		} );
 
-		it( 'leaves out only the hidden sections and keeps the customize button', () => {
-			render(
-				new ReaderSidebar( {
-					...defaultProps,
-					isSectionVisible: ( section: string ) => section === 'lists',
-				} ).renderSidebarMenu()
-			);
+		it.each( [
+			[ 'social', [ 'Lists', 'Tags' ] ],
+			[ 'lists', [ 'Connections', 'Tags' ] ],
+			[ 'tags', [ 'Connections', 'Lists' ] ],
+		] )(
+			'leaves out only %s when it is hidden and keeps the customize button',
+			( hidden, shown ) => {
+				render(
+					new ReaderSidebar( {
+						...defaultProps,
+						isSectionVisible: ( section: string ) => section !== hidden,
+					} ).renderSidebarMenu()
+				);
 
-			expect( screen.queryByText( 'Connections' ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'Tags' ) ).not.toBeInTheDocument();
-			expect( screen.getByText( 'Lists' ) ).toBeVisible();
-			expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
-		} );
+				expect(
+					screen.getAllByText( /^(Connections|Lists|Tags)$/ ).map( ( item ) => item.textContent )
+				).toEqual( shown );
+				expect( screen.getByRole( 'button', { name: 'Customize sidebar' } ) ).toBeVisible();
+			}
+		);
 
 		it( 'toggles a section without shifting layout focus to the content', async () => {
 			const user = userEvent.setup();
-			const instance = new ReaderSidebar( defaultProps );
+			const instance = new ReaderSidebar( { ...defaultProps, hiddenSections: [ 'social' ] } );
 
 			render(
 				// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -173,7 +180,7 @@ describe( 'ReaderSidebar', () => {
 			await user.click( screen.getByRole( 'button', { name: 'Customize sidebar' } ) );
 			await user.click( screen.getByRole( 'checkbox', { name: 'Social feeds' } ) );
 
-			expect( defaultProps.setSectionHidden ).toHaveBeenCalledWith( 'social', true );
+			expect( defaultProps.setSectionHidden ).toHaveBeenCalledWith( 'social', false );
 			expect( defaultProps.setNextLayoutFocus ).not.toHaveBeenCalled();
 		} );
 	} );
