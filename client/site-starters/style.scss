@@ -13,7 +13,8 @@
 			z-index: z-index( 'root', '.main' ) - 1;
 		}
 
-		a {
+		// Let individual links, including the starter's theme, opt into an underline.
+		:where( & ) a {
 			text-decoration: none;
 		}
 	}
