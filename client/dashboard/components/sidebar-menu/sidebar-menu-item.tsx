@@ -47,7 +47,12 @@ export function SidebarMenuItem( {
 
 	const content =
 		icon || suffix ? (
-			<Stack gap="sm" align="center" justify="flex-start">
+			<Stack
+				className="dashboard-sidebar__menu-item-content"
+				gap="sm"
+				align="center"
+				justify="flex-start"
+			>
 				{ icon && <Icon icon={ icon } size={ 20 } /> }
 				{ label }
 				{ suffix && <span className="dashboard-sidebar__menu-item-suffix">{ suffix }</span> }

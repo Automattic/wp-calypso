@@ -19,6 +19,11 @@
 	}
 }
 
+.dashboard-sidebar__menu-item-content {
+	flex: 1;
+	min-width: 0;
+}
+
 .dashboard-sidebar__menu-item-suffix {
 	display: flex;
 	margin-inline-start: auto;
