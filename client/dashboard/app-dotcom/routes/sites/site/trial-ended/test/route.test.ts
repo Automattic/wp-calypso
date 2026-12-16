@@ -1,25 +1,21 @@
 /**
  * @vitest-environment jsdom
  */
+
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockSiteOverview,
-	mockPreferences,
 	mockSite,
+	mockSiteOverview,
 	renderRoute,
 	testSite,
 } from '../../../../../../test-utils/render-route';
 import '..';
-import '../..';
 import '../../layout';
+import '../..';
 import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/trial-ended', () => {
-	beforeEach( () => {
-		mockPreferences();
-	} );
-
 	test( 'renders', async () => {
 		mockSite( {
 			...testSite,
@@ -54,8 +50,8 @@ describe( '/sites/$siteSlug/trial-ended', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site’s trial hasn’t ended', async () => {
-		mockSiteOverview();
 		mockSite();
+		mockSiteOverview();
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/trial-ended` );
 

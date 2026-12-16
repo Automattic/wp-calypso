@@ -12,6 +12,7 @@ import { defaultUser, queryClient } from '.';
 import type { AppConfig } from '../app/context';
 import type {
 	Domain,
+	EmailAccount,
 	Purchase,
 	Site,
 	SiteMediaStorage,
@@ -57,35 +58,43 @@ beforeEach( () => {
  * matches, so a test can mock any of these itself before it renders.
  */
 function mockParentRoutes() {
-	const api = nock( 'https://public-api.wordpress.com' ).persist();
-
 	// The root route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/me/sites' )
 		.query( ( query ) => query.fields === 'jetpack,URL' )
 		.reply( 200, { sites: [] } );
-	api.get( '/rest/v1.1/me/preferences' ).query( true ).reply( 200, { calypso_preferences: {} } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 
 	// The site route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-menu\/$/ )
 		.query( true )
 		.reply( 200, [] );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-bar$/ )
 		.query( true )
 		.reply( 200, { nodes: [] } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/upgrades' )
 		.query( ( query ) => 'site' in query )
 		.reply( 200, [] );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/wpcom\/v2\/sites\/\d+\/atomic\/transfers\/latest$/ )
 		.query( true )
 		.reply( 404, { code: 'no_transfer', message: 'The site was never transferred.' } );
 
 	// The site settings route.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( /^\/rest\/v1.4\/sites\/\d+\/plans$/ )
 		.query( true )
 		.reply( 200, {
@@ -93,10 +102,15 @@ function mockParentRoutes() {
 		} );
 
 	// The domain routes.
-	api.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains: [] } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/all-domains' )
+		.query( true )
+		.reply( 200, { domains: [] } );
 
 	// The account routes.
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.1/me/two-step' )
 		.query( true )
 		.reply( 200, { two_step_reauthorization_required: false } );
@@ -108,6 +122,10 @@ interface RenderRouteOptions {
 	supports?: Partial< AppConfig[ 'supports' ] >;
 	onCaughtError?: RenderOptions[ 'onCaughtError' ];
 }
+
+// Route tests import these from here, not from `test-utils`: importing `test-utils` first loads
+// `@automattic/calypso-config` before the mock above.
+export { defaultUser, queryClient };
 
 export function renderRoute(
 	url: string,
@@ -181,21 +199,31 @@ export function mockMediaStorage(
 export function mockSiteOverview( site: Site = testSite ) {
 	mockMediaStorage( site );
 
-	const api = nock( 'https://public-api.wordpress.com' ).persist();
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ site.ID }/activity` )
 		.query( true )
 		.reply( 200, { current: { orderedItems: [] } } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
 		.query( true )
 		.reply( 200, { data: { periods: [] } } );
-	api
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/agency/blog/${ site.ID }` )
 		.query( true )
 		.reply( 404, { code: 'not_found', message: 'The site has no agency.' } );
-	api.get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
-	api.get( '/rest/v1.1/domains/suggestions' ).query( true ).reply( 200, [] );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/wow-funnel/pending' )
+		.query( true )
+		.reply( 200, { pending: false } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/domains/suggestions' )
+		.query( true )
+		.reply( 200, [] );
 }
 
 export function mockSites( sites: Site[] = [ testSite ] ) {
@@ -222,6 +250,33 @@ export function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.reply( 200, { calypso_preferences: preferences } );
 }
 
+/** Replies to the check for whether the user is an Automattician, which some pages make. */
+export function mockTeams( teams: { slug: string }[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: teams.length, teams } );
+}
+
+export function mockSmsCountryCodes() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/meta/sms-country-codes/' )
+		.query( true )
+		.reply( 200, [
+			{ code: 'US', country_name: 'United States', name: 'United States', numeric_code: '+1' },
+		] );
+}
+
+export function mockSupportedCountries() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/domains/supported-countries' )
+		.query( true )
+		.reply( 200, [] );
+}
+
 export const testDomain = {
 	domain: 'example.com',
 	blog_id: testSite.ID,
@@ -242,6 +297,16 @@ export function mockDomain( domain: Domain = testDomain ) {
 		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
 		.query( true )
 		.reply( 200, domain );
+}
+
+export function mockMailboxAccounts( accounts: EmailAccount[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get(
+			`/wpcom/v2/sites/${ testDomain.blog_id }/emails/accounts/${ testDomain.domain }/mailboxes`
+		)
+		.query( true )
+		.reply( 200, { accounts } );
 }
 
 export function mockUserSettings( settings: Partial< UserSettings > = {} ) {
@@ -287,4 +352,13 @@ export function mockPurchase( purchase: Purchase = testPurchase ) {
 		.get( `/rest/v1.2/upgrades/${ purchase.ID }` )
 		.query( true )
 		.reply( 200, purchase );
+}
+
+/** Replies to the request for all the user's purchases, which the site route's request is not. */
+export function mockPurchases( purchases: Purchase[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => ! query.site && ! query.type )
+		.reply( 200, purchases );
 }

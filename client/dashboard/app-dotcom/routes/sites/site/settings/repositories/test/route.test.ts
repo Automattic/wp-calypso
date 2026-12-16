@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -16,7 +15,7 @@ import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/repositories', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/hosting/github/installations' )
@@ -30,8 +29,6 @@ describe( '/sites/$siteSlug/settings/repositories', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/repositories` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Repositories' } ) ).toBeVisible();

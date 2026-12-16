@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -15,13 +14,11 @@ import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/sftp-ssh', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/sftp-ssh` );
 
 		expect( await screen.findByRole( 'heading', { name: 'SFTP/SSH' } ) ).toBeVisible();
