@@ -144,13 +144,13 @@
 .site-starter-details__title {
 	margin: 0;
 	font-family: $font-recoleta;
-	font-size: rem( 40px );
+	font-size: rem( 32px );
 	font-weight: 400;
-	line-height: 1.1;
-	letter-spacing: -0.5px;
+	line-height: 1.15;
+	letter-spacing: -0.25px;
 
 	@media ( max-width: $break-medium ) {
-		font-size: rem( 32px );
+		font-size: rem( 28px );
 	}
 }
 
