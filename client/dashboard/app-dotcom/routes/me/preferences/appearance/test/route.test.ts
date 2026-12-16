@@ -21,12 +21,10 @@ vi.mock( '../../../../../../utils/is-dashboard-backport', () => ( {
 
 describe( '/me/preferences/appearance', () => {
 	beforeEach( () => {
-		config.enable( 'dark-mode' );
 		config.enable( 'dashboard/dark-mode-rollout' );
 	} );
 
 	afterEach( () => {
-		config.disable( 'dark-mode' );
 		config.disable( 'dashboard/dark-mode-rollout' );
 		vi.mocked( isDashboardBackport ).mockReturnValue( false );
 	} );
