@@ -7,7 +7,7 @@ export const aiAgentsConnectRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Connected agents' ),
+				title: __( 'Connect an agent' ),
 			},
 		],
 	} ),

@@ -25,6 +25,6 @@ describe( '/me/ai-agents/connect', () => {
 	test( 'renders', async () => {
 		renderRoute( '/me/ai-agents/connect' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connected agents' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Connect an agent' } ) ).toBeVisible();
 	} );
 } );
