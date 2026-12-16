@@ -13,6 +13,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logStashEvent } from '../../lib/analytics';
+import { getApplePayFlowProps } from '../../lib/apple-pay-flow';
 import { Reveal } from './reveal';
 import { SavedCardContent, SavedCardEdit } from './saved-card';
 import type { CheckoutPageErrorCallback, PaymentMethod } from '@automattic/composite-checkout';
@@ -154,7 +155,8 @@ export function PaymentTabs( {
 		logStashEvent( 'payment_method_select', { newMethodId: id }, 'info' );
 		recordTracksEvent(
 			'calypso_checkout_switch_to_' +
-				translateCheckoutPaymentMethodToTracksPaymentMethod( id as CheckoutPaymentMethodSlug )
+				translateCheckoutPaymentMethodToTracksPaymentMethod( id as CheckoutPaymentMethodSlug ),
+			getApplePayFlowProps( id )
 		);
 		setSelectedId( id );
 	};

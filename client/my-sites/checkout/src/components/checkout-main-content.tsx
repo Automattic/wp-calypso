@@ -99,6 +99,7 @@ import { useUpdateCachedContactDetails } from '../hooks/use-cached-contact-detai
 import { useCheckoutHelpCenter } from '../hooks/use-checkout-help-center';
 import { siteHasPaidPlan, useCheckoutSite } from '../hooks/use-checkout-site';
 import useCouponFieldState from '../hooks/use-coupon-field-state';
+import useRecordApplePayOffered from '../hooks/use-record-apple-pay-offered';
 import useSiteDomains from '../hooks/use-site-domains';
 import {
 	contactDetailsActions,
@@ -765,6 +766,7 @@ export default function CheckoutMainContent( {
 	};
 
 	useOneDollarOfferTrack( siteId, 'checkout' );
+	useRecordApplePayOffered();
 
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
