@@ -5,7 +5,7 @@ import { agencySiteRoute } from '../../../route';
 import { agencySiteSettingsAIToolsRoute, redirectAgencySiteAiToolsSubpageToHub } from '../route';
 
 export const agencySiteSettingsAIToolsSetupRoute = createRoute( {
-	head: () => ( { meta: [ { title: __( 'Connect AI agent' ) } ] } ),
+	head: () => ( { meta: [ { title: __( 'Manual setup' ) } ] } ),
 	getParentRoute: () => agencySiteSettingsAIToolsRoute,
 	path: 'setup',
 	beforeLoad: redirectAgencySiteAiToolsSubpageToHub,
@@ -16,10 +16,18 @@ export const agencySiteSettingsAIToolsSetupRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/setup' ).then(
+	import( '../../../../../../../app-dotcom/routes/sites/site/settings/connect-ai-agent/setup' ).then(
 		( d ) =>
 			createLazyRoute( 'agency-site-settings-ai-tools-setup' )( {
-				component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
+				component: function AgencySiteSettingsAIToolsSetup() {
+					const { siteSlug } = agencySiteRoute.useParams();
+					return (
+						<d.default
+							siteSlug={ siteSlug }
+							permissionsPath={ `/sites/${ siteSlug }/settings/ai-tools` }
+						/>
+					);
+				},
 			} )
 	)
 );

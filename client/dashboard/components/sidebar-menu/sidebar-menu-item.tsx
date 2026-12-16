@@ -47,11 +47,11 @@ export function SidebarMenuItem( {
 
 	const content =
 		icon || suffix ? (
-			<HStack justify="flex-start" spacing={ 2 }>
+			<Stack gap="sm" align="center" justify="flex-start">
 				{ icon && <Icon icon={ icon } size={ 20 } /> }
 				{ label }
 				{ suffix && <span className="dashboard-sidebar__menu-item-suffix">{ suffix }</span> }
-			</HStack>
+			</Stack>
 		) : (
 			label
 		);

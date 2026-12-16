@@ -13,7 +13,7 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../../../test-utils/render-route';
-import '../../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/read';
+import '../../../../../../../../app-dotcom/routes/sites/site/settings/agent-permissions/read';
 import '../../../../layout';
 import '../../../../../../layout';
 

@@ -8,8 +8,6 @@ import {
 import config from '@automattic/calypso-config';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	Icon,
@@ -19,7 +17,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { brush, check, comment, envelope, help, image, termDescription } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import TelegramLogo from 'calypso/assets/images/logos/telegram.svg';
 import ChannelTitle from '../../../../account/wordpress-agent/components/channel-title';
@@ -145,7 +143,7 @@ function EmailAssistantCard( {
 	return (
 		<Card className={ disabled ? 'ai-tools-settings__locked-card' : undefined }>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={
 							<ChannelTitle icon={ <Icon icon={ envelope } size={ 20 } /> }>
@@ -171,14 +169,14 @@ function EmailAssistantCard( {
 						</Notice>
 					) }
 					{ agentEmailAddress && (
-						<VStack spacing={ 3 }>
+						<Stack direction="column" gap="md">
 							<ClipboardInputControl
 								label={ __( 'WordPress Agent email address' ) }
 								value={ agentEmailAddress }
 								readOnly
 								onCopy={ handleCopyAddress }
 							/>
-							<HStack justify="flex-start">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Button
 									__next40pxDefaultSize
 									variant="secondary"
@@ -197,10 +195,10 @@ function EmailAssistantCard( {
 								>
 									{ __( 'Regenerate address' ) }
 								</Button>
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -293,7 +291,7 @@ export default function SiteWordPressAgentSettings( { site }: { site: Site } ) {
 			) }
 			<Card className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							title={ __( 'WordPress Agent' ) }
 							description={ __( 'Helps with site setup, content, design, and more.' ) }
@@ -307,13 +305,18 @@ export default function SiteWordPressAgentSettings( { site }: { site: Site } ) {
 							label={ __( 'Enable WordPress Agent' ) }
 							onChange={ handleToggle }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 				{ ! isEnabled && (
 					<CardFooter className="ai-tools-settings__features-footer">
-						<VStack as="ul" spacing={ 1 } style={ { padding: 0, margin: 0 } }>
+						<Stack
+							direction="column"
+							gap="xs"
+							render={ <ul /> }
+							style={ { padding: 0, margin: 0 } }
+						>
 							{ features.map( ( feature, i ) => (
-								<HStack key={ i } as="li" justify="flex-start" spacing={ 3 }>
+								<Stack gap="md" align="center" justify="flex-start" render={ <li /> } key={ i }>
 									<Icon
 										icon={ check }
 										style={ {
@@ -323,9 +326,9 @@ export default function SiteWordPressAgentSettings( { site }: { site: Site } ) {
 										} }
 									/>
 									<Text>{ feature }</Text>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
+						</Stack>
 					</CardFooter>
 				) }
 			</Card>
@@ -371,9 +374,10 @@ export default function SiteWordPressAgentSettings( { site }: { site: Site } ) {
 				</ConfirmModal>
 			) }
 			{ isEnabled && (
-				<VStack
+				<Stack
+					direction="column"
+					gap="md"
 					className={ ! isAvailable ? 'ai-tools-settings__locked-card' : undefined }
-					spacing={ 3 }
 				>
 					<SectionHeader
 						title={ __( 'Ways to get started' ) }
@@ -423,7 +427,7 @@ export default function SiteWordPressAgentSettings( { site }: { site: Site } ) {
 							} }
 						/>
 					</SummaryButtonList>
-				</VStack>
+				</Stack>
 			) }
 		</>
 	);

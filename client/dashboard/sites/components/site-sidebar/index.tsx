@@ -16,6 +16,7 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { siteBackupsRoute } from '../../../app-dotcom/routes/sites/site/backups/route';
 import { siteDeploymentsRoute } from '../../../app-dotcom/routes/sites/site/deployments/route';
 import { siteDomainsRoute } from '../../../app-dotcom/routes/sites/site/domains/route';

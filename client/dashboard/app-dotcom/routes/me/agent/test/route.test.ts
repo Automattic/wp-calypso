@@ -10,6 +10,7 @@ import {
 	mockTeams,
 	mockUserSettings,
 	renderRoute,
+	testSite,
 } from '../../../../../test-utils/render-route';
 import '../../ai-agents/wordpress-agent';
 
@@ -24,6 +25,10 @@ describe( '/me/agent', () => {
 			.get( '/wpcom/v2/wordpress-agent/slack/connections' )
 			.query( true )
 			.reply( 200, { connections: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ testSite.ID }/big-sky-plugin` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {

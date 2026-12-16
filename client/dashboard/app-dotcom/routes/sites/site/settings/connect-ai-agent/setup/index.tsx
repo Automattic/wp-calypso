@@ -2,6 +2,7 @@ import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
 import McpSetupInstructions from '../../../../../../../account/mcp/components/mcp-setup-instructions';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';

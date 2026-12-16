@@ -6,10 +6,10 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
+	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	mockTeams,
-	mockUserSettings,
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
@@ -35,10 +35,7 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 			.query( true )
 			.reply( 200, {} )
 			.persist();
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { number: 0, teams: [] } );
+		mockTeams();
 	} );
 
 	afterEach( () => {

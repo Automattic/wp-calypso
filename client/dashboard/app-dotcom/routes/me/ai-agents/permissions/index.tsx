@@ -1,7 +1,11 @@
-import { userSettingsQuery } from '@automattic/api-queries';
+import {
+	userPreferenceMutation,
+	userPreferenceQuery,
+	userSettingsQuery,
+} from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { formatNumber } from '@automattic/number-formatters';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { Icon, ToggleControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { seen, pencil, notAllowed, globe } from '@wordpress/icons';
@@ -13,7 +17,9 @@ import {
 } from '../../../../../../me/mcp/utils';
 import { useMcpAccountAccess } from '../../../../../account/mcp/hooks/use-mcp-account-access';
 import { isWriteTool } from '../../../../../account/mcp/utils/categories';
+import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody, CardDivider } from '../../../../../components/card';
 import ComponentViewTracker from '../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../components/page-header';
@@ -71,9 +77,13 @@ function getWriteBadge( tools: Array< [ string, McpAbility ] > ) {
 }
 
 export default function AgentsPermissionsScreen() {
+	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const { mcpEnabled, setMcpEnabled, isSaving } = useMcpAccountAccess();
+	const { data: isWebMcpDisabled } = useSuspenseQuery(
+		userPreferenceQuery( 'agents-manager-webmcp-disabled' )
+	);
 	const mcpAbilities = getAccountMcpAbilities( userSettings || {} );
 	const availableTools = (
 		Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] >
@@ -112,6 +122,24 @@ export default function AgentsPermissionsScreen() {
 
 	const readBadge = getReadBadge( readTools );
 	const writeBadge = getWriteBadge( writeTools );
+
+	const webMcpMutation = useMutation(
+		withSnackbar( userPreferenceMutation( 'agents-manager-webmcp-disabled' ), {
+			success: __( 'Settings saved.' ),
+			error: __( 'Failed to save settings.' ),
+		} )
+	);
+
+	const handleWebMcpToggle = ( enabled: boolean ) => {
+		webMcpMutation.mutate( ! enabled, {
+			onSuccess: () => {
+				recordTracksEvent( 'calypso_dashboard_mcp_site_tools_toggled', {
+					...tracksAudienceProps,
+					enabled,
+				} );
+			},
+		} );
+	};
 
 	if ( ! config.isEnabled( 'mcp-settings' ) ) {
 		return null;

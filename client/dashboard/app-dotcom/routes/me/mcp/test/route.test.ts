@@ -4,8 +4,12 @@
 
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
-import nock from 'nock';
-import { mockSites, mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import {
+	mockSites,
+	mockTeams,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../../test-utils/render-route';
 import '../../ai-agents/connect/setup';
 import '../../ai-agents/permissions';
 import '../../ai-agents/permissions/sites';

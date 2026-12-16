@@ -8,9 +8,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, queryClient } from '../../../../../../test-utils';
+import { renderLoaded, queryClient } from '../../../../../../test-utils';
 import AgentsPermissionsScreen from '../index';
-import type { UserSettings } from '@automattic/api-core';
 
 function seed( enabled: boolean, preferences = {} ) {
 	nock( 'https://public-api.wordpress.com' )
@@ -72,7 +71,7 @@ describe( '<AgentsPermissionsScreen>', () => {
 	] )( 'turning MCP access %s', async ( _label, initiallyEnabled, account ) => {
 		const user = userEvent.setup();
 		seed( initiallyEnabled );
-		render( <AgentsPermissionsScreen />, { queryClient } );
+		await renderLoaded( <AgentsPermissionsScreen />, { queryClient } );
 
 		let body: { mcp_abilities: { account: unknown } } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )
@@ -96,7 +95,7 @@ describe( '<AgentsPermissionsScreen>', () => {
 	] )( 'turning site tools %s saves the preference', async ( _label, preferences, disabled ) => {
 		const user = userEvent.setup();
 		seed( true, preferences );
-		await renderLoaded( <PreferencesMcpScreen />, { queryClient } );
+		await renderLoaded( <AgentsPermissionsScreen />, { queryClient } );
 
 		let body: { calypso_preferences: unknown } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )

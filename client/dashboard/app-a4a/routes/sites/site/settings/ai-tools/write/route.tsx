@@ -16,7 +16,7 @@ export const agencySiteSettingsAIToolsWriteRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../../../../../../app-dotcom/routes/sites/site/settings/ai-tools/write' ).then(
+	import( '../../../../../../../app-dotcom/routes/sites/site/settings/agent-permissions/write' ).then(
 		( d ) =>
 			createLazyRoute( 'agency-site-settings-ai-tools-write' )( {
 				component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,

@@ -1,4 +1,9 @@
-import { isAutomatticianQuery, queryClient, userSettingsQuery } from '@automattic/api-queries';
+import {
+	isAutomatticianQuery,
+	queryClient,
+	rawUserPreferencesQuery,
+	userSettingsQuery,
+} from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { aiAgentsRoute } from '../route';
@@ -25,6 +30,7 @@ export const aiAgentsPermissionsRoute = createRoute( {
 export const aiAgentsPermissionsIndexRoute = createRoute( {
 	getParentRoute: () => aiAgentsPermissionsRoute,
 	path: '/',
+	loader: () => queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'ai-agents-permissions-index' )( {
