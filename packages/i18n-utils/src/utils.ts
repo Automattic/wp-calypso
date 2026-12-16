@@ -2,7 +2,7 @@ import { getUrlParts } from '@automattic/calypso-url';
 import languages, { Language, SubLanguage } from '@automattic/languages';
 import { hasTranslation } from '@wordpress/i18n';
 import { getWpI18nLocaleSlug } from './locale-context';
-import { magnificentNonEnLocales } from './locales';
+import { i18nDefaultLocaleSlug, magnificentNonEnLocales } from './locales';
 
 /**
  * This regex is defined as a string so that it can be combined with other regexes.
@@ -29,7 +29,7 @@ export function getPathParts( path: string ) {
  * @returns {boolean} true when the default locale is provided
  */
 export function isDefaultLocale( locale: string | null ) {
-	return locale === 'en';
+	return locale === i18nDefaultLocaleSlug;
 }
 
 /**
