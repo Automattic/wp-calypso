@@ -84,6 +84,18 @@
 	}
 }
 
-.wordpress-agent-email__toggle .components-spinner {
-	margin: 0;
+.wordpress-agent-email__toggle-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.wordpress-agent-email__toggle-spinner {
+	display: flex;
+	justify-content: center;
+	width: 32px;
+
+	.components-spinner {
+		margin: 0;
+	}
 }

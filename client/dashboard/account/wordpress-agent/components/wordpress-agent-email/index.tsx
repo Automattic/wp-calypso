@@ -6,7 +6,7 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Spinner, ToggleControl, VisuallyHidden } from '@wordpress/components';
+import { Button, Spinner, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -59,7 +59,7 @@ function ViewPlansAction( { site }: { site: Site } ) {
 }
 
 /**
- * The switch that turns a site's agent email address on or off, showing a spinner in place of its label while busy.
+ * The switch that turns a site's agent email address on or off, replaced by a spinner while busy.
  */
 function EmailToggle( {
 	checked = false,
@@ -74,22 +74,23 @@ function EmailToggle( {
 } ) {
 	const label = __( 'Enable WordPress Agent email address' );
 
+	if ( isBusy ) {
+		return (
+			<div className="wordpress-agent-email__toggle-loading">
+				<span className="wordpress-agent-email__toggle-spinner">
+					<Spinner />
+				</span>
+				<span>{ label }</span>
+			</div>
+		);
+	}
+
 	return (
 		<ToggleControl
 			__nextHasNoMarginBottom
-			className="wordpress-agent-email__toggle"
 			checked={ checked }
 			disabled={ disabled }
-			label={
-				isBusy ? (
-					<>
-						<Spinner />
-						<VisuallyHidden>{ label }</VisuallyHidden>
-					</>
-				) : (
-					label
-				)
-			}
+			label={ label }
 			onChange={ onChange }
 		/>
 	);
