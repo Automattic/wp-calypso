@@ -11,9 +11,14 @@ import { createRouteTree } from '../app/router';
 import { defaultUser, queryClient } from '.';
 import type { AppConfig } from '../app/context';
 import type {
+	Agency,
+	AgencyProductFamily,
+	AgencySite,
+	AgencySiteWithPlugin,
 	Domain,
 	EmailAccount,
 	Purchase,
+	ReferralApiResponse,
 	Site,
 	SiteMediaStorage,
 	User,
@@ -40,6 +45,33 @@ const defaultConfig: AppConfig = {
 	},
 };
 
+const a4aConfig: AppConfig = {
+	...APP_CONTEXT_DEFAULT_CONFIG,
+	name: 'Automattic for Agencies',
+	basePath: '/',
+	mainRoute: '/overview',
+	supports: {
+		...APP_CONTEXT_DEFAULT_CONFIG.supports,
+		agency: {
+			overview: true,
+			tiers: true,
+			partnerDirectory: true,
+			marketplace: true,
+			exclusiveOffers: true,
+			learn: true,
+			mcp: true,
+			amplify: true,
+			devTools: true,
+			sites: true,
+			plugins: true,
+			team: true,
+			earn: true,
+			billing: true,
+		},
+		agencyClient: { subscriptions: true },
+	},
+};
+
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@automattic/calypso-config' ) >() ),
 	serverEnvId: 'dashboard-development',
@@ -57,7 +89,7 @@ beforeEach( () => {
  * Replies to the requests that the routes above the pages make. nock uses the first mock that
  * matches, so a test can mock any of these itself before it renders.
  */
-function mockParentRoutes() {
+function mockParentRoutes( app: RenderRouteOptions[ 'app' ] ) {
 	// The root route.
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
@@ -114,9 +146,17 @@ function mockParentRoutes() {
 		.get( '/rest/v1.1/me/two-step' )
 		.query( true )
 		.reply( 200, { two_step_reauthorization_required: false } );
+
+	if ( app === 'a4a' ) {
+		// The agency routes.
+		mockAgency();
+		mockUserSettings();
+	}
 }
 
 interface RenderRouteOptions {
+	/** The app whose routes to render: the dotcom Dashboard, or Automattic for Agencies. */
+	app?: 'dotcom' | 'a4a';
 	user?: User;
 	/** Overrides what the app supports, which decides the routes it has. */
 	supports?: Partial< AppConfig[ 'supports' ] >;
@@ -129,11 +169,12 @@ export { defaultUser, queryClient };
 
 export function renderRoute(
 	url: string,
-	{ user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
+	{ app = 'dotcom', user = defaultUser, supports, onCaughtError }: RenderRouteOptions = {}
 ) {
-	const config = { ...defaultConfig, supports: { ...defaultConfig.supports, ...supports } };
+	const appConfig = app === 'a4a' ? a4aConfig : defaultConfig;
+	const config = { ...appConfig, supports: { ...appConfig.supports, ...supports } };
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
-	mockParentRoutes();
+	mockParentRoutes( app );
 
 	const router = createRouter( {
 		routeTree: createRouteTree( config ),
@@ -361,4 +402,122 @@ export function mockPurchases( purchases: Purchase[] = [] ) {
 		.get( '/rest/v1.2/upgrades' )
 		.query( ( query ) => ! query.site && ! query.type )
 		.reply( 200, purchases );
+}
+
+export const testAgency = {
+	id: 1234,
+	name: 'Test Agency',
+	billing_system: 'billingdragon',
+	user: {
+		capabilities: [
+			'a4a_read_managed_sites',
+			'a4a_read_marketplace',
+			'a4a_read_referrals',
+			'a4a_read_migrations',
+			'a4a_read_partner_directory',
+			'a4a_read_agency_tier',
+			'a4a_read_users',
+			'a4a_read_learn',
+			'a4a_read_amplify',
+			'a4a_read_exclusive_offers',
+			'a4a_jetpack_licensing',
+		],
+	},
+} as unknown as Agency;
+
+/** Replies to the request for the user's agencies, which every agency route makes. */
+export function mockAgency( agency: Agency = testAgency ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/agency' )
+		.query( true )
+		.reply( 200, [ agency ] );
+}
+
+export const testAgencySite = {
+	blog_id: testSite.ID,
+	blogname: testSite.name,
+} as AgencySite;
+
+/** Replies to the search for the site among the agency's sites, which every agency site route makes. */
+export function mockAgencySite( agencySite: AgencySite = testAgencySite ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/jetpack-agency/sites' )
+		.query( true )
+		.reply( 200, { sites: [ agencySite ] } );
+}
+
+/** Replies to the request for the agency's sites that have given plugins. */
+export function mockAgencySitesWithPlugins( sites: AgencySiteWithPlugin[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/sites` )
+		.query( true )
+		.reply( 200, sites );
+}
+
+export function mockPendingSites() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/sites/pending` )
+		.query( true )
+		.reply( 200, [] );
+}
+
+export function mockAnnouncements() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/announcements` )
+		.query( true )
+		.reply( 200, [] );
+}
+
+export function mockAmplifyReports() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/amplify/reports` )
+		.query( true )
+		.reply( 200, {} );
+}
+
+/** Replies to the request for the products agencies can buy, which the marketplace and referrals pages make. */
+export function mockAgencyProducts( products: AgencyProductFamily[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/agency/products' )
+		.query( true )
+		.reply( 200, products );
+}
+
+export function mockLicenses() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/jetpack-licensing/licenses' )
+		.query( true )
+		.reply( 200, { items: [] } );
+}
+
+export function mockReferrals( referrals: ReferralApiResponse[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/referrals` )
+		.query( true )
+		.reply( 200, referrals );
+}
+
+export function mockCommissionPayout() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/agency/${ testAgency.id }/referrals/commission-payout` )
+		.query( true )
+		.reply( 200, {} );
+}
+
+export function mockWooCountryRegions() {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/woocommerce/countries/regions/' )
+		.query( true )
+		.reply( 200, {} );
 }
