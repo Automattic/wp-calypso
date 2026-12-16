@@ -73,9 +73,73 @@ export async function waitForActiveTheme(
 	return false;
 }
 
+type SampleContentStatus = 'queued' | 'importing' | 'imported' | 'failed' | 'skipped';
+
+const SAMPLE_CONTENT_DONE: SampleContentStatus[] = [ 'imported', 'failed', 'skipped' ];
+
+/**
+ * Waits for the theme's sample content (its demo site's posts, pages and images) to be imported
+ * onto the new site, which WordPress.com queues once the theme is active, reading the preview's
+ * `sample_content` from GET wow-funnel/pending.
+ *
+ * Without a `sample_content`, no import is coming: it stops looking after `graceAttempts`, which
+ * covers the moment between the theme switch and the import being queued. Out of time, it returns
+ * anyway, as waitForActiveTheme() does.
+ * @param siteId  The new site.
+ * @param options How often and how many times to look.
+ * @param options.intervalMs       Milliseconds between looks.
+ * @param options.maxAttempts      Looks before giving up.
+ * @param options.graceAttempts    Looks without a `sample_content` before deciding none is coming.
+ * @param options.requestTimeoutMs How long one look may take: a stalled one counts as "not yet".
+ * @returns How the import ended, or undefined when none came or it ran out of time.
+ */
+export async function waitForSampleContent(
+	siteId: number,
+	{
+		intervalMs = 2000,
+		maxAttempts = 30,
+		graceAttempts = 2,
+		requestTimeoutMs = 10000,
+	}: {
+		intervalMs?: number;
+		maxAttempts?: number;
+		graceAttempts?: number;
+		requestTimeoutMs?: number;
+	} = {}
+): Promise< SampleContentStatus | undefined > {
+	let looksWithoutImport = 0;
+	for ( let attempt = 0; attempt < maxAttempts; attempt++ ) {
+		try {
+			const pending = ( await withTimeout(
+				wpcom.req.get( { path: '/wow-funnel/pending', apiNamespace: 'wpcom/v2' } ),
+				requestTimeoutMs
+			) ) as {
+				preview_sites?: Array< {
+					blog_id?: number | string;
+					sample_content?: { status?: SampleContentStatus };
+				} >;
+			};
+			const status = pending?.preview_sites?.find(
+				( preview ) => Number( preview.blog_id ) === siteId
+			)?.sample_content?.status;
+			if ( status && SAMPLE_CONTENT_DONE.includes( status ) ) {
+				return status;
+			}
+			if ( ! status && ++looksWithoutImport >= graceAttempts ) {
+				return undefined;
+			}
+		} catch {
+			// Not answering yet counts as "not yet".
+		}
+		await wait( intervalMs );
+	}
+	return undefined;
+}
+
 /**
  * Creates a new site on the person's account with the theme: a preview site, claimed ready-built
- * from the fleet and switched to the theme. Resolves once it's ready to open.
+ * from the fleet and switched to the theme, with the theme's sample content. Resolves once it's
+ * ready to open.
  * @param stylesheet The theme's stylesheet, e.g. `pub/assembler`.
  * @param options    Options.
  * @param options.handoffWaitMs How long to wait for the hand-off before opening the site anyway.
@@ -111,7 +175,10 @@ export async function createSiteWithTheme(
 	} finally {
 		stopHandoffWait.abort();
 	}
-	await waitForActiveTheme( site.siteSlug, stylesheet );
+	// Then the theme's sample content, so they open the site they saw rather than an empty one.
+	if ( await waitForActiveTheme( site.siteSlug, stylesheet ) ) {
+		await waitForSampleContent( site.siteId );
+	}
 
 	return site;
 }
