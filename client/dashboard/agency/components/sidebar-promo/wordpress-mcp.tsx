@@ -8,7 +8,7 @@ import type { RecordTracksEvent } from '../../tiers/types';
 
 import './wordpress-mcp.scss';
 
-export const WORDPRESS_MCP_SETUP_URL = 'https://my.wordpress.com/me/preferences/mcp';
+export const WORDPRESS_MCP_SETUP_URL = 'https://my.wordpress.com/me/ai-agents/connect';
 
 /**
  * The WordPress MCP promo, shown in the sidebar on the Sites pages to encourage

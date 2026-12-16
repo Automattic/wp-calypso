@@ -6,7 +6,7 @@ import DevToolSection from './dev-tool-section';
 import WordPressMcpIllustration from './wordpress-mcp-illustration';
 import type { RecordTracksEvent } from '../../tiers/types';
 
-const MCP_SETTINGS_URL = 'https://my.wordpress.com/me/preferences/mcp';
+const MCP_SETTINGS_URL = 'https://my.wordpress.com/me/ai-agents/permissions';
 const MCP_SETTINGS_SOURCE = 'a4a-dev-tools';
 
 /**

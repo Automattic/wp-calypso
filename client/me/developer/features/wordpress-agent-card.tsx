@@ -8,7 +8,7 @@ import './style.scss';
 export const WordPressAgentCard = () => {
 	const translate = useTranslate();
 	const handleClickLink = useHandleClickLink();
-	const agentUrl = dashboardLink( '/me/agent' );
+	const agentUrl = dashboardLink( '/me/ai-agents/wordpress-agent' );
 
 	return (
 		<Card className="developer-features-list__item">
