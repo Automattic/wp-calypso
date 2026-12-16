@@ -18,7 +18,6 @@ const mockAgentManager = {
 let mockIsOpen = true;
 let mockHasAiChatEntry = false;
 let mockIsStoreReady = true;
-let mockIsWebMcpDisabled = false;
 let mockAgentDockCatchAll = false;
 let mockAgentConfig = { agentId: 'wp-orchestrator' };
 const mockCreateAgentConfig = vi.fn(
@@ -34,11 +33,7 @@ vi.mock( '@automattic/data-stores', () => ( {} ) );
 
 // Simulate `store` ready so the component renders
 vi.mock( '@wordpress/data', () => ( {
-	useSelect: () => ( {
-		hasLoaded: mockIsStoreReady,
-		isOpen: mockIsOpen,
-		isWebMcpDisabled: mockIsWebMcpDisabled,
-	} ),
+	useSelect: () => ( { hasLoaded: mockIsStoreReady, isOpen: mockIsOpen } ),
 } ) );
 vi.mock( '../../hooks/use-has-ai-chat-entry-button', () => ( {
 	__esModule: true,
@@ -127,7 +122,6 @@ describe( 'AgentSetup', () => {
 		mockIsOpen = true;
 		mockHasAiChatEntry = false;
 		mockIsStoreReady = true;
-		mockIsWebMcpDisabled = false;
 		mockAgentDockCatchAll = false;
 		mockAgentConfig = { agentId: 'wp-orchestrator' };
 		sessionStorage.clear();
@@ -162,17 +156,6 @@ describe( 'AgentSetup', () => {
 
 		const scopes = mockUseWebMcpTools.mock.calls.map( ( [ { scope } ] ) => scope );
 		expect( new Set( scopes ).size ).toBe( 1 );
-	} );
-
-	it( 'turns off the WebMCP tools when the user turned them off', async () => {
-		mockIsWebMcpDisabled = true;
-		render( manager( 111 ) );
-
-		await waitFor( () =>
-			expect( mockUseWebMcpTools ).toHaveBeenCalledWith(
-				expect.objectContaining( { isDisabled: true } )
-			)
-		);
 	} );
 
 	it( 'prefers the URL session over the stored session', async () => {

@@ -1,7 +1,10 @@
+import { useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
+import { AGENTS_MANAGER_STORE } from '../stores';
 import { getWebMcpModelContext, isWpAdminScreen } from '../webmcp/eligibility';
 import type { ToolProvider } from '../extension-types';
 import type { LoadedProviders } from '../utils/load-external-providers';
+import type { AgentsManagerSelect } from '@automattic/data-stores';
 
 // A site with no agent provider still offers the flagged abilities in the abilities registries.
 const NO_TOOL_PROVIDER: ToolProvider = {
@@ -12,14 +15,18 @@ const NO_TOOL_PROVIDER: ToolProvider = {
 };
 
 export default function useWebMcpTools( {
-	isDisabled,
 	providers,
 	scope,
 }: {
-	isDisabled: boolean;
 	providers: Pick< LoadedProviders, 'toolProvider' > | null;
 	scope: string;
 } ): void {
+	const isDisabled = useSelect( ( select ) => {
+		const store = select( AGENTS_MANAGER_STORE ) as AgentsManagerSelect;
+
+		return store.getAgentsManagerState().isWebMcpDisabled;
+	}, [] );
+
 	useEffect( () => {
 		// Every tool belongs to a wp-admin screen.
 		if ( isDisabled || ! providers || ! isWpAdminScreen() ) {
