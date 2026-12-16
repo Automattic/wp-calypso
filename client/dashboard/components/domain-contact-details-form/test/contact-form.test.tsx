@@ -909,4 +909,44 @@ describe( '<ContactForm>', () => {
 		expect( organization ).toHaveValue( 'Beta' );
 		expect( firstName ).toHaveValue( 'Marie' );
 	} );
+	test( 'keeps the endpoint’s missing organization error when a .fr domain is edited with another TLD', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( ( item: DomainContactDetails ) =>
+			Promise.resolve(
+				item.organization
+					? { success: true }
+					: { success: false, messages: { organization: [ 'Organization is required.' ] } }
+			)
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					extra: {
+						fr: { registrantType: 'organization' },
+						ca: { lang: 'EN', legalType: 'CCO' },
+					},
+				} }
+				domainNames={ [ 'example.fr', 'example.ca' ] }
+				agreements={ automatticAgreement }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		await user.type( screen.getByRole( 'textbox', { name: 'Last name' } ), 'x' );
+		await waitFor( () => expect( validate ).toHaveBeenCalled() );
+		await act( async () => {
+			await vi.mocked( validate ).mock.results[ 0 ].value;
+		} );
+		await user.selectOptions( registrantType, 'individual' );
+
+		expect( await screen.findByText( 'Organization is required.' ) ).toBeVisible();
+		expect( save ).toBeDisabled();
+	} );
 } );

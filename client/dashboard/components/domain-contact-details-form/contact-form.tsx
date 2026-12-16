@@ -24,6 +24,7 @@ import {
 	getFrContactFormLayout,
 	getFrExtra,
 	hasFrDomain,
+	isFrDomain,
 	hasFrOrganizationFields,
 	validateFrOrganization,
 } from './fr-contact-fields';
@@ -189,6 +190,10 @@ export default function ContactForm( {
 	const needsUkFields = useMemo( () => hasUkDomain( domainNames ), [ domainNames ] );
 	const ukRegistrantType = getUkExtra( normalizedFormData ).registrantType;
 	const needsFrFields = useMemo( () => hasFrDomain( domainNames ), [ domainNames ] );
+	const hasOnlyFrDomains = useMemo(
+		() => domainNames.length > 0 && domainNames.every( isFrDomain ),
+		[ domainNames ]
+	);
 	const frRegistrantType = getFrExtra( normalizedFormData ).registrantType;
 	const needsCaFields = useMemo( () => hasCaDomain( domainNames ), [ domainNames ] );
 	const isOrganizationRequired = needsFrFields && hasFrOrganizationFields( frRegistrantType );
@@ -279,13 +284,14 @@ export default function ContactForm( {
 		const errors = mapValidationMessagesToFieldErrors(
 			lastValidation && ! lastValidation.result.success ? lastValidation.result.messages : undefined
 		);
-		// For a .fr domain, keep the endpoint's verdict on the organization only
-		// while it still applies. Nothing requests a new validation when the name is
-		// cleared or the .fr registrant type changes, so a rejection of another name
-		// would stay, and so would the endpoint's own missing-name error for a .fr
-		// company or organization, which the cross-field rule below derives from
-		// the current data. Other TLDs have no such rule here, so theirs stay.
-		if ( needsFrFields && errors.organization && lastValidation ) {
+		// When every domain is .fr, keep the endpoint's verdict on the organization
+		// only while it still applies. Nothing requests a new validation when the
+		// name is cleared or the .fr registrant type changes, so a rejection of
+		// another name would stay, and so would the endpoint's own missing-name
+		// error for a .fr company or organization, which the cross-field rule below
+		// derives from the current data. Other TLDs reject a missing name too and
+		// have no such rule here, so with any of them the endpoint's error stays.
+		if ( hasOnlyFrDomains && errors.organization && lastValidation ) {
 			const validated = lastValidation.item;
 			const isForAnotherName =
 				( validated.organization ?? '' ) !== ( normalizedFormData.organization ?? '' );
@@ -297,7 +303,7 @@ export default function ContactForm( {
 			}
 		}
 		return errors;
-	}, [ lastValidation, needsFrFields, normalizedFormData.organization ] );
+	}, [ lastValidation, hasOnlyFrDomains, normalizedFormData.organization ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
