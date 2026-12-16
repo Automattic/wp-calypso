@@ -1,6 +1,6 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { domainsQuery, userMailboxesQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { domainsQuery, userMailboxesQuery, userPurchasesQuery } from '@automattic/api-queries';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
@@ -26,6 +26,7 @@ import UnusedMailboxNotice from '../../../emails/email-list/components/unused-ma
 import { useActions } from '../../../emails/email-list/dataviews/actions';
 import { getFields } from '../../../emails/email-list/dataviews/fields';
 import { DEFAULT_VIEW } from '../../../emails/email-list/dataviews/views';
+import { hasSuspendedAccount } from '../../../emails/email-list/utils/has-suspended-account';
 import { hasTitanAccount } from '../../../emails/email-list/utils/has-titan-account';
 import { mapMailboxToEmail } from '../../../emails/email-list/utils/mailbox-to-email-mapper';
 import { emailsAddForwarderRoute } from './add-forwarder/route';
@@ -52,14 +53,19 @@ export default function EmailsScreen() {
 		return domains.filter( ( d ) => domainsWithEmailsList.includes( d.domain ) );
 	}, [ allEmailAccounts, domains ] );
 
+	const { data: purchases } = useQuery( {
+		...userPurchasesQuery(),
+		enabled: hasSuspendedAccount( allEmailAccounts ),
+	} );
+
 	const emails = useMemo( () => {
 		if ( ! allEmailAccounts?.length ) {
 			return [];
 		}
 		return allEmailAccounts.flatMap( ( account ) =>
-			account.emails.map( ( box ) => mapMailboxToEmail( box, account ) )
+			account.emails.map( ( box ) => mapMailboxToEmail( box, account, purchases ) )
 		);
-	}, [ allEmailAccounts ] );
+	}, [ allEmailAccounts, purchases ] );
 
 	// Gather domains with unused mailbox warnings
 	const domainsWithUnusedMailboxes: DomainWithUnusedMailboxes[] = useMemo( () => {
