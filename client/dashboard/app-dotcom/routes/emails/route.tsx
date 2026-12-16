@@ -6,11 +6,13 @@ import {
 	rawUserPreferencesQuery,
 	titanDkimStatusQuery,
 	userMailboxesQuery,
+	userPurchasesQuery,
 } from '@automattic/api-queries';
 import { createLazyRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { dashboardRedirect } from '../../../app/router/redirect';
 import { rootRoute } from '../../../app/router/root';
+import { hasSuspendedAccount } from '../../../emails/email-list/utils/has-suspended-account';
 import { hasTitanAccount } from '../../../emails/email-list/utils/has-titan-account';
 
 export const emailsRoute = createRoute( {
@@ -44,6 +46,10 @@ export const emailsIndexRoute = createRoute( {
 		// which leaves the page without the notice.
 		if ( hasTitanAccount( accounts ) ) {
 			await queryClient.prefetchQuery( titanDkimStatusQuery() );
+		}
+		// Tells an expired mailbox from one suspended for another reason.
+		if ( hasSuspendedAccount( accounts ) ) {
+			await queryClient.prefetchQuery( userPurchasesQuery() );
 		}
 	},
 } ).lazy( () =>

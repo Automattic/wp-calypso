@@ -1,6 +1,6 @@
 import { EmailProvider } from '@automattic/api-core';
 import { mapMailboxToEmail } from '../mailbox-to-email-mapper';
-import type { EmailAccount, EmailBox } from '@automattic/api-core';
+import type { EmailAccount, EmailBox, Purchase } from '@automattic/api-core';
 
 const box: EmailBox = {
 	mailbox: 'info',
@@ -108,5 +108,27 @@ describe( 'mapMailboxToEmail', () => {
 		} );
 
 		expect( email.status ).toBe( 'domain_activating' );
+	} );
+
+	test( 'shows a suspended mailbox as suspended while its subscription has not expired', () => {
+		const purchase = {
+			ID: 1,
+			expiry_status: 'active',
+			subscription_status: 'active',
+		} as Purchase;
+		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [ purchase ] );
+
+		expect( email.status ).toBe( 'suspended' );
+	} );
+
+	test( 'shows a suspended mailbox as expired once its subscription has expired', () => {
+		const purchase = {
+			ID: 1,
+			expiry_status: 'expired',
+			subscription_status: 'active',
+		} as Purchase;
+		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [ purchase ] );
+
+		expect( email.status ).toBe( 'expired' );
 	} );
 } );
