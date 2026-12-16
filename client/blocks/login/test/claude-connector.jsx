@@ -558,6 +558,7 @@ describe( 'Claude connector login flow', () => {
 			);
 			expect( form.querySelector( 'input[name="log"]' ) ).toHaveValue( 'newclaudeuser' );
 			expect( form.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( CONNECTOR_REDIRECT );
+			expect( submitSpy ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		expect( mockRecordRegistration ).toHaveBeenCalledTimes( 1 );
