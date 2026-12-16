@@ -30,7 +30,7 @@ describe( '/me/mcp', () => {
 		[ '/me/mcp/write', '/me/ai-agents/permissions/write', 'Write' ],
 		[ '/me/mcp/mcp-sites', '/me/ai-agents/permissions/sites', 'Manage access by site' ],
 		[ '/me/mcp/add-site', '/me/ai-agents/permissions/sites', 'Manage access by site' ],
-		[ '/me/mcp/setup', '/me/ai-agents/connect/setup', 'Connect AI agent' ],
+		[ '/me/mcp/setup', '/me/ai-agents/connect/setup', 'Manual setup' ],
 		[ '/me/mcp/unknown', '/me/ai-agents/permissions', 'Permissions' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );

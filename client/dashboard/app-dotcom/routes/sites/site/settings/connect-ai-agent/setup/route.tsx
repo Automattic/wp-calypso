@@ -8,7 +8,7 @@ export const siteAIAgentsConnectSetupRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Connect AI agent' ),
+				title: __( 'Manual setup' ),
 			},
 		],
 	} ),

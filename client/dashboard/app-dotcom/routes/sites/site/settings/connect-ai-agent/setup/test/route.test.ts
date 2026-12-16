@@ -36,6 +36,6 @@ describe( '/sites/$siteSlug/settings/connect-ai-agent/setup', () => {
 
 		renderRoute( `/sites/${ testSite.slug }/settings/connect-ai-agent/setup` );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Manual setup' } ) ).toBeVisible();
 	} );
 } );

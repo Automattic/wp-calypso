@@ -34,7 +34,7 @@ describe( '/me/preferences/mcp', () => {
 	test.each( [
 		[ '/me/preferences/mcp', '/me/ai-agents/permissions', 'Permissions' ],
 		[ '/me/preferences/mcp/write', '/me/ai-agents/permissions/write', 'Write' ],
-		[ '/me/preferences/mcp/setup', '/me/ai-agents/connect/setup', 'Connect AI agent' ],
+		[ '/me/preferences/mcp/setup', '/me/ai-agents/connect/setup', 'Manual setup' ],
 	] )( 'redirects %s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( from );
 

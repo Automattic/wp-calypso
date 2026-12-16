@@ -26,7 +26,7 @@ export default function AgentsConnectSetupScreen() {
 				size="small"
 				header={
 					<PageHeader
-						title={ __( 'Connect AI agent' ) }
+						title={ __( 'Manual setup' ) }
 						description={ __( 'Get instructions for connecting your AI agent.' ) }
 						prefix={ <Breadcrumbs length={ 3 } /> }
 					/>
@@ -69,7 +69,7 @@ export default function AgentsConnectSetupScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'Connect AI agent' ) }
+					title={ __( 'Manual setup' ) }
 					description={ __( 'Get instructions for connecting your AI agent.' ) }
 					prefix={ <Breadcrumbs length={ 3 } /> }
 				/>

@@ -25,6 +25,6 @@ describe( '/me/ai-agents/connect/setup', () => {
 	test( 'renders', async () => {
 		renderRoute( '/me/ai-agents/connect/setup' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Manual setup' } ) ).toBeVisible();
 	} );
 } );

@@ -6,7 +6,7 @@ export const aiAgentsConnectSetupRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'MCP Client Setup' ),
+				title: __( 'Manual setup' ),
 			},
 		],
 	} ),
