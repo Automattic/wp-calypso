@@ -26,7 +26,7 @@ export const agencyOverviewRoute = createRoute( {
 			.catch( () => undefined );
 	},
 } ).lazy( () =>
-	import( '../../../agency/overview' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-overview' )( {
 			component: d.default,
 		} )

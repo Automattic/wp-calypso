@@ -5,7 +5,7 @@ export const agencySiteScanActiveRoute = createRoute( {
 	getParentRoute: () => agencySiteScanRoute,
 	path: 'active',
 } ).lazy( () =>
-	import( '../../../../../../agency/sites/site/scan-page' ).then( ( d ) =>
+	import( '..' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-scan-active' )( {
 			component: () => <d.default scanTab="active" />,
 		} )

@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { mockLicenses, mockPendingSites, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../agency/marketplace/purchases';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/purchases', () => {
 	test( 'renders', async () => {

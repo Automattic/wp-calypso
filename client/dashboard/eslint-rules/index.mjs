@@ -210,7 +210,7 @@ const FOLDER_RANKS = new Map(
 	[
 		[ 'app-a4a' ],
 		[ 'app-dotcom' ],
-		[ 'agency', 'agency-client' ],
+		[ 'agency' ],
 		[ 'plugins' ],
 		[ 'sites' ],
 		[ 'billing' ],

@@ -15,7 +15,7 @@ export const agencyPartnerDirectoryLeadMatchingPreferencesRoute = createRoute( {
 	getParentRoute: () => agencyPartnerDirectoryLeadMatchingRoute,
 	path: PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_SEGMENT,
 } ).lazy( () =>
-	import( '../../../../../agency/partner-directory/lead-matching/preferences' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory-lead-matching-preferences' )( {
 			component: d.default,
 		} )

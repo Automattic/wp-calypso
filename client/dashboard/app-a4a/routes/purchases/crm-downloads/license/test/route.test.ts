@@ -5,8 +5,8 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { renderRoute } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/marketplace/purchases/crm-downloads';
-import '../../../../../../agency/layout';
+import '..';
+import '../../../../layout';
 
 describe( '/purchases/crm-downloads/$licenseKey', () => {
 	test( 'renders', async () => {

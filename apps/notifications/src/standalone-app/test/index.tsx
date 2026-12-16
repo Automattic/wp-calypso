@@ -91,9 +91,9 @@ const recordedEvents = ( name: string ) =>
 		.filter( ( [ command, event ] ) => command === 'recordEvent' && event === name )
 		.map( ( [ , , properties ] ) => properties );
 
-// Boots the iframe app with the given `features` in its address, as the host page loads it, and opens the panel.
+// Boots the iframe app with the given `features` in its address, as the host page loads it, with the panel closed.
 // The current user loads once `me` resolves, which is at once unless a test holds it back.
-const openPanel = async (
+const bootApp = async (
 	features: string | undefined,
 	me: Promise< { ID: number; username: string } > = Promise.resolve( {
 		ID: 1,
@@ -129,6 +129,11 @@ const openPanel = async (
 
 	await act( () => import( '../index' ) );
 	await waitFor( () => expect( host.received ).toContain( 'iFrameReady' ), BOOT_WAIT );
+	return store;
+};
+
+const openPanel = async ( ...args: Parameters< typeof bootApp > ) => {
+	await bootApp( ...args );
 	act( () => host.send( { action: 'togglePanel', showing: true } ) );
 	await screen.findByRole( 'button', { name: 'First comment' }, BOOT_WAIT );
 };
@@ -251,6 +256,40 @@ describe( 'Notifications iframe app', () => {
 			expect( host.received ).not.toContain( 'togglePanel' );
 			await user.keyboard( '{Escape}' );
 			expect( host.received ).toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'tells the bell about new notes before the panel first opens, while it is open and after it closes',
+		async () => {
+			const store = await bootApp( 'view-settings' );
+			const { default: RestClient } = await import( '../../panel/rest-client' );
+			expect( RestClient ).toHaveBeenCalledWith( { includeNoteContext: true } );
+
+			const bellMessages = () =>
+				host.messages.filter( ( { action } ) => [ 'render', 'renderAllSeen' ].includes( action ) );
+			const receiveNotes = ( newNoteCount: number ) => {
+				host.messages = [];
+				act( () => {
+					store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount, latestType: 'comment' } );
+				} );
+			};
+			const newNotes = { action: 'render', num_new: 2, latest_type: 'comment' };
+
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+
+			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			await screen.findByRole( 'button', { name: 'First comment' }, BOOT_WAIT );
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+
+			act( () => host.send( { action: 'togglePanel', showing: false } ) );
+			receiveNotes( 2 );
+			expect( bellMessages() ).toEqual( [ newNotes ] );
+			receiveNotes( 0 );
+			expect( bellMessages() ).toEqual( [ { action: 'renderAllSeen' } ] );
 		},
 		TEST_TIMEOUT
 	);

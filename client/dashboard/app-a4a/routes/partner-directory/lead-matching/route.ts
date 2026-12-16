@@ -44,7 +44,7 @@ export const agencyPartnerDirectoryLeadMatchingIndexRoute = createRoute( {
 	getParentRoute: () => agencyPartnerDirectoryLeadMatchingRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../../../agency/partner-directory/lead-matching' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory-lead-matching' )( {
 			component: d.default,
 		} )

@@ -7,7 +7,7 @@ export const mcpStarterPromptsRoute = createRoute( {
 	getParentRoute: () => mcpRoute,
 	path: 'prompts',
 } ).lazy( () =>
-	import( '../../../../../agency/resources/mcp/starter-prompts' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'resources-mcp-prompts' )( { component: d.default } )
 	)
 );

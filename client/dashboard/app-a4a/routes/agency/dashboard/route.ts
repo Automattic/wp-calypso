@@ -32,7 +32,7 @@ export const agencyDashboardOptInRoute = createRoute( {
 		canSwitch: canSwitchAgencyDashboard( await queryClient.ensureQueryData( activeAgencyQuery() ) ),
 	} ),
 } ).lazy( () =>
-	import( '../../../../agency/dashboard-opt-in' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-dashboard-opt-in' )( {
 			component: d.default,
 		} )

@@ -12,9 +12,9 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
-import '../../../../../../../agency/sites/site/activity';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '..';
+import '../../../layout';
+import '../../../../../layout';
 import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/logs/activity', () => {

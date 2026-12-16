@@ -11,8 +11,8 @@ import {
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '../../../../../../../app-dotcom/routes/sites/site/settings/site-visibility';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '../../../layout';
+import '../../../../../layout';
 
 describe( '/sites/$siteSlug/settings/site-visibility', () => {
 	test( 'renders', async () => {

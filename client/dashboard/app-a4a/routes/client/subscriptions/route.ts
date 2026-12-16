@@ -6,7 +6,7 @@ export const agencyClientSubscriptionsRoute = createRoute( {
 	getParentRoute: () => agencyClientRoute,
 	path: 'subscriptions',
 } ).lazy( () =>
-	import( '../../../../agency-client/subscriptions' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-client-subscriptions' )( {
 			component: d.default,
 		} )

@@ -8,7 +8,7 @@ export const mcpWriteToolsRoute = createRoute( {
 	path: 'write',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '../../../../../agency/resources/mcp/write-tools' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'resources-mcp-write' )( { component: d.default } )
 	)
 );

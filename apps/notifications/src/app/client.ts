@@ -59,9 +59,20 @@ type SubscriberNotification = {
 	wasVisibleAtReceipt: boolean;
 };
 
+/**
+ * Keeps a host's bell up to date, also while the panel is closed and not mounted.
+ *
+ * Starts the client if it isn't running yet, and only the options of whoever starts it count, so
+ * pass the same ones here as the panel does.
+ * @param wpcom The REST client.
+ * @param onCount Called with the number of unseen notes and the type of the latest note.
+ * @param onSubscriberNotification Called for each new subscriber that live updates announce.
+ * @param options The client's options.
+ * @returns A function that stops the updates.
+ */
 export function subscribeUnseenCount(
 	wpcom: any,
-	onCount: ( count: number ) => void,
+	onCount: ( count: number, latestType: string | null ) => void,
 	onSubscriberNotification?: ( notification: SubscriberNotification ) => void | Promise< void >,
 	options: ClientOptions = {}
 ): () => void {
@@ -70,11 +81,12 @@ export function subscribeUnseenCount(
 	const handlers = {
 		APP_RENDER_NOTES: [
 			( _store: unknown, action: unknown ) => {
-				const { newNoteCount, subscriberNotifications } = action as {
+				const { newNoteCount, latestType, subscriberNotifications } = action as {
 					newNoteCount: number;
+					latestType: string | null;
 					subscriberNotifications?: SubscriberNotification[];
 				};
-				onCount( newNoteCount );
+				onCount( newNoteCount, latestType );
 				subscriberNotifications?.forEach( ( notification ) => {
 					if (
 						notification.type === 'follow' &&

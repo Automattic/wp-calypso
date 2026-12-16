@@ -17,7 +17,7 @@ export const agencyPartnerDirectoryExpertiseRoute = createRoute( {
 	path: PARTNER_DIRECTORY_EXPERTISE_SEGMENT,
 	loader: () => queryClient.ensureQueryData( activeAgencyQuery() ),
 } ).lazy( () =>
-	import( '../../../../agency/partner-directory/expertise' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-partner-directory-expertise' )( {
 			component: d.default,
 		} )

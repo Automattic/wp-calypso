@@ -1,5 +1,5 @@
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 
 import './style.scss';
@@ -25,10 +25,11 @@ export default function FilterPills< T extends string >( {
 	onChange: ( value: T ) => void;
 } ) {
 	return (
-		<HStack
-			spacing={ 2 }
+		<Stack
+			gap="sm"
+			align="center"
 			justify="flex-start"
-			wrap
+			wrap="wrap"
 			role="group"
 			aria-label={ label }
 			className="a4a-filter-pills"
@@ -50,6 +51,6 @@ export default function FilterPills< T extends string >( {
 					</button>
 				);
 			} ) }
-		</HStack>
+		</Stack>
 	);
 }

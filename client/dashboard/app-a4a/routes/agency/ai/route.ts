@@ -24,7 +24,5 @@ export const mcpOverviewRoute = createRoute( {
 	path: '/',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '../../../../agency/resources/mcp' ).then( ( d ) =>
-		createLazyRoute( 'resources-mcp' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'resources-mcp' )( { component: d.default } ) )
 );
