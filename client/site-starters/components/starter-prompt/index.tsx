@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
+import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import type { SiteStarterQuestion } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -28,6 +30,26 @@ const AI_TOOLS = [
 		getUrl: ( prompt: string ) => `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
 	},
 ];
+
+/**
+ * The message the AI app starts with. It isn't translated, since it's written for the agent.
+ */
+export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[] ): string {
+	const copyStarter = `Use the WordPress.com connector to copy the ${ slug } starter site.`;
+	const labels = getSupportedQuestions( questions )
+		.filter( ( { label } ) => label.trim() )
+		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
+
+	if ( ! labels.length ) {
+		return `${ copyStarter } Then, edit the text and images on the site.`;
+	}
+
+	return [
+		`${ copyStarter } Then, ask the user the following questions:`,
+		labels.join( '\n' ),
+		'Edit the text and images on the site to fit the answers.',
+	].join( '\n\n' );
+}
 
 function AgentLinks( { prompt }: { prompt: string } ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -194,10 +216,6 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 			return () => clearTimeout( timeout );
 		}
 	}, [ status ] );
-
-	if ( ! prompt ) {
-		return null;
-	}
 
 	// Start the write in the click handler while the browser still has a user gesture.
 	// The app links work independently, even if the browser declines clipboard access.

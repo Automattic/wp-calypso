@@ -170,10 +170,9 @@ describe( 'SiteStarterDetails', () => {
 		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
-		expect( prompt ).toContain( starter.link );
-		expect( prompt ).toContain( 'one short question' );
-		expect( prompt ).toContain( starter.user_prompt );
-		expect( prompt ).not.toContain( starter.preview_url );
+		expect( prompt ).toBe(
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, edit the text and images on the site.'
+		);
 		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
@@ -279,12 +278,31 @@ describe( 'SiteStarterDetails', () => {
 		write.mockRestore();
 	} );
 
-	it( 'hides the AI options when the starter has no prompt', () => {
-		renderDetails( { data: { ...starter, user_prompt: '' } } );
-		expect( screen.queryByRole( 'button', { name: 'Build with AI' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'button', { name: 'Copy prompt' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'button', { name: 'View prompt' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'Start with this design' } ) ).toBeVisible();
+	it.each( [
+		[ 'ChatGPT', 'https://chatgpt.com/' ],
+		[ 'Claude', 'https://claude.ai/new' ],
+	] )( 'opens a new %s chat that asks the starter’s questions', async ( name, chatUrl ) => {
+		const user = userEvent.setup();
+		const unknown = {
+			...nameQuestion,
+			id: 'style',
+			type: 'select',
+			label: 'Pick a style',
+		} as unknown as SiteStarterQuestion;
+		const blank = { ...nameQuestion, id: 'blank', label: '' };
+		const town = { ...nameQuestion, id: 'town', label: 'Town & opening hours' };
+		renderDetails( { data: { ...starter, questions: [ nameQuestion, unknown, blank, town ] } } );
+
+		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
+
+		const prompt = [
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, ask the user the following questions:',
+			'1. What’s your bakery called?\n2. Town & opening hours',
+			'Edit the text and images on the site to fit the answers.',
+		].join( '\n\n' );
+		expect(
+			screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } )
+		).toHaveAttribute( 'href', `${ chatUrl }?q=${ encodeURIComponent( prompt ) }` );
 	} );
 
 	it( 'uses the same app chooser and automatic copy in full preview', async () => {
@@ -298,7 +316,7 @@ describe( 'SiteStarterDetails', () => {
 		await user.click( within( preview ).getByRole( 'button', { name: 'Build with AI' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 		expect( write ).toHaveBeenCalledExactlyOnceWith(
-			expect.stringContaining( starter.user_prompt )
+			expect.stringContaining( 'copy the neighbourhood-bakery starter site' )
 		);
 		expect(
 			within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } )
@@ -556,10 +574,9 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
 	} );
 
-	it( 'asks the starter’s questions without a preview URL or AI prompt', () => {
-		renderDetails( {
-			data: { ...starter, preview_url: '', user_prompt: '', questions: [ nameQuestion ] },
-		} );
+	it( 'asks the starter’s questions without a preview URL', async () => {
+		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 
 		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
 	} );
@@ -569,7 +586,6 @@ describe( 'SiteStarterDetails', () => {
 			data: {
 				...starter,
 				preview_url: '',
-				user_prompt: '',
 				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
 			},
 		} );
@@ -624,7 +640,7 @@ describe( 'SiteStarterDetails', () => {
 	} );
 
 	it( 'asks no questions when the starter has none', () => {
-		renderDetails( { data: { ...starter, user_prompt: '' } } );
+		renderDetails();
 
 		expect(
 			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
@@ -684,8 +700,9 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
-	it( 'shows the theme above the calls to action and questions', () => {
-		renderDetails( { data: { ...themed, user_prompt: '', questions: [ nameQuestion ] } } );
+	it( 'shows the theme above the calls to action and questions', async () => {
+		renderDetails( { data: { ...themed, questions: [ nameQuestion ] } } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
 
 		const theme = screen.getByText( /Based on the/ );
 		for ( const later of [

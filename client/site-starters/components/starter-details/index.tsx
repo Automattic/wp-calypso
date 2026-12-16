@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
 import { useCallback, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -22,7 +22,7 @@ import {
 	StarterPreviewDock,
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
-import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { getStarterPrompt, StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -98,25 +98,11 @@ function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 }
 
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { slug, title, excerpt, content, images, categories, theme, preview_url, user_prompt } =
-		starter;
+	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization( starter.questions );
-	const prompt =
-		user_prompt &&
-		[
-			sprintf(
-				/* translators: 1: starter name, 2: public starter link. */
-				__( 'Help me make the “%1$s” WordPress.com starter my own. %2$s' ),
-				title,
-				starter.link
-			),
-			__(
-				'Start with one short question about a specific part of this design I might want to keep or change. Ask one question at a time.'
-			),
-			user_prompt,
-		].join( '\n\n' );
+	const prompt = getStarterPrompt( slug, starter.questions );
 	const isMobile = useMediaQuery( '(max-width: 782px)' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
@@ -130,7 +116,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
 	// With no questions to ask, Build on WordPress.com goes straight to signup.
 	const hasQuestions = getSupportedQuestions( starter.questions ).length > 0;
-	const showFields = hasQuestions && ! isMobile && ( isCustomizing || ! prompt );
+	const showFields = hasQuestions && ! isMobile && isCustomizing;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -224,7 +210,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
-							{ ! showFields && prompt && (
+							{ ! showFields && (
 								<div className="site-starter-details__options">
 									<h2>{ __( 'Make it yours' ) }</h2>
 									<p>
@@ -235,7 +221,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									<StarterPrompt prompt={ prompt } />
 								</div>
 							) }
-							{ hasQuestions && ( prompt || isMobile ) && (
+							{ hasQuestions && (
 								<Button
 									__next40pxDefaultSize
 									className="site-starter-details__customize-toggle"
@@ -258,15 +244,12 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									<StarterActions slug={ slug } />
 								</>
 							) }
-							{ ! hasQuestions &&
-								( prompt ? (
-									<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
-										<Icon icon={ wordpress } size={ 22 } />
-										{ __( 'Build on WordPress.com' ) }
-									</StarterActions>
-								) : (
-									<StarterActions slug={ slug } />
-								) ) }
+							{ ! hasQuestions && (
+								<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
+									<Icon icon={ wordpress } size={ 22 } />
+									{ __( 'Build on WordPress.com' ) }
+								</StarterActions>
+							) }
 						</div>
 					</aside>
 				</div>
