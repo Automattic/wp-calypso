@@ -102,7 +102,7 @@ describe( '<ContactForm>', () => {
 
 		const save = await screen.findByRole( 'button', { name: 'Save' } );
 		await user.type( await screen.findByRole( 'textbox', { name: 'City' } ), 'x' );
-		await waitFor( () => expect( save ).toBeEnabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeEnabled() );
 		await user.click( save );
 
 		expect( onSubmit ).toHaveBeenCalledWith(
@@ -222,15 +222,12 @@ describe( '<ContactForm>', () => {
 			'organization'
 		);
 
-		await waitFor(
-			() => {
-				expect(
-					screen.queryByText( /An individual \.fr registrant cannot have an organization/ )
-				).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect(
+				screen.queryByText( /An individual \.fr registrant cannot have an organization/ )
+			).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 
 	// Regression test for DOMENG-1172: the registry rejects address lines shorter
@@ -257,17 +254,14 @@ describe( '<ContactForm>', () => {
 		await user.tab();
 
 		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
-		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeDisabled() );
 
 		await user.type( address1, 'b' );
 
-		await waitFor(
-			() => {
-				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 
 	// The second address line is optional, so an empty value must stay valid while
@@ -295,18 +289,15 @@ describe( '<ContactForm>', () => {
 		await user.tab();
 
 		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
-		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+		await waitFor( () => expect( save ).toBeDisabled() );
 
 		// Clearing it back to empty is valid — the field is optional — so saving is
 		// unblocked even though line 2 is now blank.
 		await user.clear( address2 );
 
-		await waitFor(
-			() => {
-				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
-				expect( save ).toBeEnabled();
-			},
-			{ timeout: 3000 }
-		);
+		await waitFor( () => {
+			expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+			expect( save ).toBeEnabled();
+		} );
 	} );
 } );
