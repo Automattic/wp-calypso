@@ -4,12 +4,13 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { renderRoute, testAgency } from '../../../../../../test-utils/render-route';
+import { mockTeams, renderRoute, testAgency } from '../../../../../../test-utils/render-route';
 import '../../../../../../agency/resources/mcp/read-tools';
 import '../../../../../../agency/layout';
 
 describe( '/agency/ai/read', () => {
 	test( 'renders', async () => {
+		mockTeams();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/wpcom/v2/agency/${ testAgency.id }/a4a-mcp/settings` )
