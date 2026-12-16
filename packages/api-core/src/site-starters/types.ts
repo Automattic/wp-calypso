@@ -16,6 +16,21 @@ export interface SiteStarterCategory {
 	count: number;
 }
 
+/**
+ * The WordPress.com theme a starter is built on.
+ */
+export interface SiteStarterTheme {
+	slug: string;
+	/**
+	 * The theme's English name.
+	 */
+	name: string;
+	/**
+	 * The canonical English theme page URL; add the locale prefix on the frontend.
+	 */
+	link: string;
+}
+
 export interface SiteStarterSummary {
 	id: number;
 	slug: string;
@@ -26,6 +41,10 @@ export interface SiteStarterSummary {
 	 * Category term slugs.
 	 */
 	categories: string[];
+	/**
+	 * Null, or missing from older responses, when the starter isn't based on a theme.
+	 */
+	theme?: SiteStarterTheme | null;
 	modified: string;
 }
 
@@ -79,6 +98,10 @@ export interface SiteStarter {
 	 */
 	images: SiteStarterGalleryImage[];
 	categories: Pick< SiteStarterCategory, 'slug' | 'name' >[];
+	/**
+	 * Null, or missing from older responses, when the starter isn't based on a theme.
+	 */
+	theme?: SiteStarterTheme | null;
 	/**
 	 * In the order to ask them; empty when there are none.
 	 */

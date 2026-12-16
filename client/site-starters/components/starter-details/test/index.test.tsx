@@ -90,10 +90,12 @@ function renderDetails( {
 	locale = 'en',
 	data = starter,
 	relatedData = related,
+	isLoggedIn = false,
 }: {
 	locale?: string;
 	data?: SiteStarter;
 	relatedData?: SiteStartersResponse | null;
+	isLoggedIn?: boolean;
 } = {} ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, queryFn: () => Promise.reject( new Error() ) } },
@@ -112,9 +114,18 @@ function renderDetails( {
 				<SiteStarterDetails />
 			</SiteStartersContext.Provider>
 		</LocaleProvider>,
-		{ queryClient }
+		{ queryClient, initialState: isLoggedIn ? { currentUser: { id: 1 } } : undefined }
 	);
 }
+
+const themed: SiteStarter = {
+	...starter,
+	theme: {
+		slug: 'assembler',
+		name: 'Assembler',
+		link: 'https://wordpress.com/theme/assembler',
+	},
+};
 
 function getMeta() {
 	return JSON.parse( screen.getByTestId( 'document-head' ).dataset.meta ?? '[]' );
@@ -318,6 +329,53 @@ describe( 'SiteStarterDetails', () => {
 			'href',
 			'/starters/category/local-business'
 		);
+	} );
+
+	it( 'links to the theme the starter is based on and records the click', async () => {
+		renderDetails( { data: themed } );
+
+		expect( screen.getByText( /Based on the/ ) ).toHaveTextContent(
+			'Based on the Assembler theme'
+		);
+		const link = screen.getByRole( 'link', { name: 'Assembler' } );
+		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/theme/assembler' );
+
+		link.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await userEvent.click( link );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_theme_click', {
+			slug: 'neighbourhood-bakery',
+			category: 'food-drink',
+			locale: 'en',
+			theme: 'assembler',
+		} );
+	} );
+
+	it( 'adds the locale to the theme link', () => {
+		renderDetails( { locale: 'es', data: themed } );
+
+		expect( screen.getByRole( 'link', { name: 'Assembler' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/es/theme/assembler'
+		);
+	} );
+
+	it( 'keeps the theme link unprefixed for logged-in users', () => {
+		renderDetails( { locale: 'es', data: themed, isLoggedIn: true } );
+
+		expect( screen.getByRole( 'link', { name: 'Assembler' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/theme/assembler'
+		);
+	} );
+
+	it.each( [
+		[ 'null', null ],
+		[ 'missing', undefined ],
+	] )( 'shows no theme when it is %s', ( _, theme ) => {
+		renderDetails( { data: { ...starter, theme } } );
+
+		expect( screen.queryByText( /Based on the/ ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the other starters in the first category', () => {

@@ -1,5 +1,7 @@
 import { siteStarterQuery } from '@automattic/api-queries';
+import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
+import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
@@ -10,7 +12,9 @@ import { StarterGallery } from 'calypso/site-starters/components/starter-gallery
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
-import type { SiteStarter } from '@automattic/api-core';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import type { SiteStarter, SiteStarterTheme } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -40,8 +44,37 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 	);
 }
 
+function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
+	const recordSiteStartersEvent = useRecordSiteStartersEvent();
+	const localizeUrl = useLocalizeUrl();
+	const isLoggedIn = useSelector( isUserLoggedIn );
+
+	return (
+		<p className="site-starter-details__theme">
+			{ createInterpolateElement(
+				/* translators: <theme /> is the name of the WordPress.com theme the starter is built on, linked to the theme's page. */
+				__( 'Based on the <theme /> theme' ),
+				{
+					theme: (
+						<a
+							href={ localizeUrl( theme.link, undefined, isLoggedIn, true ) }
+							onClick={ () =>
+								recordSiteStartersEvent( 'calypso_site_starters_theme_click', {
+									theme: theme.slug,
+								} )
+							}
+						>
+							{ theme.name }
+						</a>
+					),
+				}
+			) }
+		</p>
+	);
+}
+
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { title, excerpt, content, images, categories, preview_url, questions } = starter;
+	const { title, excerpt, content, images, categories, theme, preview_url, questions } = starter;
 	const primaryCategory = categories[ 0 ];
 
 	return (
@@ -70,6 +103,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 						{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
 						<StarterActions previewUrl={ preview_url } title={ title } questions={ questions } />
 						<StarterCategories categories={ categories } />
+						{ theme && <StarterTheme theme={ theme } /> }
 					</aside>
 				</div>
 
