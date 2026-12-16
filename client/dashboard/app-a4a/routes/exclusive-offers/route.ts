@@ -15,7 +15,7 @@ export const exclusiveOffersRoute = createRoute( {
 	getParentRoute: () => agencyRoute,
 	path: 'exclusive-offers',
 } ).lazy( () =>
-	import( '../../../agency/marketplace/exclusive-offers' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'exclusive-offers' )( {
 			component: d.default,
 		} )

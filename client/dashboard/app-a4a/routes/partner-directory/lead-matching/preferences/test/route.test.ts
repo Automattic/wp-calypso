@@ -10,9 +10,9 @@ import {
 	renderRoute,
 	testAgency,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/partner-directory/lead-matching/preferences';
-import '../../../../../../agency/partner-directory/layout';
-import '../../../../../../agency/layout';
+import '..';
+import '../../../layout';
+import '../../../../layout';
 import type { Agency } from '@automattic/api-core';
 
 describe( '/partner-directory/lead-matching/preferences', () => {

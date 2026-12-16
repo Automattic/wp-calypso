@@ -15,8 +15,8 @@ import {
 } from '../../../../../../../../test-utils/render-route';
 import '../../../../../../../../app-dotcom/routes/sites/site/performance/backend/requests';
 import '../../../../../../../../app-dotcom/routes/sites/site/performance/layout';
-import '../../../../../../../../agency/sites/site';
-import '../../../../../../../../agency/layout';
+import '../../../../layout';
+import '../../../../../../layout';
 import type { Site } from '@automattic/api-core';
 
 describe( '/sites/$siteSlug/performance/backend/requests', () => {

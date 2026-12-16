@@ -7,7 +7,7 @@ export const earnReferralOrdersRoute = createRoute( {
 	getParentRoute: () => earnReferralRoute,
 	path: 'orders',
 } ).lazy( () =>
-	import( '../../../../../agency/earn/referrals/referral/referrals-tab' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'earn-referral-orders' )( { component: d.default } )
 	)
 );

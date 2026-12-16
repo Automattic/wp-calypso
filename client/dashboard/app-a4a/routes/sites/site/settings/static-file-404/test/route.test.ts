@@ -11,8 +11,8 @@ import {
 	testSite,
 } from '../../../../../../../test-utils/render-route';
 import '../../../../../../../app-dotcom/routes/sites/site/settings/static-file-404';
-import '../../../../../../../agency/sites/site';
-import '../../../../../../../agency/layout';
+import '../../../layout';
+import '../../../../../layout';
 
 describe( '/sites/$siteSlug/settings/static-file-404', () => {
 	test( 'renders', async () => {

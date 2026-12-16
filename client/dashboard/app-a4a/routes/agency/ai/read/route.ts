@@ -8,7 +8,5 @@ export const mcpReadToolsRoute = createRoute( {
 	path: 'read',
 	loader: ensureMcpSettings,
 } ).lazy( () =>
-	import( '../../../../../agency/resources/mcp/read-tools' ).then( ( d ) =>
-		createLazyRoute( 'resources-mcp-read' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'resources-mcp-read' )( { component: d.default } ) )
 );

@@ -7,7 +7,7 @@ export const mcpConnectRoute = createRoute( {
 	getParentRoute: () => mcpRoute,
 	path: 'connect',
 } ).lazy( () =>
-	import( '../../../../../agency/resources/mcp/connect-agent' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'resources-mcp-connect' )( { component: d.default } )
 	)
 );

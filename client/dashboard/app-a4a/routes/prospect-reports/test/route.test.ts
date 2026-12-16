@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { mockAmplifyReports, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../agency/amplify';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/prospect-reports', () => {
 	test( 'renders', async () => {

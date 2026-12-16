@@ -11,8 +11,8 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/earn/woopayments/setup';
-import '../../../../../../agency/layout';
+import '..';
+import '../../../../layout';
 import type { AgencySiteWithPlugin } from '@automattic/api-core';
 
 describe( '/woopayments/setup/$siteId', () => {

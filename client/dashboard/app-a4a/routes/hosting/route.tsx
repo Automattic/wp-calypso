@@ -72,7 +72,7 @@ const createMarketplaceHostingSectionRoute = ( section: HostingSection ) =>
 		getParentRoute: () => marketplaceHostingRoute,
 		path: section,
 	} ).lazy( () =>
-		import( '../../../agency/marketplace/hosting' ).then( ( d ) =>
+		import( '.' ).then( ( d ) =>
 			createLazyRoute( `marketplace-hosting-${ section }` )( {
 				component: () => <d.default section={ section } />,
 			} )
@@ -84,7 +84,7 @@ export const marketplaceHostingIndexRoute = createRoute( {
 	getParentRoute: () => marketplaceHostingRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../../agency/marketplace/hosting' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'marketplace-hosting-index' )( {
 			component: () => <d.default />,
 		} )

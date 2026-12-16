@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { renderRoute } from '../../../../../../test-utils/render-route';
-import '../../../../../../agency/team/accept-invite';
+import '..';
 
 describe( '/team/invite/accept', () => {
 	test( 'renders', async () => {

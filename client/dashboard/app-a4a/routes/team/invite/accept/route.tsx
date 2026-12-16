@@ -22,7 +22,7 @@ export const agencyTeamAcceptInviteRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../../../../agency/team/accept-invite' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-team-accept-invite' )( {
 			component: () => {
 				const {

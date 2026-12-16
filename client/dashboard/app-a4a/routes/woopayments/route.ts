@@ -37,7 +37,5 @@ export const earnWooPaymentsRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../../agency/earn/woopayments' ).then( ( d ) =>
-		createLazyRoute( 'earn-woopayments' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'earn-woopayments' )( { component: d.default } ) )
 );

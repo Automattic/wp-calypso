@@ -27,7 +27,7 @@ export const agencySiteScanRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../../../../agency/sites/site/scan' ).then( ( d ) =>
+	import( './layout' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-scan' )( {
 			component: d.default,
 		} )

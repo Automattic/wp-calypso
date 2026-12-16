@@ -43,7 +43,7 @@ export const marketplacePurchasesIndexRoute = createRoute( {
 	getParentRoute: () => marketplacePurchasesRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../../agency/marketplace/purchases' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'marketplace-purchases' )( {
 			component: d.default,
 		} )

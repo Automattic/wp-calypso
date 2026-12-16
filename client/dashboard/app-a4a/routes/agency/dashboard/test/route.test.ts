@@ -5,8 +5,8 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import { renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../agency/dashboard-opt-in';
-import '../../../../../agency/layout';
+import '..';
+import '../../../layout';
 
 describe( '/agency/dashboard', () => {
 	afterEach( () => {

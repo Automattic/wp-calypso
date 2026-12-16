@@ -12,7 +12,7 @@ import {
 	renderRoute,
 } from '../../../../../test-utils/render-route';
 import '../../../../../agency/marketplace/refer-hosting';
-import '../../../../../agency/layout';
+import '../../../layout';
 
 describe( '/hosting/refer-enterprise-hosting', () => {
 	test( 'renders', async () => {

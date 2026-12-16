@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { renderRoute } from '../../../../test-utils/render-route';
-import '../../../../agency/marketplace/exclusive-offers';
-import '../../../../agency/layout';
+import '..';
+import '../../layout';
 
 describe( '/exclusive-offers', () => {
 	test( 'renders', async () => {

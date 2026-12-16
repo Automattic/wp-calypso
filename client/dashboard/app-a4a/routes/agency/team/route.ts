@@ -13,7 +13,7 @@ export const agencyTeamRoute = createRoute( {
 	path: 'agency/team',
 	loader: () => queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 } ).lazy( () =>
-	import( '../../../../agency/team' ).then( ( d ) =>
+	import( '.' ).then( ( d ) =>
 		createLazyRoute( 'agency-team' )( {
 			component: d.default,
 		} )
