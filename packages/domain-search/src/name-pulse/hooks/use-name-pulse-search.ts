@@ -231,26 +231,17 @@ export const useNamePulseSearch = ( query: string ) => {
 	// The exact domain leaves the grid for its own card while it is checked, so
 	// neither its row nor Top results quote a bulk price and a cart button the
 	// notice may be about to contradict. A taken name comes back to the grid.
-	const exactMatch = useMemo( () => {
-		const match = getNamePulseExactMatch(
-			exactTarget,
-			exactDomainAvailability,
-			isExactDomainError
-		);
-		const isHiddenPremium =
-			hidePremiumSuggestions &&
-			! typedDomain &&
-			match?.availability?.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM;
-
-		return isHiddenPremium ? null : match;
-	}, [
-		exactTarget,
-		exactDomainAvailability,
-		isExactDomainError,
-		hidePremiumSuggestions,
-		typedDomain,
-	] );
-	const exactMatchName = exactMatch?.domainName;
+	const checkedExactMatch = useMemo(
+		() => getNamePulseExactMatch( exactTarget, exactDomainAvailability, isExactDomainError ),
+		[ exactTarget, exactDomainAvailability, isExactDomainError ]
+	);
+	const isHiddenPremium =
+		hidePremiumSuggestions &&
+		! typedDomain &&
+		checkedExactMatch?.availability?.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM;
+	const exactMatch = isHiddenPremium ? null : checkedExactMatch;
+	// Set for a hidden premium name too, which must not go back to the grid.
+	const exactMatchName = checkedExactMatch?.domainName;
 
 	// UNKNOWN rows (batch failed or timed out) stay in the grid so the rows
 	// behind them do not slide into view unchecked.

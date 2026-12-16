@@ -1,3 +1,4 @@
+import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { namePulseTldsQuery } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -18,6 +19,7 @@ import { queryClient, TestDomainSearch } from '../../../test-helpers/renderer';
 import { NAME_PULSE_QUERY_SETTLE_MS, NamePulseDomainStatus } from '../../helpers';
 import { useNamePulseSearch } from '../use-name-pulse-search';
 import { namePulseVerdictQueryKey, setNamePulseVerdict } from '../use-name-pulse-verdicts';
+import type { DomainSearchConfig } from '../../../page/types';
 import type {
 	DomainAvailability,
 	NamePulseAvailabilityResponse,
@@ -56,16 +58,18 @@ const FetcherSearch = ( {
 	availability,
 	suggestions,
 	domainAvailability,
+	config,
 	children,
 }: {
 	availability: ( domainNames: string[] ) => Promise< NamePulseAvailabilityResponse >;
 	suggestions: ( params: NamePulseSuggestionsQuery ) => Promise< NamePulseSuggestionsResponse >;
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability >;
+	config?: Partial< DomainSearchConfig >;
 	children: React.ReactNode;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart: buildCart(),
-		config: { showNamePulseSearch: true },
+		config: { showNamePulseSearch: true, ...config },
 	} );
 
 	return (
@@ -426,6 +430,32 @@ describe( 'useNamePulseSearch', () => {
 				transferDomain: 'icecream.com',
 			} )
 		);
+	} );
+
+	it( 'leaves out the one filtered ending as soon as its own check finds it premium', async () => {
+		const { result } = renderHook( () => useNamePulseSearch( 'icecream' ), {
+			wrapper: ( { children } ) => (
+				<FetcherSearch
+					config={ { hidePremiumSuggestions: true, allowedTlds: [ 'co' ] } }
+					availability={ () => new Promise( () => {} ) }
+					suggestions={ async () => ( { suggestions: [], errors: [] } ) }
+					domainAvailability={ async ( domainName ) =>
+						buildAvailability( {
+							domain_name: domainName,
+							status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+							is_supported_premium_domain: true,
+						} )
+					}
+				>
+					{ children }
+				</FetcherSearch>
+			),
+		} );
+
+		await waitFor( () => expect( result.current.exactMatch?.domainName ).toBe( 'icecream.co' ) );
+		await waitFor( () => expect( result.current.exactMatch ).toBeNull() );
+
+		expect( statusOf( result, 'icecream.co' ) ).toBeUndefined();
 	} );
 
 	it( 'explains an unrecognised ending without a real-time check', async () => {
