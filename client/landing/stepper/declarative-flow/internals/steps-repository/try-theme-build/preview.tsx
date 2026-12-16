@@ -5,6 +5,7 @@ import { useI18n } from '@wordpress/react-i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
+import { TryThemeLoading } from './loading';
 import type { AnonymousTryThemePreview } from 'calypso/landing/stepper/utils/try-theme';
 
 import './style.scss';
@@ -32,9 +33,15 @@ export function TryThemePreview( {
 	theme,
 	readyFrom = null,
 	eventProps = { theme, logged_in: false },
+	themeName,
+	screenshot,
 }: {
 	preview: AnonymousTryThemePreview;
 	theme: string;
+	/** The theme's display name, when known. */
+	themeName?: string;
+	/** The theme's screenshot URL, when known. */
+	screenshot?: string;
 	/** When the visitor started on this preview, if it was made just now: then it is recorded ready. */
 	readyFrom?: number | null;
 	/** The flow's props for every event: theme, style variation, attempt and logged_in. */
@@ -77,7 +84,14 @@ export function TryThemePreview( {
 	}, [ isShown, preview.blogId ] );
 
 	if ( preview.previewUrl && ! settled ) {
-		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
+		return (
+			<TryThemeLoading
+				stage="theme"
+				themeName={ themeName }
+				screenshot={ screenshot }
+				isLoggedIn={ false }
+			/>
+		);
 	}
 
 	const keep = (

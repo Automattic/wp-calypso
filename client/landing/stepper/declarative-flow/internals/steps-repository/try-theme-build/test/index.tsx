@@ -90,6 +90,7 @@ vi.mock( '@wordpress/components', () => ( {
 			</button>
 		),
 	__experimentalHStack: ( { children }: { children: ReactNode } ) => <div>{ children }</div>,
+	__experimentalVStack: ( { children }: { children: ReactNode } ) => <div>{ children }</div>,
 } ) );
 
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
@@ -161,7 +162,7 @@ describe( 'TryThemeBuild', () => {
 	it( 'makes the site, waits on it, and opens its Site Editor', async () => {
 		renderStep();
 
-		expect( screen.getByText( 'Setting up your site with this theme…' ) ).toBeVisible();
+		expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
 		await waitFor( () =>
 			expect( browserLocation.replace ).toHaveBeenCalledWith(
 				'https://try.wpcomstaging.com/wp-admin/site-editor.php?canvas=edit'
@@ -448,7 +449,7 @@ describe( 'TryThemeBuild', () => {
 					expect.objectContaining( { blog_id: 9, style_variation: 'dark', attempt: 0 } )
 				)
 			);
-			expect( screen.getByText( 'Setting up your site with this theme…' ) ).toBeVisible();
+			expect( screen.getByText( 'Creating your site' ) ).toBeVisible();
 			expect( screen.queryByTitle( 'Your site preview' ) ).toBeNull();
 			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
 				'calypso_theme_try_ready',

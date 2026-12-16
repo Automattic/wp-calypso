@@ -25,6 +25,7 @@ import {
 	getTryThemeRequest,
 	waitForTryThemeInstall,
 	type AnonymousTryThemePreview,
+	type TryThemeDetails,
 	type TryThemeFailure,
 } from 'calypso/landing/stepper/utils/try-theme';
 import {
@@ -32,6 +33,7 @@ import {
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { TryThemeLoading, type TryThemeStage } from './loading';
 import { TryThemePreview, type TryThemeEventProps } from './preview';
 import type { Step as StepType } from '../../types';
 
@@ -72,6 +74,7 @@ const TryThemeBuild: StepType< {
 
 	const [ attempt, setAttempt ] = useState( 0 );
 	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
+	const [ stage, setStage ] = useState< TryThemeStage >( 'creating' );
 
 	// Strict mode mounts effects twice; one site per attempt.
 	const startedAttemptRef = useRef( -1 );
@@ -178,6 +181,7 @@ const TryThemeBuild: StepType< {
 					return;
 				}
 				// The theme goes on after the site is ready.
+				setStage( 'theme' );
 				const install = await waitForTryThemeInstall( site );
 				if ( ! isCurrent() ) {
 					return;
@@ -193,6 +197,7 @@ const TryThemeBuild: StepType< {
 					setOutcome( { kind: 'failed', failure: 'unavailable' } );
 					return;
 				}
+				setStage( 'opening' );
 				// Resolved only now: the address changes when the site becomes Atomic.
 				const adminUrl = await getSiteAdminUrl( siteIdentifier );
 				if ( ! isCurrent() ) {
@@ -226,30 +231,42 @@ const TryThemeBuild: StepType< {
 		} )();
 	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
 
-	// The theme's tier, for the signup link a visitor who can't try it is offered. The link waits for
-	// it, so a premium theme is never sent to signup as a free one; a lookup that fails settles
-	// without a tier (getTryThemeDetails()).
-	const [ fallback, setFallback ] = useState< { theme: string; tier?: string } | null >( null );
-	const isFailed = outcome.kind === 'failed';
+	// The theme's name and screenshot, for the loading screen, and its tier, for the signup link a
+	// visitor who can't try it is offered. The link waits for it, so a premium theme is never sent to
+	// signup as a free one; a lookup that fails settles without a tier (getTryThemeDetails()).
+	const [ details, setDetails ] = useState< ( TryThemeDetails & { theme: string } ) | null >(
+		null
+	);
 	useEffect( () => {
-		if ( ! isFailed || ! theme ) {
+		if ( ! theme ) {
 			return;
 		}
 		let isLive = true;
-		getTryThemeDetails( theme ).then( ( { tier } ) => isLive && setFallback( { theme, tier } ) );
+		getTryThemeDetails( theme ).then(
+			( themeDetails ) => isLive && setDetails( { ...themeDetails, theme } )
+		);
 		return () => {
 			isLive = false;
 		};
-	}, [ isFailed, theme ] );
-	const isFallbackReady = !! theme && fallback?.theme === theme;
+	}, [ theme ] );
+	const themeDetails = details && details.theme === theme ? details : null;
+	const isFallbackReady = !! themeDetails;
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
+		setStage( 'creating' );
 		setAttempt( ( current ) => current + 1 );
 	};
 
 	if ( outcome.kind === 'building' || ! request ) {
-		return <Step.Loading title={ __( 'Setting up your site with this theme…' ) } />;
+		return (
+			<TryThemeLoading
+				stage={ stage }
+				themeName={ themeDetails?.name }
+				screenshot={ themeDetails?.screenshot }
+				isLoggedIn={ isLoggedIn }
+			/>
+		);
 	}
 
 	if ( outcome.kind === 'preview' ) {
@@ -259,6 +276,8 @@ const TryThemeBuild: StepType< {
 				theme={ request.theme }
 				readyFrom={ outcome.readyFrom }
 				eventProps={ outcome.eventProps }
+				themeName={ themeDetails?.name }
+				screenshot={ themeDetails?.screenshot }
 			/>
 		);
 	}
@@ -333,7 +352,7 @@ const TryThemeBuild: StepType< {
 						{ backToTheme }
 						<Button
 							variant="primary"
-							href={ getTryThemeFallbackUrl( request, fallback?.tier ) }
+							href={ getTryThemeFallbackUrl( request, themeDetails?.tier ) }
 							disabled={ ! isFallbackReady }
 							isBusy={ ! isFallbackReady }
 						>

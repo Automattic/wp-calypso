@@ -124,24 +124,39 @@ export interface TryThemeDetails {
 	stylesheet: string;
 	/** Its tier's slug, such as `free` or `premium`, when the API gave one. */
 	tier?: string;
+	/** Its display name, when the API gave one. */
+	name?: string;
+	/** Its screenshot's URL, when the API gave one. */
+	screenshot?: string;
 }
 
 /**
- * The theme's stylesheet and tier, from the themes API. A theme it can't read is taken to be a
+ * The theme's stylesheet, tier, name and screenshot, from the themes API. A theme it can't read is taken to be a
  * free one, with no tier.
  * @param theme The theme's slug.
  * @returns What is known of it.
  */
 export async function getTryThemeDetails( theme: string ): Promise< TryThemeDetails > {
 	try {
-		const { stylesheet, theme_tier: themeTier } = ( await wpcom.req.get(
-			`/themes/${ encodeURIComponent( theme ) }`,
-			{ apiVersion: '1.2' }
-		) ) as { stylesheet?: string; theme_tier?: { slug?: unknown } };
+		const {
+			stylesheet,
+			theme_tier: themeTier,
+			name,
+			screenshot,
+		} = ( await wpcom.req.get( `/themes/${ encodeURIComponent( theme ) }`, {
+			apiVersion: '1.2',
+		} ) ) as {
+			stylesheet?: string;
+			theme_tier?: { slug?: unknown };
+			name?: unknown;
+			screenshot?: unknown;
+		};
 		const tier = typeof themeTier?.slug === 'string' && themeTier.slug ? themeTier.slug : undefined;
 		return {
 			stylesheet: stylesheet && WPCOM_STYLESHEET.test( stylesheet ) ? stylesheet : `pub/${ theme }`,
 			...( tier ? { tier } : {} ),
+			...( typeof name === 'string' && name ? { name } : {} ),
+			...( typeof screenshot === 'string' && screenshot ? { screenshot } : {} ),
 		};
 	} catch {
 		// Fall through: the server says if the theme isn't one it can use.
