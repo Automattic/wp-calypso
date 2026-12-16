@@ -1425,9 +1425,7 @@ export default function CheckoutMainContent( {
 							titleContent: translate( 'Payment method' ),
 							activeStepContent: (
 								<PaymentTabs
-									isList={
-										redesignIdeas.isSignup || ( redesignIdeas.hasPaymentList && ! isLargeViewport )
-									}
+									isList={ redesignIdeas.hasPaymentList && ! isLargeViewport }
 									onPageLoadError={ onPageLoadError }
 									waitForPaymentMethodIds={ [ 'apple-pay', 'google-pay', 'stripe-wallet' ] }
 								/>
