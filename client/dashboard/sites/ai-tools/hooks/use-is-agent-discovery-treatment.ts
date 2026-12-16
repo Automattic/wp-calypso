@@ -32,6 +32,7 @@ export function useIsAgentDiscoveryTreatment( site: Site ): boolean {
 		site.plan?.product_slug === DotcomPlans.FREE_PLAN &&
 		isSimple( site ) &&
 		! isP2( site ) &&
+		! site.big_sky_enabled &&
 		!! site.capabilities?.manage_options;
 	const isForced = isEligible && isEnabled( AGENT_DISCOVERY_FORCE_TREATMENT_FLAG );
 

@@ -29,6 +29,7 @@ const freeSimpleSite = {
 } as Site;
 const paidSimpleSite = { ...freeSimpleSite, plan: { product_slug: 'value_bundle' } } as Site;
 const freeP2 = { ...freeSimpleSite, options: { is_wpforteams_site: true } } as Site;
+const freeSiteThatHadTheAgent = { ...freeSimpleSite, big_sky_enabled: true } as Site;
 
 function createExperimentAssignment( variationName: string | null ) {
 	return {
@@ -72,6 +73,7 @@ describe( 'useIsAgentDiscoveryTreatment', () => {
 	test.each( [
 		[ 'a paid Simple site', paidSimpleSite ],
 		[ 'a P2 on the Free plan', freeP2 ],
+		[ 'a Free site that already had the agent', freeSiteThatHadTheAgent ],
 	] )( 'keeps %s out of the experiment', ( _, site ) => {
 		mockUseExperiment.mockReturnValue( [
 			false,
