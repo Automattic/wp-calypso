@@ -56,23 +56,6 @@ export function TryThemeLoading( {
 				: __( 'We’ll show you your site when it’s ready.' );
 	}
 
-	let image = <div className="try-theme-loading__screenshot is-placeholder" />;
-	if ( variationPreviewUrl ) {
-		image = (
-			<div className="try-theme-loading__screenshot">
-				<MShotsImage
-					url={ variationPreviewUrl }
-					alt=""
-					aria-labelledby={ statusId }
-					options={ VARIATION_SHOT_OPTIONS }
-					loading="eager"
-				/>
-			</div>
-		);
-	} else if ( screenshot ) {
-		image = <img className="try-theme-loading__screenshot" src={ screenshot } alt="" />;
-	}
-
 	return (
 		<>
 			<DocumentHead title={ heading } />
@@ -82,7 +65,20 @@ export function TryThemeLoading( {
 				verticalAlign="center"
 				heading={
 					<VStack spacing={ 6 } alignment="center" className="try-theme-loading">
-						{ image }
+						<div className="try-theme-loading__screenshot">
+							{ screenshot && (
+								<img className="try-theme-loading__theme-shot" src={ screenshot } alt="" />
+							) }
+							{ variationPreviewUrl && (
+								<MShotsImage
+									url={ variationPreviewUrl }
+									alt=""
+									aria-labelledby={ statusId }
+									options={ VARIATION_SHOT_OPTIONS }
+									loading="eager"
+								/>
+							) }
+						</div>
 						<div id={ statusId } role="status" aria-atomic="true">
 							<Step.Heading text={ heading } subText={ status } align="center" />
 						</div>
