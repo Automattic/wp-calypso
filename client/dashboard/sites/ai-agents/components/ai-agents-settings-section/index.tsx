@@ -53,7 +53,7 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
 						to={ `${ basePath }/connect` }
-						title={ __( 'Connect an agent' ) }
+						title={ __( 'Connect an AI agent' ) }
 						decoration={ <Icon icon={ plugins } /> }
 					/>
 				) : null }

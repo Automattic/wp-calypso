@@ -241,7 +241,7 @@ export default function McpConnectCard( {
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
-						title={ isSite ? __( 'Connect your AI tool to this site' ) : __( 'Connections' ) }
+						title={ __( 'AI agents' ) }
 						description={
 							isSite
 								? __(

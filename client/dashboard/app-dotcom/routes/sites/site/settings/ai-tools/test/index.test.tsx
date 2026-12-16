@@ -292,7 +292,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect( telegramButton ).toHaveAttribute( 'aria-disabled', 'true' );
 
 		const connectHeading = screen.getByRole( 'heading', {
-			name: 'Connect your AI tool to this site',
+			name: 'AI agents',
 		} );
 		const accessHeading = screen.getByRole( 'checkbox', { name: 'Allow access' } );
 		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
@@ -318,9 +318,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 	test( 'shows the MCP connector and access toggle while access is off on a Free site', () => {
 		renderAIToolsSettings( '', false, simpleSite, false );
 
-		expect(
-			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
-		).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
 		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
@@ -335,9 +333,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 		expect( screen.getByRole( 'checkbox', { name: 'Allow access' } ) ).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
-		expect(
-			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
-		).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
@@ -408,9 +404,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 			} );
 		renderAIToolsSettings( '', true, site, true, false );
 
-		expect(
-			await screen.findByRole( 'heading', { name: 'Connect your AI tool to this site' } )
-		).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'AI agents' } ) ).toBeVisible();
 		expect( screen.getByText( 'Access is off for this site' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
 
