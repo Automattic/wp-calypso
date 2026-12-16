@@ -5,7 +5,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useAuth } from '../../../../app/auth';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import SummaryButton from '../../../../components/summary-button';
-import { canUserSetPrimaryDomain } from '../../../../utils/domain';
+import { canUserSetPrimaryDomain, isPrimaryDomainCandidate } from '../../../../utils/domain';
 import { canManageSite } from '../../../../utils/site-permissions';
 import { getSiteDisplayUrl, getSitePlanUpgradeUrl } from '../../../../utils/site-url';
 import type { Domain } from '@automattic/api-core';
@@ -60,6 +60,11 @@ export default function DomainPrimaryAddressSummary( {
 
 	// A Site Redirect blocks primary domain changes, so neither the change nor the upgrade can help.
 	if ( site.options?.is_redirect ) {
+		return null;
+	}
+
+	// An ineligible domain cannot become primary, so neither the change nor the upgrade can help.
+	if ( ! isPrimaryDomainCandidate( domain ) ) {
 		return null;
 	}
 

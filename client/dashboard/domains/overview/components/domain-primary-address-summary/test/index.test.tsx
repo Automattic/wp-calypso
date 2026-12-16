@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import {
+	DomainStatus,
 	DomainSubtype,
 	type Domain,
 	type DomainForwarding,
@@ -42,6 +43,8 @@ function renderSummary( {
 		site_slug: 'example.wordpress.com',
 		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
 		primary_domain: false,
+		can_set_as_primary: true,
+		domain_status: { id: DomainStatus.ACTIVE },
 		points_to_wpcom: true,
 		is_domain_only_site: false,
 		...customDomain,
@@ -112,6 +115,12 @@ describe( 'DomainPrimaryAddressSummary', () => {
 
 	test( 'is not shown for a non-primary domain on a site with a Site Redirect', () => {
 		renderSummary( { isRedirect: true } );
+
+		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'is not shown for a domain that cannot become primary', () => {
+		renderSummary( { domain: { can_set_as_primary: false } } );
 
 		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
 	} );
