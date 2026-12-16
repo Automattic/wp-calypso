@@ -45,8 +45,9 @@ export default function ThemeSiteSelectorModal( {
 	// so one they walked away from can't send them anywhere.
 	const creationRef = useRef( 0 );
 	useEffect( () => {
-		// A creation belongs to the theme and page it started on: on another theme's sheet, or gone
-		// from the page (Back, another route), a late answer can't pull them away.
+		// A creation belongs to the open picker, theme and page it started on: closed, on another
+		// theme's sheet, or gone from the page (Back, another route), a late answer can't pull them
+		// away.
 		setIsCreating( false );
 		setCreateError( null );
 		return () => {
@@ -54,7 +55,7 @@ export default function ThemeSiteSelectorModal( {
 			// eslint-disable-next-line react-hooks/exhaustive-deps
 			creationRef.current++;
 		};
-	}, [ newSiteTheme, currentRoute ] );
+	}, [ isOpen, newSiteTheme, currentRoute ] );
 
 	const onSiteSelect = ( siteId ) => {
 		// A new site is on its way, and opening it is where they're headed.

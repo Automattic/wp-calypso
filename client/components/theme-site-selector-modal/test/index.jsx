@@ -164,6 +164,34 @@ describe( 'ThemeSiteSelectorModal', () => {
 		} );
 	} );
 
+	it( 'goes nowhere when the sheet closes the picker before the site is ready', async () => {
+		let finish;
+		vi.mocked( createSiteWithTheme ).mockReturnValue(
+			new Promise( ( resolve ) => {
+				finish = resolve;
+			} )
+		);
+		const { rerender } = renderWithProvider(
+			<ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/assembler" />,
+			{ initialState }
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		);
+		rerender(
+			<ThemeSiteSelectorModal isOpen={ false } onClose={ vi.fn() } newSiteTheme="pub/assembler" />
+		);
+		finish( { siteId: 42, siteSlug: 'new.wordpress.com' } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( assign ).not.toHaveBeenCalled();
+
+		rerender( <ThemeSiteSelectorModal isOpen onClose={ vi.fn() } newSiteTheme="pub/assembler" /> );
+		expect(
+			screen.getByRole( 'button', { name: 'Create a new site with this theme' } )
+		).toBeEnabled();
+	} );
+
 	it( 'goes nowhere when the page has moved on before the site is ready', async () => {
 		let finish;
 		vi.mocked( createSiteWithTheme ).mockReturnValue(
