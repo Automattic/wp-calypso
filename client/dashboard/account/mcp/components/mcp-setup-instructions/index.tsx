@@ -16,7 +16,7 @@ import {
 	CHATGPT_PLUGIN_URL,
 	CLAUDE_CODE_COMMAND,
 	CLAUDE_CONNECTOR_URL,
-	CURSOR_PLUGIN_URL,
+	GROK_BUILD_COMMAND,
 	MCP_SERVER_NAME,
 	MCP_SERVER_URL,
 } from '../../utils/connect-agents';
@@ -24,16 +24,16 @@ import {
 import './style.scss';
 
 type McpClient =
-	'claude' | 'claude-code' | 'chatgpt' | 'cursor' | 'vscode' | 'continue' | 'default';
+	'claude' | 'claude-code' | 'chatgpt' | 'grok-build' | 'vscode' | 'continue' | 'default';
 
-const QUICK_SETUP_CLIENTS: McpClient[] = [ 'claude', 'claude-code', 'chatgpt', 'cursor' ];
+const QUICK_SETUP_CLIENTS: McpClient[] = [ 'claude', 'claude-code', 'chatgpt', 'grok-build' ];
 
 const CLIENT_DOCUMENTATION: Record< Exclude< McpClient, 'chatgpt' >, string > = {
 	claude:
 		'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
 	'claude-code': 'https://code.claude.com/docs/en/mcp',
 	vscode: 'https://code.visualstudio.com/docs/agent-customization/mcp-servers',
-	cursor: 'https://cursor.com/docs/mcp',
+	'grok-build': 'https://cursor.com/docs/mcp',
 	continue: 'https://docs.continue.dev/customize/deep-dives/mcp',
 	default: 'https://modelcontextprotocol.io/docs/develop/connect-remote-servers',
 };
@@ -62,7 +62,7 @@ export default function McpSetupInstructions() {
 		{ label: 'Claude', value: 'claude' },
 		{ label: 'Claude Code', value: 'claude-code' },
 		{ label: 'ChatGPT/Codex', value: 'chatgpt' },
-		{ label: 'Cursor', value: 'cursor' },
+		{ label: 'Grok Build', value: 'grok-build' },
 		{ label: 'VS Code', value: 'vscode' },
 		{ label: 'Continue', value: 'continue' },
 		{ label: __( 'Other MCP client' ), value: 'default' },
@@ -72,7 +72,7 @@ export default function McpSetupInstructions() {
 		claude: __( 'Claude documentation' ),
 		'claude-code': __( 'Claude Code documentation' ),
 		vscode: __( 'VS Code documentation' ),
-		cursor: __( 'Cursor documentation' ),
+		'grok-build': __( 'Grok Build documentation' ),
 		continue: __( 'Continue documentation' ),
 		default: __( 'MCP documentation' ),
 	};
@@ -212,40 +212,25 @@ export default function McpSetupInstructions() {
 								</ol>
 							) }
 
-							{ selectedMcpClient === 'cursor' && (
-								<Stack direction="column" gap="lg">
-									<ol className="mcp-setup__steps">
-										<li>
-											<Text as="p" variant="muted">
-												{ createInterpolateElement(
-													/* translators: <CursorPlugin/> is a link to the WordPress plugin on the Cursor Marketplace */
-													__( 'Open the <CursorPlugin/> page on the Cursor Marketplace.' ),
-													{
-														CursorPlugin: (
-															<Link openInNewTab href={ CURSOR_PLUGIN_URL }>
-																{ __( 'WordPress plugin' ) }
-															</Link>
-														),
-													}
-												) }
-											</Text>
-										</li>
-										<li>
-											<Text as="p" variant="muted">
-												{ __( 'Click “Add to Cursor” and follow the prompts.' ) }
-											</Text>
-										</li>
-									</ol>
-									<Text as="p" variant="muted">
-										{ createInterpolateElement(
-											/* translators: <code/> is replaced with a Cursor chat command */
-											__( 'Or run <code/> in the Cursor chat.' ),
-											{
-												code: <code className="mcp-setup__code">/add-plugin wordpress-com</code>,
-											}
-										) }
-									</Text>
-								</Stack>
+							{ selectedMcpClient === 'grok-build' && (
+								<ol className="mcp-setup__steps">
+									<li>
+										<Text as="p" variant="muted">
+											{ createInterpolateElement(
+												/* translators: <code/> is replaced with a Grok Build chat command */
+												__( 'Run <code/> in a Grok Build chat.' ),
+												{
+													code: <code className="mcp-setup__code">{ GROK_BUILD_COMMAND }</code>,
+												}
+											) }
+										</Text>
+									</li>
+									<li>
+										<Text as="p" variant="muted">
+											{ __( 'Follow the prompts to sign in and approve the connection.' ) }
+										</Text>
+									</li>
+								</ol>
 							) }
 						</Stack>
 					</CardBody>

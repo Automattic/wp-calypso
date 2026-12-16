@@ -23,7 +23,7 @@ function getPrompt( siteUrl: string ) {
 const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
 
 /** Tools shown on the Copy instructions row: they take the instructions pasted in. */
-const PASTE_TOOLS = [ 'cursor', 'vscode' ];
+const PASTE_TOOLS = [ 'grok-build', 'vscode' ];
 
 /**
  * "Ask AI": opens ChatGPT or Claude with a message about the site, or copies that message to
@@ -72,7 +72,7 @@ export default function AskAiButton( {
 					onClick={ onToggle }
 				>
 					<span className="preview-site-overview__ask-ai-logos" aria-hidden="true">
-						{ [ 'chatgpt', 'claude', 'cursor' ].map( ( key ) => (
+						{ [ 'chatgpt', 'claude', 'grok-build' ].map( ( key ) => (
 							<img key={ key } src={ logoOf( key ) } alt="" />
 						) ) }
 					</span>

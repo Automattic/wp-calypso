@@ -44,12 +44,17 @@ describe( '<McpConnectCard />', () => {
 		);
 	} );
 
-	test( 'links Cursor to the WordPress.com plugin on its Marketplace', () => {
-		renderCard();
+	test( 'copies the Grok Build chat command that adds the plugin', async () => {
+		const { recordTracksEvent } = renderCard();
 
-		expect( screen.getByRole( 'link', { name: 'Cursor' } ) ).toHaveAttribute(
-			'href',
-			'https://cursor.com/marketplace/wordpress/wordpress-com'
+		await userEvent.click( screen.getByRole( 'button', { name: 'Grok Build' } ) );
+
+		expect( writeText ).toHaveBeenCalledWith( '/add-plugin wordpress-com' );
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_mcp_connect_click',
+				expect.objectContaining( { agent: 'grok-build', action: 'copy' } )
+			)
 		);
 	} );
 
@@ -89,11 +94,11 @@ describe( '<McpConnectCard />', () => {
 	test( 'records the open when a link tile is clicked', async () => {
 		const { recordTracksEvent } = renderCard();
 
-		await userEvent.click( screen.getByRole( 'link', { name: 'Cursor' } ) );
+		await userEvent.click( screen.getByRole( 'link', { name: 'VS Code' } ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_mcp_connect_click',
-			expect.objectContaining( { agent: 'cursor', action: 'open' } )
+			expect.objectContaining( { agent: 'vscode', action: 'open' } )
 		);
 	} );
 
