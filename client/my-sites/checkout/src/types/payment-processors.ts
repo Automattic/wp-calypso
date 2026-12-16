@@ -31,7 +31,10 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	getThankYouUrl: GetThankYouUrl;
 	siteSlug: string | undefined;
 	siteId: number | undefined;
-	/** The `siteId` is a preview site made without an account, which has to be claimed before paying. */
+	/**
+	 * Claim Preview ID is the blog ID of a preview site that isn't in the buyer's
+	 * account yet. Checkout claims it (moves it there) before charging.
+	 */
 	claimPreviewId?: number;
 	/**
 	 * Called with the ID of the site created along with the account in a
