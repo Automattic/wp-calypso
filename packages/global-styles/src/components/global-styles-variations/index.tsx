@@ -11,7 +11,6 @@ import {
 	withExperimentalBlockEditorProvider,
 	isDefaultVariation,
 } from '../../gutenberg-bridge';
-import { useRegisterCoreBlocks } from '../../hooks';
 import { getGroupedVariations } from '../../utils';
 import GlobalStylesVariationPreview from './preview';
 import type { GlobalStylesObject } from '../../types';
@@ -109,7 +108,6 @@ const GlobalStylesVariations = ( {
 	needsUpgrade = true,
 	onSelect,
 }: GlobalStylesVariationsProps ) => {
-	const isRegisteredCoreBlocks = useRegisterCoreBlocks();
 	const upgradeToPlan = PLAN_PERSONAL;
 
 	const variationDescription = needsUpgrade
@@ -149,10 +147,6 @@ const GlobalStylesVariations = ( {
 	);
 
 	const headerText = splitDefaultVariation ? translate( 'Default Style' ) : translate( 'Styles' );
-
-	if ( ! isRegisteredCoreBlocks ) {
-		return null;
-	}
 
 	if ( globalStylesVariationsWithoutDefault.length === 0 ) {
 		return null;
