@@ -88,6 +88,7 @@ describe( 'DomainPrimaryAddressSummary', () => {
 		renderSummary( {
 			forwards: [
 				{ subdomain: 'blog', target_host: 'blog.example.org' },
+				{ subdomain: '', source_path: '/docs', target_host: 'docs.example.org' },
 				{ subdomain: '', target_host: 'example.org' },
 			],
 		} );
