@@ -41,7 +41,7 @@ function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) 
 }
 
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
-	const { title, excerpt, content, images, categories, preview_url } = starter;
+	const { title, excerpt, content, images, categories, preview_url, questions } = starter;
 	const primaryCategory = categories[ 0 ];
 
 	return (
@@ -68,7 +68,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					<aside className="site-starter-details__sidebar">
 						<h1 className="site-starter-details__title">{ title }</h1>
 						{ excerpt && <p className="site-starter-details__excerpt">{ excerpt }</p> }
-						<StarterActions previewUrl={ preview_url } title={ title } />
+						<StarterActions previewUrl={ preview_url } title={ title } questions={ questions } />
 						<StarterCategories categories={ categories } />
 					</aside>
 				</div>
@@ -110,7 +110,7 @@ export function SiteStarterDetails() {
 
 	return (
 		<SiteStartersContext.Provider value={ { ...context, category: starter.categories[ 0 ]?.slug } }>
-			<StarterDetailsContent starter={ starter } />
+			<StarterDetailsContent key={ starter.slug } starter={ starter } />
 		</SiteStartersContext.Provider>
 	);
 }
