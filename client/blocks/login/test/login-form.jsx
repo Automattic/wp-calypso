@@ -2,16 +2,19 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
+import Login from 'calypso/blocks/login';
 import MockBlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
 import ErrorNotice from 'calypso/blocks/login/error-notice';
 import LoginForm from 'calypso/blocks/login/login-form';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
+import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import {
 	LOGIN_AUTH_ACCOUNT_TYPE_REQUESTING,
 	SOCIAL_LOGIN_REQUEST,
@@ -41,6 +44,10 @@ vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
 } ) );
 
 vi.mock( 'calypso/blocks/login/blackbox-challenge' );
+
+vi.mock( 'calypso/lib/signup/social-account', () => ( {
+	createSocialAccountAndRecord: vi.fn(),
+} ) );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
@@ -457,6 +464,186 @@ describe( 'LoginForm', () => {
 
 			renderLinkingError( { redirectTo: '/me' } );
 			expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute( 'href', '/me' );
+		} );
+	} );
+
+	describe( 'MCP social login without an account', () => {
+		const authorizeUrl = 'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123';
+		const noticeText = /sign up for a new account/i;
+		const createButtonName = 'Create an account';
+
+		afterEach( () => {
+			vi.unstubAllGlobals();
+			vi.restoreAllMocks();
+			createSocialAccountAndRecord.mockReset();
+			window.sessionStorage.clear();
+		} );
+
+		const renderSocialReturn = ( redirectTo, code = 'unknown_user', service = 'google' ) => {
+			vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
+			vi.stubGlobal(
+				'fetch',
+				vi.fn( async ( url ) => {
+					if ( url.includes( 'action=exchange-social-auth-code' ) ) {
+						return {
+							ok: true,
+							json: async () => ( {
+								success: true,
+								data:
+									service === 'github'
+										? { access_token: 'GITHUB-ACCESS' }
+										: { access_token: 'GOOGLE-ACCESS', id_token: 'GOOGLE-ID' },
+							} ),
+						};
+					}
+					return {
+						ok: false,
+						status: 400,
+						text: async () =>
+							JSON.stringify( {
+								success: false,
+								data: {
+									errors: [ { code, message: 'Social login failed' } ],
+									email: 'google@example.com',
+								},
+							} ),
+					};
+				} )
+			);
+
+			const query = { service, code: service === 'apple' ? undefined : 'CODE', state: 'STATE' };
+			let socialServiceResponse;
+			if ( service === 'apple' ) {
+				const isEnabled = config.isEnabled;
+				vi.spyOn( config, 'isEnabled' ).mockImplementation(
+					( flag ) => flag.startsWith( 'sign-in-with-apple' ) || isEnabled( flag )
+				);
+				window.sessionStorage.setItem( 'siwa_state', query.state );
+				socialServiceResponse = {
+					client_id: config( 'apple_oauth_client_id' ),
+					state: query.state,
+					id_token: 'APPLE-ID',
+					user_name: 'Test User',
+					user_email: 'apple@example.com',
+				};
+			}
+			return render(
+				<Login
+					socialService={ service }
+					socialServiceResponse={ socialServiceResponse }
+					locale="en"
+				/>,
+				{
+					initialState: {
+						login: { redirectTo: { original: redirectTo } },
+						route: { query: { current: query, initial: query } },
+					},
+				}
+			);
+		};
+
+		test( 'offers account creation and logs in the new account before resuming authorization', async () => {
+			createSocialAccountAndRecord.mockResolvedValue( {
+				username: 'newuser',
+				bearerToken: 'NEW-BEARER',
+			} );
+			vi.spyOn( HTMLFormElement.prototype, 'submit' ).mockImplementation( () => {} );
+			const { container } = renderSocialReturn( authorizeUrl );
+
+			const create = await screen.findByRole( 'button', { name: createButtonName } );
+			expect( screen.queryByText( noticeText ) ).not.toBeInTheDocument();
+			await userEvent.click( create );
+
+			expect( createSocialAccountAndRecord ).toHaveBeenCalledWith( {
+				service: 'google',
+				access_token: 'GOOGLE-ACCESS',
+				id_token: 'GOOGLE-ID',
+				signup_flow_name: 'account',
+				flow: 'mcp-oauth',
+				locale: 'en',
+			} );
+			const form = container.querySelector( 'form[action="https://wordpress.com/wp-login.php"]' );
+			expect( form.querySelector( 'input[name="authorization"]' ) ).toHaveValue(
+				'Bearer NEW-BEARER'
+			);
+			expect( form.querySelector( 'input[name="log"]' ) ).toHaveValue( 'newuser' );
+			expect( form.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( authorizeUrl );
+			expect( screen.queryByText( noticeText ) ).not.toBeInTheDocument();
+		} );
+
+		test.each( [
+			[
+				'apple',
+				{
+					id_token: 'APPLE-ID',
+					userData: { user_name: 'Test User', user_email: 'apple@example.com' },
+				},
+			],
+			[ 'github', { access_token: 'GITHUB-ACCESS', id_token: null } ],
+		] )( 'uses the signup credentials for %s', async ( service, credentials ) => {
+			createSocialAccountAndRecord.mockResolvedValue( {
+				username: 'newuser',
+				bearerToken: 'NEW-BEARER',
+			} );
+			vi.spyOn( HTMLFormElement.prototype, 'submit' ).mockImplementation( () => {} );
+			renderSocialReturn( authorizeUrl, 'unknown_user', service );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: createButtonName } ) );
+
+			expect( createSocialAccountAndRecord ).toHaveBeenCalledWith(
+				expect.objectContaining( { service, ...credentials } )
+			);
+		} );
+
+		test( 'starts a fresh login with the stored authorize redirect for an existing account', async () => {
+			const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+			window.sessionStorage.setItem( 'login_redirect_to', encodeURIComponent( authorizeUrl ) );
+			renderSocialReturn( null );
+
+			await userEvent.click(
+				await screen.findByRole( 'button', { name: 'I already have an account' } )
+			);
+
+			expect( assign ).toHaveBeenCalledTimes( 1 );
+			const [ path ] = assign.mock.calls[ 0 ];
+			const destination = new URL( path, window.location.origin );
+			expect( destination.pathname ).toBe( '/log-in' );
+			expect( Object.fromEntries( destination.searchParams ) ).toEqual( {
+				redirect_to: authorizeUrl,
+			} );
+			expect( createSocialAccountAndRecord ).not.toHaveBeenCalled();
+		} );
+
+		test( 'shows account creation errors without leaving the screen', async () => {
+			createSocialAccountAndRecord.mockRejectedValue( new Error( 'Account creation failed' ) );
+			renderSocialReturn( authorizeUrl );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: createButtonName } ) );
+
+			expect( await screen.findByText( 'Account creation failed' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: createButtonName } ) ).toBeEnabled();
+		} );
+
+		test.each( [ false, true ] )(
+			'keeps the notice for ineligible returns (signup: %s)',
+			async ( isSignup ) => {
+				if ( isSignup ) {
+					window.sessionStorage.setItem( 'signup_redirect_to', authorizeUrl );
+				}
+				renderSocialReturn( isSignup ? authorizeUrl : '/me' );
+
+				expect( await screen.findByText( noticeText ) ).toBeVisible();
+				expect(
+					screen.queryByRole( 'button', { name: createButtonName } )
+				).not.toBeInTheDocument();
+			}
+		);
+
+		test( 'keeps the account linking flow for user_exists', async () => {
+			renderSocialReturn( authorizeUrl, 'user_exists' );
+
+			expect( await screen.findByText( /already a WordPress.com account for/i ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: createButtonName } ) ).not.toBeInTheDocument();
 		} );
 	} );
 
