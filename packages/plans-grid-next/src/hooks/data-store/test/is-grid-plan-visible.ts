@@ -11,7 +11,7 @@ import {
 	PLAN_PREMIUM_MONTHLY,
 } from '@automattic/calypso-products';
 import { vi } from 'vitest';
-import { isGridPlanVisible } from '../use-grid-plans';
+import { getVisibleGridPlanSlugs, isGridPlanVisible } from '../use-grid-plans';
 import type { PlanSlug } from '@automattic/calypso-products';
 
 vi.mock( 'i18n-calypso', () => {
@@ -83,4 +83,24 @@ describe( 'isGridPlanVisible', () => {
 			).toBe( expected );
 		}
 	);
+} );
+
+describe( 'getVisibleGridPlanSlugs', () => {
+	const planSlugs = [ PLAN_PERSONAL, PLAN_BUSINESS ];
+
+	it.each( [
+		[ 'keeps only the plans with the feature', [ PLAN_BUSINESS ], [ PLAN_BUSINESS ] ],
+		[ 'shows every plan when none has the feature', undefined, planSlugs ],
+	] )( '%s', ( _, plansWithSelectedFeature, expected ) => {
+		expect(
+			getVisibleGridPlanSlugs( {
+				planSlugs,
+				planSlugsForIntent: planSlugs,
+				isDisplayingPlansNeededForFeature: true,
+				selectedFeature: 'videopress',
+				plansWithSelectedFeature,
+				currentPlanSlug: PLAN_PERSONAL_MONTHLY,
+			} )
+		).toEqual( expected );
+	} );
 } );
