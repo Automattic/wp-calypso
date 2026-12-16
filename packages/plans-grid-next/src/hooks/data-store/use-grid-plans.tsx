@@ -120,33 +120,6 @@ export const isGridPlanVisible = ( {
 	return isVisible;
 };
 
-/**
- * The plans to show on the grid. A feature filter that no plan passes is dropped, so the grid is never empty:
- * the site features request can fail, and a link can carry a feature that no plan lists.
- */
-export const getVisibleGridPlanSlugs = ( {
-	planSlugs,
-	...visibility
-}: { planSlugs: PlanSlug[] } & Omit<
-	Parameters< typeof isGridPlanVisible >[ 0 ],
-	'gridPlanSlug'
-> ): PlanSlug[] => {
-	const getVisible = ( overrides = {} ) =>
-		planSlugs.filter( ( gridPlanSlug ) =>
-			isGridPlanVisible( { ...visibility, ...overrides, gridPlanSlug } )
-		);
-	const { isDisplayingPlansNeededForFeature, selectedFeature, selectedPlan } = visibility;
-	const isFilteredByFeature =
-		isDisplayingPlansNeededForFeature && selectedFeature && ! selectedPlan;
-
-	// The current plan shows without the feature, so it doesn't count as a match.
-	if ( isFilteredByFeature && ! getVisible( { currentPlanSlug: undefined } ).length ) {
-		return getVisible( { isDisplayingPlansNeededForFeature: false } );
-	}
-
-	return getVisible();
-};
-
 export const usePlanTypesWithIntent = ( {
 	intent,
 	selectedPlan,
@@ -437,17 +410,6 @@ const useGridPlans: UseGridPlansType = ( {
 		return null;
 	}
 
-	const visiblePlanSlugs = getVisibleGridPlanSlugs( {
-		planSlugs: availablePlanSlugs,
-		planSlugsForIntent,
-		selectedPlan,
-		selectedFeature,
-		plansWithSelectedFeature,
-		currentPlanSlug: sitePlanSlug,
-		hiddenPlans,
-		isDisplayingPlansNeededForFeature,
-	} );
-
 	return availablePlanSlugs.map( ( planSlug ) => {
 		const planConstantObj = applyTestFiltersToPlansList( planSlug, undefined );
 		const planObject = pricedAPIPlans.data?.[ planSlug ];
@@ -610,7 +572,16 @@ const useGridPlans: UseGridPlansType = ( {
 						product_slug: planSlug,
 					};
 
-		const isVisible = visiblePlanSlugs.includes( planSlug );
+		const isVisible = isGridPlanVisible( {
+			gridPlanSlug: planSlug,
+			planSlugsForIntent,
+			selectedPlan,
+			selectedFeature,
+			plansWithSelectedFeature,
+			currentPlanSlug: sitePlanSlug,
+			hiddenPlans,
+			isDisplayingPlansNeededForFeature,
+		} );
 		const freeTrialPlanSlug = freeTrialPlanSlugs?.[ planConstantObj.type ];
 
 		return {
