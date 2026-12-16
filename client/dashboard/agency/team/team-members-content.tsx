@@ -5,7 +5,7 @@ import { DataViews } from '../../components/dataviews';
 import { DataViewsCard } from '../../components/dataviews-card';
 import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';
 import { useTeamFields } from './dataviews/fields';
-import { DEFAULT_LAYOUTS } from './dataviews/views';
+import { DEFAULT_LAYOUTS, withTeamColumnStyles } from './dataviews/views';
 import type { TeamMember } from '@automattic/api-core';
 import type { Action, View } from '@wordpress/dataviews';
 
@@ -42,7 +42,7 @@ export default function TeamMembersContent( {
 			<DataViews< TeamMember >
 				data={ filteredData }
 				fields={ fields }
-				view={ view }
+				view={ withTeamColumnStyles( view ) }
 				actions={ actions }
 				onChangeView={ onChangeView }
 				onReset={ onReset }
