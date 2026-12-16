@@ -6,8 +6,9 @@ import {
 	sitePurchasesQuery,
 } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addDays, isPast } from 'date-fns';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useLocale } from '../../../../../app/locale';
@@ -79,7 +80,7 @@ function WebsiteContentSubmitted( { site }: { site: Site } ) {
 			}
 			size="small"
 		>
-			<HStack spacing={ 4 } justify="start">
+			<Stack gap="lg" align="center" justify="start">
 				<RouterLinkButton variant="primary" to={ `/sites/${ site.slug }/domains` }>
 					{ __( 'Manage domain' ) }
 				</RouterLinkButton>
@@ -90,7 +91,7 @@ function WebsiteContentSubmitted( { site }: { site: Site } ) {
 				>
 					{ hasEmailWithUs ? __( 'Manage email' ) : __( 'Add email' ) }
 				</RouterLinkButton>
-			</HStack>
+			</Stack>
 		</PageLayout>
 	);
 }

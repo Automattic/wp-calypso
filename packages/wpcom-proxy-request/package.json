@@ -55,7 +55,7 @@
 		"@automattic/calypso-build": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"jsdom": "^26.1.0",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
 		"webpack": "^5.113.0"

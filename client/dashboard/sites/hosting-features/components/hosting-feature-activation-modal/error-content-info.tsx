@@ -1,7 +1,6 @@
 import { DotcomPlans, getPlanNames } from '@automattic/api-core';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { Fragment } from 'react';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
@@ -186,7 +185,7 @@ export function ErrorContentInfo( { errors }: { errors: AutomatedTransferEligibi
 	const holds = findHoldingErrors( errors );
 
 	return (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			{ blocking && (
 				<>
 					<ComponentViewTracker
@@ -220,7 +219,7 @@ export function ErrorContentInfo( { errors }: { errors: AutomatedTransferEligibi
 								properties={ { code: hold.code } }
 							/>
 							<CardBody>
-								<VStack>
+								<Stack direction="column" gap="sm">
 									<Text as="h3" weight={ 500 }>
 										{ hold.title }
 									</Text>
@@ -235,13 +234,13 @@ export function ErrorContentInfo( { errors }: { errors: AutomatedTransferEligibi
 											</>
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 							</CardBody>
 							{ index < holds.length - 1 && <CardDivider /> }
 						</Fragment>
 					) ) }
 				</Card>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

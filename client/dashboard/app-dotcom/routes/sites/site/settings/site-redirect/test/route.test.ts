@@ -5,7 +5,6 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -16,7 +15,7 @@ import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/site-redirect', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.1/products/' )
@@ -29,8 +28,6 @@ describe( '/sites/$siteSlug/settings/site-redirect', () => {
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/site-redirect` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Site Redirect' } ) ).toBeVisible();

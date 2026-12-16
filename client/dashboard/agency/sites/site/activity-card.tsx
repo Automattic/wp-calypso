@@ -1,6 +1,6 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { agencySiteRoute } from '../../../app/router/agency';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import LatestActivityCard from '../../../sites/activity/components/latest-activity-card';
 
 export default function ActivityCard() {

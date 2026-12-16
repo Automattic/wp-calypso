@@ -14,7 +14,10 @@ import {
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
+import log from 'calypso/lib/catch-js-errors/log';
 import { SiteSettingsFormSEO as SeoForm } from '../form';
+
+vi.mock( 'calypso/lib/catch-js-errors/log', () => ( { default: vi.fn() } ) );
 
 vi.mock( 'calypso/blocks/upsell-nudge', () => ( {
 	default: vi.fn( () => <div data-testid="UpsellNudge" /> ),
@@ -46,6 +49,23 @@ describe( 'SeoForm basic tests', () => {
 	test( 'should not blow up and have proper CSS class', () => {
 		render( <SeoForm { ...props } /> );
 		expect( screen.queryByRole( 'form', { name: /seo site settings/i } ) ).toBeVisible();
+	} );
+
+	test( 'should render a placeholder while the selected site is missing', () => {
+		render( <SeoForm { ...props } selectedSite={ null } /> );
+		expect( screen.queryByRole( 'form', { name: /seo site settings/i } ) ).not.toBeInTheDocument();
+	} );
+
+	test.each( [
+		[ 'logs', 'missing', null, 1 ],
+		[ 'does not log', 'loaded', {}, 0 ],
+	] )( '%s when the selected site is %s after the wait', ( _, __, selectedSite, calls ) => {
+		vi.useFakeTimers();
+		log.mockClear();
+		render( <SeoForm { ...props } selectedSite={ selectedSite } /> );
+		vi.advanceTimersByTime( 15000 );
+		expect( log ).toHaveBeenCalledTimes( calls );
+		vi.useRealTimers();
 	} );
 
 	test( 'should render conflicted SEO notice when conflictedSeoPlugin is set', () => {

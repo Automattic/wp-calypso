@@ -14,7 +14,8 @@ const MAX_SITES = 5;
  * The list is built from the current user's purchases, so a site filter on its
  * own would hide purchases another administrator made on that site. Site
  * managers can see those through the site-scoped endpoint, so fetch them for
- * each filtered site the user manages.
+ * each filtered site the user manages. Domain-only sites aren't in `sites`, so
+ * the caller names them: the user owns their domains, and a 403 just adds nothing.
  *
  * The user's own purchases are left to `userPurchasesQuery()`, which also hides
  * internal system products that the site endpoint returns.
@@ -22,16 +23,20 @@ const MAX_SITES = 5;
 export function useOtherUsersSitePurchases( {
 	siteIds,
 	sites,
+	domainOnlySiteIds = [],
 }: {
 	siteIds: number[];
 	sites: Site[];
+	domainOnlySiteIds?: number[];
 } ): { purchases: Purchase[]; isLoading: boolean } {
 	const { user } = useAuth();
 	const managedSiteIds =
 		siteIds.length > MAX_SITES
 			? []
 			: siteIds.filter(
-					( siteId ) => sites.find( ( site ) => site.ID === siteId )?.capabilities?.manage_options
+					( siteId ) =>
+						domainOnlySiteIds.includes( siteId ) ||
+						sites.find( ( site ) => site.ID === siteId )?.capabilities?.manage_options
 				);
 
 	// A stable `combine` lets TanStack Query reuse the result between renders.

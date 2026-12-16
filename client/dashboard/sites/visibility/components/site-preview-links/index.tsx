@@ -5,11 +5,12 @@ import {
 	sitePreviewLinkDeleteMutation,
 } from '@automattic/api-queries';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { ToggleControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { ToggleControl } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
@@ -95,7 +96,7 @@ export default function SitePreviewLinks( { site, title, description }: SitePrev
 		const data = { enabled: links.length > 0 };
 
 		return (
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<DataForm< { enabled: boolean } >
 					data={ data }
 					fields={ fields }
@@ -113,7 +114,7 @@ export default function SitePreviewLinks( { site, title, description }: SitePrev
 						onCopy={ handleCopy }
 					/>
 				) ) }
-			</VStack>
+			</Stack>
 		);
 	};
 
@@ -121,10 +122,10 @@ export default function SitePreviewLinks( { site, title, description }: SitePrev
 		return (
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader level={ 3 } title={ title } description={ description } />
 						{ renderContent() }
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 		);

@@ -91,6 +91,7 @@ function PartnerOfferCard( {
 				</VStack>
 				{ item.cta && (
 					<ButtonStack
+						wrap
 						style={ {
 							marginTop: '24px',
 							alignSelf: 'flex-start',
@@ -135,7 +136,7 @@ function PartnerOfferCard( {
 									whiteSpace: 'nowrap',
 								} }
 							>
-								{ __( 'View terms' ) }
+								{ __( 'Terms' ) }
 							</Link>
 						) }
 					</ButtonStack>

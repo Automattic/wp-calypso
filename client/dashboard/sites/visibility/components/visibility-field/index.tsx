@@ -1,6 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Link as UILink } from '@wordpress/ui';
+import { Link as UILink, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import ComponentViewTracker from '../../../../components/component-view-tracker';
 import { wpcomLink } from '../../../../utils/link';
@@ -59,10 +58,10 @@ export function Visibility( {
 } ) {
 	const visibilityLabels = getVisibilityLabels();
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<span>{ visibilityLabels[ visibility ] }</span>
 			{ /* We don't want to show LaunchNag if there is any pending status. */ }
 			{ ! status && ! isLaunched && <SiteLaunchNag site={ site } /> }
-		</VStack>
+		</Stack>
 	);
 }

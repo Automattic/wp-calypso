@@ -35,12 +35,9 @@ const site = {
 } as Site;
 
 async function expectWpcomstagingWarning() {
-	await waitFor(
-		() => {
-			expect( screen.getByText( /This domain is intended for temporary use/ ) ).toBeInTheDocument();
-		},
-		{ timeout: 3000 }
-	);
+	await waitFor( () => {
+		expect( screen.getByText( /This domain is intended for temporary use/ ) ).toBeInTheDocument();
+	} );
 }
 
 function mockSite(
@@ -524,14 +521,11 @@ describe( '<SiteSettingsSiteVisibilityScreen>', () => {
 			await waitFor( () => {
 				expect( screen.getByRole( 'radio', { name: 'Public' } ) ).toBeChecked();
 			} );
-			await waitFor(
-				() => {
-					expect(
-						screen.getByText( /Staging sites are intended for testing purposes/ )
-					).toBeInTheDocument();
-				},
-				{ timeout: 3000 }
-			);
+			await waitFor( () => {
+				expect(
+					screen.getByText( /Staging sites are intended for testing purposes/ )
+				).toBeInTheDocument();
+			} );
 
 			const domainButton = screen.queryByRole( 'link', {
 				name: /domain/,

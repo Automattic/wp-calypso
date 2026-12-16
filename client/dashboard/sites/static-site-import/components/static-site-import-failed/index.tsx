@@ -2,8 +2,8 @@ import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Notice, { NoticeActionButton, NoticeActionLink } from '../../../../components/notice';
 import { wpcomLink } from '../../../../utils/link';
 import { useMoveHandoff } from '../../hooks/use-move-handoff';
@@ -53,7 +53,7 @@ export function StaticSiteImportFailed( { site }: { site: Site } ) {
 				)
 			}
 		>
-			<VStack spacing={ 2 }>
+			<Stack direction="column" gap="sm">
 				<span>
 					{ sourceHost
 						? sprintf(
@@ -69,7 +69,7 @@ export function StaticSiteImportFailed( { site }: { site: Site } ) {
 						{ __( 'Our team has your move. We’ll email you to finish moving your site.' ) }
 					</span>
 				) }
-			</VStack>
+			</Stack>
 		</Notice>
 	);
 }

@@ -5,18 +5,16 @@ import CancelButton from '../cancel-button';
 import ConfirmCheckbox from '../confirm-checkbox';
 import KeepSubscriptionButton from '../keep-subscription-button';
 import type { CancelPurchaseState } from '../../types';
-import type { Purchase, AtomicTransfer } from '@automattic/api-core';
+import type { Purchase } from '@automattic/api-core';
 
 interface PlanProductRevertContentProps {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
 	includedDomainPurchase?: Purchase;
-	atomicTransfer?: AtomicTransfer;
 	state: CancelPurchaseState;
 	isBusy?: boolean;
 	onDomainConfirmationChange: ( checked: boolean ) => void;
 	onCustomerConfirmedUnderstandingChange: ( checked: boolean ) => void;
-	onCustomerConfirmedUnderstandingAtomicPlanRevert: ( checked: boolean ) => void;
 	onKeepSubscriptionClick: () => void;
 	onCancelClick?: () => void;
 }
@@ -25,12 +23,10 @@ export default function PlanProductRevertContent( {
 	purchase,
 	displayVariant,
 	includedDomainPurchase,
-	atomicTransfer,
 	state,
 	isBusy,
 	onDomainConfirmationChange,
 	onCustomerConfirmedUnderstandingChange,
-	onCustomerConfirmedUnderstandingAtomicPlanRevert,
 	onKeepSubscriptionClick,
 	onCancelClick,
 }: PlanProductRevertContentProps ) {
@@ -40,13 +36,9 @@ export default function PlanProductRevertContent( {
 				<ConfirmCheckbox
 					purchase={ purchase }
 					displayVariant={ displayVariant }
-					atomicTransfer={ atomicTransfer }
 					state={ state }
 					onDomainConfirmationChange={ onDomainConfirmationChange }
 					onCustomerConfirmedUnderstandingChange={ onCustomerConfirmedUnderstandingChange }
-					onCustomerConfirmedUnderstandingAtomicPlanRevert={
-						onCustomerConfirmedUnderstandingAtomicPlanRevert
-					}
 				/>
 			) }
 
@@ -55,7 +47,6 @@ export default function PlanProductRevertContent( {
 					purchase={ purchase }
 					displayVariant={ displayVariant }
 					includedDomainPurchase={ includedDomainPurchase }
-					atomicTransfer={ atomicTransfer }
 					state={ state }
 					isBusy={ isBusy }
 					onClick={ onCancelClick }

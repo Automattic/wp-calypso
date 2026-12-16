@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { ALL_TIERS } from '../tiers/constants';
+import { getAllTiers } from '../tiers/constants';
 import type { AgencyTierId } from '@automattic/api-core';
 
 /**
@@ -22,7 +22,7 @@ export const NEW_REPORT_ACTION = 'new-report';
 export const getReportTiming = () => __( '10 to 20 minutes' );
 
 const getTierName = ( tierId: AgencyTierId ) =>
-	ALL_TIERS.find( ( tier ) => tier.id === tierId )?.name ?? '';
+	getAllTiers().find( ( tier ) => tier.id === tierId )?.name ?? '';
 
 /**
  * Monthly scan allowances by tier (PRD: "Monthly scan allowances by tier").
@@ -55,7 +55,7 @@ export const getTierAllowances = (): { label: string; scans: number; tiers: Agen
 
 /**
  * The tier's monthly Prospect reports allowance. The Tiers constants call this
- * while building `ALL_TIERS`, so it can't depend on `ALL_TIERS` itself.
+ * while building the tier list, so it can't depend on `getAllTiers()` itself.
  */
 export function getReportAllowance( tierId: AgencyTierId ) {
 	const allowances: Record< AgencyTierId, number > = {

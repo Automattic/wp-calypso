@@ -5,13 +5,9 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -80,7 +76,7 @@ export default function StagingSiteDeleteModal( {
 
 	return (
 		<Modal title={ __( 'Delete staging site' ) } size="medium" onRequestClose={ onClose }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				{ isSyncing && (
 					<Notice variant="warning">
 						<Text>
@@ -115,7 +111,7 @@ export default function StagingSiteDeleteModal( {
 						{ __( 'Delete staging site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</Modal>
 	);
 }

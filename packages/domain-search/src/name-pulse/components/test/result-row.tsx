@@ -399,6 +399,7 @@ describe( 'NamePulseResultRow', () => {
 					cost: '$33.00',
 					raw_price: 33,
 					sale_cost: 3.3,
+					renew_cost: '$40',
 					currency_code: 'USD',
 				} )
 			);
@@ -409,7 +410,7 @@ describe( 'NamePulseResultRow', () => {
 			expect( within( price ).getByText( '$33' ).tagName ).toBe( 'S' );
 			expect( within( price ).getByText( '$3.30' ) ).toBeInTheDocument();
 			expect( within( price ).getByText( '/first year' ) ).toBeInTheDocument();
-			expect( within( price ).getByText( '$33/year renewal' ) ).toBeInTheDocument();
+			expect( within( price ).getByText( '$40/year renewal' ) ).toBeInTheDocument();
 		} );
 
 		it( 'shows the yearly price alone when there is no sale', () => {
@@ -455,9 +456,8 @@ describe( 'NamePulseResultRow', () => {
 
 			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
 			expect( within( price ).getByText( '$0' ) ).toBeVisible();
-			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
-				'For first year. $30/year renewal.'
-			);
+			expect( within( price ).getByText( '/first year' ) ).toBeVisible();
+			expect( within( price ).getByText( '$30/year renewal' ) ).toBeVisible();
 			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
 			expect( onSuggestionRender ).toHaveBeenCalledWith(
 				expect.objectContaining( { price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR } ),

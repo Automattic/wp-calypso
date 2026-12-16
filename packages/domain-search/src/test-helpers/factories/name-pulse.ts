@@ -59,6 +59,7 @@ export const buildNamePulseAvailabilityEntry = ( raw_price = 24 ): NamePulseAvai
 	is_available: true,
 	cost: `$${ raw_price }.00`,
 	raw_price,
+	renew_cost: `$${ raw_price }`,
 	currency_code: 'USD',
 } );
 
@@ -168,6 +169,7 @@ export const withNamePulseQueries = (
 		tlds: () => Promise< string[] >;
 		domainAvailability: ( domainName: string ) => Promise< DomainAvailability >;
 		bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+		bundleSuggestion?: ( query: string ) => Promise< BundleSuggestion | null >;
 	}
 ): DomainSearchContextType => ( {
 	...contextValue,
@@ -192,6 +194,13 @@ export const withNamePulseQueries = (
 		bundleForDomain: ( fqdn ) => ( {
 			...contextValue.queries.bundleForDomain( fqdn ),
 			queryFn: async () => ( fetchers.bundleForDomain ?? buildNamePulseBundle )( fqdn ),
+		} ),
+		bundleSuggestion: ( query ) => ( {
+			...contextValue.queries.bundleSuggestion( query ),
+			queryFn: async () => ( {
+				bundle_suggestion: ( await fetchers.bundleSuggestion?.( query ) ) ?? null,
+				bundle_triggers: [],
+			} ),
 		} ),
 	},
 } );

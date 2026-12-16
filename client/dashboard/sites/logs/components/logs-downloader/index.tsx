@@ -5,15 +5,10 @@ import {
 	ServerLogFromEndpoint,
 } from '@automattic/api-core';
 import { TZDate } from '@automattic/ui';
-import {
-	Button,
-	Spinner,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { download } from '@wordpress/icons';
-import { Tooltip } from '@wordpress/ui';
+import { Tooltip, Stack } from '@wordpress/ui';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -256,12 +251,12 @@ export function LogsDownloader( {
 	const label = isDownloading ? __( 'Downloading…' ) : __( 'Download logs' );
 
 	return (
-		<VStack spacing={ 2 }>
-			<HStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
+			<Stack gap="sm" align="center" justify="space-between">
 				<Tooltip.Root>
 					<Tooltip.Trigger
 						render={
-							<VStack>
+							<Stack direction="column" gap="sm">
 								{ isDownloading ? (
 									<Spinner
 										style={ {
@@ -279,7 +274,7 @@ export function LogsDownloader( {
 										onClick={ handleOnClick }
 									/>
 								) }
-							</VStack>
+							</Stack>
 						}
 					/>
 					<Tooltip.Popup className={ isDownloading ? 'logs-downloader__tooltip' : undefined }>
@@ -295,7 +290,7 @@ export function LogsDownloader( {
 				<div aria-live="polite" className="screen-reader-text">
 					{ isDownloading && `${ Math.round( progress * 100 ) }% downloaded` }
 				</div>
-			</HStack>
-		</VStack>
+			</Stack>
+		</Stack>
 	);
 }

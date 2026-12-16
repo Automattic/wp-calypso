@@ -27,6 +27,7 @@ vi.mock( '@automattic/help-center', () => ( {
 
 describe( '<HelpCenter />', () => {
 	beforeEach( () => {
+		window.localStorage.clear();
 		nock( 'https://example.com' )
 			.persist()
 			.get( '/help-center/open-state' )
@@ -36,7 +37,6 @@ describe( '<HelpCenter />', () => {
 
 	afterEach( () => {
 		window.history.replaceState( {}, '', '/' );
-		window.localStorage.clear();
 	} );
 
 	test( 'renders nothing when the Help Center is closed', () => {

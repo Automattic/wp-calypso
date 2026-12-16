@@ -1,4 +1,5 @@
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 
 interface OwnerDisplayProps {
 	owner: string;
@@ -10,7 +11,7 @@ export const OwnerDisplay = ( {
 	color = 'var( --dashboard-subtle__color, #3b3b3b )',
 }: OwnerDisplayProps ) => {
 	return (
-		<HStack spacing={ 1 } alignment="left" style={ { color } }>
+		<Stack gap="xs" align="center" justify="flex-start" style={ { color } }>
 			<svg
 				width="16"
 				height="16"
@@ -28,6 +29,6 @@ export const OwnerDisplay = ( {
 			<Text size="small" style={ { color: 'currentColor' } }>
 				{ owner }
 			</Text>
-		</HStack>
+		</Stack>
 	);
 };

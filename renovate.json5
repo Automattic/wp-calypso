@@ -115,6 +115,9 @@
 			groupName: 'unit test packages',
 			prPriority: 2,
 		},
+		// At the default priority, the Playwright group never got one of the weekend's
+		// branch slots, and stayed a year behind.
+		{ extends: [ 'monorepo:playwright' ], prPriority: 2 },
 		{ extends: [ 'monorepo:babel' ], prPriority: 1 },
 		{ extends: [ 'monorepo:lodash' ], prPriority: 1 },
 		{

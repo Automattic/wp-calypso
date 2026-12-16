@@ -368,26 +368,29 @@ export const useNamePulseSearch = ( query: string ) => {
 		setKeptAnchors( { query: settledQuery, names: readyAnchors } );
 	}
 
+	// Every name the page lists, mapped to whether it was found taken.
+	const listedNames = useMemo( () => {
+		const names = new Map< string, boolean >(
+			[ ...rawExactList, ...rawKeywordResults, ...rawCreativeResults ].map( ( result ) => [
+				result.domain_name,
+				result.status === NamePulseDomainStatus.TAKEN,
+			] )
+		);
+
+		if ( exactMatch?.availability ) {
+			names.set( exactMatch.domainName, false );
+		}
+
+		return names;
+	}, [ rawExactList, rawKeywordResults, rawCreativeResults, exactMatch ] );
+
 	const bundleAnchors = useMemo( () => {
 		if ( ! isSettled || keptAnchors?.query !== settledQuery ) {
 			return null;
 		}
 
-		const taken = new Set(
-			[ ...rawExactList, ...rawKeywordResults, ...rawCreativeResults ]
-				.filter( ( result ) => result.status === NamePulseDomainStatus.TAKEN )
-				.map( ( result ) => result.domain_name )
-		);
-
-		return keptAnchors.names.filter( ( name ) => ! taken.has( name ) );
-	}, [
-		isSettled,
-		keptAnchors,
-		settledQuery,
-		rawExactList,
-		rawKeywordResults,
-		rawCreativeResults,
-	] );
+		return keptAnchors.names.filter( ( name ) => ! listedNames.get( name ) );
+	}, [ isSettled, keptAnchors, settledQuery, listedNames ] );
 
 	const revealExact = useCallback(
 		( rows: NamePulseDomainResult[] ) => requestNames( rows.map( ( row ) => row.domain_name ) ),
@@ -409,6 +412,7 @@ export const useNamePulseSearch = ( query: string ) => {
 		notice,
 		exactMatch,
 		bundleAnchors,
+		listedNames,
 		exactList,
 		keywordResults,
 		creativeResults,

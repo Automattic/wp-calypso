@@ -33,7 +33,7 @@ const aiLaunchpadSite = {
 } as Site;
 
 describe( '<Visibility>', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		window.localStorage.clear();
 	} );
 

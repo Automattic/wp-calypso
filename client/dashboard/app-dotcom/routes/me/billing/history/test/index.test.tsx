@@ -92,7 +92,7 @@ const configWithMeSection: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
 	supports: {
 		...APP_CONTEXT_DEFAULT_CONFIG.supports,
-		me: { billing: { monetizeSubscriptions: false }, security: false, apps: false },
+		me: true,
 	},
 };
 

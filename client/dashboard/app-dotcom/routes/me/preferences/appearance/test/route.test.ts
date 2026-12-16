@@ -7,7 +7,7 @@ import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import {
-	mockPreferences,
+	mockTeams,
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
@@ -22,8 +22,6 @@ vi.mock( '../../../../../../utils/is-dashboard-backport', () => ( {
 describe( '/me/preferences/appearance', () => {
 	beforeEach( () => {
 		config.enable( 'dashboard/dark-mode-rollout' );
-		mockPreferences();
-		mockUserSettings();
 	} );
 
 	afterEach( () => {
@@ -32,6 +30,8 @@ describe( '/me/preferences/appearance', () => {
 	} );
 
 	test( 'renders', async () => {
+		mockUserSettings();
+
 		renderRoute( '/me/preferences/appearance' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Appearance' } ) ).toBeVisible();
@@ -39,10 +39,8 @@ describe( '/me/preferences/appearance', () => {
 
 	test( 'redirects to /me/preferences in the Dashboard backport', async () => {
 		vi.mocked( isDashboardBackport ).mockReturnValue( true );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/read/teams' )
-			.query( true )
-			.reply( 200, { number: 0, teams: [] } );
+		mockUserSettings();
+		mockTeams();
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/me/blocks/sites' )
 			.query( true )
@@ -53,13 +51,4 @@ describe( '/me/preferences/appearance', () => {
 		expect( await screen.findByRole( 'heading', { name: 'Preferences' } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe( '/me/preferences' );
 	} );
-
-	test.each( [ 'darkMode', 'colorScheme' ] )(
-		'shows the not found page when the app doesn’t support %s',
-		async ( feature ) => {
-			renderRoute( '/me/preferences/appearance', { supports: { [ feature ]: false } } );
-
-			expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
-		}
-	);
 } );

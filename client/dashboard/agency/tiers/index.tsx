@@ -2,7 +2,7 @@ import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../app/analytics';
-import { hasAnyCapability } from '../../app/router/agency';
+import { hasAnyCapability } from '../../app-a4a/routes/route';
 import { Card, CardBody } from '../../components/card';
 import Divider from '../../components/divider';
 import { PageHeader } from '../../components/page-header';

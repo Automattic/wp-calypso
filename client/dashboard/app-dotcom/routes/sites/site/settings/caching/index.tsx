@@ -9,15 +9,11 @@ import {
 	siteBySlugQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import {
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-	Button,
-	Tooltip,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Tooltip } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState, type JSX } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
@@ -137,7 +133,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 		if ( ! isEdgeCacheAvailable ) {
 			return (
 				<Notice>
-					<VStack>
+					<Stack direction="column" gap="sm">
 						<Text as="p">
 							{ __(
 								'Faster content delivery with global edge caching is available for public sites.'
@@ -148,7 +144,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 								a: <RouterLink to={ `/sites/${ siteSlug }/settings/site-visibility` } />,
 							} ) }
 						</Text>
-					</VStack>
+					</Stack>
 				</Notice>
 			);
 		}
@@ -157,7 +153,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 			<Card>
 				<CardBody>
 					<form onSubmit={ handleUpdateEdgeCacheStatus }>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<NavigationBlocker shouldBlock={ isDirty } />
 							<DataForm< CachingFormData >
 								data={ formData }
@@ -178,7 +174,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 									{ __( 'Save' ) }
 								</Button>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</form>
 				</CardBody>
 			</Card>
@@ -213,7 +209,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 		};
 
 		return (
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<ActionList
 					title={ __( 'Clear caches' ) }
 					description={ __( 'Clearing the cache may temporarily make your site less responsive.' ) }
@@ -283,7 +279,7 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 						) }
 					/>
 				</ActionList>
-			</VStack>
+			</Stack>
 		);
 	};
 

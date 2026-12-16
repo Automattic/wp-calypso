@@ -5,7 +5,6 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	Icon,
@@ -14,6 +13,7 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronLeft, lineSolid } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import React, { Fragment, useState } from 'react';
 import { useHelpCenter } from '../../../../../app/help-center';
@@ -267,7 +267,7 @@ function PlanPrice( {
 		}
 
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<div className="site-plans__price-display">
 					{ introPriceObj.symbolPosition === 'before' && (
 						<sup className="site-plans__price-currency">{ introPriceObj.symbol }</sup>
@@ -301,7 +301,7 @@ function PlanPrice( {
 				<Text className="site-plans__price-note" variant="muted">
 					{ renewalNote }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -328,7 +328,7 @@ function PlanPrice( {
 			);
 		}
 		return (
-			<VStack spacing={ 1 }>
+			<Stack direction="column" gap="xs">
 				<div className="site-plans__price-display">
 					{ perMonthObj.symbolPosition === 'before' && (
 						<sup className="site-plans__price-currency">{ perMonthObj.symbol }</sup>
@@ -345,7 +345,7 @@ function PlanPrice( {
 				<Text className="site-plans__price-note" variant="muted">
 					{ billingNote }
 				</Text>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -359,7 +359,7 @@ function PlanPrice( {
 			: 0;
 
 	return (
-		<VStack spacing={ 1 }>
+		<Stack direction="column" gap="xs">
 			<div className="site-plans__price-display">
 				{ monthlyObj.symbolPosition === 'before' && (
 					<sup className="site-plans__price-currency">{ monthlyObj.symbol }</sup>
@@ -382,7 +382,7 @@ function PlanPrice( {
 					) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -505,8 +505,8 @@ function PlanCard( {
 							</span>
 						) ) }
 				</div>
-				<VStack spacing={ 4 }>
-					<VStack spacing={ 1 } className="site-plans__plan-info">
+				<Stack direction="column" gap="lg">
+					<Stack direction="column" gap="xs" justify="center" className="site-plans__plan-info">
 						<div className="site-plans__plan-header">
 							<Text className="site-plans__plan-name" size={ 20 } weight={ 600 }>
 								{ sitePlan.plan_card_name ?? sitePlan.product_name }
@@ -524,9 +524,9 @@ function PlanCard( {
 								{ sitePlan.tagline }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 
-					<VStack spacing={ 1 } className="site-plans__price-area">
+					<Stack direction="column" gap="xs" className="site-plans__price-area">
 						{ sitePlan.introductory_offer_formatted_price && (
 							<span className="site-plans__special-offer-badge">{ __( 'Special Offer' ) }</span>
 						) }
@@ -535,7 +535,7 @@ function PlanCard( {
 							billingInterval={ billingInterval }
 							annualSitePlan={ annualSitePlan }
 						/>
-					</VStack>
+					</Stack>
 
 					<PlanCardCTA
 						site={ site }
@@ -561,7 +561,7 @@ function PlanCard( {
 							) ) }
 						</ul>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

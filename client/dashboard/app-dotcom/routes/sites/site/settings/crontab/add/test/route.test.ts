@@ -4,7 +4,6 @@
 
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
@@ -15,13 +14,11 @@ import '../../../../layout';
 
 describe( '/sites/$siteSlug/settings/crontab/add', () => {
 	beforeEach( () => {
-		mockPreferences();
+		mockSite();
 		mockSiteSettings();
 	} );
 
 	test( 'renders', async () => {
-		mockSite();
-
 		renderRoute( `/sites/${ testSite.slug }/settings/crontab/add` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add scheduled job' } ) ).toBeVisible();

@@ -17,7 +17,7 @@ import {
 	settings,
 	shield,
 } from '@wordpress/icons';
-import { agencySiteRoute } from '../../../app/router/agency';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import {
 	SidebarBackButton,
 	SidebarExpandableMenuItem,

@@ -15,9 +15,8 @@ import { SummaryButtonList } from '../../../../components/summary-button-list';
 
 export default function SecurityScreen() {
 	const { supports } = useAppContext();
-	const supportsSecurity = supports.me && supports.me.security;
 
-	if ( ! supportsSecurity ) {
+	if ( ! supports.me ) {
 		return null;
 	}
 
@@ -36,7 +35,7 @@ export default function SecurityScreen() {
 				<SecurityPasswordSummary />
 				<SecurityAccountRecoverySummary />
 				<SecurityTwoStepAuthSummary />
-				{ supportsSecurity.sshKey ? <SecuritySshKeySummary /> : null }
+				<SecuritySshKeySummary />
 				<SecurityConnectedAppsSummary />
 				<SecuritySocialLoginsSummary />
 				<SecurityLegacyContactSummary />

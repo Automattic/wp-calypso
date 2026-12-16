@@ -23,10 +23,19 @@ const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
 
-const getHostFeatures = () => {
+// Hosts that pass no list, such as the Jetpack notes module on Jetpack and Atomic sites, get the
+// actions every other panel offers. `view-settings` stays off: only P2s ask for it.
+const DEFAULT_FEATURES = {
+	viewSettings: false,
+	fullView: true,
+	markAsUnread: true,
+	markAllAsRead: true,
+};
+
+const getFeatures = () => {
 	const features = new URLSearchParams( document.location.search ).get( 'features' );
 	if ( features === null ) {
-		return null;
+		return DEFAULT_FEATURES;
 	}
 
 	const flags = features.split( ',' );
@@ -37,7 +46,7 @@ const getHostFeatures = () => {
 		markAllAsRead: flags.includes( 'mark-all-as-read' ),
 	};
 };
-const hostFeatures = getHostFeatures();
+const features = getFeatures();
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -105,17 +114,12 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const NotesWrapper = ( { wpcom, featuresPromise } ) => {
+const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
 	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-
-	useEffect( () => {
-		featuresPromise?.then( setFeatures );
-	}, [ featuresPromise ] );
 
 	debug( 'wrapper state update', { isShowing, isVisible } );
 
@@ -269,38 +273,22 @@ const applyAdminThemeVars = () => {
 	);
 };
 
-const render = ( wpcom, featuresPromise ) => {
+const render = ( wpcom ) => {
 	document.body.classList.add( 'font-smoothing-antialiased' );
 	applyAdminThemeVars();
 
 	const root = createRoot( document.getElementsByClassName( 'wpnc__main' )[ 0 ] );
-	root.render( <NotesWrapper wpcom={ wpcom } featuresPromise={ featuresPromise } /> );
-};
-
-const fetchFeatures = async ( wpcom ) => {
-	try {
-		const { teams } = await wpcom.req.get( { path: '/read/teams', apiVersion: '1.2' } );
-		const isAutomattician = teams?.some( ( team ) => team.slug === 'a8c' ) ?? false;
-
-		return {
-			fullView: isAutomattician,
-			markAsUnread: isAutomattician,
-			markAllAsRead: isAutomattician,
-		};
-	} catch {
-		return {};
-	}
+	root.render( <NotesWrapper wpcom={ wpcom } /> );
 };
 
 const init = ( wpcom ) => {
-	const featuresPromise = hostFeatures ? null : fetchFeatures( wpcom );
 	initTracks( wpcom );
 
 	if ( locale && 'en' !== locale ) {
 		fetchLocale( locale );
 	}
 
-	render( wpcom, featuresPromise );
+	render( wpcom );
 };
 
 createClient().then( init );

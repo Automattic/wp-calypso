@@ -2,11 +2,9 @@ import { siteMetricsQuery } from '@automattic/api-queries';
 import { DataPointPercentage, PieChart, Legend } from '@automattic/charts';
 import '@automattic/charts/style.css';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { convertTimeRangeToUnix, chartColors } from '../../utils';
 import MonitoringCard from '../monitoring-card';
@@ -103,7 +101,7 @@ export default function MonitoringResponseTypesCard( {
 					items={ mapDataForLegend( data ) }
 					className="dashboard-monitoring-card--legend"
 				/>
-				<HStack alignment="center">
+				<Stack gap="sm" align="center" justify="center">
 					<PieChart
 						thickness={ 0.3 }
 						gapScale={ 0.02 }
@@ -112,7 +110,7 @@ export default function MonitoringResponseTypesCard( {
 						showLabels={ false }
 						withTooltips
 					/>
-				</HStack>
+				</Stack>
 			</VStack>
 		</MonitoringCard>
 	);

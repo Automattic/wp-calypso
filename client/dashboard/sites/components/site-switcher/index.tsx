@@ -1,12 +1,7 @@
-import {
-	__experimentalHStack as HStack,
-	MenuGroup,
-	MenuItem,
-	Icon,
-	Modal,
-} from '@wordpress/components';
+import { MenuGroup, MenuItem, Icon, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { plus } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import AddNewSite from '../../site-list/components/add-new-site';
@@ -28,10 +23,10 @@ const SiteSwitcher = ( props: SiteSwitcherProps ) => {
 								setIsAddSiteModalOpen( true );
 							} }
 						>
-							<HStack justify="flex-start" alignment="center">
+							<Stack gap="sm" align="center" justify="flex-start">
 								<Icon icon={ plus } />
 								<span>{ __( 'Add new site' ) }</span>
-							</HStack>
+							</Stack>
 						</MenuItem>
 					</MenuGroup>
 				) }

@@ -1,7 +1,6 @@
 import { open } from 'fs/promises';
 import path from 'path';
 import { defaults, groupBy } from '@automattic/js-utils';
-import asyncHandler from 'express-async-handler';
 
 const ASSETS_PATH = path.resolve( __dirname, '../../../build' );
 const ASSETS_FILE = path.join( ASSETS_PATH, `assets.json` );
@@ -58,7 +57,7 @@ function createAssetsFileReader() {
 export default () => {
 	const readAssetsFile = createAssetsFileReader();
 
-	return asyncHandler( async ( req, res, next ) => {
+	const handler = async ( req, res, next ) => {
 		const readAssets = req.app.get( 'assets-provider' ) ?? readAssetsFile;
 		const assets = await readAssets();
 
@@ -80,5 +79,8 @@ export default () => {
 		req.getEmptyAssets = () => EMPTY_ASSETS;
 
 		next();
-	} );
+	};
+
+	// Express 4 doesn't catch rejected promises, so pass the error on.
+	return ( req, res, next ) => handler( req, res, next ).catch( next );
 };

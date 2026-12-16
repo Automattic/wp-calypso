@@ -6,9 +6,11 @@ import { randomUUID } from 'node:crypto';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockPreferences,
+	mockDomain,
+	mockMailboxAccounts,
 	mockSite,
 	renderRoute,
+	testDomain,
 	testSite,
 } from '../../../../../../../../test-utils/render-route';
 import '..';
@@ -20,30 +22,18 @@ describe( '/emails/add-mailbox/$domain/$provider/$interval', () => {
 			configurable: true,
 			value: randomUUID,
 		} );
-		mockPreferences();
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/domain-details/example.com/' )
-			.query( true )
-			.reply( 200, { domain: 'example.com', blog_id: testSite.ID } );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/sites/${ testSite.ID }` )
-			.query( true )
-			.reply( 200, testSite );
+		mockDomain();
+		mockSite();
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
 			.query( true )
 			.reply( 200, {} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
-			.query( true )
-			.reply( 200, { accounts: [] } );
-		mockSite();
+		mockMailboxAccounts();
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/emails/add-mailbox/example.com/titan/annually' );
+		renderRoute( `/emails/add-mailbox/${ testDomain.domain }/titan/annually` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Add Professional Email' } )

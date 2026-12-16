@@ -4,29 +4,24 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import {
-	mockPreferences,
-	mockDomain,
-	renderRoute,
-} from '../../../../../../test-utils/render-route';
+import { mockDomain, renderRoute, testDomain } from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/domain-transfer-setup', () => {
 	beforeEach( () => {
-		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.3/domains/example.com/is-available' )
+			.get( `/rest/v1.3/domains/${ testDomain.domain }/is-available` )
 			.query( true )
 			.reply( 200, {} );
 		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/domains/example.com/inbound-transfer-status' )
+			.get( `/rest/v1.1/domains/${ testDomain.domain }/inbound-transfer-status` )
 			.query( true )
 			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/domains/example.com/domain-transfer-setup' );
+		renderRoute( `/domains/${ testDomain.domain }/domain-transfer-setup` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Domain name transfer setup' } )

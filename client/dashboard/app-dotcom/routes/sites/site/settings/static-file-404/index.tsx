@@ -5,9 +5,10 @@ import {
 	siteStaticFile404SettingMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { NavigationBlocker } from '../../../../../../app/navigation-blocker';
@@ -98,7 +99,7 @@ export default function SiteSettingsStaticFile404Screen( { siteSlug }: { siteSlu
 				<Card>
 					<CardBody>
 						<form onSubmit={ handleSubmit }>
-							<VStack spacing={ 4 }>
+							<Stack direction="column" gap="lg">
 								<NavigationBlocker shouldBlock={ isDirty } />
 								<DataForm< { setting: string } >
 									data={ formData }
@@ -118,7 +119,7 @@ export default function SiteSettingsStaticFile404Screen( { siteSlug }: { siteSlu
 										{ __( 'Save' ) }
 									</Button>
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</form>
 					</CardBody>
 				</Card>

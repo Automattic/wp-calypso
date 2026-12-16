@@ -1,8 +1,9 @@
 import { updateSiteRedirectMutation, userPurchasesQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useAppContext } from '../../../../app/context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
@@ -35,14 +36,14 @@ export default function ManageSiteRedirect( { siteId, currentRedirect }: ManageS
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SiteRedirectForm
 						initialValue={ currentRedirect }
 						onSubmit={ handleSubmit }
 						isSubmitting={ isPending }
 						disableWhenUnchanged
 					/>
-					{ purchase && !! ( supports.me && supports.me.billing ) && (
+					{ purchase && supports.me && (
 						<Text>
 							{ createInterpolateElement( __( '<link>Manage</link> your site redirect upgrade.' ), {
 								link: (
@@ -54,7 +55,7 @@ export default function ManageSiteRedirect( { siteId, currentRedirect }: ManageS
 							} ) }
 						</Text>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
