@@ -1,6 +1,8 @@
 import { makeSuccessResponse, makeErrorResponse } from '@automattic/composite-checkout';
 import debugFactory from 'debug';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { costToUSD } from 'calypso/lib/analytics/utils';
+import { smallestUnitToAmount } from 'calypso/lib/analytics/utils/receipt-item-details';
 import { logStashEvent, recordTransactionBeginAnalytics } from '../lib/analytics';
 import getDomainDetails from './get-domain-details';
 import getPostalCode from './get-postal-code';
@@ -84,7 +86,10 @@ export default async function webPayProcessor(
 			}
 			return stripeResponse;
 		} )
-		.then( makeSuccessResponse )
+		.then( ( stripeResponse ) => {
+			recordWebPaySuccess( webPaymentType, responseCart, applePayFlow );
+			return makeSuccessResponse( stripeResponse );
+		} )
 		.catch( ( error: Error ) => {
 			debug( 'transaction failed' );
 			recordTracksEvent( 'calypso_checkout_web_pay_transaction_failed', {
@@ -104,6 +109,23 @@ export default async function webPayProcessor(
 			// from the endpoint and not from some bug in the frontend code.
 			return makeErrorResponse( error.message );
 		} );
+}
+
+// Revenue by payment method, and for Apple Pay by flow, so the browsers that
+// gained Apple Pay can be told apart from Safari.
+function recordWebPaySuccess(
+	webPaymentType: 'google-pay' | 'apple-pay',
+	{ total_cost_integer, currency }: PaymentProcessorOptions[ 'responseCart' ],
+	applePayFlow: ApplePayFlow | undefined
+) {
+	const usdValue = costToUSD( smallestUnitToAmount( total_cost_integer, currency ), currency );
+	recordTracksEvent( 'calypso_checkout_web_pay_transaction_success', {
+		payment_method: webPaymentType,
+		total_cost_integer,
+		currency,
+		...( usdValue ? { total_cost_usd: Number( usdValue ) } : undefined ),
+		...( applePayFlow ? { apple_pay_flow: applePayFlow } : undefined ),
+	} );
 }
 
 function isValidWebPayTransactionData(
