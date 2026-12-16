@@ -1,24 +1,24 @@
 import { queryClient, userSettingsQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agentsAccessRoute } from '../route';
+import { agentsPermissionsRoute } from '../route';
 
-export const agentsAccessReadRoute = createRoute( {
+export const agentsPermissionsWriteRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Read' ),
+				title: __( 'Write' ),
 			},
 		],
 	} ),
-	getParentRoute: () => agentsAccessRoute,
-	path: 'read',
+	getParentRoute: () => agentsPermissionsRoute,
+	path: 'write',
 	loader: async () => {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agents-access-read' )( {
+		createLazyRoute( 'agents-permissions-write' )( {
 			component: d.default,
 		} )
 	)

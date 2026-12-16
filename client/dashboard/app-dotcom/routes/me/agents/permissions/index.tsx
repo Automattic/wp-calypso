@@ -5,7 +5,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { Icon, ToggleControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { seen, pencil, notAllowed, globe } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
 import { useMcpTracksAudienceProps } from '../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
@@ -20,7 +19,6 @@ import ComponentViewTracker from '../../../../../components/component-view-track
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkSummaryButton from '../../../../../components/router-link-summary-button';
-import { SectionHeader } from '../../../../../components/section-header';
 
 import './style.scss';
 
@@ -72,7 +70,7 @@ function getWriteBadge( tools: Array< [ string, McpAbility ] > ) {
 	};
 }
 
-export default function AgentsAccessScreen() {
+export default function AgentsPermissionsScreen() {
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const { mcpEnabled, setMcpEnabled, isSaving } = useMcpAccountAccess();
@@ -92,8 +90,8 @@ export default function AgentsAccessScreen() {
 		exceptionCount > 0
 			? {
 					text: sprintf(
-						/* translators: %s is the formatted number of site exceptions */
-						_n( '%s exception', '%s exceptions', exceptionCount ),
+						/* translators: %s is the formatted number of sites */
+						_n( '%s site', '%s sites', exceptionCount ),
 						formatNumber( exceptionCount )
 					),
 					intent: 'low' as const,
@@ -104,7 +102,7 @@ export default function AgentsAccessScreen() {
 		enabledSiteIds.length > 0
 			? {
 					text: sprintf(
-						/* translators: %s is the formatted number of sites with MCP access */
+						/* translators: %s is the formatted number of sites */
 						_n( '%s site', '%s sites', enabledSiteIds.length ),
 						formatNumber( enabledSiteIds.length )
 					),
@@ -124,7 +122,7 @@ export default function AgentsAccessScreen() {
 			size="small"
 			header={
 				<PageHeader
-					title={ __( 'Access settings' ) }
+					title={ __( 'Agent permissions' ) }
 					description={ __(
 						'Control how connected agents interact with your WordPress.com account and sites.'
 					) }
@@ -138,43 +136,34 @@ export default function AgentsAccessScreen() {
 			/>
 			<Card className="mcp-preferences__access-card">
 				<CardBody>
-					<Stack direction="column" gap="lg">
-						<SectionHeader
-							level={ 3 }
-							title={ __( 'Connected agent access' ) }
-							description={ __(
-								'Allow connected agents to access your WordPress.com account and sites.'
-							) }
-						/>
-						<ToggleControl
-							__nextHasNoMarginBottom
-							checked={ mcpEnabled }
-							disabled={ isSaving }
-							label={ __( 'Enable access' ) }
-							onChange={ ( checked ) => setMcpEnabled( checked ) }
-						/>
-					</Stack>
+					<ToggleControl
+						__nextHasNoMarginBottom
+						checked={ mcpEnabled }
+						disabled={ isSaving }
+						label={ __( 'Allow connected agents' ) }
+						onChange={ ( checked ) => setMcpEnabled( checked ) }
+					/>
 				</CardBody>
 
 				{ mcpEnabled && (
 					<>
 						<CardDivider />
 						<RouterLinkSummaryButton
-							to="/me/agents/access/read"
+							to="/me/agents/permissions/read"
 							density="medium"
 							title={ __( 'Read' ) }
 							decoration={ <Icon icon={ seen } size={ 24 } /> }
 							badges={ [ readBadge ] }
 						/>
 						<RouterLinkSummaryButton
-							to="/me/agents/access/write"
+							to="/me/agents/permissions/write"
 							density="medium"
 							title={ __( 'Write' ) }
 							decoration={ <Icon icon={ pencil } size={ 24 } /> }
 							badges={ [ writeBadge ] }
 						/>
 						<RouterLinkSummaryButton
-							to="/me/agents/access/sites"
+							to="/me/agents/permissions/sites"
 							density="medium"
 							title={ __( 'Site exceptions' ) }
 							decoration={ <Icon icon={ notAllowed } size={ 24 } /> }
@@ -186,7 +175,7 @@ export default function AgentsAccessScreen() {
 					<>
 						<CardDivider />
 						<RouterLinkSummaryButton
-							to="/me/agents/access/sites"
+							to="/me/agents/permissions/sites"
 							density="medium"
 							title={ __( 'Add to specific sites' ) }
 							decoration={ <Icon icon={ globe } size={ 24 } /> }

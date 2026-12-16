@@ -44,7 +44,7 @@ function getChatUrl( tool: AiTool ) {
 	} );
 }
 
-const MCP_WRITE_SETTINGS_PATH = '/me/agents/access/write';
+const MCP_WRITE_SETTINGS_PATH = '/me/agents/permissions/write';
 
 const COPIED_DURATION_MS = 1600;
 
@@ -81,7 +81,7 @@ const connectedAnnouncement = ( tool: AiTool ) =>
 		toolName( tool )
 	);
 
-// Read after the text of a link that opens a new tab, as on the Access settings page.
+// Read after the text of a link that opens a new tab, as on the Agent permissions page.
 function NewTabHint() {
 	return (
 		<>
@@ -138,7 +138,7 @@ export default function AiToolView( { onBack, width }: { onBack: () => void; wid
 	const trackedReadOnly = useRef( false );
 	const wasReadOnly = useRef( false );
 
-	// The ChatGPT and Claude listings from the Access settings page, in its order.
+	// The ChatGPT and Claude listings from the Agent permissions page, in its order.
 	const agents = useMemo(
 		() =>
 			getConnectAgents().filter(

@@ -3,7 +3,7 @@ import { sitesQuery, userSettingsQuery } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgentsAccessSitesScreen from '..';
+import AgentsPermissionsSitesScreen from '..';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { Site, UserSettings } from '@automattic/api-core';
 
@@ -99,10 +99,10 @@ beforeEach( () => {
 		.reply( 200, { number: 0, teams: [] } );
 } );
 
-describe( '<AgentsAccessSitesScreen> Manage link', () => {
+describe( '<AgentsPermissionsSitesScreen> Manage link', () => {
 	test( 'links a self-hosted Jetpack site to its wp-admin MCP page', () => {
 		seed( SELF_HOSTED_SITE );
-		render( <AgentsAccessSitesScreen />, { queryClient } );
+		render( <AgentsPermissionsSitesScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'link', { name: 'Manage' } ) ).toHaveAttribute(
 			'href',
@@ -112,7 +112,7 @@ describe( '<AgentsAccessSitesScreen> Manage link', () => {
 
 	test( 'links an Atomic site to the dashboard AI tools route', () => {
 		seed( ATOMIC_SITE );
-		render( <AgentsAccessSitesScreen />, { queryClient } );
+		render( <AgentsPermissionsSitesScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'link', { name: 'Manage' } ) ).toHaveAttribute(
 			'href',
@@ -122,7 +122,7 @@ describe( '<AgentsAccessSitesScreen> Manage link', () => {
 
 	test( 'links a Simple site to the dashboard AI tools route', () => {
 		seed( SIMPLE_SITE );
-		render( <AgentsAccessSitesScreen />, { queryClient } );
+		render( <AgentsPermissionsSitesScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'link', { name: 'Manage' } ) ).toHaveAttribute(
 			'href',
@@ -135,7 +135,7 @@ describe( '<AgentsAccessSitesScreen> Manage link', () => {
 			...SELF_HOSTED_SITE,
 			capabilities: { manage_options: false },
 		} as unknown as Site );
-		render( <AgentsAccessSitesScreen />, { queryClient } );
+		render( <AgentsPermissionsSitesScreen />, { queryClient } );
 
 		expect( screen.getByText( 'Self Hosted' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manage' } ) ).not.toBeInTheDocument();
@@ -143,7 +143,7 @@ describe( '<AgentsAccessSitesScreen> Manage link', () => {
 
 	test( 'hides the link when the site has no admin URL', () => {
 		seed( { ...SELF_HOSTED_SITE, options: {} } as unknown as Site );
-		render( <AgentsAccessSitesScreen />, { queryClient } );
+		render( <AgentsPermissionsSitesScreen />, { queryClient } );
 
 		expect( screen.getByText( 'Self Hosted' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manage' } ) ).not.toBeInTheDocument();

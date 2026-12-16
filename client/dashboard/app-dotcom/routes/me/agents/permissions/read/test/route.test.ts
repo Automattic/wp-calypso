@@ -11,7 +11,7 @@ import {
 } from '../../../../../../../test-utils/render-route';
 import '..';
 
-describe( '/me/agents/access/write', () => {
+describe( '/me/agents/permissions/read', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
 		mockUserSettings();
@@ -23,8 +23,8 @@ describe( '/me/agents/access/write', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/agents/access/write' );
+		renderRoute( '/me/agents/permissions/read' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
 	} );
 } );

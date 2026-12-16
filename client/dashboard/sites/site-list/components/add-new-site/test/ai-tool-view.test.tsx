@@ -220,7 +220,7 @@ describe( '<AiToolView>', () => {
 				name: 'Allow full access (opens in a new tab)',
 				description: 'ChatGPT',
 			} )
-		).toHaveAttribute( 'href', expect.stringContaining( '/me/agents/access/write' ) );
+		).toHaveAttribute( 'href', expect.stringContaining( '/me/agents/permissions/write' ) );
 		expect(
 			screen.queryByRole( 'link', { name: 'Open ChatGPT (opens in a new tab)' } )
 		).not.toBeInTheDocument();

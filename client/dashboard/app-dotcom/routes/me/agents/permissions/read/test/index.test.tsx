@@ -7,7 +7,7 @@ import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import AgentsAccessReadScreen from '..';
+import AgentsPermissionsReadScreen from '..';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
@@ -94,11 +94,11 @@ beforeEach( () => {
 	} );
 } );
 
-describe( '<AgentsAccessReadScreen> search and anchors', () => {
+describe( '<AgentsPermissionsReadScreen> search and anchors', () => {
 	test( 'search filters tools and renders groups open', async () => {
 		const user = userEvent.setup();
 		seed();
-		render( <AgentsAccessReadScreen />, { queryClient } );
+		render( <AgentsPermissionsReadScreen />, { queryClient } );
 
 		expect( screen.queryByRole( 'checkbox', { name: 'List pages' } ) ).not.toBeInTheDocument();
 
@@ -111,7 +111,7 @@ describe( '<AgentsAccessReadScreen> search and anchors', () => {
 	test( 'a tool anchor opens its group and keeps the other tools visible', () => {
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <AgentsAccessReadScreen />, { queryClient } );
+		render( <AgentsPermissionsReadScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
 		expect( screen.getByRole( 'checkbox', { name: 'List pages' } ) ).toBeVisible();
@@ -123,7 +123,7 @@ describe( '<AgentsAccessReadScreen> search and anchors', () => {
 		const scrollIntoView = mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <AgentsAccessReadScreen />, { queryClient } );
+		render( <AgentsPermissionsReadScreen />, { queryClient } );
 
 		expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
 		expect( scrollIntoView.mock.contexts[ 0 ] ).toBe(
@@ -136,7 +136,7 @@ describe( '<AgentsAccessReadScreen> search and anchors', () => {
 		mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/pages-list';
 		seed();
-		render( <AgentsAccessReadScreen />, { queryClient } );
+		render( <AgentsPermissionsReadScreen />, { queryClient } );
 
 		expect( document.getElementById( 'wpcom-mcp/pages-list' ) ).toHaveFocus();
 
@@ -153,7 +153,7 @@ describe( '<AgentsAccessReadScreen> search and anchors', () => {
 		const user = userEvent.setup();
 		const writeText = mockClipboard();
 		seed();
-		render( <AgentsAccessReadScreen />, { queryClient } );
+		render( <AgentsPermissionsReadScreen />, { queryClient } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Show operations' } ) );
 		await user.click( screen.getAllByRole( 'button', { name: 'Copy link to this setting' } )[ 0 ] );

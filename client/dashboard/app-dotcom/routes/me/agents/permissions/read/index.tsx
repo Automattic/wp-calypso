@@ -51,7 +51,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function AgentsAccessReadScreen() {
+export default function AgentsPermissionsReadScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -131,8 +131,8 @@ export default function AgentsAccessReadScreen() {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'Access settings saved.' ),
-			error: __( 'Failed to save access settings.' ),
+			success: __( 'Agent permissions saved.' ),
+			error: __( 'Failed to save agent permissions.' ),
 		} )
 	);
 

@@ -5,16 +5,18 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import {
+	mockSites,
 	mockTeams,
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../../test-utils/render-route';
 import '..';
 
-describe( '/me/agents/access/read', () => {
+describe( '/me/agents/permissions/sites', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
 		mockUserSettings();
+		mockSites();
 		mockTeams();
 	} );
 
@@ -23,8 +25,8 @@ describe( '/me/agents/access/read', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/agents/access/read' );
+		renderRoute( '/me/agents/permissions/sites' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Manage access by site' } ) ).toBeVisible();
 	} );
 } );

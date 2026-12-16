@@ -46,15 +46,15 @@ export default function AgentsConnectSetupScreen() {
 								</Text>
 								<Text as="p" variant="muted">
 									{ __(
-										'Access settings define what your agent can do and see on your account. Turn on access in Access settings before setting up your agent.'
+										'Agent permissions define what your agent can do and see on your account. Turn on access in Agent permissions before setting up your agent.'
 									) }
 								</Text>
 								<RouterLinkButton
-									to="/me/agents/access"
+									to="/me/agents/permissions"
 									variant="primary"
 									className="mcp-setup__action-button"
 								>
-									{ __( 'Go to Access settings' ) }
+									{ __( 'Go to Agent permissions' ) }
 								</RouterLinkButton>
 							</Stack>
 						</Stack>

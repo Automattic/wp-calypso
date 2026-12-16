@@ -8,7 +8,7 @@ import nock from 'nock';
 import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
 import '..';
 
-describe( '/me/agents/access', () => {
+describe( '/me/agents/permissions', () => {
 	beforeEach( () => {
 		config.enable( 'mcp-settings' );
 		mockUserSettings();
@@ -23,8 +23,8 @@ describe( '/me/agents/access', () => {
 	} );
 
 	test( 'renders', async () => {
-		renderRoute( '/me/agents/access' );
+		renderRoute( '/me/agents/permissions' );
 
-		expect( await screen.findByRole( 'heading', { name: 'Access settings' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Agent permissions' } ) ).toBeVisible();
 	} );
 } );

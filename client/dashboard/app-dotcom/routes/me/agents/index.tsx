@@ -28,8 +28,8 @@ export default function AgentsScreen() {
 		>
 			<SummaryButtonList>
 				<RouterLinkSummaryButton
-					to="/me/agents/access"
-					title={ __( 'Access settings' ) }
+					to="/me/agents/permissions"
+					title={ __( 'Agent permissions' ) }
 					decoration={ <Icon icon={ tool } size={ 24 } /> }
 					badges={ [
 						{

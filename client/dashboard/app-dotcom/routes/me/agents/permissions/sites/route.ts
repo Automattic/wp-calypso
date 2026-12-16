@@ -1,9 +1,9 @@
 import { queryClient, userSettingsQuery } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { agentsAccessRoute } from '../route';
+import { agentsPermissionsRoute } from '../route';
 
-export const agentsAccessSitesRoute = createRoute( {
+export const agentsPermissionsSitesRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -11,14 +11,14 @@ export const agentsAccessSitesRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => agentsAccessRoute,
+	getParentRoute: () => agentsPermissionsRoute,
 	path: 'sites',
 	loader: async () => {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agents-access-sites' )( {
+		createLazyRoute( 'agents-permissions-sites' )( {
 			component: d.default,
 		} )
 	)

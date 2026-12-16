@@ -6,7 +6,7 @@ import { isAutomatticianQuery, userSettingsQuery } from '@automattic/api-queries
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
-import AgentsAccessWriteScreen from '..';
+import AgentsPermissionsWriteScreen from '..';
 import { render, queryClient } from '../../../../../../../test-utils';
 import type { UserSettings } from '@automattic/api-core';
 
@@ -76,12 +76,12 @@ afterEach( () => {
 	delete ( Element.prototype as Partial< Element > ).scrollIntoView;
 } );
 
-describe( '<AgentsAccessWriteScreen> anchors', () => {
+describe( '<AgentsPermissionsWriteScreen> anchors', () => {
 	test( 'a tool anchor in a collapsed group scrolls to that tool once it renders', () => {
 		const scrollIntoView = mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/post-delete';
 		seed();
-		render( <AgentsAccessWriteScreen />, { queryClient } );
+		render( <AgentsPermissionsWriteScreen />, { queryClient } );
 
 		expect( screen.getByRole( 'checkbox', { name: 'Delete post' } ) ).toBeVisible();
 		expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
@@ -94,7 +94,7 @@ describe( '<AgentsAccessWriteScreen> anchors', () => {
 		mockScrollIntoView();
 		window.location.hash = '#wpcom-mcp/post-delete';
 		seed();
-		render( <AgentsAccessWriteScreen />, { queryClient } );
+		render( <AgentsPermissionsWriteScreen />, { queryClient } );
 
 		expect( document.getElementById( 'wpcom-mcp/post-delete' ) ).toHaveFocus();
 	} );

@@ -60,7 +60,7 @@ function SiteManageButton( { site }: { site: Site } ) {
 	);
 }
 
-export default function AgentsAccessSitesScreen() {
+export default function AgentsPermissionsSitesScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -99,8 +99,8 @@ export default function AgentsAccessSitesScreen() {
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
-			success: __( 'Access settings saved.' ),
-			error: __( 'Failed to save access settings.' ),
+			success: __( 'Agent permissions saved.' ),
+			error: __( 'Failed to save agent permissions.' ),
 		} )
 	);
 

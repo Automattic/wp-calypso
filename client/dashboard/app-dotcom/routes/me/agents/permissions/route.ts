@@ -3,16 +3,16 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { agentsRoute } from '../route';
 
-export const agentsAccessRoute = createRoute( {
+export const agentsPermissionsRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Access settings' ),
+				title: __( 'Agent permissions' ),
 			},
 		],
 	} ),
 	getParentRoute: () => agentsRoute,
-	path: 'access',
+	path: 'permissions',
 	loader: async () => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
@@ -22,12 +22,12 @@ export const agentsAccessRoute = createRoute( {
 	},
 } );
 
-export const agentsAccessIndexRoute = createRoute( {
-	getParentRoute: () => agentsAccessRoute,
+export const agentsPermissionsIndexRoute = createRoute( {
+	getParentRoute: () => agentsPermissionsRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agents-access-index' )( {
+		createLazyRoute( 'agents-permissions-index' )( {
 			component: d.default,
 		} )
 	)
