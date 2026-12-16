@@ -219,7 +219,7 @@
 	white-space: pre-line;
 
 	&.has-more-below {
-		mask-image: linear-gradient( to bottom, #000 calc( 100% - 40px ), transparent );
+		mask-image: linear-gradient( to bottom, #000 calc( 100% - 20px ), transparent );
 	}
 
 	&:focus-visible {

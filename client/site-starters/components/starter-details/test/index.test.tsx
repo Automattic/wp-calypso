@@ -146,7 +146,9 @@ describe( 'SiteStarterDetails', () => {
 			'https://claude.ai/new?q=Ask%20the%20owner%20for%20the%20bakery%20name.'
 		);
 		expect(
-			within( dialog ).getByRole( 'link', { name: 'setup guide (opens in a new tab)' } )
+			within( dialog ).getByRole( 'link', {
+				name: 'Connect any AI to WordPress.com (opens in a new tab)',
+			} )
 		).toHaveAttribute( 'href', 'https://wordpress.com/support/mcp/' );
 
 		// The prompt shows from the start, and the keyboard can scroll it.

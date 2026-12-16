@@ -1,13 +1,7 @@
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Button, ExternalLink, Modal, VisuallyHidden } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
-import {
-	createInterpolateElement,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useEffect, useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, close, copy } from '@wordpress/icons';
 import clsx from 'clsx';
@@ -171,16 +165,9 @@ function PromptModal( { prompt, isCopied, justCopied, copyRef, onClose }: Prompt
 			</section>
 
 			<p className="site-starter-prompt-modal__footer">
-				{ createInterpolateElement(
-					__( 'Need to connect your agent to WordPress.com? Follow our <a>setup guide</a>.' ),
-					{
-						a: (
-							<ExternalLink href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }>
-								{ __( 'setup guide' ) }
-							</ExternalLink>
-						),
-					}
-				) }
+				<ExternalLink href={ localizeUrl( 'https://wordpress.com/support/mcp/', locale ) }>
+					{ __( 'Connect any AI to WordPress.com' ) }
+				</ExternalLink>
 			</p>
 		</Modal>
 	);
