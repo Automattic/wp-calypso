@@ -418,6 +418,8 @@ const ImageStudioContent = withInstanceId(
 					setActiveToolbarOption( ToolbarOption.AltText );
 				} else if ( ! shouldBeOpen && isCurrentlyOpen ) {
 					setActiveToolbarOption( null );
+				} else if ( hasNavigated && activeToolbarOption === ToolbarOption.Crop ) {
+					setActiveToolbarOption( null );
 				}
 			}
 

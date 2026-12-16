@@ -16,6 +16,11 @@
 	&__controls {
 		// A 4px gap and one 40px row hang below the image; extra rows shrink the cropper.
 		margin-block: 4px -44px;
+		// Grows past a narrow image. Crop mode closes the sidebar, so the content spans the viewport.
+		justify-self: center;
+		inline-size: max-content;
+		min-inline-size: 100%;
+		max-inline-size: calc(100vw - #{2 * $modal-padding});
 		z-index: 100;
 		display: flex;
 		// Keeps Cancel and Apply on the line next to the image when the controls wrap.
@@ -47,6 +52,8 @@
 
 	&__zoom {
 		flex: 1 1 120px;
+		// The controls' max-content width ignores flex-basis, so reserve the zoom slider's width here.
+		min-inline-size: 120px;
 		max-inline-size: 200px;
 	}
 }
