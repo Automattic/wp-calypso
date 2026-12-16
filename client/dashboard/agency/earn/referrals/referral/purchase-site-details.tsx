@@ -1,15 +1,9 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	Popover,
-	Tooltip,
-} from '@wordpress/components';
+import { Button, Popover, Tooltip } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
-import { Badge, Link } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -56,7 +50,7 @@ function CancellationInfo( { expiry }: { expiry?: string } ) {
 					onFocusOutside={ () => setIsOpen( false ) }
 					onClose={ () => setIsOpen( false ) }
 				>
-					<VStack className="referrals-cancellation-popover" spacing={ 3 }>
+					<Stack direction="column" gap="md" className="referrals-cancellation-popover">
 						<Text>
 							{ createInterpolateElement(
 								/* translators: <expiryDate /> is the date the product expires, e.g. "January 5, 2026". */
@@ -71,7 +65,7 @@ function CancellationInfo( { expiry }: { expiry?: string } ) {
 								{ __( 'Learn more about cancelations' ) }
 							</Link>
 						</Text>
-					</VStack>
+					</Stack>
 				</Popover>
 			) }
 		</>
@@ -120,11 +114,11 @@ export default function PurchaseSiteDetails( {
 	}
 
 	return (
-		<HStack spacing={ 1 } justify="flex-start" alignment="center" expanded={ false }>
+		<Stack gap="xs" align="center" justify="flex-start">
 			{ tooltip ? <Tooltip text={ tooltip }>{ badge }</Tooltip> : badge }
 			{ isCancelledButActive( purchase ) && (
 				<CancellationInfo expiry={ purchase.subscription?.expiry } />
 			) }
-		</HStack>
+		</Stack>
 	);
 }

@@ -4,9 +4,8 @@ import {
 	tipaltiPayeeQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
 import FullscreenPage from '../../../agency/components/fullscreen-page';
 import { getAccountStatus } from '../../../agency/earn/payout-settings/get-account-status';
@@ -28,10 +27,10 @@ function PaymentStatusBadge( { agencyId }: { agencyId: number } ) {
 	}
 
 	return (
-		<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<Text>{ __( 'Payment status:' ) }</Text>
 			<Badge intent={ accountStatus.badgeIntent }>{ accountStatus.status }</Badge>
-		</HStack>
+		</Stack>
 	);
 }
 

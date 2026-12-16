@@ -1,9 +1,8 @@
 import { agencyProductsQuery, referralCommissionPayoutQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { AgencyNotices } from '../../../../agency/components/agency-notices';
 import MissingPaymentSettingsNotice, {
@@ -141,10 +140,10 @@ export default function ReferralOverview() {
 				<PageHeader
 					title={ <WrappableEmail email={ referral.client.email } /> }
 					description={
-						<HStack spacing={ 2 } justify="flex-start" alignment="center" expanded={ false }>
+						<Stack gap="sm" align="center" justify="flex-start">
 							<Text>{ __( 'Payment status' ) }</Text>
 							<SubscriptionStatus item={ referral } />
-						</HStack>
+						</Stack>
 					}
 				/>
 			}

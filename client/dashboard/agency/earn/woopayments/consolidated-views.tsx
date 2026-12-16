@@ -1,6 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../components/consolidated-stat-card';
 import Grid from '../../../components/grid';
 import InlineSupportLink from '../../../components/inline-support-link';
@@ -39,7 +40,7 @@ export default function ConsolidatedViews( {
 				footerText={ __( 'Total WooPayments commissions paid' ) }
 				popoverTitle={ __( 'Total WooPayments commissions paid' ) }
 				popoverContent={
-					<VStack spacing={ 3 }>
+					<Stack direction="column" gap="md">
 						<Text>
 							{ __(
 								'The total amount of transactions processed through WooPayments across all your client sites.'
@@ -50,7 +51,7 @@ export default function ConsolidatedViews( {
 								{ __( 'Learn more' ) }
 							</InlineSupportLink>
 						</Text>
-					</VStack>
+					</Stack>
 				}
 				isLoading={ isLoading }
 			/>

@@ -1,12 +1,9 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useIsApprovalGated } from '../../../agency/approval-gate';
 import { AgencyNotices } from '../../../agency/components/agency-notices';
@@ -103,7 +100,7 @@ export default function EarnWooPayments() {
 			description={ __( 'Earn revenue share from WooPayments on your clients’ stores.' ) }
 			actions={
 				hasSites ? (
-					<HStack spacing={ 2 } alignment="left" expanded={ false } wrap>
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"
@@ -116,7 +113,7 @@ export default function EarnWooPayments() {
 							{ __( 'Learn more' ) }
 						</Button>
 						{ addWooPaymentsToSite }
-					</HStack>
+					</Stack>
 				) : undefined
 			}
 		/>
@@ -155,7 +152,7 @@ export default function EarnWooPayments() {
 					</EmptyState.Wrapper>
 				</div>
 			) : (
-				<VStack spacing={ 6 }>
+				<Stack direction="column" gap="xl">
 					<ConsolidatedViews
 						woopaymentsData={ woopaymentsData }
 						isLoading={ isLoadingWooPaymentsData }
@@ -171,7 +168,7 @@ export default function EarnWooPayments() {
 							onContinueSetup={ navigateToSiteSetup }
 						/>
 					</DataViewsCard>
-				</VStack>
+				</Stack>
 			) }
 			{ isLearnMoreOpen && (
 				<Suspense fallback={ null }>
