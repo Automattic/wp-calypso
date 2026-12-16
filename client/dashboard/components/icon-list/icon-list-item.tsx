@@ -3,6 +3,7 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
 import type { IconListItemProps, ItemLayout } from './types';
@@ -65,7 +66,12 @@ function UnforwardedIconListItem(
 	const innerAlignment = suffixAlignment === 'top' ? 'flex-start' : layoutConfig.innerAlignment;
 
 	return (
-		<VStack className={ clsx( 'icon-list-item', className ) } ref={ ref } as="span">
+		<Stack
+			direction="column"
+			gap="sm"
+			render={ <span ref={ ref } /> }
+			className={ clsx( 'icon-list-item', className ) }
+		>
 			<HStack spacing={ iconSpacing } alignment={ outerAlignment } as="span">
 				{ !! decoration && <span className="icon-list-item__decoration">{ decoration }</span> }
 				<LayoutComponent
@@ -84,7 +90,7 @@ function UnforwardedIconListItem(
 					{ suffix }
 				</LayoutComponent>
 			</HStack>
-		</VStack>
+		</Stack>
 	);
 }
 

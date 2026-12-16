@@ -1,5 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { isValidElement, cloneElement, Children } from 'react';
 import { Card, CardHeader, CardBody } from '../card';
@@ -66,9 +66,9 @@ export function SummaryButtonList( {
 		);
 	}
 	return (
-		<VStack className={ className } spacing={ 6 }>
+		<Stack direction="column" gap="xl" className={ className }>
 			{ header }
 			{ childrenList }
-		</VStack>
+		</Stack>
 	);
 }

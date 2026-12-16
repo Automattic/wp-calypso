@@ -1,4 +1,5 @@
-import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { Children, forwardRef } from 'react';
 import { Card, CardBody } from '../card';
 import ActionItem from './action-item';
@@ -19,7 +20,7 @@ function UnforwardedActionList(
 		<Card className="action-list" ref={ ref }>
 			<CardBody>
 				{ ( title || description ) && (
-					<VStack className="action-list__heading" spacing={ 2 }>
+					<Stack direction="column" gap="sm" className="action-list__heading">
 						{ title && (
 							<Text size="15px" weight={ 500 } lineHeight="20px">
 								{ title }
@@ -30,11 +31,11 @@ function UnforwardedActionList(
 								{ description }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 				) }
-				<VStack className="action-list__actions" spacing={ 0 }>
+				<Stack direction="column" className="action-list__actions">
 					{ children }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
