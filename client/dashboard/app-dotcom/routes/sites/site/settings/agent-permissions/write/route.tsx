@@ -1,8 +1,7 @@
 import { userSettingsQuery, siteBySlugQuery, queryClient } from '@automattic/api-queries';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../../../route';
-import { redirectSiteAIAgentsSubpageToHub } from '../../route';
+import { siteRoute } from '../../../route';
 import { siteAIAgentsPermissionsRoute } from '../route';
 
 export const siteAIAgentsPermissionsWriteRoute = createRoute( {
@@ -15,7 +14,6 @@ export const siteAIAgentsPermissionsWriteRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteAIAgentsPermissionsRoute,
 	path: 'write',
-	beforeLoad: redirectSiteAIAgentsSubpageToHub,
 	loader: async ( { params: { siteSlug } } ) => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
@@ -24,7 +22,7 @@ export const siteAIAgentsPermissionsWriteRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-ai-agents-permissions-write' )( {
+		createLazyRoute( 'site-settings-agent-permissions-write' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

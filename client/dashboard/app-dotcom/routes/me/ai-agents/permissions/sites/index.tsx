@@ -25,7 +25,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import { getSiteDisplayName } from '../../../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../../../utils/site-types';
 import { getSiteDisplayUrl, getSiteJetpackMcpSettingsUrl } from '../../../../../../utils/site-url';
-import { siteAIAgentsPermissionsRoute } from '../../../../sites/site/settings/ai-agents/permissions/route';
+import { siteAIAgentsPermissionsRoute } from '../../../../sites/site/settings/agent-permissions/route';
 import type { Site } from '@automattic/api-core';
 
 /**

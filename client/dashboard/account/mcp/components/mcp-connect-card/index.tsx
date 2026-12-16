@@ -296,7 +296,7 @@ export default function McpConnectCard( {
 							size="small"
 							to={
 								isSite
-									? ( setupPath ?? `/sites/${ siteSlug }/settings/ai-agents/connect/setup` )
+									? ( setupPath ?? `/sites/${ siteSlug }/settings/connect-ai-agent/setup` )
 									: '/me/ai-agents/connect/setup'
 							}
 						>

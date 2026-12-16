@@ -8,21 +8,19 @@ import nock from 'nock';
 import {
 	mockSite,
 	mockSiteSettings,
-	mockTeams,
 	mockUserSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
-import '../../../../../layout';
+import '../../../../layout';
 
-describe( '/sites/$siteSlug/settings/ai-agents/permissions/write', () => {
+describe( '/sites/$siteSlug/settings/connect-ai-agent/setup', () => {
 	beforeEach( () => {
 		config.enable( 'wordpress-ai-tools' );
 		mockSite();
 		mockUserSettings();
 		mockSiteSettings();
-		mockTeams();
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/sites/${ testSite.ID }/big-sky-plugin` )
 			.query( true )
@@ -36,8 +34,8 @@ describe( '/sites/$siteSlug/settings/ai-agents/permissions/write', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		renderRoute( `/sites/${ testSite.slug }/settings/ai-agents/permissions/write` );
+		renderRoute( `/sites/${ testSite.slug }/settings/connect-ai-agent/setup` );
 
-		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
 	} );
 } );

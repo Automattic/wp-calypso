@@ -11,13 +11,10 @@ import { __experimentalText as Text, ToggleControl, SearchControl } from '@wordp
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Fragment, useDeferredValue, useMemo, useState } from 'react';
-import { getOrdinaryTools } from '../../../../../../../../../me/mcp/group-intents';
-import {
-	groupToolsByGroup,
-	groupToolsBySubCategory,
-} from '../../../../../../../../../me/mcp/groups';
-import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../../../me/mcp/opt-in-controls';
-import { useMcpTracksAudienceProps } from '../../../../../../../../../me/mcp/tracks';
+import { getOrdinaryTools } from '../../../../../../../../me/mcp/group-intents';
+import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../../../me/mcp/groups';
+import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../../me/mcp/opt-in-controls';
+import { useMcpTracksAudienceProps } from '../../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
 	getEnabledSiteIds,
@@ -31,30 +28,30 @@ import {
 	isRemoteAbilityOptIn,
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
-} from '../../../../../../../../../me/mcp/utils';
+} from '../../../../../../../../me/mcp/utils';
 import {
 	McpToolsPage,
 	McpToolsToolbar,
-} from '../../../../../../../../account/mcp/components/mcp-tools-page';
-import { isWriteTool, sortTools } from '../../../../../../../../account/mcp/utils/categories';
-import { useAnalytics } from '../../../../../../../../app/analytics';
-import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
-import { useLocale } from '../../../../../../../../app/locale';
-import { withSnackbar } from '../../../../../../../../app/snackbars/with-snackbar';
-import AnchorCopyButton from '../../../../../../../../components/anchor-copy-button';
-import { Card, CardBody } from '../../../../../../../../components/card';
-import ComponentViewTracker from '../../../../../../../../components/component-view-tracker';
-import { PageHeader } from '../../../../../../../../components/page-header';
-import PageLayout from '../../../../../../../../components/page-layout';
-import McpGroupCard from '../../../../../../../../sites/ai-tools/components/mcp-group-card';
+} from '../../../../../../../account/mcp/components/mcp-tools-page';
+import { isWriteTool, sortTools } from '../../../../../../../account/mcp/utils/categories';
+import { useAnalytics } from '../../../../../../../app/analytics';
+import Breadcrumbs from '../../../../../../../app/breadcrumbs';
+import { useLocale } from '../../../../../../../app/locale';
+import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
+import AnchorCopyButton from '../../../../../../../components/anchor-copy-button';
+import { Card, CardBody } from '../../../../../../../components/card';
+import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
+import { PageHeader } from '../../../../../../../components/page-header';
+import PageLayout from '../../../../../../../components/page-layout';
+import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
 	getRemoteBulkKeys,
 	isRemoteBulkEnabled,
-} from '../../../../../../../../sites/ai-tools/components/remote-abilities-section';
+} from '../../../../../../../sites/ai-tools/components/remote-abilities-section';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
 
-const TOOL_CATEGORY = 'write' as const;
+const TOOL_CATEGORY = 'read' as const;
 
 interface ToolGroup {
 	group: McpGroupDescriptor | null;
@@ -67,7 +64,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug: string } ) {
+export default function SiteSettingsAIToolsReadScreen( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -90,12 +87,17 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 		( userSettings as any )?.mcp_abilities?.site_level_enabled_default ?? false;
 	const allTools = ( Object.entries( mergedAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
-		.filter( ( [ toolId, tool ] ) => isWriteTool( toolId, tool ) )
+		.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) )
 		.map( ( [ id, tool ] ): [ string, McpAbility ] => [
 			id,
 			{
 				...tool,
-				enabled: isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultToolEnabled ),
+				enabled: isSiteMcpToolEnabled(
+					tool,
+					hasSiteAbilityOverrides,
+					defaultToolEnabled,
+					siteGrantsReads
+				),
 			},
 		] );
 	const ordinaryTools = getOrdinaryTools( allTools );
@@ -145,10 +147,10 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 
 	// Site-published abilities with no saved choice follow the user's MCP access:
 	// on when MCP is on for this site and every tool of this category is enabled,
-	// leaving out opt-in tools. The server refuses them when the account turned Write off.
+	// leaving out opt-in tools. The server refuses them when the account turned Read off.
 	const remoteDefaultEnabled =
 		getSiteLevelEnabled( userSettings || {}, site.ID ) &&
-		getGroupIntents( userSettings || {} ).write !== false &&
+		getGroupIntents( userSettings || {} ).read !== false &&
 		allOrdinaryEnabled;
 
 	const pageAllEnabled =
@@ -281,12 +283,12 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 			header={
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 3 } /> }
-					title={ __( 'Write' ) }
-					description={ __( 'Create, update, and manage content on this site.' ) }
+					title={ __( 'Read' ) }
+					description={ __( 'View this site’s content.' ) }
 				/>
 			}
 		>
-			<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_write_view" />
+			<ComponentViewTracker eventName="calypso_dashboard_site_ai_tools_read_view" />
 			<McpToolsPage>
 				<McpToolsToolbar>
 					{ ordinaryTools.length > 0 && (
@@ -302,15 +304,6 @@ export default function SiteSettingsAIToolsWriteScreen( { siteSlug }: { siteSlug
 									) }
 									onChange={ handlePageToggle }
 								/>
-							</CardBody>
-						</Card>
-					) }
-					{ allTools.length === 0 && (
-						<Card>
-							<CardBody>
-								<Text variant="muted">
-									{ __( 'No write tools are available for your account.' ) }
-								</Text>
 							</CardBody>
 						</Card>
 					) }

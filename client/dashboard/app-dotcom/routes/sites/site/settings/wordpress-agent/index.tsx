@@ -1,12 +1,12 @@
 import { bigSkyPluginQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { PageHeader } from '../../../../../../../components/page-header';
-import PageLayout from '../../../../../../../components/page-layout';
+import Breadcrumbs from '../../../../../../app/breadcrumbs';
+import { PageHeader } from '../../../../../../components/page-header';
+import PageLayout from '../../../../../../components/page-layout';
 import SiteWordPressAgentSettings, {
 	getWordPressAgentDescription,
-} from '../../../../../../../sites/ai-agents/components/site-wordpress-agent-settings';
+} from '../../../../../../sites/ai-agents/components/site-wordpress-agent-settings';
 
 export default function SiteAIAgentsWordPressAgentScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

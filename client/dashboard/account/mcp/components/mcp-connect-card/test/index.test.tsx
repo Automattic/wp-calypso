@@ -264,7 +264,7 @@ describe( '<McpConnectCard />', () => {
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
-			'/sites/example.wordpress.com/settings/ai-agents/connect/setup'
+			'/sites/example.wordpress.com/settings/connect-ai-agent/setup'
 		);
 	} );
 

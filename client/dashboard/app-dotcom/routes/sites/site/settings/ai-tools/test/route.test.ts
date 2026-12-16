@@ -13,9 +13,9 @@ import {
 	renderRoute,
 	testSite,
 } from '../../../../../../../test-utils/render-route';
-import '../../ai-agents/connect/setup';
-import '../../ai-agents/wordpress-agent';
-import '../../ai-agents/permissions/read';
+import '../../connect-ai-agent/setup';
+import '../../wordpress-agent';
+import '../../agent-permissions/read';
 import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/ai-tools', () => {
@@ -47,9 +47,9 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 	} );
 
 	test.each( [
-		[ '', '/settings/ai-agents/wordpress-agent', 'WordPress Agent' ],
-		[ '/read', '/settings/ai-agents/permissions/read', 'Read' ],
-		[ '/setup', '/settings/ai-agents/connect/setup', 'Connect AI agent' ],
+		[ '', '/settings/wordpress-agent', 'WordPress Agent' ],
+		[ '/read', '/settings/agent-permissions/read', 'Read' ],
+		[ '/setup', '/settings/connect-ai-agent/setup', 'Connect AI agent' ],
 	] )( 'redirects settings/ai-tools%s to %s', async ( from, to, heading ) => {
 		const { router } = renderRoute( `/sites/${ testSite.slug }/settings/ai-tools${ from }` );
 

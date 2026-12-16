@@ -163,28 +163,23 @@ import { siteScanActiveRoute } from './sites/site/scan/active/route';
 import { siteScanHistoryRoute } from './sites/site/scan/history/route';
 import { siteScanRoute, siteScanIndexRoute } from './sites/site/scan/route';
 import { siteSettingsAgencyRoute } from './sites/site/settings/agency/route';
-import {
-	siteAIAgentsConnectRoute,
-	siteAIAgentsConnectIndexRoute,
-} from './sites/site/settings/ai-agents/connect/route';
-import { siteAIAgentsConnectSetupRoute } from './sites/site/settings/ai-agents/connect/setup/route';
-import { siteAIAgentsPermissionsReadRoute } from './sites/site/settings/ai-agents/permissions/read/route';
+import { siteAIAgentsPermissionsReadRoute } from './sites/site/settings/agent-permissions/read/route';
 import {
 	siteAIAgentsPermissionsRoute,
 	siteAIAgentsPermissionsIndexRoute,
-} from './sites/site/settings/ai-agents/permissions/route';
-import { siteAIAgentsPermissionsWriteRoute } from './sites/site/settings/ai-agents/permissions/write/route';
-import { siteAIAgentsRoute, siteAIAgentsIndexRoute } from './sites/site/settings/ai-agents/route';
-import {
-	siteAIAgentsWordPressAgentRoute,
-	siteAIAgentsWordPressAgentIndexRoute,
-} from './sites/site/settings/ai-agents/wordpress-agent/route';
+} from './sites/site/settings/agent-permissions/route';
+import { siteAIAgentsPermissionsWriteRoute } from './sites/site/settings/agent-permissions/write/route';
 import {
 	siteSettingsAIToolsRedirectRoute,
 	siteSettingsAIToolsSubpageRedirectRoute,
 } from './sites/site/settings/ai-tools/route';
 import { siteSettingsApmRoute } from './sites/site/settings/apm/route';
 import { siteSettingsCachingRoute } from './sites/site/settings/caching/route';
+import {
+	siteAIAgentsConnectRoute,
+	siteAIAgentsConnectIndexRoute,
+} from './sites/site/settings/connect-ai-agent/route';
+import { siteAIAgentsConnectSetupRoute } from './sites/site/settings/connect-ai-agent/setup/route';
 import { siteSettingsCrontabAddRoute } from './sites/site/settings/crontab/add/route';
 import { siteSettingsCrontabEditRoute } from './sites/site/settings/crontab/cron/edit/route';
 import {
@@ -211,6 +206,10 @@ import { siteSettingsSubscriptionGiftingRoute } from './sites/site/settings/subs
 import { siteSettingsTransferSiteRoute } from './sites/site/settings/transfer-site/route';
 import { siteSettingsWebApplicationFirewallRoute } from './sites/site/settings/web-application-firewall/route';
 import { siteSettingsWordPressRoute } from './sites/site/settings/wordpress/route';
+import {
+	siteAIAgentsWordPressAgentRoute,
+	siteAIAgentsWordPressAgentIndexRoute,
+} from './sites/site/settings/wordpress-agent/route';
 import { siteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
 import { siteBuildingInProgressRoute } from './sites/site/site-building-in-progress/route';
 import { siteTrialEndedRoute } from './sites/site/trial-ended/route';
@@ -455,19 +454,16 @@ export const createSitesRoutes = () => {
 
 		// General
 		siteSettingsSiteVisibilityRoute,
-		siteAIAgentsRoute.addChildren( [
-			siteAIAgentsIndexRoute,
-			siteAIAgentsPermissionsRoute.addChildren( [
-				siteAIAgentsPermissionsIndexRoute,
-				siteAIAgentsPermissionsReadRoute,
-				siteAIAgentsPermissionsWriteRoute,
-			] ),
-			siteAIAgentsConnectRoute.addChildren( [
-				siteAIAgentsConnectIndexRoute,
-				siteAIAgentsConnectSetupRoute,
-			] ),
-			siteAIAgentsWordPressAgentRoute.addChildren( [ siteAIAgentsWordPressAgentIndexRoute ] ),
+		siteAIAgentsPermissionsRoute.addChildren( [
+			siteAIAgentsPermissionsIndexRoute,
+			siteAIAgentsPermissionsReadRoute,
+			siteAIAgentsPermissionsWriteRoute,
 		] ),
+		siteAIAgentsConnectRoute.addChildren( [
+			siteAIAgentsConnectIndexRoute,
+			siteAIAgentsConnectSetupRoute,
+		] ),
+		siteAIAgentsWordPressAgentRoute.addChildren( [ siteAIAgentsWordPressAgentIndexRoute ] ),
 		siteSettingsAIToolsRedirectRoute,
 		siteSettingsAIToolsSubpageRedirectRoute,
 		siteSettingsSubscriptionGiftingRoute,

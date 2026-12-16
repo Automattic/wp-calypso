@@ -1,21 +1,19 @@
 import { userSettingsQuery, siteBySlugQuery, queryClient } from '@automattic/api-queries';
 import { createLazyRoute, createRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { siteRoute } from '../../../../route';
-import { redirectSiteAIAgentsSubpageToHub } from '../../route';
-import { siteAIAgentsPermissionsRoute } from '../route';
+import { siteRoute } from '../../../route';
+import { siteAIAgentsConnectRoute } from '../route';
 
-export const siteAIAgentsPermissionsReadRoute = createRoute( {
+export const siteAIAgentsConnectSetupRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Read' ),
+				title: __( 'Connect AI agent' ),
 			},
 		],
 	} ),
-	getParentRoute: () => siteAIAgentsPermissionsRoute,
-	path: 'read',
-	beforeLoad: redirectSiteAIAgentsSubpageToHub,
+	getParentRoute: () => siteAIAgentsConnectRoute,
+	path: 'setup',
 	loader: async ( { params: { siteSlug } } ) => {
 		await Promise.all( [
 			queryClient.ensureQueryData( userSettingsQuery() ),
@@ -24,7 +22,7 @@ export const siteAIAgentsPermissionsReadRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'site-ai-agents-permissions-read' )( {
+		createLazyRoute( 'site-settings-connect-ai-agent-setup' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)

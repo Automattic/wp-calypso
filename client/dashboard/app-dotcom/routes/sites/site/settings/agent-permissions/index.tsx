@@ -1,11 +1,11 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { PageHeader } from '../../../../../../../components/page-header';
-import PageLayout from '../../../../../../../components/page-layout';
-import SiteAgentPermissionsCard from '../../../../../../../sites/ai-agents/components/site-agent-permissions-card';
-import { useSiteAgentPermissions } from '../../../../../../../sites/ai-agents/hooks/use-site-agent-permissions';
+import Breadcrumbs from '../../../../../../app/breadcrumbs';
+import { PageHeader } from '../../../../../../components/page-header';
+import PageLayout from '../../../../../../components/page-layout';
+import SiteAgentPermissionsCard from '../../../../../../sites/ai-agents/components/site-agent-permissions-card';
+import { useSiteAgentPermissions } from '../../../../../../sites/ai-agents/hooks/use-site-agent-permissions';
 
 export default function SiteAIAgentsPermissionsScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -23,7 +23,7 @@ export default function SiteAIAgentsPermissionsScreen( { siteSlug }: { siteSlug:
 			}
 		>
 			<SiteAgentPermissionsCard
-				basePath={ `/sites/${ siteSlug }/settings/ai-agents/permissions` }
+				basePath={ `/sites/${ siteSlug }/settings/agent-permissions` }
 				permissions={ permissions }
 			/>
 		</PageLayout>

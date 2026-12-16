@@ -1,11 +1,11 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import McpConnectCard from '../../../../../../../account/mcp/components/mcp-connect-card';
-import Breadcrumbs from '../../../../../../../app/breadcrumbs';
-import { PageHeader } from '../../../../../../../components/page-header';
-import PageLayout from '../../../../../../../components/page-layout';
-import { useSiteAgentPermissions } from '../../../../../../../sites/ai-agents/hooks/use-site-agent-permissions';
+import McpConnectCard from '../../../../../../account/mcp/components/mcp-connect-card';
+import Breadcrumbs from '../../../../../../app/breadcrumbs';
+import { PageHeader } from '../../../../../../components/page-header';
+import PageLayout from '../../../../../../components/page-layout';
+import { useSiteAgentPermissions } from '../../../../../../sites/ai-agents/hooks/use-site-agent-permissions';
 
 export default function SiteAIAgentsConnectScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

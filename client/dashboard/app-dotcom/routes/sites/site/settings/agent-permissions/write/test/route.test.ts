@@ -12,11 +12,11 @@ import {
 	mockUserSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
-import '../../../../../layout';
+import '../../../../layout';
 
-describe( '/sites/$siteSlug/settings/ai-agents/permissions/read', () => {
+describe( '/sites/$siteSlug/settings/agent-permissions/write', () => {
 	beforeEach( () => {
 		config.enable( 'wordpress-ai-tools' );
 		mockSite();
@@ -36,8 +36,8 @@ describe( '/sites/$siteSlug/settings/ai-agents/permissions/read', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		renderRoute( `/sites/${ testSite.slug }/settings/ai-agents/permissions/read` );
+		renderRoute( `/sites/${ testSite.slug }/settings/agent-permissions/write` );
 
-		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
 	} );
 } );

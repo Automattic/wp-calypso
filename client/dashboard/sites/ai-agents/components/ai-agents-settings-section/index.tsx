@@ -6,6 +6,7 @@ import { __experimentalVStack as VStack, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { plugins, tool } from '@wordpress/icons';
 import { getSiteLevelEnabled } from '../../../../../me/mcp/utils';
+import AgentLogoStack from '../../../../account/mcp/components/agent-logo-stack';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
@@ -21,13 +22,13 @@ function getWordPressAgentBadge( isEnabled: boolean, isAvailable: boolean ) {
 }
 
 /**
- * Renders the AI agents section of a site's settings, linking to its Permissions, Connected agents and WordPress Agent screens.
+ * Renders the AI agents section of a site's settings, linking to its Permissions, Connect an AI agent and WordPress Agent screens.
  */
 export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
 	const { data: pluginStatus } = useQuery( bigSkyPluginQuery( site.ID ) );
 	const isMcpEnabled = getSiteLevelEnabled( userSettings || {}, site.ID );
-	const basePath = `/sites/${ site.slug }/settings/ai-agents`;
+	const basePath = `/sites/${ site.slug }/settings`;
 
 	return (
 		<VStack spacing={ 3 }>
@@ -35,7 +36,7 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 			<SummaryButtonList>
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
-						to={ `${ basePath }/permissions` }
+						to={ `${ basePath }/agent-permissions` }
 						title={ __( 'Permissions' ) }
 						decoration={ <Icon icon={ tool } /> }
 						badges={
@@ -52,9 +53,10 @@ export default function AIAgentsSettingsSection( { site }: { site: Site } ) {
 				) : null }
 				{ config.isEnabled( 'mcp-settings' ) ? (
 					<RouterLinkSummaryButton
-						to={ `${ basePath }/connect` }
+						to={ `${ basePath }/connect-ai-agent` }
 						title={ __( 'Connect an AI agent' ) }
 						decoration={ <Icon icon={ plugins } /> }
+						suffix={ <AgentLogoStack /> }
 					/>
 				) : null }
 				<RouterLinkSummaryButton

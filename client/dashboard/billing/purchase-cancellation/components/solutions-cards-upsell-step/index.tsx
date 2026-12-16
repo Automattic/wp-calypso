@@ -121,7 +121,7 @@ function getCardHref(
 		return BOOK_EXPERT_SESSION_URL;
 	}
 	if ( cardId === 'connect-ai-assistant' ) {
-		return dashboardLink( `/sites/${ siteSlug }/settings/ai-agents/connect` );
+		return dashboardLink( `/sites/${ siteSlug }/settings/connect-ai-agent` );
 	}
 	if ( cardId === 'make-site-faster' ) {
 		return SITE_SPEED_URL;
@@ -448,7 +448,7 @@ export default function SolutionsCardsUpsellStep( {
 				break;
 			case 'connect-ai-assistant':
 				window.open(
-					dashboardLink( `/sites/${ purchase.site_slug }/settings/ai-agents/connect` ),
+					dashboardLink( `/sites/${ purchase.site_slug }/settings/connect-ai-agent` ),
 					'_blank'
 				);
 				break;
