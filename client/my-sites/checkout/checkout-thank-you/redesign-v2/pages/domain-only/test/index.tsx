@@ -8,14 +8,8 @@ import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { getDashboardFromQuery } from 'calypso/dashboard/app/routing';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import {
-	createSiteFromDomainOnly,
-	domainManagementTransferToOtherSite,
-	domainAddEmailUpsell,
-	domainManagementList,
-} from 'calypso/my-sites/domains/paths';
+import { createSiteFromDomainOnly } from 'calypso/my-sites/domains/paths';
 import { useDomainToPlanCreditsApplicable } from 'calypso/my-sites/plans-features-main/hooks/use-domain-to-plan-credits-applicable';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { canAnySiteConnectDomains } from 'calypso/state/selectors/can-any-site-connect-domains';
 import isCurrentPlanPaid from 'calypso/state/sites/selectors/is-current-plan-paid';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -31,10 +25,6 @@ vi.mock( 'calypso/components/data/query-sites', () => ( {
 		mockQuerySites( props );
 		return null;
 	},
-} ) );
-
-vi.mock( 'calypso/state/dashboard/selectors', () => ( {
-	hasDashboardOptIn: vi.fn(),
 } ) );
 
 vi.mock( 'calypso/state/selectors/can-any-site-connect-domains', () => ( {
@@ -92,7 +82,6 @@ describe( 'DomainOnly', () => {
 			}
 		} );
 
-		vi.mocked( hasDashboardOptIn ).mockReturnValue( false );
 		vi.mocked( canAnySiteConnectDomains ).mockReturnValue( false );
 		vi.mocked( useDomainToPlanCreditsApplicable ).mockReturnValue( null );
 		vi.mocked( isCurrentPlanPaid ).mockReturnValue( false );
@@ -188,18 +177,7 @@ describe( 'DomainOnly', () => {
 	} );
 
 	describe( 'Add a mailbox', () => {
-		it( 'links to the Calypso domain email upsell when the user does not have dashboard opt-in', () => {
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( false );
-			renderComponent();
-
-			expect( screen.getByRole( 'link', { name: /Add a mailbox/ } ) ).toHaveAttribute(
-				'href',
-				domainAddEmailUpsell( mockDomainPurchase.meta, mockDomainPurchase.meta )
-			);
-		} );
-
-		it( 'links to the dashboard email solution when the user has dashboard opt-in', () => {
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( true );
+		it( 'links to the dashboard email solution', () => {
 			renderComponent();
 
 			expect( screen.getByRole( 'link', { name: /Add a mailbox/ } ) ).toHaveAttribute(
@@ -249,20 +227,8 @@ describe( 'DomainOnly', () => {
 			expect( screen.getByRole( 'link', { name: /Attach to an existing site/ } ) ).toBeVisible();
 		} );
 
-		it( 'links to the Calypso transfer page when the user does not have dashboard opt-in', () => {
+		it( 'links to the dashboard transfer page', () => {
 			vi.mocked( canAnySiteConnectDomains ).mockReturnValue( true );
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( false );
-			renderComponent();
-
-			expect( screen.getByRole( 'link', { name: /Attach to an existing site/ } ) ).toHaveAttribute(
-				'href',
-				domainManagementTransferToOtherSite( mockDomainPurchase.meta, mockDomainPurchase.meta )
-			);
-		} );
-
-		it( 'links to the dashboard transfer page when the user has dashboard opt-in', () => {
-			vi.mocked( canAnySiteConnectDomains ).mockReturnValue( true );
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( true );
 			renderComponent();
 
 			expect( screen.getByRole( 'link', { name: /Attach to an existing site/ } ) ).toHaveAttribute(
@@ -290,18 +256,7 @@ describe( 'DomainOnly', () => {
 	} );
 
 	describe( 'Use the domain name only', () => {
-		it( 'links to the Calypso domain management list when the user does not have dashboard opt-in', () => {
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( false );
-			renderComponent();
-
-			expect( screen.getByRole( 'link', { name: /Use the domain name only/ } ) ).toHaveAttribute(
-				'href',
-				domainManagementList( mockDomainPurchase.meta, mockDomainPurchase.meta )
-			);
-		} );
-
-		it( 'links to the dashboard domain page when the user has dashboard opt-in', () => {
-			vi.mocked( hasDashboardOptIn ).mockReturnValue( true );
+		it( 'links to the dashboard domain page', () => {
 			renderComponent();
 
 			expect( screen.getByRole( 'link', { name: /Use the domain name only/ } ) ).toHaveAttribute(

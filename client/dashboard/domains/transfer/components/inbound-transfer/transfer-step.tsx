@@ -1,7 +1,7 @@
 import { Domain, Purchase } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLink from '../../../../components/router-link';
@@ -81,7 +81,7 @@ export const InboundTransferStep = ( {
 							</InlineSupportLink>
 							{ purchase && shouldShowRemoveAction( domain, purchase ) && (
 								<RouterLink
-									to={ purchaseSettingsRoute.fullPath }
+									to={ billingPurchaseRoute.fullPath }
 									params={ { purchaseId: purchase.ID } }
 								>
 									{ __( 'Cancel transfer' ) }

@@ -85,7 +85,7 @@ function getWriteBadge( tools: Array< [ string, McpAbility ] > ) {
 	};
 }
 
-function McpComponent() {
+export default function PreferencesMcpScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
@@ -297,5 +297,3 @@ function McpComponent() {
 		</PageLayout>
 	);
 }
-
-export default McpComponent;

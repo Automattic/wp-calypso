@@ -10,7 +10,7 @@ import { useCallback, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
 import { domainTransferRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/route';
-import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import { ActionList } from '../../../../components/action-list';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
@@ -141,7 +141,7 @@ export default function DangerZone( { isDisabled }: { isDisabled?: boolean } ) {
 								size="compact"
 								variant="secondary"
 								isDestructive
-								to={ cancelPurchaseRoute.fullPath }
+								to={ billingPurchaseCancelRoute.fullPath }
 								onClick={ () => trackItem( 'action-remove' ) }
 								params={ { purchaseId: purchase.ID } }
 								search={ { intent: 'remove', ...cancelPurchaseSearch } }

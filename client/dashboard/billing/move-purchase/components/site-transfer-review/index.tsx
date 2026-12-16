@@ -16,7 +16,7 @@ import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
@@ -248,7 +248,7 @@ export function SiteTransferReview( {
 				onSuccess: () => {
 					recordTracksEvent( 'calypso_purchases_site_transfer_success', trackingProps );
 					navigate( {
-						to: purchaseSettingsRoute.fullPath,
+						to: billingPurchaseRoute.fullPath,
 						// The site-level purchase pages carry the site in the URL, and it has changed.
 						params: ( prev: Record< string, unknown > ) =>
 							Object.assign(

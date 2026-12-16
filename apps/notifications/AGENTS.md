@@ -15,6 +15,6 @@ The same code renders in several hosts, and each ships separately. A change can 
 
 ## The iframe
 
-- The iframe stays narrow on desktop too, and modals, popovers and other overlays render inside it. Check them at the iframe's size, not only at phone width in the Dashboard.
+- Hosts that support clipping can give the standalone app the full viewport. Check overlays in both the full viewport and the narrow legacy iframe.
 - A feature reaches the iframe only when the page that embeds it lists the feature in the iframe's `features` parameter (read in `src/standalone-app/index.jsx`), and only after a release build.
 - If you can't sync a build to a sandbox, say in the PR that the iframe wasn't checked, and give the steps to check it.

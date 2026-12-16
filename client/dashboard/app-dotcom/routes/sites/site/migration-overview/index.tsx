@@ -18,7 +18,7 @@ import {
 } from '../../../../../utils/site-status';
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
-export default function SiteMigrationOverview( { siteSlug }: { siteSlug: string } ) {
+export default function SiteMigrationOverviewScreen( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();

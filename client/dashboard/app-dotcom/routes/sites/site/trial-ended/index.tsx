@@ -1,14 +1,9 @@
 import { DotcomPlans, getPlanNames } from '@automattic/api-core';
 import { sitePlanBySlugQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useState, Suspense, lazy } from 'react';
 import { getCurrentDashboard } from '../../../../../app/routing';
@@ -49,7 +44,7 @@ const getProduct = ( site: Site ) => {
 	};
 };
 
-const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
+export default function SiteTrialEndedScreen( { siteSlug }: { siteSlug: string } ) {
 	const [ isSiteDeleteModalOpen, setIsSiteDeleteModalOpen ] = useState( false );
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const product = getProduct( site );
@@ -72,16 +67,16 @@ const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
 			}
 			size="small"
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Card>
 					<CardBody>
-						<VStack>
-							<HStack alignment="flex-start">
-								<VStack spacing={ 1 } style={ { flex: 1 } }>
+						<Stack direction="column" gap="sm">
+							<Stack gap="sm" align="flex-start">
+								<Stack direction="column" gap="xs" style={ { flex: 1 } }>
 									<h2 className="site-trial-ended__title">{ product.name }</h2>
 									<Text variant="muted">{ product.tagline }</Text>
-								</VStack>
-								<VStack spacing={ 1 } alignment="flex-end" style={ { flex: 1 } }>
+								</Stack>
+								<Stack direction="column" gap="xs" align="flex-end" style={ { flex: 1 } }>
 									<Suspense fallback={ null }>
 										<PlanPrice
 											className="site-trial-ended__price"
@@ -99,8 +94,8 @@ const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
 											}
 										) }
 									</Text>
-								</VStack>
-							</HStack>
+								</Stack>
+							</Stack>
 							<ButtonStack>
 								<UpsellCTAButton
 									text={ __( 'Purchase plan' ) }
@@ -117,10 +112,10 @@ const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
 									) }
 								/>
 							</ButtonStack>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
-				<HStack spacing={ 3 } justify="flex-start">
+				<Stack gap="md" align="center" justify="flex-start">
 					<Text variant="muted">{ __( 'Not ready to upgrade?' ) }</Text>
 					<Link openInNewTab href={ wpcomLink( `/export/${ site.slug }` ) }>
 						{ __( 'Export your content' ) }
@@ -128,13 +123,11 @@ const SiteTrialEnded = ( { siteSlug }: { siteSlug: string } ) => {
 					<Button variant="link" isDestructive onClick={ () => setIsSiteDeleteModalOpen( true ) }>
 						{ __( 'Delete your site permanently' ) }
 					</Button>
-				</HStack>
+				</Stack>
 				{ isSiteDeleteModalOpen && (
 					<SiteDeleteModal site={ site } onClose={ () => setIsSiteDeleteModalOpen( false ) } />
 				) }
-			</VStack>
+			</Stack>
 		</PageLayout>
 	);
-};
-
-export default SiteTrialEnded;
+}

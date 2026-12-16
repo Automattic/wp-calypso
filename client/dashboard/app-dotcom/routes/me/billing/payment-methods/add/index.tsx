@@ -10,7 +10,7 @@ import { PaymentMethodSelector } from '../../../../../../billing/payment-methods
 import { useCreateCreditCard } from '../../../../../../billing/payment-methods/hooks/use-create-credit-card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
-import { paymentMethodsRoute } from '../route';
+import { billingPaymentMethodsRoute } from '../route';
 
 function AddPaymentMethod() {
 	const navigate = useNavigate();
@@ -63,7 +63,7 @@ function AddPaymentMethod() {
 	}
 
 	const successCallback = () => {
-		navigate( { to: paymentMethodsRoute.to } );
+		navigate( { to: billingPaymentMethodsRoute.to } );
 	};
 
 	return (
@@ -83,7 +83,7 @@ function AddPaymentMethod() {
 	);
 }
 
-export default function AddPaymentMethodWrapper() {
+export default function BillingPaymentMethodsAddScreen() {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
 	const locale = userSettings?.language || 'en';
 

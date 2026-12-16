@@ -166,7 +166,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 				>
 					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ hasPanelControls } />
 					{ ! isMinimized && <ZendeskStagingNotice /> }
-					<HelpCenterContent currentRoute={ currentRoute } />
+					<HelpCenterContent currentRoute={ currentRoute } fullScreen={ fullScreen } />
 					{ ! isMinimized && <HelpCenterFooter /> }
 				</Card>
 			</OptionalDraggable>

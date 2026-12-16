@@ -33,11 +33,15 @@ const CancelPurchaseFeatureList = ( {
 	// Use the server-provided cancellation feature list, falling back to a
 	// per-product-type item so every confirmation screen shows at least one
 	// concrete thing the user is giving up.
-	let lossItems: Array< { key: string; title: string } >;
+	let lossItems: Array< { key: string; title: string; lossDescription?: string } >;
 	if ( cancellationFeatures.length ) {
 		lossItems = cancellationFeatures
 			.filter( ( feature ): feature is CancellationFeature => Boolean( feature ) )
-			.map( ( feature ) => ( { key: String( feature.feature_id ), title: feature.title } ) );
+			.map( ( feature ) => ( {
+				key: String( feature.feature_id ),
+				title: feature.title,
+				lossDescription: feature.loss_description,
+			} ) );
 	} else {
 		lossItems = getFallbackLossItems( purchase ).map( ( title, idx ) => ( {
 			key: `fallback-${ idx }`,
@@ -95,7 +99,12 @@ const CancelPurchaseFeatureList = ( {
 												color: 'var( --dashboard__foreground-color-error )',
 											} }
 										/>
-										<span>{ item.title }</span>
+										<Stack direction="column" gap="xs">
+											<span>{ item.title }</span>
+											{ item.lossDescription && (
+												<Text variant="muted">{ item.lossDescription }</Text>
+											) }
+										</Stack>
 									</Stack>
 								</li>
 							) ) }

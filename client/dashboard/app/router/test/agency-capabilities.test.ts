@@ -7,7 +7,6 @@ import {
 	earnPayoutSettingsRoute,
 	earnReferralsRoute,
 	earnSectionRoutes,
-	hasAnyCapability,
 	isAllowedByCapabilities,
 	isRouteAllowedByCapabilities,
 } from '../agency';
@@ -47,32 +46,6 @@ function collectUnguardedRoutes(
 		unguarded
 	);
 }
-
-describe( 'hasAnyCapability', () => {
-	test( 'returns true when the single required capability is present', () => {
-		expect( hasAnyCapability( [ 'a4a_read_reports' ], 'a4a_read_reports' ) ).toBe( true );
-	} );
-
-	test( 'returns false when the single required capability is absent', () => {
-		expect( hasAnyCapability( [ 'a4a_read_users' ], 'a4a_read_reports' ) ).toBe( false );
-	} );
-
-	test( 'returns true when at least one of an array is present (any-of)', () => {
-		expect(
-			hasAnyCapability( [ 'a4a_read_users' ], [ 'a4a_read_reports', 'a4a_read_users' ] )
-		).toBe( true );
-	} );
-
-	test( 'returns false when none of an array is present', () => {
-		expect(
-			hasAnyCapability( [ 'a4a_read_marketplace' ], [ 'a4a_read_reports', 'a4a_read_users' ] )
-		).toBe( false );
-	} );
-
-	test( 'returns false for an empty capabilities list', () => {
-		expect( hasAnyCapability( [], 'a4a_read_reports' ) ).toBe( false );
-	} );
-} );
 
 describe( 'isAllowedByCapabilities', () => {
 	test( 'allows a route with no capability requirement', () => {

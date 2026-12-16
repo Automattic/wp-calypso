@@ -48,7 +48,7 @@ function useResolvedConnection( connection: UnifiedConnection ): {
 
 export function ConnectionMenuItem( { connection, isSelected, onClick }: Props ) {
 	const { avatarUrl, displayName } = useResolvedConnection( connection );
-	const protocolLabel = getProtocolLabel( connection.protocol );
+	const protocolLabel = getProtocolLabel( connection.protocol, connection.pdsHostname );
 
 	return (
 		<MenuItem

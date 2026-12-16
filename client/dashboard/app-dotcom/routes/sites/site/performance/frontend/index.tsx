@@ -2,7 +2,7 @@ import { siteBySlugQuery, sitePerformancePagesQuery } from '@automattic/api-quer
 import config from '@automattic/calypso-config';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState, useMemo } from 'react';
 import { useAnalytics } from '../../../../../../app/analytics';
 import DeviceToggle from '../../../../../../sites/performance/components/device-toggle';
@@ -24,7 +24,7 @@ const getPageFromID = ( pages: SitePerformancePage[] | undefined, pageId: number
 	return pages?.find( ( page: SitePerformancePage ) => Number( page.id ) === Number( pageId ) );
 };
 
-export default function SitePerformanceFrontend( {
+export default function SitePerformanceFrontendScreen( {
 	siteSlug,
 	search = {},
 }: {
@@ -123,7 +123,7 @@ export default function SitePerformanceFrontend( {
 				<Subtitle timestamp={ currentReport?.timestamp } onClick={ handleReportRefetch } />
 			}
 			actions={
-				<HStack>
+				<Stack gap="sm" align="center" justify="space-between">
 					<PageSelector
 						siteUrl={ site.URL }
 						currentPage={ currentPage }
@@ -145,7 +145,7 @@ export default function SitePerformanceFrontend( {
 						} }
 					/>
 					<DeviceToggle value={ deviceToggle } onChange={ setDeviceToggle } />
-				</HStack>
+				</Stack>
 			}
 		>
 			{ renderContent() }

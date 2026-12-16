@@ -1,9 +1,9 @@
 import { getStaticSiteImportHost } from '@automattic/api-core';
 import { useSearch } from '@tanstack/react-router';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -266,11 +266,11 @@ export function StaticSiteImportNotice( {
 						</>
 					}
 				>
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						<span>{ getReadyMessage( sourceHost, isHidden ) }</span>
 						{ reviewNote && <span>{ reviewNote }</span> }
 						{ handoff.isError && <span>{ getHandoffErrorMessage( handoff.error ) }</span> }
-					</VStack>
+					</Stack>
 				</Notice>
 			) }
 		</>

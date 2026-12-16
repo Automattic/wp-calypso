@@ -1,7 +1,7 @@
 import { DomainSubtype } from '@automattic/api-core';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../../app/locale';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { formatDate } from '../../../../utils/datetime';
 import { needsPaymentMethodToAutoRenew } from '../../../../utils/domain';
@@ -76,7 +76,7 @@ export default function DomainRenewalSettingsSummary( {
 } ) {
 	return (
 		<RouterLinkSummaryButton
-			to={ purchaseSettingsRoute.fullPath }
+			to={ billingPurchaseRoute.fullPath }
 			params={ { purchaseId } }
 			title={ __( 'Renewal & billing' ) }
 			badges={ [ getBadge( domain, purchase ) ] }

@@ -60,7 +60,7 @@ function SiteManageButton( { site }: { site: Site } ) {
 	);
 }
 
-export default function McpMcpSites() {
+export default function PreferencesMcpSitesScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );

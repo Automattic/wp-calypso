@@ -51,7 +51,7 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function McpWrite() {
+export default function PreferencesMcpWriteScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );

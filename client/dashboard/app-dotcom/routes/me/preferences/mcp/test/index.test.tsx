@@ -14,7 +14,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, queryClient } from '../../../../../../test-utils';
-import Mcp from '../index';
+import PreferencesMcpScreen from '../index';
 import type { UserSettings } from '@automattic/api-core';
 
 function seed( enabled: boolean, preferences = {} ) {
@@ -64,7 +64,7 @@ afterEach( () => {
 	vi.restoreAllMocks();
 } );
 
-describe( '<McpComponent>', () => {
+describe( '<PreferencesMcpScreen>', () => {
 	test.each( [
 		[ 'on leaves an opt-in tool alone', false, { 'wpcom-mcp/posts-list': true } ],
 		[
@@ -75,7 +75,7 @@ describe( '<McpComponent>', () => {
 	] )( 'turning MCP access %s', async ( _label, initiallyEnabled, account ) => {
 		const user = userEvent.setup();
 		seed( initiallyEnabled );
-		render( <Mcp />, { queryClient } );
+		render( <PreferencesMcpScreen />, { queryClient } );
 
 		let body: { mcp_abilities: { account: unknown } } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )
@@ -99,7 +99,7 @@ describe( '<McpComponent>', () => {
 	] )( 'turning site tools %s saves the preference', async ( _label, preferences, disabled ) => {
 		const user = userEvent.setup();
 		seed( true, preferences );
-		render( <Mcp />, { queryClient } );
+		render( <PreferencesMcpScreen />, { queryClient } );
 
 		let body: { calypso_preferences: unknown } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )

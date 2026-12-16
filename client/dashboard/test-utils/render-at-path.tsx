@@ -17,15 +17,11 @@ import type { AnyRoute } from '@tanstack/react-router';
  * id, and links to their full paths. The router is never rendered.
  */
 export function buildRealRoutes( section: 'sites' | 'agency' ) {
-	const config = {
-		...APP_CONTEXT_DEFAULT_CONFIG,
-		supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
-	};
 	createRouter( {
 		routeTree: rootRoute.addChildren(
-			section === 'sites' ? createSitesRoutes( config ) : createAgencyRoutes()
+			section === 'sites' ? createSitesRoutes() : createAgencyRoutes()
 		),
-		context: { config },
+		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
 	} );
 }
 

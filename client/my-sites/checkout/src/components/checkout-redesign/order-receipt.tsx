@@ -7,8 +7,9 @@ import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-chec
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { getProductIcon } from './cart-cards';
+import { getProductIcon, isNewPlan } from './cart-cards';
 import { getDomainDeal } from './cart-cards/domain-deal';
+import { useFreeYearNote } from './cart-cards/free-year-note';
 import { ProductTile } from './cart-cards/item';
 import { formatPrice } from './cart-cards/prices';
 import { getRenewalUntil } from './cart-cards/renewal-line';
@@ -16,6 +17,7 @@ import { Reveal } from './reveal';
 import { useRowsWithLeaving } from './rows-with-leaving';
 import { SummaryTotals } from './summary-totals';
 import { Tick } from './tick';
+import { useRenewalCost } from './use-renewal-cost';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 /**
@@ -41,13 +43,19 @@ export function OrderReceipt() {
 export function OrderItems( {
 	isAnimated = false,
 	hasIcons = false,
+	hasPlans = true,
 }: {
 	isAnimated?: boolean;
+	/** Off when the plan has its own row, with its choices, above these. */
+	hasPlans?: boolean;
 	/** Each row with its product's tile (Variant 2 on a phone, where the cards aren't beside it). */
 	hasIcons?: boolean;
 } ) {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const products = hasPlans
+		? responseCart.products
+		: responseCart.products.filter( ( product ) => ! isNewPlan( product ) );
 	const monthlyPrices = useEquivalentMonthlyTotals( responseCart.products );
 	const getBefore = ( product: ResponseCartProduct ) =>
 		Math.max(
@@ -57,17 +65,13 @@ export function OrderItems( {
 
 	if ( isAnimated ) {
 		return (
-			<AnimatedOrderItems
-				products={ responseCart.products }
-				getBefore={ getBefore }
-				hasIcons={ hasIcons }
-			/>
+			<AnimatedOrderItems products={ products } getBefore={ getBefore } hasIcons={ hasIcons } />
 		);
 	}
 
 	return (
 		<ul className="checkout-redesign-order-items">
-			{ responseCart.products.map( ( product ) => (
+			{ products.map( ( product ) => (
 				<ReceiptItem key={ product.uuid } product={ product } before={ getBefore( product ) } />
 			) ) }
 		</ul>
@@ -116,12 +120,14 @@ function ReceiptItem( {
 	hasIcon?: boolean;
 } ) {
 	const translate = useTranslate();
+	const getFreeYearNote = useFreeYearNote();
+	const getRenewalCost = useRenewalCost();
 	const locale = useLocale();
 	const { currency } = product;
 	const price = product.item_subtotal_integer;
 	const months = product.months_per_bill_period;
 	const isDomain = isDomainProduct( product ) || isDomainTransfer( product );
-	const amount = <strong>{ formatPrice( product.item_original_cost_integer, currency ) }</strong>;
+	const amount = <strong>{ formatPrice( getRenewalCost( product ), currency ) }</strong>;
 
 	// As the cart cards word them.
 	const renewalUntil = getRenewalUntil( product, locale, translate );
@@ -164,7 +170,7 @@ function ReceiptItem( {
 	} else if ( deal === 'free-connection' ) {
 		note = translate( 'Free with your plan' );
 	} else if ( deal === 'free-first-year' ) {
-		note = translate( 'Free for the first year' );
+		note = getFreeYearNote( product );
 	} else if ( deal === 'sale' ) {
 		note = translate( 'On sale for the first year' );
 	}

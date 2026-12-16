@@ -75,7 +75,7 @@ const getFieldMapping = ( field: string ) => {
 	return field.replace( /_/, ' ' ).replace( /^(.)/, ( match ) => match.toUpperCase() );
 };
 
-export default function DomainsContactInfo() {
+export default function DomainsContactInfoScreen() {
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const router = useRouter();
 

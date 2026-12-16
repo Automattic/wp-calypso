@@ -18,7 +18,7 @@ import {
 	SitePermissionError,
 } from '../../../../utils/site-permissions';
 
-function Site( { siteSlug }: { siteSlug: string } ) {
+export default function SiteLayout( { siteSlug }: { siteSlug: string } ) {
 	const { data: site, isError, error } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const { user } = useAuth();
@@ -60,5 +60,3 @@ function Site( { siteSlug }: { siteSlug: string } ) {
 		</Suspense>
 	);
 }
-
-export default Site;

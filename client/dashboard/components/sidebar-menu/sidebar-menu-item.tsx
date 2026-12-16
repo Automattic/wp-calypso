@@ -1,6 +1,7 @@
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../app/analytics';
 import RouterLinkButton from '../router-link-button';
 import type { ActiveOptions } from '@tanstack/react-router';
@@ -34,19 +35,19 @@ export function SidebarMenuItem( {
 	};
 
 	const label = href ? (
-		<HStack justify="flex-start" spacing={ 1 }>
+		<Stack gap="xs" align="center" justify="flex-start">
 			<span>{ children }</span>
 			<span aria-label={ __( '(opens in a new tab)' ) }>&#8599;</span>
-		</HStack>
+		</Stack>
 	) : (
 		<span>{ children }</span>
 	);
 
 	const content = icon ? (
-		<HStack justify="flex-start" spacing={ 2 }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<Icon icon={ icon } size={ 20 } />
 			{ label }
-		</HStack>
+		</Stack>
 	) : (
 		label
 	);

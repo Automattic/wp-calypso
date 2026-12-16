@@ -2,12 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import {
-	ATOMIC_REVERT_STEP,
-	FEEDBACK_STEP,
-	NEXT_ADVENTURE_STEP,
-	REMOVE_PLAN_STEP,
-} from '../../constants';
+import { FEEDBACK_STEP, NEXT_ADVENTURE_STEP, REMOVE_PLAN_STEP } from '../../constants';
 import { getAllSurveySteps } from '../get-all-survey-steps';
 import type { CancelIntent } from '../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
@@ -49,7 +44,6 @@ function getSteps( {
 		hasQuestionTwo: false,
 		plans: [],
 		userHasCompletedCancelSurveyForPurchase,
-		isSplitCancelRemoveEnabled: false,
 	} );
 }
 
@@ -98,11 +92,11 @@ describe( 'getAllSurveySteps', () => {
 		).toEqual( [ NEXT_ADVENTURE_STEP ] );
 	} );
 
-	test( 'keeps the Atomic revert step after the remove step with split cancel/remove off', () => {
+	test( 'adds no separate confirmation step for a plan that reverts an Atomic site', () => {
 		expect(
 			getSteps( {
 				purchase: makePurchase( { ...autoRenewOff, will_atomic_revert_after_removal: true } ),
 			} )
-		).toEqual( [ REMOVE_PLAN_STEP, ATOMIC_REVERT_STEP ] );
+		).toEqual( [ REMOVE_PLAN_STEP ] );
 	} );
 } );

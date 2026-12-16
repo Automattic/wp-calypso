@@ -18,6 +18,7 @@ import {
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useIntlLocale, useLocale } from '../../../../app/locale';
@@ -393,11 +394,11 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 			}
 		>
 			<Layout alignment="topLeft" spacing={ 6 }>
-				<VStack spacing={ 4 } style={ { flex: 2, minWidth: 0 } }>
+				<Stack direction="column" gap="lg" style={ { flex: 2, minWidth: 0 } }>
 					<Card>
 						<CardBody>
-							<VStack spacing={ 4 }>
-								<VStack spacing={ 1 }>
+							<Stack direction="column" gap="lg">
+								<Stack direction="column" gap="xs">
 									<Text variant="muted" size={ 12 }>
 										{ sprintf(
 											/* translators: %1$d: current step number, %2$d: number of steps */
@@ -415,14 +416,14 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 									>
 										{ getStepTitle( step ) }
 									</Heading>
-								</VStack>
+								</Stack>
 								{ errors.general.length > 0 && (
 									<Notice variant="error">
-										<VStack spacing={ 1 }>
+										<Stack direction="column" gap="xs">
 											{ errors.general.map( ( message ) => (
 												<span key={ message }>{ message }</span>
 											) ) }
-										</VStack>
+										</Stack>
 									</Notice>
 								) }
 								{ renderStep() }
@@ -469,10 +470,10 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 										</Button>
 									) }
 								</ButtonStack>
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
-				</VStack>
+				</Stack>
 				<div style={ { flex: 1, minWidth: 0, width: isDesktop ? undefined : '100%' } }>
 					<SummaryPanel
 						items={ summaryItems }

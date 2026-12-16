@@ -20,8 +20,8 @@ import { useAuth } from '../../../../app/auth';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../../app/locale';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
-import { changePaymentMethodRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
-import { purchaseSettingsRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchasePaymentMethodChangeRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,
@@ -81,7 +81,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
 	const hasEnTranslation = useHasEnTranslation();
-	const { refunded } = purchaseSettingsRoute.useSearch();
+	const { refunded } = billingPurchaseRoute.useSearch();
 	const router = useRouter();
 	const {
 		upgraded,
@@ -98,6 +98,10 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	// here. The URL search param is cleared immediately so that a refresh / back
 	// navigation falls through to the regular expiring notice.
 	const [ showCancelledNotice, setShowCancelledNotice ] = useState( cancelled === 'true' );
+	// Turning auto-renew back on, from the notice or the toggle, undoes the cancel it reports.
+	if ( showCancelledNotice && purchase.is_auto_renew_enabled ) {
+		setShowCancelledNotice( false );
+	}
 	const [ cancelledIntent ] = useState( () =>
 		cancelled === 'true' && intent === 'auto-renew' ? ( 'auto-renew' as const ) : undefined
 	);
@@ -208,7 +212,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 						{ delayedDowngradeNotice.isRetryingRenewal && (
 							<RouterNoticeActionLinkButton
 								variant="solid"
-								to={ changePaymentMethodRoute.fullPath }
+								to={ billingPurchasePaymentMethodChangeRoute.fullPath }
 								params={ { purchaseId: purchase.ID } }
 								onClick={ () =>
 									recordTracksEvent(
@@ -289,7 +293,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 				purchase={ purchase }
 				addPaymentMethodUrl={
 					router.buildLocation( {
-						to: changePaymentMethodRoute.fullPath,
+						to: billingPurchasePaymentMethodChangeRoute.fullPath,
 						params: { purchaseId: purchase.ID },
 					} ).href
 				}
@@ -485,7 +489,7 @@ function ExpiredRenewNotice( {
 				{
 					managePurchase: (
 						<RouterLink
-							to={ purchaseSettingsRoute.fullPath }
+							to={ billingPurchaseRoute.fullPath }
 							params={ { purchaseId: purchase.ID } }
 						/>
 					),
@@ -648,7 +652,10 @@ function CreditCardExpiringNotice( { purchase }: { purchase: Purchase } ) {
 
 	const linkComponent = {
 		link: (
-			<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+			<RouterLink
+				to={ billingPurchasePaymentMethodChangeRoute.fullPath }
+				params={ { purchaseId: purchase.ID } }
+			/>
 		),
 	};
 

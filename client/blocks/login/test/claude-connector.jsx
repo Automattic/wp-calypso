@@ -146,7 +146,7 @@ describe( 'Claude connector login flow', () => {
 		vi.restoreAllMocks();
 	} );
 
-	test( 'auto-starts Claude on /log-in with a matching redirect_to, showing loader and terms and matching the click URL', async () => {
+	test( 'auto-starts Claude on /log-in with a matching redirect_to, showing only a loader and matching the click URL', async () => {
 		const clickLocation = stubTrackedLocation( 'https://wordpress.com/log-in' );
 		const clickStore = createTestStore( {
 			route: {
@@ -184,9 +184,7 @@ describe( 'Claude connector login flow', () => {
 
 		expect( document.querySelector( '#usernameOrEmail' ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'status' ) ).toBeInTheDocument();
-		expect(
-			screen.getByText( /By continuing with any of the options below/i )
-		).toBeInTheDocument();
+		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
 		expect( window.sessionStorage.getItem( 'signup_redirect_to' ) ).toBeNull();
 		expect( replaceCalls ).toEqual( [ clickUrl ] );
@@ -560,6 +558,7 @@ describe( 'Claude connector login flow', () => {
 			);
 			expect( form.querySelector( 'input[name="log"]' ) ).toHaveValue( 'newclaudeuser' );
 			expect( form.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( CONNECTOR_REDIRECT );
+			expect( submitSpy ).toHaveBeenCalledTimes( 1 );
 		} );
 
 		expect( mockRecordRegistration ).toHaveBeenCalledTimes( 1 );
@@ -1041,6 +1040,40 @@ describe( 'Focused Claude account link', () => {
 		] );
 	} );
 
+	// Catches a resend counting as a first send, and switching back to the code going unrecorded.
+	test( 'records each step of asking for a code', async () => {
+		const { store, actions } = createLinkingStore();
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Use your password instead' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code instead' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+		act( () => {
+			store.dispatch( {
+				type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+				response: { public_token: 'public-token' },
+			} );
+		} );
+		await userEvent.click( await screen.findByRole( 'button', { name: 'resend the email' } ) );
+
+		const events = actions
+			.flatMap( ( action ) => action.meta?.analytics ?? [] )
+			.map( ( { payload } ) => [ payload.name, payload.properties ] )
+			.filter( ( [ name ] ) => name?.startsWith( 'calypso_login_social_link_' ) );
+		expect( events ).toEqual( [
+			[ 'calypso_login_social_link_use_password', { social_account_type: 'claude' } ],
+			[ 'calypso_login_social_link_use_code', { social_account_type: 'claude' } ],
+			[
+				'calypso_login_social_link_send_code',
+				{ social_account_type: 'claude', origin: 'social-link', is_resend: false },
+			],
+			[
+				'calypso_login_social_link_send_code',
+				{ social_account_type: 'claude', origin: 'social-link', is_resend: true },
+			],
+		] );
+	} );
+
 	// Catches VerifyLoginCode navigating to redirect_to, which skips connectSocialUser and ends the
 	// link, instead of handing off to the connect step.
 	test( 'connects Claude after a verified code, before the browser leaves', async () => {
@@ -1172,7 +1205,7 @@ describe( 'Focused Claude account link', () => {
 			}
 			return {};
 		} );
-		const { store } = createLinkingStore();
+		const { store, actions } = createLinkingStore();
 		const onConnectSuccess = vi.fn();
 
 		renderWithProvider(
@@ -1190,5 +1223,20 @@ describe( 'Focused Claude account link', () => {
 			CONNECTOR_REDIRECT
 		);
 		expect( onConnectSuccess ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'link', { name: 'Continue' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
+
+		const clicks = actions
+			.flatMap( ( action ) => action.meta?.analytics ?? [] )
+			.map( ( { payload } ) => [ payload.name, payload.properties ] )
+			.filter( ( [ name ] ) => name?.endsWith( '_click' ) );
+		expect( clicks ).toEqual( [
+			[
+				'calypso_login_social_connect_error_continue_click',
+				{ social_account_type: 'claude', error_code: 'claude_grant_invalid' },
+			],
+			[ 'calypso_login_social_connect_button_click', { social_account_type: 'claude' } ],
+		] );
 	} );
 } );

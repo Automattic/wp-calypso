@@ -8,7 +8,7 @@ Use the first that can show what you need to check:
 
 1. **A dev server that already serves this checkout**, with or without a PR. Run `browse.cjs` on a local path to find out. Don't wait for a preview to repeat a check that passed locally on the same code.
 2. **Production**, to reproduce a bug that is already deployed.
-3. **[Calypso Live](#calypso-live)**, when a PR is open or you were asked to open one. Run the static checks and unit tests before opening the PR, and the browser check once the draft's preview is built, before marking it ready. Never open a PR, or ask for one, just to get a preview.
+3. **[Calypso Live](#calypso-live)**, when a PR is open or you were asked to open one, and `browse.cjs` reported that no dev server serves this checkout. Being asked to open a draft doesn't defer a check you can run now. Run the static checks and unit tests before opening the PR, and the browser check once the draft's preview is built, before marking it ready. Never open a PR, or ask for one, just to get a preview.
 4. **A new dev server**, e.g. when there is no PR, or the check needs a flag only the local config turns on. **Don't start one without asking**: it takes several GB of memory and can crash the user's machine. Ask whether they want to start it, have you start it, or skip the browser check. Only when [no one can answer](#running-unattended), start it yourself.
 
 ## Accounts
@@ -104,10 +104,11 @@ The A4A Dashboard (`client/dashboard/app-a4a`) needs an account with an agency, 
 - **Never use another checkout's server**: it runs that checkout's code. If one is running, say so when you ask, since a second one adds to its memory use.
 - **On `EADDRINUSE`**, put the same free port in front of both commands, e.g. `PORT=3100 yarn start-dashboard`.
 - **Stop a server you started** once your checks are done. Never stop, restart or take the port of one you didn't start.
+- **Browse any server that serves this checkout**, whoever started it: the rule above is about controlling a server, not using it.
 
 ### Logging in
 
-`browse.cjs` logs in to the test accounts itself. In a new git worktree that can fail until you run `.agents/skills/verify/scripts/setup-test-accounts.sh`, after `yarn install`: run it yourself there, since it copies the secrets from another checkout without asking for the key. In the main checkout, leave it to the user unless you're [running unattended](#running-unattended).
+`browse.cjs` logs in to the test accounts itself and reuses their saved sessions, so run it before assuming the login needs the user, and ask only after it fails. In a new git worktree it can fail until you run `.agents/skills/verify/scripts/setup-test-accounts.sh`, after `yarn install`: run it yourself there, since it copies the secrets from another checkout without asking for the key. In the main checkout, leave that script to the user unless you're [running unattended](#running-unattended).
 
 If the login still fails, or the script stops with `No key entered.`, ask the user to pick one of these, with your question tool if you have one (`AskUserQuestion` in Claude Code):
 

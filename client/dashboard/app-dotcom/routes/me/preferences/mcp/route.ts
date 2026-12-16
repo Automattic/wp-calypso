@@ -8,7 +8,7 @@ import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { preferencesRoute } from '../route';
 
-export const mcpRoute = createRoute( {
+export const preferencesMcpRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -28,12 +28,12 @@ export const mcpRoute = createRoute( {
 	},
 } );
 
-export const mcpIndexRoute = createRoute( {
-	getParentRoute: () => mcpRoute,
+export const preferencesMcpIndexRoute = createRoute( {
+	getParentRoute: () => preferencesMcpRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'mcp' )( {
+		createLazyRoute( 'preferences-mcp-index' )( {
 			component: d.default,
 		} )
 	)

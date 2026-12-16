@@ -10,7 +10,7 @@ import { useMemo, useContext } from 'react';
 import { InView, IntersectionObserverProps } from 'react-intersection-observer';
 import {
 	GlobalStylesContext,
-	mergeBaseAndUserConfigs,
+	mergeBaseAndUserConfigsWithoutBlocks,
 	withExperimentalBlockEditorProvider,
 } from '../../gutenberg-bridge';
 import { useFontPairingVariations } from '../../hooks';
@@ -44,7 +44,7 @@ const FontPairingVariation = ( {
 		return {
 			user: fontPairingVariation,
 			base,
-			merged: mergeBaseAndUserConfigs( base, fontPairingVariation ),
+			merged: mergeBaseAndUserConfigsWithoutBlocks( base, fontPairingVariation ),
 		};
 	}, [ fontPairingVariation?.slug, base ] );
 	return (

@@ -5,7 +5,6 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import {
-	mockPreferences,
 	mockSites,
 	mockUserSettings,
 	renderRoute,
@@ -15,7 +14,6 @@ import '..';
 describe( '/me/preferences/wordpress-labs', () => {
 	beforeEach( () => {
 		config.enable( 'wordpress-labs' );
-		mockPreferences();
 		mockUserSettings();
 		mockSites();
 	} );

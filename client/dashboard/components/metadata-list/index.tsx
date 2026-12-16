@@ -1,4 +1,5 @@
-import { __experimentalHStack as HStack, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import './style.scss';
 
 interface MetadataListProps {
@@ -15,9 +16,15 @@ const MetadataList = ( { children }: MetadataListProps ) => {
 	}
 
 	return (
-		<HStack className="dashboard-metadata-list" spacing={ 1 } justify="flex-start" wrap>
+		<Stack
+			gap="xs"
+			align="center"
+			justify="flex-start"
+			wrap="wrap"
+			className="dashboard-metadata-list"
+		>
 			{ children }
-		</HStack>
+		</Stack>
 	);
 };
 
@@ -27,15 +34,16 @@ const MetadataItem = ( { children, title }: MetadataItemProps ) => {
 	}
 
 	return (
-		<HStack
+		<Stack
+			gap="xs"
+			align="center"
+			justify="space-between"
 			className="dashboard-metadata-list-item"
-			spacing={ 1 }
-			expanded={ false }
 			style={ { flexShrink: 0 } }
 		>
 			{ title && <Text variant="muted">{ title }</Text> }
 			{ children && <div className="dashboard-metadata-list-item-children">{ children }</div> }
-		</HStack>
+		</Stack>
 	);
 };
 

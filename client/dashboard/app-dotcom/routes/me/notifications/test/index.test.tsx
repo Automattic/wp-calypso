@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import Notifications from '../index';
+import MeNotificationsScreen from '../index';
 
 vi.mock( '@automattic/calypso-config', async () => {
 	const actual = await vi.importActual< typeof import( '@automattic/calypso-config' ) >(
@@ -31,11 +31,11 @@ function setup( enabled: boolean ) {
 			.get( '/rest/v1.1/me/preferences' )
 			.reply( 200, { calypso_preferences: { 'notifications-subscriber-alerts-enabled': true } } );
 	}
-	render( <Notifications />, { queryClient } );
+	render( <MeNotificationsScreen />, { queryClient } );
 	return settings;
 }
 
-describe( 'Notifications settings navigation', () => {
+describe( '<MeNotificationsScreen> settings navigation', () => {
 	test.each( [ false, true ] )(
 		'keeps subscriber settings off the root page with feature enabled=%s',
 		async ( enabled ) => {

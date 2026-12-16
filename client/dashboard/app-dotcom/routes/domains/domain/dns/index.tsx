@@ -104,7 +104,7 @@ const DEFAULT_LAYOUTS = {
 	table: {},
 };
 
-export default function DomainDns() {
+export default function DomainDnsScreen() {
 	const { domainName } = domainRoute.useParams();
 	const router = useRouter();
 	const { recordTracksEvent } = useAnalytics();

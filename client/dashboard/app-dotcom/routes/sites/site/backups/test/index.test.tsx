@@ -4,13 +4,11 @@
 
 import '@testing-library/jest-dom';
 import { HostingFeatures } from '@automattic/api-core';
-import { siteSettingsQuery } from '@automattic/api-queries';
-import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import BackupsListPage from '..';
+import SiteBackupsScreen from '..';
 import { BackupsPage } from '../../../../../../sites/backups/components/backups-page';
 import { render } from '../../../../../../test-utils';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -149,9 +147,18 @@ function renderBackupsListPage(
 		timezoneString?: string;
 		requests?: Record< string, unknown >[];
 	} = {},
-	page: ReactElement = <BackupsListPage siteSlug="test-site" />
+	page: ReactElement = <SiteBackupsScreen siteSlug="test-site" />
 ) {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
+
+	nock( API_BASE )
+		.get( `/rest/v1.4/sites/${ mockSiteId }/settings` )
+		.reply( 200, {
+			settings: {
+				gmt_offset: 0,
+				timezone_string: timezoneString,
+			},
+		} );
 
 	nock( API_BASE )
 		.get( `/wpcom/v2/sites/${ mockSiteId }/activity/rewindable` )
@@ -194,22 +201,13 @@ function renderBackupsListPage(
 		.query( true )
 		.reply( 200, { ok: true, totalPages: 1, backups: [] } );
 
-	// The route loader loads the site settings before the page renders.
-	const queryClient = new QueryClient( {
-		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
-	} );
-	queryClient.setQueryData( siteSettingsQuery( mockSiteId ).queryKey, {
-		gmt_offset: 0,
-		timezone_string: timezoneString,
-	} );
-
-	return render( page, { queryClient } );
+	return render( page );
 }
 
 test.each( summaryTestCases )(
 	'renders the details section correctly for rewindId %s',
 	async ( rewindId, summary ) => {
-		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
+		renderBackupsListPage( {}, <SiteBackupsScreen siteSlug="test-site" rewindId={ rewindId } /> );
 
 		await waitFor( () => {
 			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );

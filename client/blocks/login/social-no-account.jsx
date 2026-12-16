@@ -4,7 +4,7 @@ import { capitalize } from '@automattic/js-utils';
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import PropTypes from 'prop-types';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useLoginContext } from 'calypso/login/login-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -26,7 +26,11 @@ export default function SocialNoAccount( {
 	const { setHeaders } = useLoginContext();
 	const serviceName = capitalize( service );
 
-	useEffect( () => {
+	// Before paint, because the page shows its heading again as this takes over from the spinner.
+	useLayoutEffect( () => {
+		const recordLinkClick = ( eventName ) =>
+			dispatch( recordTracksEvent( eventName, { social_account_type: service } ) );
+
 		setHeaders?.( {
 			heading: translate( 'Create an account or log in' ),
 			subHeading: email
@@ -54,6 +58,9 @@ export default function SocialNoAccount( {
 										href={ localizeUrl( 'https://automattic.com/tos/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
+										onClick={ () =>
+											recordLinkClick( 'calypso_login_social_no_account_tos_link_click' )
+										}
 									/>
 								),
 								privacyLink: (
@@ -61,6 +68,9 @@ export default function SocialNoAccount( {
 										href={ localizeUrl( 'https://automattic.com/privacy/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
+										onClick={ () =>
+											recordLinkClick( 'calypso_login_social_no_account_privacy_link_click' )
+										}
 									/>
 								),
 							},
@@ -69,7 +79,7 @@ export default function SocialNoAccount( {
 				</span>
 			),
 		} );
-	}, [ email, serviceName, setHeaders, translate ] );
+	}, [ dispatch, email, service, serviceName, setHeaders, translate ] );
 
 	const createAccount = ( event ) => {
 		event.preventDefault();

@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import PHPVersionSettings from '..';
+import SiteSettingsPhpScreen from '..';
 import { render } from '../../../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
@@ -46,7 +46,7 @@ function mockPHPVersionSaved( expectedVersion: string ) {
 		.reply( 200 );
 }
 
-describe( '<PHPVersionSettings>', () => {
+describe( '<SiteSettingsPhpScreen>', () => {
 	test( 'renders and saves the form for a site that has the hosting feature', async () => {
 		const user = userEvent.setup();
 
@@ -57,7 +57,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
@@ -87,7 +87,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		expect( versionSelect ).toHaveDisplayValue( '8.4 (Recommended)' );
@@ -111,7 +111,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		await user.selectOptions( versionSelect, '8.5' );
@@ -131,7 +131,7 @@ describe( '<PHPVersionSettings>', () => {
 		const queryClient = new QueryClient();
 		await queryClient.ensureQueryData( sitePHPVersionQuery( site.ID ) );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } />, { queryClient } );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } />, { queryClient } );
 
 		const versionSelect = await screen.findByRole( 'combobox', { name: 'PHP version' } );
 		expect( versionSelect ).toHaveDisplayValue( '8.3' );
@@ -154,7 +154,7 @@ describe( '<PHPVersionSettings>', () => {
 			},
 		} as unknown as Site );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } /> );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } /> );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		expect(
@@ -170,7 +170,7 @@ describe( '<PHPVersionSettings>', () => {
 			.get( `/rest/v1/sites/${ site.ID }/automated-transfers/eligibility` )
 			.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
 
-		render( <PHPVersionSettings siteSlug={ site.slug } /> );
+		render( <SiteSettingsPhpScreen siteSlug={ site.slug } /> );
 		await screen.findByRole( 'heading', { name: 'PHP' } );
 
 		expect( screen.getByRole( 'button', { name: 'Activate' } ) ).toBeVisible();

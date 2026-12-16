@@ -22,6 +22,7 @@ import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tan
 import { AUTH_QUERY_KEY } from '../../../../app/auth';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { rootRoute } from '../../../../app/router/root';
+import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
@@ -42,7 +43,7 @@ import { hasSiteTrialEnded } from '../../../../utils/site-plan';
 import { isWordPressMigration, shouldShowMigrationOverview } from '../../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { siteDomainsRoute } from './domains/route';
-import { siteDifmLiteInProgressRoute } from './site-building-in-progress/route';
+import { siteBuildingInProgressRoute } from './site-building-in-progress/route';
 import type { DifmOfferSearch } from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
@@ -234,6 +235,9 @@ export const siteOverviewRoute = createRoute( {
 		await Promise.all( [
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 
+			// Settles the trial offer's experiment so the offer never pops in.
+			ensureFreePlanTrialOfferData( site ),
+
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
@@ -273,7 +277,7 @@ export const siteOverviewRoute = createRoute( {
 // Site routes which are still allowed to be accessed while a site gets the DIFM lite process.
 // Defined as a `function` so that routes defined earlier can reference routes defined later.
 function getDifmLiteAllowedRoutes() {
-	return [ siteDifmLiteInProgressRoute.id, siteDomainsRoute.id ];
+	return [ siteBuildingInProgressRoute.id, siteDomainsRoute.id ];
 }
 
 function isOnOverviewRoute( routeId: string | undefined ) {

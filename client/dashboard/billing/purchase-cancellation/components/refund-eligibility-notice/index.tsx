@@ -1,4 +1,4 @@
-import { cancelPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseCancelRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
 import Notice, { RouterNoticeActionLink } from '../../../../components/notice';
 import { hasAmountAvailableToRefund } from '../../../../utils/purchase';
 import {
@@ -30,7 +30,7 @@ export default function RefundEligibilityNotice( props: RefundEligibilityNoticeP
 				variant="info"
 				actions={
 					<RouterNoticeActionLink
-						to={ cancelPurchaseRoute.fullPath }
+						to={ billingPurchaseCancelRoute.fullPath }
 						params={ { purchaseId: String( purchase.ID ) } }
 						search={ { intent: 'remove' as const } }
 					>

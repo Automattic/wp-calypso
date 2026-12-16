@@ -99,6 +99,7 @@ function mapAtmosphere( connection: AtmosphereConnection ): UnifiedConnection {
 		handle: `@${ connection.handle }`,
 		avatarUrl: connection.avatar ?? null,
 		href: `${ PROTOCOL_PATHS.atmosphere }/${ connection.id }/${ DEFAULT_ATMOSPHERE_TAB }`,
+		pdsHostname: connection.pds_hostname,
 	};
 }
 

@@ -47,7 +47,13 @@ function EditRule( { site, ruleId }: { site: Site; ruleId: number } ) {
 	return <RuleWizard key={ rule.atomic_edge_rule_id } site={ site } rule={ rule } />;
 }
 
-export default function EditEdgeRule( { siteSlug, ruleId }: { siteSlug: string; ruleId: number } ) {
+export default function SiteEdgeRulesEditScreen( {
+	siteSlug,
+	ruleId,
+}: {
+	siteSlug: string;
+	ruleId: number;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

@@ -1732,21 +1732,6 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 		}
 	}
 
-	.jetpack-connect__logged-in-bottom {
-		.spinner__outer,
-		.spinner__inner {
-			border-top-color: #fff;
-			border-right-color: transparent;
-		}
-
-		@include breakpoint-deprecated( '<660px' ) {
-			position: absolute;
-			bottom: 24px;
-			padding-right: 20px;
-			width: fill-available;
-		}
-	}
-
 	.jetpack-connect__woo-core-profiler-notice {
 		width: 262px;
 		height: 50px;

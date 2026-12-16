@@ -21,7 +21,7 @@ import { domainRoute } from '../route';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
-export default function DomainContactVerification() {
+export default function DomainContactVerificationScreen() {
 	const { domainName } = domainRoute.useParams();
 	const [ selectedFiles, setSelectedFiles ] = useState< FileList | null >( null );
 	const { data: domainWhois } = useSuspenseQuery( domainWhoisQuery( domainName ) );

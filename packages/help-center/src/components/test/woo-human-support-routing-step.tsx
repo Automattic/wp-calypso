@@ -353,8 +353,12 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		} );
 	} );
 
-	/** Merchants whose product wasn't in the list couldn't continue, and some never got a ticket. */
-	it( "routes a product that isn't listed as no product, and files it under Core", async () => {
+	/**
+	 * Merchants whose product wasn't in the list couldn't continue, and some never got a ticket. One who
+	 * doesn't pay, such as after a failed license renewal, was sent to the forums.
+	 */
+	it( "routes a product that isn't listed like Presales, and files it under Core", async () => {
+		mockHandoff = loaded( merchant( { isPaying: false } ) );
 		renderStep();
 
 		await userEvent.selectOptions( question(), 'technical-support' );
@@ -362,11 +366,12 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://two.example' );
 		await userEvent.click( continueButton() );
 
-		// A paying Tier 2 merchant with no Woo product gets a ticket (row 13).
+		// A merchant who doesn't pay gets a ticket for Presales (row 15), not the forums (row 16).
 		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
 		expect( lastDecision() ).toMatchObject( {
 			route: 'ticket',
-			row_id: 13,
+			row_id: 15,
+			question: 'technical-support',
 			product: 'another-product',
 		} );
 		expect( ticketRequests() ).toEqual( [
@@ -743,7 +748,9 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
 
 			expect(
-				await screen.findByText( 'The Vendor Extension team will reply to you by email.' )
+				await screen.findByText(
+					'The Vendor Extension team will reply to you by email. To add more details, reply to that email.'
+				)
 			).toBeInTheDocument();
 			expect( ticketRequests() ).toEqual( [
 				expect.objectContaining( { helpCategory: 'broken', productSlug: 'vendor-extension' } ),

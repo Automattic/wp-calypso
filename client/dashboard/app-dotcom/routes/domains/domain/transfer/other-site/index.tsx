@@ -16,7 +16,7 @@ import { domainRoute } from '../../route';
 import { domainTransferToOtherSiteRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
-export default function DomainTransferToOtherSite() {
+export default function DomainTransferToOtherSiteScreen() {
 	const navigate = useNavigate();
 	const { domainName } = domainTransferToOtherSiteRoute.useParams();
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );

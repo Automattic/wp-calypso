@@ -1,7 +1,8 @@
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -125,7 +126,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 	}
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			{ canBulkFix && bulkFixableSection }
 			{ remainingThreats.length > 0 && remainingThreatsSection }
 			<ButtonStack justify="flex-end">
@@ -142,6 +143,6 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 					{ fixButtonLabel }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

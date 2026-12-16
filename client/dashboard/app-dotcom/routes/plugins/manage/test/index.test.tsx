@@ -15,7 +15,7 @@ import { render as testingLibraryRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import PluginsList from '..';
+import PluginsManageScreen from '..';
 import { AnalyticsProvider } from '../../../../../app/analytics';
 import { AuthContext } from '../../../../../app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
@@ -24,7 +24,7 @@ import { render } from '../../../../../test-utils';
 import { createPluginsRoutes } from '../../../tree';
 import type { User } from '@automattic/api-core';
 
-// Plugin rows link to `pluginRoute`, whose path is only resolved once a router
+// Plugin rows link to `pluginsManagePluginRoute`, whose path is only resolved once a router
 // builds the real route tree. The router is never navigated.
 beforeAll( () => {
 	createRouter( {
@@ -40,7 +40,7 @@ function renderAtPluginUrl( pluginSlug: string ) {
 	const pluginUrlRoute = createRoute( {
 		getParentRoute: () => root,
 		path: 'plugins/manage/$pluginId',
-		component: PluginsList,
+		component: PluginsManageScreen,
 	} );
 	const router = createRouter( {
 		routeTree: root.addChildren( [ pluginUrlRoute ] ),
@@ -153,11 +153,11 @@ function mockApiEndpoints( {
 		.persist();
 }
 
-describe( '<PluginsList> empty states', () => {
+describe( '<PluginsManageScreen> empty states', () => {
 	test( 'asks users without a site to create one', async () => {
 		mockApiEndpoints( { sites: [], plugins: {} } );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'You need a site to install a plugin' } )
@@ -169,7 +169,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'points users with sites but no plugins to the plugin directory', async () => {
 		mockApiEndpoints( { sites: [ pluginSite ], plugins: { '1': [] } } );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		// The first render of the plugin list for a site can take over a second on a busy CI agent.
 		expect(
@@ -187,7 +187,7 @@ describe( '<PluginsList> empty states', () => {
 			},
 		} );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'No plugins installed yet' } )
@@ -198,7 +198,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'does not show an empty state when plugins fail to load', async () => {
 		mockApiEndpoints( { sites: [ pluginSite ], plugins: {}, pluginsStatus: 500 } );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect(
 			await screen.findByText( 'Couldn’t load your plugins. Please try again later.' )
@@ -240,7 +240,7 @@ describe( '<PluginsList> empty states', () => {
 			},
 		} );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect( ( await screen.findAllByText( 'Test Plugin' ) )[ 0 ] ).toBeVisible();
 
@@ -255,7 +255,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'shows the no-site empty state without waiting for plugins', async () => {
 		mockApiEndpoints( { sites: [], plugins: {}, holdPlugins: true } );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'You need a site to install a plugin' } )
@@ -270,7 +270,7 @@ describe( '<PluginsList> empty states', () => {
 			holdPlugins: true,
 		} );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'No plugins installed yet' } )
@@ -281,7 +281,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'waits for plugins before showing an empty state when a site can manage plugins', async () => {
 		mockApiEndpoints( { sites: [ pluginSite ], plugins: { '1': [] }, holdPlugins: true } );
 
-		render( <PluginsList /> );
+		render( <PluginsManageScreen /> );
 
 		expect( await screen.findByRole( 'tab', { name: /Available on/ } ) ).toBeVisible();
 		expect(
@@ -298,7 +298,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'shows the no-site empty state from the user’s site counts without waiting for sites', async () => {
 		mockApiEndpoints( { sites: [], plugins: {}, holdSites: true, holdPlugins: true } );
 
-		render( <PluginsList />, { user: { ID: 1, visible_site_count: 0 } as User } );
+		render( <PluginsManageScreen />, { user: { ID: 1, visible_site_count: 0 } as User } );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'You need a site to install a plugin' } )
@@ -308,7 +308,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'shows the no-plugins empty state from the user’s site counts when they have no Atomic or Jetpack sites', async () => {
 		mockApiEndpoints( { sites: [], plugins: {}, holdSites: true, holdPlugins: true } );
 
-		render( <PluginsList />, {
+		render( <PluginsManageScreen />, {
 			user: {
 				ID: 1,
 				visible_site_count: 1,
@@ -325,7 +325,7 @@ describe( '<PluginsList> empty states', () => {
 	test( 'shows the no-plugins empty state from an empty plugins response without waiting for sites', async () => {
 		mockApiEndpoints( { sites: [ pluginSite ], plugins: {}, holdSites: true } );
 
-		render( <PluginsList />, {
+		render( <PluginsManageScreen />, {
 			user: { ID: 1, visible_site_count: 1, atomic_visible_site_count: 1 } as User,
 		} );
 
@@ -342,7 +342,7 @@ describe( '<PluginsList> empty states', () => {
 			},
 		} );
 
-		render( <PluginsList />, {
+		render( <PluginsManageScreen />, {
 			user: {
 				ID: 1,
 				visible_site_count: 1,

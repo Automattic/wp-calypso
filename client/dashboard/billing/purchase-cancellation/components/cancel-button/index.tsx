@@ -2,10 +2,9 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { DisplayVariant } from '../../../../utils/purchase';
 import { useIsSplitCancelRemoveEnabled } from '../../../hooks/use-is-split-cancel-remove-enabled';
-import { ATOMIC_REVERT_STEP } from '../../constants';
 import { getButtonLabels } from '../../utils/get-confirmation-copy';
 import type { CancelPurchaseState } from '../../types';
-import type { Purchase, AtomicTransfer } from '@automattic/api-core';
+import type { Purchase } from '@automattic/api-core';
 
 import './style.scss';
 
@@ -13,7 +12,6 @@ interface CancelButtonProps {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;
 	includedDomainPurchase?: Purchase;
-	atomicTransfer?: AtomicTransfer;
 	state: CancelPurchaseState;
 	disabled?: boolean;
 	isBusy?: boolean;
@@ -24,7 +22,6 @@ export default function CancelButton( {
 	purchase,
 	displayVariant,
 	includedDomainPurchase,
-	atomicTransfer,
 	state,
 	disabled,
 	isBusy,
@@ -33,16 +30,9 @@ export default function CancelButton( {
 	const isDomainRegistrationPurchase = purchase && purchase.is_domain_registration;
 	const isSplitEnabled = useIsSplitCancelRemoveEnabled();
 
-	// Check if we need atomic revert confirmation
-	const needsAtomicRevertConfirmation = atomicTransfer?.created_at;
-
 	const isDisabled =
 		disabled ||
 		( state.cancelBundledDomain && ! state.confirmCancelBundledDomain ) ||
-		( state.surveyStep === ATOMIC_REVERT_STEP &&
-			needsAtomicRevertConfirmation &&
-			! state.atomicRevertConfirmed &&
-			purchase.is_plan ) ||
 		( ! isSplitEnabled && isDomainRegistrationPurchase && ! state.domainConfirmationConfirmed ) ||
 		( ! state.showDomainOptionsStep && ! state.customerConfirmedUnderstanding );
 

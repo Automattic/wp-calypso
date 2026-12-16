@@ -14,13 +14,13 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import { SelectSite } from '../../../../../../../domains/transfer/components/select-site';
 import { getTitleForDisplay, isDotcomPlan } from '../../../../../../../utils/purchase';
-import { movePurchaseRoute } from './route';
+import { billingPurchaseMoveRoute } from './route';
 import type { Site } from '@automattic/api-core';
 
 import './style.scss';
 
-export default function MovePurchase() {
-	const { purchaseId } = movePurchaseRoute.useParams();
+export default function BillingPurchaseMoveScreen() {
+	const { purchaseId } = billingPurchaseMoveRoute.useParams();
 	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
 	const { user } = useAuth();
 	const [ targetSite, setTargetSite ] = useState< Site >();
