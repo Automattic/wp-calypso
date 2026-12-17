@@ -394,6 +394,8 @@ function getNotes( before, livePushMessages = [], { listSignature = null, staleI
 			// The list check that asked for this head, if one did. While the server still lists
 			// the same notes, checks don't ask for a head it cut again (see getNotesList()).
 			this.cutHeadList = incomplete ? listSignature : null;
+			// A head answers a person who opened the panel while it was in flight.
+			this.listCheckAskedByUser = false;
 
 			// A head cut before the server built anything, with no list loaded yet or nothing
 			// left to show, can't be shown or paged from. It fails like a failed first load,

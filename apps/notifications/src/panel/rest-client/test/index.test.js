@@ -676,6 +676,28 @@ describe( 'RestClient', () => {
 			expect( getCalls[ 1 ].query ).not.toHaveProperty( 'before' );
 		} );
 
+		it( 'takes a head already in flight as the answer to the panel opening', () => {
+			seedFirstWindow(); // 100..91
+			client.isShowing = false;
+			const listed = {
+				notes: fullPage( 10, 102 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			};
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, listed );
+			// The person opens the panel while the head is in flight, and it comes back cut.
+			client.setVisibility( { isShowing: true, isVisible: true } );
+			expect( getCalls ).toHaveLength( 2 );
+			getCalls[ 1 ].callback( null, cut( [ makeNote( 102 ) ] ) );
+			client.setVisibility( { isShowing: false, isVisible: true } );
+			getCalls.length = 0;
+
+			// The next automatic check finds the same list, and doesn't ask for the head again.
+			client.getNotesList();
+			getCalls[ 0 ].callback( null, listed );
+			expect( getCalls ).toHaveLength( 1 );
+		} );
+
 		it( 'ends paging after a complete short head, even when it removed notes', () => {
 			seedFirstWindow(); // 100..91
 			client.getNotesList();
