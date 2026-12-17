@@ -116,3 +116,13 @@
 .wordpress-migration-page__loader-bar {
 	width: 148px;
 }
+
+.wordpress-migration-page__top-action {
+	margin-inline-start: auto;
+}
+
+// A step's actions fill the column, and its links sit centered under them.
+.wordpress-migration__actions > .components-button {
+	justify-content: center;
+	width: 100%;
+}

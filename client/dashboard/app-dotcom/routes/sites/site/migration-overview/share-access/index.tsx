@@ -12,12 +12,19 @@ import {
 } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, TextControl, TextareaControl, VisuallyHidden } from '@wordpress/components';
+import {
+	Button,
+	TextControl,
+	TextareaControl,
+	VisuallyHidden,
+	__experimentalInputControl as InputControl,
+	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { seen, unseen } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../../../../../app/locale';
-import { ButtonStack } from '../../../../../../components/button-stack';
 import Notice from '../../../../../../components/notice';
 import { Text } from '../../../../../../components/text';
 import { MigrationSplitLayout } from '../../../../../../sites/migration/components/wordpress-migration/split-layout';
@@ -61,6 +68,8 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const [ manual, setManual ] = useState( false );
+	const [ isPasswordVisible, setIsPasswordVisible ] = useState( false );
+	const [ isAddingNotes, setIsAddingNotes ] = useState( false );
 	const [ notes, setNotes ] = useState( '' );
 	const [ username, setUsername ] = useState( '' );
 	const [ password, setPassword ] = useState( '' );
@@ -299,10 +308,10 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 		: '';
 	const copy = manual
 		? {
-				title: __( 'Securely share your credentials' ),
+				title: __( 'Share a login' ),
 				description: sprintf(
 					/* translators: %s is the address of the site being migrated. */
-					__( 'Enter your WordPress admin login details so our team can temporarily access %s.' ),
+					__( 'Enter your WordPress admin login so our team can temporarily access %s.' ),
 					sourceLabel
 				),
 			}
@@ -348,6 +357,7 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 			{ ...copy }
 			sourceAddress={ sourceLabel }
 			back={ { label: __( 'Back' ), onClick: goBack, disabled: busy } }
+			topAction={ help }
 		>
 			{ ! source && (
 				<Notice
@@ -359,7 +369,7 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 			) }
 			{ error && <Notice variant="error" title={ error } /> }
 			{ ! manual ? (
-				<ButtonStack justify="flex-start" wrap>
+				<Stack direction="column" gap="md" className="wordpress-migration__actions">
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
@@ -378,7 +388,7 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 					>
 						{ __( 'Share a login instead' ) }
 					</Button>
-				</ButtonStack>
+				</Stack>
 			) : (
 				<form onSubmit={ submit }>
 					<Stack direction="column" gap="lg">
@@ -393,21 +403,30 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 							disabled={ busy }
 							required
 						/>
-						<TextControl
+						<InputControl
 							__next40pxDefaultSize
 							label={ __( 'Password' ) }
-							type="password"
+							type={ isPasswordVisible ? 'text' : 'password' }
 							autoComplete="off"
 							value={ password }
-							onChange={ ( value ) => {
+							onChange={ ( value = '' ) => {
 								setPassword( value );
 								resetCredentialError();
 							} }
 							disabled={ busy }
 							required
+							suffix={
+								<InputControlSuffixWrapper>
+									<Button
+										icon={ isPasswordVisible ? unseen : seen }
+										label={ isPasswordVisible ? __( 'Hide password' ) : __( 'Show password' ) }
+										onClick={ () => setIsPasswordVisible( ! isPasswordVisible ) }
+										disabled={ busy }
+									/>
+								</InputControlSuffixWrapper>
+							}
 						/>
-						<details>
-							<summary>{ __( 'Special instructions' ) }</summary>
+						{ isAddingNotes ? (
 							<TextareaControl
 								label={ __(
 									'Share any other details that will help us access your site for the migration.'
@@ -420,8 +439,14 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 								onChange={ setNotes }
 								disabled={ busy }
 							/>
-						</details>
-						<ButtonStack justify="flex-start">
+						) : (
+							<div>
+								<Button variant="link" onClick={ () => setIsAddingNotes( true ) }>
+									{ __( 'Add special instructions' ) }
+								</Button>
+							</div>
+						) }
+						<Stack direction="column" gap="md" className="wordpress-migration__actions">
 							<Button
 								__next40pxDefaultSize
 								type="submit"
@@ -431,11 +456,10 @@ export function ShareAccessForm( { site, sourceUrl }: { site: Site; sourceUrl: s
 							>
 								{ loginFailed ? __( 'Continue anyway' ) : __( 'Continue' ) }
 							</Button>
-						</ButtonStack>
+						</Stack>
 					</Stack>
 				</form>
 			) }
-			{ help }
 			<VisuallyHidden role="status">{ connecting }</VisuallyHidden>
 		</MigrationSplitLayout>
 	);

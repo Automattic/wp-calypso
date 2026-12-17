@@ -70,6 +70,7 @@ export function MigrationSplitLayout( {
 	description,
 	sourceAddress,
 	back,
+	topAction,
 	children,
 }: {
 	title: React.ReactNode;
@@ -77,6 +78,8 @@ export function MigrationSplitLayout( {
 	sourceAddress: string;
 	// A way back to the step before, beside the logo.
 	back?: { label: string; onClick?: () => void; href?: string; disabled?: boolean };
+	// Something to offer from the corner of the page, like a way to ask for help.
+	topAction?: React.ReactNode;
 	children?: React.ReactNode;
 } ) {
 	return (
@@ -102,6 +105,7 @@ export function MigrationSplitLayout( {
 							{ back.label }
 						</Button>
 					) }
+					{ topAction && <div className="wordpress-migration-page__top-action">{ topAction }</div> }
 				</Stack>
 				<main className="wordpress-migration-split__content">
 					<Stack direction="column" gap="xl">

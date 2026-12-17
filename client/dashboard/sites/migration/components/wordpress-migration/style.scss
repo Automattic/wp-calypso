@@ -254,12 +254,6 @@
 	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 
-// The step's action fills the column, and its links sit centered under it.
-.wordpress-migration__actions > .components-button {
-	justify-content: center;
-	width: 100%;
-}
-
 .wordpress-migration__connect-help .wordpress-migration__fallbacks-toggle.components-button {
 	align-self: center;
 	margin: 0;

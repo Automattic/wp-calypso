@@ -118,9 +118,7 @@ test( 'falls back to manual credentials when the user asks to authorize and the 
 	renderShareAccess();
 	await userEvent.click( screen.getByRole( 'button', { name: 'Approve access' } ) );
 
-	expect(
-		await screen.findByRole( 'heading', { name: 'Securely share your credentials' } )
-	).toBeVisible();
+	expect( await screen.findByRole( 'heading', { name: 'Share a login' } ) ).toBeVisible();
 	expect( analysis.isDone() ).toBe( true );
 	expect( setup.isDone() ).toBe( true );
 } );
@@ -199,9 +197,7 @@ test( 'sets up authorization for the address a redirecting source resolves to', 
 	renderShareAccess();
 	await userEvent.click( screen.getByRole( 'button', { name: 'Approve access' } ) );
 
-	expect(
-		await screen.findByRole( 'heading', { name: 'Securely share your credentials' } )
-	).toBeVisible();
+	expect( await screen.findByRole( 'heading', { name: 'Share a login' } ) ).toBeVisible();
 	expect( setup.isDone() ).toBe( true );
 } );
 
