@@ -2,12 +2,15 @@
  * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
+import { readDomainSignupCart, saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
 import { resetCheckoutStores } from '../../../lib/checkout-stores';
 import {
 	countryList,
+	domainProduct,
 	getActivePersonalPlanDataForType,
 	getBasicCart,
 	mockGetPaymentMethodsEndpoint,
@@ -87,6 +90,7 @@ describe( 'Where the cart cards go', () => {
 			( flag ) =>
 				flag === 'checkout/redesign-2026' ||
 				flag === 'checkout/single-page-signup' ||
+				flag === 'checkout/single-page-signup-domains' ||
 				isEnabled( flag )
 		);
 		mockGetSiteDomainsEndpoint( [] );
@@ -218,4 +222,117 @@ describe( 'Where the cart cards go', () => {
 			expect( container.querySelector( '.checkout-redesign-summary-rows' ) ).toBeNull();
 		}
 	);
+
+	describe( 'in domain signup, which has no plan', () => {
+		const domains = [ domainProduct, { ...domainProduct, meta: 'bar.cash' } ];
+		const domainCart = { ...getBasicCart(), products: domains };
+
+		function renderDomainSignup( {
+			width,
+			isSignedIn,
+			setCart = async () => domainCart,
+			onLeave,
+		}: {
+			width: number;
+			isSignedIn: boolean;
+			setCart?: SetCart;
+			onLeave?: () => void;
+		} ) {
+			return render(
+				<ViewportWidthProvider value={ width }>
+					<MockCheckout
+						// Left over in the account from another visit.
+						initialCart={ { ...getBasicCart(), products: [ planWithoutDomain ] } }
+						cartKey={ isSignedIn ? 'no-site' : 'no-user' }
+						useUndefinedSiteId
+						setCart={ setCart }
+						additionalProps={ {
+							siteSlug: undefined,
+							checkoutRedesignPreview: {
+								variant: 'single_page_signup_domains',
+								includeGiftsAndRenewals: false,
+							},
+							sitelessCheckoutType: 'domainonly',
+							isLoggedOutCart: ! isSignedIn,
+							...( onLeave && { onLeave } ),
+						} }
+					/>
+				</ViewportWidthProvider>
+			);
+		}
+
+		const arrivals = [
+			[ 1280, false ],
+			[ 1280, true ],
+			[ 400, false ],
+			[ 400, true ],
+		] as const;
+
+		it.each( arrivals )(
+			'shows every domain and one Pay at %ipx (signed in = %s)',
+			async ( width, isSignedIn ) => {
+				saveDomainSignupCart( domains );
+				const setCart = vi.fn< SetCart >( async () => domainCart );
+				const { container } = renderDomainSignup( { width, isSignedIn, setCart } );
+
+				const cards = await waitFor( () => {
+					const found = container.querySelector< HTMLElement >( '.checkout-redesign-cart-cards' );
+					expect( found ).toBeInTheDocument();
+					return found as HTMLElement;
+				} );
+				expect( container.querySelector( '.is-domain-signup' ) ).toBeInTheDocument();
+				expect( container.querySelectorAll( '.checkout-redesign-cart-cards' ) ).toHaveLength( 1 );
+				expect( within( cards ).getByRole( 'heading', { name: 'Your domains' } ) ).toBeVisible();
+				for ( const { meta } of domains ) {
+					expect( within( cards ).getByText( meta ) ).toBeVisible();
+				}
+				expect(
+					cards.closest(
+						width > 1000 ? '.checkout-main-content' : '.checkout-redesign-phone-cards'
+					)
+				).toBeInTheDocument();
+				await waitFor( () =>
+					expect(
+						container.querySelectorAll( '.checkout-steps__submit-button-wrapper' )
+					).toHaveLength( 1 )
+				);
+				expect( screen.queryByText( /your plan/i ) ).not.toBeInTheDocument();
+
+				const sentProducts = setCart.mock.calls.flatMap( ( [ , cart ] ) => cart.products );
+				expect( new Set( sentProducts.map( ( { meta } ) => meta ) ) ).toEqual(
+					new Set( domains.map( ( { meta } ) => meta ) )
+				);
+				expect( readDomainSignupCart()?.products ).toHaveLength( 2 );
+			}
+		);
+
+		it.each( arrivals )(
+			'loads without a plan’s place at %ipx (signed in = %s)',
+			( width, isSignedIn ) => {
+				saveDomainSignupCart( domains );
+				const { container } = renderDomainSignup( {
+					width,
+					isSignedIn,
+					setCart: () => new Promise( () => {} ),
+				} );
+				expect( container.querySelector( '.is-domain-signup' ) ).toBeInTheDocument();
+				expect( container.querySelector( '.checkout-redesign-loading' ) ).toBeInTheDocument();
+				expect( container.querySelector( '.checkout-redesign-loading__terms' ) ).toBeNull();
+			}
+		);
+
+		it.each( arrivals )(
+			'leads back to the search when nothing was handed over, at %ipx (signed in = %s)',
+			async ( width, isSignedIn ) => {
+				const onLeave = vi.fn();
+				const setCart = vi.fn< SetCart >( async () => domainCart );
+				const { container } = renderDomainSignup( { width, isSignedIn, setCart, onLeave } );
+
+				await userEvent.click( screen.getByRole( 'button', { name: 'Back to domain search' } ) );
+				expect( onLeave ).toHaveBeenCalledTimes( 1 );
+				expect( container.querySelector( '.checkout-wrapper' ) ).toBeNull();
+				expect( setCart ).not.toHaveBeenCalled();
+			}
+		);
+	} );
 } );
