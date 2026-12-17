@@ -110,6 +110,8 @@ vi.mock( 'calypso/lib/i18n-utils', () =>
 
 vi.mock( 'calypso/lib/oauth2-clients', () => ( {
 	isWooOAuth2Client: vi.fn(),
+	getOAuth2RedirectUri: vi.fn( () => null ),
+	isMobileAppRedirectUri: vi.fn( () => false ),
 } ) );
 
 const createMockStore = () => ( {
