@@ -3,6 +3,7 @@ import {
 	agencyDevLicensesQuery,
 	agencyProductsQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -20,7 +21,10 @@ import PressableSection from '../../../agency/marketplace/hosting/pressable-sect
 import VipSection from '../../../agency/marketplace/hosting/vip-section';
 import WpcomSection from '../../../agency/marketplace/hosting/wpcom-section';
 import { isAgencyApproved } from '../../../agency/marketplace/is-agency-approved';
-import { getWpcomPlans } from '../../../agency/marketplace/lib/wpcom-hosting';
+import {
+	WPCOM_BUSINESS_PLAN_SLUG,
+	getWpcomPlans,
+} from '../../../agency/marketplace/lib/wpcom-hosting';
 import MarketplacePromos from '../../../agency/marketplace/marketplace-promos';
 import CartMenu from '../../../agency/marketplace/products/cart-menu';
 import {
@@ -80,7 +84,12 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 	// The host cards show what the agency owns in either mode.
 	const { ownedSites: agencyOwnedWpcomSites } = useOwnedWpcomSites( 'regular' );
 
-	const wpcomPlans = useMemo( () => getWpcomPlans( allProducts ?? [] ), [ allProducts ] );
+	const wpcomPlans = useMemo( () => {
+		const plans = getWpcomPlans( allProducts ?? [] );
+		return isEnabled( 'a4a/wpcom-plan-choice' )
+			? plans
+			: plans.filter( ( plan ) => plan.slug === WPCOM_BUSINESS_PLAN_SLUG );
+	}, [ allProducts ] );
 
 	const {
 		plan: agencyPressablePlan,

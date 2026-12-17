@@ -6,7 +6,7 @@ import { WPCOM_HOSTING_FAMILY_SLUG } from '../lib/wpcom-hosting';
 import { useAgencyPressablePlan } from '../use-agency-pressable-plan';
 import { useOwnedWpcomSites } from '../use-owned-wpcom-sites';
 import { matchesCartEntry } from './lib/pressable-memory-addon';
-import { getProductPriceInfo, getWpcomPlanPrice } from './lib/product-pricing';
+import { getProductPriceInfo, getWpcomPlanPrice, hasWpcomVolumeTiers } from './lib/product-pricing';
 import type { TermPricing } from '../use-term-pricing';
 import type { ProductPriceInfo } from './lib/product-pricing';
 import type { ShoppingCartItem } from './use-shopping-cart';
@@ -74,11 +74,14 @@ export function useCartLines( {
 		[ items, products, term, applyPressableIntroductoryPrice, ownedWpcomSites ]
 	);
 
-	// A WordPress.com line's price depends on the owned sites, so hold the
+	// A tiered WordPress.com line's price depends on the owned sites, so hold the
 	// amounts until they are known rather than showing a total that then drops.
 	const isTotalReady =
 		isOwnedSitesReady ||
-		! lines.some( ( { product } ) => product.family_slug === WPCOM_HOSTING_FAMILY_SLUG );
+		! lines.some(
+			( { product } ) =>
+				product.family_slug === WPCOM_HOSTING_FAMILY_SLUG && hasWpcomVolumeTiers( product )
+		);
 
 	const { total, commission } = lines.reduce(
 		( sums, line ) => ( {

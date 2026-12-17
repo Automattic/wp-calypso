@@ -49,7 +49,7 @@ const TIER_CARD_UNITS = [ 2, 5, 7, 10 ];
 const FREE_DEV_LICENSES = 5;
 
 interface WpcomSectionProps {
-	/** The WordPress.com plans in the catalog, cheapest first. */
+	/** The WordPress.com plans in the catalog, cheapest first; at least one. */
 	plans: AgencyProduct[];
 	term: TermPricing;
 	isReferralMode: boolean;
@@ -107,6 +107,26 @@ function PromotionFootnote( {
 				promotion.discount,
 				formatDate( new Date( promotion.ends_at ), locale, { month: 'short', day: 'numeric' } )
 			) }
+		</Text>
+	);
+}
+
+/** A per-site price, read per month. The spans keep Google Translate from crashing on sibling text nodes. */
+function UnitPrice( {
+	amount,
+	currency,
+	term,
+}: {
+	amount: number;
+	currency: string;
+	term: TermPricing;
+} ) {
+	return (
+		<Text weight={ 600 }>
+			<span>{ formatCurrency( term === 'yearly' ? amount / 12 : amount, currency ) }</span>
+			<Text as="span" variant="muted">
+				{ __( '/site per month' ) }
+			</Text>
 		</Text>
 	);
 }
@@ -293,11 +313,19 @@ export default function WpcomSection( {
 		if ( isReferralMode ) {
 			return __( 'Add to referral' );
 		}
-		if ( cartQuantity || hasOtherPlanInCart ) {
+		if ( cartQuantity ) {
 			return sprintf(
 				/* translators: %d is the number of WordPress.com sites. */
 				_n( 'Update cart to %d site', 'Update cart to %d sites', quantity ),
 				quantity
+			);
+		}
+		if ( hasOtherPlanInCart ) {
+			return sprintf(
+				/* translators: %1$d is the number of sites, %2$s the plan name, e.g. Personal. */
+				_n( 'Update cart to %1$d %2$s site', 'Update cart to %1$d %2$s sites', quantity ),
+				quantity,
+				planCopy.label
 			);
 		}
 		return sprintf(
@@ -340,19 +368,18 @@ export default function WpcomSection( {
 	};
 	const nudge = getNudge();
 
+	// What one site costs today, as step 2 shows it for the chosen plan.
 	const planOptions = plans.map( ( candidate ) => {
 		const copy = getWpcomPlanCopy( candidate );
-		const unitPrice = getWpcomPlanPrice( candidate, 1, term ).basePricePerUnit;
 		return {
 			value: candidate.slug,
 			label: copy.label,
 			price: (
-				<Text weight={ 600 }>
-					<span>{ getMonthlyUnitPrice( unitPrice ) }</span>
-					<Text as="span" variant="muted">
-						{ __( '/site per month' ) }
-					</Text>
-				</Text>
+				<UnitPrice
+					amount={ getWpcomPlanPrice( candidate, 1, term ).pricePerUnit }
+					currency={ candidate.currency }
+					term={ term }
+				/>
 			),
 			description: copy.description,
 		};
@@ -418,12 +445,11 @@ export default function WpcomSection( {
 												/>
 											</div>
 											<Stack direction="column" gap="xs" align="flex-start">
-												<Text weight={ 600 }>
-													<span>{ getMonthlyUnitPrice( pricing.pricePerUnit ) }</span>
-													<Text as="span" variant="muted">
-														{ __( '/site per month' ) }
-													</Text>
-												</Text>
+												<UnitPrice
+													amount={ pricing.pricePerUnit }
+													currency={ plan.currency }
+													term={ term }
+												/>
 												{ pricing.discountPercentage > 0 && (
 													<Stack gap="sm" align="center" justify="flex-start">
 														<Text variant="muted">
@@ -518,13 +544,17 @@ export default function WpcomSection( {
 									</Stack>
 								) }
 							</Stack>
-							<CardDivider />
-							<Stack direction="column" gap="md">
-								<Heading level={ 4 } size={ 13 }>
-									{ __( 'What’s included' ) }
-								</Heading>
-								<CheckGrid columns={ 3 } items={ planCopy.features } />
-							</Stack>
+							{ planCopy.features.length > 0 && (
+								<>
+									<CardDivider />
+									<Stack direction="column" gap="md">
+										<Heading level={ 4 } size={ 13 }>
+											{ __( 'What’s included' ) }
+										</Heading>
+										<CheckGrid columns={ 3 } items={ planCopy.features } />
+									</Stack>
+								</>
+							) }
 						</VStack>
 					</CardBody>
 				</Card>

@@ -34,6 +34,7 @@
 		"a4a-dashboard-opt-in": true,
 		"a4a-spacefast-promo": true,
 		"a4a/static-site-import": true,
+		"a4a/wpcom-plan-choice": true,
 		"calypso/ai-site-builder-flow": true,
 		"checkout/wpcom-gift": true,
 		"ciab/allow-domain-features": true,

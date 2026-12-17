@@ -216,7 +216,8 @@ export interface WpcomPlanPrice extends WpcomTieredPrice {
 }
 
 // The price of a WordPress.com plan for the new sites: by volume tier when the
-// plan has tiers, else one price per site on the term the plan is sold on.
+// plan has tiers, else one price per site on the term the plan is sold on,
+// with any introductory price or promotion on that term applied.
 export function getWpcomPlanPrice(
 	product: AgencyProduct,
 	quantity: number,
@@ -226,13 +227,19 @@ export function getWpcomPlanPrice(
 	if ( hasWpcomVolumeTiers( product ) ) {
 		return { ...getWpcomTieredPrice( product, quantity, term, ownedSites ), billingTerm: term };
 	}
-	const { price, billingTerm } = getProductPriceInfo( product, term );
+	const { price, regularPrice, billingTerm } = getProductPriceInfo( product, term );
+	const promotion = billingTerm === term ? getActivePromotion( product, term ) : undefined;
+	const basePricePerUnit = regularPrice ?? price;
+	const pricePerUnit = promotion?.price ?? price;
 	return {
-		basePricePerUnit: price,
-		pricePerUnit: price,
-		actualCost: price * quantity,
-		discountedCost: price * quantity,
-		discountPercentage: 0,
+		basePricePerUnit,
+		pricePerUnit,
+		actualCost: basePricePerUnit * quantity,
+		discountedCost: promotion
+			? applyPromotionToTotal( price * quantity, promotion.discount, product.currency )
+			: pricePerUnit * quantity,
+		discountPercentage: calculateDiscountPercentage( basePricePerUnit, pricePerUnit ),
+		promotion,
 		billingTerm,
 	};
 }

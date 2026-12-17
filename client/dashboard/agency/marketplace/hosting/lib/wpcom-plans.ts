@@ -10,8 +10,8 @@ export interface WpcomPlanCopy {
 	/** The plan's short name on its tile, e.g. "Business". */
 	label: string;
 	/** Who the plan is for, under the tile's price. */
-	description: string;
-	/** The "What's included" list. */
+	description?: string;
+	/** The "What's included" list; empty for a plan without copy. */
 	features: string[];
 }
 
@@ -60,6 +60,6 @@ export function getWpcomPlanCopy( plan: AgencyProduct ): WpcomPlanCopy {
 				features: getBusinessFeatures(),
 			};
 		default:
-			return { label: plan.name, description: '', features: getBusinessFeatures() };
+			return { label: plan.name, features: [] };
 	}
 }

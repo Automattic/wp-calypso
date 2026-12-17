@@ -14,8 +14,8 @@ export const WPCOM_PREMIUM_PLAN_SLUG = 'wpcom-hosting-premium';
 export const WPCOM_BUSINESS_PLAN_SLUG = 'wpcom-hosting-business';
 export const WPCOM_CREATOR_PLAN_SLUG = WPCOM_BUSINESS_PLAN_SLUG;
 
-/** The order the Hosting page offers the WordPress.com plans in. */
-const WPCOM_PLAN_ORDER = [
+/** The WordPress.com plans the Hosting page sells, cheapest first. The family also holds plans it doesn't, such as Commerce. */
+const WPCOM_PLAN_SLUGS = [
 	WPCOM_PERSONAL_PLAN_SLUG,
 	WPCOM_PREMIUM_PLAN_SLUG,
 	WPCOM_BUSINESS_PLAN_SLUG,
@@ -36,25 +36,24 @@ export const agencyLicensesQuery = ( agencyId: number ) => ( {
 	staleTime: LICENSES_STALE_TIME,
 } );
 
-/** The WordPress.com plans sold on the Hosting page, cheapest first; plans the order doesn't know come last. */
+/** The WordPress.com plans sold on the Hosting page, cheapest first. */
 export function getWpcomPlans( products: AgencyProduct[] ): AgencyProduct[] {
-	const rank = ( product: AgencyProduct ) => {
-		const index = WPCOM_PLAN_ORDER.indexOf( product.slug );
-		return index === -1 ? WPCOM_PLAN_ORDER.length : index;
-	};
-	return products
-		.filter( ( product ) => product.family_slug === WPCOM_HOSTING_FAMILY_SLUG )
-		.sort( ( a, b ) => rank( a ) - rank( b ) );
+	return WPCOM_PLAN_SLUGS.flatMap( ( slug ) =>
+		products.filter(
+			( product ) => product.family_slug === WPCOM_HOSTING_FAMILY_SLUG && product.slug === slug
+		)
+	);
 }
 
 /**
  * The WordPress.com Business plan: the one with volume tiers, whose owned sites
- * count towards the discount and which development sites launch on. Falls
- * back to the first plan of the family.
+ * count towards the discount and which development sites launch on.
  */
 export function getWpcomBusinessPlan( products: AgencyProduct[] ): AgencyProduct | undefined {
-	const plans = getWpcomPlans( products );
-	return plans.find( ( product ) => product.slug === WPCOM_BUSINESS_PLAN_SLUG ) ?? plans[ 0 ];
+	return products.find(
+		( product ) =>
+			product.family_slug === WPCOM_HOSTING_FAMILY_SLUG && product.slug === WPCOM_BUSINESS_PLAN_SLUG
+	);
 }
 
 const matchesProduct = ( license: JetpackLicense, product: AgencyProduct | undefined ) =>

@@ -10,7 +10,7 @@ export interface OptionCardItem {
 	label: string;
 	/** What the option costs, under its name. */
 	price?: ReactNode;
-	description: string;
+	description?: string;
 	disabled?: boolean;
 	/** A short status, such as why the option can't be picked. */
 	tag?: string;
@@ -66,7 +66,7 @@ export default function OptionCards( {
 									<Icon icon={ check } className="dashboard-marketplace-hosting__option-check" />
 								</Stack>
 								{ option.price }
-								<Text variant="muted">{ option.description }</Text>
+								{ option.description && <Text variant="muted">{ option.description }</Text> }
 								{ option.tag && (
 									<Stack gap="sm" align="center" justify="flex-start">
 										<Badge>{ option.tag }</Badge>

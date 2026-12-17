@@ -20,7 +20,8 @@
 				"always_use_logout_url": true,
 				"a4a-dashboard-opt-in": true,
 				"a4a-spacefast-promo": true,
-				"a4a/static-site-import": true
+				"a4a/static-site-import": true,
+				"a4a/wpcom-plan-choice": true
 			}
 		}
 	},
