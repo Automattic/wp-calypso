@@ -16,6 +16,13 @@ type ComboboxControlProps = {
 	placeholder?: string;
 };
 
+/**
+ * Use for single selection when users should be able to type in the field
+ * and filter results without moving the surrounding form.
+ *
+ * Keeps search inline like ComboboxControl from `@wordpress/components`
+ * and floats the results over the form like SearchableSelectControl from `@wordpress/ui`.
+ */
 export default function ComboboxControl( {
 	label,
 	value,
