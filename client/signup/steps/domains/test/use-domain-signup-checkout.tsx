@@ -6,7 +6,11 @@ import { createShoppingCartManagerClient, getEmptyResponseCart } from '@automatt
 import { act, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { readDomainSignupCart, saveDomainSignupCart } from 'calypso/lib/domain-signup-cart';
-import { domainProduct, mockSetCartEndpointWith } from 'calypso/my-sites/checkout/src/test/util';
+import {
+	domainProduct,
+	domainTransferProduct,
+	mockSetCartEndpointWith,
+} from 'calypso/my-sites/checkout/src/test/util';
 import {
 	getSignupCompleteFlowName,
 	persistSignupDestination,
@@ -228,6 +232,25 @@ describe( 'useDomainSignupCheckout', () => {
 
 		await remove( 'foo.cash' );
 		expect( readDomainSignupCart() ).toBeUndefined();
+	} );
+
+	it( 'keeps an existing transfer instead of restoring saved registrations', async () => {
+		saveDomainSignupCart( domains );
+		const manager = startWithCart().forCartKey( 'no-user' );
+		await manager.fetchInitialCart();
+		setCart.mockResolvedValueOnce( {
+			...getEmptyResponseCart(),
+			products: [ domainTransferProduct ],
+		} );
+		await manager.actions.addProductsToCart( [ domainTransferProduct ] );
+		setCart.mockClear();
+
+		await open();
+
+		expect( setCart ).not.toHaveBeenCalled();
+		expect( manager.getState().responseCart.products ).toMatchObject( [
+			{ product_slug: 'domain_transfer' },
+		] );
 	} );
 
 	it( 'restores nothing when there is nothing saved', async () => {

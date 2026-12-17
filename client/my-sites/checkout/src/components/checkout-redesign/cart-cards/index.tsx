@@ -42,9 +42,10 @@ import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
+import type { RemoveCheckoutItem } from '../../../hooks/use-remove-from-cart-and-redirect';
 import type { PreviewSite } from '../../claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
-import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
+import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { CartBundleLineItem } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
@@ -75,7 +76,7 @@ export function CartCards( {
 	show = 'all',
 	preview,
 }: {
-	removeProductFromCart: RemoveProductFromCart;
+	removeProductFromCart: RemoveCheckoutItem;
 	onChangeSelection?: OnChangeItemVariant;
 	show?: 'all' | 'plans-in-summary' | 'all-but-plans' | 'preview';
 	/**
@@ -205,7 +206,6 @@ export function CartCards( {
 		);
 	};
 
-	// All or nothing, as today: the cart drops the rest of a bundle that's missing a domain.
 	const getRemoveBundle = ( { groupId, products: members }: CartBundleLineItem ) =>
 		members.every( ( product ) => canItemBeRemovedFromCart( product, responseCart ) ) ? (
 			<RemoveLink
@@ -222,7 +222,7 @@ export function CartCards( {
 						domain_bundle_group_id: groupId,
 						domain_count: members.length,
 					} );
-					Promise.all( members.map( ( { uuid } ) => removeProductFromCart( uuid ) ) ).catch( () => {
+					removeProductFromCart( { bundleGroupId: groupId } ).catch( () => {
 						// CartMessages shows the error.
 					} );
 				} }

@@ -112,7 +112,7 @@ export function useDomainSignupCheckout( {
 		const restorePicks = async () => {
 			const saved = readDomainSignupCart();
 			await manager.fetchInitialCart();
-			if ( isActive && saved && ! getDomainRegistrations( getSignedOutCart() ).length ) {
+			if ( isActive && saved && getSignedOutCart().products.length === 0 ) {
 				// Started together, the cart sends both in one request.
 				await Promise.all( [
 					manager.actions.replaceProductsInCart( saved.products ),

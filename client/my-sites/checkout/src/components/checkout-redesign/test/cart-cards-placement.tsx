@@ -445,6 +445,26 @@ describe( 'Where the cart cards go', () => {
 			}
 		);
 
+		it( 'leaves checkout once when removing the only bundle', async () => {
+			saveDomainSignupCart( bundle );
+			const onLeave = vi.fn();
+			const setCart = vi.fn< SetCart >( async ( _, { products } ) => ( {
+				...getBasicCart(),
+				products: products.length ? bundle : [],
+			} ) );
+			renderDomainSignup( { width: 1280, isSignedIn: false, setCart, onLeave } );
+
+			await userEvent.click(
+				await screen.findByRole( 'button', { name: 'Remove Domain Bundle' } )
+			);
+			const dialog = await screen.findByRole( 'dialog', { name: 'Remove domain bundle' } );
+			await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Remove' } ) );
+
+			await waitFor( () => expect( onLeave ).toHaveBeenCalledTimes( 1 ) );
+			expect( onLeave ).toHaveBeenCalledWith( { hasClearedCart: true } );
+			expect( readDomainSignupCart() ).toBeUndefined();
+		} );
+
 		it( 'lists a domain bundle once in the summary', async () => {
 			saveDomainSignupCart( cartProducts );
 			const { container } = renderDomainSignup( {
