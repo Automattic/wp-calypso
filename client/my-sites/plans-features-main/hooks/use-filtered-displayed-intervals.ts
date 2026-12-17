@@ -7,7 +7,7 @@ import {
 	UrlFriendlyTermType,
 } from '@automattic/calypso-products';
 import { useMemo } from 'react';
-import { getSitePlanTermMonths, isScheduledTermChangeEnabled } from '../scheduled-term-change';
+import { getScheduledTermChangeMonths } from '../scheduled-term-change';
 import { useFCCARestrictions } from './use-fcca-restrictions';
 import type { SitePlanData } from 'calypso/state/sites/plans/types';
 
@@ -18,7 +18,9 @@ interface Props {
 	productSlug?: string;
 	/**
 	 * The site's plans. A shorter term than the current plan's stays visible
-	 * when one of its plans can be scheduled for the current plan's renewal.
+	 * when one of its plans can be scheduled for the current plan's renewal, or
+	 * when a Happiness Engineer can make the change because the term was already
+	 * changed in the last 12 months.
 	 */
 	sitePlans?: SitePlanData[] | null;
 }
@@ -42,13 +44,7 @@ const useFilteredDisplayedIntervals = ( {
 				getPlan( productSlug )?.term || ''
 			);
 
-			const scheduledChangeTermMonths = new Set(
-				isScheduledTermChangeEnabled()
-					? sitePlans
-							?.filter( ( sitePlan ) => sitePlan.isDelayedDowngradeAvailable )
-							.map( getSitePlanTermMonths )
-					: []
-			);
+			const scheduledChangeTermMonths = getScheduledTermChangeMonths( sitePlans );
 
 			filteredIntervals = displayedIntervals.filter( ( intervalType ) => {
 				const intervalInMonths = getBillingMonthsForTerm(

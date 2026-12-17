@@ -1,7 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { addQueryArgs } from '@wordpress/url';
+import { vi } from 'vitest';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import { bumpStat, bumpStatWithPageView } from 'calypso/lib/analytics/mc';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -24,36 +25,36 @@ import {
 } from '../index';
 
 // Mock dependencies
-jest.mock( 'debug', () => () => jest.fn() );
-jest.mock( 'calypso/lib/analytics/ga', () => ( {
-	gaRecordEvent: jest.fn(),
+vi.mock( 'debug', () => ( { default: () => vi.fn() } ) );
+vi.mock( 'calypso/lib/analytics/ga', () => ( {
+	gaRecordEvent: vi.fn(),
 } ) );
-jest.mock( 'calypso/lib/analytics/mc', () => ( {
-	bumpStat: jest.fn(),
-	bumpStatWithPageView: jest.fn(),
+vi.mock( 'calypso/lib/analytics/mc', () => ( {
+	bumpStat: vi.fn(),
+	bumpStatWithPageView: vi.fn(),
 } ) );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
-jest.mock( '@automattic/i18n-utils', () => ( {
-	localeRegexString: 'en|es|fr|de|it|pt|ru|ja|ko|zh',
-	...jest.requireActual( '@automattic/i18n-utils' ),
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
 } ) );
-jest.mock( '@automattic/calypso-config', () => ( {
-	isEnabled: jest.fn(),
-} ) );
+vi.mock( '@automattic/calypso-config', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		isEnabled: vi.fn(),
+	} )
+);
 
 describe( 'reader stats', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
-		// Mock window.location
-		Object.defineProperty( window, 'location', {
-			value: {
-				pathname: '/reader',
-				search: '',
-			},
-			writable: true,
-		} );
+		vi.clearAllMocks();
+		window.history.replaceState( null, '', '/reader' );
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( null, '', '/' );
 	} );
 
 	describe( 'recordGaEvent', () => {
@@ -468,17 +469,6 @@ describe( 'reader stats', () => {
 	} );
 
 	describe( 'recordFollow', () => {
-		beforeEach( () => {
-			// Mock window.location for follow/unfollow tests
-			Object.defineProperty( window, 'location', {
-				value: {
-					pathname: '/reader',
-					search: '',
-				},
-				writable: true,
-			} );
-		} );
-
 		it( 'should record follow with railcar', () => {
 			const railcar = {
 				railcar: 'test_railcar',
@@ -523,17 +513,6 @@ describe( 'reader stats', () => {
 	} );
 
 	describe( 'recordUnfollow', () => {
-		beforeEach( () => {
-			// Mock window.location for follow/unfollow tests
-			Object.defineProperty( window, 'location', {
-				value: {
-					pathname: '/reader',
-					search: '',
-				},
-				writable: true,
-			} );
-		} );
-
 		it( 'should record unfollow with railcar', () => {
 			const railcar = {
 				railcar: 'test_railcar',
@@ -642,16 +621,6 @@ describe( 'reader stats', () => {
 					url: '/reader/feeds/123/posts/123',
 					expected: 'single_post',
 					description: 'reader feed page with post',
-				},
-				{
-					url: '/reader/conversations',
-					expected: 'conversations',
-					description: 'reader conversations page',
-				},
-				{
-					url: '/reader/conversations/a8c',
-					expected: 'conversations_a8c',
-					description: 'reader conversations a8c page',
 				},
 				{
 					url: '/reader/conversations/inbox',

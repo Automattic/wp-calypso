@@ -94,15 +94,20 @@ export default ( router ) => {
 	);
 
 	if ( config.isEnabled( 'login/magic-login' ) ) {
-		router(
-			[ `/log-in/link/use/${ lang }`, `/log-in/jetpack/link/use/${ lang }` ],
-			redirectLoggedIn,
+		const magicLinkUseMiddleware = [
 			setLocaleMiddleware(),
 			setMetaTags,
 			setSectionMiddleware( LOGIN_SECTION_DEFINITION ),
 			magicLoginUse,
-			makeLoggedOutLayout
+			makeLoggedOutLayout,
+		];
+		router(
+			`/log-in/link/use/${ lang }`,
+			( context, next ) =>
+				redirectLoggedIn( context, next, { allowSubscriptionAccountSwitch: true } ),
+			...magicLinkUseMiddleware
 		);
+		router( `/log-in/jetpack/link/use/${ lang }`, redirectLoggedIn, ...magicLinkUseMiddleware );
 
 		router(
 			[ `/log-in/link/${ lang }`, `/log-in/jetpack/link/${ lang }`, `/log-in/new/link/${ lang }` ],
@@ -128,7 +133,7 @@ export default ( router ) => {
 		[
 			`/log-in/:twoFactorAuthType(authenticator|backup|email|sms|push|webauthn)/${ lang }`,
 			`/log-in/:flow(social-connect)/${ lang }`,
-			`/log-in/:socialService(google|apple|github|paypal)/callback/${ lang }`,
+			`/log-in/:socialService(google|apple|github|paypal|claude)/callback/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/:socialService(google|apple|github|paypal)/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/:twoFactorAuthType(authenticator|backup|email|sms|push|webauthn)/${ lang }`,

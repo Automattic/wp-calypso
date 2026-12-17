@@ -1,18 +1,24 @@
-import { HelpCenter } from '@automattic/data-stores';
-import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { loadWpcomExperimentAssignment } from 'calypso/lib/explat';
 import type { CheckoutSupportVariation } from '@automattic/data-stores';
 
 // Routes people who open support from checkout to Odie as it is (`control`), straight to a
-// human (`human_only`), or to Odie that hands off to a human sooner (`hybrid`).
-export const CHECKOUT_SUPPORT_EXPERIMENT = 'calypso_checkout_support_routing';
+// human (`human_only`), or to Odie that hands off to a human sooner (`hybrid`). The experiment is
+// set up on ExPlat's wpcom platform.
+export const CHECKOUT_SUPPORT_EXPERIMENT = 'wpcom_help_center_checkout_to_human';
 
 // Don't keep someone waiting on "Need help?": past this, they get the usual Help Center.
 export const CHECKOUT_SUPPORT_ASSIGNMENT_TIMEOUT_MS = 2000;
 
-const isCheckoutSupportVariation = (
-	variationName: string | null | undefined
-): variationName is CheckoutSupportVariation =>
-	( HelpCenter.CHECKOUT_SUPPORT_VARIATIONS as readonly string[] ).includes( variationName ?? '' );
+// The experiment calls the human-only variation `human`. The Help Center, the Zendesk tags and the
+// events call it `human_only`.
+const VARIATIONS_BY_EXPERIMENT_NAME = new Map<
+	string | null | undefined,
+	CheckoutSupportVariation
+>( [
+	[ 'control', 'control' ],
+	[ 'human', 'human_only' ],
+	[ 'hybrid', 'hybrid' ],
+] );
 
 export type CheckoutSupportAssignment = {
 	/** Undefined when the user isn't in the experiment, or the assignment failed or was too slow. */
@@ -50,14 +56,13 @@ export async function loadCheckoutSupportAssignment(): Promise< CheckoutSupportA
 
 	try {
 		const assignment = await Promise.race( [
-			loadExperimentAssignment( CHECKOUT_SUPPORT_EXPERIMENT ),
+			loadWpcomExperimentAssignment( CHECKOUT_SUPPORT_EXPERIMENT ),
 			timeout,
 		] );
 		if ( assignment === TIMED_OUT ) {
 			return result( undefined, true );
 		}
-		const variationName = assignment?.variationName;
-		return result( isCheckoutSupportVariation( variationName ) ? variationName : undefined );
+		return result( VARIATIONS_BY_EXPERIMENT_NAME.get( assignment?.variationName ) );
 	} catch {
 		return result();
 	} finally {

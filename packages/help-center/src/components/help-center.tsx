@@ -15,6 +15,8 @@ import {
 	useHelpCenterContext,
 	type HelpCenterRequiredInformation,
 } from '../contexts/HelpCenterContext';
+import { EMBED_APP_ID } from '../embed/protocol';
+import { useClearCheckoutSupportVariation } from '../hooks/use-clear-checkout-support-variation';
 import { useGetSupportInteractions } from '../hooks/use-get-support-interactions';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
 import { HELP_CENTER_STORE } from '../stores';
@@ -27,6 +29,8 @@ import '../styles.scss';
 const HelpCenter: React.FC< Container > = ( {
 	handleClose,
 	hidden,
+	fullScreen,
+	hasPanelControls,
 	currentRoute = window.location.pathname + window.location.search + window.location.hash,
 } ) => {
 	const [ container, setContainer ] = useState< HTMLDivElement >();
@@ -35,8 +39,9 @@ const HelpCenter: React.FC< Container > = ( {
 		const helpCenterSelect: HelpCenterSelect = select( HELP_CENTER_STORE );
 		return helpCenterSelect.isHelpCenterShown();
 	}, [] );
-	const { currentUser, site } = useHelpCenterContext();
+	const { currentUser, site, sectionName } = useHelpCenterContext();
 	const { setCurrentUser } = useDispatch( HELP_CENTER_STORE );
+	useClearCheckoutSupportVariation( sectionName );
 	const { data: supportInteractionsOpen, isLoading: isLoadingOpenInteractions } =
 		useGetSupportInteractions( 'zendesk' );
 	const hasOpenZendeskConversations =
@@ -81,11 +86,14 @@ const HelpCenter: React.FC< Container > = ( {
 				handleClose={ handleClose }
 				hidden={ hidden }
 				currentRoute={ currentRoute }
+				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
 			/>
 			{ canConnectToZendesk && (
 				<HelpCenterSmooch
 					enableAuth={ isHelpCenterShown || hasOpenZendeskConversations }
 					hasOpenZendeskChat={ hasOpenZendeskChat }
+					blinksTitle={ fullScreen }
 				/>
 			) }
 		</>,
@@ -97,17 +105,26 @@ export default function ContextualizedHelpCenter( {
 	hidden,
 	currentRoute,
 	handleClose,
+	fullScreen,
+	hasPanelControls,
 	...props
 }: Container &
 	Partial< HelpCenterRequiredInformation > &
 	Pick< HelpCenterRequiredInformation, 'currentUser' | 'sectionName' > ) {
-	HelpCenterStore.setHelpCenterAppId(
-		props.product && props.product !== 'wpcom' ? props.product : undefined
-	);
+	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
+	// A window is always open, so it keeps its own open state and can't reopen the panel elsewhere.
+	const isWindow = fullScreen && ! hasPanelControls;
+	HelpCenterStore.setHelpCenterAppId( productAppId, isWindow ? EMBED_APP_ID : undefined );
 
 	return (
 		<HelpCenterRequiredContextProvider value={ props }>
-			<HelpCenter hidden={ hidden } currentRoute={ currentRoute } handleClose={ handleClose } />
+			<HelpCenter
+				hidden={ hidden }
+				currentRoute={ currentRoute }
+				handleClose={ handleClose }
+				fullScreen={ fullScreen }
+				hasPanelControls={ hasPanelControls }
+			/>
 		</HelpCenterRequiredContextProvider>
 	);
 }

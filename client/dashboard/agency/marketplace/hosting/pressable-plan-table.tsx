@@ -1,13 +1,8 @@
 import { formatCurrency, formatNumberCompact } from '@automattic/number-formatters';
-import {
-	RadioControl,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { RadioControl, __experimentalText as Text } from '@wordpress/components';
 import { useEvent } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { DataViews } from '../../../components/dataviews';
 import { getPressablePlanName } from './lib/pressable-plans';
@@ -112,7 +107,7 @@ export default function PressablePlanTable( {
 				enableSorting: false,
 				enableHiding: false,
 				render: ( { item } ) => (
-					<HStack spacing={ 2 } justify="flex-start" wrap>
+					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 						<RadioControl
 							label={ __( 'Plan' ) }
 							hideLabelFromVision
@@ -125,7 +120,7 @@ export default function PressablePlanTable( {
 							onChange={ handleSelect }
 						/>
 						{ item.isCurrent && <Badge intent="stable">{ __( 'Current plan' ) }</Badge> }
-					</HStack>
+					</Stack>
 				),
 			},
 			{ id: 'installs', label: __( 'Installs' ), enableSorting: false, enableHiding: false },
@@ -137,7 +132,7 @@ export default function PressablePlanTable( {
 	);
 
 	return (
-		<VStack spacing={ 3 }>
+		<Stack direction="column" gap="md">
 			<DataViews< TableRow >
 				data={ data }
 				fields={ fields }
@@ -164,6 +159,6 @@ export default function PressablePlanTable( {
 							formatNumberCompact( 10000 )
 						) }
 			</Text>
-		</VStack>
+		</Stack>
 	);
 }

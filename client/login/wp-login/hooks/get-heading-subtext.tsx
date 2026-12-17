@@ -1,4 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
+import { capitalize } from '@automattic/js-utils';
 import { type LocalizeProps } from 'i18n-calypso';
 import { getTwoFactorHelpText } from 'calypso/blocks/login/two-factor-authentication/get-two-factor-help-text';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
@@ -13,6 +14,14 @@ interface Props {
 	partnerConfig?: PartnerConfig | null;
 	isUnifiedConnectionFlow?: boolean;
 	connectorPlugins?: string[];
+	/**
+	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
+	 */
+	focusedLinkingService?: string | null;
+	/**
+	 * The email of the existing account that the focused link screen asks the user to confirm.
+	 */
+	focusedLinkingEmail?: string | null;
 	translate: LocalizeProps[ 'translate' ];
 }
 
@@ -29,6 +38,8 @@ const getHeadingSubText = ( {
 	partnerConfig,
 	isUnifiedConnectionFlow,
 	connectorPlugins,
+	focusedLinkingService,
+	focusedLinkingEmail,
 }: Props ) => {
 	if ( ! isSocialFirst ) {
 		return null;
@@ -40,6 +51,25 @@ const getHeadingSubText = ( {
 		return primary ? { primary, secondary: null } : null;
 	}
 
+	// The focused link screen has no social buttons, so the terms that cover them don't apply.
+	if ( focusedLinkingService && focusedLinkingEmail && 'lostpassword' !== action ) {
+		return {
+			primary: translate(
+				'You already have a WordPress.com account for {{strong}}%(email)s{{/strong}}. Confirm it’s you to connect %(service)s.',
+				{
+					args: {
+						email: focusedLinkingEmail,
+						service: capitalize( focusedLinkingService ),
+					},
+					components: {
+						strong: <strong />,
+					},
+				}
+			),
+			secondary: null,
+		};
+	}
+
 	const tos = (
 		<span className="wp-login__one-login-layout-tos">
 			{ partnerConfig
@@ -49,7 +79,7 @@ const getHeadingSubText = ( {
 							components: {
 								tosLink: (
 									<a
-										href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+										href={ localizeUrl( 'https://automattic.com/tos/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
 									/>
@@ -70,7 +100,7 @@ const getHeadingSubText = ( {
 							components: {
 								tosLink: (
 									<a
-										href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+										href={ localizeUrl( 'https://automattic.com/tos/' ) }
 										target="_blank"
 										rel="noopener noreferrer"
 									/>

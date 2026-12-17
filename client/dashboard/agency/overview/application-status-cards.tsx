@@ -1,13 +1,8 @@
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { error, published } from '@wordpress/icons';
+import { Link, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
@@ -30,20 +25,20 @@ function ApplicationStatusCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+				<Stack direction="column" gap="lg">
+					<Stack gap="sm" align="center" justify="flex-start">
 						{ decoration }
 						<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 							{ label }
 						</Text>
-					</HStack>
-					<VStack spacing={ 2 }>
+					</Stack>
+					<Stack direction="column" gap="sm">
 						<Heading level={ 2 } size={ 20 } weight={ 500 }>
 							{ heading }
 						</Heading>
 						{ children }
-					</VStack>
-				</VStack>
+					</Stack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);
@@ -61,14 +56,14 @@ export function PendingTierCard( {
 	return (
 		<ApplicationStatusCard
 			decoration={
-				<Icon icon={ published } size={ 24 } style={ { fill: 'var(--wp-admin-theme-color)' } } />
+				<Icon icon={ published } size={ 24 } style={ { color: 'var(--wp-admin-theme-color)' } } />
 			}
 			label={ __( 'Welcome' ) }
 			heading={ __( 'We’re reviewing your account' ) }
 		>
 			<Text variant="muted" lineHeight="20px">
 				{ __(
-					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are activated within one business day.'
+					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are approved within one business day.'
 				) }
 			</Text>
 			<ButtonStack justify="flex-start" style={ { paddingTop: '8px' } }>
@@ -139,7 +134,7 @@ export function RejectedTierCard( {
 									} }
 								/>
 							) : (
-								<a href={ contactSupport } onClick={ onContactSupportClick } />
+								<Link href={ contactSupport } onClick={ onContactSupportClick } />
 							),
 					}
 				) }

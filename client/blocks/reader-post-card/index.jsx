@@ -1,28 +1,32 @@
 import { Card } from '@automattic/components';
 import { truncate } from '@automattic/js-utils';
 import clsx from 'clsx';
+import { translate } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 import ReaderPostActions from 'calypso/blocks/reader-post-actions';
 import CompactPostCard from 'calypso/blocks/reader-post-card/compact';
+import ReaderPostEllipsisMenu from 'calypso/blocks/reader-post-options-menu/reader-post-ellipsis-menu';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
 import { withReaderTeams } from 'calypso/components/data/with-reader-teams';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import DisplayTypes from 'calypso/reader/data/post/display-types';
 import { useIsSeenEnabled, useIsSeenVisible } from 'calypso/reader/data/seen-posts';
+import ReaderFollowButton from 'calypso/reader/follow-button';
+import { READER_DISCOVER } from 'calypso/reader/follow-sources';
 import * as stats from 'calypso/reader/stats';
 import { expandCard as expandCardAction } from 'calypso/state/reader-ui/card-expansions/actions';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import isReaderCardExpanded from 'calypso/state/selectors/is-reader-card-expanded';
 import PostByline from './byline';
-import ConversationPost from './conversation-post';
 import { getFreshlyPressedOn } from './freshly-pressed-badge';
 import GalleryPost from './gallery';
 import PostPhoto from './photo';
 import PostCardComments from './post-card-comments';
 import StandardPost from './standard';
+import { StreamPost } from './stream-post';
 import './style.scss';
 
 const noop = () => {};
@@ -40,6 +44,7 @@ class ReaderPostCard extends Component {
 		showSiteName: PropTypes.bool,
 		postKey: PropTypes.object,
 		compact: PropTypes.bool,
+		isDiscoverStream: PropTypes.bool,
 		teams: PropTypes.array,
 		isUnread: PropTypes.bool,
 		fixedHeaderHeight: PropTypes.number,
@@ -73,14 +78,18 @@ class ReaderPostCard extends Component {
 		this.props.onClick( this.props.post );
 	};
 
+	recordTitleClickout = ( event, source = 'card_title_with_modifier' ) => {
+		if ( event.target.closest( '.reader-post-card__title-link' ) ) {
+			stats.recordPermalinkClickEvent( source, this.props.post, event );
+		}
+	};
+
 	handleCardClick = ( event ) => {
 		const selection = window.getSelection && window.getSelection();
 
 		// if the click has modifier or was not primary, ignore it
 		if ( event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
-			if ( event.target.closest( '.reader-post-card__title-link' ) ) {
-				stats.recordPermalinkClick( 'card_title_with_modifier', this.props.post );
-			}
+			this.recordTitleClickout( event );
 			return;
 		}
 
@@ -92,11 +101,7 @@ class ReaderPostCard extends Component {
 
 		// declarative ignore
 		if ( event.target.closest( '.ignore-click, [rel~=external]' ) ) {
-			return;
-		}
-
-		// ignore clicks on comments
-		if ( event.target.closest( '.conversations__comment-list' ) ) {
+			this.recordTitleClickout( event, 'card_title' );
 			return;
 		}
 
@@ -115,8 +120,13 @@ class ReaderPostCard extends Component {
 			return;
 		}
 
-		// ignore clicks when highlighting text
-		if ( selection && selection.toString() ) {
+		// ignore clicks when highlighting text, except on the title link: Chrome on macOS selects
+		// the title on right-click, and bailing here would let the link open the writer's site
+		if (
+			selection &&
+			selection.toString() &&
+			! event.target.closest( '.reader-post-card__title-link' )
+		) {
 			return;
 		}
 
@@ -144,15 +154,13 @@ class ReaderPostCard extends Component {
 			teams,
 		} = this.props;
 
-		const isPostPhoto = !! ( post.display_type & DisplayTypes.PHOTO_ONLY ) && ! compact;
-		const isGalleryPost = !! ( post.display_type & DisplayTypes.GALLERY ) && ! compact;
+		const isStreamPost = !! this.props.streamKey && ! compact;
+		const standalone = ! compact && ! isStreamPost;
+		const isPostPhoto = standalone && !! ( post.display_type & DisplayTypes.PHOTO_ONLY );
+		const isGalleryPost = standalone && !! ( post.display_type & DisplayTypes.GALLERY );
 		const isVideo = !! ( post.display_type & DisplayTypes.FEATURED_VIDEO ) && ! compact;
 		const title = truncate( post.title, { length: 140, separator: /,? +/ } );
-		const isConversations = currentRoute.startsWith( '/reader/conversations' );
-		const isDiscoverPage = currentRoute.startsWith( '/discover' );
-
-		const shouldShowPostCardComments = ! isConversations;
-		const showSuggestedFollows = isDiscoverPage;
+		const isDiscoverPage = this.props.isDiscoverStream || currentRoute.startsWith( '/discover' );
 		const freshlyPressedOn = getFreshlyPressedOn( this.props.streamKey, post );
 
 		const classes = clsx( 'reader-post-card', {
@@ -163,6 +171,7 @@ class ReaderPostCard extends Component {
 			'is-unread': this.props.isUnread,
 			'is-expanded-video': isVideo && isExpanded,
 			'is-compact': compact,
+			'is-stream-post': isStreamPost,
 		} );
 
 		/* eslint-disable wpcalypso/jsx-classname-namespace */
@@ -180,6 +189,34 @@ class ReaderPostCard extends Component {
 		);
 		/* eslint-enable wpcalypso/jsx-classname-namespace */
 
+		const postOptions = (
+			<>
+				{ isDiscoverPage && ! compact && (
+					<ReaderFollowButton
+						siteId={ post.site_ID ? Number( post.site_ID ) : undefined }
+						siteUrl={ post.feed_URL || post.site_URL }
+						feedId={ post.feed_ID ? Number( post.feed_ID ) : undefined }
+						followSource={ READER_DISCOVER }
+						iconSize={ 20 }
+						followingLabel={ translate( 'Subscribed' ) }
+						onFollowToggle={ ( isFollowing ) => {
+							if ( isFollowing ) {
+								this.openSuggestedFollowsModal();
+							}
+						} }
+						railcar={ post.railcar }
+					/>
+				) }
+				<ReaderPostEllipsisMenu
+					site={ site }
+					teams={ teams }
+					post={ post }
+					showFollow
+					openSuggestedFollows={ this.openSuggestedFollowsModal }
+				/>
+			</>
+		);
+
 		// Set up post byline
 		const postByline = (
 			<PostByline
@@ -188,9 +225,8 @@ class ReaderPostCard extends Component {
 				feed={ feed }
 				showSiteName={ showSiteName }
 				showAvatar={ ! compact }
-				teams={ teams }
-				showFollow
-				openSuggestedFollows={ this.openSuggestedFollowsModal }
+				inline={ isStreamPost }
+				postOptions={ postOptions }
 				compact={ compact }
 				showBylineSecondarySiteLink={ this.props.showBylineSecondarySiteLink }
 				isUnread={ this.props.isUnread && ! ( compact && post.title ) } // Compact cards with a title show the dot on the title instead.
@@ -199,15 +235,16 @@ class ReaderPostCard extends Component {
 
 		// Set up post card
 		let readerPostCard;
-		if ( isConversations ) {
+		if ( isStreamPost ) {
 			readerPostCard = (
-				<ConversationPost
+				<StreamPost
 					post={ post }
-					title={ title }
-					postByline={ postByline }
-					commentIds={ postKey?.comments ?? [] }
-					onClick={ this.handleCardClick }
-				/>
+					freshlyPressedOn={ freshlyPressedOn }
+					onPlay={ () => expandCard( { postKey, post, site } ) }
+					isPlaying={ isExpanded }
+				>
+					{ readerPostActions }
+				</StreamPost>
 			);
 		} else if ( compact ) {
 			readerPostCard = (
@@ -222,7 +259,7 @@ class ReaderPostCard extends Component {
 					freshlyPressedOn={ freshlyPressedOn }
 					isUnread={ this.props.isUnread }
 					onClick={ this.handleCardClick }
-					openSuggestedFollows={ this.openSuggestedFollowsModal }
+					options={ postOptions }
 				>
 					{ readerPostActions }
 				</CompactPostCard>
@@ -264,11 +301,17 @@ class ReaderPostCard extends Component {
 
 		const onClick = ! isPostPhoto ? this.handleCardClick : noop;
 		return (
-			<Card ref={ this.props.itemRef } className={ classes } onClick={ onClick } tagName="article">
+			<Card
+				ref={ this.props.itemRef }
+				className={ classes }
+				onClick={ onClick }
+				onAuxClick={ this.recordTitleClickout }
+				tagName="article"
+			>
 				{ ! compact && postByline }
 				{ readerPostCard }
 				{ this.props.children }
-				{ showSuggestedFollows && post.site_ID && (
+				{ isDiscoverPage && post.site_ID && (
 					<ReaderSuggestedFollowsDialog
 						onClose={ this.onCloseSuggestedFollowModal }
 						siteId={ +post.site_ID }
@@ -277,14 +320,14 @@ class ReaderPostCard extends Component {
 						author={ feed?.blog_owner }
 					/>
 				) }
-				{ shouldShowPostCardComments && (
-					<PostCardComments
-						post={ post }
-						handleClick={ this.props.handleClick }
-						fixedHeaderHeight={ this.props.fixedHeaderHeight }
-						streamKey={ this.props.streamKey }
-					/>
-				) }
+				<PostCardComments
+					post={ post }
+					handleClick={ this.props.handleClick }
+					fixedHeaderHeight={ this.props.fixedHeaderHeight }
+					streamKey={ this.props.streamKey }
+					preview={ isStreamPost }
+					commentsApiDisabled={ this.props.commentsApiDisabled }
+				/>
 			</Card>
 		);
 	}

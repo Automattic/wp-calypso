@@ -1,5 +1,7 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { dispatch, select } from '@wordpress/data';
+import deepmerge from 'deepmerge';
+import { isRecord } from './is-record';
 import { waitForStore } from './wait-for-store';
 
 /** A theme.json `settings` or `styles` subtree. */
@@ -14,6 +16,7 @@ export interface GlobalStylesRecord {
 // store is not registered — every access stays optional.
 interface CoreSelect {
 	__experimentalGetCurrentGlobalStylesId?: () => string | undefined;
+	__experimentalGetCurrentThemeBaseGlobalStyles?: () => GlobalStylesRecord | null | undefined;
 	// An unresolved record reads as `false`, not `undefined`.
 	getEditedEntityRecord: (
 		kind: string,
@@ -68,6 +71,46 @@ export async function waitForEditedGlobalStyles(): Promise< EditedGlobalStyles |
 	);
 
 	return loaded ? getEditedGlobalStyles() : undefined;
+}
+
+// The editor's merge, from `@wordpress/global-styles-engine`, which this package doesn't depend on.
+// Unlike `utils/merge-global-styles.ts`, it merges `border` by key.
+const mergeUserOverTheme = ( theme: ThemeJson, user: ThemeJson ): ThemeJson =>
+	deepmerge( theme, user, {
+		isMergeableObject: isRecord,
+		customMerge: ( key ) =>
+			key === 'backgroundImage' ? ( _, userValue ) => userValue : undefined,
+	} );
+
+const getThemeBaseGlobalStyles = () =>
+	(
+		select( coreStore ) as CoreSelect | undefined
+	 )?.__experimentalGetCurrentThemeBaseGlobalStyles?.();
+
+/**
+ * The site's global styles as the editor applies them: the active theme's own, with the user's
+ * over them, unsaved edits included. Resolves `undefined` if either fails to load in time.
+ */
+export async function waitForMergedGlobalStyles(): Promise<
+	Required< GlobalStylesRecord > | undefined
+> {
+	await waitForStore(
+		coreStore.name,
+		() => !! getEditedGlobalStyles() && !! getThemeBaseGlobalStyles(),
+		LOAD_TIMEOUT_MS
+	);
+
+	const user = getEditedGlobalStyles()?.record;
+	const theme = getThemeBaseGlobalStyles();
+
+	if ( ! user || ! theme ) {
+		return undefined;
+	}
+
+	return {
+		settings: mergeUserOverTheme( theme.settings ?? {}, user.settings ),
+		styles: mergeUserOverTheme( theme.styles ?? {}, user.styles ),
+	};
 }
 
 /**

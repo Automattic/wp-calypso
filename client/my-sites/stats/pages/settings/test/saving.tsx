@@ -1,15 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
 import StatsSettingsPage from '..';
 import reloadPage from '../reload-page';
 
-const mockGet = jest.fn();
-const mockPost = jest.fn();
-jest.mock( 'calypso/lib/wp', () => ( {
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
 	default: {
 		req: {
@@ -18,36 +19,33 @@ jest.mock( 'calypso/lib/wp', () => ( {
 		},
 	},
 } ) );
-const mockDispatch = jest.fn();
-jest.mock( 'calypso/state', () => ( {
+const mockDispatch = vi.fn();
+vi.mock( 'calypso/state', () => ( {
 	useDispatch: () => mockDispatch,
 	useSelector: ( selector: ( state: object ) => unknown ) => selector( {} ),
 } ) );
-jest.mock( 'calypso/state/ui/selectors', () => ( {
+vi.mock( 'calypso/state/ui/selectors', () => ( {
 	getSelectedSiteId: () => 123,
 	getSelectedSiteSlug: () => 'example.com',
 } ) );
-jest.mock( '../reload-page', () => ( { __esModule: true, default: jest.fn() } ) );
-jest.mock( '../../../hooks/default-query-params', () => ( {
+vi.mock( '../reload-page', () => ( { __esModule: true, default: vi.fn() } ) );
+vi.mock( '../../../hooks/default-query-params', () => ( {
 	__esModule: true,
 	default: () => ( { retry: false } ),
 } ) );
-jest.mock( '../can-manage-stats-settings', () => ( { __esModule: true, default: () => true } ) );
-jest.mock( 'calypso/blocks/stats-navigation', () => () => null );
-jest.mock( 'calypso/components/data/document-head', () => () => null );
-jest.mock( '../../../stats-page-view-tracker', () => () => null );
-jest.mock(
-	'calypso/my-sites/stats/components/stats-main',
-	() =>
-		( { children }: { children: React.ReactNode } ) => <div>{ children }</div>
-);
+vi.mock( '../can-manage-stats-settings', () => ( { __esModule: true, default: () => true } ) );
+vi.mock( 'calypso/blocks/stats-navigation', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( '../../../stats-page-view-tracker', () => ( { default: () => null } ) );
+vi.mock( 'calypso/my-sites/stats/components/stats-main', () => ( {
+	default: ( { children }: { children: React.ReactNode } ) => <div>{ children }</div>,
+} ) );
 
 const settingsResponse = {
 	settings: {
 		admin_bar: true,
 		roles: [ 'administrator' ],
 		count_roles: [ 'administrator' ],
-		wpcom_reader_views_enabled: true,
 	},
 	roles: [
 		{ slug: 'administrator', name: 'Administrator' },
@@ -99,7 +97,7 @@ describe( 'StatsSettingsPage saving', () => {
 		mockGet.mockReset().mockResolvedValue( settingsResponse );
 		mockPost.mockReset();
 		mockDispatch.mockReset();
-		( reloadPage as jest.Mock ).mockReset();
+		( reloadPage as Mock ).mockReset();
 		window.sessionStorage.clear();
 	} );
 
@@ -111,7 +109,7 @@ describe( 'StatsSettingsPage saving', () => {
 		await userEvent.click( countedViewsToggle( 'Editor' ) );
 
 		await waitFor( () => expect( countedViewsToggle( 'Administrator' ) ).toBeDisabled() );
-		expect( screen.getByLabelText( 'Show post views for this site.' ) ).toBeDisabled();
+		expect( adminBarToggle() ).toBeDisabled();
 
 		finishSave( {
 			...settingsResponse,
@@ -152,7 +150,7 @@ describe( 'StatsSettingsPage saving', () => {
 		mockPost.mockResolvedValue( settingsResponse );
 		await renderPage();
 
-		await userEvent.click( screen.getByLabelText( 'Show post views for this site.' ) );
+		await userEvent.click( countedViewsToggle( 'Editor' ) );
 
 		await waitFor( () => expect( mockDispatch ).toHaveBeenCalledWith( SAVED_NOTICE ) );
 		expect( reloadPage ).not.toHaveBeenCalled();
@@ -186,7 +184,7 @@ describe( 'StatsSettingsPage saving', () => {
 		await waitFor( () => expect( reloadPage ).toHaveBeenCalled() );
 		await waitFor( () => expect( queryClient.isMutating() ).toBe( 0 ) );
 
-		expect( screen.getByLabelText( 'Show post views for this site.' ) ).toBeDisabled();
+		expect( countedViewsToggle( 'Editor' ) ).toBeDisabled();
 	} );
 
 	it( 'shows the reason the site gives when it refuses a save', async () => {
@@ -234,7 +232,7 @@ describe( 'StatsSettingsPage saving', () => {
 
 	it( 'ignores a saved notice request older than 30 seconds', async () => {
 		await saveAdminBarAndReload();
-		const later = jest.spyOn( Date, 'now' ).mockReturnValue( Date.now() + 31 * 1000 );
+		const later = vi.spyOn( Date, 'now' ).mockReturnValue( Date.now() + 31 * 1000 );
 		mockDispatch.mockReset();
 
 		try {
@@ -250,12 +248,12 @@ describe( 'StatsSettingsPage saving', () => {
 		mockPost.mockResolvedValue( settingsResponse );
 		await renderPage();
 
-		await userEvent.click( screen.getByLabelText( 'Show post views for this site.' ) );
+		await userEvent.click( countedViewsToggle( 'Editor' ) );
 
 		await waitFor( () =>
 			expect( mockPost ).toHaveBeenCalledWith( {
 				...SETTINGS_REQUEST,
-				body: { wpcom_reader_views_enabled: false },
+				body: { count_roles: [ 'administrator', 'editor' ] },
 			} )
 		);
 		expect( mockGet ).toHaveBeenCalledWith( SETTINGS_REQUEST );

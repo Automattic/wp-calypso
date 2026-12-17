@@ -70,6 +70,8 @@ export const usePostCommentsData = ( props ) => {
 
 	const {
 		comments: loadedComments,
+		isLoading,
+		isFetched,
 		commentsFetchingStatus,
 		fetchEarlierComments,
 		fetchLaterComments,
@@ -78,6 +80,7 @@ export const usePostCommentsData = ( props ) => {
 		siteId,
 		postId,
 		status: props.commentsFilter,
+		number: props.preview ? props.initialSize : undefined,
 		displayStatus: props.commentsFilterDisplay ?? props.commentsFilter,
 		commentTotal: props.commentCount,
 		authorId: currentUserId,
@@ -176,7 +179,10 @@ export const usePostCommentsData = ( props ) => {
 		currentUserId,
 		canUserModerateComments,
 		comments: commentsForDisplay,
+		loadedComments,
 		commentsTree: visibleCommentsTree,
+		// `isLoading` turns true again when a failed first page refetches, which would remount the list.
+		isCommentsLoading: isLoading && ! isFetched,
 		commentsFetchingStatus,
 		initialComment,
 		isInitialCommentLoading: shouldFetchStartingComment && startingComment.isLoading,

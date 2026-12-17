@@ -1,8 +1,7 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import ProgressBar from '../';
 
@@ -62,7 +61,7 @@ describe( 'ProgressBar', () => {
 		render( <ProgressBar value={ 20 } color="red" /> );
 
 		expect( screen.getByRole( 'progressbar', { name: 'progress bar' } ) ).toHaveStyle(
-			'background-color: red'
+			'background-color: rgb(255, 0, 0)'
 		);
 	} );
 

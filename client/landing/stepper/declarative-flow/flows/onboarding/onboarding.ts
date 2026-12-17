@@ -1,6 +1,14 @@
+import { fetchDomain } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
-import { isDomainMapping, isDomainTransfer } from '@automattic/calypso-products';
-import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
+import {
+	isDomainMapping,
+	isDomainMoveInternal,
+	isDomainTransfer,
+	PLAN_ECOMMERCE,
+	PLAN_FREE,
+} from '@automattic/calypso-products';
+import { browserLocation } from '@automattic/calypso-url';
+import { OnboardActions, OnboardSelect, StepperInternalSelect } from '@automattic/data-stores';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
 	clearStepPersistedState,
@@ -10,7 +18,7 @@ import {
 } from '@automattic/onboarding';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
-import { addQueryArgs, getQueryArg, getQueryArgs } from '@wordpress/url';
+import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import { useEffect, useMemo } from 'react';
 import { matchPath } from 'react-router';
@@ -21,7 +29,7 @@ import {
 	STEPPER_TRACKS_EVENT_SIGNUP_START,
 	WOO_HOSTING_SOLUTIONS_REF,
 } from 'calypso/landing/stepper/constants';
-import { getLaunchpadDestination } from 'calypso/lib/ai-launchpad';
+import { getLaunchpadDestination, getSiteSetupDestination } from 'calypso/lib/ai-launchpad';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { addSurvicate } from 'calypso/lib/analytics/survicate';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
@@ -43,7 +51,7 @@ import { State } from '../../../../../../packages/data-stores/src/plans/reducer'
 import { isPlanProductFree } from '../../../../../../packages/data-stores/src/plans/selectors';
 import { useFlowLocale } from '../../../hooks/use-flow-locale';
 import { useQuery } from '../../../hooks/use-query';
-import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
+import { ONBOARD_STORE, SITE_STORE, STEPPER_INTERNAL_STORE } from '../../../stores';
 import {
 	BLUEPRINT_BUILD_DEST_SIMPLE,
 	getBlueprintArchiveSiteSpecUrl,
@@ -62,9 +70,11 @@ import {
 } from '../../../utils/build-wow';
 import { goToCheckout } from '../../../utils/checkout';
 import { getCurrentQueryParams } from '../../../utils/get-current-query-params';
+import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/playground-woo-intent';
 import {
 	getPreselectedPlan,
 	getPreselectedStorageAddOn,
+	isPreselectedFreePlan,
 	shouldSkipPlansStep,
 } from '../../../utils/preselected-plan';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
@@ -89,10 +99,13 @@ import {
 	wowFunnelSiteHasCartItems,
 } from '../../../utils/wow-funnel-site';
 import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboarding-post-checkout-destination';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { withLocale } from '../../helpers/with-locale';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
+import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
-import { TRACKS_FLUSH_DELAY } from '../../internals/steps-repository/playground/lib/constants';
+import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
+import { markLaunchBigSkyHandoff } from '../../internals/steps-repository/launch-big-sky/handoff';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -102,6 +115,36 @@ import { getOnboardingStepperPosition } from './step-counter-config';
 import type { WowFunnelDest } from '../../../utils/wow-funnel';
 import type { DomainSuggestion } from '@automattic/api-core';
 import type { Store } from 'redux';
+
+const DOMAIN_LOOKUP_TIMEOUT_MS = 5000;
+
+// The onboard store keeps a domain the user removed at checkout, so the cart item alone does not
+// prove the domain was bought for this site. Its setup pages are an error page when wpcom has no
+// record of the domain or refuses the request, and they belong to another site when the domain
+// is already on one.
+async function isDomainOnSite( domainName: string, siteId: number ): Promise< boolean > {
+	let timer: ReturnType< typeof setTimeout > | undefined;
+	// A stalled request must not keep a paying customer on the processing screen.
+	const timeout = new Promise< boolean >( ( resolve ) => {
+		timer = setTimeout( () => resolve( true ), DOMAIN_LOOKUP_TIMEOUT_MS );
+	} );
+	const lookup = fetchDomain( domainName ).then(
+		( domain ) => ! siteId || Number( domain.blog_id ) === siteId,
+		( error ) => {
+			// wpcom answered and refused: the setup page gets the same answer. After a network error
+			// or a 5xx the purchase can still exist, and the setup page requests the domain again.
+			const status = Number( ( error as { status?: number } )?.status );
+			const isClientError = status >= 400 && status < 500;
+			return ! isClientError && ( error as Error )?.name !== 'InvalidDomainError';
+		}
+	);
+
+	try {
+		return await Promise.race( [ lookup, timeout ] );
+	} finally {
+		clearTimeout( timer );
+	}
+}
 
 /**
  * Where a funnel run lands once it is paid for.
@@ -233,7 +276,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 			pending_funnel: pending.funnelSlug,
 			blog_id: pending.blogId,
 		} );
-		window.location.assign(
+		browserLocation.assign(
 			addQueryArgs(
 				withLocale( `/setup/${ ONBOARDING_FLOW }/${ STEPS.WOW_FUNNEL_PENDING.slug }`, locale ),
 				getQueryArgs( window.location.href )
@@ -295,13 +338,13 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
 
 	// Carry the entry URL's own params, so the resumed run stays a funnel run: wow_funnel, dest
 	// and the funnel args all still have work to do downstream.
-	window.location.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
+	browserLocation.assign( addQueryArgs( plansUrl, getQueryArgs( window.location.href ) ) );
 
 	return true;
 }
 
 /**
- * Send a preview site's owner, arriving from the badge on their own share link, to the site's plans.
+ * Send a preview site's owner, arriving from the badge on their own share link, to launch it.
  *
  * The badge can't tell the owner from a visitor: being signed in to WordPress.com doesn't sign
  * them in to the preview's own domain, so every share-link viewer is sent here with the site in
@@ -309,7 +352,7 @@ async function resumeWowFunnelRun( reduxStore: Store ): Promise< boolean > {
  * @param reduxStore The Calypso store, for the logged-in check.
  * @returns True when the owner is being redirected and the flow should not render.
  */
-async function goToOwnPreviewSitePlans( reduxStore: Store ): Promise< boolean > {
+async function goToOwnPreviewSiteLaunch( reduxStore: Store ): Promise< boolean > {
 	const { preview_site: previewSite, ...args } = getQueryArgs( window.location.href );
 	if ( typeof previewSite !== 'string' || ! isUserLoggedIn( reduxStore.getState() ) ) {
 		return false;
@@ -321,12 +364,39 @@ async function goToOwnPreviewSitePlans( reduxStore: Store ): Promise< boolean > 
 		return false;
 	}
 
-	window.location.assign( addQueryArgs( `/plans/${ encodeURIComponent( previewSite ) }`, args ) );
+	browserLocation.assign(
+		addQueryArgs( '/setup/launch-site', { siteSlug: previewSite, hide_free_plan: 1, ...args } )
+	);
 	return true;
 }
 
+// The domain search marks this move on the cart item. The server refuses it without a paid plan.
+function isConnectedDomainMove( item: MinimalRequestCartProduct | null | undefined ): boolean {
+	const extra = item?.extra;
+	return (
+		!! item &&
+		isDomainMoveInternal( item ) &&
+		!! extra &&
+		'is_connected_domain_move' in extra &&
+		!! extra.is_connected_domain_move
+	);
+}
+
+// The domain items a run on the Free plan keeps. The server rejects a connected move without a
+// plan. The Free plan move dialog promises a run on the Free plan, so with a registered move
+// no paid registration stays either.
+function getFreePlanDomainCartItems(
+	domainCartItems: MinimalRequestCartProduct[]
+): MinimalRequestCartProduct[] {
+	const allowedItems = domainCartItems.filter( ( item ) => ! isConnectedDomainMove( item ) );
+
+	return allowedItems.some( isDomainMoveInternal )
+		? allowedItems.filter( isDomainMoveInternal )
+		: allowedItems;
+}
+
 async function initialize( reduxStore: Store ) {
-	if ( await goToOwnPreviewSitePlans( reduxStore ) ) {
+	if ( await goToOwnPreviewSiteLaunch( reduxStore ) ) {
 		return false as const;
 	}
 
@@ -364,11 +434,16 @@ const onboarding: FlowV2< typeof initialize > = {
 	initialize,
 	useTracksEventProps() {
 		const query = useQuery();
-		const preselectedPlan = getPreselectedPlan( query );
+		// A Playground store reports Commerce from the Playground step on. Read from the URL alone,
+		// its plan would change once the Playground adds its ID, and record a second signup start.
+		const isPlaygroundStore = isPlaygroundStoreVisit( query );
+		const preselectedPlan = isPlaygroundStore
+			? PLAN_ECOMMERCE
+			: getPreselectedPlan( query, ONBOARDING_FLOW );
 		// Reported raw, as the legacy flows reported their declared query dependencies. The
 		// coupon stands alone too: WordCamp coupon links name no plan.
 		const couponParam = query.get( 'coupon' );
-		const storageParam = preselectedPlan ? query.get( 'storage' ) : null;
+		const storageParam = preselectedPlan && ! isPlaygroundStore ? query.get( 'storage' ) : null;
 		// The legacy flow a link came from, such as `import` or `reblogging`.
 		const fromFlow = query.get( 'flow' );
 
@@ -397,8 +472,39 @@ const onboarding: FlowV2< typeof initialize > = {
 		// hand-off's processing pass must not record a second one.
 		const isSiteSelectedHandOff = useQuery().get( 'ref' ) === SITE_SELECTED_REF;
 
+		// Trying again runs site creation again, which only helps once this run has made its site:
+		// it then reuses that site and fills its cart again. Before that, it would ask for the same
+		// name again, and a refused name such as `blog_name_exists` would only be refused again. A
+		// run that asked for no name cannot tell its site apart, so it would make a second site.
+		const createdSite = useFlowState< typeof initialize >().get( 'createdSite' );
+		const canRetryProcessing = useSelect(
+			( select ) => {
+				const requestedName = getRequestedSiteName(
+					( select( ONBOARD_STORE ) as OnboardSelect ).getSiteUrl(),
+					( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDomain()
+				);
+				return (
+					( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+						?.errorReason === getProcessingErrorReason( ProcessingResult.FAILURE ) &&
+					!! requestedName &&
+					createdSite?.requestedName === requestedName
+				);
+			},
+			[ createdSite?.requestedName ]
+		);
+
+		// The cart refused an item, such as a domain that is no longer available. Trying again asks
+		// for the same item, so it would be refused again.
+		const isCartRejection = useSelect(
+			( select ) =>
+				!! ( select( STEPPER_INTERNAL_STORE ) as StepperInternalSelect ).getStepData()
+					?.isCartRejection,
+			[]
+		);
+
 		return {
 			[ STEPS.PROCESSING.slug ]: { skipSignupComplete: isSiteSelectedHandOff },
+			[ STEPS.ERROR.slug ]: { showRetry: canRetryProcessing && ! isCartRejection },
 		};
 	},
 	useStepNavigation( currentStepSlug, navigate ) {
@@ -414,17 +520,20 @@ const onboarding: FlowV2< typeof initialize > = {
 			setHideFreePlan,
 		} = useDispatch( ONBOARD_STORE ) as OnboardActions;
 		const locale = useFlowLocale();
-		const { signupDomainOrigin, planCartItem, domainCartItem, blueprint } = useSelect(
-			( select ) => ( {
-				signupDomainOrigin: ( select( ONBOARD_STORE ) as OnboardSelect ).getSignupDomainOrigin(),
-				planCartItem: ( select( ONBOARD_STORE ) as OnboardSelect ).getPlanCartItem(),
-				domainCartItem: ( select( ONBOARD_STORE ) as OnboardSelect ).getDomainCartItem(),
-				blueprint: ( select( ONBOARD_STORE ) as OnboardSelect ).getBlueprint(),
-			} ),
-			[]
-		);
+		const { signupDomainOrigin, planCartItem, domainCartItem, domainCartItems, blueprint } =
+			useSelect(
+				( select ) => ( {
+					signupDomainOrigin: ( select( ONBOARD_STORE ) as OnboardSelect ).getSignupDomainOrigin(),
+					planCartItem: ( select( ONBOARD_STORE ) as OnboardSelect ).getPlanCartItem(),
+					domainCartItem: ( select( ONBOARD_STORE ) as OnboardSelect ).getDomainCartItem(),
+					domainCartItems: ( select( ONBOARD_STORE ) as OnboardSelect ).getDomainCartItems(),
+					blueprint: ( select( ONBOARD_STORE ) as OnboardSelect ).getBlueprint(),
+				} ),
+				[]
+			);
 		const queryParams = useQuery();
-		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem );
+		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem, ONBOARDING_FLOW );
+		const isFreePlanPreselected = isPreselectedFreePlan( queryParams, ONBOARDING_FLOW );
 		const coupon = queryParams.get( 'coupon' );
 		const refParameter = queryParams.get( 'ref' );
 		// A site-selected purchase finishes in this flow, but lands and completes as that flow.
@@ -435,6 +544,8 @@ const onboarding: FlowV2< typeof initialize > = {
 		const { setShouldShowNotification } = usePurchasePlanNotification();
 
 		const playgroundId = queryParams.get( 'playground' );
+		const isPlaygroundStore = isPlaygroundStoreRun( queryParams );
+		const playgroundStoreQueryArgs = isPlaygroundStore ? { intent: 'woocommerce' } : {};
 		const buildDest = queryParams.get( 'build_dest' );
 		const blueprintArchiveSlug = getStandaloneBlueprintArchiveSlug(
 			blueprint,
@@ -565,7 +676,7 @@ const onboarding: FlowV2< typeof initialize > = {
 				}
 
 				if ( playgroundId ) {
-					params.playground = playgroundId;
+					Object.assign( params, { playground: playgroundId }, playgroundStoreQueryArgs );
 				} else if ( blueprint ) {
 					params.blueprint = blueprint;
 				}
@@ -595,11 +706,29 @@ const onboarding: FlowV2< typeof initialize > = {
 		};
 
 		/**
+		 * A Playground store buys Commerce, which the import needs. Its run starts on the Playground
+		 * step, so the entry reset doesn't seed the cart, and the cart can still hold an earlier
+		 * run's items.
+		 */
+		const seedPlaygroundStoreCart = () => {
+			setPlanCartItem( { product_slug: PLAN_ECOMMERCE } );
+			setProductCartItems( [] );
+		};
+
+		/**
 		 * With a plan already in the cart the plans step has nothing left to ask, so the flow
 		 * goes straight to site creation. The free-plan branch in the plans handler below only
 		 * applies when no plan was picked, so nothing is skipped here.
 		 */
 		const navigateAfterDomain = ( { requiresPaidPlan = false } = {} ) => {
+			// Seeded again here: a run continued in another tab starts with that tab's cart.
+			if ( isPlaygroundStore ) {
+				seedPlaygroundStoreCart();
+				setSignupCompleteFlowName( flowName );
+
+				return navigate( 'create-site', undefined, false );
+			}
+
 			// A Simple blueprint build is a free-plan run by definition, so the plans grid has
 			// nothing to ask either. Same bookkeeping as the free branch of the plans handler
 			// below. A connected or transferred domain is the exception: it needs a paid plan, so
@@ -616,7 +745,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return navigate( 'create-site', undefined, false );
 			}
 
-			if ( ! shouldSkipPlans ) {
+			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
+			// asks for one, with Free hidden.
+			if ( ! shouldSkipPlans || ( requiresPaidPlan && isFreePlanPreselected ) ) {
 				return navigate( 'plans' );
 			}
 
@@ -628,7 +759,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case 'domains':
+				case 'domains': {
 					if ( ! providedDependencies ) {
 						throw new Error( 'No provided dependencies found' );
 					}
@@ -644,26 +775,41 @@ const onboarding: FlowV2< typeof initialize > = {
 						return navigate( useMyDomainURL as typeof currentStepSlug );
 					}
 
+					const submittedDomain = providedDependencies.domainItem as
+						MinimalRequestCartProduct | undefined;
+					const submittedCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+					const pickedPlan = isFreePlanPreselected
+						? ( providedDependencies.planCartItem as MinimalRequestCartProduct | null | undefined )
+						: undefined;
+					const domainCart =
+						pickedPlan === null ? getFreePlanDomainCartItems( submittedCart ?? [] ) : submittedCart;
+
 					setSiteUrl( providedDependencies.siteUrl as string );
 					setDomain( providedDependencies.suggestion as DomainSuggestion );
-					setDomainCartItem( providedDependencies.domainItem as MinimalRequestCartProduct );
-					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
+					setDomainCartItem( pickedPlan === null ? domainCart[ 0 ] : submittedDomain );
+					setDomainCartItems( domainCart );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
-					return navigateAfterDomain();
+					// The domain warning can replace a paid choice left over after going back.
+					if ( pickedPlan !== undefined ) {
+						setPlanCartItem( pickedPlan );
+						setSignupCompleteFlowName( flowName );
+
+						return navigate( 'create-site', undefined, false );
+					}
+
+					return navigateAfterDomain( {
+						requiresPaidPlan: isConnectedDomainMove( submittedDomain ),
+					} );
+				}
 				case 'use-my-domain': {
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-						return navigate( destination as typeof currentStepSlug );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStepSlug,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					if ( providedDependencies && 'domainCartItem' in providedDependencies ) {
@@ -692,6 +838,15 @@ const onboarding: FlowV2< typeof initialize > = {
 						} else {
 							setSignupDomainOrigin( SIGNUP_DOMAIN_ORIGIN.FREE );
 						}
+
+						const freePlanDomainCartItems = getFreePlanDomainCartItems( domainCartItems ?? [] );
+						if ( freePlanDomainCartItems.length !== ( domainCartItems?.length ?? 0 ) ) {
+							setDomainCartItems( freePlanDomainCartItems );
+							// The domain step makes the first cart item the selected domain.
+							setDomainCartItem( freePlanDomainCartItems[ 0 ] );
+						} else if ( isConnectedDomainMove( domainCartItem ) ) {
+							setDomainCartItem( undefined );
+						}
 					}
 
 					// Make sure to put the rest of products into the cart, e.g. the storage add-ons.
@@ -707,6 +862,13 @@ const onboarding: FlowV2< typeof initialize > = {
 					// Success replaces location with the built site itself, so the only thing
 					// that reaches navigation here is a failed or timed-out wait.
 					return navigate( STEPS.ERROR.slug, { errorReason: 'wow_funnel_handoff_failed' } );
+				case 'error':
+					// Only shown after a processing failure. Site creation reuses the site it made and
+					// fills its cart again. Replaced so Back skips the error step.
+					if ( providedDependencies?.action === 'retry' ) {
+						return navigate( 'create-site', undefined, true );
+					}
+					return;
 				case 'post-checkout-onboarding': {
 					setShouldShowNotification( providedDependencies?.siteId as number );
 					return navigate( 'processing' );
@@ -718,8 +880,9 @@ const onboarding: FlowV2< typeof initialize > = {
 					const prompt = providedDependencies?.prompt as string | undefined;
 					const graph = providedDependencies?.graph as BuildWowGraph | undefined;
 
-					const openLegacyBuilder = () =>
-						window.location.assign(
+					const openLegacyBuilder = () => {
+						markLaunchBigSkyHandoff( siteSlug );
+						browserLocation.assign(
 							addQueryArgs( `/setup/${ SITE_SETUP_FLOW }/${ STEPS.LAUNCH_BIG_SKY.slug }`, {
 								siteSlug,
 								// Skip siteId when it's 0/falsy: useSiteData returns 0 before
@@ -731,6 +894,7 @@ const onboarding: FlowV2< typeof initialize > = {
 								...( prompt ? { prompt } : {} ),
 							} )
 						);
+					};
 
 					switch ( setupChoice ) {
 						case 'build-with-ai':
@@ -788,7 +952,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							// the build-wow start answers with it.
 							const specSiteId = siteId && String( siteId ) !== '0' ? siteId : buildWowBlogId;
 
-							window.location.assign(
+							browserLocation.assign(
 								getBuildWowSiteSpecUrl( {
 									siteSlug,
 									siteId: specSiteId,
@@ -798,16 +962,27 @@ const onboarding: FlowV2< typeof initialize > = {
 							);
 							return;
 						}
+						case 'ai-tool':
 						case 'blank-site': {
 							const site = await resolveSelect( SITE_STORE ).getSite( siteSlug );
 							const adminUrl = site?.options?.admin_url ?? `https://${ siteSlug }/wp-admin/`;
 
 							if ( refParameter === WOO_HOSTING_SOLUTIONS_REF ) {
-								window.location.assign( `${ adminUrl }admin.php?page=wc-admin` );
+								browserLocation.assign( `${ adminUrl }admin.php?page=wc-admin` );
 								return;
 							}
 
-							window.location.assign(
+							const siteSetupDestination =
+								setupChoice === 'ai-tool' && getSiteSetupDestination( site?.options, adminUrl );
+							if ( siteSetupDestination ) {
+								// Site Setup opens its AI tool view on `start=ai-tool`.
+								browserLocation.assign(
+									addQueryArgs( siteSetupDestination, { start: 'ai-tool' } )
+								);
+								return;
+							}
+
+							browserLocation.assign(
 								getLaunchpadDestination( site?.options, adminUrl ) ?? `/home/${ siteSlug }`
 							);
 							return;
@@ -825,7 +1000,7 @@ const onboarding: FlowV2< typeof initialize > = {
 						// completing the prior step (e.g. a direct URL load or page refresh).
 						// Redirect back to post-checkout-onboarding so it can set up the
 						// pending action and advance the flow normally.
-						window.location.replace(
+						browserLocation.replace(
 							addQueryArgs( withLocale( '/setup/onboarding/post-checkout-onboarding', locale ), {
 								siteSlug: siteSlugParam,
 								...( siteIdParam ? { siteId: siteIdParam } : {} ),
@@ -844,6 +1019,8 @@ const onboarding: FlowV2< typeof initialize > = {
 							locale,
 							siteSlug: dependencies.siteSlug as string,
 						} );
+					// 0 when the run has no site ID, which skips the site comparison.
+					const purchasedSiteId = Number( dependencies.siteId ?? siteIdParam ) || 0;
 					const destination = await getPostCheckoutDestination(
 						providedDependencies,
 						planCartItem,
@@ -861,7 +1038,6 @@ const onboarding: FlowV2< typeof initialize > = {
 							 * If the user comes from the Playground onboarding flow,
 							 * redirect the user back to Playground to start the import.
 							 */
-							const playgroundId = getQueryArg( window.location.href, 'playground' );
 							const redirectTo: string =
 								playgroundId &&
 								! isPlanProductFree( {} as unknown as State, planCartItem?.product_id )
@@ -869,6 +1045,7 @@ const onboarding: FlowV2< typeof initialize > = {
 											siteSlug,
 											siteId: providedDependencies.siteId,
 											playground: playgroundId,
+											...playgroundStoreQueryArgs,
 										} )
 									: addQueryArgs(
 											withLocale( '/setup/onboarding/post-checkout-onboarding', locale ),
@@ -883,8 +1060,11 @@ const onboarding: FlowV2< typeof initialize > = {
 							// The plans grid prices a coupon only from the URL.
 							const checkoutBackQueryArgs = {
 								...persistedQueryArgs,
+								...( playgroundId ? { playground: playgroundId } : {} ),
 								...( hasCustomDestination && refParameter ? { ref: refParameter } : {} ),
 								...( coupon ? { coupon } : {} ),
+								// Without it, the domain step loses the store's plan and its import.
+								...playgroundStoreQueryArgs,
 							};
 
 							const checkoutStepperPosition = getOnboardingStepperPosition(
@@ -893,7 +1073,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							);
 
 							// replace the location to delete processing step from history.
-							window.location.replace(
+							browserLocation.replace(
 								addQueryArgs( `/checkout/${ encodeURIComponent( siteSlug ) }`, {
 									// build_dest=wow, the WoW funnel (dest=editor), a reblog and an import
 									// go straight from checkout to their destination — no
@@ -935,15 +1115,23 @@ const onboarding: FlowV2< typeof initialize > = {
 							// transferred domain forces a paid plan (use-my-domain hides the free
 							// plan), and a paid funnel order's checkout redirect_to is the funnel
 							// destination itself, so it never comes back through here.
-							window.location.replace( destination );
-						} else if ( domainCartItem?.meta && isDomainMapping( domainCartItem ) ) {
+							browserLocation.replace( destination );
+						} else if (
+							domainCartItem?.meta &&
+							isDomainMapping( domainCartItem ) &&
+							( await isDomainOnSite( domainCartItem.meta, purchasedSiteId ) )
+						) {
 							// A connected domain still has to be pointed at the site once it is paid
 							// for, so finish on the setup instructions rather than the chooser or My Home.
-							window.location.replace(
+							browserLocation.replace(
 								dashboardLink( `/domains/${ domainCartItem.meta }/domain-connection-setup` )
 							);
-						} else if ( domainCartItem?.meta && isDomainTransfer( domainCartItem ) ) {
-							window.location.replace(
+						} else if (
+							domainCartItem?.meta &&
+							isDomainTransfer( domainCartItem ) &&
+							( await isDomainOnSite( domainCartItem.meta, purchasedSiteId ) )
+						) {
+							browserLocation.replace(
 								dashboardLink( `/domains/${ domainCartItem.meta }/domain-transfer-setup` )
 							);
 						} else if (
@@ -955,7 +1143,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							return navigate( 'setup-your-site-ai' );
 						} else {
 							// replace the location to delete processing step from history.
-							window.location.replace( destination );
+							browserLocation.replace( destination );
 						}
 					} else {
 						// NO_ACTION reaches here only without a siteSlug to send it back with.
@@ -963,7 +1151,12 @@ const onboarding: FlowV2< typeof initialize > = {
 						// fails at once and pushes the error step again, once per press.
 						return navigate(
 							'error' as typeof currentStepSlug,
-							{ errorReason: getProcessingErrorReason( providedDependencies.processingResult ) },
+							{
+								errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+								isCartRejection:
+									providedDependencies.processingResult === ProcessingResult.FAILURE &&
+									providedDependencies.isCartRejection,
+							},
 							true
 						);
 					}
@@ -971,17 +1164,8 @@ const onboarding: FlowV2< typeof initialize > = {
 				}
 				case 'playground':
 				case 'blueprint': {
-					const locationParams = new URLSearchParams( window.location.search );
-					if ( locationParams.get( 'intent' ) === 'woocommerce' ) {
-						const playgroundId = locationParams.get( 'playground' );
-						const destination = addQueryArgs( '/setup/entrepreneur', {
-							from: 'playground-publish',
-							...( playgroundId ? { playground: playgroundId } : {} ),
-						} );
-						// This leaves Stepper with a full page load, so give Tracks time to send the
-						// step's events and Stepper's submit event first.
-						setTimeout( () => window.location.assign( destination ), TRACKS_FLUSH_DELAY );
-						return;
+					if ( isPlaygroundStore ) {
+						seedPlaygroundStoreCart();
 					}
 					const backTo = window.location.pathname + window.location.search;
 					return navigate(
@@ -1055,10 +1239,10 @@ const onboarding: FlowV2< typeof initialize > = {
 
 				// Must follow the reset above, not precede it.
 				const query = getCurrentQueryParams();
-				const preselectedPlan = getPreselectedPlan( query );
+				const preselectedPlan = getPreselectedPlan( query, ONBOARDING_FLOW );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan ) {
+				if ( preselectedPlan && preselectedPlan !== PLAN_FREE ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 
@@ -1106,7 +1290,9 @@ const onboarding: FlowV2< typeof initialize > = {
 		// Skip the preload when this visit skips the plans step: enrolling someone in a
 		// plans-page test they never see only dilutes it.
 		useEffect( () => {
-			if ( getPreselectedPlan( getCurrentQueryParams() ) ) {
+			const query = getCurrentQueryParams();
+
+			if ( getPreselectedPlan( query, ONBOARDING_FLOW ) || isPlaygroundStoreVisit( query ) ) {
 				return;
 			}
 

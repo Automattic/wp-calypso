@@ -11,15 +11,14 @@ import { useNavigate } from '@tanstack/react-router';
 import {
 	Button,
 	CheckboxControl,
-	ExternalLink,
 	Modal,
 	Spinner,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { getPHPVersions } from 'calypso/data/php-versions';
 import { useAnalytics } from '../../../app/analytics';
@@ -109,18 +108,17 @@ function AddressField( { siteAddress }: { siteAddress: SiteAddress } ) {
 
 	return (
 		<SuffixInputControl
-			__next40pxDefaultSize
 			label={ __( 'Site address' ) }
 			suffix={ DOMAIN_SUFFIX }
 			value={ siteAddress.address }
 			// The span keeps one element mounted across every help state: swapping
 			// a bare string for an element here crashes React under Google
 			// Translate (react/react#11538).
-			help={ <span>{ help }</span> }
+			details={ <span>{ help }</span> }
 			customValidity={ invalidMessage ? { type: 'invalid', message: invalidMessage } : undefined }
 			disabled={ siteAddress.isSuggesting }
 			spellCheck="false"
-			onChange={ ( value?: string ) => siteAddress.setAddress( ( value ?? '' ).toLowerCase() ) }
+			onValueChange={ ( value ) => siteAddress.setAddress( value.toLowerCase() ) }
 		/>
 	);
 }
@@ -196,6 +194,8 @@ interface BaseConfigurationFormProps {
 	closeModal?: () => void;
 	/** Lets a surrounding modal hold itself open until the site is created. */
 	onCreatingChange?: ( isCreating: boolean ) => void;
+	/** Runs instead of closing and going to Sites, for a flow that shows the new site itself. */
+	onCreated?: ( siteId: number ) => void;
 }
 
 /**
@@ -204,10 +204,10 @@ interface BaseConfigurationFormProps {
  * free development license on a site the agency has already paid for.
  */
 type SiteConfigurationFormProps =
-	| ( BaseConfigurationFormProps & { isDevSite: true } )
+	| ( BaseConfigurationFormProps & { isDevSite: true; importSessionId?: string } )
 	| ( BaseConfigurationFormProps & { isDevSite: false; pendingSiteId: number } );
 
-function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
+export function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 	const { agencyId, closeModal, onCreatingChange, isDevSite } = props;
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
@@ -250,7 +250,7 @@ function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 					'The PHP version can be changed after your site is created via <link>Web Server Settings</link>.'
 				),
 				{
-					link: <ExternalLink href={ HOSTING_FEATURES_URL } children={ null } />,
+					link: <Link openInNewTab href={ HOSTING_FEATURES_URL } children={ null } />,
 				}
 			),
 			Edit: 'select',
@@ -303,6 +303,10 @@ function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 			trackProvisioningSite( siteId );
 			// The next site gets its own address, not the one just claimed.
 			siteAddress.refreshSuggestion();
+			if ( props.onCreated ) {
+				props.onCreated( siteId );
+				return;
+			}
 			closeModal?.();
 			navigate( { to: '/sites' } );
 		};
@@ -315,7 +319,11 @@ function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 			// A development site has no pending record to provision, so the
 			// response is the only place its id comes from.
 			provisionDevSite.mutate(
-				{ ...configuration, site_name: siteAddress.address },
+				{
+					...configuration,
+					site_name: siteAddress.address,
+					import_session_id: props.importSessionId,
+				},
 				{ onSuccess: ( { site } ) => onCreated( site.id ), onError }
 			);
 		} else {
@@ -329,7 +337,7 @@ function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 
 	return (
 		<form onSubmit={ handleSubmit }>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<AddressField siteAddress={ siteAddress } />
 				<DataForm< SiteConfigurationFormData >
 					data={ formData }
@@ -362,14 +370,14 @@ function SiteConfigurationForm( props: SiteConfigurationFormProps ) {
 						{ __( 'Create site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		</form>
 	);
 }
 
 function NothingToConfigure( { closeModal }: { closeModal?: () => void } ) {
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ __(
 					'This license has no site left to set up. If you just created one, it may still be provisioning.'
@@ -380,7 +388,7 @@ function NothingToConfigure( { closeModal }: { closeModal?: () => void } ) {
 					{ __( 'Close' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -405,9 +413,9 @@ export default function SiteConfigurationModal( {
 
 	if ( isLoadingAgency || isLoadingPendingSites ) {
 		return (
-			<VStack spacing={ 4 } alignment="center">
+			<Stack direction="column" gap="lg" align="center" justify="center">
 				<Spinner />
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -456,9 +464,9 @@ export function DevSiteConfigurationModal( { closeModal }: { closeModal: () => v
 			shouldCloseOnClickOutside={ ! isCreating }
 		>
 			{ isLoading && (
-				<VStack spacing={ 4 } alignment="center">
+				<Stack direction="column" gap="lg" align="center" justify="center">
 					<Spinner />
-				</VStack>
+				</Stack>
 			) }
 			{ ! isLoading && ! agency?.id && (
 				<Notice variant="error">

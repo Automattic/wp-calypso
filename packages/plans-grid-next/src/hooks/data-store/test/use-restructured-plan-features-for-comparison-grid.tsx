@@ -1,8 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import {
+	FEATURE_GUIDED_WEBSITE_BUILDER,
+	FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED,
+} from '@automattic/calypso-products';
+import { renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
+import useRestructuredPlanFeaturesForComparisonGrid from '../use-restructured-plan-features-for-comparison-grid';
+import type { GridPlan, PlansIntent } from '../../../types';
+import type { FeatureList } from '@automattic/calypso-products';
 
-jest.mock( 'i18n-calypso', () => ( {
+vi.mock( 'i18n-calypso', () => ( {
 	useTranslate: () => ( text: string ) => text,
 	translate: ( text: string ) => text,
 	// requireActual( calypso-products ) below reaches @automattic/components, which localizes a
@@ -11,8 +20,10 @@ jest.mock( 'i18n-calypso', () => ( {
 	useRtl: () => false,
 } ) );
 
-jest.mock( '@automattic/calypso-products', () => {
-	const actual = jest.requireActual( '@automattic/calypso-products' );
+vi.mock( '@automattic/calypso-products', async () => {
+	const actual = await vi.importActual< typeof import( '@automattic/calypso-products' ) >(
+		'@automattic/calypso-products'
+	);
 
 	return {
 		...actual,
@@ -33,11 +44,6 @@ jest.mock( '@automattic/calypso-products', () => {
 	};
 } );
 
-import { renderHook } from '@testing-library/react';
-import useRestructuredPlanFeaturesForComparisonGrid from '../use-restructured-plan-features-for-comparison-grid';
-import type { GridPlan, PlansIntent } from '../../../types';
-import type { FeatureList } from '@automattic/calypso-products';
-
 const PREMIUM = 'value_bundle';
 
 const feature = ( slug: string ) => ( { getSlug: () => slug, getTitle: () => slug } );
@@ -51,12 +57,13 @@ const ALL_FEATURES = {
 
 const GRID_PLANS = [ { planSlug: PREMIUM } ] as Omit< GridPlan, 'features' >[];
 
-function comparisonFor( intent?: PlansIntent ) {
+function comparisonFor( intent?: PlansIntent, showAiCredits?: boolean ) {
 	const { result } = renderHook( () =>
 		useRestructuredPlanFeaturesForComparisonGrid( {
 			gridPlans: GRID_PLANS,
 			allFeaturesList: ALL_FEATURES,
 			intent,
+			showAiCredits,
 		} )
 	);
 
@@ -78,5 +85,16 @@ describe( 'useRestructuredPlanFeaturesForComparisonGrid', () => {
 
 		expect( wpcomFeatures.map( ( f ) => f.getSlug() ) ).toEqual( [ 'control-feature' ] );
 		expect( comparisonGridFeatureLabels ).toEqual( { support: 'control copy' } );
+	} );
+
+	it( 'labels the guided website builder rows with the plan’s AI credits when asked to', () => {
+		const { comparisonGridFeatureLabels } = comparisonFor( undefined, true );
+
+		// The i18n mock returns the source string, so the count is not filled in here.
+		expect( comparisonGridFeatureLabels ).toEqual( {
+			support: 'experiment copy',
+			[ FEATURE_GUIDED_WEBSITE_BUILDER ]: '%(credits)s monthly AI credits',
+			[ FEATURE_GUIDED_WEBSITE_BUILDER_LIMITED ]: '%(credits)s monthly AI credits',
+		} );
 	} );
 } );

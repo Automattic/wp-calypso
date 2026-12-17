@@ -1492,6 +1492,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 
 		svg {
 			fill: #008a20;
+			color: #008a20;
 			margin-right: 8px;
 			min-width: 20px;
 		}
@@ -1728,21 +1729,6 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 		span {
 			font-size: 0.75rem;
 			color: #1e1e1e;
-		}
-	}
-
-	.jetpack-connect__logged-in-bottom {
-		.spinner__outer,
-		.spinner__inner {
-			border-top-color: #fff;
-			border-right-color: transparent;
-		}
-
-		@include breakpoint-deprecated( '<660px' ) {
-			position: absolute;
-			bottom: 24px;
-			padding-right: 20px;
-			width: fill-available;
 		}
 	}
 

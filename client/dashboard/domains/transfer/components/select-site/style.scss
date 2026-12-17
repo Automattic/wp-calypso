@@ -1,0 +1,6 @@
+.domain-transfer-select-site {
+	// Let the address shrink below its text width, so it can end in an ellipsis.
+	.dataviews-view-list__field {
+		min-width: 0;
+	}
+}

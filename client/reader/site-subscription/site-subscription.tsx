@@ -1,3 +1,4 @@
+import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
 import ReaderSiteSubscription from 'calypso/blocks/reader-site-subscription';
 import Main from 'calypso/components/main';
 import {
@@ -12,6 +13,8 @@ export type SiteSubscriptionProps = {
 	transition?: boolean;
 };
 
+const renderAddSiteIconLink = ( blogId: number ) => <ReaderAddSiteIconLink siteId={ blogId } />;
+
 const SiteSubscription = ( { blogId, subscriptionId, transition }: SiteSubscriptionProps ) => {
 	return (
 		<SubscriptionManagerContextProvider portal={ SubscriptionsPortal.Reader }>
@@ -19,7 +22,10 @@ const SiteSubscription = ( { blogId, subscriptionId, transition }: SiteSubscript
 				<div>
 					<div>
 						<Main className="site-subscriptions-manager">
-							<ReaderSiteSubscription transition={ transition } />
+							<ReaderSiteSubscription
+								transition={ transition }
+								renderSiteIconAction={ renderAddSiteIconLink }
+							/>
 						</Main>
 					</div>
 				</div>

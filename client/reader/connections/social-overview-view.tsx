@@ -41,6 +41,8 @@ interface SocialCard {
 	instance?: string;
 	/** Fediverse-only: blog host derived from webfinger. */
 	host?: string;
+	/** ATmosphere-only: PDS host, decides the network label. */
+	pdsHostname?: string | null;
 }
 
 function mapAtmosphere( c: AtmosphereConnection ): SocialCard {
@@ -51,6 +53,7 @@ function mapAtmosphere( c: AtmosphereConnection ): SocialCard {
 		handle: `@${ c.handle }`,
 		avatarUrl: c.avatar ?? null,
 		href: `/reader/atmosphere/${ c.id }/${ DEFAULT_ATMOSPHERE_TAB }`,
+		pdsHostname: c.pds_hostname,
 	};
 }
 
@@ -141,7 +144,9 @@ function SocialCardItem( { card, onClick }: { card: SocialCard; onClick: () => v
 			<div className="social-card__body">
 				<div className="social-card__name">{ displayName }</div>
 				<div className="social-card__handle">{ card.handle }</div>
-				<div className="social-card__protocol">{ getProtocolLabel( card.protocol ) }</div>
+				<div className="social-card__protocol">
+					{ getProtocolLabel( card.protocol, card.pdsHostname ) }
+				</div>
 			</div>
 		</a>
 	);
@@ -180,7 +185,7 @@ export function SocialOverviewView() {
 		const result: SpotlightConnection[] = [];
 		for ( const card of cards ) {
 			if ( card.protocol === 'atmosphere' ) {
-				result.push( { protocol: 'atmosphere', id: card.id } );
+				result.push( { protocol: 'atmosphere', id: card.id, pdsHostname: card.pdsHostname } );
 			} else if ( card.protocol === 'mastodon' ) {
 				if ( card.instance ) {
 					result.push( { protocol: 'mastodon', id: card.id, instance: card.instance } );

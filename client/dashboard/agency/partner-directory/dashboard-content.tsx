@@ -1,14 +1,9 @@
 import { agencyPartnerDirectoryApplicationMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	ExternalLink,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { sprintf, _n, __ } from '@wordpress/i18n';
+import { sprintf, __ } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import ActionList from '../../components/action-list';
 import { Card, CardBody } from '../../components/card';
@@ -23,6 +18,7 @@ import {
 	isApplicationCompleted,
 } from './lib';
 import LinkButton from './link-button';
+import NotApprovedNotice from './not-approved-notice';
 import StatusBadge from './status-badge';
 import type { DirectoryStatusBadge } from './lib';
 import type { Agency, AgencyPartnerDirectorySlug, AgencyProfile } from '@automattic/api-core';
@@ -109,9 +105,9 @@ export default function PartnerDirectoryDashboardContent( {
 	} ) );
 
 	const hasDirectoryApproval = hasApprovedDirectory( application );
-	// The "not approved" popover only auto-opens for a single, unambiguous rejection.
-	const showPopoverOnLoad =
-		directories.filter( ( { status } ) => status === 'rejected' ).length === 1;
+	const rejectedDirectories = directories
+		.filter( ( { status } ) => status === 'rejected' )
+		.map( ( { directory } ) => directory );
 
 	const onApplyNowClick = () => {
 		recordTracksEvent( 'calypso_a4a_partner_directory_dashboard_apply_now_click' );
@@ -161,34 +157,35 @@ export default function PartnerDirectoryDashboardContent( {
 				{ label }
 			</Button>
 		) : (
-			<ExternalLink href={ url }>{ label }</ExternalLink>
+			<Link openInNewTab href={ url }>
+				{ label }
+			</Link>
 		);
 
 	const learnMoreSection = (
-		<VStack spacing={ 3 } alignment="flex-start">
+		<Stack direction="column" gap="md" align="flex-start">
 			<SectionHeader level={ 3 } title={ __( 'Learn more about the program' ) } />
 			{ supportGuideLink( KB_APPROVAL_PROCESS_URL, __( 'How does the approval process work?' ) ) }
 			{ supportGuideLink( KB_PROFILE_CONTENT_URL, __( 'What can I put on my public profile?' ) ) }
-		</VStack>
+		</Stack>
 	);
 
 	const directoryStatusBadges = (
 		// The extra block-start padding separates the badges from the item title,
 		// which sits closer to plain-text descriptions than to badge chips.
-		<VStack spacing={ 2 } as="span" style={ { paddingBlockStart: '4px' } }>
+		<Stack direction="column" gap="sm" render={ <span /> } style={ { paddingBlockStart: '4px' } }>
 			{ directoryStatuses.map( ( { directory, badge } ) => (
-				<HStack key={ directory } spacing={ 2 } justify="flex-start" as="span">
+				<Stack gap="sm" align="center" justify="flex-start" render={ <span /> } key={ directory }>
 					<StatusBadge
 						badge={ badge }
-						showPopoverOnLoad={ showPopoverOnLoad }
 						expertiseUrl={ expertiseUrl }
 						recordTracksEvent={ recordTracksEvent }
 						shouldUseRouterLink={ shouldUseRouterLink }
 					/>
 					<Text>{ DIRECTORY_NAMES[ directory ] }</Text>
-				</HStack>
+				</Stack>
 			) ) }
-		</VStack>
+		</Stack>
 	);
 
 	// The application is completed: at least one directory was approved and published.
@@ -198,17 +195,17 @@ export default function PartnerDirectoryDashboardContent( {
 		).length;
 
 		return (
-			<VStack spacing={ 8 }>
+			<Stack direction="column" gap="2xl">
 				<SectionHeader
-					title={ _n(
-						'Congratulations! Your agency is now listed in our Partner Directory.',
-						'Congratulations! Your agency is now listed in our Partner Directories.',
-						approvedCount
-					) }
+					title={
+						1 === approvedCount
+							? __( 'Congratulations! Your agency is now listed in our Partner Directory.' )
+							: __( 'Congratulations! Your agency is now listed in our Partner Directories.' )
+					}
 				/>
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
+						<Stack direction="column" gap="xl">
 							{ directoryStatuses.map( ( { directory, badge } ) => {
 								const brandMeta = getBrandMeta( directory, agency );
 
@@ -219,24 +216,22 @@ export default function PartnerDirectoryDashboardContent( {
 										title={ DIRECTORY_NAMES[ directory ] }
 										description={
 											badge.key === 'approved' && brandMeta.isAvailable ? (
-												<VStack spacing={ 1 } alignment="flex-start" as="span">
-													<ExternalLink href={ brandMeta.url }>
+												<Stack direction="column" gap="xs" align="flex-start" render={ <span /> }>
+													<Link openInNewTab href={ brandMeta.url }>
 														{ sprintf(
 															/* translators: %s is the brand name, e.g. WordPress.com */
 															__( '%s Partner Directory' ),
 															DIRECTORY_NAMES[ directory ]
 														) }
-													</ExternalLink>
-													<ExternalLink href={ brandMeta.profileUrl }>
+													</Link>
+													<Link openInNewTab href={ brandMeta.profileUrl }>
 														{ __( 'Your agency’s profile' ) }
-													</ExternalLink>
-												</VStack>
+													</Link>
+												</Stack>
 											) : (
-												<VStack spacing={ 1 } alignment="flex-start" as="span">
-													{ /* No auto-open here: it would cover the congratulations screen. */ }
+												<Stack direction="column" gap="xs" align="flex-start" render={ <span /> }>
 													<StatusBadge
 														badge={ badge }
-														showPopoverOnLoad={ false }
 														expertiseUrl={ expertiseUrl }
 														recordTracksEvent={ recordTracksEvent }
 														shouldUseRouterLink={ shouldUseRouterLink }
@@ -244,13 +239,13 @@ export default function PartnerDirectoryDashboardContent( {
 													{ badge.key === 'approved' && ! brandMeta.isAvailable && (
 														<Text>{ __( 'This Partner Directory is launching soon.' ) }</Text>
 													) }
-												</VStack>
+												</Stack>
 											)
 										}
 									/>
 								);
 							} ) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 				<SectionHeader
@@ -283,12 +278,18 @@ export default function PartnerDirectoryDashboardContent( {
 					}
 				/>
 				{ learnMoreSection }
-			</VStack>
+			</Stack>
 		);
 	}
 
 	return (
-		<VStack spacing={ 8 }>
+		<Stack direction="column" gap="2xl">
+			<NotApprovedNotice
+				rejectedDirectories={ rejectedDirectories }
+				expertiseUrl={ expertiseUrl }
+				recordTracksEvent={ recordTracksEvent }
+				shouldUseRouterLink={ shouldUseRouterLink }
+			/>
 			{ showIntro && (
 				<SectionHeader
 					title={ __( 'Boost your agency’s visibility across Automattic listings.' ) }
@@ -297,7 +298,7 @@ export default function PartnerDirectoryDashboardContent( {
 					) }
 				/>
 			) }
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<SectionHeader level={ 3 } title={ __( 'How do I start?' ) } />
 				<ActionList>
 					<ActionList.ActionItem
@@ -352,7 +353,7 @@ export default function PartnerDirectoryDashboardContent( {
 						layout={ itemLayout }
 						title={ __( 'New clients will find you' ) }
 						description={ __(
-							'Your agency will appear in the Partner Directories you select and get approved for, including WordPress.com, Woo.com, Pressable.com, and Jetpack.com.'
+							'Your agency will appear in the Partner Directories you select and get approved for, including WordPress.com, WooCommerce.com, Pressable.com, and Jetpack.com.'
 						) }
 						actions={
 							<Button
@@ -372,8 +373,8 @@ export default function PartnerDirectoryDashboardContent( {
 						}
 					/>
 				</ActionList>
-			</VStack>
+			</Stack>
 			{ learnMoreSection }
-		</VStack>
+		</Stack>
 	);
 }

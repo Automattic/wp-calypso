@@ -14,10 +14,11 @@ const KEY_DOWN = 40;
 /**
  * This pattern looks for a any non-space-character
  * string prefixed with an `@` which either starts
- * at the beginning of a line or after a space
+ * at the beginning of a line or after a space.
+ * It stops at markup, such as the end of a pasted link.
  * @type {RegExp} matches @mentions
  */
-const suggestionMatcher = /(?:^|\s)@([^\s]*)$/i;
+const suggestionMatcher = /(?:^|\s)@([^\s<>]*)$/i;
 
 /**
  * Matches characters that carry special meaning inside a regular expression,
@@ -105,8 +106,8 @@ class Suggestions extends Component {
 		}
 	}
 
-	getQueryText( element ) {
-		if ( ! element.value ) {
+	getRawQueryText( element ) {
+		if ( ! element?.value ) {
 			return null;
 		}
 
@@ -114,11 +115,15 @@ class Suggestions extends Component {
 
 		const match = suggestionMatcher.exec( textBeforeCaret );
 
-		if ( ! match ) {
+		return match ? match[ 1 ] : null;
+	}
+
+	getQueryText( element ) {
+		const suggestion = this.getRawQueryText( element );
+
+		if ( suggestion === null ) {
 			return null;
 		}
-
-		const [ , suggestion ] = match;
 
 		// Escape any regex metacharacters so the suggestion can be safely used in a pattern.
 		if ( suggestion && reHasRegExpChars.test( suggestion ) ) {
@@ -181,8 +186,7 @@ class Suggestions extends Component {
 				return;
 			}
 
-			this.props.onInsertSuggestion( this.getSuggestionById(), this.state.suggestionsQuery );
-			return this.setState( { suggestionsVisible: false } );
+			return this.insertSuggestion( this.getSuggestionById() );
 		}
 
 		if ( KEY_ESC === keyCode || KEY_SPACE === keyCode ) {
@@ -193,6 +197,7 @@ class Suggestions extends Component {
 			return;
 		}
 
+		const rawQuery = this.getRawQueryText( target );
 		const query = this.getQueryText( target );
 		const matcher = queryMatcher( query );
 		const suggestions = this.props.suggestions
@@ -201,14 +206,25 @@ class Suggestions extends Component {
 
 		this.setState( {
 			suggestionsQuery: query,
+			suggestionsRawQuery: rawQuery,
 			suggestionsVisible: typeof query === 'string',
 			selectedSuggestionId: suggestions.length > 0 ? suggestions[ 0 ].ID : null,
 			suggestions,
 		} );
 	};
 
-	handleSuggestionClick = ( suggestion ) => {
-		this.props.onInsertSuggestion( suggestion, this.state.suggestionsQuery );
+	handleSuggestionClick = ( suggestion ) => this.insertSuggestion( suggestion );
+
+	// Reads the mention at the caret again: the text can have changed since the
+	// list was built, for example after a paste from the context menu. A list
+	// built for another mention is closed without inserting.
+	insertSuggestion = ( suggestion ) => {
+		const query = this.getRawQueryText( this.props.getContextEl() );
+
+		if ( query !== null && query === this.state.suggestionsRawQuery ) {
+			this.props.onInsertSuggestion( suggestion, query );
+		}
+
 		this.setState( { suggestionsVisible: false } );
 	};
 

@@ -1,36 +1,51 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-jest.mock( '@automattic/calypso-router', () => ( {
+import { readConversationsQuery } from '@automattic/api-queries';
+import page from '@automattic/calypso-router';
+import { useBreakpoint } from '@automattic/viewport-react';
+import { QueryClient } from '@tanstack/react-query';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import { vi } from 'vitest';
+import { errorNotice } from 'calypso/state/notices/actions';
+import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { ConversationsInbox } from '..';
+import { makeConversation, makeOwnComment } from '../test/helpers';
+
+vi.mock( '@automattic/calypso-router', () => ( {
 	__esModule: true,
-	default: { show: jest.fn(), replace: jest.fn() },
+	default: { show: vi.fn(), replace: vi.fn() },
 } ) );
 
 let mockIsNarrow = false;
 
-jest.mock( '@automattic/viewport-react', () => ( {
-	useBreakpoint: jest.fn( () => mockIsNarrow ),
+vi.mock( '@automattic/viewport-react', () => ( {
+	useBreakpoint: vi.fn( () => mockIsNarrow ),
 } ) );
 
-jest.mock( 'calypso/components/data/document-head', () => () => null );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 
-jest.mock( 'calypso/reader/stream/use-selected-post-commands', () => ( {
-	useSelectedPostCommands: () => ( { toggleSelectedLike: jest.fn() } ),
+vi.mock( 'calypso/reader/stream/use-selected-post-commands', () => ( {
+	useSelectedPostCommands: () => ( { toggleSelectedLike: vi.fn() } ),
 } ) );
 
-jest.mock( 'calypso/state/reader/analytics/actions', () => ( {
-	recordReaderTracksEvent: jest.fn( () => ( { type: 'READER_TRACKS_EVENT_TEST' } ) ),
+vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
+	recordReaderTracksEvent: vi.fn( () => ( { type: 'READER_TRACKS_EVENT_TEST' } ) ),
 } ) );
 
-jest.mock( 'calypso/state/notices/actions', () => ( {
-	errorNotice: jest.fn( () => ( { type: 'NOTICE_TEST' } ) ),
+vi.mock( 'calypso/state/notices/actions', () => ( {
+	errorNotice: vi.fn( () => ( { type: 'NOTICE_TEST' } ) ),
 } ) );
 
-jest.mock( '../conversation-list', () => ( {
+vi.mock( '../conversation-list', () => ( {
 	ConversationList: ( props: {
-		items: { key: string }[];
+		items: { key: string; unreadCount: number }[];
 		unreadCount: number;
 		selectedKey?: string;
+		followFocus: boolean;
 		onSelect: ( item: { key: string }, source: string ) => void;
 		onTabChange: ( tab: string ) => void;
 		onSortChange: ( sort: string ) => void;
@@ -41,13 +56,16 @@ jest.mock( '../conversation-list', () => ( {
 	} ) => (
 		<div>
 			<p>Selected: { props.selectedKey ?? 'none' }</p>
+			<p>Follows focus: { props.followFocus ? 'yes' : 'no' }</p>
+			<p>Unread: { props.unreadCount }</p>
 			{ props.markAllCount > 0 && (
 				<button onClick={ props.onMarkAllRead }>Mark { props.markAllCount } as read</button>
 			) }
 			{ props.items.map( ( item ) => (
-				<button key={ item.key } onClick={ () => props.onSelect( item, 'click' ) }>
-					{ item.key }
-				</button>
+				<div key={ item.key }>
+					<button onClick={ () => props.onSelect( item, 'click' ) }>{ item.key }</button>
+					<span>{ `${ item.key }: ${ item.unreadCount } new` }</span>
+				</div>
 			) ) }
 			<button onClick={ () => props.onTabChange( 'yours' ) }>Your comments</button>
 			<button onClick={ () => props.onTabChange( 'unread' ) }>Unread</button>
@@ -58,7 +76,7 @@ jest.mock( '../conversation-list', () => ( {
 	),
 } ) );
 
-jest.mock( '../conversation-detail', () => ( {
+vi.mock( '../conversation-detail', () => ( {
 	ConversationDetail: ( props: {
 		siteId: number;
 		postId: number;
@@ -81,18 +99,6 @@ jest.mock( '../conversation-detail', () => ( {
 	),
 } ) );
 
-import page from '@automattic/calypso-router';
-import { useBreakpoint } from '@automattic/viewport-react';
-import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import nock from 'nock';
-import { errorNotice } from 'calypso/state/notices/actions';
-import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
-import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { ConversationsInbox } from '..';
-import { makeConversation, makeOwnComment } from '../test/helpers';
-
 const BASE = 'https://public-api.wordpress.com';
 
 const unread = [
@@ -114,44 +120,64 @@ const conversationsPage = ( items = conversations, nextCursor: string | null = n
 } );
 
 let requests: string[];
+const pathOf = ( request: Request ) => {
+	const url = new URL( request.url );
+	return url.pathname + url.search;
+};
 let replyConversations: ( uri: string ) => object;
+let holdConversations: Promise< void > | undefined;
 let markReadStatus: number;
 let markReadBodies: { counts: Record< string, number > }[];
 
-const renderInbox = ( props: { siteId?: string; postId?: string } = {} ) =>
-	renderWithProvider( <ConversationsInbox { ...props } />, {
-		queryClient: new QueryClient( { defaultOptions: { queries: { retry: false } } } ),
-	} );
+let queryClient: QueryClient | undefined;
+
+const renderInbox = (
+	props: { siteId?: string; postId?: string } = {},
+	staleConversations?: typeof conversations
+) => {
+	queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	if ( staleConversations ) {
+		queryClient.setQueryData(
+			readConversationsQuery().queryKey,
+			{ pages: [ conversationsPage( staleConversations ) ], pageParams: [ undefined ] },
+			{ updatedAt: 0 }
+		);
+	}
+	return renderWithProvider( <ConversationsInbox { ...props } />, { queryClient } );
+};
 
 // The list loads asynchronously, so wait for a row before acting on it.
 const findRow = ( key: string ) => screen.findByRole( 'button', { name: key } );
 
 beforeEach( () => {
 	mockIsNarrow = false;
-	jest.mocked( page.show ).mockReset();
-	jest.mocked( page.replace ).mockReset();
-	jest.mocked( recordReaderTracksEvent ).mockClear();
+	vi.mocked( page.show ).mockReset();
+	vi.mocked( page.replace ).mockReset();
+	vi.mocked( recordReaderTracksEvent ).mockClear();
 	requests = [];
 	replyConversations = () => conversationsPage();
+	holdConversations = undefined;
 	markReadStatus = 200;
 	markReadBodies = [];
 	nock( BASE )
 		.persist()
 		.get( '/wpcom/v2/read/conversations' )
 		.query( true )
-		.reply( 200, ( uri ) => {
+		.reply( 200, async ( request: Request ) => {
+			const uri = pathOf( request );
 			requests.push( uri );
+			await holdConversations;
 			return replyConversations( uri );
 		} )
 		.get( '/wpcom/v2/read/conversations/comments' )
 		.query( true )
-		.reply( 200, ( uri ) => {
-			requests.push( uri );
+		.reply( 200, ( request: Request ) => {
+			requests.push( pathOf( request ) );
 			return {
 				comments: [
 					makeOwnComment( { postId: 300, commentId: 31 } ),
 					makeOwnComment( { postId: 300, commentId: 32 } ),
-					makeOwnComment( { postId: 400, commentId: 41 } ),
+					makeOwnComment( { postId: 400, commentId: 41, unreadNoteIds: [ 3 ] } ),
 				],
 				next_cursor: null,
 			};
@@ -160,13 +186,25 @@ beforeEach( () => {
 		.query( true )
 		.reply( 200, { notes } )
 		.post( /\/notifications\/read/ )
-		.reply( ( _uri, body ) => {
-			markReadBodies.push( body as ( typeof markReadBodies )[ number ] );
+		.reply( async ( request: Request ) => {
+			markReadBodies.push( ( await request.json() ) as ( typeof markReadBodies )[ number ] );
 			return [ markReadStatus, {} ];
 		} );
 } );
 
-afterEach( () => nock.cleanAll() );
+afterEach( async () => {
+	// A refetch still in flight would otherwise land in the next test's requests.
+	const client = queryClient;
+	queryClient = undefined;
+	if ( client ) {
+		await waitFor( () => {
+			if ( client.isFetching() ) {
+				throw new Error( 'Still fetching' );
+			}
+		} );
+	}
+	nock.cleanAll();
+} );
 
 const markedNoteIds = () =>
 	markReadBodies.map( ( { counts } ) => Object.keys( counts ).map( Number ) );
@@ -178,6 +216,28 @@ describe( 'ConversationsInbox', () => {
 		await waitFor( () =>
 			expect( page.replace ).toHaveBeenCalledWith( '/reader/conversations/inbox/10/100' )
 		);
+	} );
+
+	it( 'moves the focus with the selection only once the reader opens a conversation', async () => {
+		const user = userEvent.setup();
+		renderInbox();
+
+		await findRow( '10-p-100' );
+		await waitFor( () => expect( page.replace ).toHaveBeenCalled() );
+		expect( screen.getByText( 'Follows focus: no' ) ).toBeVisible();
+
+		await user.keyboard( 'j' );
+
+		expect( screen.getByText( 'Follows focus: yes' ) ).toBeVisible();
+	} );
+
+	it( 'auto-selects the latest conversation once a cached list is refreshed', async () => {
+		renderInbox( {}, [ conversations[ 2 ], conversations[ 0 ], conversations[ 1 ] ] );
+
+		await waitFor( () =>
+			expect( page.replace ).toHaveBeenCalledWith( '/reader/conversations/inbox/10/100' )
+		);
+		expect( page.replace ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'selects the conversation from the URL without replacing it', async () => {
@@ -237,6 +297,20 @@ describe( 'ConversationsInbox', () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 
 		expect( requests ).toHaveLength( 1 );
+	} );
+
+	it( 'refetches a cached list whose refresh marking a conversation read cancelled', async () => {
+		mockIsNarrow = true;
+		let release = () => {};
+		holdConversations = new Promise( ( resolve ) => ( release = resolve ) );
+		const user = userEvent.setup();
+		renderInbox( {}, [ conversations[ 1 ] ] );
+
+		await waitFor( () => expect( requests ).toHaveLength( 1 ) );
+		await user.click( await findRow( '10-p-200' ) );
+		release();
+
+		expect( await findRow( '10-p-100' ) ).toBeVisible();
 	} );
 
 	it( 'refetches the list when a conversation has more unread notes than it lists', async () => {
@@ -347,31 +421,39 @@ describe( 'ConversationsInbox', () => {
 		expect( await findRow( '10-p-300' ) ).toBeVisible();
 	} );
 
-	it( 'marks a comment read on a post the list has not loaded', async () => {
+	it( 'marks a post only Your comments lists read and clears its count and the badge', async () => {
 		const user = userEvent.setup();
+		// The total counts post 400, which All hasn't paged to.
+		replyConversations = () => ( { ...conversationsPage(), unread_total: 3 } );
 		renderInbox( { siteId: '10', postId: '300' } );
 
 		await findRow( '10-p-300' );
+		expect( screen.getByText( 'Unread: 3' ) ).toBeVisible();
 		await user.click( screen.getByRole( 'button', { name: 'Your comments' } ) );
-		await user.click( await findRow( '10-p-400-c-41' ) );
+		await findRow( '10-p-400' );
+		expect( screen.getByText( '10-p-400: 1 new' ) ).toBeVisible();
+
+		await user.click( screen.getByRole( 'button', { name: '10-p-400' } ) );
 
 		await waitFor( () => expect( markedNoteIds() ).toEqual( [ [ 3 ] ] ) );
+		expect( screen.getByText( '10-p-400: 0 new' ) ).toBeVisible();
+		expect( screen.getByText( 'Unread: 2' ) ).toBeVisible();
 	} );
 
-	it( 'lists your comments and opens one at that comment', async () => {
+	it( 'lists each post once on Your comments and opens it at your latest comment', async () => {
 		const user = userEvent.setup();
 		const { rerender } = renderInbox( { siteId: '10', postId: '100' } );
 
 		await findRow( '10-p-100' );
 		await user.click( screen.getByRole( 'button', { name: 'Your comments' } ) );
-		await user.click( await findRow( '10-p-300-c-32' ) );
+		await user.click( await findRow( '10-p-300' ) );
 
-		expect( screen.getByRole( 'button', { name: '10-p-300-c-31' } ) ).toBeVisible();
+		expect( screen.getAllByRole( 'button', { name: /^10-p-300/ } ) ).toHaveLength( 1 );
 		expect( page.show ).toHaveBeenCalledWith( '/reader/conversations/inbox/10/300' );
 
 		rerender( <ConversationsInbox siteId="10" postId="300" /> );
 
-		expect( screen.getByText( 'Selected: 10-p-300-c-32' ) ).toBeVisible();
+		expect( screen.getByText( 'Selected: 10-p-300' ) ).toBeVisible();
 		expect( screen.getByText( 'Start: 32' ) ).toBeVisible();
 	} );
 
@@ -397,7 +479,7 @@ describe( 'ConversationsInbox', () => {
 
 	describe( 'Tracks', () => {
 		const tracked = ( name: string ) =>
-			jest
+			vi
 				.mocked( recordReaderTracksEvent )
 				.mock.calls.filter( ( [ eventName ] ) => eventName === name )
 				.map( ( [ , properties ] ) => properties );

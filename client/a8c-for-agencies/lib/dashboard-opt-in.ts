@@ -6,7 +6,7 @@ import {
 	A4A_AI_MCP_READ_TOOLS_LINK,
 	A4A_AI_MCP_STARTER_PROMPTS_LINK,
 	A4A_AI_MCP_WRITE_TOOLS_LINK,
-	A4A_AMPLIFY_LINK,
+	A4A_PROSPECT_REPORTS_LINK,
 	A4A_DEV_TOOLS_LINK,
 	A4A_EXCLUSIVE_OFFERS_LINK,
 	A4A_LEARN_LINK,
@@ -58,9 +58,11 @@ const SITE_FEATURE_PATHS: Record< string, string > = {
  * matches wins, so more specific prefixes come first.
  */
 const DASHBOARD_PATHS: [ string, Target ][] = [
-	// The Multi-site Dashboard has no home for these yet.
-	[ A4A_AMPLIFY_LINK, null ],
+	// The Multi-site Dashboard has no home for this yet.
 	[ A4A_REPORTS_LINK, null ],
+
+	[ A4A_PROSPECT_REPORTS_LINK, '/prospect-reports' ],
+	[ '/amplify', '/prospect-reports' ],
 
 	[ A4A_OVERVIEW_LINK, '/overview' ],
 	[ A4A_EXCLUSIVE_OFFERS_LINK, '/exclusive-offers' ],
@@ -150,4 +152,33 @@ export function getDashboardPath( pathname: string, query: Query = {} ): string 
 export function getDashboardUrl( pathname: string, query: Query = {} ): string | null {
 	const path = getDashboardPath( pathname, query );
 	return path === null ? null : buildDashboardLink( 'a4a', path );
+}
+
+// Multi-site Dashboard paths and the pages of this app they came from. The
+// first page listed for a path wins.
+const CLASSIC_PATHS = new Map< string, string >();
+for ( const [ prefix, target ] of DASHBOARD_PATHS ) {
+	if ( typeof target === 'string' && ! CLASSIC_PATHS.has( target ) ) {
+		CLASSIC_PATHS.set( target, prefix );
+	}
+}
+
+/**
+ * Returns this app's URL for a Multi-site Dashboard path, keeping its query and
+ * hash. Absolute URLs and paths with no other page here come back unchanged.
+ */
+export function getClassicPath( url: string ): string {
+	const match = url.match( /^(\/(?!\/)[^?#]*)(.*)$/ );
+	if ( ! match ) {
+		return url;
+	}
+	const [ , pathname, suffix ] = match;
+	const path = pathname.replace( /\/+$/, '' ) || '/';
+
+	if ( path === '/hosting' || path.startsWith( '/hosting/' ) ) {
+		return A4A_MARKETPLACE_HOSTING_LINK + path.slice( '/hosting'.length ) + suffix;
+	}
+
+	const classicPath = CLASSIC_PATHS.get( path );
+	return classicPath ? classicPath + suffix : url;
 }

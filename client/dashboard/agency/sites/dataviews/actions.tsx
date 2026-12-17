@@ -3,14 +3,12 @@ import { __ } from '@wordpress/i18n';
 import { external, trash } from '@wordpress/icons';
 import { lazy, Suspense, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	agencySiteActivityRoute,
-	agencySiteBackupsRoute,
-	agencySiteRoute,
-	agencySiteSettingsRoute,
-	agencySiteSettingsSiteVisibilityRoute,
-	marketplaceProductsRoute,
-} from '../../../app/router/agency';
+import { productsRoute } from '../../../app-a4a/routes/products/route';
+import { agencySiteBackupsRoute } from '../../../app-a4a/routes/sites/site/backups/route';
+import { agencySiteLogsActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
+import { agencySiteSettingsRoute } from '../../../app-a4a/routes/sites/site/settings/route';
+import { agencySiteSettingsSiteVisibilityRoute } from '../../../app-a4a/routes/sites/site/settings/site-visibility/route';
 import { wpcomLink } from '../../../utils/link';
 import { urlToSlug } from '../../../utils/url';
 import {
@@ -194,7 +192,7 @@ export function useAgencyActions( {
 	// Issuing a license happens in Products; the `/marketplace` redirect lands on
 	// Hosting, which is a dead end for this action.
 	const onIssueLicense = useCallback(
-		() => navigate( { to: marketplaceProductsRoute.fullPath } ),
+		() => navigate( { to: productsRoute.fullPath } ),
 		[ navigate ]
 	);
 
@@ -221,7 +219,7 @@ export function useAgencyActions( {
 
 	const onViewActivity = useCallback(
 		( site: AgencySite ) =>
-			navigate( { to: agencySiteActivityRoute.fullPath, params: { siteSlug: site.url } } ),
+			navigate( { to: agencySiteLogsActivityRoute.fullPath, params: { siteSlug: site.url } } ),
 		[ navigate ]
 	);
 

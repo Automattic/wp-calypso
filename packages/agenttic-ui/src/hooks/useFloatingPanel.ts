@@ -1,4 +1,4 @@
-import { useMotionValue } from 'framer-motion';
+import { useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
 	type ChatPosition,

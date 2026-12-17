@@ -2,13 +2,11 @@ import {
 	Button,
 	SelectControl,
 	TextareaControl,
-	ExternalLink,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
+import { Link, Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { Card, CardBody } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
@@ -46,7 +44,7 @@ function ConfigSnippet( {
 } ) {
 	return (
 		<>
-			<HStack alignment="center" justify="space-between" spacing={ 2 }>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Text as="p" variant="muted">
 					{ file
 						? sprintf(
@@ -65,7 +63,7 @@ function ConfigSnippet( {
 					showTooltip
 					onClick={ onCopy }
 				/>
-			</HStack>
+			</Stack>
 			<TextareaControl
 				__nextHasNoMarginBottom
 				className="mcp-config-textarea"
@@ -128,14 +126,16 @@ export default function McpConnectAgent( {
 	// The documentation link belongs at the end of the last configuration card, so
 	// it stays reachable whichever setup paths this agent offers.
 	const docsLink = (
-		<ExternalLink href={ selectedAgent.docsUrl }>{ selectedAgent.docsLabel }</ExternalLink>
+		<Link openInNewTab href={ selectedAgent.docsUrl }>
+			{ selectedAgent.docsLabel }
+		</Link>
 	);
 
 	return (
-		<VStack spacing={ 4 } className="mcp-connect-agent">
+		<Stack direction="column" gap="lg" className="mcp-connect-agent">
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader level={ 3 } title={ __( 'Choose your AI assistant' ) } />
 						<SelectControl
 							__next40pxDefaultSize
@@ -149,14 +149,14 @@ export default function McpConnectAgent( {
 							} ) ) }
 							onChange={ onAgentChange }
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 
 			{ hasQuickSetup && (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Quick setup' ) } />
 							{ selectedAgent.quickSetupDescription && (
 								<Text as="p" variant="muted">
@@ -182,7 +182,7 @@ export default function McpConnectAgent( {
 									</Button>
 								</>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }
@@ -190,7 +190,7 @@ export default function McpConnectAgent( {
 			{ selectedAgent.manualSetupSnippet && (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Manual setup' ) } />
 							<ConfigSnippet
 								snippet={ selectedAgent.manualSetupSnippet }
@@ -205,7 +205,7 @@ export default function McpConnectAgent( {
 								}
 							/>
 							{ ! selectedAgent.fallbackSetup && docsLink }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }
@@ -213,7 +213,7 @@ export default function McpConnectAgent( {
 			{ selectedAgent.fallbackSetup && (
 				<Card>
 					<CardBody>
-						<VStack spacing={ 4 }>
+						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Older clients or troubleshooting' ) } />
 							<Text as="p" variant="muted">
 								{ selectedAgent.fallbackSetup.description }
@@ -234,12 +234,12 @@ export default function McpConnectAgent( {
 								}
 							/>
 							{ docsLink }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			) }
 
 			{ ! selectedAgent.manualSetupSnippet && ! selectedAgent.fallbackSetup && docsLink }
-		</VStack>
+		</Stack>
 	);
 }

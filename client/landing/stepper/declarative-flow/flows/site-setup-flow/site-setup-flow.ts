@@ -1,9 +1,12 @@
-import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { Onboard } from '@automattic/data-stores';
 import { newsletterAdminUrl } from '@automattic/newsletter-urls';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
+import {
+	useFlowState,
+	type AnyFlowInitialize,
+} from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ImporterMainPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/route';
@@ -18,6 +21,7 @@ import { useIsPluginBundleEligible } from '../../../hooks/use-is-plugin-bundle-e
 import { useSiteData } from '../../../hooks/use-site-data';
 import { useCanUserManageOptions } from '../../../hooks/use-user-can-manage-options';
 import { ONBOARD_STORE, SITE_STORE, USER_STORE } from '../../../stores';
+import { isPlaygroundStoreRun } from '../../../utils/playground-woo-intent';
 import { shouldRedirectToSiteMigration } from '../../helpers';
 import { useRedirectDesignSetupOldSlug } from '../../helpers/use-redirect-design-setup-old-slug';
 import { useLaunchpadDecider } from '../../internals/hooks/use-launchpad-decider';
@@ -119,7 +123,7 @@ const siteSetupFlow: Flow = {
 			const path = `/setup/${ fullStepPath }`.replace( /([^:])(\/\/+)/g, '$1/' );
 			const sessionId = urlQueryParams.get( 'sessionId' );
 
-			return window.location.assign(
+			return browserLocation.assign(
 				addQueryArgs( { siteSlug, from, sessionId, origin: `site-setup/${ currentStep }` }, path )
 			);
 		};
@@ -130,6 +134,15 @@ const siteSetupFlow: Flow = {
 			featuresForGoals.push( Onboard.SiteGoal.Write );
 
 			return featuresForGoals.length > 0 ? featuresForGoals : undefined;
+		};
+
+		const cleanUpAfterFlow = () => {
+			// Clean-up the store so that if onboard for new site will be launched it will be launched with no preselected values
+			resetOnboardStoreWithSkipFlags( [ 'skipPendingAction', 'skipIntent' ] );
+
+			// After finishing the site setup flow, we can safely clean the signup destination cookie.
+			// This will prevent undesired redirects to the /site-setup from the Plans page after the onboarding flow is finished.
+			clearSignupDestinationCookie();
 		};
 
 		const exitFlow = ( to: string ) => {
@@ -203,18 +216,12 @@ const siteSetupFlow: Flow = {
 					Promise.all( pendingActions )
 						// Refetch the site to get the latest data, including the new intent.
 						.then( () => dispatch( requestSite( siteSlug ) ) )
-						.then( () => window.location.assign( redirectionUrl ) );
+						.then( () => browserLocation.assign( redirectionUrl ) );
 				} );
 			} );
 
 			navigate( 'processing' );
-
-			// Clean-up the store so that if onboard for new site will be launched it will be launched with no preselected values
-			resetOnboardStoreWithSkipFlags( [ 'skipPendingAction', 'skipIntent' ] );
-
-			// After finishing the site setup flow, we can safely clean the signup destination cookie.
-			// This will prevent undesired redirects to the /site-setup from the Plans page after the onboarding flow is finished.
-			clearSignupDestinationCookie();
+			cleanUpAfterFlow();
 		};
 
 		const { getPostFlowUrl, initializeLaunchpadState } = useLaunchpadDecider( {
@@ -223,7 +230,7 @@ const siteSetupFlow: Flow = {
 		} );
 
 		useRedirectDesignSetupOldSlug( currentStep, navigate );
-		const { get } = useFlowState();
+		const { get } = useFlowState< AnyFlowInitialize >();
 		const entryPoint = get( 'flow' )?.entryPoint;
 
 		function submit( providedDependencies: ProvidedDependencies = {} ) {
@@ -267,26 +274,19 @@ const siteSetupFlow: Flow = {
 					const entryPoint = get( 'flow' )?.entryPoint;
 
 					if ( shouldRedirectToSiteMigration( currentStep, platform, origin, entryPoint ) ) {
-						const useReprint = config.isEnabled( 'migration/reprint-flow' );
-						const step = useReprint
-							? STEPS.SITE_MIGRATION_IDENTIFY
-							: STEPS.SITE_MIGRATION_HOW_TO_MIGRATE;
-						return window.location.assign(
+						return browserLocation.assign(
 							addQueryArgs(
 								{
 									siteSlug,
 									siteId,
 									from,
-									ref: entryPoint,
-									...( useReprint && {
-										manualPlatform: 'wordpress',
-										ref: entryPoint || urlQueryParams.get( 'ref' ),
-										sessionId: urlQueryParams.get( 'sessionId' ),
-										source: urlQueryParams.get( 'source' ),
-										flags: urlQueryParams.get( 'flags' ),
-									} ),
+									manualPlatform: 'wordpress',
+									ref: entryPoint || urlQueryParams.get( 'ref' ),
+									sessionId: urlQueryParams.get( 'sessionId' ),
+									source: urlQueryParams.get( 'source' ),
+									flags: urlQueryParams.get( 'flags' ),
 								},
-								`/setup/${ SITE_MIGRATION_FLOW }/${ step.slug }`
+								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`
 							)
 						);
 					}
@@ -344,7 +344,13 @@ const siteSetupFlow: Flow = {
 
 				case 'importerPlayground': {
 					// The step waits for the import, so the site is ready here.
-					return exitFlow( `/home/${ siteId ?? siteSlug }` );
+					if ( isPlaygroundStoreRun( urlQueryParams ) ) {
+						// A store lands in wp-admin. Leaving without exitFlow keeps the Sell intent the
+						// Commerce site was created with. Replaced, so Back can't import the store again.
+						cleanUpAfterFlow();
+						return browserLocation.replace( adminUrl || `/home/${ siteId || siteSlug }` );
+					}
+					return exitFlow( `/home/${ siteId || siteSlug }` );
 				}
 
 				case 'trialAcknowledge': {
@@ -381,7 +387,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					return goToFlow( `site-migration?siteSlug=${ siteSlug }` );
@@ -396,14 +402,14 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					// Importers launched from the wp-admin Newsletter UI (e.g. the Substack
 					// importer in the Subscribers screen) should return there, not to the
 					// importer list.
 					if ( entryPoint === 'wp-admin-newsletter-ui' && adminUrl ) {
-						return window.location.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
+						return browserLocation.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
 					}
 
 					return navigate( addQueryArgs( { origin, siteSlug }, 'importList' ) );
@@ -414,7 +420,7 @@ const siteSetupFlow: Flow = {
 					}
 
 					if ( entryPoint === 'wp-admin-importers-list-direct-importer' ) {
-						return window.location.assign( `${ adminUrl }import.php` );
+						return browserLocation.assign( `${ adminUrl }import.php` );
 					}
 
 					if ( urlQueryParams.get( 'option' ) === 'content' ) {
@@ -517,7 +523,7 @@ const siteSetupFlow: Flow = {
 	},
 
 	useSideEffect() {
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< AnyFlowInitialize >();
 		const urlQueryParams = useQuery();
 		const ref = urlQueryParams.get( 'ref' );
 

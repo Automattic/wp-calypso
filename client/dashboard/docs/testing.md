@@ -1,179 +1,98 @@
-# Testing Strategy
+# Testing
 
-The testing strategy for the dashboard aims to ensure reliability, maintainability, and performance. Since it's a UI heavy project, E2E testing is a key to ensure trust while iterating on the dashboard.
+Prefer fewer tests. Add one only if breaking the behavior would stop someone from finishing a task, or cost them data, money or access. Before you add one, check whether an existing test already covers it or could with a small change. Follow these rules even when nearby tests don't.
 
-## E2E Testing
+## Test Types
 
-### Currently
+| Type          | Entry point                                   | Lives in                                       | Tests only                                                                          |
+| ------------- | --------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| **E2E**       | Real browser, real backend                    | `test/e2e/specs/dashboard/`                    | Critical flows across pages                                                         |
+| **Route**     | `renderRoute( url )` with the real route tree | `test/route.test.ts` next to `route.ts`        | The wiring: the URL resolves, guards redirect, search params are kept or normalized |
+| **Component** | `render( <X { ...props } /> )`                | `test/<file>.test.tsx` next to the component   | What the component does: screens, cards, modals, forms, all the same                |
+| **Function**  | Call it, or `renderHook()`                    | `test/<file>.test.ts` next to the util or hook | Logic in a file under a `utils/` or `hooks/` folder                                 |
 
-We're using Calypso's existing infrastructure, which separates the actual tests (`specs`) from so-called "page objects" (and optionally "components"). The latter represent pages (e.g. `DashboardPage`) with specific methods for interaction and inspection:
+## Every Test
 
-- test/e2e/specs/dashboard/
-- packages/calypso-e2e/src/lib/pages/dashboard-page.ts
+Do:
 
-The setup itself lacks centralised documentation, IMO, particularly around decrypting the secrets necessary to letting Playwright run Calypso. What we get in return is a system that has already solved many problems (user authentication, etc.).
+- Prove the test can fail: break the line of code it covers.
+- Name the top-level `describe()` after what the file tests: `<SiteSettingsPhpScreen>`, `usePersistentVisitCounter`, `/sites/$siteSlug/settings`.
+- Name a test after what the user sees: `shows …`, `redirects to …`.
+- Keep fixtures to the fields the assertions need. Remove a field and run the file to check.
 
-### Next
+Don't:
 
-Consider a lighter, less abstracted way of writing tests, without page objects. I don't think the new dashboard justifies the added complexity.
+- Add a test just because the PR fixes a bug. The same bar applies.
+- Add a test to make up for testing steps you couldn't run in a browser. Say you skipped them instead.
+- Add a test for copy, styling or a refactor that changes no behavior.
+- Repeat what `test/dashboard/vitest-setup.ts` does: importing `jest-dom`, `nock.cleanAll()`, `vi.clearAllMocks()`.
+- Add comments that narrate the test.
 
-## Unit Testing
+## Route
 
-### File Naming
+Example: [`sites/site/test/route.test.ts`](../app-dotcom/routes/sites/site/test/route.test.ts)
 
-A file in a `test/` folder that contains `describe`/`it`/`test` blocks must be named `*.test.ts` or `*.test.tsx`. Unsuffixed files in `test/` are reserved for fixtures and helpers.
+Do:
 
-### Integration Tests
+- Write one test per route, `renders`, that asserts the screen's heading.
+- Add one test per guard or access check.
+- Group tests that need the same state: `while the site turns Atomic`.
+- Import the lazy screen, its layout, its error component and its redirect targets at the top of the file, in that order: the screen, its own layout and error component, its parents' layouts from the nearest, then the rest.
+- Import fixtures and mock helpers from `test-utils/render-route.tsx` only, `defaultUser` and `queryClient` included: importing `test-utils` first loads the config before `render-route` mocks it.
+- Build URLs and request paths from the fixtures: `` `/domains/${ testDomain.domain }/dns` ``. A variant is a spread: `{ ...testSite, is_wpcom_atomic: true }`.
+- Set up in this order: feature flags, the helpers from the outermost route's data in, then `nock()` for the screen's own requests.
+- Mock a request with its helper when there is one. Write `nock()` for an error reply or a reply the helper can't give.
 
-Use `@testing-library/react` to test whole slices of the front-end dashboard and to allow more user-focused assertions.
+Don't:
 
-Use the `render()` function from `client/dashboard/test-utils.tsx`, which will render your component with context providers so that hooks work as expected. You can also avoid some manual mocking by using `nock` to mock and assert against network requests.
+- Mock what `renderRoute()` already mocks for the routes above the pages.
+- Assert screen content beyond the heading.
+- Call `beforeLoad`, `loader` or `validateSearch` directly.
+- Test what a screen does with a search param. That's a component test.
 
-`render()` only registers a root route, so `useParams()` and `useSearch()` return nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. Pick the setup by what the code needs:
+## Component
 
-- It only reads a param or search value: pass the value in as a prop and test the component with `render()`.
-- It reads or writes route search, or builds links from route objects: build the real route tree and a test router, as `domains/dataviews/test/field-domain-name.test.tsx` does. Prefer this over mocking `app/router/*` modules, whose mocks break whenever the code reads a route object they don't define.
+Examples: [a list](../app-dotcom/routes/sites/test/index.test.tsx), [a form](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx), [a card](../sites/scan/components/scan-card/test/index.test.tsx), [a card with a request and a snackbar](../domains/domain-list/components/domain-upsell-card/test/index.test.tsx)
 
-### Mocking Network Requests
+Do:
 
-Use `nock` to intercept HTTP requests made by queries and mutations. All dashboard API calls go through `https://public-api.wordpress.com`.
+- Group a screen's tests by section: `header`, `notices`, `cards`.
+- In a screen test, check which child components show. Test what a child shows in that child's test.
 
-```tsx
-import nock from 'nock';
-```
+Don't:
 
-Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
+- Find elements by test ID, class, `selector` or `.parentElement`: give the component an accessible name.
+- Add a test to check that something doesn't show. Test the case where it shows.
 
-**URL path rules:**
+## Function
 
-- `apiNamespace: 'wpcom/v2'` → path starts with `/wpcom/v2/…`
-- REST API (no namespace) → path starts with `/rest/v1.1/…`
+Examples: [a hook](../app/survicate/test/use-visit-counter.test.tsx), [a utility](../utils/test/date-range-search.test.ts)
 
-**Intercepting a query (GET):**
+Don't:
 
-```tsx
-nock( 'https://public-api.wordpress.com' )
-	.get( `/wpcom/v2/sites/${ siteId }/hosting/error-logs` )
-	.query( true ) // match any query string
-	.reply( 200, { data: { logs: [], total_results: 0, scroll_id: null } } );
-```
+- Test a helper inside a component's folder on its own: test it through the component.
+- Test a one-line util on its own: `isP2()` is covered by `button is disabled for P2s`.
 
-**Intercepting a mutation (POST):**
+## Mocking
 
-```tsx
-const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		// optionally inspect the request body
-		return true;
-	} )
-	.reply( 200, { calypso_preferences: {} } );
+Do:
 
-// …trigger the mutation…
+- Turn a feature flag on or off with `config.enable()` or `config.disable()`, and reset it in `afterEach`.
+- Assign an experiment by writing the assignment to `localStorage`, as [`account-recovery-interstitial`](../app/account-recovery-interstitial/test/index.test.tsx) does.
+- Assert a snackbar with `select( noticesStore ).getNotices()`.
+- Put a mock in `beforeEach` only when every test needs it. When one test needs a different site, each test mocks its own: nock answers with the first mock that matches.
+- Add a helper to `test-utils/render-route.tsx` for a request the routes above a page make, or one that route tests in different areas mock with the same reply. A request only one area makes stays a `nock()` in its tests.
 
-// Optionally assert all endpoints in the scope have been called.
-expect( scope.isDone() ).toBe( true );
-```
+Don't:
 
-**DELETE requests:** `wpcom.req.post( { method: 'DELETE', … } )` sends an actual HTTP
-DELETE, so use `.delete()` not `.post()`:
+- Mock dashboard components or hooks, including `app/locale` (the test user is already `en`) and `app/shopping-cart` (mock its requests).
+- Mock `@wordpress/data` to check snackbars, as some older tests do.
+- Leave unused mocks: nothing warns you about them. To check one, remove it and run the file.
+- Use `nock.delay()` to test a loading state: on a slow run, the reply can arrive before the check. Make the reply wait for a promise, and resolve it after the check.
+- Write data into the query cache by hand with `setQueryData`, even to make a test faster: mock the request. Seed the cache only as a last resort, when the test checks a cache state that a mocked request can't produce, such as data that's out of date.
 
-```tsx
-nock( 'https://public-api.wordpress.com' )
-	.delete( `/wpcom/v2/sites/${ productionSiteId }/staging-site/${ stagingSiteId }` )
-	.reply( 200, {} );
-```
+## Traps
 
-**Tips:**
-
-- Avoid `nock.delay()` — it leaves open handles causing "Jest did not exit" warnings.
-- Use `scope.isDone()` to assert the request was actually made.
-- Use `.query( true )` when you don't care about specific query string values.
-
-#### Asserting the request body
-
-Assert the request body inside nock's body callback using Jest matchers, then use
-`scope.isDone()` to verify the request was actually made.
-
-```tsx
-const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		expect( body ).toEqual(
-			expect.objectContaining( {
-				my_key: 'strict string check',
-				some_string: expect.any( String ),
-				pi: expect.closeTo( 3.14 ),
-			} )
-		);
-		return true;
-	} )
-	.reply( 200, { calypso_preferences: {} } );
-
-// …trigger the mutation…
-
-await waitFor( () => {
-	expect( scope.isDone() ).toBe( true );
-} );
-```
-
-### Mocking Query Cache Data
-
-Do not mock `@tanstack/react-query` or `@automattic/api-queries`. If the data which needs to be mocked can not be done at the network level (e.g. staging site delete progress), create a fresh `QueryClient` and pass it to `render()` in your test function.
-
-Wherever possible, prefer to mock network requests (see above).
-
-```tsx
-import { QueryClient } from '@tanstack/react-query';
-import { render } from '../../test-utils';
-
-const queryClient = new QueryClient();
-queryClient.setQueryData( [ 'staging-site', 1, 'is-deleting' ], true );
-
-render( <MyComponent />, { queryClient } );
-```
-
-### Mocking Modules: use ES imports, not `require()`
-
-Do not use inline `require()` to load a mocked module "after" `jest.mock()` is set up. Jest hoists `jest.mock()` calls above all imports, so a top-level ES import already receives the mocked version. Inline `require()` is also an ESLint error (`@typescript-eslint/no-require-imports`).
-
-```tsx
-// ❌ Bad: lazy require to "get the mock"
-test( 'saves preferences', () => {
-	// eslint-disable-next-line @typescript-eslint/no-require-imports
-	const { userPreferencesMutation } = require( '@automattic/api-queries' );
-	userPreferencesMutation.mockReturnValue( /* … */ );
-} );
-```
-
-```tsx
-// ✅ Good: top-level import + cast
-import { userPreferencesMutation } from '@automattic/api-queries';
-
-jest.mock( '@automattic/api-queries' );
-
-test( 'saves preferences', () => {
-	( userPreferencesMutation as jest.Mock ).mockReturnValue( /* … */ );
-} );
-```
-
-Deferred loading is only genuinely needed with `jest.resetModules()`, `jest.isolateModules()`, or `jest.doMock()` — and even then prefer `await import()` over `require()`.
-
-One exception: a `jest.mock()` factory runs before imports are initialized, so it cannot reference top-level imports. Inside a factory, use `jest.requireActual()`:
-
-```tsx
-jest.mock( 'some-module', () => {
-	const { createElement } = jest.requireActual( 'react' );
-	// …
-} );
-```
-
-### Utility Function Tests
-
-Some utility functions do little more than destructure or perform a single boolean operation.
-
-When adding test coverage for utility functions:
-
-1. **Check complexity.** Does it have regex, date parsing, validation logic, or multiple edge cases?
-2. **If no:** Write an integration test for a component that uses the utility. Do not create an isolated test file.
-3. **If yes:** Write isolated unit tests covering edge cases.
-
-**Example:** A simple utility like `isP2()` should get coverage from an integration test like `"button is disabled for P2s"`, not its own test file.
+- **Creating your own `QueryClient`:** set `staleTime: Infinity`. Otherwise, on a slow run, the component can request the same data twice, and the second request has no mock.
+- **Rendering a screen that reads data with `useSuspenseQuery`:** use `await renderLoaded()`, as the [Domains test](../app-dotcom/routes/domains/test/index.test.tsx) does. With `render()`, the screen suspends, and React holds back what replaces a loading fallback for 300 ms, so every test waits that long. Use `render()` to test a loading state.
+- **Checking the URL after `router.history.push()`:** use `router.history.location.search`. `window.location` updates a moment later, so you could be checking the old URL.

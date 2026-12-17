@@ -1,6 +1,7 @@
-import { __experimentalVStack as VStack, ExternalLink, Spinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { Text } from '../../../components/text';
 
@@ -45,14 +46,14 @@ export function TipaltiPayoutSettings( {
 	}, [ iframeUrl ] );
 
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Text>
 				{ createInterpolateElement(
 					__(
 						'Enter your bank details to start receiving payments through <a>Tipalti</a>, our secure payments platform.'
 					),
 					{
-						a: <ExternalLink href="https://tipalti.com/" children={ null } />,
+						a: <Link openInNewTab href="https://tipalti.com/" children={ null } />,
 					}
 				) }
 			</Text>
@@ -64,6 +65,6 @@ export function TipaltiPayoutSettings( {
 					<iframe title={ iframeTitle } src={ iframeUrl } width="100%" height={ iframeHeight } />
 				) }
 			</div>
-		</VStack>
+		</Stack>
 	);
 }

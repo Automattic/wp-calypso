@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { animate, type PanInfo, useMotionValue } from 'framer-motion';
+import { animate, MotionGlobalConfig, type PanInfo, useMotionValue } from 'motion/react';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { STYLE_CONSTANTS } from '../utils/constants';
 import {
 	useFloatingPanelPosition,
@@ -12,8 +12,8 @@ import {
 import type { ChatSize } from '../types';
 
 // Spy on animate while keeping the real implementation so the springs still run.
-vi.mock( 'framer-motion', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import( 'framer-motion' ) >();
+vi.mock( 'motion/react', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( 'motion/react' ) >();
 	return { ...actual, animate: vi.fn( actual.animate ) };
 } );
 const animateSpy = vi.mocked( animate );
@@ -500,8 +500,9 @@ describe( 'useFloatingPanelPosition', () => {
 
 			// Repeated grow keeps pinning the (new) right edge: 500 pre-grow width
 			// this time, Δ = 100, x = 300 - 100 = 200.
+			// `jump`, not `set`: `set` leaves the first spring running, and a later frame of it can overwrite x.
 			await act( async () => {
-				result.x.set( 300 );
+				result.x.jump( 300 );
 			} );
 			animateSpy.mockClear();
 			await act( async () => {
@@ -753,6 +754,13 @@ describe( 'useFloatingPanelPosition', () => {
 		} );
 
 		it( 'leaves the minimize animation running — it targets state, not the viewport', async () => {
+			// Freeze the frame clock so the minimize spring can't settle before the resize, which it
+			// did on busy CI agents, where its few hundred milliseconds could pass between two `act` calls.
+			MotionGlobalConfig.useManualTiming = true;
+			onTestFinished( () => {
+				MotionGlobalConfig.useManualTiming = false;
+			} );
+
 			harness = renderHook( { freeDrag: true, chatState: 'expanded' } );
 			await harness.render();
 			const result = harness.captured.current!;

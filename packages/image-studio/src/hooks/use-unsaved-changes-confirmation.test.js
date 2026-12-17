@@ -8,17 +8,18 @@
  * - Clean exit (no changes): runs onExit( false ).
  */
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { useUnsavedChangesConfirmation } from './use-unsaved-changes-confirmation';
 
 // Store selector and action mocks
-const mockGetHasUnsavedChanges = jest.fn();
-const mockGetHasUpdatedMetadata = jest.fn();
-const mockGetLastSavedAttachmentId = jest.fn();
-const mockSetIsExitConfirmed = jest.fn();
+const mockGetHasUnsavedChanges = vi.fn();
+const mockGetHasUpdatedMetadata = vi.fn();
+const mockGetLastSavedAttachmentId = vi.fn();
+const mockSetIsExitConfirmed = vi.fn();
 
 // Mock @wordpress/data
-jest.mock( '@wordpress/data', () => ( {
-	useSelect: jest.fn( ( callback ) =>
+vi.mock( '@wordpress/data', () => ( {
+	useSelect: vi.fn( ( callback ) =>
 		callback( ( storeName ) => {
 			if ( storeName === 'image-studio' ) {
 				return {
@@ -30,7 +31,7 @@ jest.mock( '@wordpress/data', () => ( {
 			return {};
 		} )
 	),
-	useDispatch: jest.fn( ( storeName ) => {
+	useDispatch: vi.fn( ( storeName ) => {
 		if ( storeName === 'image-studio' ) {
 			return {
 				setIsExitConfirmed: mockSetIsExitConfirmed,
@@ -41,29 +42,18 @@ jest.mock( '@wordpress/data', () => ( {
 } ) );
 
 // Mock @wordpress/element
-jest.mock( '@wordpress/element', () => ( {
-	useState: jest.requireActual( '@wordpress/element' ).useState,
-	useCallback: jest.requireActual( '@wordpress/element' ).useCallback,
-	useEffect: jest.requireActual( '@wordpress/element' ).useEffect,
-} ) );
+vi.mock( '@wordpress/element', async () => {
+	const actual = await vi.importActual( '@wordpress/element' );
+	return {
+		useState: actual.useState,
+		useCallback: actual.useCallback,
+		useEffect: actual.useEffect,
+	};
+} );
 
 // Mock store
-jest.mock( '../store', () => ( {
+vi.mock( '../store', () => ( {
 	store: 'image-studio',
-} ) );
-
-// Tracking mocks (referenced lazily so module-init order does not matter)
-const mockTrackCloseWarningShown = jest.fn();
-const mockTrackCloseWarningKeptGenerating = jest.fn();
-const mockTrackCloseWarningStopped = jest.fn();
-
-jest.mock( '../utils/tracking', () => ( {
-	trackImageStudioFeatureClipCloseWarningShown: ( ...args ) =>
-		mockTrackCloseWarningShown( ...args ),
-	trackImageStudioFeatureClipCloseWarningKeptGenerating: ( ...args ) =>
-		mockTrackCloseWarningKeptGenerating( ...args ),
-	trackImageStudioFeatureClipCloseWarningStopped: ( ...args ) =>
-		mockTrackCloseWarningStopped( ...args ),
 } ) );
 
 describe( 'useUnsavedChangesConfirmation', () => {
@@ -72,10 +62,10 @@ describe( 'useUnsavedChangesConfirmation', () => {
 	let mockOnExit;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		mockOnSave = jest.fn().mockResolvedValue( undefined );
-		mockOnDiscard = jest.fn().mockResolvedValue( undefined );
-		mockOnExit = jest.fn().mockResolvedValue( undefined );
+		vi.clearAllMocks();
+		mockOnSave = vi.fn().mockResolvedValue( undefined );
+		mockOnDiscard = vi.fn().mockResolvedValue( undefined );
+		mockOnExit = vi.fn().mockResolvedValue( undefined );
 
 		mockGetHasUnsavedChanges.mockReturnValue( false );
 		mockGetHasUpdatedMetadata.mockReturnValue( false );
@@ -343,7 +333,7 @@ describe( 'useUnsavedChangesConfirmation', () => {
 		it( 'does not register keydown listener when there are no unsaved changes', () => {
 			mockGetHasUnsavedChanges.mockReturnValue( false );
 
-			const addEventListenerSpy = jest.spyOn( document, 'addEventListener' );
+			const addEventListenerSpy = vi.spyOn( document, 'addEventListener' );
 
 			renderHook( () =>
 				useUnsavedChangesConfirmation( {
@@ -389,8 +379,8 @@ describe( 'useUnsavedChangesConfirmation', () => {
 		it( 'removes keydown listener on unmount', () => {
 			mockGetHasUnsavedChanges.mockReturnValue( true );
 
-			const addEventListenerSpy = jest.spyOn( document, 'addEventListener' );
-			const removeEventListenerSpy = jest.spyOn( document, 'removeEventListener' );
+			const addEventListenerSpy = vi.spyOn( document, 'addEventListener' );
+			const removeEventListenerSpy = vi.spyOn( document, 'removeEventListener' );
 
 			const { unmount } = renderHook( () =>
 				useUnsavedChangesConfirmation( {
@@ -412,167 +402,6 @@ describe( 'useUnsavedChangesConfirmation', () => {
 
 			addEventListenerSpy.mockRestore();
 			removeEventListenerSpy.mockRestore();
-		} );
-	} );
-
-	describe( 'generation in progress (Feature Clip)', () => {
-		it( 'opens the close dialog in the generation variant and does not exit', () => {
-			mockGetHasUnsavedChanges.mockReturnValue( false );
-
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: true,
-				} )
-			);
-
-			act( () => {
-				result.current.handleRequestClose();
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( true );
-			expect( result.current.closeDialogVariant ).toBe( 'generation' );
-			expect( mockOnExit ).not.toHaveBeenCalled();
-			expect( mockTrackCloseWarningShown ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'uses the generation variant even when there are also unsaved changes', () => {
-			mockGetHasUnsavedChanges.mockReturnValue( true );
-
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: true,
-				} )
-			);
-
-			act( () => {
-				result.current.handleRequestClose();
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( true );
-			expect( result.current.closeDialogVariant ).toBe( 'generation' );
-			expect( mockOnExit ).not.toHaveBeenCalled();
-		} );
-
-		it( 'handleConfirmKeepGenerating closes the dialog without exiting', () => {
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: true,
-				} )
-			);
-
-			act( () => {
-				result.current.handleRequestClose();
-			} );
-			expect( result.current.isConfirmDialogOpen ).toBe( true );
-
-			act( () => {
-				result.current.handleConfirmKeepGenerating();
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( false );
-			expect( mockOnExit ).not.toHaveBeenCalled();
-			expect( mockTrackCloseWarningKeptGenerating ).toHaveBeenCalledTimes( 1 );
-		} );
-
-		it( 'handleConfirmStopAndClose exits and toggles isExiting', async () => {
-			let exitResolve;
-			const exitPromise = new Promise( ( resolve ) => {
-				exitResolve = resolve;
-			} );
-			mockOnExit.mockReturnValue( exitPromise );
-
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: true,
-				} )
-			);
-
-			act( () => {
-				result.current.handleRequestClose();
-			} );
-			expect( result.current.isConfirmDialogOpen ).toBe( true );
-
-			let stopPromise;
-			act( () => {
-				stopPromise = result.current.handleConfirmStopAndClose();
-			} );
-
-			await act( async () => {
-				await Promise.resolve();
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( false );
-			expect( result.current.isExiting ).toBe( true );
-			expect( mockOnExit ).toHaveBeenCalledWith( false );
-			expect( mockTrackCloseWarningStopped ).toHaveBeenCalledTimes( 1 );
-
-			await act( async () => {
-				exitResolve();
-				await stopPromise;
-			} );
-
-			expect( result.current.isExiting ).toBe( false );
-		} );
-
-		it( 'intercepts ESC and opens the generation variant when no unsaved changes', () => {
-			mockGetHasUnsavedChanges.mockReturnValue( false );
-
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: true,
-				} )
-			);
-
-			const escapeEvent = new window.KeyboardEvent( 'keydown', {
-				key: 'Escape',
-				bubbles: true,
-				cancelable: true,
-			} );
-
-			act( () => {
-				document.dispatchEvent( escapeEvent );
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( true );
-			expect( result.current.closeDialogVariant ).toBe( 'generation' );
-			expect( escapeEvent.defaultPrevented ).toBe( true );
-		} );
-
-		it( 'does not warn or change behavior when generation is not in progress', async () => {
-			mockGetHasUnsavedChanges.mockReturnValue( false );
-			mockGetHasUpdatedMetadata.mockReturnValue( false );
-
-			const { result } = renderHook( () =>
-				useUnsavedChangesConfirmation( {
-					onSave: mockOnSave,
-					onDiscard: mockOnDiscard,
-					onExit: mockOnExit,
-					isGenerationInProgress: false,
-				} )
-			);
-
-			await act( async () => {
-				await result.current.handleRequestClose();
-			} );
-
-			expect( result.current.isConfirmDialogOpen ).toBe( false );
-			expect( mockOnExit ).toHaveBeenCalledWith( false );
-			expect( mockTrackCloseWarningShown ).not.toHaveBeenCalled();
 		} );
 	} );
 

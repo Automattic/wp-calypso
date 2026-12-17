@@ -26,7 +26,6 @@ import { localize } from 'i18n-calypso';
 import { Component, ComponentProps, useEffect } from 'react';
 import { connect } from 'react-redux';
 import PlanThankYouCard from 'calypso/blocks/plan-thank-you-card';
-import QueryPreferences from 'calypso/components/data/query-preferences';
 import HappinessSupport from 'calypso/components/happiness-support';
 import Loading from 'calypso/components/loading';
 import Main from 'calypso/components/main';
@@ -39,7 +38,6 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { isExternal } from 'calypso/lib/url';
 import {
 	domainManagementList,
-	domainManagementRoot,
 	domainManagementTransferInPrecheck,
 } from 'calypso/my-sites/domains/paths';
 import { GoogleWorkspaceSetUpThankYou } from 'calypso/my-sites/email/google-workspace-set-up-thank-you';
@@ -49,8 +47,6 @@ import { useSelector } from 'calypso/state';
 import { fetchAtomicTransfer } from 'calypso/state/atomic-transfer/actions';
 import { transferStates } from 'calypso/state/atomic-transfer/constants';
 import { getCurrentUser, isCurrentUserEmailVerified } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
-import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import getAtomicTransfer from 'calypso/state/selectors/get-atomic-transfer';
 import getCheckoutUpgradeIntent from 'calypso/state/selectors/get-checkout-upgrade-intent';
 import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
@@ -63,6 +59,7 @@ import { requestThenActivate } from 'calypso/state/themes/actions';
 import { IAppState } from 'calypso/state/types';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { logStashEvent } from '../src/lib/analytics';
+import { STUDIO_CHECKOUT_TYPE } from '../studio-return/round-trip';
 import CheckoutThankYouHeader from './header';
 import HundredYearThankYou from './hundred-year-thank-you';
 import { useCheckoutReceipt } from './receipt';
@@ -74,6 +71,7 @@ import JetpackSearchThankYou from './redesign-v2/pages/jetpack-search';
 import PlanOnlyThankYou from './redesign-v2/pages/plan-only';
 import { isRefactoredForThankYouV2 } from './redesign-v2/utils';
 import StudioHandoff from './studio-handoff';
+import StudioThankYou from './studio-thank-you';
 import TransferPending from './transfer-pending';
 import './style.scss';
 import {
@@ -86,10 +84,10 @@ import {
 } from './utils';
 import type { ReceiptData, ReceiptPurchase } from './receipt';
 import type { FindPredicate } from './utils';
-import type { SitesPlansResult } from '../src/hooks/product-variants';
 import type { SitePluginsResponse } from '@automattic/api-core';
 import type { OnboardActions, SiteDetails } from '@automattic/data-stores';
 import type { UserData } from 'calypso/lib/user/user';
+import type { SitesPlansResult } from 'calypso/state/sites/plans/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
 declare global {
@@ -125,8 +123,6 @@ export interface CheckoutThankYouConnectedProps {
 	selectedSiteSlug: string | null;
 	siteHomeUrl: string;
 	isGravatarDomain: boolean;
-	hasReceivedRemotePreferences: boolean;
-	hasDashboardOptIn: boolean;
 	fetchAtomicTransfer: ( siteId: number ) => void;
 	fetchSitePlans: ( siteId: number ) => void;
 	fetchSiteDomains: ( siteId: number ) => void;
@@ -333,11 +329,14 @@ export class CheckoutThankYou extends Component<
 		}
 
 		return (
-			this.props.hasReceivedRemotePreferences &&
 			( ! this.props.selectedSite || this.props.sitePlans.hasLoadedFromServer ) &&
 			this.props.hasLoadedReceipts
 		);
 	};
+
+	// Any thank-you URL can carry `checkout_type=studio`, so a site's page keeps its own next steps.
+	isStudioThankYou = () =>
+		this.props.checkoutType === STUDIO_CHECKOUT_TYPE && ! this.props.selectedSite;
 
 	isGenericReceipt = () => {
 		return ! this.props.receiptId;
@@ -492,12 +491,7 @@ export class CheckoutThankYou extends Component<
 		let delayedTransferPurchase: ReceiptPurchase | undefined;
 
 		if ( ! this.isDataLoaded() ) {
-			return (
-				<>
-					<QueryPreferences />
-					{ this.renderLoading() }
-				</>
-			);
+			return this.renderLoading();
 		}
 
 		const [ , predicate ] = getDomainPurchaseTypeAndPredicate( purchases );
@@ -530,13 +524,15 @@ export class CheckoutThankYou extends Component<
 
 		/** REFACTORED REDESIGN */
 		if ( isRefactoredForThankYouV2( this.props ) ) {
-			let pageContent = null;
+			let pageContent;
 			const domainPurchase = getDomainPurchase( purchases );
 			const gSuiteOrExtraLicenseOrGoogleWorkspace = purchases.find(
 				isGSuiteOrExtraLicenseOrGoogleWorkspace
 			);
 
-			if ( this.props.receipt && isOnlyDomainTransfers( purchases ) ) {
+			if ( this.isStudioThankYou() ) {
+				pageContent = <StudioThankYou purchases={ purchases } />;
+			} else if ( this.props.receipt && isOnlyDomainTransfers( purchases ) ) {
 				pageContent = (
 					<DomainBulkTransferThankYou
 						purchases={ purchases }
@@ -587,11 +583,7 @@ export class CheckoutThankYou extends Component<
 				this.props.domainOnlySiteFlow
 			) {
 				if ( domainPurchases.length > 1 ) {
-					const domainsUrl = this.props.hasDashboardOptIn
-						? dashboardLink( '/domains' )
-						: domainManagementRoot();
-
-					window.location.replace( domainsUrl );
+					window.location.replace( dashboardLink( '/domains' ) );
 
 					return this.renderLoading();
 				}
@@ -758,8 +750,6 @@ const ConnectedCheckoutThankYou = connect(
 			selectedSiteSlug: getSiteSlug( state, siteId ),
 			siteHomeUrl: getSiteHomeUrl( state, siteId ),
 			isGravatarDomain: hasGravatarDomainQueryParam( state ),
-			hasReceivedRemotePreferences: hasReceivedRemotePreferences( state ),
-			hasDashboardOptIn: hasDashboardOptIn( state ),
 		};
 	},
 	{

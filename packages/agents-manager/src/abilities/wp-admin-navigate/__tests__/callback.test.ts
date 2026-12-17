@@ -1,14 +1,6 @@
-/**
- * @jest-environment jsdom
- */
-jest.mock( '../../../utils/agent-session', () => ( {
-	getActiveSessionId: jest.fn( () => 'tab-session' ),
-} ) );
-jest.mock( '../../../utils/tracks', () => ( {
-	...jest.requireActual( '../../../utils/tracks' ),
-	recordAgentsManagerTracksEvent: jest.fn(),
-} ) );
-
+/// <reference types="vitest/jsdom" />
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../../utils/tracks';
 import {
 	completePendingNavigation,
@@ -17,6 +9,16 @@ import {
 } from '../../../utils/wp-admin-navigation-state';
 import { wpAdminNavigateCallback } from '../callback';
 
+vi.mock( '../../../utils/agent-session', () => ( {
+	getActiveSessionId: vi.fn( () => 'tab-session' ),
+} ) );
+vi.mock( '../../../utils/tracks', async () => ( {
+	...( await vi.importActual< typeof import( '../../../utils/tracks' ) >(
+		'../../../utils/tracks'
+	) ),
+	recordAgentsManagerTracksEvent: vi.fn(),
+} ) );
+
 const STORAGE_KEY = 'agents-manager-pending-navigation';
 
 function storedState() {
@@ -24,24 +26,19 @@ function storedState() {
 }
 
 beforeEach( () => {
-	jest.useFakeTimers();
-	jest.clearAllMocks();
+	// Before the fake clock: clearing stored state queues a jsdom storage event timer.
 	sessionStorage.clear();
-	// A writable stub, so the redirect assignment does not hit jsdom's
-	// unimplemented navigation.
-	Reflect.deleteProperty( window, 'location' );
-	( window as { location: unknown } ).location = {
-		origin: 'https://example.wordpress.com',
-		href: 'https://example.wordpress.com/wp-admin/index.php',
-		pathname: '/wp-admin/index.php',
-		search: '',
-		reload: jest.fn(),
-	};
+	vi.useFakeTimers();
+	vi.clearAllMocks();
+	jsdom.reconfigure( { url: 'https://example.wordpress.com/wp-admin/index.php' } );
+	vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+	vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
 } );
 
 afterEach( () => {
-	jest.useRealTimers();
-	jest.restoreAllMocks();
+	vi.useRealTimers();
+	vi.restoreAllMocks();
+	jsdom.reconfigure( { url: 'http://localhost/' } );
 } );
 
 describe( 'wpAdminNavigateCallback', () => {
@@ -64,17 +61,17 @@ describe( 'wpAdminNavigateCallback', () => {
 			toolCallId: 'call-1',
 			toolId: 'wp_admin__navigate',
 		} );
-		expect( window.location.href ).not.toBe( '/wp-admin/plugins.php' );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 
-		jest.advanceTimersByTime( 1000 );
-		expect( window.location.href ).toBe( '/wp-admin/plugins.php' );
+		vi.advanceTimersByTime( 1000 );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/wp-admin/plugins.php' );
 	} );
 
 	it( 'normalizes the destination, keeping the query and dropping the hash', async () => {
 		const result = await wpAdminNavigateCallback( {
 			path: '/wp-admin/./edit.php?post_type=page#top',
 		} );
-		jest.advanceTimersByTime( 1000 );
+		vi.advanceTimersByTime( 1000 );
 
 		expect( result.result.success ).toBe( true );
 		expect( storedState().destination ).toBe( '/wp-admin/edit.php?post_type=page' );
@@ -122,50 +119,48 @@ describe( 'wpAdminNavigateCallback', () => {
 
 		expect( result.result.success ).toBe( false );
 		expect( sessionStorage.getItem( STORAGE_KEY ) ).toBeNull();
-		expect( jest.getTimerCount() ).toBe( 0 );
+		expect( vi.getTimerCount() ).toBe( 0 );
 		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'refuses to navigate when storing the state fails — no page could answer the call', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
-		jest.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
 			throw new Error( 'quota exceeded' );
 		} );
 
 		const result = await wpAdminNavigateCallback( { path: '/wp-admin/plugins.php' } );
 
 		expect( result.result.success ).toBe( false );
-		expect( jest.getTimerCount() ).toBe( 0 );
-		expect( window.location.href ).not.toBe( '/wp-admin/plugins.php' );
+		expect( vi.getTimerCount() ).toBe( 0 );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 		expect( error ).toHaveBeenCalled();
 		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'reloads for a same-page destination instead of a no-op assignment', async () => {
 		const result = await wpAdminNavigateCallback( { path: '/wp-admin/index.php#section' } );
-		jest.advanceTimersByTime( 1000 );
+		vi.advanceTimersByTime( 1000 );
 
 		expect( result.result.success ).toBe( true );
-		expect( window.location.reload ).toHaveBeenCalled();
-		expect( window.location.href ).toBe( 'https://example.wordpress.com/wp-admin/index.php' );
+		expect( browserLocation.reload ).toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 
-	it( 're-dispatches the pending event at redirect time, before the URL changes', async () => {
+	it( 're-dispatches the pending event at redirect time, before the redirect', async () => {
 		// The re-dispatch re-arms the hook's `beforeunload` probe on the
 		// pre-redirect page, ahead of the unsaved-changes dialog.
-		const hrefsAtDispatch: string[] = [];
-		const onPending = () => hrefsAtDispatch.push( window.location.href );
+		const redirectedAtDispatch: boolean[] = [];
+		const onPending = () =>
+			redirectedAtDispatch.push( vi.mocked( browserLocation.assign ).mock.calls.length > 0 );
 		window.addEventListener( NAVIGATION_PENDING_EVENT, onPending );
 
 		await wpAdminNavigateCallback( { path: '/wp-admin/plugins.php' } );
-		jest.advanceTimersByTime( 1000 );
+		vi.advanceTimersByTime( 1000 );
 		window.removeEventListener( NAVIGATION_PENDING_EVENT, onPending );
 
-		expect( hrefsAtDispatch ).toEqual( [
-			'https://example.wordpress.com/wp-admin/index.php',
-			'https://example.wordpress.com/wp-admin/index.php',
-		] );
-		expect( window.location.href ).toBe( '/wp-admin/plugins.php' );
+		expect( redirectedAtDispatch ).toEqual( [ false, false ] );
+		expect( browserLocation.assign ).toHaveBeenCalledWith( '/wp-admin/plugins.php' );
 	} );
 
 	it.each( [
@@ -174,9 +169,9 @@ describe( 'wpAdminNavigateCallback', () => {
 	] )( 'skips the redirect when the call was %s during the delay', async ( _case, arrange ) => {
 		await wpAdminNavigateCallback( { path: '/wp-admin/plugins.php' } );
 		arrange();
-		jest.advanceTimersByTime( 1000 );
+		vi.advanceTimersByTime( 1000 );
 
-		expect( window.location.href ).toBe( 'https://example.wordpress.com/wp-admin/index.php' );
-		expect( window.location.reload ).not.toHaveBeenCalled();
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
+		expect( browserLocation.reload ).not.toHaveBeenCalled();
 	} );
 } );

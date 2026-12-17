@@ -5,14 +5,11 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { Card } from '../../components/card';
@@ -44,14 +41,16 @@ const INTRO_VIDEO_URL =
 	'https://automattic.wordpress.com/wp-content/uploads/2026/11/automattic-agencies-msd-intro-01.mp4';
 
 /**
- * The first visit after the agency switches, on whichever agency page they land on first,
+ * The first visit after the agency moves to the new dashboard, on whichever agency page they land on first,
  * since links from the classic dashboard forward to the matching page.
  */
 export function useWelcomeNoticeEligibility() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
-	// Agencies moved here for good, like new sign-ups, can't switch back, so the notice's way back doesn't apply.
+	// New sign-ups start here, so there's nothing new to welcome them to.
 	const isOptedIn =
-		isOnNewAgencyDashboard( agency ) && agency?.dashboard_opt_in?.value !== 'forced-opt-in';
+		isOnNewAgencyDashboard( agency ) &&
+		( agency?.dashboard_opt_in?.value !== 'forced-opt-in' ||
+			agency?.dashboard_opt_in?.source === 'rollout' );
 	const { data: seenAt, isFetched } = useQuery( {
 		...userPreferenceQuery( SEEN_PREFERENCE ),
 		enabled: isOptedIn,
@@ -85,6 +84,19 @@ export default function WelcomeNotice() {
 	const { mutate: saveSeen } = useMutation( userPreferenceOptimisticMutation( SEEN_PREFERENCE ) );
 	const markSeen = () => saveSeen( agency?.dashboard_opt_in?.updated_at ?? '' );
 	const isOwner = agency?.user?.role === OWNER_ROLE;
+	const isMoved = agency?.dashboard_opt_in?.source === 'rollout';
+	let description: string = __(
+		'We’ve redesigned the portal so it’s easier to find what you need and act on it. Your clients, sites, Marketplace, referrals, and earnings are now grouped in one place, and each site’s details page has everything about that site. It feels familiar across Automattic’s products and suggests next steps based on where your agency is, to help you reach the next tier.'
+	);
+	if ( ! isMoved ) {
+		description = isOwner
+			? __(
+					'All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
+				)
+			: __(
+					'Your agency owner turned on the new dashboard. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
+				);
+	}
 
 	const hasRecordedView = useRef( false );
 	useEffect( () => {
@@ -155,13 +167,14 @@ export default function WelcomeNotice() {
 					__next40pxDefaultSize
 				/>
 				<div className="a4a-dashboard-welcome-notice-grid">
-					<VStack
-						className="a4a-dashboard-welcome-notice-content"
-						spacing={ 4 }
-						alignment="flex-start"
+					<Stack
+						direction="column"
+						gap="lg"
+						align="flex-start"
 						justify="flex-start"
+						className="a4a-dashboard-welcome-notice-content"
 					>
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Heading
 								id="a4a-dashboard-welcome-notice-heading"
 								level={ 2 }
@@ -169,23 +182,19 @@ export default function WelcomeNotice() {
 								weight={ 500 }
 								lineHeight="28px"
 							>
-								{ __( 'Welcome to the new Automattic for Agencies experience' ) }
+								{ isMoved
+									? __( 'Welcome to your new agency portal' )
+									: __( 'Welcome to the new Automattic for Agencies experience' ) }
 							</Heading>
 							<Text
 								variant={ isProminent ? undefined : 'muted' }
 								size={ isProminent ? 13 : undefined }
 								lineHeight="20px"
 							>
-								{ isOwner
-									? __(
-											'You’re getting an early look at the new dashboard before it comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
-										)
-									: __(
-											'Your agency owner turned on an early look at the new dashboard, which comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
-										) }
+								{ description }
 							</Text>
-						</VStack>
-						<VStack className="a4a-dashboard-welcome-notice-chapters" spacing={ 2 }>
+						</Stack>
+						<Stack direction="column" gap="sm" className="a4a-dashboard-welcome-notice-chapters">
 							<Text
 								id="a4a-dashboard-welcome-notice-chapters-label"
 								variant="muted"
@@ -233,7 +242,7 @@ export default function WelcomeNotice() {
 									</li>
 								) ) }
 							</ol>
-						</VStack>
+						</Stack>
 						<Button
 							className="a4a-dashboard-welcome-notice-cta"
 							variant="primary"
@@ -242,7 +251,7 @@ export default function WelcomeNotice() {
 						>
 							{ __( 'Take the tour' ) }
 						</Button>
-					</VStack>
+					</Stack>
 					<video
 						ref={ videoRef }
 						className="a4a-dashboard-welcome-notice-video"

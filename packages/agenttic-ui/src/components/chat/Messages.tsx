@@ -1,4 +1,4 @@
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
@@ -241,6 +241,11 @@ export function Messages( {
 									description={ errorNotice.message }
 									url={ errorNotice.action?.href }
 									onClick={ errorNotice.action?.onClick }
+									links={
+										errorNotice.action?.href && errorNotice.secondaryAction?.href
+											? [ errorNotice.action, errorNotice.secondaryAction ]
+											: undefined
+									}
 								/>
 							) : (
 								<Notice { ...errorNotice } className={ styles.errorNotice } />

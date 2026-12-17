@@ -4,17 +4,13 @@ import {
 	JetpackLicenseSortField,
 } from '@automattic/api-core';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
-import {
-	ExternalLink,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link, Stack } from '@wordpress/ui';
 import { Text as DashboardText } from '../../../components/text';
-import { DEFAULT_PER_PAGE } from '../../../sites/dataviews/views';
+import { TextBlur } from '../../../components/text-blur';
+import { DEFAULT_PER_PAGE } from '../../../sites/site-list/dataviews/views';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
 import { crossoverLinkProps } from '../../crossover/store';
 import {
@@ -33,6 +29,7 @@ import {
 	isPressableLicense,
 	isPressableTitanLicense,
 	isRecentlyTransferred,
+	isWooCommerceSiteLicense,
 } from './license-status';
 import LicenseStatusBadge from './status-badge';
 import TransferredBadge from './transferred-badge';
@@ -140,15 +137,20 @@ export function recordLicenseViewChanges(
 
 export const getLicenseId = ( license: JetpackLicense ) => String( license.license_id );
 
+// Roughly the width of a store hostname, so the column doesn't jump when it resolves.
+const SITE_PLACEHOLDER_LENGTH = 16;
+
 export function SiteCell( {
 	license,
 	isAgencyOwner,
 	isProvisioning,
+	isResolvingSite,
 	onManageSite,
 }: {
 	license: JetpackLicense;
 	isAgencyOwner: boolean;
 	isProvisioning: boolean;
+	isResolvingSite: boolean;
 	onManageSite: ( license: JetpackLicense ) => void;
 } ) {
 	if ( isPressableTitanLicense( license ) ) {
@@ -157,9 +159,9 @@ export function SiteCell( {
 	}
 	if ( isPressableLicense( license ) && ! license.revoked_at ) {
 		return isAgencyOwner ? (
-			<ExternalLink { ...crossoverLinkProps( 'pressable', () => onManageSite( license ) ) }>
+			<Link openInNewTab { ...crossoverLinkProps( 'pressable', () => onManageSite( license ) ) }>
 				{ __( 'Manage in Pressable' ) }
-			</ExternalLink>
+			</Link>
 		) : (
 			<Text variant="muted">{ __( 'Managed by agency owner' ) }</Text>
 		);
@@ -167,15 +169,18 @@ export function SiteCell( {
 	if ( isBundleParent( license ) ) {
 		return <Text variant="muted">—</Text>;
 	}
-	if ( ! license.siteurl ) {
-		return (
-			<Text variant="muted">
-				{ isProvisioning ? __( 'Being created…' ) : __( 'Not assigned' ) }
-			</Text>
-		);
-	}
 	return (
-		<ExternalLink href={ license.siteurl }>{ getSiteHostname( license.siteurl ) }</ExternalLink>
+		<TextBlur isBlurred={ isResolvingSite } length={ SITE_PLACEHOLDER_LENGTH }>
+			{ license.siteurl ? (
+				<Link openInNewTab href={ license.siteurl }>
+					{ getSiteHostname( license.siteurl ) }
+				</Link>
+			) : (
+				<Text variant="muted">
+					{ isProvisioning ? __( 'Being created…' ) : __( 'Not assigned' ) }
+				</Text>
+			) }
+		</TextBlur>
 	);
 }
 
@@ -213,24 +218,41 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 	const badges = getRenewalBadges( license );
 	const labels = getRenewalBadgeLabels();
 	return (
-		<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
-			<DashboardText
-				intent={ badges.includes( 'expired' ) ? 'error' : undefined }
-				style={ { whiteSpace: 'nowrap' } }
-			>
-				{ formatDate( parseDateAsUTC( expiry ), locale, { dateStyle: 'medium', timeZone: 'UTC' } ) }
-			</DashboardText>
-			{ badges.length > 0 && (
-				<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
-					{ badges.map( ( badge ) => (
-						<Badge key={ badge } intent={ RENEWAL_BADGE_INTENT[ badge ] }>
-							{ labels[ badge ] }
-						</Badge>
-					) ) }
-				</HStack>
-			) }
-		</HStack>
+		<Stack direction="column">
+			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
+				<DashboardText
+					intent={ badges.includes( 'expired' ) ? 'error' : undefined }
+					style={ { whiteSpace: 'nowrap' } }
+				>
+					{ formatDate( parseDateAsUTC( expiry ), locale, {
+						dateStyle: 'medium',
+						timeZone: 'UTC',
+					} ) }
+				</DashboardText>
+				{ badges.length > 0 && (
+					<Stack gap="sm" align="center" justify="flex-start">
+						{ badges.map( ( badge ) => (
+							<Badge key={ badge } intent={ RENEWAL_BADGE_INTENT[ badge ] }>
+								{ labels[ badge ] }
+							</Badge>
+						) ) }
+					</Stack>
+				) }
+			</Stack>
+			<BillingTermLine license={ license } />
+		</Stack>
 	);
+}
+
+function BillingTermLine( { license }: { license: JetpackLicense } ) {
+	const unit = license.subscription?.billing_interval_unit;
+	if ( unit === 'year' ) {
+		return <Text variant="muted">{ __( 'Yearly' ) }</Text>;
+	}
+	if ( unit === 'month' ) {
+		return <Text variant="muted">{ __( 'Monthly' ) }</Text>;
+	}
+	return null;
 }
 
 function TitanTrialLine( { license, locale }: { license: JetpackLicense; locale: string } ) {
@@ -260,8 +282,8 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 	const isTitan = isPressableTitanLicense( license );
 	const inboxes = license.quantity ?? 0;
 	return (
-		<VStack spacing={ 0 }>
-			<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
+		<Stack direction="column">
+			<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 				<Text weight={ 500 }>{ getLicenseProductName( license ) }</Text>
 				{ isBundleParent( license ) && (
 					<Text variant="muted">×{ formatNumber( license.quantity ?? 0 ) }</Text>
@@ -281,7 +303,7 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 				{ transferredUntil && isRecentlyTransferred( license ) && (
 					<TransferredBadge billedFrom={ transferredUntil } locale={ locale } />
 				) }
-			</HStack>
+			</Stack>
 			{ isTitan && <TitanTrialLine license={ license } locale={ locale } /> }
 			{ clientEmail && (
 				<Text variant="muted" title={ clientEmail }>
@@ -290,7 +312,7 @@ export function ProductCell( { license, locale }: { license: JetpackLicense; loc
 					} ) }
 				</Text>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -298,11 +320,13 @@ export function getLicenseFields( {
 	locale,
 	isAgencyOwner,
 	provisioningLicenseKeys,
+	isLoadingWooCommerceSites,
 	onManageSite,
 }: {
 	locale: string;
 	isAgencyOwner: boolean;
 	provisioningLicenseKeys: Set< string >;
+	isLoadingWooCommerceSites: boolean;
 	onManageSite: ( license: JetpackLicense ) => void;
 } ): Field< JetpackLicense >[] {
 	const statusLabels = getLicenseStatusLabels();
@@ -354,6 +378,7 @@ export function getLicenseFields( {
 					license={ item }
 					isAgencyOwner={ isAgencyOwner }
 					isProvisioning={ provisioningLicenseKeys.has( item.license_key ) }
+					isResolvingSite={ isLoadingWooCommerceSites && isWooCommerceSiteLicense( item ) }
 					onManageSite={ onManageSite }
 				/>
 			),

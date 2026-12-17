@@ -63,7 +63,8 @@ compute_flag() {
 	local spec_paths=""
 
 	changed="${E2E_CHANGED_FILES-$(git diff --name-only refs/remotes/origin/trunk...HEAD)}"
-	e2e_changed="$(grep -E "^(test/e2e/|packages/calypso-e2e/)" <<<"$changed" || true)"
+	# .yarnrc.yml holds the dependency catalog, which sets the E2E packages' ranges too.
+	e2e_changed="$(grep -E "^(test/e2e/|packages/calypso-e2e/|\.yarnrc\.yml$)" <<<"$changed" || true)"
 
 	# No E2E changes: keep the group unchanged.
 	if [[ -z "$e2e_changed" ]]; then
@@ -72,7 +73,7 @@ compute_flag() {
 	fi
 
 	# Documentation and package unit-test files cannot affect Playwright.
-	relevant_changed="$(grep -vE '^(test/e2e/|packages/calypso-e2e/)(.*\.md$|docs/)|^packages/calypso-e2e/jest\.config\.js$|^packages/calypso-e2e/src/.*\.test\.ts$' <<<"$e2e_changed" || true)"
+	relevant_changed="$(grep -vE '^(test/e2e/|packages/calypso-e2e/)(.*\.md$|docs/)|^packages/calypso-e2e/vitest\.config\.mjs$|^packages/calypso-e2e/src/.*\.test\.ts$' <<<"$e2e_changed" || true)"
 	if [[ -z "$relevant_changed" ]]; then
 		print_group "$group"
 		return 0
@@ -154,6 +155,7 @@ self_test() {
 	# Single-kind changes.
 	check "POM/util skips P2"             "$NO_P2" "$POM"
 	check "packages/calypso-e2e skips P2" "$NO_P2" "packages/calypso-e2e/src/lib/foo.ts"
+	check "dependency catalog skips P2"   "$NO_P2" $'.yarnrc.yml\nyarn.lock\npackage.json'
 	check "pw-base skips P2"              "$NO_P2" "test/e2e/pw-base.ts"
 	check "Playwright config skips P2"    "$NO_P2" "test/e2e/playwright.config.ts"
 	check "Playwright setup skips P2"     "$NO_P2" "test/e2e/setup/global.ts"
@@ -170,7 +172,7 @@ self_test() {
 	# Playwright-irrelevant E2E changes.
 	check "E2E docs keep group" "--grep=@calypso-pr" $'test/e2e/README.md\npackages/calypso-e2e/docs/setup.md'
 	check "docs image keeps group" "--grep=@calypso-pr" "test/e2e/docs/files/PWT-extension.webp"
-	check "package Jest config keeps group" "--grep=@calypso-pr" "packages/calypso-e2e/jest.config.js"
+	check "package Vitest config keeps group" "--grep=@calypso-pr" "packages/calypso-e2e/vitest.config.mjs"
 	check "package unit tests keep group" "--grep=@calypso-pr" "packages/calypso-e2e/src/test/foo.test.ts"
 	check "nested package unit tests keep group" "--grep=@calypso-pr" "packages/calypso-e2e/src/lib/utils/test/foo.test.ts"
 	check "ignored files + PW union path" "$PW_GREP" $'test/e2e/README.md\npackages/calypso-e2e/src/test/foo.test.ts\ntest/e2e/specs/tools/import__sites-squarespace.spec.ts'

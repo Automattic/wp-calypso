@@ -1,19 +1,21 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import { useSelector } from 'calypso/state';
 import usePlanDifferentiatorsExperiment, {
 	PLAN_DIFFERENTIATORS_EXPERIMENT_LAUNCH_DATE,
 } from '../use-plan-differentiators-experiment';
+import type { PlansIntent } from '@automattic/plans-grid-next';
 
-jest.mock( 'calypso/lib/explat', () => ( {
-	useExperiment: jest.fn(),
+vi.mock( 'calypso/lib/explat', () => ( {
+	useExperiment: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state', () => ( {
-	useSelector: jest.fn(),
+vi.mock( 'calypso/state', () => ( {
+	useSelector: vi.fn(),
 } ) );
 
 const EXPERIMENT_NAME = 'calypso_pricing_differentiation_202611';
@@ -22,6 +24,7 @@ const CONTROL_RESULT = {
 	isLoading: false,
 	variant: 'control',
 	useReversedPlanOrder: false,
+	useMcpFeature: false,
 	isExperimentEligible: true,
 };
 
@@ -30,8 +33,8 @@ const INELIGIBLE_RESULT = {
 	isExperimentEligible: false,
 };
 
-const mockUseExperiment = useExperiment as jest.Mock;
-const mockUseSelector = useSelector as jest.Mock;
+const mockUseExperiment = useExperiment as Mock;
+const mockUseSelector = useSelector as Mock;
 
 const SITE_ID = 123;
 
@@ -72,21 +75,25 @@ function mockNoSite() {
 	mockSitesState( {} );
 }
 
+const INTENT = 'plans-default-wpcom' as const;
+
 const SIGNUP_PARAMS = {
 	flowName: 'onboarding',
+	intent: INTENT,
 	isInSignup: true,
 	siteId: null,
 };
 
 const SITE_PARAMS = {
 	flowName: null,
+	intent: INTENT,
 	isInSignup: false,
 	siteId: SITE_ID,
 };
 
 describe( 'usePlanDifferentiatorsExperiment', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockNoSite();
 		mockUseExperiment.mockReturnValue( [ false, { variationName: 'control' } ] );
 	} );
@@ -97,6 +104,36 @@ describe( 'usePlanDifferentiatorsExperiment', () => {
 
 			expect( mockUseExperiment ).toHaveBeenCalledWith( EXPERIMENT_NAME, { isEligible: true } );
 			expect( result.current ).toEqual( CONTROL_RESULT );
+		} );
+
+		test( 'is not eligible for intents that curate their own plans or features', () => {
+			mockUseExperiment.mockReturnValue( [ false, null ] );
+
+			const { result } = renderHook( () =>
+				usePlanDifferentiatorsExperiment( { ...SIGNUP_PARAMS, intent: 'plans-newsletter' } )
+			);
+
+			expect( mockUseExperiment ).toHaveBeenCalledWith( EXPERIMENT_NAME, { isEligible: false } );
+			expect( result.current ).toEqual( INELIGIBLE_RESULT );
+		} );
+
+		test( 'waits for the intent before enrolling', () => {
+			mockUseExperiment.mockReturnValue( [ false, null ] );
+
+			const { result, rerender } = renderHook(
+				( { intent }: { intent?: PlansIntent } ) =>
+					usePlanDifferentiatorsExperiment( { ...SIGNUP_PARAMS, intent } ),
+				{ initialProps: {} }
+			);
+
+			expect( mockUseExperiment ).toHaveBeenLastCalledWith( EXPERIMENT_NAME, {
+				isEligible: false,
+			} );
+			expect( result.current ).toEqual( { ...INELIGIBLE_RESULT, isLoading: true } );
+
+			rerender( { intent: INTENT } );
+
+			expect( mockUseExperiment ).toHaveBeenLastCalledWith( EXPERIMENT_NAME, { isEligible: true } );
 		} );
 
 		test( 'is not eligible for other signup flows', () => {
@@ -186,15 +223,16 @@ describe( 'usePlanDifferentiatorsExperiment', () => {
 			} );
 		} );
 
-		test( 'keeps the normal order for intents that curate their own plan mix', () => {
-			mockUseExperiment.mockReturnValue( [ false, { variationName: 'reversed_order' } ] );
+		test( 'shows the MCP feature for the mcp_features variant', () => {
+			mockUseExperiment.mockReturnValue( [ false, { variationName: 'mcp_features' } ] );
 
-			const { result } = renderHook( () =>
-				usePlanDifferentiatorsExperiment( { ...SIGNUP_PARAMS, intent: 'plans-newsletter' } )
-			);
+			const { result } = renderHook( () => usePlanDifferentiatorsExperiment( SIGNUP_PARAMS ) );
 
-			expect( result.current.variant ).toBe( 'reversed_order' );
-			expect( result.current.useReversedPlanOrder ).toBe( false );
+			expect( result.current ).toEqual( {
+				...CONTROL_RESULT,
+				variant: 'mcp_features',
+				useMcpFeature: true,
+			} );
 		} );
 
 		test( 'falls back to control for an unknown variation', () => {

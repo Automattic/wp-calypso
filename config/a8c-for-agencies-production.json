@@ -36,8 +36,10 @@
 		"a4a-partner-directory": false,
 		"a4a-signup-v2": true,
 		"a4a-signup-v2-via-email": false,
+		"a4a-spacefast-promo": true,
 		"a4a-unified-onboarding-tour": true,
 		"a4a-updated-add-new-site": true,
+		"a4a/static-site-import": true,
 		"a8c-for-agencies": true,
 		"ad-tracking": true,
 		"checkout/stripe-upi": true,
@@ -45,6 +47,7 @@
 		"jetpack/crm-downloads": true,
 		"oauth": true,
 		"plans/scheduled-term-change": true,
+		"sign-in-with-claude": false,
 		"upgrades/redirect-payments": true
 	},
 	"enable_all_sections": false,

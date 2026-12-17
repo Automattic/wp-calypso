@@ -1,9 +1,9 @@
 import clsx from 'clsx';
-import DOMPurify from 'dompurify';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
+import { sanitizeCommentHtml } from './sanitize-comment-html';
 
 import './post-comment-content.scss';
 
@@ -12,12 +12,16 @@ class PostCommentContent extends Component {
 		content: PropTypes.string.isRequired,
 		isPlaceholder: PropTypes.bool,
 		className: PropTypes.string,
-		setWithDimensionsRef: PropTypes.func,
 	};
 
-	static defaultProps = {
-		setWithDimensionsRef: () => {},
-	};
+	// Cached so markup is only sanitized again when it changes, and embeds don't reload on every render.
+	getInnerHtml( content ) {
+		if ( this.innerHtmlContent !== content ) {
+			this.innerHtmlContent = content;
+			this.innerHtml = { __html: sanitizeCommentHtml( content ) };
+		}
+		return this.innerHtml;
+	}
 
 	render() {
 		// Don't trust comment content unless it was provided by the API
@@ -36,19 +40,13 @@ class PostCommentContent extends Component {
 				</div>
 			);
 		}
-		// A pending comment from the block editor shows its markup sanitized, as the API will render it.
-		const content = this.props.isPlaceholder
-			? DOMPurify.sanitize( this.props.content )
-			: this.props.content;
-
 		/*eslint-disable react/no-danger*/
 		return (
 			<AutoDirection>
 				<div className={ clsx( 'comments__comment-content-wrapper', this.props.className ) }>
 					<div
 						className="comments__comment-content"
-						ref={ this.props.setWithDimensionsRef }
-						dangerouslySetInnerHTML={ { __html: content } }
+						dangerouslySetInnerHTML={ this.getInnerHtml( this.props.content ) }
 					/>
 				</div>
 			</AutoDirection>

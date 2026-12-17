@@ -78,7 +78,9 @@ This document outlines all the analytics events tracked during the login process
 
 **Description**: Tracks when user views the email link handling page
 
-**Properties**: None
+**Properties**:
+
+- `needs_confirmation` (boolean): Whether the user has to click to log in. `false` means the page logs in on its own, which needs a link requested from this browser in the last 15 minutes (`client/state/login/magic-login/requested-links.ts`)
 
 ## General Login Events
 
@@ -99,7 +101,7 @@ This document outlines all the analytics events tracked during the login process
 **Properties**:
 
 - `origin` (string): Which link was clicked
-  - `login-footer`: "Don't have an account? Sign up" below the buttons on the main login view, 960px and up, in the `calypso_account_step_entry_clarity_202609` treatment
+  - `login-footer`: the signup line below the buttons at 960px and up: "New here? Create an account" on the main login view, and "Don't have an account? Sign up" on the other login views
   - `login-layout`: "Create an account" in the top bar, everywhere else
   - `login-notice`: the notice shown when signup finds an existing account
 
@@ -122,6 +124,35 @@ Before the footer line existed, desktop clicks on the main login view reported `
 - `page` (string): The current route (`/start/account` only)
 - `flow` (string): The stepper flow (`/setup/onboarding/user` only)
 - `step` (string): The stepper step (`/setup/onboarding/user` only)
+
+## Social Account Events
+
+These cover the screens between a social login and a connected account. Every event has `social_account_type` (string), the social login's service, such as `google` or `apple`.
+
+When no WordPress.com account matches the social login:
+
+- `calypso_login_social_no_account_create_click`: "Create an account"
+- `calypso_login_social_no_account_log_in_click`: "I already have an account"
+- `calypso_login_social_no_account_tos_link_click`: "Terms of Service"
+- `calypso_login_social_no_account_privacy_link_click`: "Privacy Policy"
+
+When the person logs in to the account that the social login will be connected to:
+
+- `calypso_login_social_link_send_code`: A login code was requested. `is_resend` (boolean) is `true` for "resend the email" on the code step. The login form can send the first code on its own, without a click
+- `calypso_login_social_link_use_password`: "Use your password instead"
+- `calypso_login_social_link_use_code`: "Email me a code instead"
+- `calypso_login_social_link_use_different_account`: "Use a different account"
+- `calypso_login_social_link_code_success`: The code was right
+
+`send_code`, `use_different_account` and `code_success` have `origin` (string): `social-link` for the screen that confirms the matching account, or `login-form` when no account matched and the person logs in to one they already have.
+
+When the social login is connected to the account:
+
+- `calypso_login_social_connect_button_click`: "Connect". Some services connect on their own, without this click
+- `calypso_login_social_connect_success` and `calypso_login_social_connect_failure`: The result. `is_automatic` is `true` for a connection without a click, and `is_after_login` is `true` for one made on a second trip to the service after the login. Otherwise they are absent. A failure has `error_code` (string)
+- `calypso_login_social_connect_retry_click`: "Try again" after a failure, or after a cancel at the service, which records no failure event
+- `calypso_login_social_connect_skip_click`: "Continue without connecting" after a failure or a cancel
+- `calypso_login_social_connect_error_continue_click`: "Continue" in the notice for a connection the server no longer accepts. `error_code` (string) is the server's error
 
 ## Event Flow
 

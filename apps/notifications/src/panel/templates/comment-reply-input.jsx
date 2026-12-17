@@ -2,6 +2,7 @@ import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
+import { getReplyAfterPaste, insertIntoTextarea } from '../../shared/paste-links';
 import repliesCache from '../comment-replies-cache';
 import { modifierKeyIsActive } from '../helpers/input';
 import { recordTracksEvent } from '../helpers/stats';
@@ -10,7 +11,7 @@ import { wpcom } from '../rest-client/wpcom';
 import actions from '../state/actions';
 import getKeyboardShortcutsEnabled from '../state/selectors/get-keyboard-shortcuts-enabled';
 import Suggestions from '../suggestions';
-import { formatString, validURL } from './functions';
+import { getLinkHtml } from './functions';
 import Spinner from './spinner';
 
 const debug = debugFactory( 'notifications:reply' );
@@ -91,21 +92,45 @@ class CommentReplyInput extends Component {
 	};
 
 	handleChange = ( event ) => {
+		this.updateValue( event.target.value );
+	};
+
+	handlePaste = ( event ) => {
+		const reply = getReplyAfterPaste( event );
+		if ( ! reply ) {
+			return;
+		}
+
+		event.preventDefault();
+		const element = event.currentTarget;
+
+		if ( insertIntoTextarea( element, reply.pasted, reply.value ) ) {
+			this.updateValue( element.value );
+			return;
+		}
+
+		this.updateValue( reply.value, () => element.setSelectionRange( reply.caret, reply.caret ) );
+	};
+
+	updateValue = ( value, onUpdate ) => {
 		const textarea = this.replyInput.current;
 
 		this.props.disableKeyboardShortcuts();
 
-		this.setState( {
-			value: event.target.value,
-			rowCount: Math.min(
-				4,
-				Math.ceil( ( textarea.scrollHeight * this.state.rowCount ) / textarea.clientHeight )
-			),
-		} );
+		this.setState(
+			{
+				value,
+				rowCount: Math.min(
+					4,
+					Math.ceil( ( textarea.scrollHeight * this.state.rowCount ) / textarea.clientHeight )
+				),
+			},
+			onUpdate
+		);
 
 		// persist the comment reply on local storage
 		if ( this.savedReplyKey ) {
-			repliesCache.setItem( this.savedReplyKey, [ event.target.value, Date.now() ] );
+			repliesCache.setItem( this.savedReplyKey, [ value, Date.now() ] );
 		}
 	};
 
@@ -231,16 +256,8 @@ class CommentReplyInput extends Component {
 			// shortcuts without typing in the field
 			this.replyInput.current.blur();
 
-			if ( data.URL && validURL.test( data.URL ) ) {
-				statusMessage = formatString(
-					'{0} <a target="_blank" href="{1}">{2}</a>',
-					successMessage,
-					data.URL,
-					linkMessage
-				);
-			} else {
-				statusMessage = successMessage;
-			}
+			const replyLink = getLinkHtml( data.URL, linkMessage );
+			statusMessage = replyLink ? `${ successMessage } ${ replyLink }` : successMessage;
 
 			this.props.global.updateStatusBar( statusMessage, [ 'success' ], 12000 );
 
@@ -289,7 +306,7 @@ class CommentReplyInput extends Component {
 
 	render() {
 		const value = this.state.value;
-		let submitLink = '';
+		let submitLink;
 		const sendText = this.props.translate( 'Send', { context: 'verb: imperative' } );
 
 		if ( this.state.isSubmitting ) {
@@ -329,6 +346,7 @@ class CommentReplyInput extends Component {
 					onFocus={ this.handleFocus }
 					onBlur={ this.handleBlur }
 					onChange={ this.handleChange }
+					onPaste={ this.handlePaste }
 				/>
 				{ submitLink }
 				<Suggestions

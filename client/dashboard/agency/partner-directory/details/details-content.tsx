@@ -9,21 +9,23 @@ import {
 	BaseControl,
 	Button,
 	ComboboxControl,
-	ExternalLink,
 	SelectControl,
 	TextareaControl,
 	TextControl,
 	ToggleControl,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
+import fastDeepEqual from 'fast-deep-equal/es6';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NavigationBlocker } from '../../../app/navigation-blocker';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
 import { Card, CardBody } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import { Text } from '../../../components/text';
+import LinkButton from '../link-button';
 import {
 	BUDGET_LOWER_RANGES,
 	getAvailableIndustries,
@@ -61,6 +63,8 @@ interface PartnerDirectoryDetailsContentProps {
 	onSubmitSuccess?: ( agency: Agency ) => void;
 	onSubmitError?: ( failure: DetailsSubmitFailure ) => void;
 	openSupportGuide?: ( url: string ) => void;
+	/** Where the Cancel button leads back to. No Cancel button renders without it. */
+	cancelUrl?: string;
 }
 
 /*
@@ -85,11 +89,13 @@ export default function PartnerDirectoryDetailsContent( {
 	onSubmitSuccess,
 	onSubmitError,
 	openSupportGuide,
+	cancelUrl,
 }: PartnerDirectoryDetailsContentProps ) {
 	const initialFormData = getDetailsFormData( agency.profile );
 	const hasProfile = initialFormData !== null;
 
 	const { formData, setFormFields } = useDetailsForm( { initialFormData } );
+	const [ savedFormData, setSavedFormData ] = useState( formData );
 	const { validate, validationError, updateValidationError } = useDetailsFormValidation();
 
 	// A locally picked logo is only uploaded when the form is saved.
@@ -120,6 +126,7 @@ export default function PartnerDirectoryDetailsContent( {
 		} )
 	);
 	const isSubmitting = isUploadingLogo || isSaving;
+	const isDirty = logoFile !== null || ! fastDeepEqual( formData, savedFormData );
 
 	const contentRef = useRef< HTMLDivElement >( null );
 
@@ -206,7 +213,10 @@ export default function PartnerDirectoryDetailsContent( {
 				profile_budget_budget_lower_range: formData.budgetLowerRange,
 			},
 			{
-				onSuccess: ( updatedAgency ) => onSubmitSuccess?.( updatedAgency ),
+				onSuccess: ( updatedAgency ) => {
+					setSavedFormData( { ...formData, logoUrl } );
+					onSubmitSuccess?.( updatedAgency );
+				},
 				onError: () => onSubmitError?.( 'save' ),
 			}
 		);
@@ -216,14 +226,15 @@ export default function PartnerDirectoryDetailsContent( {
 		openSupportGuide ? (
 			<Button variant="link" onClick={ () => openSupportGuide( url ) } children={ null } />
 		) : (
-			<ExternalLink href={ url } children={ null } />
+			<Link openInNewTab href={ url } children={ null } />
 		);
 
 	return (
-		<VStack ref={ contentRef } spacing={ 8 }>
+		<Stack direction="column" gap="2xl" ref={ contentRef }>
+			<NavigationBlocker shouldBlock={ isDirty && ! isSubmitting } />
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader level={ 3 } title={ __( 'Agency information' ) } />
 
 						<TextControl
@@ -237,14 +248,14 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { name: undefined } );
 							} }
 							help={
-								<VStack spacing={ 1 } as="span">
+								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.name && <Text intent="error">{ validationError.name }</Text> }
 									<Text variant="muted">
 										{ __(
 											'Include only your company name; save any descriptors for the Company bio section.'
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 							}
 						/>
 
@@ -259,12 +270,12 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { email: undefined } );
 							} }
 							help={
-								<VStack spacing={ 1 } as="span">
+								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.email && <Text intent="error">{ validationError.email }</Text> }
 									<Text variant="muted">
 										{ __( 'Client inquiries and leads will go to this email.' ) }
 									</Text>
-								</VStack>
+								</Stack>
 							}
 						/>
 
@@ -293,7 +304,7 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { landingPage: undefined } );
 							} }
 							help={
-								<VStack spacing={ 1 } as="span">
+								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.landingPage && (
 										<Text intent="error">{ validationError.landingPage }</Text>
 									) }
@@ -302,7 +313,7 @@ export default function PartnerDirectoryDetailsContent( {
 											'Include your custom landing page for leads from Automattic platforms. We’ll direct clients to this page.'
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 							}
 						/>
 
@@ -315,17 +326,17 @@ export default function PartnerDirectoryDetailsContent( {
 								updateValidationError( { bio: undefined } );
 							} }
 							help={
-								<VStack spacing={ 1 } as="span">
+								<Stack direction="column" gap="xs" render={ <span /> }>
 									{ validationError.bio && <Text intent="error">{ validationError.bio }</Text> }
 									<Text variant="muted">
 										{ createInterpolateElement(
 											__( 'Basic Markdown syntax is supported. <a>Learn more about Markdown.</a>' ),
 											{
-												a: <ExternalLink href={ MARKDOWN_HELP_URL } children={ null } />,
+												a: <Link openInNewTab href={ MARKDOWN_HELP_URL } children={ null } />,
 											}
 										) }
 									</Text>
-								</VStack>
+								</Stack>
 							}
 						/>
 
@@ -344,8 +355,8 @@ export default function PartnerDirectoryDetailsContent( {
 							}
 						/>
 
-						<VStack spacing={ 2 }>
-							<VStack spacing={ 1 }>
+						<Stack direction="column" gap="sm">
+							<Stack direction="column" gap="xs">
 								<BaseControl.VisualLabel style={ { marginBottom: 0 } }>
 									{ __( 'Company logo (optional)' ) }
 								</BaseControl.VisualLabel>
@@ -354,7 +365,7 @@ export default function PartnerDirectoryDetailsContent( {
 										'Upload your agency logo sized at 800px by 320px. Format allowed: JPG, PNG'
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 							<LogoPicker
 								logo={ logoPreviewUrl ?? formData.logoUrl }
 								onPick={ ( file ) => setLogoFile( file ) }
@@ -364,14 +375,14 @@ export default function PartnerDirectoryDetailsContent( {
 									a: supportGuideLink( LOGO_GUIDELINES_URL ),
 								} ) }
 							</Text>
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Listing details' ) }
@@ -392,7 +403,7 @@ export default function PartnerDirectoryDetailsContent( {
 							onChange={ ( isGlobal ) => setFormFields( { isGlobal } ) }
 						/>
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'Industries' ) }
 								options={ availableIndustries }
@@ -405,9 +416,9 @@ export default function PartnerDirectoryDetailsContent( {
 							{ validationError.industries && (
 								<Text intent="error">{ validationError.industries }</Text>
 							) }
-						</VStack>
+						</Stack>
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'Services you offer' ) }
 								options={ availableServices }
@@ -421,9 +432,9 @@ export default function PartnerDirectoryDetailsContent( {
 							{ validationError.services && (
 								<Text intent="error">{ validationError.services }</Text>
 							) }
-						</VStack>
+						</Stack>
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'Products you work with' ) }
 								options={ availableProducts }
@@ -436,9 +447,9 @@ export default function PartnerDirectoryDetailsContent( {
 							{ validationError.products && (
 								<Text intent="error">{ validationError.products }</Text>
 							) }
-						</VStack>
+						</Stack>
 
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<TokenSelector
 								label={ __( 'Languages spoken' ) }
 								options={ availableLanguages }
@@ -451,14 +462,14 @@ export default function PartnerDirectoryDetailsContent( {
 							{ validationError.languages && (
 								<Text intent="error">{ validationError.languages }</Text>
 							) }
-						</VStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</CardBody>
 			</Card>
 
 			<Card>
 				<CardBody>
-					<VStack spacing={ 4 }>
+					<Stack direction="column" gap="lg">
 						<SectionHeader
 							level={ 3 }
 							title={ __( 'Budget details' ) }
@@ -483,7 +494,7 @@ export default function PartnerDirectoryDetailsContent( {
 								)
 							}
 						/>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 
@@ -496,7 +507,19 @@ export default function PartnerDirectoryDetailsContent( {
 				>
 					{ __( 'Save public profile' ) }
 				</Button>
+				{ cancelUrl && (
+					<LinkButton
+						href={ cancelUrl }
+						variant="tertiary"
+						disabled={ isSubmitting }
+						onClick={ () =>
+							recordTracksEvent( 'calypso_a4a_partner_directory_details_cancel_click' )
+						}
+					>
+						{ __( 'Cancel' ) }
+					</LinkButton>
+				) }
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

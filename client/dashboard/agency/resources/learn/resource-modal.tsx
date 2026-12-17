@@ -3,12 +3,11 @@ import {
 	Button,
 	Modal,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { check, chevronLeft, chevronRight, closeSmall } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import ResourceBadges from './resource-badges';
 import ResourcePreview from './resource-preview';
@@ -103,21 +102,23 @@ export default function ResourceModal( {
 			// The preview leads the modal, with the navigation over it, so it draws its own header.
 			__experimentalHideHeader
 		>
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<div className="dashboard-resources-learn__modal-media">
 					{ /* Keyed so it fades in anew; the controls aren't, so focus stays on them. */ }
 					<div key={ resource.id } className={ fadeClassName }>
 						<ResourcePreview resource={ resource } />
 					</div>
 					{ /* Not expanded: the insets set its width, which a 100% width would overflow. */ }
-					<HStack
+					<Stack
+						gap="sm"
+						align="center"
 						justify="space-between"
-						expanded={ false }
 						className="dashboard-resources-learn__modal-controls"
 					>
-						<HStack
-							spacing={ 1 }
-							expanded={ false }
+						<Stack
+							gap="xs"
+							align="center"
+							justify="space-between"
 							role="group"
 							aria-label={ __( 'Resource navigation' ) }
 						>
@@ -139,7 +140,7 @@ export default function ResourceModal( {
 								accessibleWhenDisabled
 								onClick={ onNext }
 							/>
-						</HStack>
+						</Stack>
 						<Button
 							icon={ closeSmall }
 							label={ __( 'Close' ) }
@@ -147,11 +148,11 @@ export default function ResourceModal( {
 							size="compact"
 							onClick={ onClose }
 						/>
-					</HStack>
+					</Stack>
 				</div>
 				{ /* Keyed to fade in anew; the actions below aren't, so focus stays on them. */ }
-				<VStack spacing={ 6 } key={ resource.id } className={ fadeClassName }>
-					<VStack spacing={ 3 }>
+				<Stack direction="column" gap="xl" key={ resource.id } className={ fadeClassName }>
+					<Stack direction="column" gap="md">
 						<Heading
 							level={ 2 }
 							size={ 32 }
@@ -164,11 +165,11 @@ export default function ResourceModal( {
 						<Text size={ 15 } lineHeight={ 1.45 }>
 							{ resource.description }
 						</Text>
-					</VStack>
+					</Stack>
 					<ResourceBadges resource={ resource } showFeatured />
-				</VStack>
-				<HStack justify="space-between" wrap>
-					<HStack spacing={ 2 } expanded={ false }>
+				</Stack>
+				<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
+					<Stack gap="sm" align="center" justify="space-between">
 						<Button
 							variant="primary"
 							href={ resource.external_url }
@@ -182,7 +183,7 @@ export default function ResourceModal( {
 						<Button variant="tertiary" onClick={ copyLink } __next40pxDefaultSize>
 							{ copyLabel }
 						</Button>
-					</HStack>
+					</Stack>
 					<Button
 						variant="tertiary"
 						icon={ isRead ? check : undefined }
@@ -193,8 +194,8 @@ export default function ResourceModal( {
 						{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
 						<span>{ isRead ? __( 'Read' ) : __( 'Mark as read' ) }</span>
 					</Button>
-				</HStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }

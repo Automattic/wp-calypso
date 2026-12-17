@@ -11,11 +11,12 @@ import {
 	GlobalStyles,
 	AssembleSiteOptions,
 } from './types';
-import { createCustomHomeTemplateContent } from './utils';
+import { createCustomHomeTemplateContent, normalizeNewSiteResponse } from './utils';
 import type {
 	CreateSiteParams,
 	NewSiteErrorResponse,
 	NewSiteSuccessResponse,
+	RawNewSiteSuccessResponse,
 	SiteDetails,
 	SiteError,
 	Cart,
@@ -75,7 +76,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 				validate: false,
 			};
 
-			const newSite: NewSiteSuccessResponse = yield wpcomRequest( {
+			const newSite: RawNewSiteSuccessResponse = yield wpcomRequest( {
 				path: '/sites/new',
 				apiVersion: '1.1',
 				method: 'post',
@@ -83,7 +84,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 				token: authToken,
 			} );
 
-			yield receiveNewSite( newSite );
+			yield receiveNewSite( normalizeNewSiteResponse( newSite ) );
 			return true;
 		} catch ( err ) {
 			yield receiveNewSiteFailed( err as NewSiteErrorResponse );
@@ -308,6 +309,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 			blogname?: string;
 			blogdescription?: string;
 			launchpad_screen?: string;
+			wpcom_ai_launchpad_enabled?: boolean;
 			site_vertical_id?: string;
 			woocommerce_store_address?: string;
 			woocommerce_store_address_2?: string;

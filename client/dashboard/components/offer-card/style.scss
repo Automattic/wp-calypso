@@ -1,14 +1,17 @@
-@use "calypso/assets/stylesheets/shared/mixins/dark-theme" as ui-mixins;
-@import "@wordpress/base-styles/mixins";
+@import '@wordpress/base-styles/mixins';
 @import '@wordpress/base-styles/variables';
 @import '@wordpress/base-styles/breakpoints';
 
+.offer-card {
+	background-color: color-mix(
+		in srgb,
+		var( --wpds-color-foreground-content-neutral ) 5%,
+		var( --wpds-color-background-surface-neutral-strong )
+	);
+}
+
 .offer-card--stacked {
 	width: 100%;
-
-	@include ui-mixins.when-dark-theme {
-		background-color: var( --wp-components-color-gray-200 );
-	}
 
 	@include break-medium {
 		width: 260px;

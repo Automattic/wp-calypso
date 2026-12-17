@@ -15,11 +15,40 @@ export interface ReadConversationPerson {
 	url: string | null;
 }
 
+/** The Reader post endpoint's `author`. */
+export interface ReadConversationPostAuthor {
+	ID: number;
+	login: string;
+	name: string;
+	URL: string;
+	avatar_URL: string;
+	has_avatar?: boolean;
+	wpcom_id?: number;
+	wpcom_login?: string;
+}
+
+/** The Reader post endpoint's `discussion`. */
+export interface ReadConversationPostDiscussion {
+	comments_open: boolean;
+	comment_status: string;
+	pings_open: boolean;
+	ping_status: string;
+	comment_count: number;
+	comments_require_registration?: boolean;
+	comments_allow_blocks?: boolean;
+}
+
 export interface ReadConversationPost {
 	title: string;
 	url: string;
 	/** ISO 8601 date the post was published. */
 	date: string | null;
+	/** Built like the Reader post endpoint's fields, by servers that send them. */
+	author?: ReadConversationPostAuthor | null;
+	/** HTML. */
+	excerpt?: string;
+	featured_image?: string;
+	discussion?: ReadConversationPostDiscussion;
 }
 
 export interface ReadConversationSite {
@@ -37,7 +66,17 @@ export interface ReadConversationComment {
 	author: ReadConversationPerson;
 }
 
-export interface ReadConversation {
+/** The user's unread comment notes on a post. */
+export interface ReadConversationUnread {
+	/** Null when the user has no comment notes for the post, which is unknown, not zero. */
+	unread_count: number | null;
+	/** At most 50; `unread_count` counts the rest. */
+	unread_note_ids: number[];
+	/** The comments of `unread_note_ids`, in the same order. */
+	unread_comment_ids: number[];
+}
+
+export interface ReadConversation extends ReadConversationUnread {
 	/** `{blog_id}-p-{post_id}` */
 	id: string;
 	blog_id: number;
@@ -51,12 +90,6 @@ export interface ReadConversation {
 	commenter_count: number;
 	latest_comment: ReadConversationComment | null;
 	reason: ReadConversationReason;
-	/** Null when the user has no comment notes for the post, which is unknown, not zero. */
-	unread_count: number | null;
-	/** At most 50; `unread_count` counts the rest. */
-	unread_note_ids: number[];
-	/** The comments of `unread_note_ids`, in the same order. */
-	unread_comment_ids: number[];
 	/** Whether the user explicitly follows the conversation. */
 	is_following: boolean;
 }
@@ -76,11 +109,11 @@ export interface ReadConversationsParams {
 export interface ReadConversationsResponse {
 	conversations: ReadConversation[];
 	next_cursor: string | null;
-	/** An upper bound on the conversations with unread comment notes. */
+	/** The conversations with unread comment notes the list can show, give or take the ones it drops at hydration. */
 	unread_total: number;
 }
 
-export interface ReadConversationOwnComment {
+export interface ReadConversationOwnComment extends ReadConversationUnread {
 	/** `{blog_id}-p-{post_id}-c-{comment_id}` */
 	id: string;
 	blog_id: number;
@@ -89,8 +122,6 @@ export interface ReadConversationOwnComment {
 	post: ReadConversationPost;
 	site: ReadConversationSite;
 	comment: ReadConversationComment;
-	/** Comments by others on the post newer than this one. Null when it couldn't be read. */
-	new_comment_count: number | null;
 }
 
 export type ReadConversationsCommentsParams = Omit< ReadConversationsParams, 'scope' >;

@@ -29,6 +29,7 @@ export interface ReceiptData {
 	receiptId: string;
 	currency: string;
 	checkoutType: string | undefined;
+	amountInteger: number;
 	purchases: ReceiptPurchase[];
 }
 
@@ -37,6 +38,7 @@ export function createReceiptObject( receipt: Receipt ): ReceiptData {
 		receiptId: String( receipt.id ),
 		currency: receipt.currency,
 		checkoutType: receipt.checkout_type,
+		amountInteger: receipt.amount_integer,
 		purchases: receipt.items.map( ( item ) => ( {
 			delayedProvisioning: Boolean( item.delayed_provisioning ),
 			isHundredYearDomain: Boolean( item.is_hundred_year_domain ),

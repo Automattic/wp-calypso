@@ -8,11 +8,12 @@ import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wp from 'calypso/lib/wp';
 import { stringifyBody } from 'calypso/state/login/utils';
+import type { NewSiteParams } from './types/payment-processors';
 import type { NewUserResponse } from '@automattic/api-core';
 
 function isBlackboxUserlessCheckoutEnabled() {
 	return (
-		!! getBlackboxApiKey( 'blackbox-userless-checkout' ) &&
+		!! getBlackboxApiKey() &&
 		config.isEnabled( 'blackbox' ) &&
 		config.isEnabled( 'blackbox-userless-checkout' )
 	);
@@ -52,18 +53,24 @@ export async function createAccount( {
 	signupFlowName,
 	email,
 	siteId,
+	defaultSiteParams,
 	recaptchaClientId,
 }: {
 	signupFlowName: string;
 	email: string | undefined;
 	siteId: number | undefined;
+	/** Used when the flow before checkout saved no `siteParams`. */
+	defaultSiteParams?: NewSiteParams;
 	recaptchaClientId: number | undefined;
 } ): Promise< NewUserResponse > {
-	let newSiteParams = null;
+	let newSiteParams;
 	try {
 		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
 	} catch ( err ) {
 		newSiteParams = {};
+	}
+	if ( defaultSiteParams && ! Object.keys( newSiteParams ?? {} ).length ) {
+		newSiteParams = defaultSiteParams;
 	}
 
 	const isRecaptchaLoaded = typeof recaptchaClientId === 'number';
@@ -85,11 +92,18 @@ export async function createAccount( {
 	}
 
 	const blogName = newSiteParams?.blog_name;
-	const blackboxApiKey = getBlackboxApiKey( 'blackbox-userless-checkout' );
+	const blackboxApiKey = getBlackboxApiKey();
 	const blackboxSessionId =
 		blackboxApiKey && isBlackboxUserlessCheckoutEnabled()
-			? await getBlackboxSessionId( blackboxApiKey )
+			? await getBlackboxSessionId( blackboxApiKey, undefined, 'signup' )
 			: undefined;
+
+	if ( blackboxSessionId === null ) {
+		throw new DOMException(
+			String( i18n.translate( 'Checkout is no longer active. Please try again.' ) ),
+			'AbortError'
+		);
+	}
 
 	try {
 		const response = await createUser( {
@@ -106,7 +120,9 @@ export async function createAccount( {
 			client_id: config( 'wpcom_signup_id' ),
 			client_secret: config( 'wpcom_signup_key' ),
 			tos: getToSAcceptancePayload(),
-			...( blackboxSessionId && { blackbox_session_id: blackboxSessionId } ),
+			...( blackboxSessionId && {
+				blackbox_session_id: blackboxSessionId,
+			} ),
 		} );
 
 		if ( ! response?.success ) {
@@ -122,7 +138,7 @@ export async function createAccount( {
 		const errorMessage = ( error as Error )?.message
 			? getErrorMessage( error as Error )
 			: ( error as string );
-		throw new Error( errorMessage );
+		throw new Error( errorMessage, { cause: error } );
 	}
 }
 

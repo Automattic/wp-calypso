@@ -49,12 +49,11 @@ async function request( method = 'GET', postData, path ) {
 	const wordpress_logged_in = await keychain.read( 'wordpress_logged_in' );
 
 	return new Promise( ( resolve, reject ) => {
-		if ( ! wp_api || ! wp_api_sec || ! wordpress_logged_in ) {
-			return reject(
-				new Error(
-					`Undefined cookie(s): wp_api=${ wp_api }, wp_api_sec=${ wp_api_sec }, wordpress_logged_in=${ wordpress_logged_in }`
-				)
-			);
+		const missing = Object.entries( { wp_api, wp_api_sec, wordpress_logged_in } )
+			.filter( ( [ , value ] ) => ! value )
+			.map( ( [ name ] ) => name );
+		if ( missing.length ) {
+			return reject( new Error( `Undefined cookie(s): ${ missing.join( ', ' ) }` ) );
 		}
 		const params = {
 			method,

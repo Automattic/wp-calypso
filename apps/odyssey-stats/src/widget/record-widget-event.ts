@@ -1,3 +1,4 @@
+import { browserLocation } from '@automattic/calypso-url';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { DateRange, DateRangeId } from '../lib/date-ranges';
 import type { ExploreMoreDestination } from '../lib/get-explore-more-url';
@@ -19,6 +20,7 @@ interface WidgetEvents {
 	more_stats_clicked: { range: DateRangeId };
 	chart_bucket_clicked: { range: DateRangeId; unit: DateRange[ 'unit' ] };
 	explore_more_clicked: { destination: ExploreMoreDestination };
+	upgrade_clicked: { feature: 'date_range' };
 }
 
 type WidgetEventName = keyof WidgetEvents;
@@ -61,7 +63,7 @@ export function recordWidgetEventThenOpen< Name extends WidgetEventName >(
 	recordWidgetEvent( name, ...args );
 
 	setTimeout( () => {
-		window.location.href = href;
+		browserLocation.assign( href );
 		// A link that only changes the hash leaves the page in place.
 		isFollowingLink = false;
 	}, TRACKS_FLUSH_DELAY );

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useEffect, useId, useMemo } from 'react';
 import { useAgentUIContext } from '../../context/AgentUIContext.tsx';
 import { cn } from '../../utils/classNames';

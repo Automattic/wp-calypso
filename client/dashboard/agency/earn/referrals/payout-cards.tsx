@@ -1,6 +1,7 @@
 import { formatCurrency } from '@automattic/number-formatters';
 import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../components/consolidated-stat-card';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { formatDate } from '../../../utils/datetime';
@@ -18,6 +19,7 @@ function PayoutAmount( {
 	footerAction,
 	popoverTitle,
 	handleHalfQuarter,
+	showEstimateExplanation,
 	locale,
 }: {
 	expectedCommission: number;
@@ -28,6 +30,7 @@ function PayoutAmount( {
 	footerAction?: React.ReactNode;
 	popoverTitle: string;
 	handleHalfQuarter?: boolean;
+	showEstimateExplanation?: boolean;
 	locale?: string;
 } ) {
 	return (
@@ -37,12 +40,14 @@ function PayoutAmount( {
 			footerAction={ footerAction }
 			popoverTitle={ popoverTitle }
 			popoverContent={
-				<VStack spacing={ 3 }>
-					<Text>
-						{ __(
-							'When your client buys products or hosting from Automattic for Agencies, they are billed on the first of every month rather than immediately. We estimate the commission based on the active use for the current month.'
-						) }
-					</Text>
+				<Stack direction="column" gap="md">
+					{ showEstimateExplanation && (
+						<Text>
+							{ __(
+								'When your client buys products or hosting from Automattic for Agencies, they are billed on the first of every month rather than immediately. We estimate the commission based on the active use for the current month.'
+							) }
+						</Text>
+					) }
 
 					<VStack spacing={ 0.5 }>
 						<Text>{ __( 'Payout range:' ) }</Text>
@@ -73,6 +78,12 @@ function PayoutAmount( {
 					</Text>
 
 					<Text>
+						{ __(
+							'If your commissions for a payout come to less than $50, we carry them over to the next payout until your total reaches $50.'
+						) }
+					</Text>
+
+					<Text>
 						<InlineSupportLink
 							supportLink={ AGENCY_EARNINGS_LEARN_MORE_LINK }
 							forceOpenInHelpCenter
@@ -80,7 +91,7 @@ function PayoutAmount( {
 							{ __( 'Learn more' ) }
 						</InlineSupportLink>
 					</Text>
-				</VStack>
+				</Stack>
 			}
 			isLoading={ isFetching }
 		/>
@@ -141,6 +152,7 @@ export default function PayoutCards( {
 				footerText={ currentQuarterTitle }
 				popoverTitle={ currentQuarterTitle }
 				handleHalfQuarter={ handleHalfQuarter }
+				showEstimateExplanation
 				locale={ locale }
 			/>
 		</>

@@ -1,7 +1,8 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { Stack } from '@wordpress/ui';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { getReferralFields } from './dataviews/fields';
 import { DEFAULT_LAYOUTS } from './dataviews/views';
 import type { Referral } from '@automattic/api-core';
@@ -58,14 +59,15 @@ export default function ReferralsList( {
 			}
 		>
 			{ /* The layout switcher is intentionally omitted: the layout is app-controlled. */ }
-			<HStack
-				className="dataviews__view-actions referrals-list__view-actions"
+			<Stack
+				gap="sm"
+				align="center"
 				justify="space-between"
-				alignment="center"
+				className="dataviews__view-actions referrals-list__view-actions"
 			>
 				<WPDataViews.Search />
 				<WPDataViews.ViewConfig />
-			</HStack>
+			</Stack>
 			<WPDataViews.Layout />
 			<WPDataViews.Footer />
 		</DataViews>

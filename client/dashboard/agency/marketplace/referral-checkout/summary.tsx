@@ -1,21 +1,17 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	Tooltip,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
+import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import { Text } from '../../../components/text';
 import { TextBlur } from '../../../components/text-blur';
 import { TextSkeleton } from '../../../components/text-skeleton';
 import { wpcomLink } from '../../../utils/link';
-import { WPCOM_CREATOR_PLAN_SLUG } from '../lib/wpcom-hosting';
+import { WPCOM_CREATOR_PLAN_SLUG, WPCOM_HOSTING_FAMILY_SLUG } from '../lib/wpcom-hosting';
+import { getLicenseCountText } from '../products/lib/cart-licenses';
 import { getTermSuffix } from '../products/lib/product-pricing';
 import { getProductTitle } from '../products/lib/product-title';
 import type { CartLine } from '../products/use-cart-lines';
@@ -85,7 +81,7 @@ export default function ReferralSummary( {
 	const suffix = getTermSuffix( term );
 
 	const actions = isFreeOnly ? (
-		<VStack>
+		<Stack direction="column" gap="sm">
 			<Button
 				variant="primary"
 				style={ { justifyContent: 'center' } }
@@ -96,9 +92,9 @@ export default function ReferralSummary( {
 			>
 				{ __( 'Checkout' ) }
 			</Button>
-		</VStack>
+		</Stack>
 	) : (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<Button
 				variant="primary"
 				style={ { justifyContent: 'center' } }
@@ -127,7 +123,7 @@ export default function ReferralSummary( {
 			>
 				{ __( 'Preview email' ) }
 			</Button>
-		</VStack>
+		</Stack>
 	);
 
 	return (
@@ -136,24 +132,39 @@ export default function ReferralSummary( {
 				<SectionHeader level={ 2 } title={ __( 'Summary' ) } />
 			</CardHeader>
 			<CardBody>
-				<VStack spacing={ 4 }>
-					<VStack spacing={ 2 }>
+				<Stack direction="column" gap="lg">
+					<Stack direction="column" gap="sm">
 						{ isLoading && (
-							<HStack justify="space-between" spacing={ 3 }>
+							<Stack gap="md" align="center" justify="space-between">
 								<TextSkeleton length={ 18 } />
 								<TextSkeleton length={ 8 } />
-							</HStack>
+							</Stack>
 						) }
 						{ lines.map( ( { item, product, priceInfo, subtotal } ) => (
-							<HStack
-								key={ `${ item.slug }:${ item.siteDomain ?? '' }` }
+							<Stack
+								gap="md"
+								align="center"
 								justify="space-between"
-								spacing={ 3 }
+								key={ `${ item.slug }:${ item.siteDomain ?? '' }` }
 							>
-								<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+								<Stack gap="xs" align="flex-start" justify="flex-start">
 									<Icon icon={ check } size={ 16 } className="referral-checkout__line-check" />
-									<Text>{ getLineName( product, item.quantity ) }</Text>
-								</HStack>
+									<Stack direction="column">
+										<Text>{ getLineName( product, priceInfo.isFree ? item.quantity : 1 ) }</Text>
+										{ ! priceInfo.isFree && item.quantity > 1 && (
+											<Text variant="muted" size={ 12 }>
+												<TextBlur isBlurred={ ! isTotalReady }>
+													{ getLicenseCountText( {
+														quantity: item.quantity,
+														unitPrice:
+															formatCurrency( subtotal / item.quantity, currency ) + suffix,
+														isSite: product.family_slug === WPCOM_HOSTING_FAMILY_SLUG,
+													} ) }
+												</TextBlur>
+											</Text>
+										) }
+									</Stack>
+								</Stack>
 								<Text>
 									<TextBlur isBlurred={ ! isTotalReady }>
 										{ priceInfo.isFree
@@ -161,7 +172,7 @@ export default function ReferralSummary( {
 											: formatCurrency( subtotal, currency ) + suffix }
 									</TextBlur>
 								</Text>
-							</HStack>
+							</Stack>
 						) ) }
 						{ siteUrl && (
 							<Text variant="muted" size={ 12 }>
@@ -172,27 +183,27 @@ export default function ReferralSummary( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 					<CardDivider />
 					{ ! isFreeOnly && (
 						<>
-							<HStack justify="space-between" alignment="baseline">
+							<Stack gap="sm" align="baseline" justify="space-between">
 								<Text weight={ 500 }>{ __( 'Total your client will pay' ) }</Text>
 								<Heading level={ 3 } size={ 20 }>
 									<TextBlur isBlurred={ ! isTotalReady }>
 										{ formatCurrency( total, currency ) + suffix }
 									</TextBlur>
 								</Heading>
-							</HStack>
+							</Stack>
 							{ commission > 0 && (
-								<HStack justify="space-between">
+								<Stack gap="sm" align="center" justify="space-between">
 									<Text variant="muted">{ __( 'Your estimated commission' ) }</Text>
 									<Text variant="muted">
 										<TextBlur isBlurred={ ! isTotalReady }>
 											{ formatCurrency( commission, currency ) + suffix }
 										</TextBlur>
 									</Text>
-								</HStack>
+								</Stack>
 							) }
 						</>
 					) }
@@ -213,14 +224,14 @@ export default function ReferralSummary( {
 								__(
 									'Please verify your <a>account’s email</a> in order to begin referring products to clients.'
 								),
-								{ a: <a href={ wpcomLink( '/me' ) } target="_blank" rel="noreferrer" /> }
+								{ a: <Link href={ wpcomLink( '/me' ) } openInNewTab rel="noreferrer" /> }
 							) }
 						</Text>
 					) }
 					{ ! isFreeOnly && (
 						<>
 							<CardDivider />
-							<VStack spacing={ 2 }>
+							<Stack direction="column" gap="sm">
 								<Text weight={ 500 } size={ 12 }>
 									{ __( 'When you share this payment request:' ) }
 								</Text>
@@ -234,10 +245,10 @@ export default function ReferralSummary( {
 										'After their purchase, you’ll be able to manage the products on your client’s behalf.'
 									) }
 								</Text>
-							</VStack>
+							</Stack>
 						</>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

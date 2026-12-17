@@ -1,15 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { queryClient } from '@automattic/api-queries';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import AgencyOnboardingTour from '../';
+// Loaded lazily by the tour; importing it here keeps its first load out of each `findBy` timeout.
+import '../onboarding-tour-modal';
 import Snackbars from '../../../app/snackbars';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 
 const API = 'https://public-api.wordpress.com';
 const PREFERENCE = 'a4a-dashboard-onboarding-tour-section';
@@ -80,8 +81,6 @@ describe( '<AgencyOnboardingTour>', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
-		queryClient.clear();
 		act( () => {
 			dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 		} );
@@ -94,9 +93,11 @@ describe( '<AgencyOnboardingTour>', () => {
 		const saved = expectSectionSaved( 'sites' );
 		renderTour();
 
-		await userEvent.click( await screen.findByRole( 'link', { name: 'Connect your first site' } ) );
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Connect your first site' } )
+		);
 
-		await saved;
+		await waitFor( () => saved );
 		await waitFor( () =>
 			expect(
 				screen.queryByRole( 'heading', {
@@ -105,6 +106,48 @@ describe( '<AgencyOnboardingTour>', () => {
 			).not.toBeInTheDocument()
 		);
 		expect( await screen.findByRole( 'button', { name: 'Continue tour' } ) ).toBeInTheDocument();
+	} );
+
+	test( 'leaves for the explored page only once the section is saved', async () => {
+		window.history.replaceState( null, '', '/overview#onboarding-tour-sites' );
+		mockSavedSection();
+		let respond = () => {};
+		const requested = new Promise< void >( ( resolve ) => {
+			nock( API )
+				.post( '/rest/v1.1/me/preferences' )
+				.query( true )
+				.reply(
+					() =>
+						new Promise( ( reply ) => {
+							respond = () =>
+								reply( [ 200, { calypso_preferences: { [ PREFERENCE ]: 'sites' } } ] );
+							resolve();
+						} )
+				);
+		} );
+		const { router } = renderTour();
+
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Connect your first site' } )
+		);
+		await requested;
+
+		expect( router.state.location.pathname ).toBe( '/overview' );
+		respond();
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/sites' ) );
+	} );
+
+	test( 'leaves for the explored page when saving the section fails', async () => {
+		window.history.replaceState( null, '', '/overview#onboarding-tour-sites' );
+		mockSavedSection();
+		nock( API ).post( '/rest/v1.1/me/preferences' ).query( true ).reply( 500 );
+		const { router } = renderTour();
+
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Connect your first site' } )
+		);
+
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/sites' ) );
 	} );
 
 	test( 'offers to pick the tour back up at the saved section', async () => {
@@ -119,7 +162,7 @@ describe( '<AgencyOnboardingTour>', () => {
 				name: 'One dashboard. Every site. Seamless management.',
 			} )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 	} );
 
 	test( 'forgets the saved section when the snackbar is dismissed', async () => {
@@ -130,7 +173,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		await screen.findByRole( 'button', { name: 'Continue tour' } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss this notice' } ) );
 
-		await cleared;
+		await waitFor( () => cleared );
 		await waitFor( () =>
 			expect( screen.queryByRole( 'button', { name: 'Continue tour' } ) ).not.toBeInTheDocument()
 		);
@@ -145,7 +188,7 @@ describe( '<AgencyOnboardingTour>', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'Invite your team. Reclaim your time.' } )
 		).toBeVisible();
-		await cleared;
+		await waitFor( () => cleared );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 		await waitFor( () =>

@@ -1,7 +1,8 @@
 import { a4aFeedbackSurveyMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Button, TextareaControl, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -43,11 +44,11 @@ export default function DashboardFeedbackCard( { agencyId }: { agencyId: number 
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 } alignment="stretch">
+				<Stack direction="column" gap="lg" align="stretch">
 					<SectionHeader
-						title={ __( 'Give feedback on the new dashboard' ) }
+						title={ __( 'Give feedback on the dashboard' ) }
 						description={ __(
-							'We’re all ears, and we’re shaping the new dashboard around how your agency works. Tell us what you like, what needs work, and any bugs you’ve found.'
+							'We’re all ears, and we’re shaping the dashboard around how your agency works. Tell us what you like, what needs work, and any bugs you’ve found.'
 						) }
 						level={ 3 }
 					/>
@@ -72,7 +73,7 @@ export default function DashboardFeedbackCard( { agencyId }: { agencyId: number 
 							{ __( 'Send feedback' ) }
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

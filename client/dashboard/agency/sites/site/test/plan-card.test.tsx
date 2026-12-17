@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
@@ -99,6 +99,7 @@ describe( '<AgencySitePlanCard>', () => {
 	test( 'shows the agency’s Pressable plan on a Pressable site', async () => {
 		mockAgency();
 		mockLicenses( [ signature4License ] );
+		mockSitePlanQueries();
 
 		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
@@ -109,6 +110,7 @@ describe( '<AgencySitePlanCard>', () => {
 	test( 'does not link the plan to the marketplace without marketplace access', async () => {
 		mockAgency( { capabilities: [] } );
 		mockLicenses( [ signature4License ] );
+		mockSitePlanQueries();
 
 		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
@@ -124,7 +126,7 @@ describe( '<AgencySitePlanCard>', () => {
 		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } /> );
 
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
-		expect( screen.getByText( 'Jetpack Free' ) ).toBeVisible();
+		expect( await screen.findByText( 'Jetpack Free' ) ).toBeVisible();
 		expect( screen.queryByText( /Pressable Signature/ ) ).not.toBeInTheDocument();
 	} );
 } );

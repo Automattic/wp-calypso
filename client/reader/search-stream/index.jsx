@@ -19,6 +19,7 @@ import { SEARCH_TAB } from 'calypso/reader/discover/helper';
 import { recordAction } from 'calypso/reader/stats';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import PostResults from './post-results';
+import { SearchRecommendedBlogs } from './recommended-blogs';
 import Suggestion from './suggestion';
 import SuggestionProvider from './suggestion-provider';
 import { getSearchPlaceholderText } from './utils';
@@ -163,9 +164,8 @@ class SearchStream extends React.Component {
 						/>
 					) }
 				</div>
-				<div className="search-stream__post-results">
-					<PostResults { ...this.props } fixedHeaderHeight={ fixedAreaHeight } />
-				</div>
+				{ ! query && <SearchRecommendedBlogs /> }
+				<PostResults { ...this.props } fixedHeaderHeight={ fixedAreaHeight } />
 			</div>
 		);
 		/* eslint-enable jsx-a11y/no-autofocus */
@@ -175,7 +175,7 @@ class SearchStream extends React.Component {
 /* eslint-disable */
 // wrapping with Main so that we can use withWidth helper to pass down whole width of Main
 const wrapWithMain = ( Component ) => ( props ) => (
-	<ReaderMain className="search-stream">
+	<ReaderMain className="search-stream reader-stream is-discover-stream">
 		<Component { ...props } />
 	</ReaderMain>
 );

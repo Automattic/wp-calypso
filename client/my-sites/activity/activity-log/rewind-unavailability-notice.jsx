@@ -3,16 +3,8 @@ import { connect } from 'react-redux';
 import Banner from 'calypso/components/banner';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
 import { getSiteAdminUrl } from 'calypso/state/sites/selectors';
-import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 
-export const RewindUnavailabilityNotice = ( {
-	adminUrl,
-	reason,
-	rewindState,
-	slug,
-	translate,
-	siteId,
-} ) => {
+export const RewindUnavailabilityNotice = ( { adminUrl, reason, rewindState, translate } ) => {
 	if ( rewindState !== 'unavailable' ) {
 		return null;
 	}
@@ -30,18 +22,6 @@ export const RewindUnavailabilityNotice = ( {
 				/>
 			);
 
-		case 'vp_can_transfer':
-			return (
-				<Banner
-					icon="history"
-					href={ `/start/rewind-switch/?siteId=${ siteId }&siteSlug=${ slug }` }
-					title={ translate( 'Try our new backup service' ) }
-					description={ translate(
-						'Get real-time backups with one-click restores to any event in time.'
-					) }
-				/>
-			);
-
 		default:
 			return null;
 	}
@@ -54,8 +34,6 @@ const mapStateToProps = ( state, { siteId } ) => {
 		adminUrl: getSiteAdminUrl( state, siteId ),
 		reason,
 		rewindState,
-		slug: getSelectedSiteSlug( state ),
-		siteId,
 	};
 };
 

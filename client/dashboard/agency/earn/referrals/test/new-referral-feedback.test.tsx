@@ -1,17 +1,18 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import NewReferralFeedback from '../new-referral-feedback';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
 
-const mockUseSearch = jest.fn();
-jest.mock( '../../../../app/router/agency', () => ( {
-	earnReferralsRoute: { useSearch: () => mockUseSearch() },
+const mockUseSearch = vi.fn();
+vi.mock( '../../../../app-a4a/routes/referrals/route', () => ( {
+	referralsRoute: { useSearch: () => mockUseSearch() },
 } ) );
 
 function mockApi( feedback: Record< string, unknown > = {} ) {
@@ -28,10 +29,6 @@ function mockApi( feedback: Record< string, unknown > = {} ) {
 }
 
 describe( '<NewReferralFeedback>', () => {
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
 	test( 'asks about the first referral sent to a client', async () => {
 		mockUseSearch.mockReturnValue( {
 			new_referral_order_email: 'client@example.com',

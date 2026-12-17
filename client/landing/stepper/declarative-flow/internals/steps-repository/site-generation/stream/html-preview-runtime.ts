@@ -24,15 +24,16 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const timers = new Set();
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let port = null, active = false, complete = false, finishing = false;
+  let port = null, active = false, complete = false, finishing = false, early = false;
   let version = 0, bytes = 0, frame = 0, disposed = false;
   let waitingText = '', imageErrorText = '';
   let homeReady = false, homeTimer = null;
   let completeAt = null;
   let presentation = 'building', presenting = false, needsLayout = false;
-  // The walk through the finished pages while the host polishes the site.
+  // One walk down the homepage and back to its top while the host polishes
+  // the site. Once it has finished, the camera no longer moves on its own.
   const TOUR_HOLD = 5600;
-  let tour = null, tourInterrupted = false;
+  let tour = null, tourInterrupted = false, toured = false;
   // With the preview up, a lull with nothing arriving also starts the walk;
   // the next arrival ends it so the camera can follow the work instead.
   const IDLE_MS = 6000;
@@ -113,6 +114,38 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     buffered.forEach(page=>{page.revealed=true;});
     return buffered;
   }
+  // Direct composes inner pages alongside the homepage: a planned page joins the
+  // building scene once it has content, without waiting for homepage readiness.
+  // A page from an earlier epoch waits for its own new document.
+  function releaseEarlyPages() {
+    const home=pages.get('/');
+    if (!early || complete || presentation!=='building' || !home || !home.meaningful) return;
+    pages.forEach(page=>{
+      if (page.route==='/' || page.epoch!==home.epoch || !page.meaningful || page.revealed) return;
+      page.revealed=true;page.position.hidden=false;
+    });
+  }
+  // Direct drafts can anchor a section before filling it, so a section flies in
+  // the first time it has content, once per page (a new epoch is a new page).
+  // Content shown with motion off (reduced motion, completion) counts as seen, so
+  // turning motion back on never replays it. Content that arrived while the
+  // preview was inactive or hidden was never seen and flies once it is shown.
+  // One section per page flies at a time and the others show in place, so a
+  // backlog never holds the homepage's next update behind a queue of flights.
+  function earlyArrivals(moving) {
+    const selected=[];
+    if (!active || document.hidden) return selected;
+    pages.forEach(page=>{
+      if (page.route==='/' || !page.revealed || page.position.hidden) return;
+      let flying=false;
+      (anchors(page.root) || []).forEach(node=>{
+        if (page.flown.has(node.id) || !hasSectionContent(node)) return;
+        page.flown.add(node.id);
+        if (moving && !flying) { flying=true; selected.push({page:page,node:node}); }
+      });
+    });
+    return selected;
+  }
   function finishPresentation() {
     presenting=false;
     setTimeout(startTour,600);
@@ -141,6 +174,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       const moving=layout(true,750);
       const queue=buffered.map(page=>{
         const sections=(anchors(page.root) || []).filter(node=>hasSectionContent(node));
+        if (early) sections.forEach(node=>page.flown.add(node.id));
         const footers=Array.from(page.root.querySelectorAll('footer'));
         [page.position,page.label,...sections,...footers].forEach(node=>{node.style.visibility='hidden';hidden.add(node);});
         return {page,sections,footers};
@@ -292,7 +326,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     scene.insertBefore(label, flightLayer);
     const fonts = document.createElement('style'); document.head.append(fonts);
     const familyNames=new Map();familyNames.prefix=String(pages.size)+'-'+Math.random().toString(36).slice(2,10);
-    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
+    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
     page.observer = new ResizeObserver(() => {
       if (!page.root || !active) return;
       const height = Math.max(page.root.offsetHeight,page.root.scrollHeight);
@@ -381,7 +415,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (stable && nextIds) {
       const oldSet=new Set(oldIds || []);
       anchors(page.root).forEach(node => { if (!oldSet.has(node.id)) arrivals.push({page:page,node:node}); });
-    } else if (active && !complete && !document.hidden && !media.matches) {
+    } else if (active && !complete && !document.hidden && !media.matches && !(early && nextIds && oldIds && nextIds.every(id=>oldIds.includes(id)))) {
+      // A Direct page drops a section for a revision or settles its order while
+      // it streams; that moves known content and is not worth a fade.
       run(page.host,[{opacity:.55},{opacity:1}],{duration:180});
     }
   }
@@ -404,6 +440,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const width=viewport.clientWidth,height=viewport.clientHeight;
     if (!width || !height) return Promise.resolve();
     const companions=Array.from(pages.values()).filter(page => page.route!=='/' && page.meaningful && page.revealed);
+    // Direct pages arrive in any order; the host's roster keeps them where they belong.
+    if (early) companions.sort((a,b)=>rosterRank(a.route)-rosterRank(b.route));
     const narrow=width<620, top=24, bottom=28, gap=narrow?16:24, rowGap=16;
     const usable=Math.max(1,height-top-bottom);
     const companionHeight=narrow && companions.length?Math.min(170,usable*.25):0;
@@ -429,7 +467,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (home && home.meaningful) {
       const visual=home.height;
       const widthScale=mainWidth/WIDTH;
-      const scale=presentation==='building'?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
+      // A Direct page beside a building homepage takes the showcase widths, so the row fills the scene.
+      const fitHeight=presentation==='building' && !(early && !narrow && companions.length);
+      const scale=fitHeight?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
       homeWidth=WIDTH*scale;
       placements.push({page:home,x:0,y:top,scale:scale});
       homeBottom=top+visual*scale;
@@ -539,9 +579,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (!moving || presentation!=='building') { page.featured.add(node.id);return; }
       if (!hasSectionContent(node)) return;
       const section=page.sections.get(node.id);
-      const remaining=Math.max(0,1200-(performance.now()-(section?.changedAt || 0)));
+      // Direct streams a section in place, and its drafts are never ready until
+      // the final render, so its sections show as they arrive instead of after they settle.
+      const remaining=early?0:Math.max(0,1200-(performance.now()-(section?.changedAt || 0)));
       // A heading can precede its body by several snapshots. Readiness releases intentional heading-only sections.
-      const composed=page.ready || hasSectionContent(node,true);
+      const composed=page.ready || early || hasSectionContent(node,true);
       node.style.visibility='hidden';hidden.add(node);
       if (composed && !remaining) {
         page.featured.add(node.id);selected.push({page,node});
@@ -562,8 +604,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     pending.forEach(packet => updatePage(packet,arrivals));pending.clear();
     emitStatus(); if (pressure && pruneResources(true)) pressure=false;
     const moving=active && !complete && !document.hidden && !media.matches;
+    releaseEarlyPages();
     const selected=homepageArrivals(moving);
-    if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
+    if (early) selected.push(...earlyArrivals(moving));
+    else if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
     // Only something the user can see moving counts as activity for the idle
     // walk; a re-render that changes nothing on screen must not hold it off.
     if (selected.length) noteActivity();
@@ -573,8 +617,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     presenting=true;
     layout(true).then(async () => {
       for (const entry of selected) {
-        if (current!==version) return;
-        await follow(entry.page);
         if (current!==version) return;
         await fly(entry,0,current);
       }
@@ -609,8 +651,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (count) page.fadeUntil=Math.max(page.fadeUntil,performance.now()+650);
   }
   // A picture that has just landed gets a ring that fades out, and the camera
-  // moves to it when it landed off screen (no more than once every few
-  // seconds, and never while the user or the walk has the camera).
+  // moves to it when it landed off screen on the homepage (no more than once
+  // every few seconds, never while the user or the walk has the camera, and
+  // never after the walk has finished).
   let lastImageGlide=0;
   function spotlightImage(page,image) {
     const ring=image.animate([
@@ -618,7 +661,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       {boxShadow:'0 0 0 16px color-mix(in srgb,Highlight 0%,transparent)'}
     ],{duration:900,easing:'cubic-bezier(.22,1,.36,1)'});
     reveals.add(ring); ring.finished.catch(() => {}).then(() => reveals.delete(ring));
-    if (tour || tourInterrupted || presenting || page.position.hidden || !page.revealed) return;
+    if (tour || toured || tourInterrupted || presenting || page.route!=='/' || page.position.hidden || !page.revealed) return;
     const now=performance.now();
     if (now-lastImageGlide<3500) return;
     const rect=image.getBoundingClientRect(), room=viewport.clientHeight;
@@ -698,11 +741,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       },Math.min(index++*90,180));
     });
   }
-  function tourPages() {
-    return Array.from(pages.values()).filter(page=>page.meaningful && page.revealed && !page.position.hidden)
-      .sort((a,b)=>a.route==='/'?-1:b.route==='/'?1:(a.y-b.y)||(a.x-b.x));
+  function tourPage() {
+    const home=pages.get('/');
+    return home && home.meaningful && home.revealed && !home.position.hidden ? home : null;
   }
-  // One camera for the walk and for following section flights; a user scroll
+  // One camera for the walk, image spotlights and chip taps; a user scroll
   // (interruptCamera) takes it back until the host moves to the finishing phase.
   // A cancelled glide still settles: flush() awaits it before the next flight.
   let cameraFrame=0, cameraSettle=null;
@@ -727,13 +770,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     });
   }
   function glide(top, duration) { if (tour) glideTo(top,duration); }
-  function follow(page) {
-    if (tourInterrupted || tour || media.matches || page.route==='/' || presentation!=='showcase') return Promise.resolve();
-    const offset=page.y-viewport.scrollTop, room=viewport.clientHeight;
-    if (offset>=0 && offset<room*.55) return Promise.resolve();
-    const maxTop=Math.max(0,scene.offsetHeight-room);
-    return glideTo(Math.min(maxTop,Math.max(0,page.y-40)),700);
-  }
   function stopTour() {
     if (!tour) return;
     clearTimeout(tour.timer); clearTimeout(tour.read);
@@ -746,9 +782,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function tourStep() {
     if (!tour) return;
-    const list=tourPages();
-    if (!list.length) { tour.timer=setTimeout(tourStep,1000); return; }
-    const page=list[tour.index%list.length];
+    const page=tourPage();
+    if (!page) { tour.timer=setTimeout(tourStep,1000); return; }
     pages.forEach(item=>item.position.classList.toggle('is-touring',item===page));
     const visual=page.height*page.scale, room=viewport.clientHeight;
     const maxTop=Math.max(0,scene.offsetHeight-room);
@@ -760,7 +795,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const lift='translate('+page.x+'px,'+(page.y-3)+'px) scale('+(page.scale*1.012)+')';
     tour.animation=page.position.animate([{transform:base},{transform:lift,offset:.5},{transform:base}],{duration:TOUR_HOLD,easing:'ease-in-out'});
     send('tour',{title:page.title.slice(0,100)});
-    tour.timer=setTimeout(()=>{ tour.index++; tourStep(); },TOUR_HOLD);
+    const current=tour;
+    tour.timer=setTimeout(()=>{
+      clearTimeout(current.read);
+      glideTo(top,900).then(()=>{ if (tour!==current) return; toured=true; stopTour(); });
+    },TOUR_HOLD);
   }
   let resumeTimer=null, focused=false;
   // The highlight a chip tap puts on a page comes off whenever the user, the
@@ -793,10 +832,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (active && !complete && !document.hidden) idleTimer=setTimeout(()=>{ idleWalk=true; startTour(); },IDLE_MS);
   }
   function startTour() {
-    if (tour || tourInterrupted || disposed || !(finishing || idleWalk) || complete || !active || document.hidden || media.matches || presenting) return;
-    if (!tourPages().length) return;
+    if (tour || toured || tourInterrupted || disposed || !(finishing || idleWalk) || complete || !active || document.hidden || media.matches || presenting) return;
+    if (!tourPage()) return;
     clearTimeout(resumeTimer); resumeTimer=null; focused=false;
-    tour={index:0,timer:null,read:null,animation:null};
+    tour={timer:null,read:null,animation:null};
     scene.classList.add('is-touring');
     tourStep();
   }
@@ -804,7 +843,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (typeof data.active!=='boolean' || typeof data.generating!=='boolean' || typeof data.complete!=='boolean') return;
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
-    const wasFinishing=finishing; finishing=data.finishing===true;
+    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true;
     if (complete || !active || (wasFinishing && !finishing)) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
     if (finishing && !complete && active) setTimeout(startTour,600);
@@ -816,7 +855,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});
     flush();
   }
-  let roster='';
+  let roster='', rosterOrder=[];
+  function rosterRank(route) { const index=rosterOrder.indexOf(route); return index===-1?rosterOrder.length:index; }
   function receive(event) {
     const data=event.data;
     if (!data || data.v!==1 || data.channel!==channel || typeof data.type!=='string') return;
@@ -829,7 +869,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     } else if(data.type==='assets')addAssets(data.assets);
     else if(data.type==='config')config(data);
     else if(data.type==='focus' && typeof data.route==='string' && data.route.length<=200 && /^\/[^\s?#\\]*$/.test(data.route))focusPage(data.route);
-    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const signature=data.routes.slice().sort().join('\n');if(signature===roster)return;roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
+    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const reordered=data.routes.join('\n')!==rosterOrder.join('\n');rosterOrder=data.routes.slice();const signature=data.routes.slice().sort().join('\n');if(signature===roster){if(early && reordered && !presenting)layout(false);return;}roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
   }
   function connect(event) {
     if(event.source!==parent || event.origin!==parentOrigin || !event.data || event.data.v!==1 || event.data.channel!==channel || event.data.type!=='connect' || event.ports.length!==1 || port)return;

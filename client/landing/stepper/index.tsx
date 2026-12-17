@@ -25,13 +25,14 @@ import AsyncLoad from 'calypso/components/async-load';
 import CalypsoI18nProvider from 'calypso/components/calypso-i18n-provider';
 import { AsyncHelpCenterApp } from 'calypso/components/help-center';
 import getSuperProps from 'calypso/lib/analytics/super-props';
+import { loadBilmurSpa, setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { setupErrorLogger } from 'calypso/lib/error-logger/setup-error-logger';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import { addQueryArgs } from 'calypso/lib/url';
 import { initializeCurrentUser } from 'calypso/lib/user/shared-utils';
 import { onDisablePersistence } from 'calypso/lib/user/store';
 import wpcom from 'calypso/lib/wp';
-import { createReduxStore } from 'calypso/state';
+import { createReduxStore } from 'calypso/state/create-store';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { getInitialState, getStateFromCache, persistOnChange } from 'calypso/state/initial-state';
 import { createQueryClient } from 'calypso/state/query-client';
@@ -160,6 +161,7 @@ async function main() {
 
 	// Start tracking performance, bearing in mind this is a full page load.
 	startStepperPerformanceTracking( { fullPageLoad: true } );
+	loadBilmurSpa();
 
 	setupWpDataDebug();
 
@@ -238,7 +240,10 @@ async function main() {
 		flow = enhanceFlowWithAuth( flow );
 	}
 
-	const root = createRoot( document.getElementById( 'wpcom' ) as HTMLElement );
+	const rootElement = document.getElementById( 'wpcom' ) as HTMLElement;
+	// Steps and the loading screens between them replace each other at the top of the root.
+	setRouteRegion( rootElement );
+	const root = createRoot( rootElement );
 
 	root.render(
 		<CalypsoI18nProvider i18n={ defaultCalypsoI18n }>

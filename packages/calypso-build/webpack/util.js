@@ -67,29 +67,6 @@ const nodeModulesToTranspile = [
 	// general form is <package-name>/.
 	// The trailing slash makes sure we're not matching these as prefixes
 	// In some cases we do want prefix style matching (e.g. `foo.` to match `foo.bar`)
-	'@automattic/lasagna/',
-	'@github/webauthn-json/',
-	'acorn-jsx/',
-	'chalk/',
-	'd3-array/',
-	'd3-scale/',
-	'debug/',
-	'dom7/',
-	'escape-string-regexp/',
-	'filesize/',
-	'gridicons/',
-	'prismjs/',
-	'punycode/',
-	'query-string/',
-	'react-spring/',
-	'regenerate-unicode-properties/',
-	'regexpu-core/',
-	'split-on-first/',
-	'strict-uri-encode/',
-	'striptags/',
-	'swiper/',
-	'unicode-match-property-ecmascript/',
-	'unicode-match-property-value-ecmascript/',
 	'calypso/',
 ];
 

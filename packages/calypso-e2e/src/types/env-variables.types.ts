@@ -28,4 +28,5 @@ export interface SupportedEnvVariables {
 	readonly VIEWPORT_NAME: ViewportName;
 	readonly WOO_BASE_URL: string;
 	readonly WPCOM_BASE_URL: string;
+	readonly WPCOM_BLOCK_EDITOR_DIST_DIR: string;
 }

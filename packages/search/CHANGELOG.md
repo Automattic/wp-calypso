@@ -1,3 +1,8 @@
+## Unreleased
+
+- Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.1.0, `@wordpress/compose` ^9.3.0 and `@wordpress/react-i18n` ^5.3.0.
+- Require `@wordpress/icons` ^21.1.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
+
 ## 1.1.2
 
 - Use an npm-installable `@wordpress/compose` dependency range for package consumers.

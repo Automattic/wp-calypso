@@ -9,7 +9,7 @@ import page from '@automattic/calypso-router';
 import { Button, Gridicon, ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
-import { localize } from 'i18n-calypso';
+import { localize, withRtl } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
@@ -28,7 +28,9 @@ import { getProductsList } from 'calypso/state/products-list/selectors';
 import getSiteConnectionStatus from 'calypso/state/selectors/get-site-connection-status';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
+import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
 import isJetpackSite from 'calypso/state/sites/selectors/is-jetpack-site';
+import isSimpleSite from 'calypso/state/sites/selectors/is-simple-site';
 import { isCompatiblePlugin } from '../plugin-compatibility';
 import { getPeriodVariationValue } from '../plugin-price';
 
@@ -225,16 +227,59 @@ export class PluginInstallButton extends Component {
 		);
 	}
 
-	renderButton() {
+	needsPlanUpgrade() {
+		const { selectedSite, canInstallPlugins, siteIsJetpackSite, siteIsWpcomAtomic } = this.props;
+		const isSelfHostedJetpack = siteIsJetpackSite && ! siteIsWpcomAtomic;
+		// The bulk features request only covers Jetpack sites, so Simple sites rely on the plan.
+		const planAllowsInstall =
+			! selectedSite?.plan?.expired &&
+			selectedSite?.plan?.features?.active?.includes( WPCOM_FEATURES_INSTALL_PLUGINS );
+
+		return ! ( canInstallPlugins || planAllowsInstall || isSelfHostedJetpack );
+	}
+
+	renderEmbedButton() {
 		const {
 			translate,
-			isInstalling,
-			isEmbed,
 			disabled,
 			isJetpackCloud,
 			canInstallPlugins,
 			siteIsWpcomAtomic,
+			wpAdminPluginSearchUrl,
 		} = this.props;
+		const icons = ! isJetpackCloud && (
+			<>
+				<Gridicon key="plus-icon" icon="plus-small" size={ 18 } />
+				<Gridicon icon="plugins" size={ 18 } />
+			</>
+		);
+
+		if ( ( canInstallPlugins && siteIsWpcomAtomic ) || ! wpAdminPluginSearchUrl ) {
+			return (
+				<Button compact onClick={ this.installAction } disabled={ disabled }>
+					{ icons }
+					{ canInstallPlugins && siteIsWpcomAtomic
+						? translate( 'Install' )
+						: translate( 'Go to plugin page' ) }
+				</Button>
+			);
+		}
+
+		return (
+			<Button compact href={ wpAdminPluginSearchUrl } target="_blank" disabled={ disabled }>
+				{ icons }
+				{ this.needsPlanUpgrade()
+					? translate( 'Upgrade to install' )
+					: translate( 'Install in wp-admin' ) }
+				<span className="plugin-install-button__external-arrow wp-exclude-emoji" aria-hidden="true">
+					{ this.props.isRtl ? '\u2196' : '\u2197' }
+				</span>
+			</Button>
+		);
+	}
+
+	renderButton() {
+		const { translate, isInstalling, isEmbed, disabled } = this.props;
 		const label = isInstalling ? translate( 'Installing…' ) : translate( 'Install' );
 
 		if ( isEmbed ) {
@@ -243,17 +288,7 @@ export class PluginInstallButton extends Component {
 					{ isInstalling ? (
 						<span className="plugin-install-button__installing">{ label }</span>
 					) : (
-						<Button compact onClick={ this.installAction } disabled={ disabled }>
-							{ ! isJetpackCloud && (
-								<>
-									<Gridicon key="plus-icon" icon="plus-small" size={ 18 } />
-									<Gridicon icon="plugins" size={ 18 } />
-								</>
-							) }
-							{ canInstallPlugins && siteIsWpcomAtomic
-								? translate( 'Install' )
-								: translate( 'Go to plugin page' ) }
-						</Button>
+						this.renderEmbedButton()
 					) }
 				</span>
 			);
@@ -362,7 +397,7 @@ PluginInstallButton.propTypes = {
 };
 
 export default connect(
-	( state, { selectedSite } ) => {
+	( state, { selectedSite, plugin } ) => {
 		const siteId = selectedSite && selectedSite.ID;
 
 		return {
@@ -371,6 +406,14 @@ export default connect(
 			siteIsConnected: getSiteConnectionStatus( state, siteId ),
 			siteIsWpcomAtomic: isSiteWpcomAtomic( state, siteId ),
 			siteIsJetpackSite: isJetpackSite( state, siteId ),
+			// Simple sites have their Add Plugins screen under plugins.php.
+			wpAdminPluginSearchUrl: getSiteAdminUrl(
+				state,
+				siteId,
+				`${ isSimpleSite( state, siteId ) ? 'plugins.php' : 'plugin-install.php' }?s=${
+					plugin.slug
+				}&tab=search&type=term`
+			),
 			canInstallPurchasedPlugins: siteHasFeature(
 				state,
 				siteId,
@@ -386,4 +429,4 @@ export default connect(
 		recordGoogleEvent,
 		recordTracksEvent,
 	}
-)( localize( PluginInstallButton ) );
+)( localize( withRtl( PluginInstallButton ) ) );

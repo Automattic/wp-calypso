@@ -21,6 +21,7 @@ import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { navigate } from 'calypso/lib/navigate';
 import { login, onboardingUrl } from 'calypso/lib/paths';
 import { addQueryArgs, getSiteFragment, sectionify, trailingslashit } from 'calypso/lib/route';
+import { isStudioCheckoutPath } from 'calypso/lib/studio/checkout-urls';
 import { withoutHttp } from 'calypso/lib/url';
 import { isPathAllowedForDIFMPreSubmitContentCollection } from 'calypso/my-sites/difm-route-utils';
 import {
@@ -62,7 +63,6 @@ import {
 	isUserLoggedIn,
 	getCurrentUserSiteCount,
 } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, warningNotice, errorNotice } from 'calypso/state/notices/actions';
 import { savePreference } from 'calypso/state/preferences/actions';
 import { hasReceivedRemotePreferences, getPreference } from 'calypso/state/preferences/selectors';
@@ -73,7 +73,6 @@ import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
 import isDIFMLiteInProgress from 'calypso/state/selectors/is-difm-lite-in-progress';
 import isDomainOnlySite from 'calypso/state/selectors/is-domain-only-site';
 import isSiteA4ADevSite from 'calypso/state/selectors/is-site-a4a-dev-site';
-import isSiteMigrationInProgress from 'calypso/state/selectors/is-site-migration-in-progress';
 import isSiteP2Hub from 'calypso/state/selectors/is-site-p2-hub';
 import isSiteWpcomStaging from 'calypso/state/selectors/is-site-wpcom-staging';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
@@ -384,10 +383,6 @@ function onSelectedSiteAvailable( context ) {
 		! wasUpgradedFromTrialSite( state, selectedSite.ID ) &&
 		[ PLAN_FREE, PLAN_JETPACK_FREE ].includes( currentPlanSlug )
 	) {
-		const isDeleteSitePath = /^\/sites\/settings\/site\/[^/]+\/delete-site\?options=noCrumbs$/.test(
-			context.path
-		);
-
 		const permittedPathPrefixes = [
 			'/checkout/',
 			'/domains/',
@@ -402,18 +397,11 @@ function onSelectedSiteAvailable( context ) {
 			context.pathname.startsWith( prefix )
 		);
 
-		if ( ! isDeleteSitePath && ! isPermittedPath ) {
+		if ( ! isPermittedPath ) {
 			page.redirect( `/plans/my-plan/trial-expired/${ selectedSite.slug }` );
 			return false;
 		}
 		context.hideLeftNavigation = true;
-	} else {
-		// If migration is in progress, only /migrate paths should be loaded for the site
-		const isMigrationInProgress = isSiteMigrationInProgress( state, selectedSite.ID );
-		if ( isMigrationInProgress && ! context.pathname.startsWith( '/migrate/' ) ) {
-			page.redirect( `/migrate/${ selectedSite.slug }` );
-			return false;
-		}
 	}
 
 	const primaryDomain = getPrimaryDomainBySiteId( state, selectedSite.ID );
@@ -564,6 +552,7 @@ export function noSite( context, next ) {
 
 	const isUnifiedCheckoutFlow = context.pathname.includes( '/checkout/unified' );
 	const isWpcomCheckoutFlow = context.pathname.includes( '/checkout/wpcom' );
+	const isStudioCheckoutFlow = isStudioCheckoutPath( context.pathname );
 	const isDomainsManage = context.pathname === '/domains/manage/';
 	const isGiftCheckoutFlow = context.pathname.includes( '/gift/' );
 	const isRenewal = context.pathname.includes( '/renew/' );
@@ -575,6 +564,7 @@ export function noSite( context, next ) {
 		! isMarketplaceSitelessCheckoutFlow &&
 		! isUnifiedCheckoutFlow &&
 		! isWpcomCheckoutFlow &&
+		! isStudioCheckoutFlow &&
 		! isGiftCheckoutFlow &&
 		! isDomainsManage &&
 		! is100YearCheckoutFlow &&
@@ -800,7 +790,7 @@ function requestAndSelectSite( context, next, { siteFragment, isUnlinkedCheckout
 			if ( ! freshSiteId ) {
 				const wpcomStagingFragment = siteFragment
 					.toString()
-					.replace( /\b.wordpress.com/, '.wpcomstaging.com' );
+					.replace( '.wordpress.com', '.wpcomstaging.com' );
 				freshSiteId = getSiteId( getState(), wpcomStagingFragment );
 			}
 
@@ -1111,11 +1101,9 @@ export function hideNavigationIfLoggedInWithNoSites( context, next ) {
 export function addNavigationIfLoggedIn( context, next ) {
 	const state = context.store.getState();
 	const selectedSite = getSelectedSite( state );
-	const dashboardOptIn = hasDashboardOptIn( state );
-	const shouldShowNavigation =
-		config.isEnabled( 'themes/universal-header' ) && dashboardOptIn
-			? selectedSite
-			: isUserLoggedIn( state );
+	const shouldShowNavigation = config.isEnabled( 'themes/universal-header' )
+		? selectedSite
+		: isUserLoggedIn( state );
 	if ( shouldShowNavigation ) {
 		navigation( context, next );
 	}

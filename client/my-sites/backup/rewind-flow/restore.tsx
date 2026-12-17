@@ -1,10 +1,13 @@
+import { getRefusedKnownThreats } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { Button, Card, Gridicon } from '@automattic/components';
+import { speak } from '@wordpress/a11y';
 import { ExternalLink } from '@wordpress/components';
 import { usePrevious } from '@wordpress/compose';
 import { useEffect } from '@wordpress/element';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { FunctionComponent, useCallback, useState } from 'react';
+import { FunctionComponent, useCallback, useId, useRef, useState } from 'react';
 import restoreSuccessImage from 'calypso/assets/images/illustrations/jetpack-restore-success.svg';
 import JetpackReviewPrompt from 'calypso/blocks/jetpack-review-prompt';
 import QueryJetpackCredentialsStatus from 'calypso/components/data/query-jetpack-credentials-status';
@@ -40,6 +43,10 @@ import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-t
 import { getSiteSlug } from 'calypso/state/sites/selectors';
 import { backupMainPath } from '../paths';
 import Error from './error';
+import KnownThreatsNotice, {
+	getKnownThreatsTracksProps,
+	isRestoreDisabled,
+} from './known-threats-notice';
 import Loading from './loading';
 import ProgressBar from './progress-bar';
 import RewindConfigEditor from './rewind-config-editor';
@@ -48,6 +55,7 @@ import CheckYourEmail from './rewind-flow-notice/check-your-email';
 import MissingCredentials from './steps/missing-credentials';
 import { defaultRewindConfig, RewindConfig } from './types';
 import WooSubscriptionsNotice from './woo-subscriptions-notice';
+import type { BackupKnownThreats } from '@automattic/api-core';
 import type { RestoreProgress } from 'calypso/state/data-layer/wpcom/activity-log/rewind/restore-status/type';
 import type { RewindState } from 'calypso/state/data-layer/wpcom/sites/rewind/type';
 
@@ -91,6 +99,13 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 	const [ restoreFailed, setRestoreFailed ] = useState( false );
 	const [ showConfirm, setShowConfirm ] = useState( false );
 	const [ showFinishedScreen, setShowFinishedScreen ] = useState( false );
+	const [ hasKnownThreats, setHasKnownThreats ] = useState( false );
+	const [ acknowledgedRewindId, setAcknowledgedRewindId ] = useState< string | null >( null );
+	const acknowledged = acknowledgedRewindId === rewindId;
+	const onAcknowledgedChange = useCallback(
+		( value: boolean ) => setAcknowledgedRewindId( value ? rewindId : null ),
+		[ rewindId ]
+	);
 
 	const rewindState = useSelector( ( state ) => getRewindState( state, siteId ) ) as RewindState;
 	const inProgressRewindStatus = useSelector( ( state ) =>
@@ -102,13 +117,14 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 	// 'finished' from a past session).
 	const previousRestoreStatus = usePrevious( inProgressRewindStatus );
 
-	const { message, percent, currentEntry, status } = useSelector(
+	const { message, percent, currentEntry, status, errorCode, knownThreats } = useSelector(
 		( state ) => getRestoreProgress( state, siteId ) || ( {} as RestoreProgress )
 	);
 
 	const requestRestore = useCallback(
-		() => dispatch( rewindRestore( siteId, rewindId, rewindConfig ) ),
-		[ dispatch, rewindConfig, rewindId, siteId ]
+		() =>
+			dispatch( rewindRestore( siteId, rewindId, rewindConfig, hasKnownThreats && acknowledged ) ),
+		[ acknowledged, dispatch, hasKnownThreats, rewindConfig, rewindId, siteId ]
 	);
 
 	const preflightStatus = useSelector( ( state ) => getPreflightStatus( state, siteId ) );
@@ -166,9 +182,12 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 		dispatch(
 			recordTracksEvent( 'calypso_jetpack_backup_restore_confirm', {
 				has_credentials: hasCredentials,
+				...getKnownThreatsTracksProps( hasKnownThreats, acknowledged ),
 			} )
 		);
 	}, [
+		acknowledged,
+		hasKnownThreats,
 		isPreflightEnabled,
 		credentialsAreValid,
 		dispatch,
@@ -177,6 +196,51 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 		siteId,
 		refetchPreflightStatus,
 	] );
+
+	const acknowledgementRef = useRef< HTMLInputElement | null >( null );
+	const shouldFocusAcknowledgementRef = useRef( false );
+	// Set when the server refused to restore without the acknowledgement; shown under the checkbox.
+	const [ refusalMessage, setRefusalMessage ] = useState< string | null >( null );
+	// Kept per backup, as the next restore request clears them from the store.
+	const [ refusedCounts, setRefusedCounts ] = useState< {
+		rewindId: string;
+		knownThreats: BackupKnownThreats;
+	} | null >( null );
+	const refusedKnownThreats =
+		refusedCounts?.rewindId === rewindId ? refusedCounts.knownThreats : null;
+	const onAcknowledgementChange = useCallback(
+		( value: boolean ) => {
+			onAcknowledgedChange( value );
+			if ( value ) {
+				setRefusalMessage( null );
+			}
+		},
+		[ onAcknowledgedChange ]
+	);
+
+	useEffect( () => {
+		if ( restoreInitiated && errorCode === 'threats_not_acknowledged' ) {
+			const refusal = translate(
+				"The restore didn't start because this backup is known to contain security threats. To restore it anyway, check the box."
+			) as string;
+			setRestoreInitiated( false );
+			setUserHasRequestedRestore( false );
+			onAcknowledgedChange( false );
+			setShowConfirm( true );
+			setRefusalMessage( refusal );
+			setRefusedCounts( { rewindId, knownThreats: getRefusedKnownThreats( knownThreats ) } );
+			speak( refusal, 'assertive' );
+			shouldFocusAcknowledgementRef.current = true;
+		}
+	}, [ errorCode, knownThreats, onAcknowledgedChange, restoreInitiated, rewindId, translate ] );
+
+	// The confirm screen, and its checkbox, mount again after the refusal.
+	useEffect( () => {
+		if ( shouldFocusAcknowledgementRef.current && acknowledgementRef.current ) {
+			shouldFocusAcknowledgementRef.current = false;
+			acknowledgementRef.current.focus();
+		}
+	} );
 
 	const onRetryClick = useCallback( () => {
 		// Reset the restore state
@@ -232,7 +296,16 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 	const loading = rewindState.state === 'uninitialized';
 	const { restoreId } = rewindState.rewind || {};
 
-	const disableRestore = Object.values( rewindConfig ).every( ( setting ) => ! setting );
+	const disableRestore = isRestoreDisabled(
+		Object.values( rewindConfig ).every( ( setting ) => ! setting ),
+		hasKnownThreats,
+		acknowledged
+	);
+	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
+	const acknowledgementHintId = useId();
+	const acknowledgementHint = translate(
+		'To restore this backup, confirm that you understand it contains known threats.'
+	) as string;
 
 	const selectedDate = moment( rewindId, 'X' );
 	const baseBackupDate = backup.baseRewindId ? moment.unix( backup.baseRewindId ) : null;
@@ -303,6 +376,21 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 					rewindId={ rewindId }
 					includesDatabase={ !! rewindConfig.sqls }
 				/>
+				<KnownThreatsNotice
+					siteId={ siteId }
+					rewindId={ rewindId }
+					requireAcknowledgement
+					acknowledged={ acknowledged }
+					onAcknowledgedChange={ onAcknowledgementChange }
+					onKnownThreatsChange={ setHasKnownThreats }
+					acknowledgementRef={ acknowledgementRef }
+					acknowledgementError={ refusalMessage }
+					refusedKnownThreats={ refusedKnownThreats }
+					// "Go back" comes between the checkbox and the restore button.
+					acknowledgedMessage={
+						translate( 'You can now restore this backup with "Restore now", below.' ) as string
+					}
+				/>
 				<>
 					{ backupCurrentlyInProgress && (
 						<RewindFlowNotice
@@ -322,14 +410,24 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 					>
 						{ translate( 'Go back' ) }
 					</Button>
+					{ /* The reason shows beside the button, which also takes it as its description. */ }
 					<Button
-						className="rewind-flow__primary-button"
+						className={ clsx( 'rewind-flow__primary-button', {
+							disabled: awaitingAcknowledgement,
+						} ) }
 						primary
-						onClick={ onConfirm }
-						disabled={ disableRestore }
+						onClick={ disableRestore ? undefined : onConfirm }
+						disabled={ disableRestore && ! awaitingAcknowledgement }
+						aria-disabled={ awaitingAcknowledgement || undefined }
+						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 					>
 						{ translate( 'Restore now' ) }
 					</Button>
+					{ awaitingAcknowledgement && (
+						<p className="rewind-flow__acknowledgement-hint" id={ acknowledgementHintId }>
+							{ acknowledgementHint }
+						</p>
+					) }
 				</div>
 				<Interval onTick={ refreshBackups } period={ EVERY_FIVE_SECONDS } />
 			</>
@@ -432,11 +530,7 @@ const BackupRestoreFlow: FunctionComponent< Props > = ( {
 							components: {
 								linkCredentials: (
 									<a
-										href={
-											rewindState.canAutoconfigure
-												? `/start/rewind-auto-config/?blogid=${ siteId }&siteSlug=${ siteSlug }`
-												: `${ settingsPath( siteSlug ) }#credentials`
-										}
+										href={ `${ settingsPath( siteSlug ) }#credentials` }
 										onClick={ onAddingCredentialsClick }
 									/>
 								),

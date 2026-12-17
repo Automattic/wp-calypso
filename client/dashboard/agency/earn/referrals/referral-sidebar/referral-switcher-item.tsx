@@ -1,7 +1,8 @@
-import { __experimentalHStack as HStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { SidebarMenuSwitcherItem } from '../../../../components/sidebar';
+import { Stack } from '@wordpress/ui';
+import { SidebarMenuSwitcherItem } from '../../../../components/sidebar-menu';
 import { Text } from '../../../../components/text';
 import ReferralSwitcher from '../referral-switcher';
 import type { Referral } from '@automattic/api-core';
@@ -39,11 +40,11 @@ export default function ReferralSwitcherItem( {
 				/>
 			}
 		>
-			<HStack justify="flex-start" alignment="center">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<Text weight={ 500 } truncate numberOfLines={ 1 }>
 					{ referral.client.email }
 				</Text>
-			</HStack>
+			</Stack>
 		</SidebarMenuSwitcherItem>
 	);
 }

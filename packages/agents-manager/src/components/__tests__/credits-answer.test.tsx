@@ -1,12 +1,8 @@
-/**
- * @jest-environment jsdom
- */
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
 import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsAnswer, CreditsMessage } from '../credits-answer';
-
-jest.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 
 const status = buildLiveCreditsStatus(
 	creditSnapshot( {
@@ -16,7 +12,20 @@ const status = buildLiveCreditsStatus(
 		credits_available: 72000,
 		top_up_credits_purchased: 100000,
 		top_up_credits_remaining: 60000,
-	} )
+	} ),
+	'en'
+);
+const personal = buildLiveCreditsStatus(
+	creditSnapshot( {
+		plan_tier: 'personal',
+		credits_limit: 10000,
+		credits_used: 2000,
+		credits_remaining: 8000,
+		upgrade_plan_tier: 'premium',
+		upgrade_credits_limit: 30000,
+		upgrade_plan_name: 'Premium',
+	} ),
+	'en'
 );
 const upgrade = {
 	kind: 'upgrade' as const,
@@ -24,7 +33,7 @@ const upgrade = {
 	href: 'https://example.com/plans',
 	target: '_blank',
 	rel: 'noopener noreferrer',
-	onClick: jest.fn(),
+	onClick: vi.fn(),
 };
 const addCredits = {
 	...upgrade,
@@ -34,35 +43,59 @@ const addCredits = {
 };
 const answer = {
 	status,
-	resetDate: 'Oct 17',
 	actions: [],
 	createdAt: 0,
 };
 
 describe( 'CreditsAnswer', () => {
-	it( 'tabulates the plan, the top-ups and the total', () => {
+	it( 'shows the popover’s details: the total, then the plan with its date, percent and detail', () => {
 		render( <CreditsAnswer { ...answer } /> );
 
-		const rows = screen.getAllByRole( 'row' ).map( ( row ) => row.textContent );
-		expect( rows ).toEqual( [
-			'SourceRemainingResets',
-			'Monthly plan12kOct 17 (UTC)',
-			'Top-ups60kNever expires',
-			'Total72k',
-		] );
+		expect( screen.getByText( '72k credits left' ) ).toBeVisible();
+		const plan = screen.getByRole( 'group', {
+			name: 'Monthly plan, 80% left, Resets Oct 1 (UTC)',
+		} );
+		expect( within( plan ).getByText( '80%' ) ).toBeVisible();
+		expect( within( plan ).getByText( '12k of 15k credits left' ) ).toBeVisible();
+		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'leaves out the top-ups and the total for a site with none left', () => {
+	it( 'names the card after its title', () => {
+		render( <CreditsAnswer { ...answer } /> );
+
+		expect( screen.getByRole( 'group', { name: 'Site credits' } ) ).toHaveTextContent(
+			/^Site credits72k credits left/
+		);
+	} );
+
+	// The chat sets its own text size on everything in a message that doesn't opt out.
+	it( 'opts the card out of the chat’s message text', () => {
+		render( <CreditsAnswer { ...answer } /> );
+
+		expect( screen.getByRole( 'group', { name: 'Site credits' } ) ).toHaveAttribute(
+			'data-agenttic-isolated'
+		);
+	} );
+
+	it( 'shows the top-ups left as their own row', () => {
+		render( <CreditsAnswer { ...answer } /> );
+
+		expect( screen.getByRole( 'group', { name: 'Top-ups, 60k credits left' } ) ).toBeVisible();
+	} );
+
+	it( 'leaves out the top-ups row once they are used up', () => {
 		const usedUp = buildLiveCreditsStatus(
-			creditSnapshot( { top_up_credits_purchased: 1000, top_up_credits_remaining: 0 } )
+			creditSnapshot( { top_up_credits_purchased: 1000, top_up_credits_remaining: 0 } ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ usedUp } /> );
 
-		expect( screen.queryByRole( 'rowheader', { name: 'Top-ups' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'rowheader', { name: 'Total' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Top-ups' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'group', { name: /^Monthly plan/ } ) ).toBeVisible();
 	} );
 
-	it( 'shows the total when more is available than the plan holds, even with no top-ups row', () => {
+	// Unreadable top-up purchases get no row, so only the total shows what they add.
+	it( 'leads with the combined balance when more is available than the plan holds', () => {
 		const unknownTopUps = buildLiveCreditsStatus(
 			creditSnapshot( {
 				credits_limit: 15000,
@@ -71,24 +104,44 @@ describe( 'CreditsAnswer', () => {
 				credits_available: 77800,
 				top_up_credits_purchased: null,
 				top_up_credits_remaining: 67000,
-			} )
+			} ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ unknownTopUps } /> );
 
-		expect( screen.getAllByRole( 'row' ).map( ( row ) => row.textContent ) ).toEqual( [
-			'SourceRemainingResets',
-			'Monthly plan10.8kOct 17 (UTC)',
-			'Total77.8k',
-		] );
+		expect( screen.getByText( '77.8k credits left' ) ).toBeVisible();
+		expect( screen.queryByText( 'Top-ups' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'offers Upgrade and Add credits as links that open a new tab and record the click', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ upgrade, addCredits ] } /> );
+	it( 'says the site’s credits are used up at zero', () => {
+		const exhausted = buildLiveCreditsStatus(
+			creditSnapshot( {
+				credits_used: 2500,
+				credits_remaining: 0,
+				credits_available: 0,
+				exhausted: true,
+			} ),
+			'en'
+		);
+		render( <CreditsAnswer { ...answer } status={ exhausted } /> );
 
-		expect( screen.getByText( 'Need more?' ) ).toBeVisible();
+		expect( screen.getByText( 'You’ve used all your site credits.' ) ).toBeVisible();
+		expect( screen.getByText( '0%' ) ).toHaveClass(
+			'agents-manager-credits-details__pool-percent--exhausted'
+		);
+	} );
+
+	it( 'says what Upgrade and Add credits get, as links that open a new tab and record the click', () => {
+		render(
+			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
+		);
+
 		expect(
-			screen.getByText( 'Upgrade your hosting plan or directly buy more credits' )
+			screen.getByText(
+				'Upgrade to Premium plan with 30k monthly credits included, or add 100k one-time credits.'
+			)
 		).toBeVisible();
+		expect( screen.queryByText( /hosting plan|Need more/ ) ).not.toBeInTheDocument();
 		const link = screen.getByRole( 'link', { name: 'Upgrade' } );
 		expect( link ).toHaveAttribute( 'href', upgrade.href );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
@@ -100,28 +153,87 @@ describe( 'CreditsAnswer', () => {
 		expect( upgrade.onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'offers only a credits pack where there is no upgrade', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
+	// A renamed plan needs no change here.
+	it( 'names the plan as the server does, with its monthly credits', () => {
+		const premium = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'premium',
+				credits_limit: 30000,
+				credits_used: 2000,
+				credits_remaining: 28000,
+				upgrade_plan_tier: 'business',
+				upgrade_credits_limit: 100000,
+				upgrade_plan_name: 'Creator',
+			} ),
+			'en'
+		);
+		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
 		expect(
-			screen.getByText( 'Add a credits pack for more. Top-ups never expire.' )
+			screen.getByText( 'Upgrade to Creator plan with 100k monthly credits included.' )
 		).toBeVisible();
+	} );
+
+	// A balance from before the server named the plan, or one whose plan it couldn't name.
+	it( 'offers a general upgrade when the balance names no plan', () => {
+		const unnamed = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'personal',
+				credits_limit: 10000,
+				upgrade_plan_tier: 'premium',
+				upgrade_credits_limit: 30000,
+			} ),
+			'en'
+		);
+		render(
+			<CreditsAnswer { ...answer } status={ unnamed } actions={ [ upgrade, addCredits ] } />
+		);
+
+		expect(
+			screen.getByText(
+				'Upgrade to a higher plan with more monthly credits included, or add 100k one-time credits.'
+			)
+		).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
+	} );
+
+	// An admin who didn't buy the plan: the balance names an upgrade they can't buy.
+	it( 'offers only a credits pack to someone who can’t upgrade', () => {
+		render( <CreditsAnswer { ...answer } status={ personal } actions={ [ addCredits ] } /> );
+
+		expect( screen.getByText( 'Add 100k one-time credits.' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: /Upgrade/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'draws Upgrade as the primary button and Add credits as the secondary one', () => {
+		render(
+			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
+		);
+
+		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toHaveClass( 'is-primary' );
+		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toHaveClass( 'is-secondary' );
+	} );
+
+	it( 'draws a lone button as primary', () => {
+		render( <CreditsAnswer { ...answer } status={ personal } actions={ [ addCredits ] } /> );
+
+		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toHaveClass( 'is-primary' );
 	} );
 
 	it( 'says who to ask instead of showing a button', () => {
 		render( <CreditsAnswer { ...answer } purchaseHint="Ask a site admin to add more." /> );
 
 		expect( screen.getByText( 'Ask a site admin to add more.' ) ).toBeVisible();
-		expect( screen.queryByText( /Top-ups never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /one-time/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows no purchase card when it isn’t known who may buy', () => {
+	it( 'offers nothing when it isn’t known who may buy', () => {
 		render( <CreditsAnswer { ...answer } /> );
 
-		expect( screen.queryByText( 'Need more?' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /monthly credits|one-time/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'announces a new answer to screen readers', () => {

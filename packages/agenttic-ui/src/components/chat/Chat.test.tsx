@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AgentUIContextValue, AgentUIProvider } from '../../context/AgentUIContext';
 import { Chat } from './Chat';
 import type { ChatState } from '../../types';
-import type { MotionValue } from 'framer-motion';
+import type { MotionValue } from 'motion/react';
 
 // Capture every animate() call so we can assert what the minimize effect drives
 // the `y` motion value toward. Framer's spring physics run on rAF and cannot be
@@ -26,8 +26,8 @@ const { animateMock, dragStartSpy, floatingDragProps } = vi.hoisted( () => ( {
 		} | null;
 	},
 } ) );
-vi.mock( 'framer-motion', async () => {
-	const actual = await vi.importActual< typeof import( 'framer-motion' ) >( 'framer-motion' );
+vi.mock( 'motion/react', async () => {
+	const actual = await vi.importActual< typeof import( 'motion/react' ) >( 'motion/react' );
 	const { createElement } = await import( 'react' );
 	return {
 		...actual,

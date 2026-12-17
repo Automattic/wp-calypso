@@ -1,10 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
 import nock from 'nock';
-import { agencySitesRoute } from '../agency';
+import '../../../test-utils';
+import { agencySitesRoute } from '../../../app-a4a/routes/sites/route';
 
 const API_ROOT = 'https://public-api.wordpress.com';
 const AGENCY_ID = 1234;
@@ -15,11 +15,7 @@ function runLoader() {
 }
 
 describe( 'agencySitesRoute loader', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
-	it( 'resolves when the pending sites request fails', async () => {
+	test( 'resolves when the pending sites request fails', async () => {
 		nock( API_ROOT )
 			.get( '/wpcom/v2/agency' )
 			.query( true )

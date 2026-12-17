@@ -306,7 +306,6 @@ export default async function multiPartnerCardProcessor(
 				stripe: dataForProcessor.stripe,
 				stripeConfiguration: dataForProcessor.stripeConfiguration,
 				cardNumberElement: submitData.cardNumberElement,
-				reduxDispatch: dataForProcessor.reduxDispatch,
 				eventSource: '/checkout',
 				cartKey: dataForProcessor.responseCart.cart_key,
 			},

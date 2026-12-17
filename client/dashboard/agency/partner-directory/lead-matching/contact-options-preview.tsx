@@ -1,12 +1,8 @@
 import { normalizeAgencyBookingLink } from '@automattic/api-core';
 import { getNationalPhoneNumber } from '@automattic/js-utils';
-import {
-	Notice,
-	Spinner,
-	TextControl,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Notice, Spinner, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Suspense } from 'react';
 import { Card, CardBody } from '../../../components/card';
 import { ErrorBoundary } from '../../../components/error-boundary';
@@ -33,7 +29,7 @@ export default function ContactOptionsPreview( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						level={ 3 }
 						title={ __( 'Contact options' ) }
@@ -107,7 +103,7 @@ export default function ContactOptionsPreview( {
 							{ errors.bookingLink }
 						</Notice>
 					) }
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

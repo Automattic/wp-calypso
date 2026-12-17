@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
 import { activeAgencyQuery, referralsQuery } from '@automattic/api-queries';
@@ -14,6 +14,11 @@ const API = 'https://public-api.wordpress.com';
 
 function renderToggle( referrals: unknown[] ) {
 	nock( API ).get( '/wpcom/v2/agency/1/referrals' ).query( true ).reply( 200, referrals );
+	nock( API )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	queryClient.setQueryData( activeAgencyQuery().queryKey, {
 		id: 1,

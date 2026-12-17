@@ -1,7 +1,8 @@
 $color-white: #fff;
 $color-big-sky-background: #000cb2;
 
-.is-section-stepper:has(.launch-big-sky) {
+// The blue backdrop belongs to the loading screen, not the confirmation shown before it.
+.is-section-stepper:has(.launch-big-sky):not(:has(.launch-big-sky__confirmation)) {
 	background-color: $color-big-sky-background;
 
 	.launch-big-sky {

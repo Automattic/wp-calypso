@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { activeAgencyQuery, rawUserPreferencesQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
+import { vi } from 'vitest';
 import Snackbars from '../../../app/snackbars';
 import { render } from '../../../test-utils';
 import MilestoneFeedbackModal from '../milestone-feedback-modal';
@@ -41,27 +42,27 @@ function captureSurvey( {
 }: { success?: boolean; err?: string | null } = {} ) {
 	const body: { value?: unknown } = {};
 	nock( API )
-		.post( '/wpcom/v2/marketing/survey', ( posted ) => {
-			body.value = posted;
-			return true;
-		} )
-		.reply( 200, { success, err } );
+		.post( '/wpcom/v2/marketing/survey' )
+		.reply( 200, async ( request: Request ) => {
+			body.value = await request.json();
+			return { success, err };
+		} );
 	return body;
 }
 
 function capturePreference() {
 	const body: { value?: unknown } = {};
 	nock( API )
-		.post( '/rest/v1.1/me/preferences', ( posted ) => {
-			body.value = posted;
-			return true;
-		} )
-		.reply( 200, { calypso_preferences: {} } );
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, async ( request: Request ) => {
+			body.value = await request.json();
+			return { calypso_preferences: {} };
+		} );
 	return body;
 }
 
 function renderModal( { withSnackbars = false }: { withSnackbars?: boolean } = {} ) {
-	const onClose = jest.fn();
+	const onClose = vi.fn();
 	const result = render(
 		<>
 			<MilestoneFeedbackModal
@@ -87,8 +88,6 @@ describe( '<MilestoneFeedbackModal>', () => {
 	beforeEach( () => nock.cleanAll() );
 
 	test( 'files the answer against the agency and closes', async () => {
-		// SnackbarList reaches for window.scrollTo, which jsdom does not implement.
-		window.scrollTo = jest.fn();
 		mockAgency();
 		mockPreferences();
 		const survey = captureSurvey();
@@ -164,7 +163,7 @@ describe( '<MilestoneFeedbackModal>', () => {
 			'a4a-feedback': { 'referral-completed': { lastSubmittedAt: 1757000000000 } },
 		} );
 
-		const onClose = jest.fn();
+		const onClose = vi.fn();
 		render(
 			<MilestoneFeedbackModal
 				type="team-member-invite-sent"
@@ -249,7 +248,6 @@ describe( '<MilestoneFeedbackModal>', () => {
 	} );
 
 	test( 'tells the partner when their answer could not be remembered', async () => {
-		window.scrollTo = jest.fn();
 		mockAgency();
 		mockPreferences();
 		captureSurvey();

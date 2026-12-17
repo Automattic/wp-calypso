@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { parseCartEntries, useShoppingCart } from '../use-shopping-cart';
 
-jest.mock( '../../use-marketplace-type', () => ( {
+vi.mock( '../../use-marketplace-type', () => ( {
 	useMarketplaceType: () => ( { marketplaceType: 'regular' } ),
 } ) );
 
@@ -17,7 +18,7 @@ describe( 'useShoppingCart', () => {
 		act( () => result.current.clearCart() );
 	} );
 
-	it( 'keeps one PHP memory add-on per site, and removes only the one asked for', () => {
+	test( 'keeps one PHP memory add-on per site, and removes only the one asked for', () => {
 		const { result } = renderHook( () => useShoppingCart() );
 
 		act( () => {
@@ -38,7 +39,23 @@ describe( 'useShoppingCart', () => {
 		);
 	} );
 
-	it( 'reads the site from a stored cart entry with site targets', () => {
+	test( 'sets how many licenses a line holds, keeping its place and its site', () => {
+		const { result } = renderHook( () => useShoppingCart() );
+
+		act( () => {
+			result.current.addItem( { slug: 'jetpack-scan' } );
+			result.current.addItem( { slug: MEMORY_ADDON, siteDomain: 'one.example.com' } );
+		} );
+		act( () => result.current.setItemQuantity( { slug: 'jetpack-scan' }, 3 ) );
+		expect( sessionStorage.getItem( STORAGE_KEY ) ).toBe(
+			`jetpack-scan:3,${ MEMORY_ADDON }:1:::one.example.com`
+		);
+
+		act( () => result.current.setItemQuantity( { slug: 'jetpack-scan' }, 0 ) );
+		expect( result.current.items[ 0 ] ).toEqual( { slug: 'jetpack-scan', quantity: 1 } );
+	} );
+
+	test( 'reads the site from a stored cart entry with site targets', () => {
 		expect(
 			parseCartEntries( `${ MEMORY_ADDON }:1::site%2Ccom:three%2Eexample.com,jetpack-scan:1` )
 		).toEqual( [
@@ -52,7 +69,7 @@ describe( 'useShoppingCart', () => {
 		] );
 	} );
 
-	it( 'leaves out a site that cannot be decoded', () => {
+	test( 'leaves out a site that cannot be decoded', () => {
 		expect( parseCartEntries( `${ MEMORY_ADDON }:1:::%zz` ) ).toEqual( [
 			{ slug: MEMORY_ADDON, quantity: 1, raw: `${ MEMORY_ADDON }:1:::%zz` },
 		] );

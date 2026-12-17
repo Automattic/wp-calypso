@@ -1,8 +1,12 @@
 import { Notice, SnackbarList } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as imageStudioStore } from '../../store';
+import { hasSupportedProtocol } from '../../utils/parse-error-url';
 import type { ImageStudioActions, Notice as NoticeType } from '../../store';
 import './style.scss';
+
+const getSafeActions = ( notice: NoticeType ) =>
+	( notice.actions ?? [] ).filter( ( action ) => hasSupportedProtocol( action.url ) );
 
 /**
  * Renders a single inline notice (warning or info) using the core Notice
@@ -21,24 +25,22 @@ function InlineNotice( { notice, onDismiss }: { notice: NoticeType; onDismiss?: 
 			status={ status }
 			isDismissible={ isDismissible }
 			onDismiss={ isDismissible ? onDismiss : undefined }
-			actions={
-				notice.actions?.map( ( action ) => ( {
-					label: action.label,
-					onClick: () => {
-						try {
-							action.onClick?.();
-						} catch ( err ) {
-							// The callback (e.g. tracking) must never block the action URL.
-							// eslint-disable-next-line no-console
-							console.warn( '[ImageStudioNotice] action onClick failed', err );
-						}
-						const newWindow = window.open( action.url, '_blank' );
-						if ( newWindow ) {
-							newWindow.opener = null;
-						}
-					},
-				} ) ) ?? []
-			}
+			actions={ getSafeActions( notice ).map( ( action ) => ( {
+				label: action.label,
+				onClick: () => {
+					try {
+						action.onClick?.();
+					} catch ( err ) {
+						// The callback (e.g. tracking) must never block the action URL.
+						// eslint-disable-next-line no-console
+						console.warn( '[ImageStudioNotice] action onClick failed', err );
+					}
+					const newWindow = window.open( action.url, '_blank' );
+					if ( newWindow ) {
+						newWindow.opener = null;
+					}
+				},
+			} ) ) }
 		>
 			{ notice.content }
 		</Notice>
@@ -79,8 +81,8 @@ export function ImageStudioNotice() {
 						id: notice.id,
 						content: notice.content,
 						explicitDismiss: notice.type === 'error',
-						...( notice.actions?.length && {
-							actions: notice.actions.map( ( action ) => ( {
+						...( getSafeActions( notice ).length && {
+							actions: getSafeActions( notice ).map( ( action ) => ( {
 								label: action.label,
 								onClick: () => {
 									try {

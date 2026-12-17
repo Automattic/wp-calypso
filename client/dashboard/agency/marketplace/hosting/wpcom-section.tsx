@@ -1,24 +1,28 @@
-import { formatCurrency } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import {
 	Button,
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalNumberControl as NumberControl,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { check } from '@wordpress/icons';
+import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
+import { useLocale } from '../../../app/locale';
 import { Callout } from '../../../components/callout';
 import { Card, CardBody, CardDivider } from '../../../components/card';
 import Divider from '../../../components/divider';
 import { TextBlur } from '../../../components/text-blur';
-import { DomainUpsellIllustraction } from '../../../sites/overview-domain-upsell-card/upsell-illustration';
+import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
+import { formatDate } from '../../../utils/datetime';
 import { ApprovalGate, useIsApprovalGated } from '../../approval-gate';
-import { getWpcomTieredPrice } from '../products/lib/product-pricing';
+import { useRecordViewOnce } from '../../lib/use-record-view-once';
+import { getCartActionLabel } from '../products/lib/product-copy';
+import { getWpcomTieredPrice, getWpcomTierPrices } from '../products/lib/product-pricing';
 import { MAX_CART_ITEM_QUANTITY } from '../products/use-shopping-cart';
 import { DevSiteConfigurationModal } from '../purchases/site-configuration-modal';
 import { CheckGrid, HostingFeatures, Testimonials } from './content-sections';
@@ -26,8 +30,9 @@ import { getTermPrice } from './lib/term-price';
 import SelectedPlanCard from './selected-plan-card';
 import StepHeading from './step-heading';
 import { useSessionState } from './use-session-state';
+import type { WpcomTierPrice } from '../products/lib/product-pricing';
 import type { TermPricing } from '../use-term-pricing';
-import type { AgencyProduct } from '@automattic/api-core';
+import type { AgencyProduct, AgencyProductPromotion } from '@automattic/api-core';
 import type { CSSProperties } from 'react';
 
 // Past this many owned sites the volume tiers are all reached; the picker goes away.
@@ -44,42 +49,56 @@ interface WpcomSectionProps {
 	isOwnedSitesReady: boolean;
 	isAgencyApproved: boolean;
 	availableDevSites?: number;
+	/** How many sites of this plan the cart holds, if any. */
+	cartQuantity?: number;
 	onAddToCart: ( plan: AgencyProduct, quantity: number ) => void;
-}
-
-interface VolumeTier {
-	units: number;
-	pricePerUnit: number;
-	discountPercentage: number;
-}
-
-const getBasePrice = ( plan: AgencyProduct, term: TermPricing ) =>
-	term === 'yearly' ? ( plan.yearly_price ?? 0 ) : ( plan.monthly_price ?? 0 );
-
-// The volume tiers for the term, with the single-site tier always first.
-function getVolumeTiers( plan: AgencyProduct, term: TermPricing ): VolumeTier[] {
-	const basePrice = getBasePrice( plan, term );
-	const tiers = ( term === 'yearly' ? plan.tier_yearly_prices : plan.tier_monthly_prices ) ?? [];
-	const options = tiers.map( ( tier ) => ( {
-		units: tier.units,
-		pricePerUnit: tier.price,
-		discountPercentage:
-			basePrice > 0 ? Math.round( ( ( basePrice - tier.price ) / basePrice ) * 100 ) : 0,
-	} ) );
-	if ( options[ 0 ]?.units !== 1 ) {
-		options.unshift( { units: 1, pricePerUnit: basePrice, discountPercentage: 0 } );
-	}
-	return options;
+	onOpenCart: () => void;
 }
 
 // The next cheaper tier above the current total, if any.
 function getNextTier(
-	tiers: VolumeTier[],
+	tiers: WpcomTierPrice[],
 	totalSites: number,
 	currentPricePerUnit: number
-): VolumeTier | undefined {
+): WpcomTierPrice | undefined {
 	return tiers.find(
 		( tier ) => tier.units > totalSites && tier.pricePerUnit < currentPricePerUnit
+	);
+}
+
+function PromotionFootnote( {
+	promotion,
+	term,
+	isReferralMode,
+}: {
+	promotion: AgencyProductPromotion;
+	term: TermPricing;
+	isReferralMode: boolean;
+} ) {
+	const locale = useLocale();
+	const { recordTracksEvent } = useAnalytics();
+	const purchaseMode = isReferralMode ? 'referral' : 'regular';
+	useRecordViewOnce(
+		`wpcom-promotion:${ term }:${ purchaseMode }`,
+		useCallback(
+			() =>
+				recordTracksEvent( 'calypso_a4a_marketplace_hosting_wpcom_promotion_view', {
+					discount: promotion.discount,
+					term,
+					purchase_mode: purchaseMode,
+				} ),
+			[ recordTracksEvent, promotion.discount, term, purchaseMode ]
+		)
+	);
+	return (
+		<Text variant="muted" size={ 12 }>
+			{ sprintf(
+				/* translators: %1$d is the promotion's discount percentage, %2$s the day it ends, e.g. "Dec 4". */
+				__( '*Includes %1$d%% off for a limited time. Ends %2$s.' ),
+				promotion.discount,
+				formatDate( new Date( promotion.ends_at ), locale, { month: 'short', day: 'numeric' } )
+			) }
+		</Text>
 	);
 }
 
@@ -151,8 +170,11 @@ export default function WpcomSection( {
 	isOwnedSitesReady,
 	isAgencyApproved,
 	availableDevSites,
+	cartQuantity,
 	onAddToCart,
+	onOpenCart,
 }: WpcomSectionProps ) {
+	const { recordTracksEvent } = useAnalytics();
 	const [ persistedQuantity, setQuantity ] = useSessionState(
 		'wpcom-quantity',
 		1,
@@ -163,8 +185,22 @@ export default function WpcomSection( {
 	const pricing = getWpcomTieredPrice( plan, quantity, term, ownedSites );
 	const termPrice = getTermPrice( pricing.discountedCost, plan.currency, term );
 	const savedAmount = formatCurrency( pricing.actualCost - pricing.discountedCost, plan.currency );
-	const saveNote =
-		term === 'monthly'
+	const { promotion } = pricing;
+	const getSaveNote = () => {
+		if ( promotion ) {
+			return term === 'monthly'
+				? sprintf(
+						/* translators: %s is the amount saved, e.g. "US$300.00". The asterisk marks a limited time offer. */
+						__( 'Save %s* · billed monthly' ),
+						savedAmount
+					)
+				: sprintf(
+						/* translators: %s is the amount saved, e.g. "US$300.00". The asterisk marks a limited time offer. */
+						__( 'Save %s*' ),
+						savedAmount
+					);
+		}
+		return term === 'monthly'
 			? sprintf(
 					/* translators: %s is the amount saved, e.g. "US$300.00". */
 					__( 'Save %s · billed monthly' ),
@@ -175,11 +211,13 @@ export default function WpcomSection( {
 					__( 'Save %s' ),
 					savedAmount
 				);
+	};
+	const saveNote = getSaveNote();
 	// Per-site prices read per month too.
 	const getMonthlyUnitPrice = ( amount: number ) =>
 		formatCurrency( term === 'yearly' ? amount / 12 : amount, plan.currency );
 
-	const allTiers = getVolumeTiers( plan, term );
+	const allTiers = getWpcomTierPrices( plan, term );
 	const tiers = allTiers.filter(
 		( tier ) => TIER_CARD_UNITS.includes( tier.units ) && tier.units > ownedSites
 	);
@@ -210,13 +248,27 @@ export default function WpcomSection( {
 					quantity
 				);
 
-	const ctaLabel = isReferralMode
-		? __( 'Add to referral' )
-		: sprintf(
+	const isInCart = cartQuantity === quantity;
+	const getCtaLabel = () => {
+		if ( isInCart ) {
+			return getCartActionLabel( isReferralMode, true, true );
+		}
+		if ( isReferralMode ) {
+			return __( 'Add to referral' );
+		}
+		if ( cartQuantity ) {
+			return sprintf(
 				/* translators: %d is the number of WordPress.com sites. */
-				_n( 'Add %d site to cart', 'Add %d sites to cart', quantity ),
+				_n( 'Update cart to %d site', 'Update cart to %d sites', quantity ),
 				quantity
 			);
+		}
+		return sprintf(
+			/* translators: %d is the number of WordPress.com sites. */
+			_n( 'Add %d site to cart', 'Add %d sites to cart', quantity ),
+			quantity
+		);
+	};
 
 	const getQuantityHeading = () => {
 		if ( isReferralMode ) {
@@ -253,12 +305,12 @@ export default function WpcomSection( {
 
 	return (
 		<div className="dashboard-marketplace-hosting__layout has-buy-bar">
-			<VStack spacing={ 4 } className="dashboard-marketplace-hosting__layout-steps">
+			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
 						<VStack spacing={ 5 }>
-							<VStack spacing={ 3 }>
-								<HStack justify="space-between" alignment="center" wrap>
+							<Stack direction="column" gap="md">
+								<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 									<StepHeading step={ 1 }>{ getQuantityHeading() }</StepHeading>
 									{ ! isReferralMode && ownedSites > 0 && (
 										<Badge>
@@ -269,7 +321,7 @@ export default function WpcomSection( {
 											) }
 										</Badge>
 									) }
-								</HStack>
+								</Stack>
 								{ isReferralMode && (
 									<Text variant="muted">
 										{ __(
@@ -278,14 +330,8 @@ export default function WpcomSection( {
 									</Text>
 								) }
 								{ ! isReferralMode && (
-									<VStack spacing={ 4 }>
-										<HStack
-											justify="flex-start"
-											alignment="flex-start"
-											spacing={ 4 }
-											wrap
-											expanded={ false }
-										>
+									<Stack direction="column" gap="lg">
+										<Stack gap="lg" align="flex-start" justify="flex-start" wrap="wrap">
 											<div className="dashboard-marketplace-hosting__stepper">
 												<NumberControl
 													__next40pxDefaultSize
@@ -305,7 +351,7 @@ export default function WpcomSection( {
 													}
 												/>
 											</div>
-											<VStack spacing={ 1 } alignment="flex-start">
+											<Stack direction="column" gap="xs" align="flex-start">
 												<Text weight={ 600 }>
 													<span>{ getMonthlyUnitPrice( pricing.pricePerUnit ) }</span>
 													<Text as="span" variant="muted">
@@ -313,12 +359,7 @@ export default function WpcomSection( {
 													</Text>
 												</Text>
 												{ pricing.discountPercentage > 0 && (
-													<HStack
-														spacing={ 2 }
-														justify="flex-start"
-														alignment="center"
-														expanded={ false }
-													>
+													<Stack gap="sm" align="center" justify="flex-start">
 														<Text variant="muted">
 															<s>{ getMonthlyUnitPrice( pricing.basePricePerUnit ) }</s>
 														</Text>
@@ -329,13 +370,17 @@ export default function WpcomSection( {
 																pricing.discountPercentage
 															) }
 														</Badge>
-													</HStack>
+													</Stack>
 												) }
-											</VStack>
-										</HStack>
+											</Stack>
+										</Stack>
 										{ nudge && <Text variant="muted">{ nudge }</Text> }
 										{ showTierPicker && tiers.length > 0 && (
-											<VStack className="dashboard-marketplace-hosting__tiers-frame">
+											<Stack
+												direction="column"
+												gap="sm"
+												className="dashboard-marketplace-hosting__tiers-frame"
+											>
 												<div
 													className="dashboard-marketplace-hosting__tiers"
 													role="group"
@@ -367,7 +412,7 @@ export default function WpcomSection( {
 																} }
 															>
 																<CardBody>
-																	<VStack spacing={ 1 }>
+																	<Stack direction="column" gap="xs">
 																		<Text weight={ 600 }>
 																			{ sprintf(
 																				/* translators: %d is the number of sites. */
@@ -376,7 +421,13 @@ export default function WpcomSection( {
 																			) }
 																		</Text>
 																		<Text variant="muted" size={ 12 }>
-																			{ getMonthlyUnitPrice( tier.pricePerUnit ) }
+																			<span>{ getMonthlyUnitPrice( tier.pricePerUnit ) }</span>
+																			{ tier.pricePerUnit < tier.regularPricePerUnit && (
+																				<span>
+																					{ ' ' }
+																					<s>{ getMonthlyUnitPrice( tier.regularPricePerUnit ) }</s>
+																				</span>
+																			) }
 																		</Text>
 																		<Text
 																			size={ 12 }
@@ -390,19 +441,19 @@ export default function WpcomSection( {
 																					)
 																				: '' }
 																		</Text>
-																	</VStack>
+																	</Stack>
 																</CardBody>
 															</Card>
 														);
 													} ) }
 												</div>
-											</VStack>
+											</Stack>
 										) }
-									</VStack>
+									</Stack>
 								) }
-							</VStack>
+							</Stack>
 							<CardDivider />
-							<VStack spacing={ 3 }>
+							<Stack direction="column" gap="md">
 								<Heading level={ 4 } size={ 13 }>
 									{ __( 'What’s included' ) }
 								</Heading>
@@ -417,7 +468,7 @@ export default function WpcomSection( {
 										__( '24/7 expert support' ),
 									] }
 								/>
-							</VStack>
+							</Stack>
 						</VStack>
 					</CardBody>
 				</Card>
@@ -425,12 +476,12 @@ export default function WpcomSection( {
 					availableDevSites={ availableDevSites }
 					isAgencyApproved={ isAgencyApproved }
 				/>
-			</VStack>
-			<VStack spacing={ 8 } className="dashboard-marketplace-hosting__layout-more">
+			</Stack>
+			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 				<HostingFeatures brand="wpcom" showFreeDomain={ term !== 'monthly' } />
 				<Testimonials brand="wpcom" />
-			</VStack>
+			</Stack>
 			<div className="dashboard-marketplace-hosting__rail">
 				<SelectedPlanCard
 					label={ siteCountLabel }
@@ -447,7 +498,7 @@ export default function WpcomSection( {
 					compactPrice={ isOwnedSitesReady ? termPrice.price : undefined }
 					notes={
 						isOwnedSitesReady && (
-							<VStack spacing={ 1 }>
+							<Stack direction="column" gap="xs">
 								{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
 								{ pricing.discountPercentage > 0 && (
 									<Text variant="muted">
@@ -458,31 +509,63 @@ export default function WpcomSection( {
 								{ pricing.discountPercentage > 0 && ownedSites > 0 && (
 									<Text variant="muted">
 										{ sprintf(
-											/* translators: %1$d is the discount percentage, %2$d the total number of sites, %3$d the sites already owned. */
-											__( '%1$d%% off at %2$d total sites. Your %3$d existing sites count.' ),
+											/* translators: %1$d is the discount percentage, %2$s the total number of sites. */
+											_n(
+												'%1$d%% off at %2$s total site.',
+												'%1$d%% off at %2$s total sites.',
+												ownedSites + quantity
+											),
 											pricing.discountPercentage,
-											ownedSites + quantity,
-											ownedSites
-										) }
+											formatNumber( ownedSites + quantity )
+										) +
+											' ' +
+											sprintf(
+												/* translators: %s is the number of sites the agency already owns. */
+												_n(
+													'Your %s existing site counts.',
+													'Your %s existing sites count.',
+													ownedSites
+												),
+												formatNumber( ownedSites )
+											) }
 									</Text>
 								) }
-							</VStack>
+							</Stack>
 						)
 					}
 					action={
 						<Button
-							variant="primary"
+							variant={ isInCart ? 'secondary' : 'primary' }
 							__next40pxDefaultSize
+							icon={ isInCart ? check : undefined }
 							disabled={ ! isOwnedSitesReady }
-							onClick={ () => onAddToCart( plan, quantity ) }
+							onClick={ () => {
+								if ( isInCart ) {
+									recordTracksEvent( 'calypso_a4a_marketplace_hosting_view_cart_click', {
+										host: 'wpcom',
+									} );
+									onOpenCart();
+									return;
+								}
+								onAddToCart( plan, quantity );
+							} }
 						>
-							{ ctaLabel }
+							{ getCtaLabel() }
 						</Button>
 					}
 					assurance={
 						isReferralMode
 							? __( 'Commission on every payment your client makes, paid out quarterly.' )
 							: __( 'Cancel anytime.' )
+					}
+					footnote={
+						promotion && isOwnedSitesReady ? (
+							<PromotionFootnote
+								promotion={ promotion }
+								term={ term }
+								isReferralMode={ isReferralMode }
+							/>
+						) : undefined
 					}
 				/>
 			</div>

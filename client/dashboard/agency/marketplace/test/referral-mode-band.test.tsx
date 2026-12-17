@@ -1,12 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { queryClient } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { render } from '../../../test-utils';
+import { render, queryClient } from '../../../test-utils';
 import ReferralModeBand from '../referral-mode-band';
 
 const API = 'https://public-api.wordpress.com';
@@ -22,7 +21,6 @@ function mockPreferences( preferences: Record< string, unknown > = {} ) {
 describe( '<ReferralModeBand>', () => {
 	beforeEach( () => {
 		nock.cleanAll();
-		queryClient.clear();
 	} );
 
 	test( '“Got it” folds the steps into one line, and “How it works” opens them again, keeping focus', async () => {
@@ -30,7 +28,7 @@ describe( '<ReferralModeBand>', () => {
 		nock( API )
 			.persist()
 			.post( '/rest/v1.1/me/preferences' )
-			.reply( 200, ( _uri, body ) => body as nock.Body );
+			.reply( 200, ( request: Request ) => request.json() );
 		render( <ReferralModeBand kind="products" />, { queryClient } );
 
 		expect( await screen.findByText( 'Send your client a payment request' ) ).toBeVisible();

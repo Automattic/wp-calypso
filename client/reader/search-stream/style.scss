@@ -116,89 +116,6 @@
 	padding: 0;
 }
 
-// The sticky fixed area sits flush against the first card and would otherwise
-// paint over the 1px box-shadow that draws the card's top border.
-.search-stream__post-results {
-	padding-top: 1px;
-}
-
-// Post results and recommendations in Search
-.is-reader-page .search-stream .reader__content {
-	display: flex;
-	flex-direction: column;
-
-	@include breakpoint-deprecated( "<660px" ) {
-		padding-top: 30px;
-	}
-}
-
-.is-reader-page .search-stream__recommendation-list-item {
-	box-sizing: border-box;
-	border-bottom: 1px solid var(--color-neutral-10);
-	display: flex;
-	margin: 0;
-	padding: 20px 0;
-	width: 100%;
-
-	&.is-placeholder {
-		padding: 0;
-		border-bottom: 1px solid #e9e9ea;
-		margin-bottom: 16px;
-
-		.reader-related-card.is-placeholder {
-			padding: 16px;
-			border-radius: 6px; /* stylelint-disable-line scales/radii */
-		}
-	}
-
-	.reader-related-card__post {
-		max-height: 16px * 1.6 * 11;
-
-		@include breakpoint-deprecated( "<960px" ) {
-			max-height: 16px * 1.6 * 8;
-		}
-	}
-
-	.has-thumbnail {
-		.reader-related-card__post {
-			max-height: 110px;
-		}
-
-		.reader-related-card__meta {
-			margin-bottom: 18px;
-		}
-	}
-
-	.reader-related-card__featured-image {
-		margin: 0 0 14px;
-	}
-
-	.reader-related-card__meta {
-		align-items: flex-start;
-		margin-bottom: 12px;
-
-		.reader-related-card__byline-author {
-			margin-bottom: -3px;
-		}
-
-		.follow-button {
-			height: 25px;
-			margin-top: 0;
-			position: relative;
-			top: -2px;
-			left: 50px;
-
-			@include breakpoint-deprecated( "<480px" ) {
-				margin-right: 0;
-			}
-		}
-
-		.user-avatar__image {
-			margin: 4px 8px 0 0;
-		}
-	}
-}
-
 // Date and Relevance sorter
 .search-stream__sort-picker {
 	position: absolute;
@@ -231,8 +148,4 @@ div.is-section-reader:not(.is-logged-in) {
 			right: 70px;
 		}
 	}
-}
-
-.is-reader-page .search-stream .reader-post-card.card {
-	flex-basis: 100%; // Override the 50% flex-basis for post recommendations
 }

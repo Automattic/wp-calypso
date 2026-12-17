@@ -68,6 +68,7 @@ $redesign-table-cell-max-width: 280px;
 			.foldable-card__expand .gridicon {
 				width: 14px;
 				fill: currentColor;
+				color: inherit;
 			}
 		}
 
@@ -305,6 +306,19 @@ $redesign-table-cell-max-width: 280px;
 		&:is(td, th) {
 			border-left: solid 1px #e0e0e0;
 		}
+
+		// The first column has no left border, so its feature titles get 1px more width than the other
+		// columns'. Take that 1px back, so titles wrap at the same viewport widths in every column
+		// without moving any content.
+		&:first-of-type:is(td, th) .plan-features-2023-grid__item-title-label {
+			margin-inline-end: 1px;
+		}
+	}
+}
+
+.plan-features-2023-grid__table tr:has(.plans-grid-next-action-button__playground-warning) {
+	> .is-top-buttons {
+		vertical-align: bottom;
 	}
 }
 
@@ -1423,7 +1437,9 @@ $redesign-table-cell-max-width: 280px;
 	.is-sticky-top-buttons-row {
 		.is-top-buttons.plan-features-2023-grid__table-item {
 			background-color: var( --studio-white );
-			box-shadow: 0 2px 2px rgba( 0, 0, 0, 0.04 );
+			box-shadow:
+				0 -16px 0 var( --studio-white ),
+				0 2px 2px rgba( 0, 0, 0, 0.04 );
 		}
 
 		.button.plan-features-2023-grid__actions-button {

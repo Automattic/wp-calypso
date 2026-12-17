@@ -2,10 +2,32 @@ import calypsoConfig from '@automattic/calypso-config';
 import { createRootRouteWithContext, createRouter } from '@tanstack/react-router';
 import { APP_CONTEXT_DEFAULT_CONFIG } from 'calypso/dashboard/app/context';
 import { handleOnCatch, initLogger } from 'calypso/dashboard/app/logger';
-import * as appRouterDomains from 'calypso/dashboard/app/router/domains';
-import * as appRouterEmails from 'calypso/dashboard/app/router/emails';
-import * as appRouterMe from 'calypso/dashboard/app/router/me';
-import * as appRouterSites from 'calypso/dashboard/app/router/sites';
+import * as appRouterDomains from 'calypso/dashboard/app-dotcom/routes/domains/domain/route';
+import { emailsAddMailboxRoute } from 'calypso/dashboard/app-dotcom/routes/emails/add-mailbox/domain/provider/interval/route';
+import * as appRouterEmails from 'calypso/dashboard/app-dotcom/routes/emails/route';
+import { billingHistoryReceiptRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/history/receipt/route';
+import {
+	billingHistoryIndexRoute,
+	billingHistoryRoute as meBillingHistoryRoute,
+} from 'calypso/dashboard/app-dotcom/routes/me/billing/history/route';
+import { billingPaymentMethodsAddRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/add/route';
+import {
+	billingPaymentMethodsIndexRoute,
+	billingPaymentMethodsRoute as mePaymentMethodsRoute,
+} from 'calypso/dashboard/app-dotcom/routes/me/billing/payment-methods/route';
+import { billingPurchaseCancelRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/cancel/route';
+import { billingPurchaseMoveRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/move/route';
+import { billingPurchasePaymentMethodChangeRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/payment-method/change/route';
+import {
+	billingPurchaseIndexRoute,
+	billingPurchaseRoute,
+} from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/route';
+import { billingPurchaseSiteActionsRoute } from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/purchase/site-actions/action/route';
+import {
+	billingPurchasesIndexRoute,
+	billingPurchasesRoute,
+} from 'calypso/dashboard/app-dotcom/routes/me/billing/purchases/route';
+import { siteRoute } from 'calypso/dashboard/app-dotcom/routes/sites/site/route';
 import { isJetpackCloud } from 'calypso/dashboard/utils/jetpack';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import Root from 'calypso/sites/v2/components/root';
@@ -19,12 +41,12 @@ import type { RootRouterContext } from 'calypso/dashboard/app/router/root';
 import type { ErrorInfo } from 'react';
 
 /**
- * Mutates route singletons owned by `calypso/dashboard/app/router/me`. That is
+ * Mutates route singletons owned by `calypso/dashboard/app-dotcom/routes/me`. That is
  * safe only because the Dashboard's own `me` route tree is never built in the
  * Calypso bundle (it is built on the `my.wordpress.com` Dashboard environment
  * instead), so nothing else observes these objects. If that ever stops being
  * true, this has to become an options-copy plus a route indirection inside
- * `client/dashboard/me/billing-purchases`.
+ * `client/dashboard/billing`.
  */
 function rehome< TRoute extends AnyRoute >(
 	route: TRoute,
@@ -63,17 +85,17 @@ export const rootRoute = createRootRouteWithContext< RootRouterContext >()( {
 
 const createRouteTree = () => {
 	const subscriptionsRoute = rehome(
-		appRouterMe.purchasesRoute,
+		billingPurchasesRoute,
 		() => rootRoute,
 		'purchases/subscriptions/$siteSlug'
 	);
 	const billingHistoryRoute = rehome(
-		appRouterMe.billingHistoryRoute,
+		meBillingHistoryRoute,
 		() => rootRoute,
 		'purchases/billing-history/$siteSlug'
 	);
 	const paymentMethodsRoute = rehome(
-		appRouterMe.paymentMethodsRoute,
+		mePaymentMethodsRoute,
 		() => rootRoute,
 		'purchases/payment-methods/$siteSlug'
 	);
@@ -82,30 +104,27 @@ const createRouteTree = () => {
 
 	return rootRoute.addChildren( [
 		subscriptionsRoute.addChildren( [
-			appRouterMe.purchasesIndexRoute,
-			appRouterMe.purchaseSettingsRoute.addChildren( [
-				appRouterMe.purchaseSettingsIndexRoute,
-				appRouterMe.changePaymentMethodRoute,
-				appRouterMe.cancelPurchaseRoute,
-				appRouterMe.siteActionsRoute,
+			billingPurchasesIndexRoute,
+			billingPurchaseRoute.addChildren( [
+				billingPurchaseIndexRoute,
+				billingPurchasePaymentMethodChangeRoute,
+				billingPurchaseCancelRoute,
+				billingPurchaseSiteActionsRoute,
 				...( calypsoConfig.isEnabled( 'purchases/site-transfer' )
-					? [ appRouterMe.movePurchaseRoute ]
+					? [ billingPurchaseMoveRoute ]
 					: [] ),
 			] ),
 		] ),
-		billingHistoryRoute.addChildren( [
-			appRouterMe.billingHistoryIndexRoute,
-			appRouterMe.receiptRoute,
-		] ),
+		billingHistoryRoute.addChildren( [ billingHistoryIndexRoute, billingHistoryReceiptRoute ] ),
 		paymentMethodsRoute.addChildren( [
-			appRouterMe.paymentMethodsIndexRoute,
-			appRouterMe.addPaymentMethodRoute,
+			billingPaymentMethodsIndexRoute,
+			billingPaymentMethodsAddRoute,
 		] ),
-		createExitRoute( appRouterSites.siteRoute, () => rootRoute, 'sites/$siteSlug' ),
+		createExitRoute( siteRoute, () => rootRoute, 'sites/$siteSlug' ),
 		createExitRoute( appRouterDomains.domainRoute, () => rootRoute, 'domains/$domainName' ),
 		emailsRoute.addChildren( [
 			createExitRoute(
-				appRouterEmails.addMailboxRoute,
+				emailsAddMailboxRoute,
 				() => emailsRoute,
 				'add-mailbox/$domain/$provider/$interval'
 			),
@@ -132,7 +151,7 @@ export const getRouter = ( config: AppConfig ) => {
 	const router = createRouter( {
 		...getRouterOptions( config ),
 		routeTree: createRouteTree(),
-		defaultOnCatch: ( error: Error, errorInfo: ErrorInfo ) => {
+		defaultOnCatch: ( error: unknown, errorInfo: ErrorInfo ) => {
 			handleOnCatch( error, errorInfo, router, {
 				severity: calypsoConfig( 'env_id' ) === 'production' ? 'error' : 'debug',
 				dashboard_backport: true,

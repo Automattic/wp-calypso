@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -36,7 +36,7 @@ function renderOwnedSites( type?: 'regular' | 'referral' ) {
 }
 
 describe( 'useOwnedWpcomSites', () => {
-	afterEach( () => {
+	beforeEach( () => {
 		sessionStorage.clear();
 	} );
 

@@ -41,9 +41,9 @@
 	}
 
 	:where( a, button, [role='button'] ) {
-		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .sidebar_svg-a8c-conversations ),
+		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ),
 		> .components-button__icon
-			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .sidebar_svg-a8c-conversations ) {
+			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ) {
 			fill: currentColor;
 		}
 	}
@@ -105,6 +105,7 @@
 
 			.checklist-item__chevron,
 			.checklist-item__checkmark {
+				color: var( --color-link );
 				fill: var( --color-link );
 			}
 		}
@@ -136,17 +137,20 @@
 		border-color: var( --color-neutral-20 );
 	}
 
-	.button.is-primary,
-	.components-button.is-primary {
-		border-color: var( --wp-components-color-accent-darker-20 );
+	.components-button.is-primary:not( .is-destructive ) {
+		border-color: var( --wpds-color-background-interactive-brand-strong );
+
+		&:is( :disabled, [aria-disabled='true'] ) {
+			border-color: var( --wpds-color-background-interactive-brand-strong-disabled );
+		}
 	}
 
 	.button.follow-button.is-following {
 		border-color: var( --color-neutral-20 );
 		color: var( --color-text );
 
-		svg,
-		svg * {
+		svg {
+			color: inherit;
 			fill: currentColor;
 		}
 	}
@@ -167,12 +171,6 @@
 		color: var( --dashboard__background-color );
 	}
 
-	.search-stream__recommendation-list-item.is-placeholder,
-	.reader__card.card.is-placeholder,
-	.reader__card.card.is-x-post {
-		border-bottom-color: var( --color-border-subtle );
-	}
-
 	.interests-modal__topic-pill.is-selected,
 	.topic-group-card__subscribe.is-subscribed.components-button.is-primary,
 	.subscribe-modal .button.follow-button.has-button-style.is-following,
@@ -182,8 +180,8 @@
 		color: var( --wp-components-color-foreground-inverted );
 	}
 
-	.subscribe-modal .button.follow-button.has-button-style.is-following svg.reader-following-feed,
-	.subscribe-modal .button.follow-button.has-button-style.is-following svg.reader-following-feed * {
+	.subscribe-modal .button.follow-button.has-button-style.is-following svg.reader-following-feed {
+		color: var( --wp-components-color-foreground-inverted );
 		fill: var( --wp-components-color-foreground-inverted );
 	}
 

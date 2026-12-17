@@ -207,10 +207,8 @@ function AgentSetup( {
 	}
 
 	useWebMcpTools( {
-		toolProvider: loadedProvidersRef.current?.toolProvider,
-		scope: `${ siteKey }:${ currentRoute ?? '' }:${ window.location.pathname }${
-			window.location.search
-		}`,
+		providers: loadedProvidersRef.current,
+		scope: `${ siteKey }:${ currentRoute ?? '' }`,
 	} );
 
 	useEffect( () => {

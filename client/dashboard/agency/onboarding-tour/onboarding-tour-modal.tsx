@@ -1,20 +1,15 @@
 import { useRouter } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	Modal,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Modal } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { getScrollContainer } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import { Notice } from '../../components/notice';
 import PageDots from '../../components/page-dots';
-import RouterLinkButton from '../../components/router-link-button';
 import { Text } from '../../components/text';
 import NewTabLabel from '../components/new-tab-label';
 import glow from './images/tour/glow.jpg';
@@ -30,7 +25,8 @@ export interface OnboardingTourModalProps {
 	sectionId: OnboardingTourSectionId;
 	onSectionChange: ( sectionId: OnboardingTourSectionId ) => void;
 	/** Called when an explore button leaves the tour, so the host can offer to resume it. */
-	onExplore: ( sectionId: OnboardingTourSectionId ) => void;
+	onExplore: ( sectionId: OnboardingTourSectionId, href: string ) => void;
+	isExploring?: boolean;
 	onClose: () => void;
 	onScheduleCall: () => void;
 	isSchedulingCall?: boolean;
@@ -45,6 +41,7 @@ export default function OnboardingTourModal( {
 	sectionId: currentSectionId,
 	onSectionChange: goToSection,
 	onExplore,
+	isExploring,
 	onClose,
 	onScheduleCall,
 	isSchedulingCall,
@@ -142,19 +139,19 @@ export default function OnboardingTourModal( {
 		if ( currentSection.explore ) {
 			const { label: exploreLabel, href } = currentSection.explore;
 			secondaryAction = (
-				<RouterLinkButton
-					to={ href }
+				<Button
 					variant="secondary"
+					isBusy={ isExploring }
+					disabled={ isExploring }
 					onClick={ () => {
 						recordTracksEvent( 'calypso_a4a_onboarding_tour_explore_feature_click', {
 							section: currentSectionId,
 						} );
-						onExplore( currentSectionId );
-						onClose();
+						onExplore( currentSectionId, href );
 					} }
 				>
 					{ label( exploreLabel ) }
-				</RouterLinkButton>
+				</Button>
 			);
 		}
 	}
@@ -172,11 +169,11 @@ export default function OnboardingTourModal( {
 			<div className="a4a-onboarding-tour" ref={ tourRef }>
 				{ ! isMobile && (
 					<div className="a4a-onboarding-tour-aside">
-						<VStack
-							as="nav"
-							spacing={ 1 }
+						<Stack
+							direction="column"
+							gap="xs"
 							justify="flex-start"
-							expanded={ false }
+							render={ <nav /> }
 							aria-label={ __( 'Tour sections' ) }
 						>
 							{ sections.map( ( section ) => (
@@ -196,7 +193,7 @@ export default function OnboardingTourModal( {
 									{ section.title }
 								</Button>
 							) ) }
-						</VStack>
+						</Stack>
 					</div>
 				) }
 
@@ -227,8 +224,8 @@ export default function OnboardingTourModal( {
 						) ) }
 					</div>
 					<div className="a4a-onboarding-tour-content">
-						<VStack spacing={ 4 } justify="flex-start">
-							<VStack spacing={ 4 } justify="flex-start">
+						<Stack direction="column" gap="lg" justify="flex-start">
+							<Stack direction="column" gap="lg" justify="flex-start">
 								<div className="a4a-onboarding-tour-slides">
 									{ sections.map( ( section ) => (
 										<div
@@ -238,27 +235,27 @@ export default function OnboardingTourModal( {
 											} ) }
 											aria-hidden={ section.id !== currentSectionId }
 										>
-											<VStack spacing={ 4 } justify="flex-start">
+											<Stack direction="column" gap="lg" justify="flex-start">
 												<Heading level={ 2 } size={ 20 } weight={ 500 }>
 													{ section.heading }
 												</Heading>
-												<VStack spacing={ 2 }>
+												<Stack direction="column" gap="sm">
 													{ section.descriptions.map( ( description, index ) => (
 														<Text key={ index } as="p" lineHeight="20px">
 															{ description }
 														</Text>
 													) ) }
-												</VStack>
+												</Stack>
 												{ section.hint && <Notice variant="info">{ section.hint }</Notice> }
-											</VStack>
+											</Stack>
 										</div>
 									) ) }
 								</div>
-							</VStack>
+							</Stack>
 
 							<div className="a4a-onboarding-tour-actions">
 								{ isMobile ? (
-									<VStack spacing={ 2 }>
+									<Stack direction="column" gap="sm">
 										{ primaryAction }
 										{ secondaryAction }
 										<PageDots
@@ -276,7 +273,7 @@ export default function OnboardingTourModal( {
 												goToSection( sections[ index ].id );
 											} }
 										/>
-									</VStack>
+									</Stack>
 								) : (
 									<ButtonStack justify="flex-end">
 										{ secondaryAction }
@@ -284,7 +281,7 @@ export default function OnboardingTourModal( {
 									</ButtonStack>
 								) }
 							</div>
-						</VStack>
+						</Stack>
 					</div>
 				</div>
 			</div>

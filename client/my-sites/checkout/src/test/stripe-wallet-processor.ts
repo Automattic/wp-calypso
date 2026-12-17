@@ -1,5 +1,7 @@
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import stripeWalletProcessor from '../lib/stripe-wallet-processor';
 import {
 	mockTransactionsEndpoint,
@@ -8,6 +10,8 @@ import {
 	countryCode,
 	postalCode,
 } from './util';
+
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 describe( 'stripeWalletProcessor', () => {
 	const product = getEmptyResponseCartProduct();
@@ -53,7 +57,7 @@ describe( 'stripeWalletProcessor', () => {
 			200,
 			{ order_id: 12345, message: { payment_intent_client_secret: 'test-client-secret' } },
 		] );
-		const confirmPayment = jest.fn().mockResolvedValue( {} );
+		const confirmPayment = vi.fn().mockResolvedValue( {} );
 		const stripe = { confirmPayment };
 
 		await expect(
@@ -71,36 +75,25 @@ describe( 'stripeWalletProcessor', () => {
 
 	it( 'returns an explicit error response and records telemetry if the transaction submission fails', async () => {
 		mockTransactionsEndpoint( () => [ 400, { error: 'test_error', message: 'test error' } ] );
-		const confirmPayment = jest.fn();
-		const reduxDispatch = jest.fn();
+		const confirmPayment = vi.fn();
 
 		await expect(
-			stripeWalletProcessor( submitData, { ...options, stripe: { confirmPayment }, reduxDispatch } )
+			stripeWalletProcessor( submitData, { ...options, stripe: { confirmPayment } } )
 		).resolves.toStrictEqual( { payload: 'test error', type: 'ERROR' } );
 
 		expect( confirmPayment ).not.toHaveBeenCalled();
-		expect( reduxDispatch ).toHaveBeenCalledWith(
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_checkout_stripe_wallet_transaction_failed',
 			expect.objectContaining( {
-				meta: expect.objectContaining( {
-					analytics: [
-						expect.objectContaining( {
-							payload: expect.objectContaining( {
-								name: 'calypso_checkout_stripe_wallet_transaction_failed',
-								properties: expect.objectContaining( {
-									express_payment_type: 'apple_pay',
-									error: 'test error',
-								} ),
-							} ),
-						} ),
-					],
-				} ),
+				express_payment_type: 'apple_pay',
+				error: 'test error',
 			} )
 		);
 	} );
 
 	it( 'returns an error response if the server does not return a client secret', async () => {
 		mockTransactionsEndpoint( () => [ 200, { order_id: 12345, message: {} } ] );
-		const confirmPayment = jest.fn();
+		const confirmPayment = vi.fn();
 
 		await expect(
 			stripeWalletProcessor( submitData, { ...options, stripe: { confirmPayment } } )
@@ -116,34 +109,22 @@ describe( 'stripeWalletProcessor', () => {
 			200,
 			{ order_id: 12345, message: { payment_intent_client_secret: 'test-client-secret' } },
 		] );
-		const confirmPayment = jest.fn().mockResolvedValue( {
+		const confirmPayment = vi.fn().mockResolvedValue( {
 			error: { message: 'Your card was declined.' },
 		} );
-		const reduxDispatch = jest.fn();
 
 		await expect(
 			stripeWalletProcessor( submitData, {
 				...options,
 				stripe: { confirmPayment },
-				reduxDispatch,
 			} )
 		).resolves.toStrictEqual( { payload: 'Your card was declined.', type: 'ERROR' } );
 
-		expect( reduxDispatch ).toHaveBeenCalledWith(
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_checkout_stripe_wallet_transaction_failed',
 			expect.objectContaining( {
-				meta: expect.objectContaining( {
-					analytics: [
-						expect.objectContaining( {
-							payload: expect.objectContaining( {
-								name: 'calypso_checkout_stripe_wallet_transaction_failed',
-								properties: expect.objectContaining( {
-									express_payment_type: 'apple_pay',
-									error: 'Your card was declined.',
-								} ),
-							} ),
-						} ),
-					],
-				} ),
+				express_payment_type: 'apple_pay',
+				error: 'Your card was declined.',
 			} )
 		);
 	} );

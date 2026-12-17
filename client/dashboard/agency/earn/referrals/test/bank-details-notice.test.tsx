@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
@@ -35,11 +35,8 @@ describe( '<BankDetailsNotice>', () => {
 		mockPayee();
 		mockPreferences( false );
 		const scope = nock( BASE )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences ).toEqual(
-					expect.objectContaining( { 'a4a-referrals-bank-details-success-notice-seen': true } )
-				);
-				return true;
+			.post( '/rest/v1.1/me/preferences', {
+				calypso_preferences: { 'a4a-referrals-bank-details-success-notice-seen': true },
 			} )
 			.query( true )
 			.reply( 200, { calypso_preferences: {} } );

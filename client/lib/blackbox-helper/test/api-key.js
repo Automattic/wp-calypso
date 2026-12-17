@@ -1,7 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import {
 	getBlackboxDevApiKeyOverride,
 	resolveBlackboxApiKey,
@@ -10,18 +12,14 @@ import {
 
 describe( 'blackbox-helper/api-key', () => {
 	const originalNodeEnv = process.env.NODE_ENV;
-	const reload = jest.fn();
-
-	beforeAll( () => {
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { reload },
-		} );
-	} );
 
 	beforeEach( () => {
 		window.sessionStorage.clear();
-		reload.mockClear();
+		vi.spyOn( browserLocation, 'reload' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	afterAll( () => {
@@ -52,7 +50,7 @@ describe( 'blackbox-helper/api-key', () => {
 		setBlackboxDevApiKeyOverride( 'allow' );
 
 		expect( getBlackboxDevApiKeyOverride() ).toBe( 'allow' );
-		expect( reload ).toHaveBeenCalled();
+		expect( browserLocation.reload ).toHaveBeenCalled();
 	} );
 
 	test( 'setBlackboxDevApiKeyOverride clears the override when set back to default', () => {
@@ -66,7 +64,7 @@ describe( 'blackbox-helper/api-key', () => {
 		setBlackboxDevApiKeyOverride( 'not-valid' );
 
 		expect( getBlackboxDevApiKeyOverride() ).toBe( 'default' );
-		expect( reload ).not.toHaveBeenCalled();
+		expect( browserLocation.reload ).not.toHaveBeenCalled();
 	} );
 
 	test( 'getBlackboxDevApiKeyOverride ignores invalid stored values', () => {

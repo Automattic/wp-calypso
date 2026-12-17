@@ -1,13 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { activeAgencyQuery, queryClient } from '@automattic/api-queries';
-import { earnPayoutSettingsRoute } from '../agency';
+import { activeAgencyQuery } from '@automattic/api-queries';
+import { payoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
+import { queryClient } from '../../../test-utils';
 import type { Agency } from '@automattic/api-core';
 
 function runGuard() {
-	const beforeLoad = earnPayoutSettingsRoute.options.beforeLoad as unknown as ( options: {
+	const beforeLoad = payoutSettingsRoute.options.beforeLoad as unknown as ( options: {
 		cause: string;
 	} ) => Promise< void >;
 
@@ -21,11 +22,7 @@ function setApprovalStatus( approvalStatus: string ) {
 	} as unknown as Agency );
 }
 
-describe( 'earnPayoutSettingsRoute', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
+describe( 'payoutSettingsRoute', () => {
 	test.each( [ 'pending', 'rejected' ] )(
 		'sends a %s agency to the Overview',
 		async ( approvalStatus ) => {
@@ -33,7 +30,7 @@ describe( 'earnPayoutSettingsRoute', () => {
 
 			const redirect = await runGuard().catch( ( error ) => error );
 
-			expect( redirect ).toMatchObject( { isRedirect: true, to: '/overview' } );
+			expect( redirect ).toMatchObject( { options: { to: '/overview' } } );
 		}
 	);
 

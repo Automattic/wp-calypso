@@ -5,7 +5,6 @@ import {
 } from '@automattic/calypso-products';
 import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import filesize from 'filesize';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
@@ -20,6 +19,22 @@ import JetpackModuleToggle from 'calypso/my-sites/site-settings/jetpack-module-t
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSitePlanSlug, getSiteSlug } from 'calypso/state/sites/selectors';
+
+const SIZE_UNITS = [ 'B', 'KB', 'MB', 'GB', 'TB', 'PB' ];
+
+// Two decimals without trailing zeros, e.g. `1.5 KB`; a size that rounds to 1024 moves up a unit.
+const formatSize = ( bytes ) => {
+	let unit = 0;
+	while ( unit < SIZE_UNITS.length - 1 && bytes >= 1024 ** ( unit + 1 ) ) {
+		unit++;
+	}
+	let size = Number( ( bytes / 1024 ** unit ).toFixed( unit ? 2 : 0 ) );
+	if ( size === 1024 && unit < SIZE_UNITS.length - 1 ) {
+		size = 1;
+		unit++;
+	}
+	return `${ size } ${ SIZE_UNITS[ unit ] }`;
+};
 
 class MediaSettingsPerformance extends Component {
 	static propTypes = {
@@ -88,7 +103,7 @@ class MediaSettingsPerformance extends Component {
 				<FormSettingExplanation className="site-settings__videopress-storage-used">
 					{ translate( '%(size)s uploaded, unlimited storage available', {
 						args: {
-							size: filesize( mediaStorageUsed ),
+							size: formatSize( mediaStorageUsed ),
 						},
 					} ) }
 				</FormSettingExplanation>
@@ -107,16 +122,13 @@ class MediaSettingsPerformance extends Component {
 	}
 
 	renderVideoUpgradeNudge() {
-		const { hasVideoPress, mediaStorageUsed, siteSlug, translate } = this.props;
+		const { hasVideoPress, siteSlug, translate } = this.props;
 
-		const upsellMessage =
-			0 === mediaStorageUsed
-				? translate(
-						'1 free video available. Upgrade now to unlock more videos and 1TB of storage.'
-					)
-				: translate(
-						'You have used your free video. Upgrade now to unlock more videos and 1TB of storage.'
-					);
+		// The free plan hosts 5 videos. The storage used can't tell how many of them are left, so
+		// the nudge names the plan rather than a count.
+		const upsellMessage = translate(
+			'The free plan includes 5 videos. Delete one to open a slot, or upgrade now to unlock more videos and 1TB of storage.'
+		);
 		return (
 			! hasVideoPress && (
 				<UpsellNudge

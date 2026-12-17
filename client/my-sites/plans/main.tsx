@@ -39,9 +39,15 @@ import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import TrackComponentView from 'calypso/lib/analytics/track-component-view';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
 import { isPlansPageUntangled } from 'calypso/lib/plans/untangling-plans-experiment';
+import { getLaunchDestination } from 'calypso/lib/site-launch/destination';
 import PlansNavigation from 'calypso/my-sites/plans/navigation';
 import P2PlansMain from 'calypso/my-sites/plans/p2-plans-main';
 import PlansFeaturesMain from 'calypso/my-sites/plans-features-main';
+import {
+	getCheckoutAttributionTracksProps,
+	type CheckoutAttribution,
+} from 'calypso/my-sites/plans-features-main/hooks/use-generate-action-callback';
+import { getScheduledTermChangeMonths } from 'calypso/my-sites/plans-features-main/scheduled-term-change';
 import { FeatureBreadcrumb } from 'calypso/sites/hooks/breadcrumbs/use-set-feature-breadcrumb';
 import CurrentPlanPanel from 'calypso/sites/plan/components/current-plan-panel';
 import { useSelector } from 'calypso/state';
@@ -55,6 +61,7 @@ import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import isSiteWPForTeams from 'calypso/state/selectors/is-site-wpforteams';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { fetchSitePlans } from 'calypso/state/sites/plans/actions';
+import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import CalypsoShoppingCartProvider from '../checkout/calypso-shopping-cart-provider';
@@ -71,7 +78,6 @@ import type { PlanSlug } from '@automattic/calypso-products';
 import type { Context } from '@automattic/calypso-router';
 import type { SiteDetails } from '@automattic/data-stores';
 import type { WithShoppingCartProps } from '@automattic/shopping-cart';
-import type { CheckoutAttribution } from 'calypso/my-sites/plans-features-main/hooks/use-generate-action-callback';
 import type { AppState } from 'calypso/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
@@ -115,6 +121,7 @@ interface ConnectedProps {
 	isFreePlan: boolean;
 	isJetpackNotAtomic: boolean | null;
 	isSiteEligibleForMonthlyPlan: boolean;
+	canScheduleMonthlyPlan: boolean;
 	isUntangled: boolean;
 	isWPForTeamsSite: boolean | null;
 	locale: string;
@@ -148,19 +155,22 @@ class PlansComponent extends Component< Props > {
 	}
 
 	isInvalidPlanInterval() {
-		const { isSiteEligibleForMonthlyPlan, intervalType, selectedSite } = this.props;
+		const { canScheduleMonthlyPlan, isSiteEligibleForMonthlyPlan, intervalType, selectedSite } =
+			this.props;
 
 		if ( 'monthly' === intervalType && selectedSite ) {
 			// This is the reason isInvalidPlanInterval even exists and the redirection isn't handled at controller level
-			return ! isSiteEligibleForMonthlyPlan;
+			return ! isSiteEligibleForMonthlyPlan && ! canScheduleMonthlyPlan;
 		}
 	}
 
 	redirectIfInvalidPlanInterval() {
-		const { selectedSite } = this.props;
+		const { selectedSite, context } = this.props;
 
 		if ( this.isInvalidPlanInterval() ) {
-			page.redirect( '/plans/yearly/' + selectedSite?.slug );
+			// Keep the query, e.g. the source of an agent's upgrade link.
+			const query = context.querystring ? `?${ context.querystring }` : '';
+			page.redirect( `/plans/yearly/${ selectedSite?.slug }${ query }` );
 		}
 	}
 
@@ -440,6 +450,7 @@ class PlansComponent extends Component< Props > {
 					eventProperties={ {
 						current_plan_slug: currentPlanSlug || null,
 						is_site_on_paid_plan: !! ( currentPlanSlug && ! isFreePlan ),
+						...getCheckoutAttributionTracksProps( this.props.checkoutAttribution ),
 					} }
 				/>
 				{ domainFromHomeUpsellFlow && <DomainUpsellDialog domain={ selectedSite.slug } /> }
@@ -493,6 +504,10 @@ const ConnectedPlans = connect(
 			isUntangled: isPlansPageUntangled( state ),
 			isWPForTeamsSite: isSiteWPForTeams( state, selectedSiteId ),
 			isSiteEligibleForMonthlyPlan: isEligibleForWpComMonthlyPlan( state, selectedSiteId ),
+			// The billing dropdown offers monthly to a site that can switch to it at renewal.
+			canScheduleMonthlyPlan:
+				!! selectedSiteId &&
+				getScheduledTermChangeMonths( getPlansBySiteId( state, selectedSiteId )?.data ).has( 1 ),
 			isJetpackNotAtomic: isJetpackSite( state, selectedSiteId, {
 				treatAtomicAsJetpackSite: false,
 			} ),
@@ -522,8 +537,9 @@ export default function PlansWrapper( props: Omit< OwnProps, 'currentPlan' | 'se
 
 	/**
 	 * A preview site reads as Free, but it is already built and any paid plan keeps it. So it is
-	 * offered only paid plans, and checkout returns the buyer to the site rather than the generic
-	 * thank-you page. Only an Atomic site on Free can be a preview, so only one asks.
+	 * offered only paid plans, and buying one ends where the launch flow does: My Home, celebrating
+	 * the launch, rather than the generic thank-you page. Only an Atomic site on Free can be a
+	 * preview, so only one asks.
 	 */
 	const site = useSelector( getSelectedSite );
 	const isAtomic = useSelector( ( state ) => isSiteWpcomAtomic( state, selectedSiteId ) );
@@ -542,7 +558,12 @@ export default function PlansWrapper( props: Omit< OwnProps, 'currentPlan' | 'se
 				{ ...props }
 				currentPlan={ currentPlan }
 				isPreviewSite={ isPreviewSite }
-				redirectTo={ props.redirectTo ?? ( isPreviewSite ? site?.URL : undefined ) }
+				redirectTo={
+					props.redirectTo ??
+					( isPreviewSite && site?.slug
+						? getLaunchDestination( { siteSlug: site.slug } )
+						: undefined )
+				}
 				selectedSiteId={ selectedSiteId }
 				intervalType={ isSupportedIntervalType( intervalType ) ? intervalType : undefined }
 			/>

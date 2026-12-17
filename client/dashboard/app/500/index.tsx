@@ -1,4 +1,5 @@
 import { isWpError } from '@automattic/api-core';
+import { browserLocation } from '@automattic/calypso-url';
 import { __ } from '@wordpress/i18n';
 import { useContext, useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
@@ -10,12 +11,13 @@ import Notice, {
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import { reauthRequiredLink, wpcomLink } from '../../utils/link';
+import { toError } from '../../utils/to-error';
 import { bumpStat } from '../analytics';
 import { AuthContext, useSessionStateQuery } from '../auth';
 
 function ReauthRedirect() {
 	useEffect( () => {
-		window.location.href = reauthRequiredLink();
+		browserLocation.assign( reauthRequiredLink() );
 	}, [] );
 
 	return null;
@@ -116,7 +118,7 @@ function SessionError() {
 		try {
 			await auth?.logout();
 		} catch {
-			window.location.href = wpcomLink( '/log-in' );
+			browserLocation.assign( wpcomLink( '/log-in' ) );
 		}
 	};
 
@@ -178,7 +180,9 @@ function GenericError( { error }: { error: Error } ) {
 	);
 }
 
-function UnknownError( { error }: { error: Error } ) {
+function UnknownError( { error: thrown }: { error: unknown } ) {
+	const error = toError( thrown );
+
 	if ( isWpError( error ) && error.error === 'reauthorization_required' ) {
 		return <ReauthRedirect />;
 	}

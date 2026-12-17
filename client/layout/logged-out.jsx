@@ -87,6 +87,7 @@ const HELP_CENTER_FAB_SECTIONS = [
 	'plugins',
 	'reader',
 	'site-profiler',
+	'site-starters',
 	'theme',
 	'themes',
 ];
@@ -221,7 +222,7 @@ const LayoutLoggedOut = ( {
 		'is-theme-showcase-modern': isThemeShowcaseModern,
 	};
 
-	let masterbar = null;
+	let masterbar;
 
 	// TODO: figure out how refreshColorScheme is used in the rest of the app, and remove this.
 	useEffect( () => {
@@ -251,23 +252,16 @@ const LayoutLoggedOut = ( {
 			'plugins',
 			'reader',
 			'site-profiler',
+			'site-starters',
 			'subscriptions',
 			'theme',
 			'themes',
 		].includes( sectionName )
 	) {
-		const nonMonochromeSections = [ 'plugins', 'reader', 'themes', 'theme' ];
-		const isMonochromeNav =
-			isEnabled( 'site-profiler/metrics' ) && ! nonMonochromeSections.includes( sectionName );
-
 		masterbar = (
 			<Nav2026UniversalHeader
 				isLoggedIn={ isLoggedIn }
 				sectionName={ sectionName }
-				className={ clsx( { 'is-style-monochrome': isMonochromeNav } ) }
-				{ ...( isMonochromeNav && {
-					logoColor: 'white',
-				} ) }
 				{ ...( isThemeShowcaseModern && { logoColor: 'var(--studio-black)' } ) }
 				{ ...( sectionName === 'subscriptions' && { variant: 'minimal' } ) }
 				{ ...( sectionName === 'patterns' && {
@@ -329,7 +323,7 @@ const LayoutLoggedOut = ( {
 						loadFailureFallback={ null }
 						id="notices"
 					/>
-					<div id="primary" className="layout__primary">
+					<div id="primary" className="layout__primary" data-bilmur-route-region="">
 						{ primary }
 					</div>
 					<div id="secondary" className="layout__secondary">
@@ -356,7 +350,7 @@ const LayoutLoggedOut = ( {
 					</>
 				) }
 
-				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
+				{ [ 'patterns', 'reader', 'site-starters' ].includes( sectionName ) && (
 					<GlobalFooter
 						currentRoute={ currentRoute }
 						isLoggedIn={ isLoggedIn }

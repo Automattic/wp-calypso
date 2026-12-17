@@ -431,6 +431,8 @@ export const JetpackSitesDataViews = ( {
 		]
 	);
 
+	const containerRef = useRef< HTMLDivElement >( null );
+
 	useEffect( () => {
 		// Only the table layout needs this; the list layout ships its own full-row button.
 		const handleRowClick = ( event: Event ) => {
@@ -448,18 +450,12 @@ export const JetpackSitesDataViews = ( {
 			}
 		};
 
-		const rowsContainer = document.querySelector( '.dataviews-view-table' );
+		// The table only mounts once sites load, so listen on this component's own container.
+		const container = containerRef.current;
+		container?.addEventListener( 'click', handleRowClick );
 
-		if ( rowsContainer ) {
-			rowsContainer.addEventListener( 'click', handleRowClick as EventListener );
-		}
-
-		return () => {
-			if ( rowsContainer ) {
-				rowsContainer.removeEventListener( 'click', handleRowClick as EventListener );
-			}
-		};
-	}, [ dataViewsState ] );
+		return () => container?.removeEventListener( 'click', handleRowClick );
+	}, [] );
 
 	const actions = useSiteActionsDataViews( {
 		isLoading,
@@ -486,6 +482,7 @@ export const JetpackSitesDataViews = ( {
 			} }
 			isLoading={ isLoading }
 			className={ className }
+			ref={ containerRef }
 			empty={
 				<SitesEmptyState
 					filters={ dataViewsState.filters }

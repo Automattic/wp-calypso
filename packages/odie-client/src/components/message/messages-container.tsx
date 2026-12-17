@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavigationType, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
 	getConversationLimitReachedMessage,
+	getDirectChatWaitingMessage,
 	getOdieEmailFallbackMessage,
 	getOdieInitialMessage,
 	getOdieZendeskConnectionErrorMessage,
@@ -21,10 +22,19 @@ import {
 	useUpdateDocumentTitle,
 } from '../../hooks';
 import { useHelpCenterChatScroll } from '../../hooks/use-help-center-chat-scroll';
+import {
+	useIsPendingDirectChat,
+	useIsWaitingForFirstMessage,
+} from '../../hooks/use-is-pending-direct-chat';
 import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../../hooks/use-open-interaction-status-map';
+import { getIsRequestingHumanSupport } from '../../utils';
+import { START_ON_MESSAGE_PARAM } from '../../utils/direct-chat-route';
 import { getOpenLiveInteractions } from '../../utils/get-open-live-interactions';
-import { NO_HUMAN_SUPPORT_FLAGS } from '../../utils/human-support-flags';
+import {
+	getHumanSupportOfferMessage,
+	NO_HUMAN_SUPPORT_FLAGS,
+} from '../../utils/human-support-flags';
 import { getOdieIdFromInteraction } from '../../utils/support-interaction-utils';
 import { JumpToRecent } from './jump-to-recent';
 import { MessagesClusterizer } from './messages-cluster/messages-cluster';
@@ -32,15 +42,16 @@ import { ThinkingPlaceholder } from './thinking-placeholder';
 import { getMessageUniqueIdentifier } from './utils/get-message-unique-identifier';
 import { ZendeskTypingIndicator } from './zendesk-typing-indicator';
 import ChatMessage from '.';
-import type { CurrentUser, Message } from '../../types';
+import type { CurrentUser, HumanSupportChatValues, Message } from '../../types';
 interface ChatMessagesProps {
 	currentUser: CurrentUser;
+	setInputHint: ( hint: string | null ) => void;
 }
 
 // How long going straight to a human waits for the chat client before giving up.
 export const CHAT_CLIENT_TIMEOUT_MS = 15000;
 
-export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
+export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesProps ) => {
 	const {
 		chat,
 		addMessage,
@@ -65,6 +76,11 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 	const isForwardingToZendesk =
 		searchParams.get( 'provider' ) === 'zendesk' && chat.provider !== 'zendesk';
 	const isStartingDirectChat = isForwardingToZendesk && canRequestHuman && ! chat.conversationId;
+	const isPendingDirectChat = useIsPendingDirectChat();
+	// Until the user writes, the chat is empty, so say what happens next. A route with an interaction
+	// leads to a chat that has started, though the empty one stays on show until that chat loads.
+	const isEmptyUntilFirstMessage =
+		useIsWaitingForFirstMessage() && ! searchParams.has( 'id' ) && ! chat.messages?.length;
 	const isWaitingForChatClient = isStartingDirectChat && ! forceEmailSupport && ! isChatLoaded;
 	const [ hasChatClientTimedOut, setHasChatClientTimedOut ] = useState( false );
 	const [ shouldEnableAutoScroll, setShouldEnableAutoScroll ] = useState( true );
@@ -186,6 +202,12 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 
 		searchParams.delete( 'id' );
 		setSearchParams( searchParams );
+
+		// The first message starts this chat. Opening it starts nothing.
+		if ( searchParams.has( START_ON_MESSAGE_PARAM ) ) {
+			return;
+		}
+
 		requestHumanSupport( {
 			createdFrom: 'direct_url',
 			flags: NO_HUMAN_SUPPORT_FLAGS,
@@ -208,86 +230,112 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 	] );
 
 	const RoutingStep = humanSupportRouting?.Step;
-	const startRoutedChat = () => {
+	const startRoutedChat = ( values?: HumanSupportChatValues ) => {
 		if ( ! pendingHumanSupportRequest ) {
 			return;
 		}
 		const { createdFrom, isFromError, errorReason, escalationOnSecondAttempt } =
 			pendingHumanSupportRequest;
+		// Only the known values, in case a step passes `startChat` straight to `onClick`.
+		const { siteUrl, ticketFields, tags } = values ?? {};
 		setPendingHumanSupportRequest( null );
 		createZendeskConversation( {
 			createdFrom,
 			isFromError,
 			errorReason,
 			escalationOnSecondAttempt,
+			siteUrl,
+			ticketFields,
+			tags,
 		} );
+	};
+	// The step shows in place of the bot's request for a human, and the bot doesn't ask twice in a
+	// chat. Offer a person again, so the user can still change their mind, unless the chat ends with
+	// a request already, as after a reload or an earlier Cancel.
+	const dismissRoutedRequest = () => {
+		if ( ! pendingHumanSupportRequest ) {
+			return;
+		}
+		setPendingHumanSupportRequest( null );
+		const lastMessage = chat.messages?.at( -1 );
+		if ( ! lastMessage || ! getIsRequestingHumanSupport( lastMessage ) ) {
+			addMessage( getHumanSupportOfferMessage( pendingHumanSupportRequest.flags ) );
+		}
 	};
 
 	return (
-		<div
-			className={ clsx( 'chatbox-messages', {
-				'force-email-support': forceEmailSupport && chat.provider === 'zendesk',
-			} ) }
-			ref={ messagesContainerRef }
-		>
+		<>
 			<div
-				className="screen-reader-text"
-				aria-live="polite"
-				aria-atomic="false"
-				aria-relevant="additions"
+				className={ clsx( 'chatbox-messages', {
+					'force-email-support': forceEmailSupport && chat.provider === 'zendesk',
+				} ) }
+				ref={ messagesContainerRef }
 			>
-				{ chat.messages.map( ( message, index ) => (
-					<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
-						{ [ 'bot', 'business' ].includes( message.role ) && message.content }
-					</div>
-				) ) }
-			</div>
-			<>
 				<div
-					className={ clsx( 'chatbox-loading-chat__spinner', {
-						'is-visible': chat.status === 'loading' || ( isScrolling && chat.status !== 'sending' ),
-					} ) }
+					className="screen-reader-text"
+					aria-live="polite"
+					aria-atomic="false"
+					aria-relevant="additions"
 				>
-					<Spinner />
+					{ chat.messages.map( ( message, index ) => (
+						<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
+							{ [ 'bot', 'business' ].includes( message.role ) && message.content }
+						</div>
+					) ) }
 				</div>
-				{ ( chat.odieId || chat.provider !== 'zendesk' ) && (
-					<ChatMessage
-						message={ getOdieInitialMessage(
-							currentUser?.display_name,
-							hasEnTranslation,
-							launcherContext
+				<>
+					<div
+						className={ clsx( 'chatbox-loading-chat__spinner', {
+							'is-visible':
+								chat.status === 'loading' || ( isScrolling && chat.status !== 'sending' ),
+						} ) }
+					>
+						<Spinner />
+					</div>
+					{ ( chat.odieId || ( chat.provider !== 'zendesk' && ! isPendingDirectChat ) ) && (
+						<ChatMessage
+							message={ getOdieInitialMessage(
+								currentUser?.display_name,
+								hasEnTranslation,
+								launcherContext
+							) }
+							key={ 0 }
+						/>
+					) }
+					{ isEmptyUntilFirstMessage && (
+						<ChatMessage message={ getDirectChatWaitingMessage( currentUser?.display_name ) } />
+					) }
+					{ chat.messages?.length > 0 && (
+						<MessagesClusterizer
+							messages={ chat.messages }
+							isLoadingZendeskHistory={ isLoadingZendeskHistory }
+						/>
+					) }
+					{ chat.provider === 'odie' && chat.status === 'sending' && <ThinkingPlaceholder /> }
+					{ chat.provider === 'odie' &&
+						( chat.status === 'transfer' || isWaitingForChatClient ) && (
+							<ThinkingPlaceholder
+								content={
+									__( 'Requesting human support', __i18n_text_domain__ ) +
+									( isTestMode ? '… (ZENDESK STAGING)' : '…' )
+								}
+							/>
 						) }
-						key={ 0 }
-					/>
-				) }
-				{ chat.messages?.length > 0 && (
-					<MessagesClusterizer
-						messages={ chat.messages }
-						isLoadingZendeskHistory={ isLoadingZendeskHistory }
-					/>
-				) }
-				<JumpToRecent containerReference={ messagesContainerRef } />
-
-				{ chat.provider === 'odie' && chat.status === 'sending' && <ThinkingPlaceholder /> }
-				{ chat.provider === 'odie' && ( chat.status === 'transfer' || isWaitingForChatClient ) && (
-					<ThinkingPlaceholder
-						content={
-							__( 'Requesting human support', __i18n_text_domain__ ) +
-							( isTestMode ? '… (ZENDESK STAGING)' : '…' )
-						}
-					/>
-				) }
-				{ chat.provider === 'odie' && RoutingStep && pendingHumanSupportRequest && (
-					<RoutingStep
-						request={ pendingHumanSupportRequest }
-						startChat={ startRoutedChat }
-						dismiss={ () => setPendingHumanSupportRequest( null ) }
-					/>
-				) }
-				{ chat.provider.startsWith( 'zendesk' ) && (
-					<ZendeskTypingIndicator conversationId={ chat.conversationId } />
-				) }
-			</>
-		</div>
+					{ chat.provider === 'odie' && RoutingStep && pendingHumanSupportRequest && (
+						<RoutingStep
+							request={ pendingHumanSupportRequest }
+							startChat={ startRoutedChat }
+							dismiss={ dismissRoutedRequest }
+							setInputHint={ setInputHint }
+						/>
+					) }
+					{ chat.provider.startsWith( 'zendesk' ) && (
+						<ZendeskTypingIndicator conversationId={ chat.conversationId } />
+					) }
+				</>
+			</div>
+			{ /* Outside the scroll area, so it stays above the message box. */ }
+			<JumpToRecent containerReference={ messagesContainerRef } />
+		</>
 	);
 };

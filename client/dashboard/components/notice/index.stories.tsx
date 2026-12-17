@@ -1,13 +1,14 @@
 import { Meta, StoryObj } from '@storybook/react';
-import { ExternalLink } from '@wordpress/components';
+import { Link } from '@wordpress/ui';
+import { fn } from 'storybook/test';
 import Notice, { NoticeActionButton, NoticeActionLink } from './index';
 
 const meta: Meta< typeof Notice > = {
 	title: 'client/dashboard/Notice',
 	component: Notice,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
+	args: {
+		onClose: fn(),
 	},
 };
 
@@ -19,7 +20,11 @@ const defaultArgs = {
 	title: 'Title',
 	children: (
 		<>
-			Hello, I’m a notice with an inline <ExternalLink href="#">link</ExternalLink>.
+			Hello, I’m a notice with an inline{ ' ' }
+			<Link href="#" openInNewTab>
+				link
+			</Link>
+			.
 		</>
 	),
 	actions: (
@@ -75,6 +80,5 @@ export const WithoutActions: Story = {
 export const Dismissible: Story = {
 	args: {
 		...defaultArgs,
-		onClose: () => {},
 	},
 };

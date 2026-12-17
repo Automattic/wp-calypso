@@ -4,21 +4,28 @@ import styled from '@emotion/styled';
 import { useI18n } from '@wordpress/react-i18n';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useCheckoutRedesignIdeas } from 'calypso/my-sites/checkout/src/components/checkout-redesign/ideas-context';
 import { LeftColumn, RightColumn } from 'calypso/my-sites/checkout/src/components/ie-fallback';
 import Spinner from 'calypso/my-sites/checkout/src/components/spinner';
-import { useMobileCheckoutStickySummaryExperiment } from 'calypso/my-sites/checkout/src/hooks/use-mobile-checkout-sticky-summary-experiment';
 import { logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
+import { useContactDetails } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import AssignToAllPaymentMethods from './assign-to-all-payment-methods';
 import ContactFields from './contact-fields';
 import CreditCardCvvField from './credit-card-cvv-field';
 import CreditCardExpiryField from './credit-card-expiry-field';
 import CreditCardLoading from './credit-card-loading';
 import CreditCardNumberField from './credit-card-number-field';
-import CVVImage from './cvv-image';
 import { FieldRow, CreditCardFieldsWrapper, CreditCardField } from './form-layout-components';
 import { useCreditCardStoreState } from './store';
 import { VgsCreditCardFields } from './vgs-credit-card-fields';
 import type { CardStoreType, StripeFieldChangeInput } from './types';
+
+// In the checkout redesign, Ebanx's card fields (set inline, and inside VGS's
+// frames) match the other fields: ink labels and 14px text.
+const REDESIGN_VGS_STYLES = {
+	label: { color: '#1e1e1e' },
+	input: { fontSize: '14px', padding: '0 12px' },
+};
 
 const CreditCardFormFields = styled.div`
 	position: relative;
@@ -40,14 +47,20 @@ export default function CreditCardFields( {
 	shouldUseEbanx,
 	shouldShowTaxFields,
 	allowUseForAllSubscriptions,
+	shouldHideCardholderName,
 }: {
 	store: CardStoreType;
 	shouldUseEbanx?: boolean;
 	shouldShowTaxFields?: boolean;
 	allowUseForAllSubscriptions?: boolean;
+	shouldHideCardholderName?: boolean;
 } ) {
 	const { __ } = useI18n();
 	const theme = useTheme();
+	const contactDetails = useContactDetails();
+	const hasContactName = Boolean(
+		contactDetails.firstName?.value?.trim() || contactDetails.lastName?.value?.trim()
+	);
 	const [ isStripeFullyLoaded, setIsStripeFullyLoaded ] = useState( false );
 	const [ vgsFormError, setVgsFormError ] = useState< string | null >( null );
 	const stripeLoadTimeoutRef = useRef< NodeJS.Timeout | null >( null );
@@ -115,20 +128,20 @@ export default function CreditCardFields( {
 	const shouldShowContactFields = shouldUseEbanx || shouldShowTaxFields;
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
 
+	// The redesign's text is antialiased, as the page around Stripe's fields is,
+	// so their text and placeholders read at the same 400 weight as its inputs.
+	const { hasCartCards: isRedesign } = useCheckoutRedesignIdeas();
 	const stripeElementStyle = {
 		base: {
-			// Under the mobile sticky experiment the rest of the form sits
-			// on a 13px rhythm (Figma 3971:13272); match it inside the
-			// Stripe iframe so card-number / expiry / CVC value text reads
-			// the same height as the Cardholder name input.
-			fontSize: isMobileCheckoutStickySummary ? '13px' : '14px',
+			fontSize: '14px',
 			color: theme.colors.textColor,
 			fontFamily: theme.fonts.body,
 			fontWeight: theme.weights.normal,
+			...( isRedesign && { fontSmoothing: 'antialiased' } ),
 			'::placeholder': {
 				color: theme.colors.placeHolderTextColor,
+				...( isRedesign && { fontWeight: theme.weights.normal } ),
 			},
 			':disabled': {
 				color: theme.colors.textColorDisabled,
@@ -211,6 +224,7 @@ export default function CreditCardFields( {
 							} }
 							onVgsFormError={ setVgsFormError }
 							formSubmitAttempted={ formSubmitAttempted }
+							styles={ isRedesign ? REDESIGN_VGS_STYLES : undefined }
 						/>
 
 						{ shouldShowContactFields && (
@@ -245,39 +259,36 @@ export default function CreditCardFields( {
 
 			<CreditCardFieldsWrapper isLoaded={ isLoaded }>
 				<div className="credit-card-fields-inner-wrapper">
-					<CreditCardField
-						id="cardholder-name"
-						type="Text"
-						autoComplete="cc-name"
-						label={ __( 'Cardholder name' ) }
-						description={ __( "Enter your name as it's written on the card" ) }
-						value={ cardholderName?.value ?? '' }
-						onChange={ ( value ) => setFieldValue( 'cardholderName', value ) }
-						isError={ !! cardholderNameErrorMessage }
-						errorMessage={ cardholderNameErrorMessage }
-						disabled={ isDisabled }
-					/>
+					{ /* Hidden only while the contact details give the name; otherwise asked for. */ }
+					{ ( ! shouldHideCardholderName || ! hasContactName || cardholderNameErrorMessage ) && (
+						<CreditCardField
+							id="cardholder-name"
+							type="Text"
+							autoComplete="cc-name"
+							label={ __( 'Cardholder name' ) }
+							description={ __( "Enter your name as it's written on the card" ) }
+							value={ cardholderName?.value ?? '' }
+							onChange={ ( value ) => setFieldValue( 'cardholderName', value ) }
+							isError={ !! cardholderNameErrorMessage }
+							errorMessage={ cardholderNameErrorMessage }
+							disabled={ isDisabled }
+						/>
+					) }
 
-					{ isMobileCheckoutStickySummary ? (
-						/* Under the experiment, the credit-card-fields-inner-wrapper
-						   is a flex column with a 16px gap — hoist Card number and
-						   the Expiry/CVC row out of the default outer FieldRow so
-						   each row becomes a direct child of the inner wrapper and
-						   participates in the shared 16px rhythm (Figma 3971:13266). */
-						<>
-							<CreditCardNumberField
-								store={ store }
-								setIsStripeFullyLoaded={ setIsStripeFullyLoaded }
-								handleStripeFieldChange={ handleStripeFieldChange }
-								stripeElementStyle={ stripeElementStyle }
-								shouldUseEbanx={ shouldUseEbanx }
-								getErrorMessagesForField={ getErrorMessagesForField }
-								setFieldValue={ setFieldValue }
-								getFieldValue={ getFieldValue }
-							/>
-							{ /* Figma 3971:13274 lays Expiry + CVC + a 38px CVC card-back
-							     hint on one flex row. */ }
-							<div className="credit-card-fields__expiry-cvc-row">
+					<FieldRow>
+						<CreditCardNumberField
+							store={ store }
+							setIsStripeFullyLoaded={ setIsStripeFullyLoaded }
+							handleStripeFieldChange={ handleStripeFieldChange }
+							stripeElementStyle={ stripeElementStyle }
+							shouldUseEbanx={ shouldUseEbanx }
+							getErrorMessagesForField={ getErrorMessagesForField }
+							setFieldValue={ setFieldValue }
+							getFieldValue={ getFieldValue }
+						/>
+
+						<FieldRow gap="4%" columnWidths="48% 48%">
+							<LeftColumn>
 								<CreditCardExpiryField
 									store={ store }
 									handleStripeFieldChange={ handleStripeFieldChange }
@@ -287,6 +298,8 @@ export default function CreditCardFields( {
 									setFieldValue={ setFieldValue }
 									getFieldValue={ getFieldValue }
 								/>
+							</LeftColumn>
+							<RightColumn>
 								<CreditCardCvvField
 									store={ store }
 									handleStripeFieldChange={ handleStripeFieldChange }
@@ -296,50 +309,9 @@ export default function CreditCardFields( {
 									setFieldValue={ setFieldValue }
 									getFieldValue={ getFieldValue }
 								/>
-								<span className="credit-card-fields__cvc-hint" aria-hidden="true">
-									<CVVImage />
-								</span>
-							</div>
-						</>
-					) : (
-						<FieldRow>
-							<CreditCardNumberField
-								store={ store }
-								setIsStripeFullyLoaded={ setIsStripeFullyLoaded }
-								handleStripeFieldChange={ handleStripeFieldChange }
-								stripeElementStyle={ stripeElementStyle }
-								shouldUseEbanx={ shouldUseEbanx }
-								getErrorMessagesForField={ getErrorMessagesForField }
-								setFieldValue={ setFieldValue }
-								getFieldValue={ getFieldValue }
-							/>
-
-							<FieldRow gap="4%" columnWidths="48% 48%">
-								<LeftColumn>
-									<CreditCardExpiryField
-										store={ store }
-										handleStripeFieldChange={ handleStripeFieldChange }
-										stripeElementStyle={ stripeElementStyle }
-										shouldUseEbanx={ shouldUseEbanx }
-										getErrorMessagesForField={ getErrorMessagesForField }
-										setFieldValue={ setFieldValue }
-										getFieldValue={ getFieldValue }
-									/>
-								</LeftColumn>
-								<RightColumn>
-									<CreditCardCvvField
-										store={ store }
-										handleStripeFieldChange={ handleStripeFieldChange }
-										stripeElementStyle={ stripeElementStyle }
-										shouldUseEbanx={ shouldUseEbanx }
-										getErrorMessagesForField={ getErrorMessagesForField }
-										setFieldValue={ setFieldValue }
-										getFieldValue={ getFieldValue }
-									/>
-								</RightColumn>
-							</FieldRow>
+							</RightColumn>
 						</FieldRow>
-					) }
+					</FieldRow>
 
 					{ shouldShowContactFields && (
 						<ContactFields

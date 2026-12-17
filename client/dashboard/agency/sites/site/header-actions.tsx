@@ -2,16 +2,15 @@ import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, DropdownMenu, MenuGroup, MenuItem, Modal } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { moreVertical, wordpress } from '@wordpress/icons';
 import { lazy, Suspense, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	agencySiteActivityRoute,
-	agencySiteSettingsSiteVisibilityRoute,
-	agencySitesRoute,
-	hasAnyCapability,
-} from '../../../app/router/agency';
+import { hasAnyCapability } from '../../../app-a4a/routes/route';
+import { agencySitesRoute } from '../../../app-a4a/routes/sites/route';
+import { agencySiteLogsActivityRoute } from '../../../app-a4a/routes/sites/site/logs/activity/route';
+import { agencySiteSettingsSiteVisibilityRoute } from '../../../app-a4a/routes/sites/site/settings/site-visibility/route';
 import { PageHeader } from '../../../components/page-header';
 import RouterLinkButton from '../../../components/router-link-button';
 import { leaveDashboard } from '../../crossover/store';
@@ -34,6 +33,7 @@ export default function AgencySiteHeaderActions( {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const [ isRemoveModalOpen, setIsRemoveModalOpen ] = useState( false );
 	const [ isRemoving, setIsRemoving ] = useState( false );
+	const isSmallViewport = useViewportMatch( 'medium', '<' );
 
 	const track = ( action: string ) =>
 		recordTracksEvent( 'calypso_dashboard_agency_site_overview_action_click', { action } );
@@ -51,10 +51,18 @@ export default function AgencySiteHeaderActions( {
 		hasAnyCapability( agency?.user?.capabilities ?? [], 'a4a_remove_managed_sites' ) &&
 		! isDevSite( site ) &&
 		!! site.a4a_site_id;
+	const canPrepareForLaunch = canUseMenu && isDevSite( site );
+	const goToPrepareForLaunch = () => {
+		track( 'prepare-for-launch' );
+		navigate( {
+			to: agencySiteSettingsSiteVisibilityRoute.fullPath,
+			params: { siteSlug: site.url },
+		} );
+	};
 
 	return (
 		<>
-			{ canUseMenu && isDevSite( site ) && (
+			{ canPrepareForLaunch && ! isSmallViewport && (
 				<RouterLinkButton
 					__next40pxDefaultSize
 					variant="secondary"
@@ -79,6 +87,11 @@ export default function AgencySiteHeaderActions( {
 					<DropdownMenu icon={ moreVertical } label={ __( 'Quick actions' ) }>
 						{ ( { onClose } ) => (
 							<MenuGroup>
+								{ canPrepareForLaunch && isSmallViewport && (
+									<MenuItem onClick={ goToPrepareForLaunch }>
+										{ __( 'Prepare for launch' ) }
+									</MenuItem>
+								) }
 								<MenuItem
 									onClick={ () => {
 										track( 'settings' );
@@ -95,7 +108,7 @@ export default function AgencySiteHeaderActions( {
 									onClick={ () => {
 										track( 'view-activity' );
 										navigate( {
-											to: agencySiteActivityRoute.fullPath,
+											to: agencySiteLogsActivityRoute.fullPath,
 											params: { siteSlug: site.url },
 										} );
 									} }

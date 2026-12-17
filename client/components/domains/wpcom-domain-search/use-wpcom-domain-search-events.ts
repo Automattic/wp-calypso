@@ -353,6 +353,8 @@ export const useWPCOMDomainSearchEvents = ( {
 			onBundleShown: ( bundle, placement ) => {
 				recordEvent( 'calypso_domain_bundle_shown', {
 					domain_bundle_group_id: bundle.bundle_group_id,
+					domain_bundle_category: bundle.category,
+					domain_bundle_catalogue_version: bundle.catalogue_version,
 					domain_count: bundle.domains.length,
 					placement,
 				} );
@@ -360,6 +362,8 @@ export const useWPCOMDomainSearchEvents = ( {
 			onBundleAddToCart: ( bundle, placement ) => {
 				recordEvent( 'calypso_domain_bundle_accepted', {
 					domain_bundle_group_id: bundle.bundle_group_id,
+					domain_bundle_category: bundle.category,
+					domain_bundle_catalogue_version: bundle.catalogue_version,
 					domain_count: bundle.domains.length,
 					placement,
 				} );

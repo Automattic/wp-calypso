@@ -1,81 +1,97 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { fetchIsAutomattician } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
+import { browserLocation } from '@automattic/calypso-url';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import { persistSignupDestination } from 'calypso/signup/storageUtils';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import aiSiteBuilderOnboarding from '../ai-site-builder-onboarding';
 
 let mockQueryParams = new URLSearchParams();
 
-jest.mock( '@automattic/calypso-products', () => ( {
+vi.mock( '@automattic/calypso-products', () => ( {
 	isPersonalPlan: ( slug: string ) => slug.startsWith( 'personal-bundle' ),
 	isPremiumPlan: ( slug: string ) => slug.startsWith( 'value_bundle' ),
 	isBusinessPlan: ( slug: string ) => slug.startsWith( 'business-bundle' ),
 	isEcommercePlan: ( slug: string ) => slug.startsWith( 'ecommerce-bundle' ),
 } ) );
 
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
 	AI_SITE_BUILDER_ONBOARDING_FLOW: 'ai-site-builder-onboarding',
-	clearStepPersistedState: jest.fn(),
+	clearStepPersistedState: vi.fn(),
 } ) );
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/data-stores', () => ( {
 	Onboard: { SiteIntent: { AIAssembler: 'ai-assembler' } },
 } ) );
 
-jest.mock( 'calypso/lib/wp', () => ( {
-	req: { post: jest.fn(), get: jest.fn() },
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		req: { post: vi.fn(), get: vi.fn() },
+	} )
+);
+
+vi.mock( '@wordpress/data', () => ( {
+	dispatch: () => ( { resetOnboardStore: vi.fn() } ),
+	useDispatch: vi.fn(),
+	useSelect: vi.fn(),
+	resolveSelect: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
-	dispatch: () => ( { resetOnboardStore: jest.fn() } ),
-	useDispatch: jest.fn(),
-	useSelect: jest.fn(),
-	resolveSelect: jest.fn(),
-} ) );
-
-jest.mock( '../../../../hooks/use-query', () => ( {
+vi.mock( '../../../../hooks/use-query', () => ( {
 	useQuery: () => mockQueryParams,
 } ) );
 
-jest.mock( 'calypso/landing/stepper/stores', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'ONBOARD_STORE',
 	SITE_STORE: 'SITE_STORE',
 } ) );
 
-jest.mock( 'calypso/signup/storageUtils', () => ( {
-	setSignupCompleteSlug: jest.fn(),
-	persistSignupDestination: jest.fn(),
-	setSignupCompleteFlowName: jest.fn(),
-	setSignupCompleteSiteID: jest.fn(),
-	clearSignupDestinationCookie: jest.fn(),
-	clearSignupCompleteFlowName: jest.fn(),
-	clearSignupCompleteSlug: jest.fn(),
-	clearSignupCompleteSiteID: jest.fn(),
-	getSignupCompleteSiteID: jest.fn(),
-	getSignupCompleteSlug: jest.fn(),
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	setSignupCompleteSlug: vi.fn(),
+	persistSignupDestination: vi.fn(),
+	setSignupCompleteFlowName: vi.fn(),
+	setSignupCompleteSiteID: vi.fn(),
+	clearSignupDestinationCookie: vi.fn(),
+	clearSignupCompleteFlowName: vi.fn(),
+	clearSignupCompleteSlug: vi.fn(),
+	clearSignupCompleteSiteID: vi.fn(),
+	getSignupCompleteSiteID: vi.fn(),
+	getSignupCompleteSlug: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/ui/actions', () => ( {
-	setSelectedSiteId: jest.fn(),
+vi.mock( '@automattic/api-queries', () => ( {
+	fetchIsAutomattician: vi.fn(),
+	isAutomatticianQuery: vi.fn(),
 } ) );
 
-jest.mock( '../../../../utils/steps-with-required-login', () => ( {
+vi.mock( 'calypso/state/current-user/selectors', () => ( {
+	isUserLoggedIn: vi.fn( () => false ),
+} ) );
+
+vi.mock( 'calypso/state/ui/actions', () => ( {
+	setSelectedSiteId: vi.fn(),
+} ) );
+
+vi.mock( '../../../../utils/steps-with-required-login', () => ( {
 	stepsWithRequiredLogin: ( steps: unknown ) => steps,
 } ) );
 
 describe( 'ai-site-builder-onboarding flow', () => {
-	const isEnabled = jest.spyOn( config, 'isEnabled' );
+	const isEnabled = vi.spyOn( config, 'isEnabled' );
 
 	it( 'initializes domain → plans → create-site → processing → error', async () => {
-		const reduxStore = { dispatch: jest.fn(), getState: jest.fn() } as never;
+		isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+		const reduxStore = { dispatch: vi.fn(), getState: vi.fn() } as never;
 		const steps = await aiSiteBuilderOnboarding.initialize( reduxStore );
 
-		expect( steps.map( ( step ) => step.slug ) ).toEqual( [
+		expect( steps && steps.map( ( step ) => step.slug ) ).toEqual( [
 			STEPS.DOMAIN_SEARCH.slug,
 			STEPS.UNIFIED_PLANS.slug,
 			STEPS.SITE_CREATION_STEP.slug,
@@ -84,12 +100,129 @@ describe( 'ai-site-builder-onboarding flow', () => {
 		] );
 	} );
 
+	describe( 'preview builds', () => {
+		const reduxStore = { dispatch: vi.fn(), getState: vi.fn() } as never;
+
+		const enterWith = async ( search: string ) => {
+			window.history.replaceState( null, '', `/setup/ai-site-builder${ search }` );
+			return aiSiteBuilderOnboarding.initialize( reduxStore );
+		};
+
+		beforeEach( () => {
+			vi.clearAllMocks();
+			window.sessionStorage.clear();
+			isEnabled.mockReturnValue( true );
+			vi.spyOn( browserLocation, 'replace' ).mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			window.sessionStorage.clear();
+			vi.mocked( browserLocation.replace ).mockRestore();
+			window.history.replaceState( null, '', '/' );
+		} );
+
+		it( 'sends everyone straight to the spec with no site where the flag is on', async () => {
+			const steps = await enterWith(
+				'?prompt=a+bakery+website&ref=landing&source=hero&spec_id=11111111-2222-3333-4444-555555555555'
+			);
+
+			// false stops Stepper, so the onboarding flow never renders on the way out.
+			expect( steps ).toBe( false );
+			expect( browserLocation.replace ).toHaveBeenCalledTimes( 1 );
+			const destination = new URL(
+				vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
+				'https://wordpress.com'
+			);
+			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			expect( Object.fromEntries( destination.searchParams ) ).toEqual( {
+				build_wow: '1',
+				graph: 'dsl',
+				prompt: 'a bakery website',
+				ref: 'landing',
+				source: 'hero',
+			} );
+		} );
+
+		describe( 'where the preview flag is off', () => {
+			beforeEach( () => {
+				isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+			} );
+
+			afterEach( () => {
+				vi.useRealTimers();
+			} );
+
+			const expectPaidFunnel = ( steps: Awaited< ReturnType< typeof enterWith > > ) => {
+				expect( browserLocation.replace ).not.toHaveBeenCalled();
+				expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+			};
+
+			it( 'takes a logged-in Automattician to the spec', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockResolvedValue( true );
+
+				const steps = await enterWith( '?prompt=a+bakery+website' );
+
+				expect( steps ).toBe( false );
+				const destination = new URL(
+					vi.mocked( browserLocation.replace ).mock.calls[ 0 ][ 0 ],
+					'https://wordpress.com'
+				);
+				expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			} );
+
+			it( 'keeps the paid funnel for a customer', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockResolvedValue( false );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'keeps the paid funnel, without the check, for a logged-out visitor', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( false );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).not.toHaveBeenCalled();
+			} );
+
+			it( 'keeps the paid funnel when the check fails', async () => {
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockRejectedValue( new Error( 'offline' ) );
+
+				expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'keeps the paid funnel when the check is slow', async () => {
+				vi.useFakeTimers();
+				vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+				vi.mocked( fetchIsAutomattician ).mockReturnValue( new Promise( () => {} ) );
+
+				const entered = enterWith( '?prompt=a+bakery+website' );
+				await vi.advanceTimersByTimeAsync( 3000 );
+
+				expectPaidFunnel( await entered );
+				expect( fetchIsAutomattician ).toHaveBeenCalledTimes( 1 );
+			} );
+		} );
+
+		it( 'keeps the paid funnel without the site-spec feature, whose spec flow would bounce back', async () => {
+			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec' );
+
+			const steps = await enterWith( '?prompt=a+bakery+website' );
+
+			expect( browserLocation.replace ).not.toHaveBeenCalled();
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+		} );
+	} );
+
 	describe( 'processing → checkout', () => {
-		const setStaticHomepageOnSite = jest.fn();
-		const setIntentOnSite = jest.fn();
+		const setStaticHomepageOnSite = vi.fn();
+		const setIntentOnSite = vi.fn();
 
 		const runProcessingSubmit = async () => {
-			const navigate = jest.fn();
+			const navigate = vi.fn();
 			const { submit } = aiSiteBuilderOnboarding.useStepNavigation(
 				STEPS.PROCESSING.slug,
 				navigate
@@ -107,35 +240,34 @@ describe( 'ai-site-builder-onboarding flow', () => {
 		};
 
 		const getCheckoutParams = () =>
-			new URL(
-				( window.location.assign as jest.Mock ).mock.calls[ 0 ][ 0 ],
-				'https://wordpress.com'
-			).searchParams;
+			new URL( ( browserLocation.assign as Mock ).mock.calls[ 0 ][ 0 ], 'https://wordpress.com' )
+				.searchParams;
 
 		const getRedirectTo = () => getCheckoutParams().get( 'redirect_to' ) as string;
 
 		const setPlan = ( productSlug: string ) =>
-			( useSelect as jest.Mock ).mockReturnValue( { product_slug: productSlug } );
+			( useSelect as Mock ).mockReturnValue( { product_slug: productSlug } );
 
 		beforeEach( () => {
-			jest.clearAllMocks();
+			vi.clearAllMocks();
 			mockQueryParams = new URLSearchParams();
 			isEnabled.mockReturnValue( true );
 			setPlan( 'business-bundle' );
-			( wpcom.req.get as jest.Mock ).mockResolvedValue( [ { id: 7 } ] );
+			( wpcom.req.get as Mock ).mockResolvedValue( [ { id: 7 } ] );
 
-			( useDispatch as jest.Mock ).mockReturnValue( {
+			( useDispatch as Mock ).mockReturnValue( {
 				setStaticHomepageOnSite,
 				setIntentOnSite,
 			} );
-			( resolveSelect as jest.Mock ).mockReturnValue( {
-				getSite: jest.fn().mockResolvedValue( { URL: 'https://example.wordpress.com' } ),
+			( resolveSelect as Mock ).mockReturnValue( {
+				getSite: vi.fn().mockResolvedValue( { URL: 'https://example.wordpress.com' } ),
 			} );
 
-			Object.defineProperty( window, 'location', {
-				value: { assign: jest.fn(), replace: jest.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		} );
+
+		afterEach( () => {
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		describe( 'legacy site editor destination', () => {
@@ -144,8 +276,8 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			} );
 
 			it( 'creates and sets a Home page when the site has none yet', async () => {
-				( wpcom.req.get as jest.Mock ).mockResolvedValue( [] );
-				( wpcom.req.post as jest.Mock ).mockResolvedValue( { id: 42 } );
+				( wpcom.req.get as Mock ).mockResolvedValue( [] );
+				( wpcom.req.post as Mock ).mockResolvedValue( { id: 42 } );
 
 				await runProcessingSubmit();
 
@@ -320,33 +452,28 @@ describe( 'ai-site-builder-onboarding flow', () => {
 	} );
 
 	describe( 'error reasons', () => {
-		const originalLocation = window.location;
-
 		const submitFrom = async ( slug: string, providedDependencies: Record< string, unknown > ) => {
-			const navigate = jest.fn();
+			const navigate = vi.fn();
 			const { submit } = aiSiteBuilderOnboarding.useStepNavigation( slug as never, navigate );
 			await submit?.( { slug, providedDependencies } as never );
 			return navigate;
 		};
 
 		beforeEach( () => {
-			jest.clearAllMocks();
+			vi.clearAllMocks();
 			mockQueryParams = new URLSearchParams();
 			isEnabled.mockReturnValue( true );
-			( useSelect as jest.Mock ).mockReturnValue( { product_slug: 'business-bundle' } );
-			( useDispatch as jest.Mock ).mockReturnValue( {
-				setStaticHomepageOnSite: jest.fn(),
-				setIntentOnSite: jest.fn(),
+			( useSelect as Mock ).mockReturnValue( { product_slug: 'business-bundle' } );
+			( useDispatch as Mock ).mockReturnValue( {
+				setStaticHomepageOnSite: vi.fn(),
+				setIntentOnSite: vi.fn(),
 			} );
-			Object.defineProperty( window, 'location', {
-				value: { assign: jest.fn(), replace: jest.fn() },
-				writable: true,
-			} );
+			vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		} );
 
 		afterEach( () => {
-			( resolveSelect as jest.Mock ).mockReset();
-			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+			( resolveSelect as Mock ).mockReset();
+			vi.mocked( browserLocation.assign ).mockRestore();
 		} );
 
 		it( 'names the cause when processing fails', async () => {
@@ -390,8 +517,8 @@ describe( 'ai-site-builder-onboarding flow', () => {
 		} );
 
 		it( 'names the cause when the created site cannot be loaded', async () => {
-			( resolveSelect as jest.Mock ).mockReturnValue( {
-				getSite: jest.fn().mockResolvedValue( undefined ),
+			( resolveSelect as Mock ).mockReturnValue( {
+				getSite: vi.fn().mockResolvedValue( undefined ),
 			} );
 
 			const navigate = await submitFrom( STEPS.PROCESSING.slug, {

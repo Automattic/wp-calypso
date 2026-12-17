@@ -1,9 +1,9 @@
 /* eslint-disable import/order */
-import '@testing-library/jest-dom';
+import { type MockedFunction, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 // Mock dependencies - MUST be before imports that use them
-jest.mock( '@automattic/agenttic-ui', () => ( {
+vi.mock( '@automattic/agenttic-ui', () => ( {
 	cn: ( ...args: any[] ) => {
 		return args
 			.map( ( arg ) => {
@@ -22,13 +22,14 @@ jest.mock( '@automattic/agenttic-ui', () => ( {
 	},
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
-	useDispatch: jest.fn(),
-	useSelect: jest.fn(),
+vi.mock( '@wordpress/data', () => ( {
+	useDispatch: vi.fn(),
+	useSelect: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/components', () => ( {
-	Button: ( {
+vi.mock( '@wordpress/components', async () => {
+	const { useState } = await import( 'react' );
+	const MockButton = ( {
 		children,
 		text,
 		icon,
@@ -39,24 +40,86 @@ jest.mock( '@wordpress/components', () => ( {
 		showTooltip,
 		accessibleWhenDisabled,
 		disabled,
+		description,
 		...props
-	}: any ) => (
+	}: any ) => {
 		// Mirrors @wordpress/components: accessibleWhenDisabled keeps the button
-		// focusable and clickable, marking it only with aria-disabled.
-		<button
-			{ ...props }
-			aria-label={ label }
-			aria-pressed={ isPressed }
-			disabled={ accessibleWhenDisabled ? undefined : disabled }
-			aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
-		>
-			{ children || text }
-		</button>
-	),
-	Icon: ( { icon }: any ) => <span>{ icon }</span>,
-} ) );
+		// focusable and clickable, marking it only with aria-disabled. An explicit
+		// aria-label wins over label, and description becomes aria-describedby.
+		const name = props[ 'aria-label' ] || label;
+		const descriptionId = description ? `${ name.replace( /\W+/g, '-' ) }-description` : undefined;
+		return (
+			<>
+				<button
+					{ ...props }
+					aria-label={ name }
+					aria-describedby={ descriptionId }
+					aria-pressed={ isPressed }
+					disabled={ accessibleWhenDisabled ? undefined : disabled }
+					aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
+				>
+					{ children || text }
+				</button>
+				{ description && <span id={ descriptionId }>{ description }</span> }
+			</>
+		);
+	};
 
-jest.mock( '@wordpress/i18n', () => ( {
+	return {
+		Button: MockButton,
+		DropdownMenu: ( {
+			label,
+			controls = [],
+			toggleProps = {},
+			menuProps = {},
+		}: {
+			label?: string;
+			controls?: Array< { title: string; isDisabled?: boolean; onClick?: () => void } >;
+			toggleProps?: Record< string, unknown > & { disabled?: boolean };
+			menuProps?: Record< string, unknown > & { 'aria-label'?: string };
+		} ) => {
+			const [ isOpen, setIsOpen ] = useState( false );
+			const { disabled, ...restToggleProps } = toggleProps;
+			return (
+				<div>
+					<MockButton
+						{ ...restToggleProps }
+						label={ label }
+						disabled={ disabled }
+						aria-haspopup="true"
+						aria-expanded={ isOpen }
+						onClick={ () => {
+							if ( disabled ) {
+								return;
+							}
+							setIsOpen( ( open ) => ! open );
+						} }
+					/>
+					{ isOpen && (
+						<div role="menu" aria-label={ menuProps[ 'aria-label' ] || label }>
+							{ controls.map( ( control ) => (
+								<button
+									key={ control.title }
+									role="menuitem"
+									disabled={ control.isDisabled }
+									onClick={ () => {
+										setIsOpen( false );
+										control.onClick?.();
+									} }
+								>
+									{ control.title }
+								</button>
+							) ) }
+						</div>
+					) }
+				</div>
+			);
+		},
+		Icon: ( { icon }: any ) => <span>{ icon }</span>,
+	};
+} );
+
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	sprintf: ( format: string, ...args: any[] ) => {
 		let result = format;
@@ -67,19 +130,19 @@ jest.mock( '@wordpress/i18n', () => ( {
 	},
 } ) );
 
-jest.mock( '@wordpress/compose', () => ( {
-	useKeyboardShortcut: jest.fn(),
+vi.mock( '@wordpress/compose', () => ( {
+	useKeyboardShortcut: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/keycodes', () => ( {
-	isAppleOS: jest.fn( () => true ),
+vi.mock( '@wordpress/keycodes', () => ( {
+	isAppleOS: vi.fn( () => true ),
 } ) );
 
-jest.mock( '../../utils/tracking', () => ( {
-	trackImageStudioToolClick: jest.fn(),
+vi.mock( '../../utils/tracking', () => ( {
+	trackImageStudioToolClick: vi.fn(),
 } ) );
 
-jest.mock( '../../store', () => ( {
+vi.mock( '../../store', () => ( {
 	store: 'image-studio',
 	ImageStudioEntryPoint: {
 		MediaLibrary: 'media_library',
@@ -88,7 +151,6 @@ jest.mock( '../../store', () => ( {
 		JetpackExternalMediaBlock: 'jetpack_external_media_block',
 		JetpackExternalMediaFeaturedImage: 'jetpack_external_media_featured_image',
 		JetpackAIFeaturedImage: 'jetpack_ai_featured_image',
-		PostEditorFeatureClip: 'post_editor_feature_clip',
 	},
 } ) );
 
@@ -99,17 +161,17 @@ import { ImageStudioMode, ToolbarOption } from '../../types';
 import { trackImageStudioToolClick } from '../../utils/tracking';
 import { Header } from './index';
 
-const mockUseDispatch = useDispatch as jest.MockedFunction< typeof useDispatch >;
-const mockUseSelect = useSelect as jest.MockedFunction< typeof useSelect >;
-const mockTrackImageStudioToolClick = trackImageStudioToolClick as jest.MockedFunction<
+const mockUseDispatch = useDispatch as MockedFunction< typeof useDispatch >;
+const mockUseSelect = useSelect as MockedFunction< typeof useSelect >;
+const mockTrackImageStudioToolClick = trackImageStudioToolClick as MockedFunction<
 	typeof trackImageStudioToolClick
 >;
 
 describe( 'Header', () => {
 	const defaultProps = {
 		mode: ImageStudioMode.Edit,
-		onClose: jest.fn(),
-		setActiveToolbarOption: jest.fn(),
+		onClose: vi.fn(),
+		setActiveToolbarOption: vi.fn(),
 		activeToolbarOption: null,
 		config: {
 			imageData: {
@@ -118,10 +180,10 @@ describe( 'Header', () => {
 		},
 	};
 
-	const mockSetAnnotationMode = jest.fn();
+	const mockSetAnnotationMode = vi.fn();
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 
 		mockUseDispatch.mockReturnValue( {
 			setAnnotationMode: mockSetAnnotationMode,
@@ -207,36 +269,6 @@ describe( 'Header', () => {
 			expect( screen.getByLabelText( 'Close image editor' ) ).toBeInTheDocument();
 		} );
 
-		describe( 'video mode (Feature Clip entry point)', () => {
-			beforeEach( () => {
-				mockUseSelect.mockImplementation( ( selector: any ) => {
-					const result = selector( () => ( {
-						getImageStudioAiProcessing: () => false,
-						getHasUpdatedMetadata: () => false,
-						getIsAnnotationMode: () => false,
-						getDraftIds: () => [],
-						getHasUnsavedChanges: () => false,
-						getEntryPoint: () => ImageStudioEntryPoint.PostEditorFeatureClip,
-					} ) );
-					return result;
-				} );
-			} );
-
-			it( 'labels the close button with a plain Close label', () => {
-				render( <Header { ...defaultProps } mode={ ImageStudioMode.Generate } /> );
-
-				expect( screen.getByLabelText( 'Close' ) ).toBeInTheDocument();
-				expect( screen.queryByLabelText( 'Close image editor' ) ).not.toBeInTheDocument();
-			} );
-
-			it( 'does not render the image editor title', () => {
-				render( <Header { ...defaultProps } mode={ ImageStudioMode.Generate } /> );
-
-				expect( screen.queryByText( 'Jetpack Image Editor' ) ).not.toBeInTheDocument();
-				expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
-			} );
-		} );
-
 		it( 'renders custom left content when provided', () => {
 			const customContent = <div>Custom Content</div>;
 			render( <Header { ...defaultProps } leftContent={ customContent } /> );
@@ -311,7 +343,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onSave when save button is clicked', async () => {
-			const onSave = jest.fn();
+			const onSave = vi.fn();
 			const user = userEvent.setup();
 
 			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } onSave={ onSave } /> );
@@ -324,7 +356,7 @@ describe( 'Header', () => {
 
 	describe( 'Toolbar Interactions', () => {
 		it( 'toggles Annotate toolbar option when Select button is clicked', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -343,7 +375,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'deactivates Annotate when clicked again', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -362,7 +394,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'toggles AltText toolbar option when Image Info button is clicked', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -381,7 +413,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'tracks close event when AltText is toggled off', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -415,6 +447,69 @@ describe( 'Header', () => {
 
 			expect( screen.getByLabelText( 'Select an area of the image to edit' ) ).toBeDisabled();
 			expect( screen.getByLabelText( 'View or edit information about the image' ) ).toBeDisabled();
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+		} );
+
+		it.each( [
+			[ 'Rotate left', 'rotate_left', { type: 'rotate', direction: 'left' } ],
+			[ 'Rotate right', 'rotate_right', { type: 'rotate', direction: 'right' } ],
+			[ 'Flip horizontally', 'flip_horizontal', { type: 'flip', axis: 'horizontal' } ],
+			[ 'Flip vertically', 'flip_vertical', { type: 'flip', axis: 'vertical' } ],
+		] )( 'applies %s and tracks the click', async ( label, toolName, transform ) => {
+			const onTransform = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } onTransform={ onTransform } />
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Rotate & flip' } ) );
+			await user.click( screen.getByRole( 'menuitem', { name: label } ) );
+
+			expect( onTransform ).toHaveBeenCalledWith( transform );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( toolName );
+		} );
+
+		it( 'disables rotate and flip with an explanation when the format cannot be edited', () => {
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } isTransformSupported={ false } />
+			);
+
+			const button = screen.getByRole( 'button', { name: 'Rotate & flip' } );
+			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).toHaveAccessibleDescription(
+				"This image format can't be rotated or flipped."
+			);
+		} );
+
+		it( 'disables rotate and flip while saving', () => {
+			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } isSaving /> );
+
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+		} );
+
+		it( 'disables rotate and flip in annotation mode', () => {
+			mockUseSelect.mockImplementation( ( selector: any ) => {
+				const result = selector( () => ( {
+					getImageStudioAiProcessing: () => false,
+					getHasUpdatedMetadata: () => false,
+					getIsAnnotationMode: () => true,
+					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
+					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
+				} ) );
+				return result;
+			} );
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Annotate }
+				/>
+			);
+
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
 		} );
 
 		it( 'shows pressed state for active toolbar option', () => {
@@ -459,7 +554,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onAnnotationUndo when undo button is clicked', async () => {
-			const onAnnotationUndo = jest.fn();
+			const onAnnotationUndo = vi.fn();
 			const user = userEvent.setup();
 
 			mockUseSelect.mockImplementation( ( selector: any ) => {
@@ -509,7 +604,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onAnnotationRedo when redo button is clicked', async () => {
-			const onAnnotationRedo = jest.fn();
+			const onAnnotationRedo = vi.fn();
 			const user = userEvent.setup();
 
 			mockUseSelect.mockImplementation( ( selector: any ) => {
@@ -571,7 +666,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onNavigatePrevious when previous button is clicked', async () => {
-			const onNavigatePrevious = jest.fn();
+			const onNavigatePrevious = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -589,7 +684,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onNavigateNext when next button is clicked', async () => {
-			const onNavigateNext = jest.fn();
+			const onNavigateNext = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -709,7 +804,7 @@ describe( 'Header', () => {
 					...defaultProps.config,
 					attachmentId: 123,
 				},
-				onClassicMediaEditorNavigation: jest.fn(),
+				onClassicMediaEditorNavigation: vi.fn(),
 			};
 
 			render( <Header { ...propsWithAttachmentId } mode={ ImageStudioMode.Edit } /> );
@@ -724,7 +819,7 @@ describe( 'Header', () => {
 		it( 'does not render Media Library button without attachment ID', () => {
 			const propsWithoutAttachmentId = {
 				...defaultProps,
-				onClassicMediaEditorNavigation: jest.fn(),
+				onClassicMediaEditorNavigation: vi.fn(),
 			};
 
 			render( <Header { ...propsWithoutAttachmentId } mode={ ImageStudioMode.Edit } /> );
@@ -737,7 +832,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onClassicMediaEditorNavigation when Media Library button is clicked', async () => {
-			const onClassicMediaEditorNavigation = jest.fn().mockResolvedValue( undefined );
+			const onClassicMediaEditorNavigation = vi.fn().mockResolvedValue( undefined );
 			const user = userEvent.setup();
 
 			const propsWithAttachmentId = {
@@ -784,7 +879,7 @@ describe( 'Header', () => {
 				...defaultProps.config,
 				attachmentId: 123,
 			},
-			onClassicMediaEditorNavigation: jest.fn(),
+			onClassicMediaEditorNavigation: vi.fn(),
 		};
 
 		const disabledLabel = 'Save or discard your changes to edit in the WordPress Media Library';
@@ -838,7 +933,7 @@ describe( 'Header', () => {
 
 	describe( 'Close Button', () => {
 		it( 'calls onClose when close button is clicked', async () => {
-			const onClose = jest.fn();
+			const onClose = vi.fn();
 			const user = userEvent.setup();
 
 			render( <Header { ...defaultProps } onClose={ onClose } /> );

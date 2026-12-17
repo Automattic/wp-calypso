@@ -30,7 +30,7 @@ import {
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { chevronDown, chevronUp, Icon, external } from '@wordpress/icons';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { addQueryArgs, hasQueryArg } from '@wordpress/url';
+import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
@@ -54,7 +54,7 @@ import NavigationHeader from 'calypso/components/navigation-header';
 import PremiumGlobalStylesUpgradeModal from 'calypso/components/premium-global-styles-upgrade-modal';
 import ThemeSiteSelectorModal from 'calypso/components/theme-site-selector-modal';
 import ThemeTierBadge from 'calypso/components/theme-tier/theme-tier-badge';
-import { getProductionSiteId } from 'calypso/dashboard/utils/site-staging-site';
+import { getProductionSiteId } from 'calypso/dashboard/sites/staging-site/utils';
 import { HOSTING_THEME_SELCETED_HASH } from 'calypso/hosting/constants';
 import { withCompleteLaunchpadTasksWithNotice } from 'calypso/launchpad/hooks/with-complete-launchpad-tasks-with-notice';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
@@ -67,12 +67,12 @@ import {
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { getProductsList } from 'calypso/state/products-list/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -355,8 +355,15 @@ class ThemeSheet extends Component {
 	}
 
 	maybeAutoActivate() {
-		const { defaultOption } = this.props;
-		if ( defaultOption?.key === 'activate' && hasQueryArg( window.location.href, 'activating' ) ) {
+		const { defaultOption, siteId, themeId } = this.props;
+		if (
+			defaultOption?.key === 'activate' &&
+			consumeThemeActivationToken(
+				getQueryArg( window.location.href, 'activating' ),
+				themeId,
+				siteId
+			)
+		) {
 			this.onButtonClick();
 		}
 	}
@@ -1228,7 +1235,7 @@ class ThemeSheet extends Component {
 
 			const { isAtomic, siteSlug, themeId } = this.props;
 			if ( ! isAtomic ) {
-				const newSiteSlug = siteSlug.replace( /\b.wordpress.com/, '.wpcomstaging.com' );
+				const newSiteSlug = siteSlug.replace( '.wordpress.com', '.wpcomstaging.com' );
 				return page( `/theme/${ themeId }/${ newSiteSlug }` );
 			}
 		}
@@ -1326,6 +1333,14 @@ class ThemeSheet extends Component {
 				}
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
+					newSiteTheme={
+						this.props.themeTier?.slug === 'free' && this.props.stylesheet?.startsWith( 'pub/' )
+							? this.props.themeId
+							: undefined
+					}
+					newSiteThemeName={ this.props.name }
+					newSiteStyleVariation={ this.getSelectedStyleVariation()?.slug }
+					onTrack={ this.props.recordTracksEvent }
 					onClose={ ( args ) => {
 						this.setState( { isSiteSelectorModalVisible: false } );
 
@@ -1575,7 +1590,6 @@ export default connect(
 			isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 				isSiteRoute,
 				isLoggedIn,
-				dashboardOptIn: hasDashboardOptIn( state ),
 			} ),
 			siteCount: getCurrentUserSiteCount( state ),
 			isActive: isThemeActive( state, themeId, siteId ),

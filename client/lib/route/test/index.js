@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import * as route from '../';
@@ -148,6 +148,14 @@ describe( 'route', function () {
 			} );
 			test( 'should return false for domain checkouts', function () {
 				expect( route.getSiteFragment( '/checkout/thank-you/no-site/75806534' ) ).toEqual( false );
+			} );
+			test( 'should return false for the gift thank you page', function () {
+				expect( route.getSiteFragment( '/checkout/thank-you/wpcom-gift/75806534' ) ).toEqual(
+					false
+				);
+			} );
+			test( 'should return false for the gift claim page', function () {
+				expect( route.getSiteFragment( '/checkout/gift/claim/75806534/abc123' ) ).toEqual( false );
 			} );
 			test( 'should return the correct site fragment on the checkout thank you page', function () {
 				expect(

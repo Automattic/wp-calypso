@@ -36,18 +36,6 @@
 		}
 	}
 
-	// Classic-only page inset; the list gap comes from the shared content's VStack, so
-	// this sets only the top and horizontal inset. Keep in sync with
-	// dashboard/agency/earn/migrations/consolidated-commissions.
-	.consolidated-commissions {
-		padding-block-start: 16px;
-		padding-inline: 16px;
-
-		@include breakpoint-deprecated( ">660px" ) {
-			padding-inline: 64px;
-		}
-	}
-
 	// Align the toolbar with the .redesigned-a8c-table column inset.
 	.commissions-list__view-actions {
 		padding-inline: 16px;

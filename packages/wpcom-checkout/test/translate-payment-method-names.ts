@@ -35,3 +35,31 @@ describe( 'translate-payment-method-names', () => {
 		} );
 	} );
 } );
+
+describe( 'GoPay', () => {
+	test( 'maps WPCOM_Billing_Stripe_Gopay to the stripe-gopay slug', () => {
+		expect(
+			translateWpcomPaymentMethodToCheckoutPaymentMethod( 'WPCOM_Billing_Stripe_Gopay' )
+		).toStrictEqual( 'stripe-gopay' );
+	} );
+
+	test( 'maps the stripe-gopay slug to WPCOM_Billing_Stripe_Gopay', () => {
+		expect( translateCheckoutPaymentMethodToWpcomPaymentMethod( 'stripe-gopay' ) ).toStrictEqual(
+			'WPCOM_Billing_Stripe_Gopay'
+		);
+	} );
+
+	test( 'recognises WPCOM_Billing_Stripe_Gopay as a valid WPCOM payment method class', () => {
+		expect( readWPCOMPaymentMethodClass( 'WPCOM_Billing_Stripe_Gopay' ) ).toStrictEqual(
+			'WPCOM_Billing_Stripe_Gopay'
+		);
+	} );
+
+	test( 'recognises stripe-gopay as a valid checkout payment method slug', () => {
+		expect( readCheckoutPaymentMethodSlug( 'stripe-gopay' ) ).toStrictEqual( 'stripe-gopay' );
+	} );
+
+	test( 'classifies stripe-gopay as a redirect payment method', () => {
+		expect( isRedirectPaymentMethod( 'stripe-gopay' ) ).toBe( true );
+	} );
+} );

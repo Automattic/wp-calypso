@@ -10,6 +10,7 @@ import {
 	fetchUserTransferredPurchases,
 	fetchSitePurchases,
 	fetchCancellationFeatures,
+	fetchDowngradeInfo,
 	setDelayedDowngrade,
 	fetchPurchaseSiteTransferPreview,
 	transferPurchaseToSite,
@@ -74,6 +75,12 @@ export const purchaseCancelFeaturesQuery = (
 		queryFn: () => fetchCancellationFeatures( purchaseId, variant, targetProductSlug ),
 	} );
 
+export const downgradeInfoQuery = ( purchaseId: number, toProductId: number ) =>
+	queryOptions( {
+		queryKey: [ 'upgrades', purchaseId, 'downgrade-info', toProductId ],
+		queryFn: () => fetchDowngradeInfo( purchaseId, toProductId ),
+	} );
+
 export const hasPurchaseBeenExtendedQuery = ( purchaseId: number ) =>
 	queryOptions( {
 		queryKey: [ 'upgrades', purchaseId, 'has-extended' ],
@@ -84,9 +91,9 @@ export const userPurchaseSetAutoRenewQuery = () =>
 	mutationOptions( {
 		mutationFn: ( { purchaseId, autoRenew }: { purchaseId: number; autoRenew: boolean } ) =>
 			setPurchaseAutoRenew( purchaseId, autoRenew ),
-		onSuccess: () => {
-			queryClient.invalidateQueries( userPurchasesQuery() );
-		},
+		// Stay pending until the purchases are refetched, so callers don't show the old
+		// auto-renew state in between.
+		onSuccess: () => queryClient.invalidateQueries( userPurchasesQuery() ),
 	} );
 
 export const assignPaymentMethodMutation = () =>

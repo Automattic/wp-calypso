@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import * as selectors from 'calypso/state/partner-portal/partner/selectors';
@@ -178,21 +178,44 @@ describe( 'selectors', () => {
 		} );
 	} );
 
-	describe( '#getPartnerRequestError()', () => {
-		test( 'should return the value of error', () => {
-			const { getPartnerRequestError } = selectors;
+	describe( '#isJetpackManageStoreClosed()', () => {
+		test( 'should return false when there is no current partner', () => {
+			const { isJetpackManageStoreClosed } = selectors;
 			const state = {
 				partnerPortal: {
 					partner: {
-						error: '',
+						current: null,
 					},
 				},
 			};
 
-			expect( getPartnerRequestError( state ) ).toEqual( state.partnerPortal.partner.error );
+			expect( isJetpackManageStoreClosed( state ) ).toBe( false );
+		} );
 
-			state.partnerPortal.partner.error = 'Foo';
-			expect( getPartnerRequestError( state ) ).toEqual( state.partnerPortal.partner.error );
+		test( 'should return false when the partner does not report the store as closed', () => {
+			const { isJetpackManageStoreClosed } = selectors;
+			const state = {
+				partnerPortal: {
+					partner: {
+						current: { keys: [], jetpack_manage_store_closed: false },
+					},
+				},
+			};
+
+			expect( isJetpackManageStoreClosed( state ) ).toBe( false );
+		} );
+
+		test( 'should return true when the partner reports the store as closed', () => {
+			const { isJetpackManageStoreClosed } = selectors;
+			const state = {
+				partnerPortal: {
+					partner: {
+						current: { keys: [], jetpack_manage_store_closed: true },
+					},
+				},
+			};
+
+			expect( isJetpackManageStoreClosed( state ) ).toBe( true );
 		} );
 	} );
 } );

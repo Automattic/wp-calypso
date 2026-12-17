@@ -1,5 +1,4 @@
-import { addQueryArgs, getSiteFragment } from 'calypso/lib/route';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { addQueryArgs } from 'calypso/lib/route';
 import { stopEditingPost } from 'calypso/state/editor/actions';
 import getEditorUrl from 'calypso/state/selectors/get-editor-url';
 import getSiteEditorUrl from 'calypso/state/selectors/get-site-editor-url';
@@ -71,33 +70,3 @@ export const redirectSiteEditor = async ( context ) => {
 	// Calling replace to avoid adding an entry to the browser history upon redirect.
 	return window.location.replace( addQueryArgs( context.query, siteEditorUrl ) );
 };
-/**
- * Redirect the logged user to the permalink of the post, page, custom post type if the post is published.
- * @param {Object} context Shared context in the route.
- * @param {Function} next  Next registered callback for the route.
- * @returns undefined      Whatever the next callback returns.
- */
-export function redirectToPermalinkIfLoggedOut( context, next ) {
-	if ( isUserLoggedIn( context.store.getState() ) ) {
-		return next();
-	}
-	const siteFragment = context.params.site || getSiteFragment( context.path );
-	if ( ! siteFragment || ! context.path ) {
-		return next();
-	}
-	// "single view" pages are parsed from URLs like these:
-	// (posts, pages, custom post types, etc…)
-	//  - /page/{site}/{post_id}
-	//  - /post/{site}/{post_id}
-	//  - /edit/jetpack-portfolio/{site}/{post_id}
-	//  - /edit/jetpack-testimonial/{site}/{post_id}
-	const postId = parseInt( context.params.post, 10 );
-	const linksToSingleView = postId > 0;
-	if ( linksToSingleView ) {
-		// Redirect the logged user to the permalink of the post, page, custom post type if the post is published.
-		window.location = `https://public-api.wordpress.com/wpcom/v2/sites/${ siteFragment }/editor/redirect?path=${ context.path }`;
-		return;
-	}
-	// Else redirect the user to the login page.
-	return next();
-}

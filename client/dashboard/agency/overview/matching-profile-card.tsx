@@ -1,6 +1,7 @@
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { people } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import OverviewCard from '../../components/overview-card';
 import { REQUIRED_LEAD_MATCHING_FIELDS } from '../partner-directory/lead-matching/form-data';
 import type { RecordTracksEvent } from '../tiers/types';
@@ -64,7 +65,7 @@ export default function MatchingProfileCard( {
 					: undefined
 			}
 			bottom={
-				<HStack justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Button
 						__next40pxDefaultSize
 						size="compact"
@@ -78,7 +79,7 @@ export default function MatchingProfileCard( {
 					>
 						{ copy.action }
 					</Button>
-				</HStack>
+				</Stack>
 			}
 		/>
 	);

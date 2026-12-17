@@ -217,6 +217,8 @@ export interface AgencyDashboardOptIn {
 	value: AgencyDashboardOptInValue;
 	/** ISO date of the last change; empty when never set. */
 	updated_at: string;
+	/** `rollout` when the full rollout moved the agency here. Cleared by any later change. */
+	source?: 'rollout' | '';
 }
 
 /**

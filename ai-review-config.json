@@ -1,0 +1,313 @@
+{
+	"$schema": "https://raw.githubusercontent.com/Automattic/ai-review-cli/trunk/schema/ai-review-config.schema.json",
+	"personas": {
+		"security": {
+			"file": ".ai/review/personas/security.md",
+			"gate": {
+				"signals": [
+					"eval(",
+					"exec(",
+					"password",
+					"secret",
+					"api_key",
+					"apikey",
+					"access_token",
+					"bearer",
+					"oauth",
+					"private_key",
+					"base64_decode",
+					"innerhtml",
+					"payment",
+					"stripe",
+					"paypal",
+					"credit_card",
+					"card_number",
+					"dangerouslysetinnerhtml",
+					"__html",
+					"outerhtml",
+					"insertadjacenthtml",
+					"document.write",
+					"srcdoc",
+					"dompurify",
+					"safeprotocolurl",
+					"csssafeurl",
+					"safeimageurl",
+					"uritransformer",
+					"javascript:",
+					"data:text",
+					"new function",
+					"settimeout( '",
+					"settimeout('",
+					"postmessage",
+					"'message'",
+					"\"message\"",
+					"event.origin",
+					"window.open",
+					"target=\"_blank\"",
+					"noopener",
+					"noreferrer",
+					"location.href",
+					"location.assign",
+					"location.replace",
+					"window.location",
+					"document.location",
+					"redirect",
+					"return_to",
+					"returnto",
+					"isallowedredirecturl",
+					"issameorigin",
+					"localstorage",
+					"sessionstorage",
+					"document.cookie",
+					"cookie",
+					"token",
+					"nonce",
+					"authorization",
+					"<iframe",
+					"sandbox",
+					"<script",
+					"createelement( 'script'",
+					"importscripts",
+					"child_process",
+					"spawn(",
+					"req.query",
+					"req.params",
+					"req.body",
+					"req.headers",
+					"res.redirect",
+					"fetch(",
+					"writefile",
+					"redirect_uri",
+					"event.source",
+					"caches.",
+					"process.env",
+					"x-forwarded",
+					"client_secret"
+				],
+				"always_paths": [
+					"**/.github/workflows/**",
+					"**/.github/actions/**",
+					"**/package.json",
+					"client/server/**",
+					".teamcity/**",
+					".yarn/patches/**",
+					"client/login/**",
+					"client/jetpack-connect/**",
+					"client/lib/service-worker/**"
+				],
+				"signal_types": [
+					"md",
+					"markdown",
+					"txt",
+					"rst",
+					"adoc",
+					"json",
+					"yml",
+					"yaml",
+					"xml",
+					"toml",
+					"ini",
+					"csv",
+					"css",
+					"scss",
+					"less",
+					"sass",
+					"styl",
+					"svg",
+					"png",
+					"jpg",
+					"jpeg",
+					"gif",
+					"ico",
+					"webp",
+					"woff",
+					"woff2",
+					"ttf",
+					"eot",
+					"map",
+					"lock",
+					"po",
+					"mo",
+					"pot",
+					"snap",
+					"js",
+					"jsx",
+					"ts",
+					"tsx",
+					"mjs",
+					"cjs",
+					"mts",
+					"cts",
+					"jsonc",
+					"json5"
+				]
+			}
+		}
+	},
+	"guidelines": [
+		{
+			"name": "repo",
+			"file": "AGENTS.md"
+		},
+		{
+			"name": "client",
+			"path": "client/**",
+			"file": "client/AGENTS.md"
+		},
+		{
+			"name": "apps-agents-manager",
+			"path": "apps/agents-manager/**",
+			"file": "apps/agents-manager/AGENTS.md"
+		},
+		{
+			"name": "apps-blaze-dashboard",
+			"path": "apps/blaze-dashboard/**",
+			"file": "apps/blaze-dashboard/AGENTS.md"
+		},
+		{
+			"name": "apps-help-center",
+			"path": "apps/help-center/**",
+			"file": "apps/help-center/AGENTS.md"
+		},
+		{
+			"name": "apps-odyssey-stats",
+			"path": "apps/odyssey-stats/**",
+			"file": "apps/odyssey-stats/AGENTS.md"
+		},
+		{
+			"name": "apps-survicate",
+			"path": "apps/survicate/**",
+			"file": "apps/survicate/AGENTS.md"
+		},
+		{
+			"name": "client-a8c-for-agencies",
+			"path": "client/a8c-for-agencies/**",
+			"file": "client/a8c-for-agencies/AGENTS.md"
+		},
+		{
+			"name": "client-dashboard",
+			"path": "client/dashboard/**",
+			"file": "client/dashboard/AGENTS.md"
+		},
+		{
+			"name": "client-jetpack-connect",
+			"path": "client/jetpack-connect/**",
+			"file": "client/jetpack-connect/AGENTS.md"
+		},
+		{
+			"name": "client-reader",
+			"path": "client/reader/**",
+			"file": "client/reader/AGENTS.md"
+		},
+		{
+			"name": "packages-agents-manager",
+			"path": "packages/agents-manager/**",
+			"file": "packages/agents-manager/AGENTS.md"
+		},
+		{
+			"name": "packages-agenttic-client",
+			"path": "packages/agenttic-client/**",
+			"file": "packages/agenttic-client/AGENTS.md"
+		},
+		{
+			"name": "packages-agenttic-ui",
+			"path": "packages/agenttic-ui/**",
+			"file": "packages/agenttic-ui/AGENTS.md"
+		},
+		{
+			"name": "packages-ai-ui-renderer",
+			"path": "packages/ai-ui-renderer/**",
+			"file": "packages/ai-ui-renderer/AGENTS.md"
+		},
+		{
+			"name": "packages-api-queries",
+			"path": "packages/api-queries/**",
+			"file": "packages/api-queries/AGENTS.md"
+		},
+		{
+			"name": "packages-calypso-products",
+			"path": "packages/calypso-products/**",
+			"file": "packages/calypso-products/AGENTS.md"
+		},
+		{
+			"name": "packages-grid",
+			"path": "packages/grid/**",
+			"file": "packages/grid/AGENTS.md"
+		},
+		{
+			"name": "packages-help-center",
+			"path": "packages/help-center/**",
+			"file": "packages/help-center/AGENTS.md"
+		},
+		{
+			"name": "packages-image-studio",
+			"path": "packages/image-studio/**",
+			"file": "packages/image-studio/AGENTS.md"
+		},
+		{
+			"name": "packages-jetpack-ai-sidebar",
+			"path": "packages/jetpack-ai-sidebar/**",
+			"file": "packages/jetpack-ai-sidebar/AGENTS.md"
+		},
+		{
+			"name": "packages-survicate",
+			"path": "packages/survicate/**",
+			"file": "packages/survicate/AGENTS.md"
+		},
+		{
+			"name": "test-e2e",
+			"path": "test/e2e/**",
+			"file": "test/e2e/AGENTS.md"
+		},
+		{
+			"name": "client-dashboard-billing",
+			"path": "client/dashboard/billing/**",
+			"file": "client/dashboard/billing/AGENTS.md"
+		},
+		{
+			"name": "client-dashboard-sites",
+			"path": "client/dashboard/sites/**",
+			"file": "client/dashboard/sites/AGENTS.md"
+		},
+		{
+			"name": "client-landing-stepper",
+			"path": "client/landing/stepper/**",
+			"file": "client/landing/stepper/AGENTS.md"
+		},
+		{
+			"name": "client-me-purchases",
+			"path": "client/me/purchases/**",
+			"file": "client/me/purchases/AGENTS.md"
+		},
+		{
+			"name": "client-my-sites-checkout",
+			"path": "client/my-sites/checkout/**",
+			"file": "client/my-sites/checkout/AGENTS.md"
+		},
+		{
+			"name": "client-my-sites-stats",
+			"path": "client/my-sites/stats/**",
+			"file": "client/my-sites/stats/AGENTS.md"
+		},
+		{
+			"name": "client-my-sites-themes",
+			"path": "client/my-sites/themes/**",
+			"file": "client/my-sites/themes/AGENTS.md"
+		},
+		{
+			"name": "client-reader-social",
+			"path": "client/reader/social/**",
+			"file": "client/reader/social/AGENTS.md"
+		},
+		{
+			"name": "client-dashboard-app-dotcom-routes",
+			"path": "client/dashboard/app-dotcom/routes/**",
+			"file": "client/dashboard/app-dotcom/routes/AGENTS.md"
+		},
+		{
+			"name": "client-dashboard-app-omnibar",
+			"path": "client/dashboard/app/omnibar/**",
+			"file": "client/dashboard/app/omnibar/AGENTS.md"
+		}
+	]
+}

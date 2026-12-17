@@ -4,17 +4,15 @@ import {
 	agencySitesQueryKey,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import Notice from '../../components/notice';
 import { getDisplayUrl } from './dataviews/site-data';
@@ -35,10 +33,18 @@ export default function RemoveSiteModal( {
 	onRemovingChange?: ( isRemoving: boolean ) => void;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createSuccessNotice } = useDispatch( noticesStore );
 	const queryClient = useQueryClient();
 	const { data: agency } = useQuery( activeAgencyQuery() );
-	const removeSite = useMutation( agencySiteRemoveMutation( agency?.id ) );
+	const removeSite = useMutation(
+		withSnackbar( agencySiteRemoveMutation( agency?.id ), {
+			// The endpoint can answer 200 while declining the removal. Success waits
+			// for the list refresh, so the modal shows it.
+			success: ( success ) =>
+				success ? undefined : { status: 'error', message: __( 'Failed to remove site.' ) },
+			error: ( error ) => error.message || __( 'Failed to remove site.' ),
+		} )
+	);
 	// The mutation settles before the list has caught up, and the modal stays
 	// open until it has, so the buttons follow this rather than `isPending`.
 	const [ isRemoving, setIsRemovingState ] = useState( false );
@@ -66,23 +72,16 @@ export default function RemoveSiteModal( {
 		recordTracksEvent( 'calypso_a4a_sites_remove_site_confirm' );
 		setIsRemoving( true );
 
-		const notifyFailure = ( message?: string ) => {
-			setIsRemoving( false );
-			createErrorNotice( message || __( 'Failed to remove site.' ), {
-				type: 'snackbar',
-			} );
-		};
-
 		removeSite.mutate( agencySiteId, {
 			onSuccess: async ( success ) => {
-				// The endpoint can answer 200 while declining the removal, so leave the
-				// modal open rather than reporting one that didn't happen.
+				// Leave the modal open rather than reporting a removal that didn't happen.
 				if ( ! success ) {
-					notifyFailure();
+					setIsRemoving( false );
 					return;
 				}
 
 				const finish = () => {
+					// eslint-disable-next-line no-restricted-syntax -- It waits for the list refresh after removal.
 					createSuccessNotice( __( 'Site removed.' ), {
 						type: 'snackbar',
 					} );
@@ -112,12 +111,12 @@ export default function RemoveSiteModal( {
 					finish();
 				}
 			},
-			onError: ( error: Error ) => notifyFailure( error.message ),
+			onError: () => setIsRemoving( false ),
 		} );
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>
 				{ createInterpolateElement(
 					__(
@@ -155,6 +154,6 @@ export default function RemoveSiteModal( {
 					{ __( 'Remove site' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

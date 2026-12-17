@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
@@ -30,19 +30,20 @@ const launchSiteNode = {
 
 function mockDomains( domains: object[] ) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/all-domains' )
 		.query( true )
 		.reply( 200, { domains } );
 }
 
-function LaunchSiteNodeOmnibar() {
-	const { nodeBuilder, panel } = useLaunchSiteNodeBuilder( { site } );
+function LaunchSiteNodeOmnibar( { site: currentSite = site }: { site?: Site } ) {
+	const { nodeBuilder, panel } = useLaunchSiteNodeBuilder( { site: currentSite } );
 	const { siteNodes } = buildOmnibarNodesFromAdminBarNodes( [ launchSiteNode ], {
 		'launch-site': nodeBuilder,
 	} );
 	return (
 		<>
-			<Omnibar nodes={ { site: { id: 'site-name', title: site.name }, siteNodes } } />
+			<Omnibar nodes={ { site: { id: 'site-name', title: currentSite.name }, siteNodes } } />
 			{ panel }
 		</>
 	);
@@ -57,6 +58,18 @@ describe( '<Omnibar> launch site node', () => {
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
 		const launchNode = await within( toolbar ).findByRole( 'button', { name: 'Launch site' } );
 		expect( within( launchNode ).getByText( 'Launch site' ) ).toBeVisible();
+	} );
+
+	test( 'hides the node while a WordPress migration is in progress', async () => {
+		const migratingSite = {
+			...site,
+			site_migration: { type: 'wordpress', status_v2: 'in_progress' },
+		} as unknown as Site;
+
+		render( <LaunchSiteNodeOmnibar site={ migratingSite } /> );
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		expect( within( toolbar ).queryByRole( 'button', { name: 'Launch site' } ) ).toBeNull();
 	} );
 
 	test( 'opens the pre-launch modal when clicking the node for a paid site with a custom domain', async () => {

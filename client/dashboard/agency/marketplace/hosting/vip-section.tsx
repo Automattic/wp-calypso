@@ -1,13 +1,13 @@
 import { formatNumber } from '@automattic/number-formatters';
 import {
 	Button,
-	ExternalLink,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link, Stack } from '@wordpress/ui';
 import cnnLogo from 'calypso/assets/images/logos/cnn.svg';
 import metaLogo from 'calypso/assets/images/logos/meta.svg';
 import newsCorpLogo from 'calypso/assets/images/logos/news-corp.svg';
@@ -72,7 +72,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 
 	return (
 		<div className="dashboard-marketplace-hosting__layout">
-			<VStack className="dashboard-marketplace-hosting__layout-steps">
+			<Stack direction="column" gap="sm" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardHeader>
 						<SectionHeader
@@ -99,7 +99,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 					</CardHeader>
 					<CardBody>
 						<VStack spacing={ 5 }>
-							<VStack spacing={ 3 }>
+							<Stack direction="column" gap="md">
 								<Heading level={ 4 } size={ 16 }>
 									{ __( 'The platform the biggest brands trust.' ) }
 								</Heading>
@@ -112,7 +112,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 										),
 									] }
 								/>
-							</VStack>
+							</Stack>
 							<div className="dashboard-marketplace-hosting__logos">
 								{ CLIENT_LOGOS.map( ( client ) => (
 									<div key={ client.name } className="dashboard-marketplace-hosting__logo">
@@ -123,19 +123,19 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 						</VStack>
 					</CardBody>
 				</Card>
-			</VStack>
-			<VStack spacing={ 8 } className="dashboard-marketplace-hosting__layout-more">
+			</Stack>
+			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<VipCapabilities />
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 				<Testimonials brand="vip" />
-			</VStack>
+			</Stack>
 			<div className="dashboard-marketplace-hosting__rail">
 				<Card>
 					<CardHeader>
 						<SectionHeader level={ 3 } title={ __( 'Enterprise WordPress' ) } />
 					</CardHeader>
 					<CardBody>
-						<VStack spacing={ 4 } alignment="stretch">
+						<Stack direction="column" gap="lg" align="stretch">
 							<img
 								src={ vipDescriptor }
 								alt="WordPress VIP"
@@ -169,11 +169,11 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 												} ) }
 											</>
 										),
-										a: <ExternalLink href={ VIP_PROGRAM_INCENTIVES_URL } children={ null } />,
+										a: <Link openInNewTab href={ VIP_PROGRAM_INCENTIVES_URL } children={ null } />,
 									}
 								) }
 							</Text>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</div>

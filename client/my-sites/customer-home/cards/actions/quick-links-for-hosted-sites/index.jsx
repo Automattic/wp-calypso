@@ -1,9 +1,10 @@
-import { getAllFeaturesForPlan } from '@automattic/calypso-products';
+import { getAllFeaturesForPlan, WPCOM_FEATURES_COPY_SITE } from '@automattic/calypso-products';
 import { JetpackLogo, FoldableCard } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
 import { useDispatch, useSelector, connect } from 'react-redux';
 import { useDebouncedCallback } from 'use-debounce';
+import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { savePreference } from 'calypso/state/preferences/actions';
 import { getPreference } from 'calypso/state/preferences/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -20,6 +21,7 @@ const QuickLinksForHostedSites = ( props ) => {
 	const translate = useTranslate();
 	const siteId = useSelector( getSelectedSiteId );
 	const siteSlug = useSelector( getSelectedSiteSlug );
+	const currentUserId = useSelector( getCurrentUserId );
 	const isAtomic = useSelector( ( state ) => isSiteAtomic( state, siteId ) );
 	const siteAdminUrl = useSelector( ( state ) => getSiteAdminUrl( state, siteId ) );
 	const canManageSite = useSelector( ( state ) =>
@@ -30,6 +32,11 @@ const QuickLinksForHostedSites = ( props ) => {
 	);
 	const currentSitePlanSlug = useSelector( ( state ) => getSitePlanSlug( state, siteId ) );
 	const site = useSelector( ( state ) => getSite( state, siteId ) );
+	const canCopySite =
+		isAtomic &&
+		!! currentUserId &&
+		site?.site_owner === currentUserId &&
+		site?.plan?.features?.active?.includes( WPCOM_FEATURES_COPY_SITE );
 	const hasBackups = getAllFeaturesForPlan( currentSitePlanSlug ).includes( 'backups' );
 	const hasBoost = site?.options?.jetpack_connection_active_plugins?.includes( 'jetpack-boost' );
 	const isWpcomStagingSite = useSelector( ( state ) => isSiteWpcomStaging( state, siteId ) );
@@ -38,11 +45,10 @@ const QuickLinksForHostedSites = ( props ) => {
 	const updateToggleStatus = ( status ) => {
 		dispatch( savePreference( 'homeQuickLinksToggleStatus', status ) );
 	};
-	const [
-		debouncedUpdateHomeQuickLinksToggleStatus,
-		,
-		flushDebouncedUpdateHomeQuickLinksToggleStatus,
-	] = useDebouncedCallback( updateToggleStatus, 1000 );
+	const debouncedUpdateHomeQuickLinksToggleStatus = useDebouncedCallback(
+		updateToggleStatus,
+		1000
+	);
 
 	const quickLinks = (
 		<div className="quick-links-for-hosted-sites__boxes quick-links__boxes">
@@ -58,7 +64,7 @@ const QuickLinksForHostedSites = ( props ) => {
 				label={ translate( 'Create staging site' ) }
 				gridicon="science"
 			/>
-			{ isAtomic && (
+			{ canCopySite && (
 				<ActionBox
 					href={ `/setup/copy-site/domains?sourceSlug=${ siteSlug }` }
 					hideLinkIndicator
@@ -127,9 +133,9 @@ const QuickLinksForHostedSites = ( props ) => {
 
 	useEffect( () => {
 		return () => {
-			flushDebouncedUpdateHomeQuickLinksToggleStatus();
+			debouncedUpdateHomeQuickLinksToggleStatus.flush();
 		};
-	}, [] );
+	}, [ debouncedUpdateHomeQuickLinksToggleStatus ] );
 
 	return (
 		<FoldableCard

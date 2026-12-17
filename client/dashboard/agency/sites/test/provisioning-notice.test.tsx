@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import ProvisioningSiteNotices from '../provisioning-notice';
 import { trackProvisioningSite, untrackProvisioningSite } from '../provisioning-sites';
@@ -23,7 +24,9 @@ function mockFeedbackPreference( feedback: Record< string, unknown > = {} ) {
 	nock( API )
 		.persist()
 		.get( '/rest/v1.1/me/preferences' )
-		.reply( 200, { calypso_preferences: { 'a4a-feedback': feedback } } );
+		.reply( 200, { calypso_preferences: { 'a4a-feedback': feedback } } )
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, ( request: Request ) => request.json() );
 }
 
 // The agency site list, which the site page needs before it can open a site.
@@ -56,6 +59,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'says nothing when this browser started no sites', () => {
 		mockAgencySites( [] );
+		mockFeedbackPreference();
 
 		const { container } = render( <ProvisioningSiteNotices /> );
 
@@ -64,6 +68,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'reports a site that is still being created', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'provisioning' ) ] );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -73,6 +78,8 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'links to the site once it reports ready', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -91,6 +98,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 	test( 'opens the site in the dashboard once the agency site list has it', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
 		mockAgencySiteList( { hasSite: true } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -161,6 +169,8 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'stops reporting a site once the notice is dismissed', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -171,8 +181,9 @@ describe( '<ProvisioningSiteNotices>', () => {
 	} );
 
 	test( 'gives up on a site that never reports ready', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		mockAgencySites( [ provisionedSite( 7, 'provisioning' ) ] );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -180,18 +191,20 @@ describe( '<ProvisioningSiteNotices>', () => {
 		expect( await screen.findByText( 'Setting up your new WordPress.com site' ) ).toBeVisible();
 
 		await act( async () => {
-			jest.advanceTimersByTime( 5 * 60 * 1000 );
+			vi.advanceTimersByTime( 5 * 60 * 1000 );
 		} );
 
 		expect(
 			screen.queryByText( 'Setting up your new WordPress.com site' )
 		).not.toBeInTheDocument();
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	test( 'keeps reporting a site that reported ready before the TTL passed', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -199,11 +212,11 @@ describe( '<ProvisioningSiteNotices>', () => {
 		expect( await screen.findByText( 'Your WordPress.com site is ready!' ) ).toBeVisible();
 
 		await act( async () => {
-			jest.advanceTimersByTime( 5 * 60 * 1000 );
+			vi.advanceTimersByTime( 5 * 60 * 1000 );
 		} );
 
 		expect( screen.getByText( 'Your WordPress.com site is ready!' ) ).toBeVisible();
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	// The banner renders on every /sites load, so it must not take the route down
@@ -214,8 +227,10 @@ describe( '<ProvisioningSiteNotices>', () => {
 			.get( '/wpcom/v2/agency' )
 			.reply( 200, [ { id: 1 } ] );
 		const scope = nock( API )
+			.persist()
 			.get( '/wpcom/v2/agency/1/sites' )
 			.reply( 200, { error: 'unauthorized' } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );

@@ -117,7 +117,7 @@ export default function PromotedPosts( { tab, receiptId }: Props ) {
 	const initialCampaignQueryState = queryClient.getQueryState( [
 		'promote-post-campaigns',
 		selectedSiteId,
-		'',
+		{},
 	] );
 
 	const { data, isLoading: isLoadingBillingSummary } = useBillingSummaryQuery();

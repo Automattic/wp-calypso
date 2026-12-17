@@ -3,7 +3,7 @@ import type { DnsResponse } from './types';
 
 export function fetchDomainDns( domainName: string ): Promise< DnsResponse > {
 	return wpcom.req.get( {
-		path: `/domains/${ domainName }/dns`,
+		path: `/domains/${ encodeURIComponent( domainName ) }/dns`,
 		apiVersion: '1.1',
 	} );
 }

@@ -1,15 +1,11 @@
 import { isWpError } from '@automattic/api-core';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	Modal,
-	Spinner,
-} from '@wordpress/components';
+import { __experimentalText as Text, Modal, Spinner } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { download, external } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { DataViews } from '../../../components/dataviews';
 import { TextBlur } from '../../../components/text-blur';
@@ -234,14 +230,15 @@ export default function CommissionsTable( {
 				onChangeView={ setView }
 				defaultLayouts={ { table: {} } }
 			>
-				<HStack
-					className="dataviews__view-actions woopayments-commissions__view-actions"
+				<Stack
+					gap="sm"
+					align="center"
 					justify="space-between"
-					alignment="center"
+					className="dataviews__view-actions woopayments-commissions__view-actions"
 				>
 					<WPDataViews.Search />
 					<WPDataViews.ViewConfig />
-				</HStack>
+				</Stack>
 				<WPDataViews.Layout />
 				<WPDataViews.Footer />
 			</DataViews>
@@ -251,12 +248,12 @@ export default function CommissionsTable( {
 					title={ __( 'Generating commissions report' ) }
 					onRequestClose={ () => setIsGeneratingReport( false ) }
 				>
-					<HStack justify="flex-start" spacing={ 3 }>
+					<Stack gap="md" align="center" justify="flex-start">
 						<Spinner />
 						<Text>
 							{ __( 'Your report is being prepared. The download will begin automatically.' ) }
 						</Text>
-					</HStack>
+					</Stack>
 				</Modal>
 			) }
 		</>

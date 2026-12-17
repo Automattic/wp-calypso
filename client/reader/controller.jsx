@@ -1,4 +1,4 @@
-import { readTeamsQuery } from '@automattic/api-queries';
+import { rawUserPreferencesQuery, readTeamsQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { getAnyLanguageRouteParam, getLanguageRouteParam } from '@automattic/i18n-utils';
 import i18n from 'i18n-calypso';
@@ -9,6 +9,10 @@ import wpcom from 'calypso/lib/wp';
 import FeedError from 'calypso/reader/feed-error';
 import StreamComponent from 'calypso/reader/following/main';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
+import {
+	HIDDEN_SECTIONS_PREFERENCE,
+	normalizeHiddenSections,
+} from 'calypso/reader/sidebar/hidden-sections';
 import { recordTrack } from 'calypso/reader/stats';
 import { getCurrentTabFromURL } from 'calypso/reader/utils';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -23,6 +27,8 @@ import {
 	setPageTitle,
 	getStartDate,
 } from './controller-helper';
+
+import './color-scheme/dark-mode.scss';
 
 const loadSidebar = () =>
 	import( /* webpackChunkName: "async-load-calypso-reader-sidebar" */ 'calypso/reader/sidebar' );
@@ -97,9 +103,14 @@ export function following( context, next ) {
 	}
 
 	trackPageLoad( basePath, fullAnalyticsPageTitle, mcKey );
+	const preferences = context.queryClient.getQueryData( rawUserPreferencesQuery().queryKey );
 	recordTrack(
 		'calypso_reader_following_loaded',
-		{},
+		// Left out on the first load in a browser, before any preferences are cached.
+		preferences && {
+			hidden_sidebar_sections:
+				normalizeHiddenSections( preferences[ HIDDEN_SECTIONS_PREFERENCE ] ).join( ',' ) || 'none',
+		},
 		{ pathnameOverride: getCurrentRoute( state ) }
 	);
 
@@ -333,7 +344,10 @@ export async function blogDiscoveryByFeedId( context, next ) {
 	context.queryClient
 		.fetchQuery( {
 			queryKey: [ '/read/feed/', feed_id ],
-			queryFn: () => wpcom.req.get( `/read/feed/${ feed_id }` ).then( ( res ) => res.blog_ID ),
+			queryFn: () =>
+				wpcom.req
+					.get( `/read/feed/${ encodeURIComponent( feed_id ) }` )
+					.then( ( res ) => res.blog_ID ),
 			meta: { persist: false },
 		} )
 		.then( ( blog_id ) => {
@@ -500,11 +514,11 @@ export function setupReadRoutes() {
 		},
 		{
 			path: '/read/conversations',
-			getRedirect: () => '/reader/conversations',
+			getRedirect: () => '/reader/conversations/inbox',
 		},
 		{
 			path: '/read/conversations/a8c',
-			getRedirect: () => '/reader/conversations/a8c',
+			getRedirect: () => '/reader/conversations/inbox',
 		},
 		{
 			path: '/read/feed',

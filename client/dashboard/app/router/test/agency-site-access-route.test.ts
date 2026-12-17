@@ -1,10 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { activeAgencyQuery, queryClient, siteBySlugQuery } from '@automattic/api-queries';
+import { activeAgencyQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { createRouter } from '@tanstack/react-router';
-import { agencySiteRoute, createAgencyRoutes } from '../agency';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
+import { createAgencyRoutes } from '../../../app-a4a/routes/tree';
+import { queryClient } from '../../../test-utils';
 import { rootRoute } from '../root';
 import type { Agency, Site } from '@automattic/api-core';
 
@@ -51,10 +53,6 @@ function setUp( { role, manageOptions }: { role: string; manageOptions: boolean 
 }
 
 describe( 'agencySiteRoute access', () => {
-	beforeEach( () => {
-		queryClient.clear();
-	} );
-
 	test( 'sends a team member without access to the site overview', async () => {
 		setUp( { role: 'a4a_manager', manageOptions: false } );
 
@@ -62,8 +60,8 @@ describe( 'agencySiteRoute access', () => {
 			( error ) => error
 		);
 
-		expect( redirect ).toMatchObject( { isRedirect: true, to: `/sites/${ SITE_SLUG }` } );
-		expect( redirect.search ).toBeUndefined();
+		expect( redirect ).toMatchObject( { options: { to: `/sites/${ SITE_SLUG }` } } );
+		expect( redirect.options.search ).toBeUndefined();
 	} );
 
 	test( 'keeps a team member without access on the site overview', async () => {

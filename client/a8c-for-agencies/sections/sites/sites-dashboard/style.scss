@@ -42,17 +42,27 @@
 		}
 	}
 
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child {
-		padding-left: 16px;
+	// DataViews insets rows with edge cells, which also draw the scroll fades; their ramp must fit the cell.
+	.dataviews-view-table tr::before,
+	.dataviews-view-table:not(.has-actions) tr::after {
+		width: 16px;
+		min-width: 16px;
+		--wpds-dimension-padding-2xl: 16px;
 
 		@media ( min-width: $break-small ) {
-			padding-left: 64px;
+			width: 64px;
+			min-width: 64px;
+			--wpds-dimension-padding-2xl: 24px;
 		}
 	}
 
-	.dataviews-view-table tr td:last-child,
-	.dataviews-view-table tr th:last-child {
+	// DataViews lets clicks pass through the edge cell for its fade; with no fade showing, the row click handler needs them.
+	.dataviews-view-table:not(.has-columns-before) tbody tr::before {
+		pointer-events: auto;
+	}
+
+	.dataviews-view-table.has-actions tr td:last-child,
+	.dataviews-view-table.has-actions tr th:last-child {
 		padding-right: 16px;
 
 		@media ( min-width: $break-small ) {

@@ -11,12 +11,10 @@ import {
 	TextareaControl,
 	__experimentalHeading as Heading,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
@@ -43,9 +41,16 @@ interface RevokeLicenseModalProps {
 
 export default function RevokeLicenseModal( { license, closeModal }: RevokeLicenseModalProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { data: agency } = useQuery( activeAgencyQuery() );
-	const revoke = useMutation( jetpackAgencyLicenseRevokeMutation( agency?.id ) );
+	const isBundle = isBundleParent( license );
+	const revoke = useMutation(
+		withSnackbar( jetpackAgencyLicenseRevokeMutation( agency?.id ), {
+			success: isBundle
+				? __( 'The bundle has been revoked.' )
+				: __( 'The license has been revoked.' ),
+			error: { source: 'server' },
+		} )
+	);
 	// The modal closes as soon as the revoke lands, so the snackbar has to live
 	// on the mutation rather than on the mutate() call.
 	const { mutate: fileChurnSurvey } = useMutation(
@@ -55,7 +60,6 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 	);
 	const { scheduleCall, isLoading: isFetchingScheduleCallLink } = useScheduleCall( agency?.id );
 
-	const isBundle = isBundleParent( license );
 	const isAssignedChild = isChildLicense( license ) && getLicenseStatus( license ) === 'assigned';
 	const isHostingLicense = isPressableLicense( license ) || isWpcomHostingLicense( license );
 	const surveyId = isHostingLicense ? 'license-cancel-hosting' : 'license-cancel-product';
@@ -133,23 +137,14 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 			onSuccess: () => {
 				// Only a revoke that went through counts as churn.
 				submitChurnSurvey();
-				createSuccessNotice(
-					isBundle ? __( 'The bundle has been revoked.' ) : __( 'The license has been revoked.' ),
-					{ type: 'snackbar' }
-				);
 				closeModal?.();
 			},
-			onError: ( error: Error ) =>
-				createErrorNotice(
-					error.message || __( 'Failed to revoke the license. Please try again.' ),
-					{ type: 'snackbar' }
-				),
 		} );
 	};
 
 	if ( isPressableConfirmStep ) {
 		return (
-			<VStack spacing={ 6 }>
+			<Stack direction="column" gap="xl">
 				<Heading level={ 2 } size={ 15 } weight={ 500 }>
 					{ __( 'Are you sure you want to revoke your Pressable plan?' ) }
 				</Heading>
@@ -178,7 +173,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 						{ __( 'Revoke Pressable plan license' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</Stack>
 		);
 	}
 
@@ -211,11 +206,11 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 	};
 
 	return (
-		<VStack spacing={ 6 }>
+		<Stack direction="column" gap="xl">
 			<Text>{ getRevokeMessage() }</Text>
 			<Card>
 				<CardBody>
-					<VStack spacing={ 2 }>
+					<Stack direction="column" gap="sm">
 						{ license.siteurl && (
 							<Text>
 								<strong>{ __( 'Site:' ) }</strong>{ ' ' }
@@ -234,11 +229,11 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 							<strong>{ __( 'License:' ) }</strong>{ ' ' }
 							<code style={ { wordBreak: 'break-all' } }>{ license.license_key }</code>
 						</Text>
-					</VStack>
+					</Stack>
 				</CardBody>
 			</Card>
 			<Text variant="muted">{ __( 'Please note this action cannot be undone.' ) }</Text>
-			<VStack spacing={ 2 } role="group" aria-labelledby={ reasonsLabelId }>
+			<Stack direction="column" gap="sm" role="group" aria-labelledby={ reasonsLabelId }>
 				<Text id={ reasonsLabelId } weight={ 500 }>
 					{ sprintf(
 						// translators: %s is the name of the product being revoked.
@@ -256,7 +251,7 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 						disabled={ revoke.isPending }
 					/>
 				) ) }
-			</VStack>
+			</Stack>
 			<TextareaControl
 				__nextHasNoMarginBottom
 				label={ __( 'Anything else we should know?' ) }
@@ -287,6 +282,6 @@ export default function RevokeLicenseModal( { license, closeModal }: RevokeLicen
 					{ isBundle ? __( 'Revoke bundle' ) : __( 'Revoke license' ) }
 				</Button>
 			</ButtonStack>
-		</VStack>
+		</Stack>
 	);
 }

@@ -1,41 +1,65 @@
 import { getUrlParts } from '@automattic/calypso-url';
+import { HelpCenter } from '@automattic/data-stores';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
-import { Notice } from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useTranslate, type TranslateResult } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
+import { convertPlatformName } from 'calypso/blocks/import/util';
 import DocumentHead from 'calypso/components/data/document-head';
+import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
+import {
+	canUseStaticSiteImport,
+	STATIC_IMPORT_ISSUES,
+} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
-import { SitePreview } from '../site-migration-instructions/site-preview';
-import { mShotConfigs } from '../site-migration-instructions/site-preview/hooks/use-site-preview-mshot-image-handler';
-import successIcon from './success.svg';
+import { getImporterByKey } from 'calypso/lib/importer/importer-config';
+import { addSchemeIfMissing } from 'calypso/lib/url';
+import { isSourceUnreachable } from '../site-migration-identify/is-source-unreachable';
+import { SiteMigrationConfirm, type MigrationSource, type PlatformInfo } from './confirm';
+import { formatSourceAddress } from './format-source-address';
 import type { Step as StepType } from '../../types';
+import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 import './style.scss';
 
 export type CopySiteEligibility = 'eligible' | 'ineligible' | 'loading';
 
-// The size the address step has already asked mShots to capture the source at, so it's ready sooner.
-const PREVIEW_OPTIONS = mShotConfigs.desktop;
+/**
+ * A platform's name and importer icon. No name when we'd only have "Unknown" to show.
+ */
+const describePlatform = ( platform?: ImporterPlatform | null ): PlatformInfo => {
+	if ( ! platform ) {
+		return {};
+	}
+	const importer = getImporterByKey( `importer-type-${ platform }` );
+	const name = importer?.title ?? convertPlatformName( platform );
+	return { name: name !== 'Unknown' ? name : undefined, icon: importer?.icon };
+};
+
+const HELP_CENTER_STORE = HelpCenter.register();
 
 const SiteMigrationCheck: StepType< {
 	accepts: {
 		destinationSiteSlug?: string;
 		destinationSiteUrl?: string;
 		destinationSiteUrls?: string[];
-		destinationPlanName?: string;
 		needsUpgrade?: boolean;
 		isLoadingDestination?: boolean;
 		destinationFailed?: boolean;
 		onRetryDestination?: () => void;
 		copySiteEligibility?: CopySiteEligibility;
 		canUseAsDestination?: boolean;
+		canPickDestination?: boolean;
+		isWPcomSource?: boolean;
 	};
 	submits:
 		| { action: 'back' }
+		/** Arriving with only an address, the address step looks the source up. */
+		| { action: 'identify'; from: string }
 		| {
 				action:
 					| 'continue'
@@ -45,7 +69,7 @@ const SiteMigrationCheck: StepType< {
 					| 'get-access'
 					| 'use-as-destination';
 				from: string;
-				platform: 'wordpress';
+				platform: ImporterPlatform;
 				host?: string;
 		  };
 } > = ( {
@@ -53,43 +77,129 @@ const SiteMigrationCheck: StepType< {
 	destinationSiteSlug,
 	destinationSiteUrl,
 	destinationSiteUrls = [],
-	destinationPlanName,
 	needsUpgrade,
 	isLoadingDestination,
 	destinationFailed,
 	onRetryDestination,
 	copySiteEligibility = 'ineligible',
 	canUseAsDestination = false,
+	canPickDestination = true,
+	isWPcomSource: showChoices = false,
 } ) => {
 	const translate = useTranslate();
+	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const query = useQuery();
-	const from = query.get( 'from' ) || '';
+	// Links can carry a bare domain (`from=example.com`), which the address step and SSI accept too.
+	const rawFrom = query.get( 'from' )?.trim();
+	const from = rawFrom ? addSchemeIfMissing( rawFrom, 'https' ) : '';
 	const host = query.get( 'host' ) || undefined;
-	const platform = query.get( 'platform' );
-	const isWpcom = query.get( 'isWpcom' ) === 'true';
-	const showChoices = isWpcom;
+	const platform = query.get( 'platform' ) as ImporterPlatform | null;
 	const { protocol, hostname } = getUrlParts( from );
-	const hasSource =
-		!! hostname && ( protocol === 'http:' || protocol === 'https:' ) && platform === 'wordpress';
+	const hasAddress = !! hostname && ( protocol === 'http:' || protocol === 'https:' );
+	const isStaticSource = hasAddress && canUseStaticSiteImport( platform, from );
+	const needsLookup = hasAddress && ! platform;
+	const hasSource = hasAddress && ( platform === 'wordpress' || isStaticSource );
 	const hasDestination = ! showChoices && ( !! destinationSiteSlug || !! destinationFailed );
 	const isSameSite = hasDestination && isSiteAddress( from, destinationSiteUrls );
-	const showUpgrade = hasDestination && needsUpgrade && ! isSameSite;
-	const showComparison = hasDestination && ! needsUpgrade && ! isSameSite;
-	let continueLabel = translate( 'Continue' );
-	if ( showUpgrade ) {
-		continueLabel = translate( 'Upgrade and continue' );
-	} else if ( showComparison ) {
-		continueLabel = translate( 'Replace and continue' );
+	// The address step lets a source picked as WordPress through whatever the analyzer found, so
+	// say so here. Detected WordPress sources have already passed these checks.
+	const isManualWordPress = query.get( 'manualPlatform' ) === 'wordpress';
+	const {
+		data: sourceInfo,
+		error: sourceError,
+		isLoading: isCheckingSource,
+	} = useAnalyzeUrlQuery(
+		from,
+		hasSource && ! showChoices && isManualWordPress,
+		// Seeded by the address step, and only read on arrival, so it doesn't go stale on a remount.
+		Infinity
+	);
+	const source: MigrationSource = isStaticSource
+		? { kind: 'static', platform: describePlatform( platform ) }
+		: { kind: 'wordpress', platform: describePlatform( 'wordpress' ) };
+	// The flow sends a static source back here when its import couldn't start.
+	const importIssue = STATIC_IMPORT_ISSUES.find(
+		( issue ) => issue === query.get( 'importIssue' )
+	);
+	if ( isStaticSource && importIssue ) {
+		source.issue = { type: importIssue };
 	}
-	let title: TranslateResult = translate( 'We can copy your whole site' );
-	let subTitle: TranslateResult | undefined;
-	if ( hasDestination ) {
-		title = translate( 'Migrate your site' );
-	} else if ( isWpcom ) {
-		title = translate( 'This site is already on WordPress.com' );
-		subTitle = translate( 'Let’s figure out your next step together.' );
+	if ( isManualWordPress && ( sourceInfo || sourceError ) ) {
+		if ( isSourceUnreachable( sourceInfo, sourceError ) ) {
+			source.issue = { type: 'unreachable' };
+		} else if ( sourceInfo?.platform !== 'wordpress' ) {
+			source.issue = { type: 'unconfirmed', detected: describePlatform( sourceInfo?.platform ) };
+		}
 	}
+	// A paid destination is set up on Continue, then the flow leaves for the dashboard.
+	const configuresOnContinue = ! isStaticSource && hasDestination && ! needsUpgrade && ! isSameSite;
+
+	const returnToAddress = () => navigation.submit?.( { action: 'back' } );
+
+	useEffect( () => {
+		if ( needsLookup ) {
+			navigation.submit?.( { action: 'identify', from, shouldSkipSubmitTracking: true } );
+		} else if ( ! hasSource ) {
+			navigation.submit?.( { action: 'back' } );
+		}
+	}, [ needsLookup, hasSource, from, navigation ] );
+
+	if ( ! hasSource ) {
+		return needsLookup ? <Step.Loading /> : null;
+	}
+	// Wait for the source checks too, so the page doesn't change under the customer when they land.
+	if ( ! showChoices && ( isLoadingDestination || isSubmitting || isCheckingSource ) ) {
+		return <Step.Loading />;
+	}
+
+	const topBar = (
+		<Step.TopBar
+			leftElement={ <Step.BackButton onClick={ navigation.goBack ?? returnToAddress } /> }
+		/>
+	);
+
+	if ( ! showChoices ) {
+		return (
+			<SiteMigrationConfirm
+				topBar={ topBar }
+				from={ from }
+				source={ source }
+				destinationSiteSlug={ destinationSiteSlug }
+				destinationSiteUrl={ destinationSiteUrl }
+				destinationFailed={ destinationFailed }
+				isSameSite={ isSameSite }
+				// Back is enough, unless there's a problem with the source to fix.
+				onChangeSource={ source.issue || isSameSite ? returnToAddress : undefined }
+				onChangeDestination={
+					canPickDestination && ! isStaticSource
+						? () =>
+								navigation.submit?.( {
+									action: 'select-existing-site',
+									from,
+									platform: 'wordpress',
+									host,
+								} )
+						: undefined
+				}
+				onContinue={ () => {
+					if ( configuresOnContinue ) {
+						setIsSubmitting( true );
+					}
+					navigation.submit?.( {
+						action: 'continue',
+						from,
+						platform: isStaticSource && platform ? platform : 'wordpress',
+						host,
+					} );
+				} }
+				onRetryDestination={ onRetryDestination }
+				onContactSupport={ () => setShowHelpCenter( true ) }
+			/>
+		);
+	}
+
+	const title = translate( 'This site is already on WordPress.com' );
 	const choices: {
 		action: 'copy-site' | 'transfer-domain' | 'get-access' | 'use-as-destination';
 		title: TranslateResult;
@@ -114,7 +224,7 @@ const SiteMigrationCheck: StepType< {
 		choices.unshift( {
 			action: 'use-as-destination',
 			title: __( 'Move your external site here' ),
-			description: __( 'Choose the site you want to migrate into this WordPress.com site.' ),
+			description: __( 'Choose the site you want to copy into this WordPress.com site.' ),
 		} );
 	}
 
@@ -145,280 +255,60 @@ const SiteMigrationCheck: StepType< {
 		} );
 	}
 
-	const returnToAddress = () => navigation.submit?.( { action: 'back' } );
-
-	useEffect( () => {
-		if ( ! hasSource ) {
-			navigation.submit?.( { action: 'back' } );
-		}
-	}, [ hasSource, navigation ] );
-
-	if ( ! hasSource ) {
-		return null;
-	}
-	if ( ! showChoices && ( isLoadingDestination || isSubmitting ) ) {
-		return <Step.Loading />;
-	}
-
 	return (
 		<>
 			<DocumentHead title={ title } />
 			<Step.CenteredColumnLayout
-				className={
-					showChoices
-						? 'site-migration-check site-migration-check--choices'
-						: 'site-migration-check'
-				}
+				className="site-migration-check site-migration-check--choices"
 				columnWidth={ 6 }
-				topBar={
-					<Step.TopBar
-						leftElement={ <Step.BackButton onClick={ navigation.goBack ?? returnToAddress } /> }
+				topBar={ topBar }
+				heading={
+					<Step.Heading
+						text={ title }
+						subText={ translate( 'Let’s figure out your next step together.' ) }
 					/>
 				}
-				heading={ <Step.Heading text={ title } subText={ subTitle } /> }
 			>
-				{ ! hasDestination && (
-					<div className="site-migration-check__summary">
-						<span>{ hostname }</span>
-						<Step.LinkButton href={ from } target="_blank" rel="noopener noreferrer">
-							{ translate( 'WordPress site ↗' ) }
-						</Step.LinkButton>
-					</div>
-				) }
-				{ ! showChoices && destinationFailed && (
-					<div className="site-migration-check__card">
-						<Notice status="error" isDismissible={ false }>
-							{ destinationSiteSlug
-								? translate( 'We couldn’t load %(site)s.', { args: { site: destinationSiteSlug } } )
-								: translate( 'We couldn’t load the destination site.' ) }
-						</Notice>
-						<div className="site-migration-check__actions">
-							<Step.PrimaryButton
-								onClick={ () =>
-									navigation.submit?.( {
-										action: 'select-existing-site',
-										from,
-										platform: 'wordpress',
-										host,
-									} )
-								}
+				<div className="site-migration-check__summary">
+					<span>{ formatSourceAddress( from ) }</span>
+					<Step.LinkButton href={ from } target="_blank" rel="noopener noreferrer">
+						{ translate( 'WordPress site ↗' ) }
+					</Step.LinkButton>
+				</div>
+				<div className="site-migration-check__card">
+					{ choices.map( ( { action, title, description, disabled, href, ineligible } ) => (
+						<Step.LinkButton
+							key={ action }
+							className={ clsx( 'site-migration-check__choice', {
+								'site-migration-check__choice--ineligible': ineligible,
+							} ) }
+							disabled={ disabled }
+							href={ href }
+							target={ href ? '_blank' : undefined }
+							onClick={
+								href
+									? undefined
+									: () => navigation.submit?.( { action, from, platform: 'wordpress', host } )
+							}
+						>
+							<span className="site-migration-check__choice-content">
+								<span className="site-migration-check__choice-title">{ title }</span>
+								<span className="site-migration-check__choice-description">{ description }</span>
+							</span>
+							<span
+								className={ clsx( 'site-migration-check__choice-arrow', {
+									'site-migration-check__choice-arrow--external': href,
+								} ) }
+								aria-hidden="true"
 							>
-								{ translate( 'Use a different site' ) }
-							</Step.PrimaryButton>
-							{ onRetryDestination && (
-								<Step.LinkButton onClick={ onRetryDestination }>
-									{ translate( 'Try again' ) }
-								</Step.LinkButton>
-							) }
-						</div>
-					</div>
-				) }
-				{ ( showChoices || ! destinationFailed ) &&
-					( showChoices ? (
-						<div className="site-migration-check__card">
-							{ choices.map( ( { action, title, description, disabled, href, ineligible } ) => (
-								<Step.LinkButton
-									key={ action }
-									className={ clsx( 'site-migration-check__choice', {
-										'site-migration-check__choice--ineligible': ineligible,
-									} ) }
-									disabled={ disabled }
-									href={ href }
-									target={ href ? '_blank' : undefined }
-									onClick={
-										href
-											? undefined
-											: () => navigation.submit?.( { action, from, platform: 'wordpress', host } )
-									}
-								>
-									<span className="site-migration-check__choice-content">
-										<span className="site-migration-check__choice-title">{ title }</span>
-										<span className="site-migration-check__choice-description">
-											{ description }
-										</span>
-									</span>
-									<span
-										className={ clsx( 'site-migration-check__choice-arrow', {
-											'site-migration-check__choice-arrow--external': href,
-										} ) }
-										aria-hidden="true"
-									>
-										{ href ? '↗' : '›' }
-									</span>
-								</Step.LinkButton>
-							) ) }
-							<Step.LinkButton onClick={ returnToAddress }>
-								{ translate( 'Not the site you meant? Enter a different URL' ) }
-							</Step.LinkButton>
-						</div>
-					) : (
-						<>
-							{ hasDestination ? (
-								<div className="site-migration-check__comparison">
-									<div className="site-migration-check__comparison-site">
-										<div className="site-migration-check__preview-label">
-											<span className="site-migration-check__preview-heading">
-												{ translate( 'Source' ) }
-											</span>
-											<a
-												className="site-migration-check__preview-address"
-												href={ from }
-												target="_blank"
-												rel="noopener noreferrer"
-												title={ hostname }
-											>
-												<span className="site-migration-check__preview-address-text">
-													{ hostname }
-												</span>{ ' ' }
-												↗
-											</a>
-										</div>
-										<SitePreview
-											url={ from }
-											label={ translate( 'Source site to be copied' ) }
-											mshotsOptions={ PREVIEW_OPTIONS }
-										/>
-										{ ! isSameSite && (
-											<p className="site-migration-check__preview-description">
-												{ translate(
-													'The content on this site will be copied. No changes will be made to the site itself.'
-												) }
-											</p>
-										) }
-									</div>
-									<span className="site-migration-check__comparison-arrow" aria-hidden="true">
-										→
-									</span>
-									<div className="site-migration-check__comparison-site">
-										<div className="site-migration-check__preview-label">
-											<span className="site-migration-check__preview-heading">
-												{ translate( 'Destination' ) }
-											</span>
-											<a
-												className="site-migration-check__preview-address"
-												href={ destinationSiteUrl || `https://${ destinationSiteSlug }` }
-												target="_blank"
-												rel="noopener noreferrer"
-												title={ destinationSiteSlug }
-											>
-												<span className="site-migration-check__preview-address-text">
-													{ destinationSiteSlug }
-												</span>{ ' ' }
-												↗
-											</a>
-										</div>
-										<SitePreview
-											url={ destinationSiteUrl || `https://${ destinationSiteSlug }` }
-											label={ translate( 'Current destination site' ) }
-											mshotsOptions={ PREVIEW_OPTIONS }
-										/>
-										{ ! isSameSite && (
-											<p className="site-migration-check__preview-description">
-												{ translate( 'All of the content on this site will be replaced.' ) }
-											</p>
-										) }
-									</div>
-								</div>
-							) : (
-								<SitePreview mshotsOptions={ PREVIEW_OPTIONS } />
-							) }
-							<div className="site-migration-check__card">
-								{ showUpgrade && (
-									<p className="site-migration-check__upgrade-description">
-										{ destinationPlanName
-											? translate(
-													'The destination site is on the %(plan)s plan, which doesn’t support plugins. Upgrade it to continue the migration.',
-													{ args: { plan: destinationPlanName } }
-												)
-											: translate(
-													'The destination site’s plan doesn’t support plugins. Upgrade it to continue the migration.'
-												) }
-									</p>
-								) }
-								{ showComparison && (
-									<p className="site-migration-check__upgrade-description">
-										{ translate(
-											'The destination site will keep its current domain. Once the migration is finished, we’ll help you switch it to %(source)s when you’re ready.',
-											{ args: { source: hostname } }
-										) }
-									</p>
-								) }
-								{ isSameSite && (
-									<Notice status="error" isDismissible={ false }>
-										<span role="alert">
-											{ translate(
-												'%(site)s is the destination site, so it can’t also be the source. Choose a different destination or enter a different source.',
-												{ args: { site: hostname } }
-											) }
-										</span>
-									</Notice>
-								) }
-								{ ! hasDestination && (
-									<Notice status="success" isDismissible={ false }>
-										<img src={ successIcon } alt="" width={ 24 } height={ 24 } />
-										<span>
-											{ translate(
-												'%(site)s runs on WordPress, so we copy all of it: pages, posts, media, theme, plugins, and settings.',
-												{ args: { site: hostname } }
-											) }
-										</span>
-									</Notice>
-								) }
-								<div className="site-migration-check__actions">
-									{ isSameSite && (
-										<>
-											<Step.PrimaryButton
-												onClick={ () =>
-													navigation.submit?.( {
-														action: 'select-existing-site',
-														from,
-														platform: 'wordpress',
-														host,
-													} )
-												}
-											>
-												{ translate( 'Use a different site' ) }
-											</Step.PrimaryButton>
-											<Step.LinkButton onClick={ returnToAddress }>
-												{ translate( 'Enter a different source' ) }
-											</Step.LinkButton>
-										</>
-									) }
-									{ ! isSameSite && (
-										<Step.PrimaryButton
-											onClick={ () => {
-												if ( showComparison ) {
-													setIsSubmitting( true );
-												}
-												navigation.submit?.( {
-													action: 'continue',
-													from,
-													platform: 'wordpress',
-													host,
-												} );
-											} }
-										>
-											{ continueLabel }
-										</Step.PrimaryButton>
-									) }
-									{ showComparison && (
-										<Step.LinkButton
-											onClick={ () =>
-												navigation.submit?.( {
-													action: 'select-existing-site',
-													from,
-													platform: 'wordpress',
-													host,
-												} )
-											}
-										>
-											{ translate( 'Use a different site' ) }
-										</Step.LinkButton>
-									) }
-								</div>
-							</div>
-						</>
+								{ href ? '↗' : '›' }
+							</span>
+						</Step.LinkButton>
 					) ) }
+					<Step.LinkButton onClick={ returnToAddress }>
+						{ translate( 'Not the site you meant? Enter a different URL' ) }
+					</Step.LinkButton>
+				</div>
 			</Step.CenteredColumnLayout>
 		</>
 	);

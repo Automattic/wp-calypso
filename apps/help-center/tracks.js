@@ -24,3 +24,15 @@ export function recordHostTracksEvent( eventName, properties = {} ) {
 export function recordDisconnectedHostTracksEvent( eventName, properties = {} ) {
 	recordTracksEvent( eventName, withSiteContext( properties, NO_SITE_CONTEXT ) );
 }
+
+/**
+ * For a page that shows the Help Center embedded, which knows its site but not its user.
+ */
+export function recordEmbedHostTracksEvent( eventName, properties = {} ) {
+	const siteId = getValidBlogId( window.helpCenterEmbed?.siteId );
+
+	recordTracksEvent(
+		eventName,
+		withSiteContext( properties, siteId ? 'help_center_data' : NO_SITE_CONTEXT, siteId )
+	);
+}

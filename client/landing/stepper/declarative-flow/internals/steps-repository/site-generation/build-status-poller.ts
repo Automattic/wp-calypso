@@ -39,6 +39,7 @@ export type BuildWowStatusResponse = {
 	// generated front page on the edit canvas; before that it is the bare
 	// easy-mode URL.
 	site_editor_url?: string;
+	preview_url?: string;
 	ui?: BuildWowUi;
 	// Present only for a run that opted into the live feed and is eligible.
 	stream?: unknown;

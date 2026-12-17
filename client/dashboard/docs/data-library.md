@@ -32,7 +32,7 @@ Note that queries are reused between loaders and components. The cache is shared
 The primary data-fetching pattern uses route loaders to prefetch data before rendering components:
 
 ```typescript
-const siteSettingsPHPRoute = createRoute( {
+const siteSettingsPhpRoute = createRoute( {
 	getParentRoute: () => siteRoute,
 	path: 'settings/php',
 	loader: async ( { params: { siteSlug } } ) => {
@@ -42,7 +42,7 @@ const siteSettingsPHPRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../sites/settings-php' ).then( ( d ) =>
+	import( '../app-dotcom/routes/sites/site/settings/php' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-php' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )

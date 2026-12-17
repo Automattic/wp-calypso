@@ -57,6 +57,17 @@ function shouldQueueReducerEvent( cacheStatus: CacheStatus, action: ShoppingCart
 	return false;
 }
 
+function shouldRefetchBeforeReducerEvent(
+	state: ShoppingCartState,
+	action: ShoppingCartAction
+): boolean {
+	return (
+		state.loadingErrorType === 'GET_SERVER_CART_ERROR' &&
+		! alwaysAllowedActions.includes( action.type ) &&
+		action.type !== 'CART_RELOAD'
+	);
+}
+
 export function reducerWithQueue(
 	state: ShoppingCartState,
 	action: ShoppingCartAction
@@ -67,6 +78,20 @@ export function reducerWithQueue(
 	) {
 		debug( 'cart is pending an operation; ignoring reload action' );
 		return state;
+	}
+
+	// If the cart could not be fetched, we don't know what the server cart
+	// holds, so changing the cart we have and sending it would overwrite the
+	// server cart. Instead, fetch the cart again and apply the action to it.
+	if ( shouldRefetchBeforeReducerEvent( state, action ) ) {
+		debug( 'cart failed to load; fetching it again before the requested action', action );
+		return {
+			...state,
+			cacheStatus: 'fresh',
+			loadingError: undefined,
+			loadingErrorType: undefined,
+			queuedActions: [ action ],
+		};
 	}
 
 	// If the cacheStatus is 'fresh' or 'pending', then the initial cart has not
@@ -285,6 +310,7 @@ function shoppingCartReducer(
 					return {
 						...state,
 						cacheStatus: 'error',
+						queuedActions: [],
 						loadingError:
 							action.message ||
 							'Error while fetching the shopping cart. Please check your network connection and try again.',
@@ -294,6 +320,7 @@ function shoppingCartReducer(
 					return {
 						...state,
 						cacheStatus: 'error',
+						queuedActions: [],
 						loadingError:
 							action.message ||
 							'Error while updating the shopping cart endpoint. Please check your network connection and try again.',
@@ -338,7 +365,7 @@ export function getInitialShoppingCartState(): ShoppingCartState {
 }
 
 function removeItemFromLocalStorage( productSlugsInCart: string[] ) {
-	let cartItemsFromLocalStorage = null;
+	let cartItemsFromLocalStorage;
 	try {
 		cartItemsFromLocalStorage = JSON.parse( window.localStorage.getItem( 'shoppingCart' ) || '[]' );
 	} catch ( err ) {

@@ -1,13 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { browserLocation } from '@automattic/calypso-url';
+import { vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import recordWidgetEvent, {
 	recordWidgetEventThenFollow,
 	recordWidgetEventThenOpen,
 } from '../record-widget-event';
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 
 const clickOn = ( { href = 'https://example.test/next', target = '_self', ...keys } = {} ) => ( {
 	metaKey: false,
@@ -16,18 +18,20 @@ const clickOn = ( { href = 'https://example.test/next', target = '_self', ...key
 	altKey: false,
 	...keys,
 	currentTarget: { href, target },
-	preventDefault: jest.fn(),
+	preventDefault: vi.fn(),
 } );
 
 describe( 'recordWidgetEvent', () => {
 	beforeEach( () => {
 		recordTracksEvent.mockClear();
-		jest.useFakeTimers();
-		delete window.location;
-		window.location = { href: 'https://example.test/wp-admin/' };
+		vi.useFakeTimers();
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 	} );
 
-	afterEach( () => jest.useRealTimers() );
+	afterEach( () => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	} );
 
 	it( 'prefixes the event name and passes the properties through', () => {
 		recordWidgetEvent( 'date_range_changed', { range: 'last_30_days' } );
@@ -49,10 +53,11 @@ describe( 'recordWidgetEvent', () => {
 				'jetpack_odyssey_stats_widget_chart_bucket_clicked',
 				{ range: 'last_7_days', unit: 'day' }
 			);
-			expect( window.location.href ).toBe( 'https://example.test/wp-admin/' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 
-			jest.runAllTimers();
-			expect( window.location.href ).toBe( 'https://example.test/next' );
+			vi.runAllTimers();
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://example.test/next' );
 		} );
 
 		it( 'counts a click repeated while the URL is held once', () => {
@@ -61,8 +66,9 @@ describe( 'recordWidgetEvent', () => {
 
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 
-			jest.runAllTimers();
-			expect( window.location.href ).toBe( 'https://example.test/next' );
+			vi.runAllTimers();
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://example.test/next' );
 		} );
 	} );
 
@@ -76,10 +82,11 @@ describe( 'recordWidgetEvent', () => {
 				{ tab: 'top_posts' }
 			);
 			expect( event.preventDefault ).toHaveBeenCalled();
-			expect( window.location.href ).toBe( 'https://example.test/wp-admin/' );
+			expect( browserLocation.assign ).not.toHaveBeenCalled();
 
-			jest.runAllTimers();
-			expect( window.location.href ).toBe( 'https://example.test/next' );
+			vi.runAllTimers();
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://example.test/next' );
 		} );
 
 		it( 'counts a click repeated while the link is held once', () => {
@@ -91,8 +98,9 @@ describe( 'recordWidgetEvent', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 			expect( second.preventDefault ).toHaveBeenCalled();
 
-			jest.runAllTimers();
-			expect( window.location.href ).toBe( 'https://example.test/next' );
+			vi.runAllTimers();
+			expect( browserLocation.assign ).toHaveBeenCalledTimes( 1 );
+			expect( browserLocation.assign ).toHaveBeenCalledWith( 'https://example.test/next' );
 
 			follow( clickOn() );
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 );

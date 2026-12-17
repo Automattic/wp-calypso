@@ -1,10 +1,9 @@
 import {
 	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useId } from 'react';
 import { RowArrows, useRowScroll } from '../../components/showcase/row-arrows';
 import ResourceCardHeader from './card/header';
@@ -56,13 +55,14 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 	const { rowRef, canScroll, page } = useRowScroll< HTMLUListElement >();
 
 	return (
-		<VStack
-			as="section"
-			spacing={ 3 }
+		<Stack
+			direction="column"
+			gap="md"
+			render={ <section /> }
 			aria-labelledby={ headingId }
 			className="dashboard-resources-learn__recommendations-section"
 		>
-			<HStack>
+			<Stack gap="sm" align="center" justify="space-between">
 				<Heading level={ 2 } size={ 15 } weight={ 500 } id={ headingId }>
 					{ __( 'Recommended for you' ) }
 				</Heading>
@@ -74,7 +74,7 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 						next: __( 'Next recommendations' ),
 					} }
 				/>
-			</HStack>
+			</Stack>
 			<ul ref={ rowRef } className="dashboard-resources-learn__recommendations">
 				{ resources.map( ( resource ) => (
 					<RecommendedResource
@@ -84,7 +84,7 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 					/>
 				) ) }
 			</ul>
-		</VStack>
+		</Stack>
 	);
 }
 

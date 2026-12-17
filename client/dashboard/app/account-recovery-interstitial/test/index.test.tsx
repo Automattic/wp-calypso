@@ -1,6 +1,6 @@
 /**
- * @jest-environment jsdom
- * @jest-environment-options { "url": "https://my.localhost/" }
+ * @vitest-environment jsdom
+ * @vitest-environment-options { "url": "https://my.localhost/" }
  */
 
 import { screen, waitFor } from '@testing-library/react';
@@ -102,11 +102,11 @@ function assignExperiment( variationName: string | null = null ) {
 
 describe( '<AccountRecoveryInterstitial>', () => {
 	beforeEach( () => {
+		window.localStorage.clear();
 		assignExperiment();
 	} );
 
 	afterEach( () => {
-		window.localStorage.clear();
 		delete window.isSupportSession;
 	} );
 

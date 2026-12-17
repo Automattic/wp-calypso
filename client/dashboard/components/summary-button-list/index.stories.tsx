@@ -8,9 +8,6 @@ const meta: Meta< typeof SummaryButtonList > = {
 	title: 'client/dashboard/SummaryButtonList',
 	component: SummaryButtonList,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
-	},
 	decorators: [
 		( Story ) => (
 			<div style={ { maxWidth: '600px', margin: '0 auto' } }>
@@ -37,13 +34,13 @@ export const Default: Story = {
 				key="theme"
 				title="Theme"
 				decoration={ <Icon icon={ brush } /> }
-				badges={ [ { text: 'Twenty Twenty-Four', intent: 'draft' } ] }
+				badges={ [ { text: 'Twenty Twenty-Four', intent: 'none' } ] }
 			/>,
 			<SummaryButton
 				key="home"
 				title="Homepage settings"
 				decoration={ <Icon icon={ home } /> }
-				badges={ [ { text: 'Latest posts', intent: 'draft' } ] }
+				badges={ [ { text: 'Latest posts', intent: 'none' } ] }
 			/>,
 		],
 	},
@@ -80,14 +77,14 @@ export const WithDescriptionsInButtons: Story = {
 				title="Theme"
 				description="Change the look and feel of your site"
 				decoration={ <Icon icon={ brush } /> }
-				badges={ [ { text: 'Twenty Twenty-Four', intent: 'draft' } ] }
+				badges={ [ { text: 'Twenty Twenty-Four', intent: 'none' } ] }
 			/>,
 			<SummaryButton
 				key="home"
 				title="Homepage settings"
 				description="Choose what appears on your homepage"
 				decoration={ <Icon icon={ home } /> }
-				badges={ [ { text: 'Latest posts', intent: 'draft' } ] }
+				badges={ [ { text: 'Latest posts', intent: 'none' } ] }
 			/>,
 		],
 	},

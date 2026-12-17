@@ -26,7 +26,7 @@ import type {
 	DataFormControlProps,
 } from '@wordpress/dataviews';
 
-import './style.scss';
+import './fields.scss';
 
 /**
  * Applying a filter restarts the logs query, which swaps the table for a spinner and

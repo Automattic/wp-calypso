@@ -24,7 +24,6 @@ import wpcom from 'calypso/lib/wp';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import { siteHasPaidPlan } from 'calypso/signup/steps/site-picker/site-picker-submit';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import { useQuery } from '../../../../hooks/use-query';
 import { useOnboardingStepCounter } from '../../../flows/onboarding/use-onboarding-step-counter';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
@@ -47,6 +46,7 @@ const UseMyDomain: StepType< {
 		| {
 				mode: 'transfer' | 'connect';
 				domain: string;
+				replace?: boolean;
 		  }
 		| {
 				domainCartItem: MinimalRequestCartProduct;
@@ -67,7 +67,6 @@ const UseMyDomain: StepType< {
 	const { site } = useSiteData();
 	const backTo = useQuery().get( 'back_to' ) ?? '';
 	const userSiteCount = useSelector( getCurrentUserSiteCount );
-	const dashboardOptIn = useSelector( hasDashboardOptIn );
 
 	const [ useMyDomainMode, setUseMyDomainMode ] = useState< UseMyDomainInputMode >(
 		inputMode.domainInput
@@ -155,6 +154,12 @@ const UseMyDomain: StepType< {
 		submit?.( { domainCartItem } );
 	};
 
+	const handleOnAlreadyConnected = ( { domain }: { domain: string } ) => {
+		clearQueryParams();
+		// The mapping already exists, as it does after ownership verification, so flows send the user on to its setup.
+		submit?.( { ownershipVerificationCompleted: true, domain } );
+	};
+
 	const getInitialQuery = function () {
 		const lastQuery = String( getQueryArg( window.location.search, 'lastQuery' ) ?? '' );
 		const initialQuery = String( getQueryArg( window.location.search, 'initialQuery' ) ?? '' );
@@ -169,8 +174,16 @@ const UseMyDomain: StepType< {
 		return inputMode.domainInput;
 	};
 
-	const handleOnNext = ( { mode, domain }: { mode: 'transfer' | 'connect'; domain: string } ) => {
-		submit?.( { mode, domain, shouldSkipSubmitTracking: true } );
+	const handleOnNext = ( {
+		mode,
+		domain,
+		replace,
+	}: {
+		mode: 'transfer' | 'connect';
+		domain: string;
+		replace?: boolean;
+	} ) => {
+		submit?.( { mode, domain, replace, shouldSkipSubmitTracking: true } );
 	};
 
 	const handleOnSkip = () => {
@@ -188,6 +201,7 @@ const UseMyDomain: StepType< {
 					isSignupStep
 					onTransfer={ handleOnTransfer }
 					onConnect={ handleOnConnect }
+					onAlreadyConnected={ handleOnAlreadyConnected }
 					onSkip={ handleOnSkip }
 					useMyDomainMode={ useMyDomainMode }
 					setUseMyDomainMode={ setUseMyDomainMode }
@@ -233,7 +247,7 @@ const UseMyDomain: StepType< {
 
 			if ( userSiteCount && userSiteCount > 1 ) {
 				return (
-					<Step.BackButton href={ dashboardOptIn ? dashboardLink( '/sites' ) : '/sites' }>
+					<Step.BackButton href={ dashboardLink( '/sites' ) }>
 						{ __( 'Back to sites' ) }
 					</Step.BackButton>
 				);

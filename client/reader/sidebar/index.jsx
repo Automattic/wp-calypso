@@ -3,39 +3,42 @@ import './style.scss';
 import { readSubscribedListsQuery, refetchSeenCounts } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { useQuery } from '@tanstack/react-query';
-import { Button } from '@wordpress/components';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { Icon, commentAuthorAvatar, plus, search } from '@wordpress/icons';
 import clsx from 'clsx';
 import i18n, { localize } from 'i18n-calypso';
-import { Component, useMemo } from 'react';
+import { Component, useEffect, useMemo } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { withReaderOrganizations } from 'calypso/components/data/with-reader-organizations';
-import { withReaderTeams } from 'calypso/components/data/with-reader-teams';
 import { withCurrentRoute } from 'calypso/components/route';
 import GlobalSidebar, { GLOBAL_SIDEBAR_EVENTS } from 'calypso/layout/global-sidebar';
 import SidebarItem from 'calypso/layout/sidebar/item';
 import SidebarMenu from 'calypso/layout/sidebar/menu';
 import SidebarSeparator from 'calypso/layout/sidebar/separator';
 import AppTitle from 'calypso/reader/components/app-title';
-import ReaderA8cConversationsIcon from 'calypso/reader/components/icons/a8c-conversations-icon';
 import ReaderConversationsIcon from 'calypso/reader/components/icons/conversations-icon';
 import ReaderDiscoverIcon from 'calypso/reader/components/icons/discover-icon';
 import ReaderLikesIcon from 'calypso/reader/components/icons/likes-icon';
 import ReaderManageSubscriptionsIcon from 'calypso/reader/components/icons/manage-subscriptions-icon';
 import ReaderSavedIcon from 'calypso/reader/components/icons/saved-icon';
+import { preloadInbox } from 'calypso/reader/conversations/preload';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
-import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
 import { getTagStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import {
+	openReaderSidebarLists,
+	openReaderSidebarTags,
 	toggleReaderSidebarLists,
 	toggleReaderSidebarFollowing,
 	toggleReaderSidebarTags,
 } from 'calypso/state/reader-ui/sidebar/actions';
 import {
+	hasListsOpenPreference,
+	hasTagsOpenPreference,
 	isListsOpen,
 	isFollowingOpen,
 	isTagsOpen,
@@ -43,24 +46,21 @@ import {
 import getCurrentIntlCollator from 'calypso/state/selectors/get-current-intl-collator';
 import { setNextLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import ReaderSidebarHelper from './helper';
+import { ReaderSidebarCollapseToggle } from './reader-sidebar-collapse-toggle';
 import ReaderSidebarConnections from './reader-sidebar-connections';
+import { ReaderSidebarCustomize } from './reader-sidebar-customize';
 import ReaderSidebarLists from './reader-sidebar-lists';
 import ReaderSidebarNudges from './reader-sidebar-nudges';
 import ReaderSidebarOrganizations from './reader-sidebar-organizations';
 import ReaderSidebarRecent from './reader-sidebar-recent';
 import ReaderSidebarTags from './reader-sidebar-tags';
-import { ReaderSidebarShelves } from './shelves';
+import { useHiddenSidebarSections } from './use-hidden-sidebar-sections';
 
 const TrackingKeys = {
 	conversations: {
 		action: 'clicked_reader_sidebar_conversations',
 		gaEvent: 'Clicked Reader Sidebar Conversations',
 		tracksEvent: 'calypso_reader_sidebar_conversations_clicked',
-	},
-	a8cConversations: {
-		action: 'clicked_reader_sidebar_a8c_conversations',
-		gaEvent: 'Clicked Reader Sidebar A8C Conversations',
-		tracksEvent: 'calypso_reader_sidebar_automattic_conversations_clicked',
 	},
 	discover: {
 		action: 'clicked_reader_sidebar_discover',
@@ -102,12 +102,26 @@ function SyncAllSiteSubscriptions() {
 	return null;
 }
 
+function PreloadConversationsInbox() {
+	const queryClient = useQueryClient();
+	useEffect( () => {
+		preloadInbox( queryClient );
+	}, [ queryClient ] );
+	return null;
+}
+
 export class ReaderSidebar extends Component {
 	state = {};
 
 	componentDidMount() {
 		// If we're browsing a tag or list, open the sidebar menu
 		this.openExpandableMenuForCurrentTagOrList();
+	}
+
+	componentDidUpdate( prevProps ) {
+		if ( ! prevProps.hasReceivedRemotePreferences && this.props.hasReceivedRemotePreferences ) {
+			this.openExpandableMenuForCurrentTagOrList();
+		}
 	}
 
 	handleClick = ( event ) => {
@@ -127,14 +141,17 @@ export class ReaderSidebar extends Component {
 	}
 
 	openExpandableMenuForCurrentTagOrList = () => {
+		if ( ! this.props.hasReceivedRemotePreferences ) {
+			return;
+		}
+
 		const pathParts = this.props.path.split( '/' );
 
 		if ( this.props.path.startsWith( '/tag/' ) ) {
 			const tagSlug = pathParts[ 2 ];
 			if ( tagSlug ) {
-				// Open the sidebar
-				if ( ! this.props.isTagsOpen ) {
-					this.props.toggleTagsVisibility();
+				if ( ! this.props.isTagsOpen && ! this.props.hasTagsPreference ) {
+					this.props.openTagsVisibility();
 					this.setState( { currentTag: tagSlug } );
 				}
 			}
@@ -144,9 +161,8 @@ export class ReaderSidebar extends Component {
 			const listOwner = pathParts[ 3 ];
 			const listSlug = pathParts[ 4 ];
 			if ( listOwner && listSlug ) {
-				// Open the sidebar
-				if ( ! this.props.isListsOpen ) {
-					this.props.toggleListsVisibility();
+				if ( ! this.props.isListsOpen && ! this.props.hasListsPreference ) {
+					this.props.openListsVisibility();
 					this.setState( { currentListOwner: listOwner, currentListSlug: listSlug } );
 				}
 			}
@@ -170,7 +186,7 @@ export class ReaderSidebar extends Component {
 	};
 
 	renderSidebarMenu() {
-		const { path, translate, teams } = this.props;
+		const { path, translate, isSectionVisible } = this.props;
 
 		return (
 			<div className="sidebar-menu-container">
@@ -203,6 +219,7 @@ export class ReaderSidebar extends Component {
 								this.handleSidebarMenuClick( TrackingKeys.search )( event, '/discover/search' )
 							}
 						/>
+						<ReaderSidebarCollapseToggle />
 					</div>
 				</div>
 				<SidebarMenu>
@@ -235,9 +252,16 @@ export class ReaderSidebar extends Component {
 					/>
 
 					<li className="reader-sidebar__section-header" role="presentation">
-						<span role="heading" aria-level="3">
-							{ translate( 'Feeds' ) }
-						</span>
+						<HStack justify="space-between" alignment="center" spacing={ 1 }>
+							<span role="heading" aria-level="3">
+								{ translate( 'Feeds' ) }
+							</span>
+							<ReaderSidebarCustomize
+								hiddenSections={ this.props.hiddenSections }
+								canEdit={ this.props.canEditHiddenSections }
+								onToggleSectionHidden={ this.props.setSectionHidden }
+							/>
+						</HStack>
 					</li>
 
 					<li className="sidebar-streams__following">
@@ -248,31 +272,35 @@ export class ReaderSidebar extends Component {
 						/>
 					</li>
 
-					{ isEnabled( 'reader/shelves' ) && <ReaderSidebarShelves path={ path } /> }
-
 					{ this.props.organizations && (
 						<ReaderSidebarOrganizations organizations={ this.props.organizations } path={ path } />
 					) }
 
-					{ isEnabled( 'reader/social' ) && <ReaderSidebarConnections path={ path } /> }
+					{ isEnabled( 'reader/social' ) && isSectionVisible( 'social' ) && (
+						<ReaderSidebarConnections path={ path } />
+					) }
 
-					<ReaderSidebarLists
-						lists={ this.props.subscribedLists }
-						path={ path }
-						isOpen={ this.props.isListsOpen }
-						onClick={ this.props.toggleListsVisibility }
-						currentListOwner={ this.state.currentListOwner }
-						currentListSlug={ this.state.currentListSlug }
-					/>
+					{ isSectionVisible( 'lists' ) && (
+						<ReaderSidebarLists
+							lists={ this.props.subscribedLists }
+							path={ path }
+							isOpen={ this.props.isListsOpen }
+							onClick={ this.props.toggleListsVisibility }
+							currentListOwner={ this.state.currentListOwner }
+							currentListSlug={ this.state.currentListSlug }
+						/>
+					) }
 
-					<ReaderSidebarTags
-						tags={ this.props.followedTags }
-						path={ path }
-						isOpen={ this.props.isTagsOpen }
-						onClick={ this.props.toggleTagsVisibility }
-						onFollowTag={ this.highlightNewTag }
-						currentTag={ this.state.currentTag }
-					/>
+					{ isSectionVisible( 'tags' ) && (
+						<ReaderSidebarTags
+							tags={ this.props.followedTags }
+							path={ path }
+							isOpen={ this.props.isTagsOpen }
+							onClick={ this.props.toggleTagsVisibility }
+							onFollowTag={ this.highlightNewTag }
+							currentTag={ this.state.currentTag }
+						/>
+					) }
 
 					<li className="reader-sidebar__section-header" role="presentation">
 						<span role="heading" aria-level="3">
@@ -301,18 +329,6 @@ export class ReaderSidebar extends Component {
 							'sidebar-activity__likes': true,
 						} ) }
 					/>
-
-					{ isAutomatticTeamMember( teams ) && (
-						<SidebarItem
-							className={ ReaderSidebarHelper.itemLinkClass( '/reader/conversations/a8c', path, {
-								'sidebar-streams__conversations': true,
-							} ) }
-							label={ translate( 'A8C conversations' ) }
-							onNavigate={ this.handleSidebarMenuClick( TrackingKeys.a8cConversations ) }
-							link="/reader/conversations/a8c"
-							customIcon={ <ReaderA8cConversationsIcon size={ 24 } viewBox="-2 -2 24 24" /> }
-						/>
-					) }
 
 					<li className="reader-sidebar__section-header" role="presentation">
 						<span role="heading" aria-level="3">
@@ -370,6 +386,7 @@ export class ReaderSidebar extends Component {
 				siteTitle={ i18n.translate( 'Reader' ) }
 			>
 				<SyncAllSiteSubscriptions />
+				<PreloadConversationsInbox />
 				{ this.renderSidebarMenu() }
 				<ReaderSidebarNudges />
 			</GlobalSidebar>
@@ -394,19 +411,40 @@ function withSubscribedLists( WrappedComponent ) {
 	};
 }
 
-export default withSubscribedLists(
-	withCurrentRoute(
-		withReaderOrganizations(
-			withReaderTeams(
+function withHiddenSidebarSections( WrappedComponent ) {
+	return function WithHiddenSidebarSections( props ) {
+		const { hiddenSections, isSectionVisible, canEdit, setSectionHidden } =
+			useHiddenSidebarSections( props.path );
+		return (
+			<WrappedComponent
+				{ ...props }
+				hiddenSections={ hiddenSections }
+				isSectionVisible={ isSectionVisible }
+				canEditHiddenSections={ canEdit }
+				setSectionHidden={ setSectionHidden }
+			/>
+		);
+	};
+}
+
+export default withHiddenSidebarSections(
+	withSubscribedLists(
+		withCurrentRoute(
+			withReaderOrganizations(
 				connect(
 					( state ) => {
 						return {
+							hasListsPreference: hasListsOpenPreference( state ),
+							hasReceivedRemotePreferences: hasReceivedRemotePreferences( state ),
+							hasTagsPreference: hasTagsOpenPreference( state ),
 							isListsOpen: isListsOpen( state ),
 							isFollowingOpen: isFollowingOpen( state ),
 							isTagsOpen: isTagsOpen( state ),
 						};
 					},
 					{
+						openListsVisibility: openReaderSidebarLists,
+						openTagsVisibility: openReaderSidebarTags,
 						recordReaderTracksEvent,
 						recordTracksEvent,
 						setNextLayoutFocus,

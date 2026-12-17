@@ -1,28 +1,31 @@
 import { activeAgencyQuery, agencySiteQuery, siteBySlugQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
 	category,
 	chartBar,
+	cloud,
 	code,
 	formatListBullets,
 	pending,
 	settings,
 	shield,
 } from '@wordpress/icons';
-import { agencySiteRoute } from '../../../app/router/agency';
+import { Stack } from '@wordpress/ui';
+import { agencySiteRoute } from '../../../app-a4a/routes/sites/site/route';
 import {
 	SidebarBackButton,
 	SidebarExpandableMenuItem,
 	SidebarMenu,
 	SidebarMenuItem,
-} from '../../../components/sidebar';
-import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
+} from '../../../components/sidebar-menu';
+import { UnreleasedBadge } from '../../../components/unreleased-badge';
+import { siteTypeSupportsFeature } from '../../../sites/utils/type-feature-support';
 import { isTeamMemberWithoutSiteAccess } from '../site/access';
 import AgencySiteSwitcherItem from './site-switcher-item';
-import type { SiteTypeFeature } from '../../../utils/site-type-feature-support';
+import type { SiteTypeFeature } from '../../../sites/utils/type-feature-support';
 
 export default function AgencySiteSidebar() {
 	const { siteSlug } = agencySiteRoute.useParams();
@@ -37,13 +40,14 @@ export default function AgencySiteSidebar() {
 	const supportsPerformance = supports( 'performance' );
 	const supportsMonitoring = supports( 'monitoring' );
 	const supportsDeployments = supports( 'deployments' );
+	const supportsEdgeRules = isEnabled( 'hosting/edge-rules' ) && supports( 'edgeRules' );
 	const supportsSettings = supports( 'settings' ) && !! fullSite?.capabilities?.manage_options;
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<SidebarBackButton to="/sites">{ __( 'Back to Sites' ) }</SidebarBackButton>
 			{ site && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SidebarMenu>
 						<AgencySiteSwitcherItem site={ site } />
 					</SidebarMenu>
@@ -95,6 +99,14 @@ export default function AgencySiteSidebar() {
 								</SidebarMenuItem>
 							</SidebarExpandableMenuItem>
 						) }
+						{ supportsEdgeRules && (
+							<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
+								<Stack gap="sm" align="center" justify="flex-start" render={ <span /> }>
+									<span>{ __( 'Edge rules' ) }</span>
+									<UnreleasedBadge />
+								</Stack>
+							</SidebarMenuItem>
+						) }
 						{ supportsDeployments && (
 							<SidebarMenuItem icon={ code } to={ `/sites/${ siteSlug }/deployments` }>
 								{ __( 'Deployments' ) }
@@ -106,8 +118,8 @@ export default function AgencySiteSidebar() {
 							</SidebarMenuItem>
 						) }
 					</SidebarMenu>
-				</VStack>
+				</Stack>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

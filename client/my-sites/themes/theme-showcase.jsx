@@ -9,6 +9,7 @@ import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { InView } from 'react-intersection-observer';
 import { connect } from 'react-redux';
+import FreePlanTrialOfferSlot from 'calypso/blocks/free-plan-trial-offer';
 import AsyncLoad from 'calypso/components/async-load';
 import QueryProductsList from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -25,7 +26,6 @@ import ShowcaseThemeCollection from 'calypso/my-sites/themes/collections/showcas
 import ThemeCollectionViewHeader from 'calypso/my-sites/themes/collections/theme-collection-view-header';
 import FilterBarModern from 'calypso/my-sites/themes/filter-bar-modern';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import getSiteEditorUrl from 'calypso/state/selectors/get-site-editor-url';
 import getSiteFeaturesById from 'calypso/state/selectors/get-site-features';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
@@ -867,7 +867,13 @@ class ThemeShowcase extends Component {
 					<div className="themes__showcase">
 						{ showThemeErrors && <ThemeErrors siteId={ siteId } /> }
 						{ siteId && <DifmOfferBanner siteId={ siteId } /> }
-						{ ! isSiteWooExpressOrEcomFreeTrial && this.renderBanner() }
+						{ ! isSiteWooExpressOrEcomFreeTrial && (
+							<FreePlanTrialOfferSlot
+								siteId={ siteId ?? null }
+								surface="themes"
+								fallback={ this.renderBanner() }
+							/>
+						) }
 						{ this.renderThemes( themeProps ) }
 					</div>
 					{ this.isThemeShowcaseModern() && <ThemesFAQ /> }
@@ -916,7 +922,6 @@ const mapStateToProps = ( state, { siteId, filter, isSiteRoute } ) => {
 		isThemesColorSchemeEnabled: shouldEnableThemesColorScheme( {
 			isSiteRoute,
 			isLoggedIn,
-			dashboardOptIn: hasDashboardOptIn( state ),
 		} ),
 	};
 };

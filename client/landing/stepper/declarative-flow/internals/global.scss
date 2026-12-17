@@ -6,7 +6,6 @@
 	IN CASE OF STEPS, PLEASE ADD THEM TO THE STEP'S OWN STYLE.SCSS.
 	IN CASE OF FLOWS, PLEASE ADD THEM TO THE FLOW'S OWN STYLE.SCSS.
 */
-@import '@automattic/calypso-color-schemes';
 @import '@automattic/typography/styles/fonts';
 @import '@automattic/onboarding/styles/mixins';
 @import '@automattic/onboarding/styles/variables';
@@ -41,11 +40,6 @@ button {
 	a:visited {
 		text-decoration: none;
 		color: var( --color-link );
-	}
-
-	button {
-		background-color: transparent;
-		border: none;
 	}
 
 	ul {
@@ -287,6 +281,7 @@ button {
 
 				svg {
 					fill: var( --studio-gray-30 );
+					color: var( --studio-gray-30 );
 				}
 
 				span {
@@ -299,6 +294,7 @@ button {
 
 					svg {
 						fill: var( --studio-wordpress-blue-50 );
+						color: var( --studio-wordpress-blue-50 );
 					}
 
 					span {
@@ -318,6 +314,7 @@ button {
 					box-shadow: none;
 					svg {
 						fill: #fff;
+						color: #fff;
 					}
 					span {
 						color: var( --studio-wordpress-blue-50 );

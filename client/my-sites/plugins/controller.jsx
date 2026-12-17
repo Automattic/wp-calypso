@@ -2,7 +2,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { createElement } from 'react';
 import { PluginsScheduledUpdates } from 'calypso/blocks/plugins-scheduled-updates';
-import { PluginsScheduledUpdatesMultisite } from 'calypso/blocks/plugins-scheduled-updates-multisite';
 import { redirectLoggedOut } from 'calypso/controller';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import { navigate } from 'calypso/lib/navigate';
@@ -10,7 +9,6 @@ import { getSiteFragment, sectionify } from 'calypso/lib/route';
 import { navigation, sites } from 'calypso/my-sites/controller';
 import PluginsSidebar from 'calypso/my-sites/plugins/sidebar';
 import { isUserLoggedIn, getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';
-import { hasDashboardOptIn } from 'calypso/state/dashboard/selectors';
 import getSelectedOrAllSitesWithPlugins from 'calypso/state/selectors/get-selected-or-all-sites-with-plugins';
 import isSiteWpcomStaging from 'calypso/state/selectors/is-site-wpcom-staging';
 import { fetchSitePlans } from 'calypso/state/sites/plans/actions';
@@ -18,6 +16,7 @@ import { isSiteOnECommerceTrial, getCurrentPlan } from 'calypso/state/sites/plan
 import { getSiteAdminUrl, getSiteOption } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { ALLOWED_CATEGORIES } from './categories/use-categories';
+import { getCategoryPage } from './category-pagination';
 import { UNLISTED_PLUGINS } from './constants';
 import PlanSetup from './jetpack-plugins-setup';
 import { MailPoetUpgradePage } from './mailpoet-upgrade';
@@ -27,10 +26,19 @@ import PluginNotFound from './plugin-not-found';
 import PluginBrowser from './plugins-browser';
 import PluginsDashboard from './plugins-dashboard';
 import { RelatedPluginsPage } from './related-plugins-page';
-function renderSinglePlugin( context, siteUrl ) {
-	const pluginSlug = decodeURIComponent( context.params.plugin );
 
-	if ( UNLISTED_PLUGINS.includes( pluginSlug ) ) {
+function decodePluginSlug( context ) {
+	try {
+		return decodeURIComponent( context.params.plugin );
+	} catch {
+		return null;
+	}
+}
+
+function renderSinglePlugin( context, siteUrl ) {
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null || UNLISTED_PLUGINS.includes( pluginSlug ) ) {
 		// Render empty view
 		context.primary = createElement( PluginNotFound );
 	} else {
@@ -74,8 +82,11 @@ function renderPluginsBrowser( context ) {
 
 	context.primary = createElement( PluginBrowser, {
 		path: context.path,
+		pathname: context.pathname,
+		lang: context.params.lang,
 		category,
 		search: searchTerm,
+		page: getCategoryPage( context.query.page ),
 	} );
 }
 
@@ -113,14 +124,7 @@ export function renderPluginsDashboard( context, next ) {
 export function scheduledUpdates( context, next ) {
 	const siteSlug = context?.params?.site_slug;
 	const scheduleId = context?.params?.schedule_id;
-	const goToScheduledUpdatesList = () => {
-		// check if window.location query has multisite
-		if ( window?.location.search.includes( 'multisite' ) ) {
-			page.show( `/plugins/scheduled-updates` );
-		} else {
-			page.show( `/plugins/scheduled-updates/${ siteSlug }` );
-		}
-	};
+	const goToScheduledUpdatesList = () => page.show( `/plugins/scheduled-updates/${ siteSlug }` );
 
 	if ( ! siteSlug ) {
 		sites( context, next );
@@ -183,47 +187,6 @@ export function scheduledUpdates( context, next ) {
 	next();
 }
 
-export function scheduledUpdatesMultisite( context, next ) {
-	const goToScheduledUpdatesList = () => page.show( `/plugins/scheduled-updates/` );
-	const goToScheduleEdit = ( id ) => page.show( `/plugins/scheduled-updates/edit/${ id }` );
-	const goToScheduleLogs = ( id, siteSlug ) =>
-		page.show( `/plugins/scheduled-updates/logs/${ siteSlug }/${ id }?multisite` );
-	const goToScheduleCreate = () => page.show( `/plugins/scheduled-updates/create/` );
-
-	const callbackHandlers = {
-		onNavBack: goToScheduledUpdatesList,
-		onShowLogs: goToScheduleLogs,
-		onEditSchedule: goToScheduleEdit,
-		onCreateNewSchedule: goToScheduleCreate,
-	};
-
-	switch ( context.params.action ) {
-		case 'create':
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				context: 'create',
-				...callbackHandlers,
-			} );
-			break;
-
-		case 'edit':
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				id: context.params.id,
-				context: 'edit',
-				...callbackHandlers,
-			} );
-			break;
-
-		default:
-			context.primary = createElement( PluginsScheduledUpdatesMultisite, {
-				context: 'list',
-				...callbackHandlers,
-			} );
-			break;
-	}
-
-	next();
-}
-
 function plugin( context, next ) {
 	const siteUrl = getSiteFragment( context.path );
 	renderSinglePlugin( context, siteUrl );
@@ -232,7 +195,12 @@ function plugin( context, next ) {
 
 export function relatedPlugins( context, next ) {
 	const siteUrl = getSiteFragment( context.path );
-	const pluginSlug = decodeURIComponent( context.params.plugin );
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null ) {
+		context.primary = createElement( PluginNotFound );
+		return next();
+	}
 
 	context.primary = createElement( RelatedPluginsPage, {
 		path: context.path,
@@ -266,10 +234,9 @@ export function browsePlugins( context, next ) {
 
 export function jetpackCanUpdate( context, next ) {
 	const selectedSites = getSelectedOrAllSitesWithPlugins( context.store.getState() );
-	let redirectToPlugins = false;
 
 	if ( 'updates' === context.params.pluginFilter && selectedSites.length ) {
-		redirectToPlugins = ! selectedSites.some( function ( site ) {
+		const redirectToPlugins = ! selectedSites.some( function ( site ) {
 			return site && site.jetpack && site.canUpdateFiles;
 		} );
 
@@ -383,7 +350,6 @@ export function maybeRedirectLoggedOut( context, next ) {
 export function renderPluginsSidebar( context, next ) {
 	const state = context.store.getState();
 	const siteUrl = getSiteFragment( context.path );
-	const dashboardOptIn = hasDashboardOptIn( state );
 
 	if ( ! isUserLoggedIn( state ) ) {
 		next();
@@ -392,7 +358,6 @@ export function renderPluginsSidebar( context, next ) {
 	if ( ! siteUrl ) {
 		context.secondary =
 			isEnabled( 'plugins/universal-header' ) &&
-			dashboardOptIn &&
 			! (
 				context.path.startsWith( '/plugins/manage' ) ||
 				context.path.startsWith( '/plugins/scheduled-updates' )

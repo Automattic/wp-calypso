@@ -1,7 +1,8 @@
 import { referralEmailPreviewQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Modal, Spinner, __experimentalVStack as VStack } from '@wordpress/components';
+import { Modal, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from '../../../components/text';
@@ -90,9 +91,10 @@ export default function ReferralEmailPreviewModal( {
 	return (
 		<Modal title={ __( 'Preview referral email' ) } onRequestClose={ onClose } isFullScreen>
 			<div className="referral-checkout__email-preview">
-				<VStack
-					spacing={ 4 }
-					alignment="center"
+				<Stack
+					direction="column"
+					gap="lg"
+					align="center"
 					justify="center"
 					className={ clsx( 'referral-checkout__email-preview-card', {
 						'is-placeholder': ! srcDoc,
@@ -119,7 +121,7 @@ export default function ReferralEmailPreviewModal( {
 							} }
 						/>
 					) }
-				</VStack>
+				</Stack>
 			</div>
 		</Modal>
 	);

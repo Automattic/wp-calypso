@@ -1,3 +1,4 @@
+import { csvEscape } from '../../../../utils/csv';
 import { getProductCommissionPercentage } from './commissions';
 import type {
 	AgencyProduct,
@@ -12,27 +13,6 @@ const CSV_LINE_ENDING = '\r\n';
 
 /** UTF-8 BOM so Excel opens the file with correct encoding. */
 const UTF8_BOM = '\uFEFF';
-
-/**
- * Characters that spreadsheet applications (Excel, Google Sheets, etc.) treat as the
- * start of a formula. A field beginning with one of these can execute on open, so we
- * neutralize it. Includes tab and carriage return, which some parsers strip before
- * evaluating the remaining formula.
- */
-const FORMULA_TRIGGERS = [ '=', '+', '-', '@', '\t', '\r' ];
-
-/** Neutralizes formula injection by prefixing fields that begin with a trigger character. */
-function csvEscape( value: unknown ): string {
-	let str = value == null ? '' : String( value );
-	// A lone trigger character (e.g. the '-' placeholder used for missing values) is not a
-	// formula, so only neutralize when there is content after the trigger.
-	if ( str.length > 1 && FORMULA_TRIGGERS.some( ( char ) => str.startsWith( char ) ) ) {
-		str = `'${ str }`;
-	}
-	const needsQuotes = /[",\n]/.test( str );
-	const escaped = str.replace( /"/g, '""' );
-	return needsQuotes ? `"${ escaped }"` : escaped;
-}
 
 function formatDate( dateString: string | null ): string {
 	if ( ! dateString ) {

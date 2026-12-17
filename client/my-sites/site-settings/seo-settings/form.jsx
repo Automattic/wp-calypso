@@ -6,7 +6,7 @@ import {
 	findFirstSimilarPlanKey,
 	getPlan,
 } from '@automattic/calypso-products';
-import { Button, FormInputValidation, FormLabel } from '@automattic/components';
+import { Button, FormInputValidation, FormLabel, LoadingPlaceholder } from '@automattic/components';
 import { mapValues, pickBy } from '@automattic/js-utils';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
@@ -26,10 +26,11 @@ import MetaTitleEditor from 'calypso/components/seo/meta-title-editor';
 import { toApi as seoTitleToApi } from 'calypso/components/seo/meta-title-editor/mappings';
 import SupportInfo from 'calypso/components/support-info';
 import WebPreview from 'calypso/components/web-preview';
+import log from 'calypso/lib/catch-js-errors/log';
 import { protectForm } from 'calypso/lib/protect-form';
 import { getFirstConflictingPlugin } from 'calypso/lib/seo';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
+import { removeNotice } from 'calypso/state/notices/actions';
 import { getFilteredAndSortedPlugins } from 'calypso/state/plugins/installed/selectors-ts';
 import getCurrentRouteParameterized from 'calypso/state/selectors/get-current-route-parameterized';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
@@ -37,8 +38,6 @@ import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { requestSiteSettings, saveSiteSettings } from 'calypso/state/site-settings/actions';
 import {
-	isSiteSettingsSaveSuccessful,
-	getSiteSettingsSaveError,
 	isRequestingSiteSettings,
 	isSavingSiteSettings,
 } from 'calypso/state/site-settings/selectors';
@@ -77,12 +76,12 @@ export class SiteSettingsFormSEO extends Component {
 		if (
 			! dirtyFields.has( 'frontPageMetaDescription' ) &&
 			! isEqual(
-				props.selectedSite.options?.advanced_seo_front_page_description,
+				props.selectedSite?.options?.advanced_seo_front_page_description,
 				state.frontPageMetaDescription
 			)
 		) {
 			nextState.frontPageMetaDescription =
-				props.selectedSite.options?.advanced_seo_front_page_description;
+				props.selectedSite?.options?.advanced_seo_front_page_description;
 		}
 
 		if ( Object.keys( nextState ).length > 0 ) {
@@ -94,6 +93,17 @@ export class SiteSettingsFormSEO extends Component {
 
 	componentDidMount() {
 		this.refreshCustomTitles();
+
+		// Report a site that never loads, which would otherwise leave the placeholder up silently.
+		this.missingSiteTimer = setTimeout( () => {
+			if ( ! this.props.selectedSite ) {
+				log( 'SEO settings: selected site did not load', { siteId: this.props.siteId } );
+			}
+		}, 15000 );
+	}
+
+	componentWillUnmount() {
+		clearTimeout( this.missingSiteTimer );
 	}
 
 	handleSubmitSuccess() {
@@ -221,6 +231,12 @@ export class SiteSettingsFormSEO extends Component {
 			isFetchingSettings,
 			isSavingSettings,
 		} = this.props;
+
+		// The selected site can be missing while it loads.
+		if ( ! selectedSite ) {
+			return <LoadingPlaceholder minHeight="200px" />;
+		}
+
 		const { slug = '', URL: siteUrl = '' } = selectedSite;
 		const {
 			frontPageMetaDescription,
@@ -425,8 +441,6 @@ const mapStateToProps = ( state ) => {
 		isAtomic: isAtomicSite( state, siteId ),
 		showWebsiteMeta: !! ( selectedSite?.options?.advanced_seo_front_page_description ?? '' ),
 		isSeoToolsActive: isJetpackModuleActive( state, siteId, 'seo-tools' ),
-		isSaveSuccess: isSiteSettingsSaveSuccessful( state, siteId ),
-		saveError: getSiteSettingsSaveError( state, siteId ),
 		path: getCurrentRouteParameterized( state, siteId ),
 		isFetchingSettings: isRequestingSiteSettings( state, siteId ),
 		isSavingSettings: isSavingSiteSettings( state, siteId ),
@@ -434,7 +448,6 @@ const mapStateToProps = ( state ) => {
 };
 
 const mapDispatchToProps = {
-	errorNotice,
 	removeNotice,
 	refreshSiteData: requestSite,
 	requestSiteSettings,

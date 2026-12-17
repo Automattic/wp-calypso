@@ -53,8 +53,15 @@ export function generateSteps( {
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
+				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account', 'oauth2_client_id', 'oauth2_redirect' ],
+			optionalDependencies: [
+				'redirect',
+				'is_new_account',
+				'oauth2_client_id',
+				'oauth2_redirect',
+				'social_service',
+			],
 			props: {
 				isSocialSignupEnabled: config.isEnabled( 'signup/social' ),
 			},
@@ -72,8 +79,15 @@ export function generateSteps( {
 				'is_new_account',
 				'oauth2_client_id',
 				'oauth2_redirect',
+				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account', 'oauth2_client_id', 'oauth2_redirect' ],
+			optionalDependencies: [
+				'redirect',
+				'is_new_account',
+				'oauth2_client_id',
+				'oauth2_redirect',
+				'social_service',
+			],
 			props: {
 				isSocialFirst: true,
 				isSocialSignupEnabled: true,
@@ -292,8 +306,9 @@ export function generateSteps( {
 				'marketing_price_group',
 				'is_new_account',
 				'redirect',
+				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account' ],
+			optionalDependencies: [ 'redirect', 'is_new_account', 'social_service' ],
 		},
 
 		'oauth2-name': {
@@ -308,8 +323,9 @@ export function generateSteps( {
 				'marketing_price_group',
 				'is_new_account',
 				'redirect',
+				'social_service',
 			],
-			optionalDependencies: [ 'redirect', 'is_new_account' ],
+			optionalDependencies: [ 'redirect', 'is_new_account', 'social_service' ],
 			props: {
 				isSocialSignupEnabled: config.isEnabled( 'signup/social' ),
 				oauth2Signup: true,
@@ -360,16 +376,6 @@ export function generateSteps( {
 			providesDependencies: [ 'siteId', 'siteSlug', 'domainItem', 'themeSlugWithRepo' ],
 			dependencies: [ 'designType', 'domainItem', 'siteUrl', 'themeSlugWithRepo', 'domainCart' ],
 			delayApiRequestUntilComplete: true,
-		},
-
-		'creds-confirm': {
-			stepName: 'creds-confirm',
-			providesDependencies: [ 'rewindconfig' ],
-		},
-
-		'creds-permission': {
-			stepName: 'creds-permission',
-			providesDependencies: [ 'rewindconfig' ],
 		},
 
 		'rewind-were-backing': {

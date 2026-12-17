@@ -1,13 +1,12 @@
-/**
- * @jest-environment jsdom
- */
 import { select } from '@wordpress/data';
+import { type MockedFunction, vi } from 'vitest';
 import {
 	bindToNavigationTarget,
 	bindToOpenCanvas,
 	blockCurrentRequest,
 	buildCanvasKey,
 	clearCanvasBinding,
+	createCanvasMoveReader,
 	getBlockingMove,
 	getCanvasMove,
 	isCanvasWritingAgent,
@@ -15,9 +14,9 @@ import {
 	startNewUserRequest,
 } from '../canvas-binding';
 
-jest.mock( '@wordpress/data', () => ( { select: jest.fn() } ) );
+vi.mock( '@wordpress/data', () => ( { select: vi.fn() } ) );
 
-const mockSelect = select as jest.MockedFunction< typeof select >;
+const mockSelect = select as MockedFunction< typeof select >;
 
 /**
  * Point the mocked `core/editor` store at a given post.
@@ -37,6 +36,9 @@ function setOpenPost( post: { id?: number | string; type?: string; title?: strin
 		} as never;
 	} );
 }
+
+const ABOUT_PAGE = { id: 12, type: 'page', title: 'About' };
+const CONTACT_PAGE = { id: 34, type: 'page', title: 'Contact' };
 
 describe( 'canvas binding', () => {
 	beforeEach( () => {
@@ -147,6 +149,28 @@ describe( 'canvas binding', () => {
 		setOpenPost( null );
 
 		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it( 'reports no move while a navigation the agent started is on its way', () => {
+		setOpenPost( ABOUT_PAGE );
+
+		bindToNavigationTarget( 'page:34' );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'no move while its canvas stays open', ABOUT_PAGE, ABOUT_PAGE, null ],
+		[ 'the move to another canvas', ABOUT_PAGE, CONTACT_PAGE, { from: 'About', to: 'Contact' } ],
+		[ 'the move once its canvas is closed', ABOUT_PAGE, null, { from: 'About', to: null } ],
+		[ 'no move when it started with no canvas open', null, ABOUT_PAGE, null ],
+	] )( 'a canvas move reader reads %s', ( _, opened, live, move ) => {
+		setOpenPost( opened );
+		const getMove = createCanvasMoveReader();
+
+		setOpenPost( live );
+
+		expect( getMove() ).toEqual( move );
 	} );
 
 	it( 'drops the binding when the agent moves the canvas itself', () => {

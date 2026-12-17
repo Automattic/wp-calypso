@@ -1,12 +1,8 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-	ExternalLink,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { SidebarMenuSwitcherItem } from '../../../components/sidebar';
+import { Link, Stack } from '@wordpress/ui';
+import { SidebarMenuSwitcherItem } from '../../../components/sidebar-menu';
 import { Text } from '../../../components/text';
 import { getDisplayUrl, getSiteName, getSiteUrl } from '../dataviews/site-data';
 import AgencySiteIcon from '../site-icon';
@@ -39,20 +35,21 @@ export default function AgencySiteSwitcherItem( { site }: { site: AgencySite } )
 				/>
 			}
 		>
-			<HStack justify="flex-start" alignment="center">
+			<Stack gap="sm" align="center" justify="flex-start">
 				<AgencySiteIcon site={ site } size={ 36 } />
-				<VStack spacing={ 0 }>
+				<Stack direction="column" style={ { flex: 1, minWidth: 0 } }>
 					<Text weight={ 500 } truncate numberOfLines={ 1 }>
 						{ getSiteName( site ) }
 					</Text>
-					<ExternalLink
+					<Link
+						openInNewTab
 						href={ getSiteUrl( site ) }
 						style={ { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }
 					>
 						{ getDisplayUrl( site ) }
-					</ExternalLink>
-				</VStack>
-			</HStack>
+					</Link>
+				</Stack>
+			</Stack>
 		</SidebarMenuSwitcherItem>
 	);
 }

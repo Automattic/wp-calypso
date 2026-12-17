@@ -1,22 +1,27 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { UserSitesResponse } from '@automattic/api-core';
+import { rawUserPreferencesQuery, userSitesQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import nock from 'nock';
+import { vi } from 'vitest';
 import SitesVisibilityCard from '../sites-visibility-card';
 
-jest.mock( 'calypso/blocks/site-icon', () => ( {
-	SiteIcon: ( { siteId }: { siteId: number } ) => <span data-testid={ `site-icon-${ siteId }` } />,
-} ) );
+vi.mock( 'calypso/blocks/site-icon', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		SiteIcon: ( { siteId }: { siteId: number } ) => (
+			<span data-testid={ `site-icon-${ siteId }` } />
+		),
+	} )
+);
 
-const mockSetSiteHidden = jest.fn();
-const mockSetAllHidden = jest.fn();
+const mockSetSiteHidden = vi.fn();
+const mockSetAllHidden = vi.fn();
 let mockPendingSiteId: number | null = null;
 let mockIsPending = false;
-jest.mock( 'calypso/reader/data/user-profile/use-set-hidden-sites', () => ( {
+vi.mock( 'calypso/reader/data/user-profile/use-set-hidden-sites', () => ( {
 	useSetHiddenSites: () => ( {
 		setSiteHidden: mockSetSiteHidden,
 		setAllHidden: mockSetAllHidden,
@@ -75,31 +80,24 @@ describe( 'SitesVisibilityCard', () => {
 	let queryClient: QueryClient;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockPendingSiteId = null;
 		mockIsPending = false;
-		nock.disableNetConnect();
-		queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-		nockSitesAndPrefs( sites, [ 2 ] );
+		queryClient = new QueryClient( {
+			defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+		} );
+		seedSitesAndPrefs( sites, [ 2 ] );
 	} );
 
-	afterEach( () => {
-		nock.cleanAll();
-	} );
-
-	function nockSitesAndPrefs( sitesList: UserSitesResponse[ 'sites' ], hiddenSiteIds: number[] ) {
-		nock.cleanAll();
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/wpcom/v2/users/${ userId }/sites` )
-			.query( true )
-			.reply( 200, {
-				sites: sitesList,
-				total: sitesList.length,
-				primary_site_id: sitesList[ 0 ]?.ID ?? 0,
-			} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.1/me/preferences' )
-			.reply( 200, { calypso_preferences: { 'reader-profile-hidden-sites': hiddenSiteIds } } );
+	function seedSitesAndPrefs( sitesList: UserSitesResponse[ 'sites' ], hiddenSiteIds: number[] ) {
+		queryClient.setQueryData( userSitesQuery( userId, { owner: true } ).queryKey, {
+			sites: sitesList,
+			total: sitesList.length,
+			primary_site_id: sitesList[ 0 ]?.ID ?? 0,
+		} );
+		queryClient.setQueryData( rawUserPreferencesQuery().queryKey, {
+			'reader-profile-hidden-sites': hiddenSiteIds,
+		} );
 	}
 
 	function renderWithClient( ui: React.ReactNode ) {
@@ -119,6 +117,17 @@ describe( 'SitesVisibilityCard', () => {
 			expect( toggles[ 0 ] ).toBeChecked();
 			expect( toggles[ 1 ] ).not.toBeChecked();
 		} );
+	} );
+
+	test( 'renders the hidden state when data arrives after mount', async () => {
+		queryClient.clear();
+		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled /> );
+
+		act( () => seedSitesAndPrefs( sites, [ 2 ] ) );
+
+		const toggles = await screen.findAllByRole( 'checkbox' );
+		expect( toggles[ 0 ] ).toBeChecked();
+		expect( toggles[ 1 ] ).not.toBeChecked();
 	} );
 
 	test( 'toggling a site calls setSiteHidden with the inverse of visibility', async () => {
@@ -148,7 +157,7 @@ describe( 'SitesVisibilityCard', () => {
 	test( 'falls back to the site URL when a site has no title', async () => {
 		const untitled = makeSite( 9, '' );
 		untitled.URL = 'https://untitled.wordpress.com';
-		nockSitesAndPrefs( [ untitled ], [] );
+		seedSitesAndPrefs( [ untitled ], [] );
 
 		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled /> );
 
@@ -162,7 +171,7 @@ describe( 'SitesVisibilityCard', () => {
 			makeSite( 2, 'Site Two' ),
 			makeSite( 3, 'Site Three' ),
 		];
-		nockSitesAndPrefs( threeSites, [] );
+		seedSitesAndPrefs( threeSites, [] );
 
 		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled /> );
 
@@ -180,7 +189,7 @@ describe( 'SitesVisibilityCard', () => {
 			makeSite( 2, 'Site Two', true ),
 			makeSite( 3, 'Site Three' ),
 		];
-		nockSitesAndPrefs( threeSites, [ 2 ] );
+		seedSitesAndPrefs( threeSites, [ 2 ] );
 
 		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled /> );
 
@@ -197,7 +206,7 @@ describe( 'SitesVisibilityCard', () => {
 			makeSite( 2, 'Site Two' ),
 			makeSite( 3, 'Site Three' ),
 		];
-		nockSitesAndPrefs( threeSites, [] );
+		seedSitesAndPrefs( threeSites, [] );
 
 		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled={ false } /> );
 

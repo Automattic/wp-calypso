@@ -3,6 +3,7 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
 import type { IconListItemProps, ItemLayout } from './types';
@@ -42,6 +43,7 @@ function UnforwardedIconListItem(
 		density = 'medium',
 		layout = 'inline',
 		suffixAlignment = 'center',
+		suffixSpacing,
 	}: IconListItemProps,
 	ref: React.ForwardedRef< HTMLSpanElement >
 ) {
@@ -53,7 +55,7 @@ function UnforwardedIconListItem(
 
 	const iconSpacing = densitySpacingMap[ density ];
 	const textSpacing = densitySpacingMap[ density ] / 2;
-	const suffixSpacing = densitySpacingMap[ density ];
+	const suffixGap = suffixSpacing ?? densitySpacingMap[ density ];
 	const titleSize = density === 'low' ? '15px' : undefined;
 
 	const layoutConfig = LAYOUT_CONFIG[ layout ];
@@ -64,14 +66,19 @@ function UnforwardedIconListItem(
 	const innerAlignment = suffixAlignment === 'top' ? 'flex-start' : layoutConfig.innerAlignment;
 
 	return (
-		<VStack className={ clsx( 'icon-list-item', className ) } ref={ ref } as="span">
+		<Stack
+			direction="column"
+			gap="sm"
+			render={ <span ref={ ref } /> }
+			className={ clsx( 'icon-list-item', className ) }
+		>
 			<HStack spacing={ iconSpacing } alignment={ outerAlignment } as="span">
 				{ !! decoration && <span className="icon-list-item__decoration">{ decoration }</span> }
 				<LayoutComponent
 					className={ layoutConfig.className }
 					alignment={ innerAlignment }
 					{ ...( suffixAlignment === 'top' && { justify: 'space-between' } ) }
-					spacing={ suffixSpacing }
+					spacing={ suffixGap }
 					as="span"
 				>
 					<VStack spacing={ textSpacing } as="span">
@@ -83,7 +90,7 @@ function UnforwardedIconListItem(
 					{ suffix }
 				</LayoutComponent>
 			</HStack>
-		</VStack>
+		</Stack>
 	);
 }
 

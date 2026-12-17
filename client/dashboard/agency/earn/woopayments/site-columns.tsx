@@ -1,15 +1,9 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	Button,
-	Popover,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Popover } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Icon, info } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { info } from '@wordpress/icons';
+import { Badge, Stack } from '@wordpress/ui';
 import { memo, useState, ComponentProps } from 'react';
 import { urlToSlug } from '../../../utils/url';
 import type { RecordTracksEvent } from './types';
@@ -188,7 +182,7 @@ export const CommissionEligibilityColumn = ( {
 	const reasonInfo = getIneligibleReasonInfo( statusProps.ineligibleReason ?? '' );
 
 	const popoverContent = (
-		<VStack className="woopayments-status-popover" spacing={ 3 }>
+		<Stack direction="column" gap="md" className="woopayments-status-popover">
 			<Text>{ reasonInfo.message }</Text>
 			<Button
 				variant="link"
@@ -198,21 +192,23 @@ export const CommissionEligibilityColumn = ( {
 			>
 				{ reasonInfo.linkText }
 			</Button>
-		</VStack>
+		</Stack>
 	);
 
 	return (
-		<HStack spacing={ 2 } justify="flex-start" expanded={ false }>
+		<Stack gap="sm" align="center" justify="flex-start">
 			<Badge intent={ statusProps.statusType }>{ statusProps.statusText }</Badge>
 			{ statusProps.showInfoIcon && (
 				<>
 					<Button
 						ref={ setInfoIconAnchor }
+						size="small"
+						icon={ info }
+						iconSize={ 16 }
+						__next40pxDefaultSize
 						aria-label={ __( 'More information about commission eligibility' ) }
 						onClick={ () => setShowPopover( ( visible ) => ! visible ) }
-					>
-						<Icon icon={ info } size={ 16 } />
-					</Button>
+					/>
 					{ showPopover && (
 						<Popover
 							anchor={ infoIconAnchor }
@@ -226,6 +222,6 @@ export const CommissionEligibilityColumn = ( {
 					) }
 				</>
 			) }
-		</HStack>
+		</Stack>
 	);
 };

@@ -1,6 +1,5 @@
 import {
 	fetchReadA8c,
-	fetchReadConversations,
 	fetchReadDiscoverFreshlyPressed,
 	fetchReadDiscoverLatest,
 	fetchReadDiscoverRecommended,
@@ -19,17 +18,17 @@ import {
 	fetchReadSearch,
 	fetchReadSiteFeatured,
 	fetchReadSitePosts,
-	fetchReadShelfDiscover,
-	fetchReadShelfPosts,
 	fetchReadTagPopular,
 	fetchReadTagPosts,
 	fetchReadUserPosts,
+	type ReadStreamPost,
 	type ReadStreamQueryParams,
 	type ReadStreamResponse,
 } from '@automattic/api-core';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
 const STREAM_STALE_TIME = 30 * 1000;
+const LATEST_POST_STALE_TIME = 30 * 60 * 1000;
 
 export const getStreamType = ( streamKey: string ): string => {
 	const colon = streamKey.indexOf( ':' );
@@ -83,10 +82,6 @@ export const fetchReadStream = (
 			return fetchReadFeedPosts( suffix, queryParams );
 		case 'site':
 			return fetchReadSitePosts( suffix, queryParams );
-		case 'shelf':
-			return fetchReadShelfPosts( suffix, queryParams );
-		case 'shelf_discover':
-			return fetchReadShelfDiscover( suffix, queryParams );
 		case 'notifications':
 			return fetchReadNotifications( queryParams );
 		case 'featured':
@@ -107,9 +102,6 @@ export const fetchReadStream = (
 			return fetchReadUserPosts( suffix, queryParams );
 		case 'on_this_day':
 			return fetchReadOnThisDay( queryParams );
-		case 'conversations':
-		case 'conversations-a8c':
-			return fetchReadConversations( queryParams );
 		case 'likes':
 			return fetchReadLiked( queryParams );
 		case 'saved':
@@ -276,3 +268,19 @@ export function readStreamInfiniteQuery(
 		refetchOnWindowFocus: false,
 	} );
 }
+
+export const readStreamLatestPostQueryKey = ( streamKey: string ) =>
+	[ 'read', 'latest-post', streamKey ] as const;
+
+/**
+ * The newest post in a stream, such as `site:<id>` or `feed:<id>`, as a
+ * one-post page. Resolves to `null` when the stream has no posts.
+ */
+export const readStreamLatestPostQuery = ( streamKey: string ) =>
+	queryOptions( {
+		queryKey: readStreamLatestPostQueryKey( streamKey ),
+		queryFn: async (): Promise< ReadStreamPost | null > =>
+			( await fetchReadStream( streamKey, { number: 1 } ) ).posts?.[ 0 ] ?? null,
+		staleTime: LATEST_POST_STALE_TIME,
+		meta: { persist: false },
+	} );

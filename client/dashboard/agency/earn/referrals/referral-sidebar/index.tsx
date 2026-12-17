@@ -1,7 +1,11 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { category, people, receipt } from '@wordpress/icons';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../../components/sidebar';
+import { Stack } from '@wordpress/ui';
+import {
+	SidebarBackButton,
+	SidebarMenu,
+	SidebarMenuItem,
+} from '../../../../components/sidebar-menu';
 import { useReferral } from '../hooks/use-referral';
 import ReferralSwitcherItem from './referral-switcher-item';
 
@@ -10,10 +14,10 @@ export default function ReferralSidebar() {
 	const referralId = referral ? String( referral.id ) : '';
 
 	return (
-		<VStack spacing={ 2 }>
+		<Stack direction="column" gap="sm">
 			<SidebarBackButton to="/referrals">{ __( 'Back to Referrals' ) }</SidebarBackButton>
 			{ referral && (
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<SidebarMenu>
 						<ReferralSwitcherItem referral={ referral } agencyId={ agencyId } />
 					</SidebarMenu>
@@ -32,8 +36,8 @@ export default function ReferralSidebar() {
 							{ __( 'Purchases' ) }
 						</SidebarMenuItem>
 					</SidebarMenu>
-				</VStack>
+				</Stack>
 			) }
-		</VStack>
+		</Stack>
 	);
 }

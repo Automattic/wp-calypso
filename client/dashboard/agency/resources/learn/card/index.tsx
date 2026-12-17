@@ -1,4 +1,5 @@
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
+import { Stack } from '@wordpress/ui';
 import { memo } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import ResourceBadges from '../resource-badges';
@@ -22,12 +23,12 @@ function ResourceCard( { resource, onSelect }: ResourceCardProps ) {
 				title={ <ResourceLink resource={ resource } onSelect={ onSelect } /> }
 			/>
 			<CardBody>
-				<VStack spacing={ 3 } justify="flex-start">
+				<Stack direction="column" gap="md" justify="flex-start">
 					<Text variant="muted" truncate numberOfLines={ 2 }>
 						{ resource.description }
 					</Text>
 					<ResourceBadges resource={ resource } />
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

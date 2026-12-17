@@ -8,10 +8,13 @@ const { fetchNote, markReadStatus } = require( './notes' );
  * Module constants
  */
 const pingMs = 30000; // Pinghub ping measured at ~27s during testing
+const minRetryMs = 5000;
+const maxRetryMs = 5 * 60 * 1000;
 
 class WPNotificationsAPI extends EventEmitter {
 	constructor() {
 		super();
+		this.retryMs = minRetryMs;
 	}
 
 	heartbeat() {
@@ -19,13 +22,14 @@ class WPNotificationsAPI extends EventEmitter {
 
 		this.pingTimeout = setTimeout( () => {
 			log.info( 'Websocket heartbeat timed out, attempting to reconnect...' );
-			this.ws.terminate();
-			this.connect();
+			this.reconnect();
 			// heartbeat timeout: server ping interval + conservative assumption of latency.
 		}, pingMs + 1000 );
 	}
 
 	async connect( cookie ) {
+		this.disconnect();
+
 		// If a cookie value was not explicitly passed in, let's try to fetch it from the keychain
 		if ( ! cookie ) {
 			cookie = await keychain.read( 'wp_api_sec' );
@@ -37,7 +41,7 @@ class WPNotificationsAPI extends EventEmitter {
 			return;
 		}
 
-		this.ws = new WebSocket(
+		const ws = new WebSocket(
 			'https://public-api.wordpress.com/pinghub/wpcom/me/newest-note-data',
 			[],
 			{
@@ -47,27 +51,36 @@ class WPNotificationsAPI extends EventEmitter {
 				},
 			}
 		);
+		this.ws = ws;
 
-		this.ws.on( 'open', () => {
+		ws.on( 'open', () => {
 			log.info( 'Websocket connected' );
 			this.heartbeat();
 		} );
 
-		this.ws.on( 'ping', () => {
+		ws.on( 'ping', () => {
 			log.debug( 'Websocket ping' );
+			// A ping, unlike `open`, shows the server kept the connection.
+			this.retryMs = minRetryMs;
 			this.heartbeat();
 		} );
 
-		this.ws.on( 'close', () => {
+		ws.on( 'close', () => {
 			log.info( 'Websocket disconnected' );
 			clearTimeout( this.pingTimeout );
+			// The server closes the socket from time to time. A socket the app closed itself is no longer current.
+			if ( this.ws === ws ) {
+				log.info( `Reconnecting websocket in ${ this.retryMs }ms` );
+				this.retryTimeout = setTimeout( () => this.reconnect(), this.retryMs );
+				this.retryMs = Math.min( this.retryMs * 2, maxRetryMs );
+			}
 		} );
 
-		this.ws.on( 'error', ( error ) => {
+		ws.on( 'error', ( error ) => {
 			log.info( 'Websocket error: ', error );
 		} );
 
-		this.ws.on( 'message', async ( message ) => {
+		ws.on( 'message', async ( message ) => {
 			const json = JSON.parse( message );
 			log.debug( 'Received message: ', json );
 
@@ -86,6 +99,10 @@ class WPNotificationsAPI extends EventEmitter {
 		} );
 	}
 
+	reconnect() {
+		this.connect().catch( ( e ) => log.error( 'Failed to reconnect websocket: ', e ) );
+	}
+
 	async markNoteAsRead( noteId, callback ) {
 		try {
 			await markReadStatus( noteId, true );
@@ -98,6 +115,7 @@ class WPNotificationsAPI extends EventEmitter {
 	}
 
 	disconnect() {
+		clearTimeout( this.retryTimeout );
 		if ( this.ws ) {
 			this.ws.terminate();
 			this.ws = null;

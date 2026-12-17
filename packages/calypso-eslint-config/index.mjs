@@ -17,7 +17,7 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended';
 import wpcalypso from 'eslint-plugin-wpcalypso';
 import globals from 'globals';
 
-// Shared with `client/server`, which allows `superagent`.
+// Shared with `client/eslint.config.mjs` and `client/server/eslint.config.mjs`.
 export const restrictedImports = [
 	'error',
 	{
@@ -83,7 +83,8 @@ const markdownProcessor = {
 		codeBlocks.preprocess( text.replace( /^(\s*```)typescript\b/gm, '$1snippet-ts' ), filename ),
 };
 
-// `flatNodeConfig` without its top-level `return` support: every file here is an ES module.
+// `flatNodeConfig` without its top-level `return` support: the files it covers here are ES
+// modules, or CommonJS scripts that don't use it.
 export const nodeConfig = {
 	languageOptions: { globals: flatNodeConfig.languageOptions.globals },
 	rules: flatNodeConfig.rules,
@@ -101,8 +102,10 @@ function build( rootDir ) {
 		includeIgnoreFile( path.join( rootDir, '.prettierignore' ) ),
 		{
 			name: 'calypso/ignores',
-			// Like `.eslintrc` lookups, skip dotfiles and dot-directories.
-			ignores: [ '**/.*' ],
+			// Like `.eslintrc` lookups, skip dotfiles and dot-directories, except `.agents`, whose
+			// code agents run and copy from. Its Markdown stays skipped: some code blocks there
+			// are fragments that don't parse.
+			ignores: [ '**/.*', '!.agents', '.agents/**/*.md' ],
 		},
 
 		{
@@ -154,6 +157,11 @@ function build( rootDir ) {
 				jsdoc: {
 					mode: 'typescript',
 				},
+				// The tests run on Vitest, whose API matches Jest's. Jest isn't installed for the plugin to
+				// read its version from.
+				jest: {
+					version: 30,
+				},
 				'import/internal-regex': '^calypso/',
 				// Workspace packages resolve to their real folders. Keep them external for `import/order`
 				// in root-level files too, as they are when reached through `node_modules`.
@@ -197,10 +205,12 @@ function build( rootDir ) {
 					},
 				],
 
-				// Only use known tag names plus `jest-environment`.
+				// Only use known tag names plus the test environment ones.
 				'jsdoc/check-tag-names': [
 					'error',
-					{ definedTags: [ 'jest-environment', 'jest-environment-options', 'jsxImportSource' ] },
+					{
+						definedTags: [ 'vitest-environment', 'vitest-environment-options', 'jsxImportSource' ],
+					},
 				],
 
 				// Do not require param/return description, see https://github.com/Automattic/wp-calypso/issues/56330
@@ -348,6 +358,7 @@ function build( rootDir ) {
 				// @TODO remove these lines once we fixed the warnings so
 				// they'll become errors for new code added to the codebase
 				'@tanstack/query/exhaustive-deps': 'warn',
+				'@wordpress/i18n-plural-placeholder': 'warn',
 			},
 		},
 
@@ -372,12 +383,36 @@ function build( rootDir ) {
 		},
 		{
 			...nodeConfig,
-			files: [ '**/bin/**', '**/test/**', '**/webpack.config.js', '**/eslint.config.mjs' ],
+			files: [
+				'**/bin/**',
+				'**/test/**',
+				'**/webpack.config.js',
+				'**/eslint.config.mjs',
+				'.agents/**',
+			],
 		},
 		{
 			files: [ '**/test/**' ],
 			rules: {
 				'react/display-name': 'off',
+			},
+		},
+		{
+			files: [
+				'**/test/**',
+				'**/__tests__/**',
+				'**/test-utils/**',
+				'**/test-helpers/**',
+				'**/__mocks__/**',
+				'**/vitest[-.]setup.{js,jsx,ts,tsx,mjs,cjs}',
+				'**/*.{test,spec}.{js,jsx,ts,tsx,mjs,cjs}',
+			],
+			// E2E tests run in a real browser, where navigating is fine.
+			ignores: [ 'test/e2e/**', 'desktop/test/e2e/**', 'packages/calypso-e2e/**' ],
+			// Vitest's jsdom environment provides it; the rule's message suggests `jsdom.reconfigure()`.
+			languageOptions: { globals: { jsdom: 'readonly' } },
+			rules: {
+				'wpcalypso/no-fake-window-location': 'error',
 			},
 		},
 		{
@@ -475,7 +510,6 @@ function build( rootDir ) {
 				'@typescript-eslint/camelcase': 'off',
 
 				// TypeScript compiler already takes care of these errors
-				'import/no-extraneous-dependencies': 'off',
 				'import/named': 'off',
 				'import/namespace': 'off',
 				'import/default': 'off',
@@ -550,7 +584,6 @@ function build( rootDir ) {
 				'packages/wpcom-xhr-request/package.json',
 				'packages/wpcom.js/package.json',
 				'packages/eslint-plugin-wpcalypso/package.json',
-				'packages/i18n-calypso-cli/package.json',
 				'packages/i18n-calypso/package.json',
 				'packages/i18n-utils/package.json',
 				'packages/photon/package.json',

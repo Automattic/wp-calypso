@@ -9,7 +9,7 @@
 yarn workspace @automattic/grid prepack
 
 # Type check
-yarn workspace @automattic/grid tsc --build --dry
+yarn workspace @automattic/grid tsc --build
 
 # Run tests
 yarn workspace @automattic/grid test

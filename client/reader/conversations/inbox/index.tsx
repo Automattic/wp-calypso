@@ -1,12 +1,10 @@
 import { type NotificationNote } from '@automattic/api-core';
+import { readConversationsCommentsQuery, readConversationsQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
-import { useBreakpoint } from '@automattic/viewport-react';
-import { __experimentalHStack as HStack } from '@wordpress/components';
-import clsx from 'clsx';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import ReaderMain from 'calypso/reader/components/reader-main';
 import {
 	getConversationKey,
 	useConversations,
@@ -18,20 +16,24 @@ import { useCommentNotes } from 'calypso/reader/data/notifications';
 import { useSelectedPostCommands } from 'calypso/reader/stream/use-selected-post-commands';
 import { useDispatch, useSelector } from 'calypso/state';
 import { savePreference } from 'calypso/state/preferences/actions';
-import { getPreference } from 'calypso/state/preferences/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import isNotificationsOpen from 'calypso/state/selectors/is-notifications-open';
 import { toggleNotificationsPanel } from 'calypso/state/ui/actions';
 import { ConversationDetail } from './conversation-detail';
+import { ConversationDetailPlaceholder } from './conversation-detail/placeholder';
 import { ConversationList } from './conversation-list';
 import { type InboxItem, type OpenSource } from './conversation-list/list-item';
 import { INBOX_TABS, type InboxTab } from './conversation-list/tabs';
 import { type Density, type SortOrder } from './conversation-list/toolbar';
 import { useInboxKeyboardShortcuts } from './keyboard-shortcuts/use-inbox-keyboard-shortcuts';
+import {
+	ConversationsInboxLayout,
+	DENSITY_PREFERENCE,
+	useInboxDensity,
+	useIsNarrowInbox,
+} from './layout';
 
 import './style.scss';
-
-const DENSITY_PREFERENCE = 'reader_conversations_inbox_density';
 
 interface Props {
 	siteId?: string;
@@ -42,13 +44,10 @@ const REFRESH_INTERVAL = 60 * 1000;
 const SEARCH_DEBOUNCE = 300;
 // The routes reject longer search terms.
 const MAX_SEARCH_LENGTH = 100;
-// The Reader sidebar (~272px) and the 372px list leave the detail pane about 540px at this width.
-// It has to be one @automattic/viewport defines, or useBreakpoint never matches.
-const SINGLE_PANE_BREAKPOINT = '<1180px';
 
 type Unread = Pick< Conversation, 'unreadNoteIds' | 'unreadCommentIds' >;
 
-// Your comments can open a post the All pages haven't loaded yet, so its unread notes come from the notes.
+// The URL can open a post the loaded pages don't list, so its unread notes come from the notes.
 const getUnreadFromNotes = (
 	notes: NotificationNote[] | undefined,
 	{ siteId, postId }: Pick< Conversation, 'siteId' | 'postId' >
@@ -77,7 +76,7 @@ interface Opened {
 	// Unset while the notes a post outside the loaded pages needs are still loading.
 	unread?: Unread;
 	// Set when opened from Your comments, which starts the thread at that comment.
-	anchor?: { key: string; commentId: number };
+	anchor?: { commentId: number };
 	// Keeps the header and highlights when a search filters the conversation out of the list.
 	conversation?: Conversation;
 }
@@ -103,17 +102,17 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 		// Its cached pages still serve those lookups while Unread runs its own query.
 		enabled: tab !== 'unread',
 	} );
+	const ownCommentsParams = { sort, search: debouncedSearch };
+	const unreadParams = { ...ownCommentsParams, scope: 'unread' as const };
 	const unreadQuery = useConversations( {
-		sort,
-		search: debouncedSearch,
-		scope: 'unread',
+		...unreadParams,
 		refetchInterval: REFRESH_INTERVAL,
 		enabled: tab === 'unread',
 	} );
 	const ownCommentsQuery = useOwnComments( {
-		sort,
-		search: debouncedSearch,
+		...ownCommentsParams,
 		enabled: tab === 'yours',
+		refetchInterval: REFRESH_INTERVAL,
 	} );
 	const conversationsShownQuery = tab === 'unread' ? unreadQuery : conversationsQuery;
 	const { conversations } = conversationsShownQuery;
@@ -128,20 +127,19 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 	const loadMore = useCallback( () => fetchNextPage(), [ fetchNextPage ] );
 	const { mutate: markRead } = useMarkConversationsRead();
 	const notificationsOpen = useSelector( isNotificationsOpen );
-	const isNarrow = useBreakpoint( SINGLE_PANE_BREAKPOINT );
+	const isNarrow = useIsNarrowInbox();
 	const [ isShortcutsOpen, setIsShortcutsOpen ] = useState( false );
 	const inboxRef = useRef< HTMLDivElement >( null );
 	const wasShowingDetailRef = useRef( false );
-	const density: Density = useSelector(
-		( state ) => getPreference( state, DENSITY_PREFERENCE ) ?? 'comfortable'
-	);
+	const density = useInboxDensity();
 
 	const visible: InboxItem[] = tab === 'yours' ? ownCommentsQuery.comments : conversations;
 	const selectedKey = siteId && postId ? getConversationKey( siteId, postId ) : undefined;
 	const [ opened, setOpened ] = useState< Opened >();
+	// Rows take the focus once the reader opens one, not for the inbox's own pick on load.
+	const [ hasOpened, setHasOpened ] = useState( false );
 	const activeOpened = opened?.key === selectedKey ? opened : undefined;
-	const selectedItemKey = tab === 'yours' ? activeOpened?.anchor?.key : selectedKey;
-	const selectedIndex = visible.findIndex( ( { key } ) => key === selectedItemKey );
+	const selectedIndex = visible.findIndex( ( { key } ) => key === selectedKey );
 	const found = findConversation( selectedKey );
 	const selected = found ?? activeOpened?.conversation;
 	const [ previousKey, setPreviousKey ] = useState( selectedKey );
@@ -155,9 +153,8 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 	const newCommentIds = union( activeOpened?.unread?.unreadCommentIds, selected?.unreadCommentIds );
 	// A post opened before the notes loaded gets its unread notes, and is marked read, once they do.
 	const isWaitingForNotes = !! activeOpened && ! activeOpened.unread;
-	// Only posts outside the loaded pages need the notes, and only Your comments opens those.
 	const { data: notes } = useCommentNotes( {
-		enabled: tab === 'yours' || isWaitingForNotes,
+		enabled: isWaitingForNotes,
 		refetchInterval: REFRESH_INTERVAL,
 	} );
 
@@ -165,11 +162,15 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 		dispatch( recordReaderTracksEvent( 'calypso_reader_conversations_inbox_viewed' ) );
 	}, [ dispatch ] );
 
+	const isPickingFirst = ! isNarrow && ! selectedKey && conversations.length > 0;
+	// Cached conversations can be old, so the latest is picked once they're refreshed.
+	const isRefreshing =
+		conversationsShownQuery.isFetching && ! conversationsShownQuery.isFetchedAfterMount;
 	useEffect( () => {
-		if ( ! isNarrow && ! selectedKey && conversations.length ) {
+		if ( isPickingFirst && ! isRefreshing ) {
 			page.replace( getConversationPath( conversations[ 0 ] ) );
 		}
-	}, [ isNarrow, selectedKey, conversations ] );
+	}, [ isPickingFirst, isRefreshing, conversations ] );
 
 	useEffect( () => {
 		if ( ! isWaitingForNotes ) {
@@ -201,17 +202,18 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 	// A conversation opened from the URL, or as the first one, is read like one picked from the list.
 	useEffect( () => {
 		// A conversation opened from the list sets `opened` before the URL catches up.
-		if ( ! selectedKey || opened || ( ! found && conversationsShownQuery.isLoading ) ) {
+		// Cached unread notes can be out of date, so it waits for the refresh too.
+		if ( ! selectedKey || opened || isRefreshing ) {
 			return;
 		}
 		open( { key: selectedKey, unread: found, conversation: found } );
-	}, [ selectedKey, opened, found, conversationsShownQuery.isLoading, open ] );
+	}, [ selectedKey, opened, found, isRefreshing, open ] );
 
 	const openConversation = ( item: InboxItem, source: OpenSource ) => {
+		setHasOpened( true );
 		const key = getConversationKey( item.siteId, item.postId );
 		const conversation = findConversation( key );
-		const unread: Unread | undefined = conversation ?? getUnreadFromNotes( notes, item );
-		const unreadNoteIds = unread?.unreadNoteIds;
+		const row = conversation ?? item;
 		const previous = key === opened?.key ? opened.unread : undefined;
 		open(
 			{
@@ -219,14 +221,14 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 				// Opening it again adds any notes that came in since, such as past the route's 50 ids.
 				unread: previous
 					? {
-							unreadNoteIds: union( previous.unreadNoteIds, unread?.unreadNoteIds ),
-							unreadCommentIds: union( previous.unreadCommentIds, unread?.unreadCommentIds ),
+							unreadNoteIds: union( previous.unreadNoteIds, row.unreadNoteIds ),
+							unreadCommentIds: union( previous.unreadCommentIds, row.unreadCommentIds ),
 						}
-					: unread,
-				anchor: 'commentId' in item ? { key: item.key, commentId: item.commentId } : undefined,
+					: row,
+				anchor: 'commentId' in item ? { commentId: item.commentId } : undefined,
 				conversation,
 			},
-			unreadNoteIds
+			row.unreadNoteIds
 		);
 		if ( key === selectedKey ) {
 			return;
@@ -234,7 +236,7 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 		dispatch(
 			recordReaderTracksEvent( 'calypso_reader_conversations_inbox_conversation_opened', {
 				source,
-				unread_count: conversation?.unreadCount ?? unreadNoteIds?.length ?? 0,
+				unread_count: row.unreadCount,
 			} )
 		);
 		page.show( getConversationPath( item ) );
@@ -270,6 +272,23 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 				source,
 			} )
 		);
+	};
+
+	const queryClient = useQueryClient();
+	// Only a tab that has never loaded is fetched, since a refetch reloads every page.
+	const prefetchOptions = { staleTime: Infinity, retry: false };
+	const prefetchTab = ( next: InboxTab ) => {
+		if ( next === 'unread' ) {
+			queryClient.prefetchInfiniteQuery( {
+				...readConversationsQuery( unreadParams ),
+				...prefetchOptions,
+			} );
+		} else if ( next === 'yours' ) {
+			queryClient.prefetchInfiniteQuery( {
+				...readConversationsCommentsQuery( ownCommentsParams ),
+				...prefetchOptions,
+			} );
+		}
 	};
 
 	const selectSort = ( next: SortOrder ) => {
@@ -315,7 +334,6 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 	} );
 
 	const hasConversation = Boolean( siteId && postId );
-	const isShowingDetail = isNarrow && hasConversation;
 
 	useEffect( () => {
 		// The back button unmounts with the detail, which would drop focus to the body.
@@ -328,16 +346,12 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 	}, [ isNarrow, hasConversation ] );
 
 	return (
-		<ReaderMain className="conversations-inbox-main no-padding" wideLayout>
+		<>
 			<DocumentHead title={ translate( 'Conversations' ) } />
-			<HStack
+			<ConversationsInboxLayout
 				ref={ inboxRef }
-				spacing={ 0 }
-				alignment="stretch"
-				className={ clsx( 'conversations-inbox', {
-					'is-narrow': isNarrow,
-					'is-showing-detail': isShowingDetail,
-				} ) }
+				isNarrow={ isNarrow }
+				hasConversation={ hasConversation }
 			>
 				<ConversationList
 					items={ visible }
@@ -351,6 +365,7 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 					onLoadMore={ loadMore }
 					tab={ tab }
 					onTabChange={ ( next ) => selectTab( next, 'click' ) }
+					onTabHover={ prefetchTab }
 					search={ search }
 					onSearchChange={ setSearch }
 					density={ density }
@@ -361,10 +376,14 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 					onMarkAllRead={ markAllRead }
 					isShortcutsOpen={ isShortcutsOpen }
 					onShortcutsToggle={ setIsShortcutsOpen }
-					selectedKey={ selectedItemKey }
+					selectedKey={ selectedKey }
 					openOnFocus={ ! isNarrow }
+					followFocus={ hasOpened }
 					onSelect={ openConversation }
 				/>
+				{ ! hasConversation && ! isNarrow && ( listQuery.isLoading || isPickingFirst ) && (
+					<ConversationDetailPlaceholder />
+				) }
 				{ hasConversation && (
 					<ConversationDetail
 						siteId={ Number( siteId ) }
@@ -377,7 +396,7 @@ export function ConversationsInbox( { siteId, postId }: Props ) {
 						onNext={ goTo( nextIndex, 'button' ) }
 					/>
 				) }
-			</HStack>
-		</ReaderMain>
+			</ConversationsInboxLayout>
+		</>
 	);
 }

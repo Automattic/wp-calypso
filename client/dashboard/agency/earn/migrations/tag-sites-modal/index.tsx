@@ -9,18 +9,17 @@ import {
 	Modal,
 	SelectControl,
 	TextControl,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
+import { ButtonStack } from '../../../../components/button-stack';
+import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import MigrationsAddSitesTable from './add-sites-table';
 import type { SiteItem } from '../hooks/use-fetch-all-managed-sites-for-commission';
 import type { RecordTracksEvent, TaggedSite } from '../types';
-
-import './style.scss';
 
 export default function MigrationsTagSitesModal( {
 	onClose,
@@ -137,23 +136,21 @@ export default function MigrationsTagSitesModal( {
 
 	return (
 		<Modal
-			className="migrations-tag-sites-modal"
 			title={ __( 'Tag the sites you moved to Automattic for commission.' ) }
 			onRequestClose={ handleOnClose }
 			size="large"
 		>
-			<VStack spacing={ 4 }>
+			<Stack direction="column" gap="lg">
 				<Text>
 					{ __(
 						'This list shows every site connected to your account. Tag the ones you moved to Automattic so we can pay you for them.'
 					) }
 				</Text>
-				<HStack
-					className="migrations-tag-sites-modal__instruction"
-					spacing={ 2 }
-					alignment="flex-start"
+				<Stack
+					gap="sm"
+					align="flex-start"
 					justify="flex-start"
-					expanded={ false }
+					className="migrations-tag-sites-modal__instruction"
 				>
 					<Icon size={ 18 } icon={ info } />
 					<Text variant="muted">
@@ -161,7 +158,7 @@ export default function MigrationsTagSitesModal( {
 							'Can’t find a site you moved? Ensure the Automattic for Agencies plugin is connected in WP-Admin to display the site here.'
 						) }
 					</Text>
-				</HStack>
+				</Stack>
 				<SelectControl
 					__nextHasNoMarginBottom
 					label={ __( 'Hosting provider' ) }
@@ -189,27 +186,29 @@ export default function MigrationsTagSitesModal( {
 						locale={ locale }
 					/>
 				) }
-			</VStack>
-			<HStack className="migrations-tag-sites-modal__footer" justify="flex-end" spacing={ 3 }>
-				<Button __next40pxDefaultSize variant="tertiary" onClick={ handleOnClose }>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					onClick={ handleAddSites }
-					disabled={ isPending || ! isValidHostingProvider || selectedSites.length === 0 }
-					isBusy={ isPending }
-				>
-					{ selectedSites.length > 0
-						? sprintf(
-								/* translators: %d: the number of sites selected */
-								_n( 'Add %d site', 'Add %d sites', selectedSites.length ),
-								selectedSites.length
-							)
-						: __( 'Add sites' ) }
-				</Button>
-			</HStack>
+			</Stack>
+			<ModalStickyFooter>
+				<ButtonStack justify="flex-end">
+					<Button __next40pxDefaultSize variant="tertiary" onClick={ handleOnClose }>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						onClick={ handleAddSites }
+						disabled={ isPending || ! isValidHostingProvider || selectedSites.length === 0 }
+						isBusy={ isPending }
+					>
+						{ selectedSites.length > 0
+							? sprintf(
+									/* translators: %d: the number of sites selected */
+									_n( 'Add %d site', 'Add %d sites', selectedSites.length ),
+									selectedSites.length
+								)
+							: __( 'Add sites' ) }
+					</Button>
+				</ButtonStack>
+			</ModalStickyFooter>
 		</Modal>
 	);
 }

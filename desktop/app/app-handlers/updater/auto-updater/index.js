@@ -1,12 +1,14 @@
-const { app } = require( 'electron' );
-const { autoUpdater } = require( 'electron-updater' );
-const semver = require( 'semver' );
-const AppQuit = require( '../../../lib/app-quit' );
-const Config = require( '../../../lib/config' );
-const debugTools = require( '../../../lib/debug-tools' );
-const { bumpStat, sanitizeVersion, getPlatform } = require( '../../../lib/desktop-analytics' );
-const log = require( '../../../lib/logger' )( 'desktop:updater:auto' );
-const Updater = require( '../../../lib/updater' );
+import { app } from 'electron';
+import { autoUpdater } from 'electron-updater';
+import semver from 'semver';
+import AppQuit from '../../../lib/app-quit';
+import Config from '../../../lib/config';
+import debugTools from '../../../lib/debug-tools';
+import { bumpStat, sanitizeVersion, getPlatform } from '../../../lib/desktop-analytics';
+import makeLogger from '../../../lib/logger';
+import Updater from '../../../lib/updater';
+
+const log = makeLogger( 'desktop:updater:auto' );
 
 const statsPlatform = getPlatform( process.platform );
 const sanitizedVersion = sanitizeVersion( app.getVersion() );
@@ -45,6 +47,9 @@ class AutoUpdater extends Updater {
 
 		// Tracks whether an auto-update check was initiated via menu selection.
 		this.isUserRequested = false;
+		// Tracks whether the user confirmed installing a downloaded update.
+		this.isInstalling = false;
+		this.downloadedVersion = null;
 	}
 
 	ping( isUserRequested ) {
@@ -53,8 +58,11 @@ class AutoUpdater extends Updater {
 			return;
 		}
 		dialogDebug( 'Checking for update' );
-		autoUpdater.checkForUpdates();
-		this.isUserRequested = isUserRequested;
+		if ( isUserRequested ) {
+			this.isUserRequested = true;
+		}
+		// Failures are reported through the 'error' event.
+		autoUpdater.checkForUpdates().catch( () => {} );
 	}
 
 	// ignore (available), confirm (available), cancel (available)
@@ -63,7 +71,19 @@ class AutoUpdater extends Updater {
 		if ( semver.lt( app.getVersion(), info.version ) ) {
 			log.info( 'New update is available: ', info.version );
 			bumpStat( 'wpcom-desktop-update-check', `${ getStatsString( this.beta ) }-needs-update` );
-			autoUpdater.downloadUpdate();
+
+			if ( this.downloadedVersion === info.version ) {
+				this.isUserRequested = false;
+				this.notify();
+				return;
+			}
+
+			if ( this.isUserRequested ) {
+				this.setVersion( info.version );
+				this.notifyDownloading();
+			}
+			// Failures are reported through the 'error' event.
+			autoUpdater.downloadUpdate().catch( () => {} );
 		} else {
 			log.info(
 				`Latest upstream version ${
@@ -88,6 +108,8 @@ class AutoUpdater extends Updater {
 	onDownloaded( info ) {
 		log.info( 'Update downloaded: ', info.version );
 
+		this.isUserRequested = false;
+		this.downloadedVersion = info.version;
 		this.setVersion( info.version );
 		this.notify();
 
@@ -103,6 +125,7 @@ class AutoUpdater extends Updater {
 	onConfirm() {
 		log.info( `User selected 'Update & Restart'...` );
 
+		this.isInstalling = true;
 		AppQuit.allowQuit();
 		autoUpdater.quitAndInstall();
 
@@ -118,7 +141,21 @@ class AutoUpdater extends Updater {
 		log.error( 'Update error: ', event );
 
 		bumpStat( 'wpcom-desktop-update', `${ getStatsString( this.beta ) }-update-error` );
+
+		const shouldNotifyUser = this.isUserRequested || this.isInstalling;
+
+		if ( this.isInstalling ) {
+			// The app didn't quit, so closing its window should hide it again.
+			AppQuit.disallowQuit();
+		}
+
+		this.isUserRequested = false;
+		this.isInstalling = false;
+
+		if ( shouldNotifyUser ) {
+			this.notifyError();
+		}
 	}
 }
 
-module.exports = AutoUpdater;
+export default AutoUpdater;

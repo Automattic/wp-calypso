@@ -17,7 +17,7 @@ test.describe(
 	() => {
 		test.describe.configure( { timeout: 900_000 } );
 
-		test( 'Screenshot checkout page in en and Mag-16 locales', async ( { page } ) => {
+		test( 'Screenshot checkout page in en and Mag-16 locales', async ( { page, browser } ) => {
 			const restAPIClient = new RestAPIClient( SecretsManager.secrets.testAccounts.martechTosUser );
 			const blogID = SecretsManager.secrets.testAccounts.martechTosUser.testSites?.primary
 				.id as number;
@@ -32,8 +32,6 @@ test.describe(
 					await restAPIClient.setMySettings( { language: 'en' } );
 				} );
 
-				const cartCheckoutPage = new CartCheckoutPage( page );
-
 				await test.step( 'Add WordPress.com Business plan to cart', async () => {
 					await Promise.all( [
 						page.waitForURL( /.*checkout.*/ ),
@@ -44,30 +42,44 @@ test.describe(
 				for ( const locale of DataHelper.getMag16Locales() ) {
 					await test.step( `Screenshot checkout page for ${ locale }`, async () => {
 						await restAPIClient.setMySettings( { language: locale } );
-						await page.reload( { waitUntil: 'domcontentloaded', timeout: EXTENDED_TIMEOUT } );
-
-						await page.setViewportSize( { width: 1280, height: 720 } );
-						await cartCheckoutPage.validatePaymentForm();
-						await page.screenshot( {
-							path: `tos_checkout_desktop_${ locale }.png`,
-							fullPage: true,
-							type: 'jpeg',
-							quality: 20,
+						// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
+						// (`curl --http2` over one connection opens a new one at the 1,001st),
+						// and crossing that while checkout loads fails its chunk requests. A
+						// context per locale opens new connections, each well under the cap.
+						const context = await browser.newContext( {
+							storageState: await page.context().storageState(),
 						} );
-						await page.setViewportSize( { width: 410, height: 1620 } );
-						await page.screenshot( {
-							path: `tos_checkout_mobile_${ locale }.png`,
-							fullPage: true,
-							type: 'jpeg',
-							quality: 20,
-						} );
-						await page.setViewportSize( { width: 1024, height: 1366 } );
-						await page.screenshot( {
-							path: `tos_checkout_tablet_${ locale }.png`,
-							fullPage: true,
-							type: 'jpeg',
-							quality: 20,
-						} );
+						try {
+							const localePage = await context.newPage();
+							await localePage.goto( page.url(), {
+								waitUntil: 'domcontentloaded',
+								timeout: EXTENDED_TIMEOUT,
+							} );
+							await localePage.setViewportSize( { width: 1280, height: 720 } );
+							await new CartCheckoutPage( localePage ).validatePaymentForm();
+							await localePage.screenshot( {
+								path: `tos_checkout_desktop_${ locale }.png`,
+								fullPage: true,
+								type: 'jpeg',
+								quality: 20,
+							} );
+							await localePage.setViewportSize( { width: 410, height: 1620 } );
+							await localePage.screenshot( {
+								path: `tos_checkout_mobile_${ locale }.png`,
+								fullPage: true,
+								type: 'jpeg',
+								quality: 20,
+							} );
+							await localePage.setViewportSize( { width: 1024, height: 1366 } );
+							await localePage.screenshot( {
+								path: `tos_checkout_tablet_${ locale }.png`,
+								fullPage: true,
+								type: 'jpeg',
+								quality: 20,
+							} );
+						} finally {
+							await context.close();
+						}
 					} );
 				}
 

@@ -1,25 +1,23 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	ExternalLink,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { check } from '@wordpress/icons';
+import { Link, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { Callout } from '../../../components/callout';
 import { Card, CardBody } from '../../../components/card';
 import Divider from '../../../components/divider';
+import { PRESSABLE_INTRODUCTORY_OFFER_TERMS_URL } from '../../overview/constants';
 import { useContactSupport } from '../../support/use-contact-support';
+import { getCartActionLabel } from '../products/lib/product-copy';
 import { getProductPriceInfo } from '../products/lib/product-pricing';
 import { CheckGrid, HostingFeatures, JetpackComplete, Testimonials } from './content-sections';
 import demoIllustration from './demo-callout-illustration.svg';
 import {
 	PLAN_CATEGORY_PREMIUM,
-	PRESSABLE_PROMOTION_TERMS_URL,
 	areSignaturePlansFor,
 	getDefaultPlanCategoryTab,
 	getMinimumSelectableIndex,
@@ -56,7 +54,9 @@ interface PressableSectionProps {
 	ownership: PressableOwnershipType;
 	term: TermPricing;
 	isReferralMode: boolean;
+	getCartQuantity: ( plan: AgencyProduct ) => number | undefined;
 	onAddToCart: ( plan: AgencyProduct, quantity: number ) => void;
+	onOpenCart: () => void;
 }
 
 /** What the Premium gate names when nothing is picked: Custom, or the agency's own Premium plan on the legacy catalog. */
@@ -130,7 +130,9 @@ export default function PressableSection( {
 	ownership,
 	term,
 	isReferralMode,
+	getCartQuantity,
 	onAddToCart,
+	onOpenCart,
 }: PressableSectionProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();
@@ -339,7 +341,25 @@ export default function PressableSection( {
 
 		const isCurrentPlan = ! isReferralMode && existingPlan?.slug === selectedProduct.slug;
 		const isUpgrade = ! isReferralMode && !! existingPlan && ! isCurrentPlan;
+		const isInCart = ! isCurrentPlan && !! getCartQuantity( selectedProduct );
+		const hasOtherPlanInCart = products.some(
+			( product ) =>
+				product.slug !== selectedProduct.slug &&
+				product.family_slug === selectedProduct.family_slug &&
+				!! getCartQuantity( product )
+		);
 		const getCtaLabel = () => {
+			if ( isInCart ) {
+				return getCartActionLabel( isReferralMode, true, true );
+			}
+			if ( hasOtherPlanInCart && isReferralMode ) {
+				/* translators: %s is the name of the plan. */
+				return sprintf( __( 'Update referral to %s' ), planName );
+			}
+			if ( hasOtherPlanInCart && ! isCurrentPlan ) {
+				/* translators: %s is the name of the plan. */
+				return sprintf( __( 'Update cart to %s' ), planName );
+			}
 			if ( isReferralMode ) {
 				/* translators: %s is the name of the plan. */
 				return sprintf( __( 'Add %s to referral' ), planName );
@@ -375,7 +395,7 @@ export default function PressableSection( {
 				}
 				compactPrice={ termPrice.price }
 				notes={
-					<VStack spacing={ 1 }>
+					<Stack direction="column" gap="xs">
 						{ termPrice.billed && <Text variant="muted">{ termPrice.billed }</Text> }
 						{ hasIntroductoryDiscount && (
 							<Text variant="muted">
@@ -402,7 +422,7 @@ export default function PressableSection( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 				}
 				assurance={
 					isReferralMode
@@ -411,10 +431,19 @@ export default function PressableSection( {
 				}
 				action={
 					<Button
-						variant="primary"
+						variant={ isInCart ? 'secondary' : 'primary' }
 						__next40pxDefaultSize
+						icon={ isInCart ? check : undefined }
 						disabled={ isCurrentPlan }
 						onClick={ () => {
+							if ( isInCart ) {
+								recordTracksEvent( 'calypso_a4a_marketplace_hosting_view_cart_click', {
+									host: 'pressable',
+									slug: selectedProduct.slug,
+								} );
+								onOpenCart();
+								return;
+							}
 							recordTracksEvent( 'calypso_a4a_marketplace_hosting_pressable_select_plan_click', {
 								slug: selectedProduct.slug,
 							} );
@@ -428,7 +457,13 @@ export default function PressableSection( {
 					hasIntroductoryDiscount ? (
 						<Text variant="muted" size={ 12 }>
 							{ createInterpolateElement( __( '*Limited time only. <a>See details</a>' ), {
-								a: <ExternalLink href={ PRESSABLE_PROMOTION_TERMS_URL } children={ null } />,
+								a: (
+									<Link
+										openInNewTab
+										href={ PRESSABLE_INTRODUCTORY_OFFER_TERMS_URL }
+										children={ null }
+									/>
+								),
 							} ) }
 						</Text>
 					) : undefined
@@ -443,11 +478,11 @@ export default function PressableSection( {
 				'has-buy-bar': ! showPremiumGate,
 			} ) }
 		>
-			<VStack spacing={ 4 } className="dashboard-marketplace-hosting__layout-steps">
+			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 6 }>
-							<VStack spacing={ 4 }>
+						<Stack direction="column" gap="xl">
+							<Stack direction="column" gap="lg">
 								<StepHeading step={ 1 }>{ __( 'Choose a plan type' ) }</StepHeading>
 								<OptionCards
 									label={ __( 'Plan type' ) }
@@ -455,9 +490,9 @@ export default function PressableSection( {
 									selected={ selectedTab }
 									onSelect={ setSelectedTab }
 								/>
-							</VStack>
+							</Stack>
 							{ hasPlanPicker && (
-								<VStack spacing={ 4 }>
+								<Stack direction="column" gap="lg">
 									<StepHeading step={ 2 }>{ __( 'Select your plan' ) }</StepHeading>
 									<PressablePlanTable
 										rows={ planRows }
@@ -477,23 +512,28 @@ export default function PressableSection( {
 											] }
 										/>
 									) }
-								</VStack>
+								</Stack>
 							) }
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 				<ScheduleDemoCallout />
-			</VStack>
-			<VStack spacing={ 8 } className="dashboard-marketplace-hosting__layout-more">
+			</Stack>
+			<Stack direction="column" gap="2xl" className="dashboard-marketplace-hosting__layout-more">
 				<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />
 				<HostingFeatures brand="pressable" />
 				<JetpackComplete />
 				<Testimonials brand="pressable" />
-			</VStack>
-			<VStack spacing={ 4 } justify="flex-start" className="dashboard-marketplace-hosting__rail">
+			</Stack>
+			<Stack
+				direction="column"
+				gap="lg"
+				justify="flex-start"
+				className="dashboard-marketplace-hosting__rail"
+			>
 				{ showPremiumGate ? <PressablePremiumGate label={ gateLabel } /> : renderRail() }
 				{ showUsage && <PressableUsageCard existingPlan={ existingPlan } /> }
-			</VStack>
+			</Stack>
 		</div>
 	);
 }

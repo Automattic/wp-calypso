@@ -1,15 +1,8 @@
-import {
-	Button,
-	ExternalLink,
-	Icon,
-	Modal,
-	__experimentalHStack as HStack,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Icon, Modal, __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { check, closeSmall, store } from '@wordpress/icons';
+import { Link, Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../components/card';
 import { isPressableAddon, isWooCommerceProduct } from './lib/product-categories';
 import { getWooPaymentsCardCopy } from './lib/product-copy';
@@ -37,6 +30,8 @@ interface ProductDetailsModalProps {
 	inCart: boolean;
 	onToggleCart: () => void;
 	onClose: () => void;
+	/** Set when a product in the cart has its count set there. */
+	onOpenCart?: () => void;
 }
 
 export default function ProductDetailsModal( {
@@ -46,6 +41,7 @@ export default function ProductDetailsModal( {
 	inCart,
 	onToggleCart,
 	onClose,
+	onOpenCart,
 }: ProductDetailsModalProps ) {
 	const isWooPayments = product.slug === WOOPAYMENTS_PRODUCT_SLUG;
 	const vendor = getVendorInfo( product.slug );
@@ -56,8 +52,11 @@ export default function ProductDetailsModal( {
 	const priceInfo = getProductPriceInfo( product, term );
 	const termNote = getTermAvailabilityNote( product, term );
 
+	const opensCart = inCart && !! onOpenCart;
 	let cta: string = inCart ? __( 'Remove from cart' ) : __( 'Add to cart' );
-	if ( isReferralMode ) {
+	if ( opensCart ) {
+		cta = __( 'View in cart' );
+	} else if ( isReferralMode ) {
 		cta = inCart ? __( 'Remove from referral' ) : __( 'Add to referral' );
 	}
 
@@ -75,11 +74,11 @@ export default function ProductDetailsModal( {
 					label={ __( 'Close' ) }
 					onClick={ onClose }
 				/>
-				<VStack spacing={ 6 } className="dashboard-marketplace-products__modal-main">
-					<VStack spacing={ 4 }>
-						<HStack spacing={ 3 } justify="flex-start" alignment="flex-start" expanded={ false }>
+				<Stack direction="column" gap="xl" className="dashboard-marketplace-products__modal-main">
+					<Stack direction="column" gap="lg">
+						<Stack gap="md" align="flex-start" justify="flex-start">
 							<ProductTile product={ product } />
-							<VStack spacing={ 1 }>
+							<Stack direction="column" gap="xs">
 								<Text size={ 20 } weight={ 600 }>
 									{ getProductTitle( product.name ) }
 								</Text>
@@ -90,20 +89,20 @@ export default function ProductDetailsModal( {
 											__( 'By <a />' ),
 											{
 												a: (
-													<ExternalLink href={ vendor.vendorUrl }>
+													<Link openInNewTab href={ vendor.vendorUrl }>
 														{ vendor.vendorName }
-													</ExternalLink>
+													</Link>
 												),
 											}
 										) }
 									</Text>
 								) }
-							</VStack>
-						</HStack>
+							</Stack>
+						</Stack>
 						{ ( isWooPayments || description ) && (
 							<Text>{ isWooPayments ? getWooPaymentsCardCopy().description : description }</Text>
 						) }
-					</VStack>
+					</Stack>
 
 					{ isPressableAddon( product ) && <PressableAddonDetails product={ product } /> }
 					{ isWooPayments && <WooPaymentsDetails /> }
@@ -111,21 +110,21 @@ export default function ProductDetailsModal( {
 					{ recommendedFor.length > 0 && (
 						<Card>
 							<CardBody>
-								<HStack spacing={ 3 } justify="flex-start" alignment="center" wrap>
+								<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
 									<Text weight={ 500 }>{ __( 'Great for:' ) }</Text>
 									{ recommendedFor.map( ( tag ) => (
-										<HStack key={ tag } spacing={ 1 } justify="flex-start" expanded={ false }>
+										<Stack gap="xs" align="center" justify="flex-start" key={ tag }>
 											<Icon icon={ store } size={ 18 } />
 											<Text variant="muted">{ tag }</Text>
-										</HStack>
+										</Stack>
 									) ) }
-								</HStack>
+								</Stack>
 							</CardBody>
 						</Card>
 					) }
 
 					{ features.length > 0 && (
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Text weight={ 500 }>{ __( 'Includes' ) }</Text>
 							<ul className="dashboard-marketplace-products__list">
 								{ features.map( ( feature ) => (
@@ -135,11 +134,11 @@ export default function ProductDetailsModal( {
 									</li>
 								) ) }
 							</ul>
-						</VStack>
+						</Stack>
 					) }
 
 					{ benefits.length > 0 && (
-						<VStack spacing={ 2 }>
+						<Stack direction="column" gap="sm">
 							<Text weight={ 500 }>{ __( 'Benefits' ) }</Text>
 							<ul className="dashboard-marketplace-products__list">
 								{ benefits.map( ( benefit, index ) => (
@@ -149,7 +148,7 @@ export default function ProductDetailsModal( {
 									</li>
 								) ) }
 							</ul>
-						</VStack>
+						</Stack>
 					) }
 
 					{ isWooPayments && (
@@ -158,46 +157,54 @@ export default function ProductDetailsModal( {
 								__(
 									'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with WooPayments.'
 								),
-								{ a: <ExternalLink href={ CLIENT_PLUGIN_HELP_URL }>{ null }</ExternalLink> }
+								{
+									a: (
+										<Link openInNewTab href={ CLIENT_PLUGIN_HELP_URL }>
+											{ null }
+										</Link>
+									),
+								}
 							) }
 						</Text>
 					) }
 
 					{ wooUrl && (
 						<div className="dashboard-marketplace-products__modal-footer">
-							<ExternalLink href={ wooUrl }>
+							<Link openInNewTab href={ wooUrl }>
 								{ __( 'View all details on WooCommerce.com' ) }
-							</ExternalLink>
+							</Link>
 						</div>
 					) }
-				</VStack>
+				</Stack>
 
-				<VStack
-					spacing={ 4 }
+				<Stack
+					direction="column"
+					gap="lg"
 					justify="flex-start"
 					className="dashboard-marketplace-products__modal-rail"
 				>
 					<Card>
 						<CardBody>
-							<VStack spacing={ 1 }>
+							<Stack direction="column" gap="xs">
 								<ProductPrice priceInfo={ priceInfo } currency={ product.currency } size="large" />
 								{ termNote && (
 									<Text variant="muted" size={ 12 }>
 										{ termNote }
 									</Text>
 								) }
-							</VStack>
+							</Stack>
 						</CardBody>
 					</Card>
 					<Button
 						className="dashboard-marketplace-products__modal-cta"
 						variant={ inCart ? 'secondary' : 'primary' }
 						__next40pxDefaultSize
-						onClick={ onToggleCart }
+						icon={ opensCart ? check : undefined }
+						onClick={ opensCart ? onOpenCart : onToggleCart }
 					>
 						{ cta }
 					</Button>
-				</VStack>
+				</Stack>
 			</div>
 		</Modal>
 	);

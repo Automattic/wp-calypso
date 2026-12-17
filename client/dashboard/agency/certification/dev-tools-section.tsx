@@ -1,14 +1,8 @@
-import {
-	Button,
-	Icon,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, Icon, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../components/card';
 import Grid from '../../components/grid';
 import RouterLinkButton from '../../components/router-link-button';
@@ -68,46 +62,53 @@ export default function CertificationDevToolsSection( {
 					templateColumns={ isSmallViewport ? '1fr' : 'minmax( 0, 1fr ) minmax( 0, 1fr )' }
 					gap="3xl"
 				>
-					<VStack spacing={ 4 } alignment="flex-start" justify="flex-start">
-						<VStack spacing={ 2 }>
-							<HStack alignment="left" wrap>
+					<Stack direction="column" gap="lg" align="flex-start" justify="flex-start">
+						<Stack direction="column" gap="sm">
+							<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
 								<Heading level={ 2 } size={ 20 } weight={ 500 }>
 									{ __( 'Advanced Professional WordPress Developer' ) }
 								</Heading>
-							</HStack>
+							</Stack>
 							<Text weight={ 500 }>{ __( 'Prove what your developers can build' ) }</Text>
-						</VStack>
+						</Stack>
 						<Text size={ 15 } style={ { textWrap: 'balance' } }>
 							{ __(
 								'Showcase your expertise in building secure, scalable, and high-performance WordPress solutions. Every developer on your team can take the exam at your agency’s discount.'
 							) }
 						</Text>
-						<VStack
-							as="ul"
+						<Stack
+							direction="column"
+							gap="xs"
+							render={ <ul /> }
 							role="list"
-							spacing={ 1 }
 							style={ { margin: 0, padding: 0, listStyle: 'none' } }
 						>
 							{ facts.map( ( fact ) => (
-								<HStack as="li" key={ fact } alignment="topLeft" spacing={ 1 }>
+								<Stack
+									gap="xs"
+									align="flex-start"
+									justify="flex-start"
+									render={ <li /> }
+									key={ fact }
+								>
 									<Icon
 										icon={ check }
 										size={ 24 }
-										style={ { flexShrink: 0, fill: 'var(--wp-admin-theme-color)' } }
+										style={ { flexShrink: 0, color: 'var(--wp-admin-theme-color)' } }
 									/>
 									<Text size={ 15 } lineHeight="24px">
 										{ fact }
 									</Text>
-								</HStack>
+								</Stack>
 							) ) }
-						</VStack>
-					</VStack>
-					<VStack spacing={ 4 } alignment="flex-start" justify="flex-start">
-						<VStack spacing={ 2 } alignment="flex-start">
+						</Stack>
+					</Stack>
+					<Stack direction="column" gap="lg" align="flex-start" justify="flex-start">
+						<Stack direction="column" gap="sm" align="flex-start">
 							<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
 								{ __( 'Your agency’s discount' ) }
 							</Text>
-							<HStack spacing={ 3 } justify="flex-start" alignment="center" wrap>
+							<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
 								<Heading level={ 3 } size={ 32 } weight={ 500 } lineHeight="40px">
 									{ sprintf(
 										/* translators: %d is a percentage discount */
@@ -124,8 +125,8 @@ export default function CertificationDevToolsSection( {
 										) }
 									</Badge>
 								) }
-							</HStack>
-						</VStack>
+							</Stack>
+						</Stack>
 						<div style={ { width: '100%' } }>
 							<CertificationCodeField
 								code={ code }
@@ -138,7 +139,7 @@ export default function CertificationDevToolsSection( {
 								) }
 							/>
 						</div>
-						<HStack spacing={ 4 } justify="flex-start" wrap>
+						<Stack gap="lg" align="center" justify="flex-start" wrap="wrap">
 							<Button
 								__next40pxDefaultSize
 								variant="primary"
@@ -158,8 +159,8 @@ export default function CertificationDevToolsSection( {
 							) : (
 								<RouterLinkButton { ...tiersLinkProps } to="/tiers" hash="certification" />
 							) }
-						</HStack>
-					</VStack>
+						</Stack>
+					</Stack>
 				</Grid>
 			</CardBody>
 		</Card>

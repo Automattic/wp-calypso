@@ -1,13 +1,9 @@
 import { referralCommissionPayoutQuery, referralsQuery } from '@automattic/api-queries';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
@@ -40,7 +36,7 @@ function ReferralEarningsEmptyState( {
 	recordTracksEvent?: RecordTracksEvent;
 } ) {
 	return (
-		<VStack spacing={ 4 }>
+		<Stack direction="column" gap="lg">
 			<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
 				{ __( 'Referral earnings' ) }
 			</Heading>
@@ -50,9 +46,9 @@ function ReferralEarningsEmptyState( {
 				) }
 			</Text>
 			{ lockedNote && (
-				<HStack justify="flex-start" expanded={ false }>
+				<Stack gap="sm" align="center" justify="flex-start">
 					<Badge intent="draft">{ lockedNote }</Badge>
-				</HStack>
+				</Stack>
 			) }
 			{ ! locked && (
 				<ButtonStack justify="flex-start">
@@ -69,7 +65,7 @@ function ReferralEarningsEmptyState( {
 					</OverviewLinkButton>
 				</ButtonStack>
 			) }
-		</VStack>
+		</Stack>
 	);
 }
 
@@ -120,11 +116,11 @@ export default function ReferralEarningsCard( {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 4 }>
+				<Stack direction="column" gap="lg">
 					<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
 						{ __( 'Referral earnings' ) }
 					</Heading>
-					<HStack spacing={ 2 } justify="flex-start" alignment="baseline" expanded={ false }>
+					<Stack gap="sm" align="baseline" justify="flex-start">
 						<Text size={ 20 } weight={ 500 } lineHeight="24px">
 							<TextBlur isBlurred={ isLoading } length={ 6 }>
 								{ formatCurrency( currentQuarterExpectedCommission, 'USD' ) }
@@ -133,7 +129,7 @@ export default function ReferralEarningsCard( {
 						<Text intent="success" size={ 12 } lineHeight="16px">
 							{ __( 'estimated this quarter' ) }
 						</Text>
-					</HStack>
+					</Stack>
 					<StatList
 						isLoading={ isLoading }
 						stats={ [
@@ -161,7 +157,7 @@ export default function ReferralEarningsCard( {
 							{ __( 'View referral details' ) }
 						</OverviewLinkButton>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

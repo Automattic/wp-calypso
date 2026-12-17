@@ -11,6 +11,7 @@ import Page from './action-page';
 import Promote from './action-promote';
 import Spam from './action-spam';
 import OpenUTMBuilder from './action-utm-builder';
+import { isHttpUrl } from './open-stats-external-url';
 
 function useActionItems( { data, moduleName } ) {
 	return useMemo( () => {
@@ -51,9 +52,11 @@ function useActionItems( { data, moduleName } ) {
 						);
 						break;
 					case 'link':
-						actionItem = (
-							<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
-						);
+						if ( isHttpUrl( action.data ) ) {
+							actionItem = (
+								<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
+							);
+						}
 						break;
 					case 'url-builder':
 						actionItem = (

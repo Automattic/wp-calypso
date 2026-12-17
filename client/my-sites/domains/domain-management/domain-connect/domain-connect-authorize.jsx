@@ -30,9 +30,14 @@ class DomainConnectAuthorize extends Component {
 		const { domain } = params;
 
 		wpcom.req
-			.post( `/domains/${ domain }/dns/providers/${ providerId }/services/${ serviceId }/preview`, {
-				variables: params,
-			} )
+			.post(
+				`/domains/${ encodeURIComponent( domain ) }/dns/providers/${ encodeURIComponent(
+					providerId
+				) }/services/${ encodeURIComponent( serviceId ) }/preview`,
+				{
+					variables: params,
+				}
+			)
 			.then(
 				( data ) => {
 					this.setState( {
@@ -66,6 +71,8 @@ class DomainConnectAuthorize extends Component {
 
 	handleClickConfirm = () => {
 		const { providerId, serviceId, params, translate } = this.props;
+		// wpcom.js reads these keys as request settings, so the link must not supply them.
+		const { apiVersion, apiNamespace, proxyOrigin, ...query } = params;
 
 		this.setState( {
 			action: actionType.SUBMITTING,
@@ -74,8 +81,10 @@ class DomainConnectAuthorize extends Component {
 
 		wpcom.req
 			.get(
-				`/domain-connect/authorize/v2/domainTemplates/providers/${ providerId }/services/${ serviceId }/apply/authorized`,
-				{ apiVersion: '1.3', ...params }
+				`/domain-connect/authorize/v2/domainTemplates/providers/${ encodeURIComponent(
+					providerId
+				) }/services/${ encodeURIComponent( serviceId ) }/apply/authorized`,
+				{ ...query, apiVersion: '1.3' }
 			)
 			.then(
 				( result ) => {

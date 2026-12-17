@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type AgentUIContextValue, AgentUIProvider } from '../context/AgentUIContext';
 import { useBoundaryInsets } from '../hooks/useBoundaryInsets';
