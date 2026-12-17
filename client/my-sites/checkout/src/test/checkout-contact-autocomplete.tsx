@@ -137,13 +137,6 @@ describe( 'Checkout contact step', () => {
 		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toHaveValue( '10001' ) );
 	};
 
-	// Checkout's form renders once the cart, countries, payment methods and site
-	// have all loaded. That takes about 100 ms alone but can pass the 1 s default
-	// when the machine is busy, so give the first render its own budget.
-	const waitForCheckoutToLoad = async () => {
-		await screen.findByText( 'Country', {}, { timeout: 5000 } );
-	};
-
 	const getTracksCalls = ( eventName: string ) =>
 		( recordTracksEvent as Mock ).mock.calls.filter( ( [ event ] ) => event === eventName );
 
@@ -172,7 +165,7 @@ describe( 'Checkout contact step', () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		// Wait for the cart to load
-		await waitForCheckoutToLoad();
+		await screen.findByText( 'Country' );
 		expect( screen.queryByTestId( 'payment-method-step--visible' ) ).not.toBeInTheDocument();
 	} );
 
@@ -276,7 +269,7 @@ describe( 'Checkout contact step', () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		// Wait for the cart to load
-		await waitForCheckoutToLoad();
+		await screen.findByText( 'Country' );
 		await expect( screen.findByTestId( 'payment-method-step--visible' ) ).toNeverAppear();
 	} );
 
@@ -292,7 +285,7 @@ describe( 'Checkout contact step', () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		// Wait for the cart to load
-		await waitForCheckoutToLoad();
+		await screen.findByText( 'Country' );
 		await expect( screen.findByText( 'Postal code error message' ) ).toNeverAppear();
 	} );
 
@@ -313,7 +306,7 @@ describe( 'Checkout contact step', () => {
 				additionalProps={ { isLoggedOutCart: true } }
 			/>
 		);
-		await waitForCheckoutToLoad();
+		await screen.findByText( 'Country' );
 
 		await user.type( screen.getByLabelText( 'Email' ), 'test@example.com' );
 		await user.tab();
@@ -448,7 +441,7 @@ describe( 'Checkout contact step', () => {
 			);
 
 			// Wait for the cart to load
-			await waitForCheckoutToLoad();
+			await screen.findByText( 'Country' );
 
 			// Fill in the contact form
 			if ( name === 'domain' || logged === 'out' ) {
