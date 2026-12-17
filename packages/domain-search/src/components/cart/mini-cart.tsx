@@ -3,7 +3,7 @@ import { useDomainSearch } from '../../page/context';
 import { DomainsMiniCart } from '../../ui';
 
 export const MiniCart = () => {
-	const { cart, isFullCartOpen, openFullCart, events, config } = useDomainSearch();
+	const { cart, isFullCartOpen, openFullCart, events } = useDomainSearch();
 
 	const totalItems = cart.items.length;
 	const totalPrice = cart.total;
@@ -18,7 +18,6 @@ export const MiniCart = () => {
 			openFullCart={ openFullCart }
 			onContinue={ events.onContinue }
 			isCartBusy={ isMutating }
-			hideViewCartButton={ config.hideViewCartButton }
 		/>
 	);
 };

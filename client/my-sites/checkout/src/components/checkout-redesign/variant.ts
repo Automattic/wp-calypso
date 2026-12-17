@@ -188,7 +188,7 @@ export function toCheckoutRedesignVariant(
  *
  * Single-page signup is the reverse on one point: it covers the plan checkout
  * without a site (`unified`), signed in or out, which the experiment leaves
- * out, and nothing else. Domain signup also takes domain bundles.
+ * out, and nothing else.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
@@ -245,8 +245,7 @@ export function isEligibleForCheckoutRedesign( {
 	const mergeable = responseCart.products.filter(
 		( product ) => product.extra?.mergeIdenticalItems
 	);
-	// Domain signup shows a bundle as one row too.
-	if ( ( hasBundle && previewVariant !== 'single_page_signup_domains' ) || mergeable.length > 1 ) {
+	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
 	if (

@@ -21,6 +21,7 @@ export function hasDomainSignupProducts( products: DomainSignupProduct[] ): bool
 				product.volume !== 100 &&
 				! product.extra?.isGiftPurchase &&
 				! product.extra?.purchaseType &&
+				! product.extra?.domain_bundle_group_id &&
 				! product.extra?.mergeIdenticalItems
 		)
 	);

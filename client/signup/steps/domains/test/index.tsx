@@ -1,7 +1,6 @@
 /**
  * @vitest-environment jsdom
  */
-import { disable, enable } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -13,7 +12,6 @@ import { useQueryHandler } from 'calypso/components/domains/wpcom-domain-search/
 import StepWrapper from 'calypso/signup/step-wrapper';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import DomainSearchStep from '../';
-import { useDomainSignupCheckout } from '../use-domain-signup-checkout';
 
 vi.mock( 'calypso/signup/step-wrapper', () => ( {
 	default: vi.fn( ( props: { stepContent?: React.ReactNode } ) => props.stepContent ?? null ),
@@ -26,9 +24,6 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search/analytics', async () =>
 		typeof import( 'calypso/components/domains/wpcom-domain-search/analytics' )
 	>( 'calypso/components/domains/wpcom-domain-search/analytics' ) ),
 	recordUseYourDomainButtonClick: vi.fn( () => ( { type: 'TEST_USE_YOUR_DOMAIN_CLICK' } ) ),
-} ) );
-vi.mock( '../use-domain-signup-checkout', () => ( {
-	useDomainSignupCheckout: vi.fn( () => () => false ),
 } ) );
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
 vi.mock( 'calypso/components/domains/wpcom-domain-search/use-query-handler', () => {
@@ -69,64 +64,6 @@ function renderStep( props = baseProps, options = {} ) {
 }
 
 const LOGGED_IN_STATE = { currentUser: { id: 12345 } };
-
-describe( 'DomainSearchStep — single-page signup', () => {
-	const mockUseDomainSignupCheckout = useDomainSignupCheckout as Mock;
-
-	beforeEach( () => {
-		vi.clearAllMocks();
-		mockWPCOMDomainSearch.mockReturnValue( null );
-		enable( 'checkout/single-page-signup-domains' );
-	} );
-
-	afterEach( () => {
-		disable( 'checkout/single-page-signup-domains' );
-		mockUseDomainSignupCheckout.mockImplementation( () => () => false );
-	} );
-
-	const isOffered = ( props: Partial< typeof baseProps > = {}, renderOptions = {} ) => {
-		renderStep( { ...baseProps, ...props }, renderOptions );
-		const { hideViewCartButton } = mockWPCOMDomainSearch.mock.calls[ 0 ][ 0 ].config;
-		const options = mockUseDomainSignupCheckout.mock.calls.at( -1 )?.[ 0 ];
-		const opensCheckout = options?.isEnabled && ! options.isLoggedIn;
-		// The button goes only where Continue opens the new checkout.
-		expect( hideViewCartButton ).toBe( opensCheckout );
-		return opensCheckout;
-	};
-
-	it( 'is offered in the domain-only flow, behind its flag', () => {
-		expect( isOffered() ).toBe( true );
-		disable( 'checkout/single-page-signup-domains' );
-		expect( isOffered() ).toBe( false );
-	} );
-
-	it.each( [
-		[ 'another flow', { flowName: 'onboarding' } ],
-		[ 'Gravatar’s domain flow', { flowName: 'domain-for-gravatar' } ],
-		[ 'a site’s search', { queryObject: { siteSlug: 'example.wordpress.com' } } ],
-		[ 'a site’s search by ID', { queryObject: { siteId: '123' } } ],
-		[ 'the dashboard’s search', { queryObject: { dashboard: 'v2' } } ],
-	] )( 'is not offered in %s', ( _, props ) => {
-		expect( isOffered( props ) ).toBe( false );
-	} );
-
-	it( 'is not offered to signed-in buyers', () => {
-		expect( isOffered( {}, { initialState: LOGGED_IN_STATE } ) ).toBe( false );
-	} );
-
-	it( 'skips the signup steps when checkout takes the domains', () => {
-		const openCheckout = vi.fn( () => true );
-		mockUseDomainSignupCheckout.mockReturnValue( openCheckout );
-		const submitSignupStep = vi.fn();
-		const goToStep = vi.fn();
-
-		renderStep( { ...baseProps, submitSignupStep, goToStep } ).onContinue( [ domainItem ] );
-
-		expect( openCheckout ).toHaveBeenCalledWith( [ domainItem ] );
-		expect( submitSignupStep ).not.toHaveBeenCalled();
-		expect( goToStep ).not.toHaveBeenCalled();
-	} );
-} );
 
 describe( 'DomainSearchStep — domain-only checkout simplification', () => {
 	beforeEach( () => {

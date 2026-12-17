@@ -18,7 +18,6 @@ import {
 	canItemBeRemovedFromCart,
 	getPartnerCoupon,
 	getItemIntroductoryOfferDisplay,
-	groupBundleLineItems,
 	hasQuantityBreakdown,
 	isWpComProductRenewal,
 	returnModalCopyForProduct,
@@ -42,11 +41,9 @@ import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import { TermSelect } from './term-select';
-import type { RemoveCheckoutItem } from '../../../hooks/use-remove-from-cart-and-redirect';
 import type { PreviewSite } from '../../claim-preview/use-preview-site';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
-import type { ResponseCartProduct } from '@automattic/shopping-cart';
-import type { CartBundleLineItem } from '@automattic/wpcom-checkout';
+import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
 /**
@@ -76,7 +73,7 @@ export function CartCards( {
 	show = 'all',
 	preview,
 }: {
-	removeProductFromCart: RemoveCheckoutItem;
+	removeProductFromCart: RemoveProductFromCart;
 	onChangeSelection?: OnChangeItemVariant;
 	show?: 'all' | 'plans-in-summary' | 'all-but-plans' | 'preview';
 	/**
@@ -206,29 +203,6 @@ export function CartCards( {
 		);
 	};
 
-	const getRemoveBundle = ( { groupId, products: members }: CartBundleLineItem ) =>
-		members.every( ( product ) => canItemBeRemovedFromCart( product, responseCart ) ) ? (
-			<RemoveLink
-				name={ String( translate( 'Domain Bundle' ) ) }
-				title={ String( translate( 'Remove domain bundle' ) ) }
-				description={ translate(
-					'Removing this domain bundle will remove its %(domainCount)d domain from your cart.',
-					'Removing this domain bundle will remove all %(domainCount)d domains from your cart.',
-					{ count: members.length, args: { domainCount: members.length } }
-				) }
-				disabled={ isDisabled }
-				onRemove={ () => {
-					recordTracksEvent( 'calypso_domain_bundle_removed_from_cart', {
-						domain_bundle_group_id: groupId,
-						domain_count: members.length,
-					} );
-					removeProductFromCart( { bundleGroupId: groupId } ).catch( () => {
-						// CartMessages shows the error.
-					} );
-				} }
-			/>
-		) : undefined;
-
 	const planCards = plans.map( ( product, index ) => (
 		<PlanCard
 			// Changing the term replaces the product (a new uuid); keeping the
@@ -305,11 +279,9 @@ export function CartCards( {
 					siteId={ siteId }
 					hasSearch={ hasDomainSearch && ! preview }
 					hasFreeFirstYear={ isSignup && plansWithFreeDomain.length > 0 }
-					items={ groupBundleLineItems( listedDomains ) }
+					products={ listedDomains }
 					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
-					getRemove={ ( item ) =>
-						item.type === 'bundle' ? getRemoveBundle( item ) : getRemove( item.product )
-					}
+					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
 					planDomain={ planDomain }
