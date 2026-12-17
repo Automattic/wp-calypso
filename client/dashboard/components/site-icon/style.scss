@@ -1,7 +1,7 @@
 @import '@wordpress/base-styles/colors';
 @import '@wordpress/base-styles/variables';
 
-.site-icon,
+.dashboard-site-icon,
 .site-letter {
 	border-radius: $radius-medium;
 
@@ -10,7 +10,7 @@
 	}
 }
 
-.site-icon {
+.dashboard-site-icon {
 	display: block;
 	outline: 1px solid rgba($black, 0.04);
 	outline-offset: -1px;

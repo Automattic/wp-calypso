@@ -11,7 +11,7 @@ export default function AgencySiteIcon( { site, size }: { site: AgencySite; size
 	if ( ico ) {
 		return (
 			<img
-				className={ clsx( 'site-icon', className ) }
+				className={ clsx( 'dashboard-site-icon', className ) }
 				src={ ico }
 				alt=""
 				width={ size }

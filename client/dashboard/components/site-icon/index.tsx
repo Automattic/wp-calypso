@@ -35,7 +35,7 @@ export default function SiteIcon( { site, size = 48 }: { site: Site; size?: numb
 	if ( ico && ! isRedirect ) {
 		return (
 			<img
-				className={ clsx( 'site-icon', className ) }
+				className={ clsx( 'dashboard-site-icon', className ) }
 				src={ src }
 				alt={ site.name }
 				{ ...dims }
@@ -46,7 +46,9 @@ export default function SiteIcon( { site, size = 48 }: { site: Site; size?: numb
 	}
 
 	if ( isMigration ) {
-		return <SiteMigrationIcon className={ clsx( 'site-icon', className ) } size={ size } />;
+		return (
+			<SiteMigrationIcon className={ clsx( 'dashboard-site-icon', className ) } size={ size } />
+		);
 	}
 
 	return (
