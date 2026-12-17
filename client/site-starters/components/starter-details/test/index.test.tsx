@@ -2,9 +2,10 @@
  * @vitest-environment jsdom
  */
 import { siteStarterQuery, siteStartersQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMediaQuery } from '@wordpress/compose';
 import { useState } from 'react';
@@ -15,6 +16,10 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SiteStarterDetails } from '../index';
 import type { SiteStarter, SiteStarterQuestion, SiteStartersResponse } from '@automattic/api-core';
 
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	return { ...actual, isEnabled: vi.fn( actual.isEnabled ) };
+} );
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
 	useMediaQuery: vi.fn( () => false ),
@@ -33,7 +38,6 @@ const starter: SiteStarter = {
 	title: 'Neighbourhood bakery',
 	excerpt: 'A warm homepage with menu, opening hours and online orders.',
 	content: '<p>Everything a <strong>bakery</strong> needs.</p>',
-	user_prompt: 'Ask the owner for the bakery name.',
 	preview_url: 'https://neighbourhood-bakery-preview.wordpress.com',
 	images: [
 		{
@@ -173,7 +177,12 @@ describe( 'SiteStarterDetails', () => {
 		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
 		expect( prompt ).toContain( 'find out what the site is for' );
 		expect( prompt ).not.toContain( 'Questions:' );
-		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
+		expect( prompt ).not.toContain( 'interactive question tool' );
+		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
+		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
+		const claudePrompt = claudeUrl.searchParams.get( 'q' );
+		expect( claudePrompt ).toContain( 'copy the neighbourhood-bakery starter site' );
+		expect( claudePrompt ).toContain( 'interactive question tool' );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
 		expect( claude ).toAppearBefore( view );
@@ -350,9 +359,7 @@ describe( 'SiteStarterDetails', () => {
 			'sandbox',
 			frame.getAttribute( 'sandbox' )
 		);
-		const link = dialog.getByRole( 'link', { name: 'Open in a new tab' } );
-		expect( link ).toHaveAttribute( 'href', starter.preview_url );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		expect( dialog.queryByRole( 'link', { name: 'Open in a new tab' } ) ).not.toBeInTheDocument();
 		await user.click( dialog.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
 		expect( screen.getByTitle( title ) ).toBe( frame );
 	} );
@@ -401,12 +408,9 @@ describe( 'SiteStarterDetails', () => {
 		const frame = screen.getByTitle( title );
 		const controls = within( screen.getByRole( 'group', { name: 'Preview device' } ) );
 		const desktop = controls.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = controls.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = controls.getByRole( 'button', { name: 'Mobile preview' } );
+		expect( controls.getAllByRole( 'button' ) ).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement?.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( screen.getByTitle( title ) ).toBe( frame );
@@ -432,13 +436,12 @@ describe( 'SiteStarterDetails', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const dialog = within( await screen.findByRole( 'dialog' ) );
 		const desktop = dialog.getByRole( 'button', { name: 'Desktop preview' } );
-		const tablet = dialog.getByRole( 'button', { name: 'Tablet preview' } );
 		const mobile = dialog.getByRole( 'button', { name: 'Mobile preview' } );
 		const frame = dialog.getByTitle( 'Preview of Neighbourhood bakery' );
+		expect(
+			within( dialog.getByRole( 'group', { name: 'Preview device' } ) ).getAllByRole( 'button' )
+		).toEqual( [ desktop, mobile ] );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'true' );
-		await user.click( tablet );
-		expect( tablet ).toHaveAttribute( 'aria-pressed', 'true' );
-		expect( frame.parentElement ).toHaveAttribute( 'data-device', 'tablet' );
 		await user.click( mobile );
 		expect( mobile ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( desktop ).toHaveAttribute( 'aria-pressed', 'false' );
@@ -498,6 +501,38 @@ describe( 'SiteStarterDetails', () => {
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'closes the full preview with the browser’s Back button and stays on the starter', async () => {
+		const routerListener = vi.fn();
+		window.addEventListener( 'popstate', routerListener );
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		await screen.findByRole( 'dialog', { name: 'Full preview of Neighbourhood bakery' } );
+
+		act( () => window.history.back() );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( screen.getByRole( 'heading', { name: 'Neighbourhood bakery' } ) ).toBeVisible();
+		expect( routerListener ).not.toHaveBeenCalled();
+		window.removeEventListener( 'popstate', routerListener );
+	} );
+
+	it( 'leaves the full preview’s history entry when the dialog closes', async () => {
+		renderDetails();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+		const dialog = await screen.findByRole( 'dialog' );
+		const entry = window.history.state?.siteStarterFullPreview;
+		expect( entry ).toEqual( expect.any( String ) );
+
+		await userEvent.click(
+			within( dialog ).getByRole( 'button', { name: 'Back to Neighbourhood bakery' } )
+		);
+
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		await waitFor( () => expect( window.history.state?.siteStarterFullPreview ).not.toBe( entry ) );
+	} );
+
 	it( 'shows screenshots instead of a preview without a preview URL, cover first', async () => {
 		renderDetails( { data: { ...starter, preview_url: '' } } );
 		expect( screen.queryByTitle( 'Preview of Neighbourhood bakery' ) ).not.toBeInTheDocument();
@@ -522,7 +557,7 @@ describe( 'SiteStarterDetails', () => {
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build on WordPress.com' } );
 		expect( within( dialog ).getByRole( 'textbox', { name: nameQuestion.label } ) ).toBeVisible();
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
@@ -532,13 +567,13 @@ describe( 'SiteStarterDetails', () => {
 	it( 'keeps full preview above the questions when the window narrows', async () => {
 		const user = userEvent.setup();
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
-		await user.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 		await user.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs' );
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const preview = within( await screen.findByRole( 'dialog' ) );
 
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
-		await user.click( preview.getByRole( 'button', { name: 'Tablet preview' } ) );
+		await user.click( preview.getByRole( 'button', { name: 'Mobile preview' } ) );
 		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
 			'Full preview of Neighbourhood bakery'
 		);
@@ -549,11 +584,120 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
-	it( 'starts with only the starter and keeps the answers out of the address', async () => {
+	describe( 'when starter builds are enabled', () => {
+		beforeEach( () => {
+			vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'site-spec/example-runs' );
+		} );
+
+		afterEach( () => {
+			vi.mocked( isEnabled ).mockReset();
+		} );
+
+		it.each( [ 'desktop', 'mobile' ] )( 'posts the starter and answers on %s', async ( device ) => {
+			const user = userEvent.setup();
+			vi.mocked( useMediaQuery ).mockReturnValue( device === 'mobile' );
+			const story: SiteStarterQuestion = {
+				...nameQuestion,
+				id: 'story',
+				type: 'textarea',
+				label: 'Your story',
+				required: false,
+			};
+			const town = { ...nameQuestion, id: 'town', label: 'Your town' };
+			renderDetails( { data: { ...starter, questions: [ nameQuestion, story, town ] } } );
+			await user.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
+			const start = screen.getByRole< HTMLButtonElement >( 'button', {
+				name: 'Start with this design',
+			} );
+			const form = start.form!;
+			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
+			form.addEventListener( 'submit', submit );
+			await user.click( start );
+			expect( submit ).not.toHaveBeenCalled();
+
+			const [ name, bakeryName, location, background ] = screen.getAllByRole( 'textbox' );
+			expect( name ).toHaveAccessibleName( 'Site name' );
+			expect( bakeryName ).toHaveAccessibleName( nameQuestion.label );
+			expect( location ).toHaveAccessibleName( town.label );
+			expect( background ).toHaveAccessibleName( story.label );
+			await user.type( name, 'Crumbs' );
+			await user.type( bakeryName, 'Crumbs & Co' );
+			await user.click( start );
+			expect( submit ).not.toHaveBeenCalled();
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_site_starters_start_click',
+				expect.anything()
+			);
+			await user.type( location, 'Portland' );
+			await user.type( background, 'Bread{Enter}Cakes' );
+			await user.click( start );
+
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( form.method ).toBe( 'post' );
+			expect( form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec?ref=starters'
+			);
+			expect( Object.fromEntries( new FormData( form ) ) ).toEqual( {
+				starter: starter.slug,
+				'answers[0][title]': 'Site name',
+				'answers[0][answer]': 'Crumbs',
+				'answers[1][title]': nameQuestion.label,
+				'answers[1][answer]': 'Crumbs & Co',
+				'answers[2][title]': town.label,
+				'answers[2][answer]': 'Portland',
+				'answers[3][title]': story.label,
+				'answers[3][answer]': 'Bread\nCakes',
+			} );
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_site_starters_start_click', {
+				slug: starter.slug,
+				category: 'food-drink',
+				locale: 'en',
+			} );
+		} );
+
+		it( 'asks for a name without starter questions and preserves the locale', async () => {
+			renderDetails( { locale: 'es' } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
+			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Site name' } );
+			expect( name ).toBeRequired();
+			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			expect( name.form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec/es?ref=starters'
+			);
+		} );
+
+		it( 'asks for the name only once from full preview', async () => {
+			const user = userEvent.setup();
+			const siteName = { ...nameQuestion, id: 'site_name', label: 'Name your site' };
+			renderDetails( {
+				locale: 'es',
+				isLoggedIn: true,
+				data: { ...starter, questions: [ siteName ] },
+			} );
+			await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
+			const preview = within( await screen.findByRole( 'dialog' ) );
+			await user.click( preview.getByRole( 'button', { name: 'Start with this design' } ) );
+
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( screen.getAllByRole( 'textbox' ) ).toHaveLength( 1 );
+			const name = screen.getByRole< HTMLInputElement >( 'textbox', { name: 'Name your site' } );
+			await user.type( name, '   ' );
+			expect( name ).toBeInvalid();
+			expect( name.form ).toHaveAttribute(
+				'action',
+				'/setup/ai-site-builder-spec/site-spec?ref=starters'
+			);
+			expect( new FormData( name.form! ).get( 'answers[0][title]' ) ).toBe( 'Site name' );
+		} );
+	} );
+
+	it( 'keeps the signup link and AI prompt free of answers when starter builds are off', async () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
 		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
 		await userEvent.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Private' );
 
@@ -568,13 +712,13 @@ describe( 'SiteStarterDetails', () => {
 		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
 		expect( link.getAttribute( 'href' ) ).not.toMatch( /Private/ );
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
 	} );
 
 	it( 'asks the starter’s questions without a preview URL', async () => {
 		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 
 		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
 	} );
@@ -622,14 +766,14 @@ describe( 'SiteStarterDetails', () => {
 		}
 
 		renderWithProvider( <Switcher />, { queryClient } );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 
 		await userEvent.type(
 			screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ),
 			'Crumbs'
 		);
 		await userEvent.click( screen.getByRole( 'button', { name: 'Switch' } ) );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 
 		expect( screen.getByRole( 'heading', { level: 1, name: 'Coffee shop' } ) ).toBeVisible();
 		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toHaveValue(
@@ -645,16 +789,16 @@ describe( 'SiteStarterDetails', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	it( 'goes straight to signup from Build on WordPress.com when there are no questions', () => {
+	it( 'goes straight to signup from Start with this design when there are no questions', () => {
 		renderDetails( { data: { ...starter, questions: [] } } );
 
 		expect( screen.getByRole( 'button', { name: 'Build with AI' } ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Build on WordPress.com' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Start with this design' } ) ).toHaveAttribute(
 			'href',
 			'https://wordpress.com/start/?starter=neighbourhood-bakery'
 		);
 		expect(
-			screen.queryByRole( 'button', { name: 'Build on WordPress.com' } )
+			screen.queryByRole( 'button', { name: 'Start with this design' } )
 		).not.toBeInTheDocument();
 	} );
 
@@ -700,7 +844,7 @@ describe( 'SiteStarterDetails', () => {
 
 	it( 'shows the theme above the calls to action and questions', async () => {
 		renderDetails( { data: { ...themed, questions: [ nameQuestion ] } } );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Build on WordPress.com' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start with this design' } ) );
 
 		const theme = screen.getByText( /Based on the/ );
 		for ( const later of [

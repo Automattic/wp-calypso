@@ -51,6 +51,13 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	 * saved none. Without either, the server sets up the site itself.
 	 */
 	defaultSiteParams?: NewSiteParams;
+	/**
+	 * Whether a logged-out checkout that creates the buyer's account also creates
+	 * a site. Defaults to true. It's false when the buyer is only registering
+	 * domains: they get an account and no site, and `defaultSiteParams` and any
+	 * site details saved by an earlier flow are ignored.
+	 */
+	shouldCreateSite?: boolean;
 	contactDetails: ManagedContactDetails | undefined;
 	recaptchaClientId?: number;
 	/**

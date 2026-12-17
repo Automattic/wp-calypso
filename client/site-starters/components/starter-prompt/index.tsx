@@ -21,12 +21,15 @@ const AI_TOOLS = [
 		key: 'chatgpt',
 		name: 'ChatGPT',
 		logo: LOGO_BASE_URL + 'chatgpt.svg',
+		// ChatGPT shows its own question cards without being asked to.
+		namesQuestionTool: false,
 		getUrl: ( prompt: string ) => `https://chatgpt.com/?q=${ encodeURIComponent( prompt ) }`,
 	},
 	{
 		key: 'claude',
 		name: 'Claude',
 		logo: LOGO_BASE_URL + 'claude.svg',
+		namesQuestionTool: true,
 		getUrl: ( prompt: string ) => `https://claude.ai/new?q=${ encodeURIComponent( prompt ) }`,
 	},
 ];
@@ -34,7 +37,11 @@ const AI_TOOLS = [
 /**
  * The message the AI app starts with. It isn't translated, since it's written for the agent.
  */
-export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[] ): string {
+export function getStarterPrompt(
+	slug: string,
+	questions: SiteStarterQuestion[],
+	{ namesQuestionTool = false }: { namesQuestionTool?: boolean } = {}
+): string {
 	const labels = getSupportedQuestions( questions )
 		.filter( ( { label } ) => label.trim() )
 		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
@@ -43,16 +50,29 @@ export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[]
 		? 'While it copies, use what you already know about me to answer the questions below, and ask me about the rest, up to three at a time.'
 		: 'While it copies, find out what the site is for and what I want to change. Use what you already know about me, and ask me about the rest, up to three questions at a time.';
 
+	const how = namesQuestionTool
+		? 'Use your interactive question tool, with options to tap where that makes sense.'
+		: 'Make them quick to answer, with options to pick from where that makes sense.';
+
+	const wait = namesQuestionTool
+		? 'Wait for my reply before you continue.'
+		: 'End your message with the questions and wait for my reply.';
+
 	return [
 		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine.`,
-		`${ ask } Make them quick to answer, with options to pick from where that makes sense. I can skip any of them, or paste a link or text about me instead. End your message with the questions and wait for my reply.`,
+		`${ ask } ${ how } I can skip any of them, or paste a link or text about me instead. ${ wait }`,
 		'Then edit the text and images to fit my answers. Don’t make up facts about me or my business, and replace sample details I haven’t confirmed with something neutral.',
 		'When you’re done, give me the preview link and tell me how long it will stay up, what you could change next, and how to launch the site when I’m ready.',
 		...( labels.length ? [ 'Questions:', labels.join( '\n' ) ] : [] ),
 	].join( '\n\n' );
 }
 
-function AgentLinks( { prompt }: { prompt: string } ) {
+type StarterPromptSource = {
+	slug: string;
+	questions: SiteStarterQuestion[];
+};
+
+function AgentLinks( { slug, questions }: StarterPromptSource ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	return (
 		<div className="site-starter-prompt-modal__tools">
@@ -62,7 +82,7 @@ function AgentLinks( { prompt }: { prompt: string } ) {
 					key={ tool.key }
 					className="site-starter-prompt-modal__tool"
 					variant="secondary"
-					href={ tool.getUrl( prompt ) }
+					href={ tool.getUrl( getStarterPrompt( slug, questions, tool ) ) }
 					target="_blank"
 					rel="noopener noreferrer"
 					onClick={ () =>
@@ -95,14 +115,14 @@ function AgentLinks( { prompt }: { prompt: string } ) {
 
 type CopyStatus = 'copying' | 'copied' | 'failed' | 'recopied';
 
-type PromptModalProps = {
+type PromptModalProps = StarterPromptSource & {
 	prompt: string;
 	status: CopyStatus;
 	onCopy: () => void;
 	onClose: () => void;
 };
 
-function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
+function PromptModal( { slug, questions, prompt, status, onCopy, onClose }: PromptModalProps ) {
 	const locale = useLocale();
 	const promptId = useId();
 	const promptRef = useRef< HTMLTextAreaElement >( null );
@@ -139,7 +159,7 @@ function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
 			<p className="site-starter-prompt-modal__intro">
 				{ __( 'Choose an app to start a chat about this design.' ) }
 			</p>
-			<AgentLinks prompt={ prompt } />
+			<AgentLinks slug={ slug } questions={ questions } />
 
 			<div className="site-starter-prompt-modal__clipboard">
 				<div className="site-starter-prompt-modal__status" role="status">
@@ -206,7 +226,12 @@ function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
 }
 
 /** The sidebar and full preview use the same handoff to the visitor's AI app. */
-export function StarterPrompt( { prompt, className }: { prompt: string; className?: string } ) {
+export function StarterPrompt( {
+	slug,
+	questions,
+	className,
+}: StarterPromptSource & { className?: string } ) {
+	const prompt = getStarterPrompt( slug, questions );
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ status, setStatus ] = useState< CopyStatus | null >( null );
 	const attempt = useRef( 0 );
@@ -261,6 +286,8 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 			</Button>
 			{ status && (
 				<PromptModal
+					slug={ slug }
+					questions={ questions }
 					prompt={ prompt }
 					status={ status }
 					onCopy={ copyPrompt }

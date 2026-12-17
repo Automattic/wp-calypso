@@ -51,6 +51,10 @@ const expiringDomainsCanManageWarning = 'expiring-domains-can-manage';
 const expiringDomainsCannotManageWarning = 'expiring-domains-cannot-manage';
 const newTransfersWrongNSWarning = 'new-transfer-wrong-ns';
 
+// A domain in auction can still be renewed until it is sold or its renewal period ends.
+const isAuctionLocked = ( domain ) =>
+	domain.aftermarketAuction && ! domain.isRenewable && ! domain.isPendingRenewal;
+
 export class DomainWarnings extends PureComponent {
 	static propTypes = {
 		domains: PropTypes.array,
@@ -266,8 +270,8 @@ export class DomainWarnings extends PureComponent {
 			return null;
 		}
 
-		const expiredDomainsNotAuctionLocked = expiredDomains.filter(
-			( domain ) => ! domain.aftermarketAuction
+		const renewableExpiredDomains = expiredDomains.filter(
+			( domain ) => ! domain.aftermarketAuction || domain.isRenewable
 		);
 
 		const { translate, moment } = this.props;
@@ -282,7 +286,7 @@ export class DomainWarnings extends PureComponent {
 				context: 'Expired domain notice',
 				comment: '%(timeSince)s is something like "a year ago"',
 			} );
-			if ( expiredDomains[ 0 ].aftermarketAuction ) {
+			if ( isAuctionLocked( expiredDomains[ 0 ] ) ) {
 				text = translate(
 					'The domain {{strong}}%(domainName)s{{/strong}} expired %(timeSince)s. ' +
 						"It's no longer available to manage or renew. " +
@@ -318,8 +322,8 @@ export class DomainWarnings extends PureComponent {
 				key={ expiredDomainsCanManageWarning }
 				text={ text }
 			>
-				{ expiredDomainsNotAuctionLocked.length > 0
-					? this.renewLink( expiredDomainsNotAuctionLocked, this.onExpiredDomainsNoticeClick )
+				{ renewableExpiredDomains.length > 0
+					? this.renewLink( renewableExpiredDomains, this.onExpiredDomainsNoticeClick )
 					: this.expiredDomainLink( this.onExpiredDomainsNoticeClick ) }
 				{ this.trackImpression( expiredDomainsCanManageWarning, expiredDomains.length ) }
 			</Notice>
@@ -354,7 +358,7 @@ export class DomainWarnings extends PureComponent {
 					comment: '%(timeSince)s is something like "a year ago"',
 				}
 			);
-			if ( expiredDomains[ 0 ].aftermarketAuction ) {
+			if ( isAuctionLocked( expiredDomains[ 0 ] ) ) {
 				text = translate(
 					'The domain {{strong}}%(domainName)s{{/strong}} expired %(timeSince)s. ' +
 						"It's no longer available to manage or renew. " +

@@ -9,11 +9,12 @@ import tryTheme from '../try-theme';
 vi.mock( '@automattic/calypso-url', () => ( { browserLocation: { replace: vi.fn() } } ) );
 
 describe( 'try-theme flow', () => {
-	it( 'makes the site without asking for an account first', async () => {
+	it( 'signs the visitor in, or up, inside Stepper before making the site', async () => {
 		const steps = await tryTheme.initialize();
 
 		expect( steps ).toEqual( [ expect.objectContaining( { slug: STEPS.TRY_THEME_BUILD.slug } ) ] );
-		expect( steps[ 0 ] ).not.toHaveProperty( 'requiresLoggedInUser', true );
+		expect( steps[ 0 ] ).toHaveProperty( 'requiresLoggedInUser', true );
+		expect( tryTheme.__experimentalUseBuiltinAuth ).toBe( true );
 	} );
 
 	it( 'sends a visitor without a theme to the showcase', () => {

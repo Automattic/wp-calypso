@@ -284,6 +284,14 @@ export const STEPS = {
 			),
 	},
 
+	WORDPRESS_MIGRATION: {
+		slug: 'wordpress-migration',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-wordpress-migration' */ './steps-repository/wordpress-migration'
+			),
+	},
+
 	PICK_SITE: {
 		slug: 'sitePicker',
 		asyncComponent: () => import( './steps-repository/site-picker' ),

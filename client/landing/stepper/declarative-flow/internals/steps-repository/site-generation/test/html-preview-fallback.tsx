@@ -56,6 +56,7 @@ function documentResponse( route: string, html = content, runId = 'run-1', epoch
 			epoch,
 			route,
 			document_id: 'b'.repeat( 64 ),
+			ready: true,
 			format: 'dsl-html',
 			html: `<html><head></head><body>${ html }</body></html>`,
 			assets: {},
@@ -141,9 +142,10 @@ it( 'shows every page of a starter, and keeps them when the finishing phase star
 			...stream.state,
 			plan: null,
 			previews: {
-				'/': reference( '/', epoch ),
-				'/classes/yin/': reference( '/classes/yin/', epoch ),
-				'/_templates/page/': reference( '/_templates/page/', epoch ),
+				'/': { ...reference( '/', epoch ), ready: true },
+				'/classes/yin/': { ...reference( '/classes/yin/', epoch ), ready: true },
+				'/_templates/page/': { ...reference( '/_templates/page/', epoch ), ready: true },
+				'/still-writing/': reference( '/still-writing/', epoch ),
 			},
 		},
 	} );

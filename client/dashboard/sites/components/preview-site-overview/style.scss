@@ -69,6 +69,11 @@
 	inset-inline-start: 0;
 }
 
+.preview-site-overview__window-link {
+	position: absolute;
+	inset: 0;
+}
+
 // The cards under the hero: each fills its grid cell, with its words centered beside its picture,
 // and the picture moves under the words when the card is too narrow for both.
 .preview-site-overview__cards {

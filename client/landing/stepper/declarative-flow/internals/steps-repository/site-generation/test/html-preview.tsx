@@ -528,9 +528,15 @@ describe( 'Direct pages before homepage readiness', () => {
 		expect( isDirectStream( info ) ).toBe( expected );
 	} );
 
-	it( 'shows every page of a starter, which no plan names', async () => {
+	it( 'requests drafts for blurred starter previews, including nested pages that no plan names', async () => {
 		expect( isDirectStream( { graph: 'starter', mode: undefined } ) ).toBe( false );
-		expect( await requestedRoutes( { graph: 'starter', mode: undefined }, null ) ).toEqual(
+		const starterPages = Object.fromEntries(
+			Object.entries( previews ).map( ( [ route, page ] ) => [
+				route,
+				{ ...page, ready: route !== '/community/' },
+			] )
+		);
+		expect( await requestedRoutes( { graph: 'starter' }, null, starterPages ) ).toEqual(
 			new Set( [
 				'/',
 				'/community/',
@@ -544,11 +550,16 @@ describe( 'Direct pages before homepage readiness', () => {
 
 	async function requestedRoutes(
 		info: Partial< BuildWowStreamView[ 'info' ] >,
-		plan: StreamPlan | null
+		plan: StreamPlan | null,
+		references = previews
 	) {
 		global.fetch = vi.fn().mockImplementation( async ( url: string ) => ( {
 			ok: true,
-			json: async () => ( { ...payload, route: new URL( url ).searchParams.get( 'route' ) } ),
+			json: async () => ( {
+				...payload,
+				ready: true,
+				route: new URL( url ).searchParams.get( 'route' ),
+			} ),
 		} ) );
 		render(
 			<BuildHtmlPreview
@@ -558,7 +569,7 @@ describe( 'Direct pages before homepage readiness', () => {
 				stream={ {
 					...stream,
 					info: { ...stream.info, ...info },
-					state: { ...stream.state, plan, previews },
+					state: { ...stream.state, plan, previews: references },
 				} }
 			/>
 		);
@@ -759,6 +770,12 @@ it( 'accepts only bounded private-port statuses on the current channel', () => {
 		isPreviewFrameStatus( { v: 1, channel: 'current', type: 'status', homeReady: true }, 'current' )
 	).toBe( true );
 	expect(
+		isPreviewFrameStatus(
+			{ v: 1, channel: 'current', type: 'status', homeReady: false, hasPlaceholders: 'yes' },
+			'current'
+		)
+	).toBe( false );
+	expect(
 		isPreviewFrameStatus( { v: 1, channel: 'stale', type: 'status', homeReady: true }, 'current' )
 	).toBe( false );
 	expect(
@@ -957,6 +974,7 @@ it( 'sends only sanitized asset identities to the trusted runtime', () => {
 		{ [ imageSource ]: imageAsset }
 	);
 	expect( prepared?.meaningful ).toBe( true );
+	expect( prepared?.imageIds ).toEqual( [ imageAsset.id ] );
 	const doc = new DOMParser().parseFromString( prepared!.html, 'text/html' );
 	expect( doc.querySelector( 'script,[nonce],[data-preview-loaded],img[src]' ) ).toBeNull();
 	expect( doc.querySelector( 'img' )?.getAttribute( 'data-preview-image' ) ).toBe( imageAsset.id );
@@ -967,6 +985,14 @@ it( 'sends only sanitized asset identities to the trusted runtime', () => {
 			'<header><h1>A header by itself does not make a homepage preview.</h1></header>'
 		)?.meaningful
 	).toBe( false );
+} );
+
+it( 'counts a CSS-only photo once and leaves fonts out of page image readiness', () => {
+	const prepared = preparePreviewDocument(
+		`<style>@font-face{font-family:Heading;src:url("${ fontSource }")} .hero{background:url("${ imageSource }")}</style><main style="background:url(${ imageSource })">About</main>`,
+		{ [ imageSource ]: imageAsset, [ fontSource ]: fontAsset }
+	);
+	expect( prepared?.imageIds ).toEqual( [ imageAsset.id ] );
 } );
 
 it( 'preserves missing image slots and background references without allowing network URLs', () => {
@@ -1148,6 +1174,34 @@ it( 'offers a declined asset again only after capacity frees, within a budget', 
 	contentWindow.mockRestore();
 	global.MessageChannel = previousChannel;
 	factory.mockRestore();
+} );
+
+it( 'keeps a starter draft blurred until the notification and fetched document agree', async () => {
+	vi.useFakeTimers();
+	const starter = { ...stream, info: { ...stream.info, graph: 'starter' } };
+	global.fetch = vi
+		.fn()
+		.mockResolvedValueOnce( {
+			ok: true,
+			json: async () => ( { ...payload, ready: true, html: '<p>Draft</p>' } ),
+		} )
+		.mockResolvedValueOnce( { ok: true, json: async () => ( { ...payload, ready: false } ) } )
+		.mockResolvedValueOnce( { ok: true, json: async () => ( { ...payload, ready: true } ) } );
+	const { result, rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, starter ), {
+		initialProps: reference,
+	} );
+	await act( async () => {} );
+	expect( result.current.html ).toBe( '<p>Draft</p>' );
+	expect( result.current.ready ).toBe( false );
+	rerender( { ...reference, ready: true } );
+	await act( async () => {} );
+	expect( result.current.html ).toBe( '<p>Draft</p>' );
+	expect( result.current.ready ).toBe( false );
+	await act( async () => {
+		await vi.advanceTimersByTimeAsync( 1000 );
+	} );
+	expect( result.current.html ).toBe( payload.html );
+	expect( result.current.ready ).toBe( true );
 } );
 
 it( 'waits for fetched readiness and refetches when ready changes without an HTML revision', async () => {

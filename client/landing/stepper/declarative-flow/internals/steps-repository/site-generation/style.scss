@@ -147,6 +147,7 @@
 	fill: currentColor;
 }
 .site-generation__canvas {
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
@@ -192,9 +193,14 @@
 	position: absolute;
 	inset: 0;
 	display: flex;
+	align-items: flex-start;
 	overflow: hidden;
 	visibility: hidden;
 	pointer-events: none;
+
+	@include break-medium {
+		align-items: stretch;
+	}
 }
 
 .site-generation__canvas:has( .site-generation__waiting--live ) {

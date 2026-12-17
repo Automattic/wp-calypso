@@ -13,6 +13,7 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
 	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
@@ -37,6 +38,7 @@ class SocialSignupForm extends Component {
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
 		hideClaude: PropTypes.bool,
+		hideChatGPT: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -99,6 +101,7 @@ class SocialSignupForm extends Component {
 			shouldShowEmailButton,
 			showEnvelopeIcon,
 			hideClaude,
+			hideChatGPT,
 		} = this.props;
 
 		return [
@@ -132,6 +135,18 @@ class SocialSignupForm extends Component {
 				button: (
 					<ClaudeSocialButton
 						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
+				service: 'chatgpt',
+				enabled: config.isEnabled( 'sign-in-with-chatgpt' ) && ! hideChatGPT,
+				button: (
+					<ChatGPTSocialButton
+						key="social-signup-button-chatgpt"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
 						socialServiceResponse={ socialServiceResponse }

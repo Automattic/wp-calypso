@@ -43,7 +43,7 @@ vi.mock( 'calypso/signup/storageUtils', () => ( {
 const flow = 'site-migration';
 const from = 'https://example.com';
 const site = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
-const continued = { action: 'wp-migration', siteSlug: site.siteSlug };
+const continued = { action: 'wp-migration', ...site };
 const staticMigration = { action: 'static-migration', ...site, importSessionId: 'abc123' };
 
 const configureRequest = {
@@ -163,6 +163,7 @@ describe( 'SiteMigrationPrepare', () => {
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
 					action: 'wp-migration',
+					siteId: preview.siteId,
 					siteSlug: preview.siteSlug,
 				} )
 			);

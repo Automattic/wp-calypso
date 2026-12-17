@@ -56,7 +56,7 @@ describe( 'a domain added from the checkout search', () => {
 		expect( addDomainIn( 'single_page_signup', 123 ) ).toEqual( domain );
 	} );
 
-	it.each( [ 'faster_to_pay', 'price_clarity' ] as const )(
+	it.each( [ 'single_page_signup_domains', 'faster_to_pay', 'price_clarity' ] as const )(
 		'is left as it is in %s',
 		( variant ) => {
 			expect( addDomainIn( variant ) ).toEqual( domain );

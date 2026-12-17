@@ -1583,24 +1583,24 @@ describe( 'Site Migration Flow', () => {
 				} );
 			} );
 
-			it.each( [ 'wordpress', 'wix' ] )(
-				'drops an import problem for another address (%s)',
-				( platform ) => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/non-wordpress-source'
-					);
-					const from = 'https://other-source.example.com';
-					const destination = runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
-						query: { importIssue: 'refused' },
-						dependencies: { action: 'continue', from, platform, staticSiteImportable: true },
-					} );
-					expect( destination ).toMatchDestination( {
-						step: STEPS.SITE_MIGRATION_CHECK,
-						query: { from, platform, importIssue: '', preview: '' },
-					} );
-				}
-			);
+			it.each( [
+				[ 'wordpress', '1' ],
+				[ 'wix', '' ],
+			] )( 'drops an import problem for another address (%s)', ( platform, preview ) => {
+				vi.spyOn( config, 'isEnabled' ).mockImplementation(
+					( flag ) => flag === 'migration/non-wordpress-source'
+				);
+				const from = 'https://other-source.example.com';
+				const destination = runNavigation( {
+					from: STEPS.SITE_MIGRATION_IDENTIFY,
+					query: { importIssue: 'refused' },
+					dependencies: { action: 'continue', from, platform, staticSiteImportable: true },
+				} );
+				expect( destination ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_CHECK,
+					query: { from, platform, importIssue: '', preview },
+				} );
+			} );
 
 			describe( 'signed out', () => {
 				it( 'defers the destination to PICK_SITE, as the account’s sites are unknown', () => {
@@ -2098,14 +2098,15 @@ describe( 'Site Migration Flow', () => {
 			describe( 'leaving the prepare step', () => {
 				const newSite = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
 
-				it( 'opens the migration page, leaving the prepare step out of history', () => {
+				it( 'follows the migration in its own flow, leaving the prepare step out of history', () => {
 					runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'wp-migration', siteSlug: newSite.siteSlug },
+						dependencies: { action: 'wp-migration', ...newSite },
 					} );
 					expect( browserLocation.replace ).toMatchURL( {
-						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
+						path: '/setup/wordpress-migration/wordpress-migration',
+						query: { siteId: String( newSite.siteId ) },
 					} );
 					expect( browserLocation.assign ).not.toHaveBeenCalled();
 				} );

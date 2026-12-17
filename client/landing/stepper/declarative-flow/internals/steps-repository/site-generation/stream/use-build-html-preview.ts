@@ -36,6 +36,7 @@ export function useBuildHtmlPreview(
 	// fetched once the current load is done. A new page, epoch or run still
 	// starts over. Other modes restart the load on every revision.
 	const isDirect = !! stream && isDirectStream( stream.info );
+	const isStarter = stream?.info.graph === 'starter';
 	const revision = `${ documentId }:${ ready }`;
 	const scope = isDirect ? key : `${ key }:${ revision }`;
 	const latest = useRef( revision );
@@ -97,6 +98,7 @@ export function useBuildHtmlPreview(
 					body.run_id !== runId ||
 					body.route !== route ||
 					body.epoch !== epoch ||
+					( isStarter && ready && body.ready !== true ) ||
 					body.format !== 'dsl-html' ||
 					typeof body.document_id !== 'string' ||
 					! /^[a-f0-9]{64}$/.test( body.document_id ) ||
@@ -113,7 +115,7 @@ export function useBuildHtmlPreview(
 					key,
 					documentId: body.document_id,
 					html: body.html,
-					ready: body.ready === true,
+					ready: body.ready === true && ( ! isStarter || ready === true ),
 					assets: parsePreviewAssets( body.assets, snapshotUrl ),
 				} );
 				failures = 0;
@@ -185,7 +187,7 @@ export function useBuildHtmlPreview(
 		};
 		// The scope stands in for documentId and ready, which restart only a non-Direct load.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ previewUrl, snapshotUrl, runId, route, epoch, authorize, key, isDirect, scope ] );
+	}, [ previewUrl, snapshotUrl, runId, route, epoch, authorize, key, isDirect, isStarter, scope ] );
 	useEffect( () => {
 		refresh.current?.();
 	}, [ revision ] );

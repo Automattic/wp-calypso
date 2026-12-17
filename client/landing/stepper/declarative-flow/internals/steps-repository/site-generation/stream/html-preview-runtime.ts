@@ -11,12 +11,17 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const MAX_ASSETS = 96;
   const MAX_BYTES = 33554432;
   const WIDTH = 1040;
+  const CARD_HEIGHT = WIDTH * 10 / 16;
   // The host redirects at most 2600ms after completion; the 1150ms sheen must start in time.
   const SETTLE_BUDGET = 1250;
   const DECODE_TIMEOUT = 3000;
+  const DEAL_INTERVAL = 440;
+  const DECK_HOLD = 1800;
+  const CARD_IMAGE_TIMEOUT = 8000;
   const MAX_BACKGROUND_REVEALS = 6;
   const pages = new Map();
   const resources = new Map();
+  const failedImages = new Set();
   const pending = new Map();
   const motions = new Set();
   const hidden = new Set();
@@ -24,10 +29,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const timers = new Set();
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let port = null, active = false, complete = false, finishing = false, early = false, continues = false;
+  let port = null, active = false, complete = false, finishing = false, early = false, starter = false;
+  let dealt = 0, nextDeal = 0, deckEnd = 0;
   let version = 0, bytes = 0, frame = 0, disposed = false;
-  let waitingText = '', imageErrorText = '';
-  let homeReady = false, homeTimer = null;
+  let waitingText = '', nextPageText = '', imageErrorText = '';
+  let homeReady = false, hasPlaceholders = false, homeTimer = null;
   let completeAt = null;
   let presentation = 'building', presenting = false, needsLayout = false;
   // One walk down the homepage and back to its top while the host polishes
@@ -61,6 +67,15 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     '.preview-page{position:absolute;left:0;top:0;width:1040px;transform-origin:0 0}',
     '.preview-surface{position:relative;width:1040px;isolation:isolate;background:Canvas;box-shadow:0 1px 4px color-mix(in srgb,CanvasText 10%,transparent)}',
     '.preview-host{display:block;container-type:inline-size;width:1040px}',
+    '.is-deck .preview-page{height:'+CARD_HEIGHT+'px;transition:transform 350ms cubic-bezier(.23,1,.32,1)}',
+    '.is-deck .preview-surface{height:100%;overflow:hidden;border-radius:24px;outline:1px solid rgb(0 0 0 / 8%);outline-offset:-1px;box-shadow:0 0 0 5px white,0 8px 16px rgb(0 0 0 / 10%),0 28px 64px rgb(0 0 0 / 18%)}',
+    '.is-deck .preview-host{height:100%;overflow:clip;transition:filter 520ms ease-in-out,opacity 520ms ease}',
+    '.is-deck .is-pending{animation:preview-deal 420ms cubic-bezier(.23,1,.32,1) backwards}',
+    '@keyframes preview-deal{from{opacity:0;translate:0 60px;rotate:-4deg;scale:.86}}',
+    '.is-deck .is-pending .preview-host{filter:blur(16px);opacity:.82}',
+    '.is-deck .is-empty .preview-host{background:linear-gradient(#d6d9df 0 0) 12% 32%/48% 8%,linear-gradient(#d6d9df 0 0) 10% 46%/36% 8%,linear-gradient(#e4e7eb 0 0) center bottom/100% 32%;background-repeat:no-repeat}',
+    '.is-deck .is-pending .preview-surface:after{content:"";position:absolute;inset:0;background:white;opacity:0;animation:preview-pulse 2.4s ease-in-out infinite}',
+    '@keyframes preview-pulse{50%{opacity:.19}}',
     '.preview-title{position:absolute;font:12px/18px system-ui,sans-serif;color:GrayText;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.preview-waiting{position:absolute;inset:35% 20% auto;text-align:center;color:GrayText;font-size:13px}',
     '.preview-flights{position:absolute;inset:0;pointer-events:none;z-index:5}',
@@ -154,10 +169,16 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (disposed || presenting || !active || document.hidden) return;
     const home=pages.get('/');
     if (!home || !home.meaningful || (!home.ready && !complete && !finishing) || (home.featurePending && !complete && !media.matches)) return;
+    if (starter && presentation==='building') {
+      if (media.matches || complete || !pagesAreFinal() || Array.from(pages.values()).some(page=>!page.revealed)) return;
+      // Let the last photograph land before opening the finished site for its tour.
+      const hold=nextDeal+DECK_HOLD-performance.now();
+      if (hold>0) { later(advancePresentation,hold);return; }
+    }
     if (media.matches || complete) {
       presentation='showcase';releaseBufferedPages();layout(false).then(checkCompletion);return;
     }
-    // Direct and starter pages already show side by side while they are written.
+    // Direct pages already show side by side while they are written.
     const final=pagesAreFinal();
     if (early && !final) return;
     const returning=presentation==='building';
@@ -199,8 +220,12 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function emitStatus() {
     const home = pages.get('/');
-    const ready = !!(home && home.meaningful);
-    if (homeReady !== ready) { homeReady = ready; send('status', { homeReady:ready }); }
+    // Placeholders can take over the canvas, but only a real preview merits the completion delay.
+    const ready = starter ? Array.from(pages.values()).some(page=>page.revealed) : !!(home && home.meaningful);
+    const placeholders=starter && !ready && !complete && rosterOrder.length>0;
+    if (homeReady===ready && hasPlaceholders===placeholders) return;
+    homeReady=ready;hasPlaceholders=placeholders;
+    send('status', placeholders ? {homeReady:false,hasPlaceholders:true} : {homeReady:ready});
   }
   function resourceUrl(id) { const asset=resources.get(id); return asset && asset.ready ? asset.url : ''; }
   const imagePlaceholder='linear-gradient(110deg,color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 4%,transparent))';
@@ -283,6 +308,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (!body) return false;
     const copy = body.cloneNode(true);
     copy.querySelectorAll('header,nav,footer,style').forEach(node => node.remove());
+    if (starter) return !!(copy.querySelector('main')?.textContent.trim() || copy.querySelector('h1,h2,img[data-preview-image]'));
     return !!copy.querySelector('h1,h2') && copy.textContent.trim().length >= 30 && !!copy.querySelector('p,section,img[data-preview-image]');
   }
   function nodeKey(node,keyed) {
@@ -320,15 +346,17 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function makePage(route, title, epoch) {
     const position = document.createElement('div'); position.className = 'preview-page';
+    position.hidden=starter;
     const surface = document.createElement('div'); surface.className = 'preview-surface';
     const host = document.createElement('div'); host.className = 'preview-host'; host.setAttribute('inert','');
     const shadow = host.attachShadow({mode:'closed'});
     surface.append(host); position.append(surface); scene.insertBefore(position, flightLayer);
     const label = document.createElement('div'); label.className = 'preview-title'; label.textContent = title;
+    label.hidden=starter;
     scene.insertBefore(label, flightLayer);
     const fonts = document.createElement('style'); document.head.append(fonts);
     const familyNames=new Map();familyNames.prefix=String(pages.size)+'-'+Math.random().toString(36).slice(2,10);
-    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
+    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:!starter && route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
     page.observer = new ResizeObserver(() => {
       if (!page.root || !active) return;
       const height = Math.max(page.root.offsetHeight,page.root.scrollHeight);
@@ -357,6 +385,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (hidden.has(node)) node.style.visibility='hidden';
     });
     page.root.querySelectorAll('img[data-preview-image]').forEach(image => {
+      if (starter) image.loading='eager';
       const url = resourceUrl(image.getAttribute('data-preview-image'));
       if (url && image.getAttribute('src') !== url) image.setAttribute('src',url);
       if (image.hasAttribute('data-preview-observed')) return;
@@ -367,6 +396,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (!image.isConnected || !image.complete || !image.naturalWidth || image.hasAttribute('data-preview-loaded')) return;
           image.setAttribute('data-preview-loaded','');
+          if (starter) { reframe();return; }
           if (active && !document.hidden && !media.matches) {
             const animation=image.animate([{opacity:0},{opacity:1}],{duration:720,easing:'cubic-bezier(.4,0,.2,1)'});
             reveals.add(animation);
@@ -378,28 +408,37 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
         }));
       }
       image.addEventListener('load',reveal);
-      image.addEventListener('error',() => { image.setAttribute('data-preview-error',''); if (!image.getAttribute('alt') && imageErrorText) image.setAttribute('alt',imageErrorText); checkCompletion(); });
+      image.addEventListener('error',() => {
+        image.setAttribute('data-preview-error','');
+        if (!image.getAttribute('alt') && imageErrorText) image.setAttribute('alt',imageErrorText);
+        if (starter) reframe();
+        checkCompletion();
+      });
       if (image.complete) reveal();
     });
   }
   // An epoch counts the starts of the writing and the finishing phase, such as 1:0.
   function isFinishOf(epoch, earlier) {
     const counts=epoch.split(':');
-    return continues && counts[1]==='1' && earlier===counts[0]+':0';
+    return starter && counts[1]==='1' && earlier===counts[0]+':0';
   }
   function updatePage(packet, arrivals) {
     let page = pages.get(packet.route);
-    if (page && page.epoch !== packet.epoch && !isFinishOf(packet.epoch,page.epoch)) { removePage(page); page=null; }
+    if (page?.epoch && page.epoch !== packet.epoch && !isFinishOf(packet.epoch,page.epoch)) { removePage(page); page=null; }
     if (!page) page=makePage(packet.route,packet.title,packet.epoch);
     page.epoch=packet.epoch;
     page.title=packet.title; page.label.textContent=packet.title;
     page.documentId=packet.documentId;page.ready=packet.ready===true;
+    if (starter && !page.revealed) {
+      page.imageIds=packet.imageIds || [];
+      page.waitUntil=performance.now()+CARD_IMAGE_TIMEOUT;
+    }
     if (page.html === packet.html) { page.revision=packet.revision; return; }
     const next=parse(packet.html);
     const nextSections=anchors(next);
     const nextIds=nextSections ? nextSections.map(node => node.id) : null;
     const oldIds=page.ids;
-    if (page.route==='/') {
+    if (!starter && page.route==='/') {
       const now=performance.now();
       (nextSections || []).forEach(node=>{
         const previous=page.sections.get(node.id);
@@ -421,6 +460,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     internal.textContent=imageStyle;
     applyResources(page);
     page.observer.observe(page.root);
+    if (starter) return;
     if (stable && nextIds) {
       const oldSet=new Set(oldIds || []);
       anchors(page.root).forEach(node => { if (!oldSet.has(node.id)) arrivals.push({page:page,node:node}); });
@@ -431,10 +471,124 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
   }
   function removePage(page) {
-    if (page.route==='/') { presentation='building';pages.forEach(item=>{item.revealed=item.route==='/';}); }
+    if (page.route==='/' && !starter) { presentation='building';pages.forEach(item=>{item.revealed=item.route==='/';}); }
     page.observer.disconnect(); page.position.remove(); page.label.remove(); page.fonts.remove(); pages.delete(page.route);
   }
+  // Same centers, angles and scales as the 16:10 StarterDeck on the directory cards.
+  // On a portrait canvas, spread the cards down the screen instead.
+  const deckSlots=[
+    [[0,0,-4,.82]],
+    [[-11,-8,-5,.67],[13,11,6,.61]],
+    [[-13,-11,-4,.62],[20,-11,8,.48],[-4,16,2,.54]],
+    [[-13.5,-11,-5,.62],[25,-20,7,.395],[-23.5,22,5,.41],[8,21,-4,.445]]
+  ];
+  const portraitSlots=[
+    [[0,0,-4,.88]],
+    [[-5,-23,-5,.8],[10,23,6,.71]],
+    [[-5,-31,-5,.78],[12,1,7,.64],[-10,33,-4,.67]],
+    [[-6,-36,-5,.76],[14,-12,7,.6],[-16,17,5,.54],[9,37,-4,.64]]
+  ];
+  // Continue below the directory composition, alternating the tilt and offset every row.
+  function nextDeckSlot(index,portrait) {
+    const right=index%2===1;
+    const row=Math.floor(index/2);
+    const offset=row%2?-3:3;
+    if (portrait) return [(right?12:-12)+offset,68+31*index,right?5:-5,.62];
+    const angle=(right?5:-5)*(row%2?-1:1);
+    return [(right?20:-20)+offset,57+37*row+(right?7:0),angle,right ? .42 : .44];
+  }
+  function waitingForImages(page) {
+    if (page.imageIds.some(id=>!resourceUrl(id) && !failedImages.has(id))) return true;
+    const images=page.root.querySelectorAll('img[data-preview-image]:not([data-preview-loaded]):not([data-preview-error])');
+    return Array.from(images).some(image=>!failedImages.has(image.dataset.previewImage));
+  }
+  function layoutDeck() {
+    scene.dataset.presentation=presentation;
+    // Measure before unhiding a card, so it never transitions from its unscaled size.
+    const width=viewport.clientWidth,height=viewport.clientHeight;
+    const now=performance.now(), moving=!media.matches && !complete;
+    let wake=Infinity;
+    waiting.hidden=true;
+    // A route can be announced before its first HTML. Its card survives every draft.
+    for (const route of rosterOrder) {
+      if (!pages.has(route)) makePage(route,'',null);
+    }
+    const home=pages.get('/');
+    const companions=Array.from(pages.values()).filter(page=>page!==home);
+    const cards=[home];
+    function settled(page) {
+      if (page.revealed) return true;
+      if (!page.ready || !page.meaningful) return false;
+      if (now>=page.waitUntil || !waitingForImages(page)) return true;
+      wake=Math.min(wake,page.waitUntil);
+      return false;
+    }
+    function show(page,ready) {
+      if (!page.order) {
+        page.order=++dealt;
+        page.focusAfter=now+DEAL_INTERVAL;
+      }
+      if (!page.revealed && ready) {
+        const due=moving?Math.max(nextDeal,page.focusAfter):0;
+        if (due>now) wake=Math.min(wake,due);
+        else {
+          page.revealed=true;
+          nextDeal=now+(moving?DEAL_INTERVAL:0);
+        }
+      }
+      page.position.hidden=(!active && moving) || (complete && !page.ready);
+      page.position.classList.toggle('is-empty',!page.meaningful);
+      page.position.classList.toggle('is-pending',!page.revealed);
+      page.position.setAttribute('role','img');
+      page.position.setAttribute('aria-label',page.revealed?page.title:page===home?waitingText:nextPageText);
+      if (page.revealed) page.root.setAttribute('data-preview-settled','');
+    }
+    if (home) show(home,settled(home));
+    // Keep one upcoming draft. A different page that finishes first gets its
+    // own slot rather than replacing the draft that is already on screen.
+    let waitingForPage=false, focusing=false;
+    companions.sort((a,b)=>(a.order || dealt+1)-(b.order || dealt+1));
+    for (const page of companions) {
+      const ready=settled(page);
+      if (!page.order && waitingForPage && (focusing || !ready)) continue;
+      show(page,ready);
+      cards.push(page);
+      if (!page.revealed) {
+        waitingForPage=true;
+        if (ready) focusing=true;
+      }
+    }
+    if (Number.isFinite(wake)) later(reframe,wake-now);
+    emitStatus();
+    if (!width || !height) return Promise.resolve();
+    const portrait=height>width*1.1;
+    const size=Math.min(width*.92,height*(portrait ? .73 : 1.44),1320);
+    const layouts=portrait?portraitSlots:deckSlots;
+    const slots=layouts[Math.min(companions.length,layouts.length-1)];
+    const center='translate('+(-WIDTH/2)+'px,'+(-CARD_HEIGHT/2)+'px)';
+    let bottom=height;
+    cards.forEach((page,index)=>{
+      if (!page) return;
+      const [dx,dy,angle,scale]=slots[index] || nextDeckSlot(index-slots.length,portrait);
+      const x=width/2+size*dx/100, y=height/2+size*dy/(portrait?100:160);
+      page.position.style.zIndex=String(index===0?2:index===1?1:index+1);
+      page.position.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+size*scale/WIDTH+') '+center;
+      if (!page.position.hidden) {
+        // Leave room for the rotated corners and the shadow below the last card.
+        bottom=Math.max(bottom,Math.ceil(y+size*scale*.38+height*.05));
+      }
+    });
+    const follow=!tourInterrupted && (cameraFrame || viewport.scrollTop>=deckEnd-2);
+    scene.style.height=bottom+'px';
+    const end=bottom-height;
+    if (active && follow && end!==deckEnd) glideTo(end,DEAL_INTERVAL);
+    deckEnd=end;
+    return Promise.resolve();
+  }
   function layout(animate,duration=360) {
+    const deck=starter && presentation==='building';
+    scene.classList.toggle('is-deck',deck);
+    if (deck) return layoutDeck();
     animate=animate && pagesAreFinal();
     const home=pages.get('/');
     if ((complete || media.matches) && (complete || (home && home.ready))) {
@@ -442,6 +596,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     }
     scene.dataset.presentation=presentation;
     pages.forEach(page => {
+      if (starter) {
+        page.position.style.zIndex='';
+        page.position.removeAttribute('role');
+        page.position.removeAttribute('aria-label');
+      }
       if (page.root) page.root.toggleAttribute('data-preview-settled',complete);
       page.position.hidden=!page.meaningful || !page.revealed;
       page.label.hidden=page.position.hidden || (page.route==='/' && presentation==='returning');
@@ -458,6 +617,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const mainHeight=Math.max(1,usable-(companionHeight?companionHeight+gap:0));
     const mainWidth=Math.max(1,companions.length && !narrow?(width-gap)/1.6:Math.min(936,width));
     const moves=[],placements=[];
+    if (starter && presentation==='returning' && !tourInterrupted) moves.push(glideTo(0,duration));
     function place(page,x,y,scale) {
       const old=page.position.style.transform;
       const transform='translate('+x+'px,'+y+'px) scale('+scale+')';
@@ -614,6 +774,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     pending.forEach(packet => updatePage(packet,arrivals));pending.clear();
     if (tour && !pagesAreFinal()) stopTour();
     emitStatus(); if (pressure && pruneResources(true)) pressure=false;
+    if (starter) { layout(false).then(()=>{advancePresentation();checkCompletion();});return; }
     const moving=active && !complete && !document.hidden && !media.matches;
     releaseEarlyPages();
     const selected=homepageArrivals(moving);
@@ -670,8 +831,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     entry.ready=true;
     pages.forEach(page => {
       applyResources(page);
-      if (image && page.html.includes(id)) revealBackgrounds(page, entry.url);
+      if (!starter && image && page.html.includes(id)) revealBackgrounds(page, entry.url);
     });
+    if (starter) reframe();
     checkCompletion();
   }
   function addAssets(batch) {
@@ -711,7 +873,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const budget=Math.max(0,completeAt+SETTLE_BUDGET-now);
     let index=0;
     pages.forEach(page => {
-      if (!page.meaningful || page.polished || page.polishing) return;
+      if (!page.meaningful || (starter && !page.revealed) || page.polished || page.polishing) return;
       // Failed images are settled; missing or still-decoding ones only delay the cue within the budget.
       const images=Array.from(page.root.querySelectorAll('img[data-preview-image]'));
       const unsettled=images.some(image=>!image.hasAttribute('data-preview-loaded') && !image.hasAttribute('data-preview-error'));
@@ -837,12 +999,13 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (typeof data.active!=='boolean' || typeof data.generating!=='boolean' || typeof data.complete!=='boolean') return;
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
-    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true; continues=data.continues===true;
+    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true; starter=data.starter===true;
     finalPages=Array.isArray(data.finalPages)?data.finalPages:null;
     if (complete || !active || !pagesAreFinal()) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
     if (!complete) completeAt=null;
     waitingText=typeof data.waiting==='string'?data.waiting.slice(0,180):'';
+    nextPageText=typeof data.nextPage==='string'?data.nextPage.slice(0,180):'';
     imageErrorText=typeof data.imageError==='string'?data.imageError.slice(0,180):'';
     if (changed || !active || complete) cancelMotion();
     pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});
@@ -854,15 +1017,41 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const data=event.data;
     if (!data || data.v!==1 || data.channel!==channel || typeof data.type!=='string') return;
     if(data.type==='render') {
+      if (data.imageIds!==undefined && (!Array.isArray(data.imageIds) || data.imageIds.length>MAX_ASSETS ||
+        data.imageIds.some(id=>typeof id!=='string' || !/^[a-f0-9]{64}$/.test(id)))) return;
       if (typeof data.route!=='string' || data.route.length>200 || !/^\/[^\s?#\\]*$/.test(data.route) || typeof data.epoch!=='string' || !/^\d+:\d+$/.test(data.epoch) || !Number.isSafeInteger(data.revision) || data.revision<1 || typeof data.html!=='string' || !data.html.length || data.html.length>MAX_HTML || typeof data.title!=='string' || data.title.length>100 || (!pages.has(data.route) && !pending.has(data.route) && pages.size+pending.size>=24))return;
       const previous=pending.get(data.route)||pages.get(data.route);
-      if(previous){const a=previous.epoch.split(':').map(Number),b=data.epoch.split(':').map(Number);if(b[0]<a[0] || (b[0]===a[0] && b[1]<a[1]) || (data.epoch===previous.epoch && data.revision<=previous.revision))return;}
-      if(previous && data.epoch!==previous.epoch && !isFinishOf(data.epoch,previous.epoch))cancelMotion();
+      if(previous?.epoch){
+        const a=previous.epoch.split(':').map(Number),b=data.epoch.split(':').map(Number);
+        if(b[0]<a[0] || (b[0]===a[0] && b[1]<a[1]) || (data.epoch===previous.epoch && data.revision<=previous.revision))return;
+        const continues=data.epoch===previous.epoch || isFinishOf(data.epoch,previous.epoch);
+        if(starter && continues && previous.ready && data.ready!==true)return;
+        if(!continues)cancelMotion();
+      }
       pending.set(data.route,data);if(!active || document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;flush();}else if(!frame)frame=requestAnimationFrame(flush);
+    } else if (starter && data.type==='image-failed' && /^[a-f0-9]{64}$/.test(data.id)) {
+      failedImages.add(data.id);
+      reframe();
     } else if(data.type==='assets')addAssets(data.assets);
     else if(data.type==='config')config(data);
     else if(data.type==='focus' && typeof data.route==='string' && data.route.length<=200 && /^\/[^\s?#\\]*$/.test(data.route))focusPage(data.route);
-    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const reordered=data.routes.join('\n')!==rosterOrder.join('\n');rosterOrder=data.routes.slice();const signature=data.routes.slice().sort().join('\n');if(signature===roster){if(early && reordered && !presenting)layout(false);return;}roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
+    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){
+      if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;
+      const routes=data.routes.slice();
+      // A starter's first preview can be an inner page, before the homepage has a document.
+      if(starter && routes.length && routes.length<24 && !routes.includes('/'))routes.unshift('/');
+      const reordered=routes.join('\n')!==rosterOrder.join('\n');
+      rosterOrder=routes;
+      const signature=routes.slice().sort().join('\n');
+      if(signature===roster){if(early && reordered && !presenting)layout(false);return;}
+      roster=signature;
+      if(Array.from(pages.keys()).some(route=>!routes.includes(route)))cancelMotion();
+      pages.forEach(page=>{if(!routes.includes(page.route))removePage(page);});
+      pending.forEach((_,route)=>{if(!routes.includes(route))pending.delete(route);});
+      if(pruneResources(true))pressure=false;
+      emitStatus();
+      if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});
+    }
   }
   function connect(event) {
     if(event.source!==parent || event.origin!==parentOrigin || !event.data || event.data.v!==1 || event.data.channel!==channel || event.data.type!=='connect' || event.ports.length!==1 || port)return;
