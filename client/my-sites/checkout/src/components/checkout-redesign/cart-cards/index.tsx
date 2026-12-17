@@ -225,9 +225,25 @@ export function CartCards( {
 		.domain_to_bundle;
 
 	if ( show === 'preview' ) {
+		// No dialog: picking the domain again is just as quick.
+		const removePreviewDomain =
+			previewProduct && ! isDisabled && canItemBeRemovedFromCart( previewProduct, responseCart )
+				? () => {
+						recordTracksEvent( 'calypso_checkout_composite_delete_product', {
+							product_name: previewProduct.product_slug,
+						} );
+						removeProductFromCart( previewProduct.uuid ).catch( () => {
+							// CartMessages shows the error.
+						} );
+					}
+				: undefined;
 		return (
 			preview && (
-				<PreviewSiteCard site={ preview.site } domain={ preview.domain }>
+				<PreviewSiteCard
+					site={ preview.site }
+					domain={ preview.domain }
+					onRemoveDomain={ removePreviewDomain }
+				>
 					{ previewProduct ? (
 						<PreviewDomainTerms
 							product={ previewProduct }
@@ -236,7 +252,6 @@ export function CartCards( {
 							planName={ plans[ 0 ]?.product_name }
 							isPlanDomain={ !! planDomain && planDomain === previewProduct.meta }
 							isFreeYearUnsettled={ !! planDomain && listedDomains.length > 0 }
-							remove={ getRemove( previewProduct ) }
 						/>
 					) : (
 						plansWithFreeDomain.length > 0 && (

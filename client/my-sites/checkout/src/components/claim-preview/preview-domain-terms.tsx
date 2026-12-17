@@ -1,24 +1,26 @@
+import { Icon, calendar, chevronDown } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useDomainRow } from '../checkout-redesign/cart-cards/domains-card';
-import type { ReactNode } from 'react';
 
-/** Under the preview's address: how long its domain is registered for, and what it costs. */
-export function PreviewDomainTerms( {
-	remove,
-	...props
-}: Parameters< typeof useDomainRow >[ 0 ] & { remove: ReactNode } ) {
-	const { was, price, line, note, select } = useDomainRow( props );
+/**
+ * Under the preview's address, in a box like it: how long its domain is registered
+ * for, and what it costs today. The summary says what it renews at. The menu itself lies over the box, unseen,
+ * so pressing anywhere opens it.
+ */
+export function PreviewDomainTerms( props: Parameters< typeof useDomainRow >[ 0 ] ) {
+	const { was, price, line, note, length, select } = useDomainRow( props );
 	return (
-		<div className="claim-preview-terms">
-			<div className="claim-preview-terms__row">
-				{ select || <span>{ note }</span> }
-				<span className="claim-preview-terms__price">
-					{ was && <s>{ was }</s> } { price }
-				</span>
-			</div>
-			<div className="claim-preview-terms__row is-muted">
-				<span>{ line }</span>
-				{ remove }
-			</div>
+		<div className={ clsx( 'claim-preview-terms', select && 'has-menu' ) }>
+			<Icon icon={ calendar } size={ 20 } />
+			{ /* The menu's own options say the length and the price. */ }
+			<span className="claim-preview-terms__text" aria-hidden={ !! select }>
+				{ select ? length : ( note ?? line ) }
+			</span>
+			<span className="claim-preview-terms__price" aria-hidden={ !! select }>
+				{ was && <s>{ was }</s> } { price }
+			</span>
+			{ select && <Icon icon={ chevronDown } size={ 20 } /> }
+			{ select }
 		</div>
 	);
 }

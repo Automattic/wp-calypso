@@ -216,6 +216,8 @@ export function useDomainRow( {
 		price: formatPrice( price, currency ),
 		line,
 		note,
+		/** The registration length in the cart, e.g. "One year". */
+		length: variants.find( isInCart )?.variantLabel.noun,
 		select: ! isGiftOrRenewal &&
 			! product.extra?.hideProductVariants &&
 			variants.length > 1 &&
@@ -239,9 +241,10 @@ function DomainRow( {
 	...props
 }: Parameters< typeof useDomainRow >[ 0 ] & { remove: ReactNode } ) {
 	const { isSignup } = useCheckoutRedesignIdeas();
+	const { length: _length, ...row } = useDomainRow( props );
 	return (
 		<CartItem
-			{ ...useDomainRow( props ) }
+			{ ...row }
 			icon={ isSignup ? undefined : globe }
 			name={ <BreakAtDots text={ props.product.meta } /> }
 			remove={ remove }

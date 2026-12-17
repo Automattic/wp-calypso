@@ -54,8 +54,13 @@
 		position: absolute;
 	}
 
+	img,
+	iframe {
+		inset: 0 auto auto 0;
+		position: absolute;
+	}
+
 	img {
-		display: block;
 		height: 100%;
 		object-fit: cover;
 		object-position: top;
@@ -64,11 +69,9 @@
 
 	iframe {
 		border: 0;
-		display: block;
 		max-width: none;
 		opacity: 0;
 		pointer-events: none;
-		position: relative;
 		transform-origin: 0 0;
 		transition: opacity 200ms;
 
@@ -82,6 +85,15 @@
 	border-radius: $radius-medium;
 	grid-row: 1 / span 2;
 	overflow: hidden;
+
+	// As tall as what's beside it.
+	@media (min-width: #{ $break-mobile + 1 }) {
+		align-self: stretch;
+
+		.claim-preview-picture {
+			height: 100%;
+		}
+	}
 
 	@media (max-width: #{ $break-mobile }) {
 		grid-row: auto;
@@ -115,35 +127,68 @@
 }
 
 // The same box as the search's field, so one turns into the other in place.
-.claim-preview-domain__address {
-	align-items: center;
+.claim-preview-domain__box,
+.claim-preview-terms.has-menu {
 	background: var( --studio-white );
 	border: 1px solid var( --studio-gray-10 );
 	border-radius: $radius-small;
 	box-sizing: border-box;
-	color: inherit;
-	cursor: pointer;
-	display: flex;
-	font: inherit;
-	font-size: $font-size-medium;
-	gap: 8px;
-	height: 40px;
-	padding: 0 12px 0 8px;
-	text-align: start;
 	width: 100%;
-
-	svg {
-		fill: currentColor;
-		flex-shrink: 0;
-	}
 
 	&:hover {
 		border-color: $gray-700;
 	}
 
-	&:focus-visible {
+	&:has( > :is( .claim-preview-domain__address, select ):focus-visible ) {
 		border-color: var( --color-primary );
 		outline: 1px solid var( --color-primary );
+	}
+}
+
+.claim-preview-domain__box {
+	display: flex;
+	height: 40px;
+
+	button {
+		align-items: center;
+		background: none;
+		border: 0;
+		color: inherit;
+		cursor: pointer;
+		display: flex;
+	}
+
+	svg {
+		fill: currentColor;
+		flex-shrink: 0;
+	}
+}
+
+.claim-preview-domain__address {
+	flex: 1;
+	font: inherit;
+	font-size: $font-size-medium;
+	gap: 8px;
+	min-width: 0;
+	outline: none;
+	padding: 0 12px 0 8px;
+	text-align: start;
+}
+
+.claim-preview-domain__remove {
+	border-radius: $radius-small;
+	flex: none;
+	justify-content: center;
+	padding: 0;
+	width: 44px;
+
+	&:hover {
+		color: var( --color-primary );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --color-primary );
+		outline-offset: -2px;
 	}
 }
 
@@ -161,25 +206,34 @@
 }
 
 .claim-preview-terms {
-	margin-block-start: 8px;
-}
-
-.claim-preview-terms__row {
 	align-items: center;
 	display: flex;
 	font-size: $font-size-medium;
-	gap: 12px;
-	justify-content: space-between;
+	gap: 8px;
 	line-height: 20px;
+	margin-block-start: 8px;
+	min-height: 40px;
+	padding: 0 12px 0 8px;
+	position: relative;
 
-	&.is-muted {
-		color: var( --studio-gray-50 );
-		margin-block-start: 8px;
-
-		strong {
-			font-weight: 400;
-		}
+	> svg {
+		fill: currentColor;
+		flex-shrink: 0;
 	}
+
+	.checkout-redesign-cart-cards__select.form-select {
+		cursor: pointer;
+		height: 100%;
+		inset: 0;
+		opacity: 0;
+		position: absolute;
+		width: 100%;
+	}
+}
+
+.claim-preview-terms__text {
+	flex: 1;
+	min-width: 0;
 }
 
 .claim-preview-terms__price {

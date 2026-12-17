@@ -1,5 +1,5 @@
 import { useViewportMatch } from '@wordpress/compose';
-import { Icon, globe, pencil } from '@wordpress/icons';
+import { Icon, closeSmall, globe, pencil } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef, useState } from 'react';
 import { DomainSearchField } from '../checkout-redesign/cart-cards/domain-search-row';
@@ -13,16 +13,20 @@ const isInDialog = ( element: Element | null ) =>
 /**
  * The preview's address as a field. Pressing it turns it into the domain search,
  * with suggestions for the site already listed (in a sheet on phones). Picking a
- * domain puts it in the old one's place and turns the field back.
+ * domain puts it in the old one's place and turns the field back, with an × to
+ * remove it.
  */
 export function PreviewDomainField( {
 	address,
 	domain,
 	siteTitle,
+	onRemove,
 }: {
 	address: string;
 	domain?: string;
 	siteTitle: string;
+	/** Takes `domain` out of the cart. None when it can't be. */
+	onRemove?: () => void;
 } ) {
 	const translate = useTranslate();
 	const { hasDomainSearchSheet } = useCheckoutRedesignIdeas();
@@ -31,6 +35,7 @@ export function PreviewDomainField( {
 	const [ isSearching, setIsSearching ] = useState( false );
 	const [ shownDomain, setShownDomain ] = useState( domain );
 	const shouldRefocus = useRef( false );
+	const isRemoving = useRef( false );
 
 	// A pick reached the cart: back to the address.
 	if ( shownDomain !== domain ) {
@@ -66,20 +71,43 @@ export function PreviewDomainField( {
 		};
 	}, [ isInlineSearch ] );
 
+	// The × goes with the domain; the address takes its focus.
+	useEffect( () => {
+		if ( ! domain && isRemoving.current ) {
+			rootRef.current?.querySelector( 'button' )?.focus();
+		}
+		isRemoving.current = false;
+	}, [ domain ] );
+
 	const label = String( domain ? translate( 'Change domain' ) : translate( 'Choose a domain' ) );
 	const renderAddress = ( open: () => void ) => (
-		<button
-			type="button"
-			className="claim-preview-domain__address"
-			aria-label={ `${ address }, ${ label }` }
-			onClick={ open }
-		>
-			<Icon icon={ globe } size={ 20 } />
-			<span className="claim-preview-domain__text">
-				<Flash value={ address }>{ address }</Flash>
-			</span>
-			<Icon icon={ pencil } size={ 20 } />
-		</button>
+		<div className="claim-preview-domain__box">
+			<button
+				type="button"
+				className="claim-preview-domain__address"
+				aria-label={ `${ address }, ${ label }` }
+				onClick={ open }
+			>
+				<Icon icon={ globe } size={ 20 } />
+				<span className="claim-preview-domain__text">
+					<Flash value={ address }>{ address }</Flash>
+				</span>
+				{ ! domain && <Icon icon={ pencil } size={ 20 } /> }
+			</button>
+			{ domain && onRemove && (
+				<button
+					type="button"
+					className="claim-preview-domain__remove"
+					aria-label={ String( translate( 'Remove %(name)s', { args: { name: domain } } ) ) }
+					onClick={ () => {
+						isRemoving.current = true;
+						onRemove();
+					} }
+				>
+					<Icon icon={ closeSmall } size={ 20 } />
+				</button>
+			) }
+		</div>
 	);
 
 	const search = (

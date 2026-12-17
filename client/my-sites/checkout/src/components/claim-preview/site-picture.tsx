@@ -7,7 +7,6 @@ import { useState } from 'react';
 import './style.scss';
 
 const PAGE_WIDTH = 1280;
-const PAGE_HEIGHT = 800;
 
 /** The top of a site's home page, live and scaled down, or a screenshot of it. */
 export function SitePicture( {
@@ -21,8 +20,11 @@ export function SitePicture( {
 	title: string;
 } ) {
 	const translate = useTranslate();
-	const [ width, setWidth ] = useState( 0 );
-	const ref = useResizeObserver( ( [ entry ] ) => setWidth( entry.contentRect.width ) );
+	const [ { width, height }, setSize ] = useState( { width: 0, height: 0 } );
+	const ref = useResizeObserver( ( [ { contentRect } ] ) =>
+		setSize( { width: contentRect.width, height: contentRect.height } )
+	);
+	const scale = width / PAGE_WIDTH;
 	const [ loadedUrl, setLoadedUrl ] = useState< string >();
 	const label = translate( 'The home page of %(title)s', { args: { title }, textOnly: true } );
 	const isFramed = ! screenshotUrl && !! url?.startsWith( 'https://' );
@@ -31,7 +33,7 @@ export function SitePicture( {
 		<div className="claim-preview-picture" ref={ ref }>
 			{ ! screenshotUrl && <Icon icon={ globe } size={ 32 } /> }
 			{ screenshotUrl && <img src={ screenshotUrl } alt={ label } /> }
-			{ isFramed && url && (
+			{ isFramed && url && scale > 0 && (
 				<iframe
 					className={ loadedUrl === url ? 'is-loaded' : undefined }
 					title={ label }
@@ -47,8 +49,8 @@ export function SitePicture( {
 					// @ts-expect-error React 18 has no inert prop. It's a picture of the site, not the site.
 					inert="true"
 					width={ PAGE_WIDTH }
-					height={ PAGE_HEIGHT }
-					style={ { transform: `scale(${ width / PAGE_WIDTH })` } }
+					height={ Math.ceil( height / scale ) }
+					style={ { transform: `scale(${ scale })` } }
 					onLoad={ () => setLoadedUrl( url ) }
 				/>
 			) }

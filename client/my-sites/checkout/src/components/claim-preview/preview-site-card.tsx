@@ -15,10 +15,12 @@ import './style.scss';
 export function PreviewSiteCard( {
 	site,
 	domain,
+	onRemoveDomain,
 	children,
 }: {
 	site: PreviewSite;
 	domain?: string;
+	onRemoveDomain?: () => void;
 	children?: ReactNode;
 } ) {
 	const translate = useTranslate();
@@ -41,6 +43,7 @@ export function PreviewSiteCard( {
 						address={ domain ?? site.address }
 						domain={ domain }
 						siteTitle={ site.title }
+						onRemove={ onRemoveDomain }
 					/>
 					{ children }
 				</div>
