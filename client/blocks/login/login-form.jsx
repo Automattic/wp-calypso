@@ -101,6 +101,7 @@ import {
 } from './utils/claude-connector';
 import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
+import { isMcpOAuthRedirect } from './utils/is-mcp-oauth-redirect';
 import {
 	clearPendingClaudeConnect,
 	startPendingClaudeConnect,
@@ -112,6 +113,7 @@ import './login-form.scss';
 
 // Logins offered on the focused account link screen as another way to prove ownership.
 const SOCIAL_LINK_CONFIRM_SERVICES = [ 'google', 'apple', 'github' ];
+const MCP_NO_ACCOUNT_SERVICES = [ 'google', 'apple', 'github' ];
 
 export class LoginForm extends Component {
 	static propTypes = {
@@ -173,12 +175,11 @@ export class LoginForm extends Component {
 		emailSuggestionError: false,
 		password: '',
 		lastUsedAuthenticationMethod: this.getLastUsedAuthenticationMethod(),
-		// A Claude sign-in that matches no account: `{ accessToken, email, redirectTo, isConnector }`.
-		claudeNoAccount: null,
-		isCreatingClaudeAccount: false,
-		claudeCreateError: null,
-		// The login for the account just created from it.
-		claudeNewAccountLogin: null,
+		socialNoAccount: null,
+		isCreatingSocialAccount: false,
+		socialCreateError: null,
+		// The login for the account just created from the social sign-in.
+		socialNewAccountLogin: null,
 		// Whether a return from Claude ended without a login, so the form has to show.
 		isClaudeReturnSettled: false,
 		// The service whose focused account link the user turned down with "Use a different
@@ -186,7 +187,7 @@ export class LoginForm extends Component {
 		cancelledLinkingService: null,
 	};
 
-	isCreatingClaudeAccount = false;
+	isCreatingSocialAccount = false;
 
 	hasPageShowListener = false;
 
@@ -888,7 +889,7 @@ export class LoginForm extends Component {
 	}
 
 	getClaudeConnectorAutoStartRedirect() {
-		if ( this.state.claudeNoAccount || this.state.claudeNewAccountLogin ) {
+		if ( this.state.socialNoAccount || this.state.socialNewAccountLogin ) {
 			return null;
 		}
 
@@ -896,11 +897,11 @@ export class LoginForm extends Component {
 	}
 
 	isClaudeReturnPending() {
-		const { claudeNoAccount, claudeNewAccountLogin, isClaudeReturnSettled } = this.state;
+		const { socialNoAccount, socialNewAccountLogin, isClaudeReturnSettled } = this.state;
 
 		return (
-			! claudeNoAccount &&
-			! claudeNewAccountLogin &&
+			! socialNoAccount &&
+			! socialNewAccountLogin &&
 			! isClaudeReturnSettled &&
 			isClaudeLoginReturn( this.props )
 		);
@@ -943,22 +944,24 @@ export class LoginForm extends Component {
 		return false;
 	};
 
-	handleCreateClaudeAccount = async () => {
-		const { claudeNoAccount } = this.state;
-		if ( ! claudeNoAccount || this.isCreatingClaudeAccount ) {
+	handleCreateSocialAccount = async () => {
+		const { socialNoAccount } = this.state;
+		if ( ! socialNoAccount || this.isCreatingSocialAccount ) {
 			return;
 		}
 
-		this.isCreatingClaudeAccount = true;
-		this.setState( { isCreatingClaudeAccount: true, claudeCreateError: null } );
+		this.isCreatingSocialAccount = true;
+		this.setState( { isCreatingSocialAccount: true, socialCreateError: null } );
 
-		const { accessToken, redirectTo, isConnector } = claudeNoAccount;
+		const { service, redirectTo, isConnector, credentials } = socialNoAccount;
 
 		try {
 			const { username, bearerToken } = await createSocialAccountAndRecord( {
-				service: 'claude',
-				access_token: accessToken,
+				service,
+				...credentials,
 				signup_flow_name: 'account',
+				// Keep the API flow unchanged; distinguish MCP in registration Tracks.
+				...( service !== 'claude' && { flow: 'mcp-oauth' } ),
 				locale: this.props.locale || getLocaleSlug() || config( 'i18n_default_locale_slug' ),
 			} );
 
@@ -966,11 +969,13 @@ export class LoginForm extends Component {
 				throw new Error( 'Missing login credentials' );
 			}
 
-			clearStoredClaudeConnectorRedirect();
+			if ( service === 'claude' ) {
+				clearStoredClaudeConnectorRedirect();
+			}
 			this.setState( {
-				claudeNoAccount: null,
-				isCreatingClaudeAccount: false,
-				claudeNewAccountLogin: {
+				socialNoAccount: null,
+				isCreatingSocialAccount: false,
+				socialNewAccountLogin: {
 					username,
 					bearerToken,
 					// wp-login.php may be on another host, so a path has to name this one.
@@ -978,33 +983,33 @@ export class LoginForm extends Component {
 				},
 			} );
 		} catch ( error ) {
-			this.isCreatingClaudeAccount = false;
+			this.isCreatingSocialAccount = false;
 
-			if ( isConnector ) {
-				this.setState( { claudeNoAccount: null, isCreatingClaudeAccount: false } );
+			if ( service === 'claude' && isConnector ) {
+				this.setState( { socialNoAccount: null, isCreatingSocialAccount: false } );
 				redirectToClaudeConnectorAuthorize( redirectTo );
 				return;
 			}
 
 			this.setState( {
-				isCreatingClaudeAccount: false,
-				claudeCreateError:
+				isCreatingSocialAccount: false,
+				socialCreateError:
 					getErrorFromWPCOMError( error )?.message ||
 					this.props.translate( 'We couldn’t create your account. Please try again.' ),
 			} );
 		}
 	};
 
-	/**
-	 * Logs in on a fresh login page. This page's URL still holds Claude's one-time code, which the
-	 * login form would try to use again.
-	 */
-	handleHasAccountForClaude = () => {
-		startPendingClaudeConnect();
+	// Start on a fresh login page so the callback's one-time code isn't used again.
+	handleHasSocialAccount = () => {
+		const { service, redirectTo } = this.state.socialNoAccount;
+		if ( service === 'claude' ) {
+			startPendingClaudeConnect();
+		}
 		browserLocation.assign(
 			login( {
 				locale: this.props.locale,
-				redirectTo: this.state.claudeNoAccount.redirectTo || undefined,
+				redirectTo: redirectTo || undefined,
 			} )
 		);
 	};
@@ -1054,18 +1059,39 @@ export class LoginForm extends Component {
 				this.props.onSuccess();
 			},
 			( error ) => {
-				if ( error.code === 'unknown_user' && isClaudeConnector && ! isSignup ) {
+				const { service, access_token, id_token, user_name, user_email } = result;
+				if (
+					error.code === 'unknown_user' &&
+					! isSignup &&
+					( isClaudeConnector ||
+						( MCP_NO_ACCOUNT_SERVICES.includes( service ) && isMcpOAuthRedirect( redirectTo ) ) )
+				) {
+					if ( ! isClaudeConnector ) {
+						// The MCP check also accepts a percent-encoded authorize URL.
+						try {
+							redirectTo = new URL( redirectTo ).href;
+						} catch {
+							redirectTo = decodeURIComponent( redirectTo );
+						}
+					}
 					this.resetLastUsedAuthenticationMethod();
 					this.setState( {
-						claudeNoAccount: {
-							accessToken: result.access_token,
+						socialNoAccount: {
+							service,
+							credentials: {
+								access_token,
+								...( ! isClaudeConnector && { id_token: id_token ?? null } ),
+								...( service === 'apple' && { userData: { user_name, user_email } } ),
+							},
 							email: error.email,
 							redirectTo: connectorRedirectTo || redirectTo,
 							isConnector: Boolean( connectorRedirectTo ),
 						},
 					} );
 					this.props.onNoAccountFound?.();
-					this.props.onClaudeReturnSettled?.();
+					if ( isClaudeConnector ) {
+						this.props.onClaudeReturnSettled?.();
+					}
 					return;
 				}
 
@@ -1498,28 +1524,28 @@ export class LoginForm extends Component {
 			isOneTapAuth,
 			socialAccountIsLinking: linkingSocialUser,
 		} = this.props;
-		const { claudeNewAccountLogin, claudeNoAccount, claudeCreateError, isCreatingClaudeAccount } =
+		const { socialNewAccountLogin, socialNoAccount, socialCreateError, isCreatingSocialAccount } =
 			this.state;
 
-		if ( claudeNewAccountLogin ) {
+		if ( socialNewAccountLogin ) {
 			return (
 				<WpcomLoginForm
-					authorization={ `Bearer ${ claudeNewAccountLogin.bearerToken }` }
-					log={ claudeNewAccountLogin.username }
-					redirectTo={ claudeNewAccountLogin.redirectTo }
+					authorization={ `Bearer ${ socialNewAccountLogin.bearerToken }` }
+					log={ socialNewAccountLogin.username }
+					redirectTo={ socialNewAccountLogin.redirectTo }
 				/>
 			);
 		}
 
-		if ( claudeNoAccount ) {
+		if ( socialNoAccount ) {
 			return (
 				<SocialNoAccount
-					service="claude"
-					email={ claudeNoAccount.email }
-					isCreatingAccount={ isCreatingClaudeAccount }
-					createError={ claudeCreateError }
-					onCreateAccount={ this.handleCreateClaudeAccount }
-					onHasAccount={ this.handleHasAccountForClaude }
+					service={ socialNoAccount.service }
+					email={ socialNoAccount.email }
+					isCreatingAccount={ isCreatingSocialAccount }
+					createError={ socialCreateError }
+					onCreateAccount={ this.handleCreateSocialAccount }
+					onHasAccount={ this.handleHasSocialAccount }
 				/>
 			);
 		}

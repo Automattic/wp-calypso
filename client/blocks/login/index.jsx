@@ -737,7 +737,9 @@ class Login extends Component {
 
 				{ /* For Woo, we render the ErrrorNotice component in login-form.jsx, which the
 				     two-factor step doesn't render. */ }
-				{ ( ! isWCCOM || this.isTwoFactorStep() ) && <ErrorNotice locale={ locale } /> }
+				{ ( ! isWCCOM || this.isTwoFactorStep() ) && (
+					<ErrorNotice locale={ locale } suppressUnknownUserNotice={ this.state.isNoAccountView } />
+				) }
 
 				{ this.renderNotice() }
 

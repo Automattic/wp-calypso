@@ -38,6 +38,7 @@ const isSafeContinueUrl = ( url ) => {
 
 class ErrorNotice extends Component {
 	static propTypes = {
+		suppressUnknownUserNotice: PropTypes.bool,
 		createAccountError: PropTypes.object,
 		requestAccountError: PropTypes.object,
 		requestError: PropTypes.object,
@@ -105,9 +106,10 @@ class ErrorNotice extends Component {
 		// login callback keeps the notice.
 		if (
 			error.code === 'unknown_user' &&
-			error.service === 'claude' &&
-			config.isEnabled( 'sign-in-with-claude' ) &&
-			! window.sessionStorage?.getItem( 'signup_redirect_to' )
+			( this.props.suppressUnknownUserNotice ||
+				( error.service === 'claude' &&
+					config.isEnabled( 'sign-in-with-claude' ) &&
+					! window.sessionStorage?.getItem( 'signup_redirect_to' ) ) )
 		) {
 			return null;
 		}
