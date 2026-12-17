@@ -105,10 +105,10 @@ export function DomainsCard( {
 	);
 }
 
-function DomainRow( {
+/** What a domain's row says and offers: its price, deal, renewal and registration length. */
+export function useDomainRow( {
 	product,
 	onChangeSelection,
-	remove,
 	isDisabled,
 	planName,
 	isPlanDomain,
@@ -119,12 +119,10 @@ function DomainRow( {
 	isFreeYearUnsettled: boolean;
 	product: ResponseCartProduct;
 	onChangeSelection?: OnChangeItemVariant;
-	remove: ReactNode;
 	isDisabled: boolean;
 	planName?: string;
 } ) {
 	const translate = useTranslate();
-	const { isSignup } = useCheckoutRedesignIdeas();
 	const getFreeYearNote = useFreeYearNote();
 	const variants = useGetProductVariants( product );
 	const currency = product.currency;
@@ -213,32 +211,40 @@ function DomainRow( {
 			: translate( 'Renews at {{price/}}/year', { components } );
 	}
 
+	return {
+		was: regular > price ? formatPrice( regular, currency ) : undefined,
+		price: formatPrice( price, currency ),
+		line,
+		note,
+		select: ! isGiftOrRenewal &&
+			! product.extra?.hideProductVariants &&
+			variants.length > 1 &&
+			onChangeSelection && (
+				<TermSelect
+					product={ product }
+					variants={ variants }
+					label={ String(
+						translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
+					) }
+					optionLabel={ lengthOption }
+					onChangeSelection={ onChangeSelection }
+					isDisabled={ isDisabled }
+				/>
+			),
+	};
+}
+
+function DomainRow( {
+	remove,
+	...props
+}: Parameters< typeof useDomainRow >[ 0 ] & { remove: ReactNode } ) {
+	const { isSignup } = useCheckoutRedesignIdeas();
 	return (
 		<CartItem
+			{ ...useDomainRow( props ) }
 			icon={ isSignup ? undefined : globe }
-			name={ <BreakAtDots text={ product.meta } /> }
-			was={ regular > price ? formatPrice( regular, currency ) : undefined }
-			price={ formatPrice( price, currency ) }
-			line={ line }
+			name={ <BreakAtDots text={ props.product.meta } /> }
 			remove={ remove }
-			note={ note }
-			select={
-				! isGiftOrRenewal &&
-				! product.extra?.hideProductVariants &&
-				variants.length > 1 &&
-				onChangeSelection && (
-					<TermSelect
-						product={ product }
-						variants={ variants }
-						label={ String(
-							translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
-						) }
-						optionLabel={ lengthOption }
-						onChangeSelection={ onChangeSelection }
-						isDisabled={ isDisabled }
-					/>
-				)
-			}
 		/>
 	);
 }

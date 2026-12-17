@@ -67,6 +67,8 @@ interface UseWPCOMDomainSearchCartOptions {
 	freeForFirstYearTlds?: string[];
 	onContinue( cartItems: ContinuedDomainProduct[] ): void;
 	beforeAddDomainToCart?: ( domain: MinimalRequestCartProduct ) => MinimalRequestCartProduct;
+	/** A domain in the cart that the next one added takes the place of. */
+	domainToReplace?: string;
 }
 
 export const useWPCOMDomainSearchCart = ( {
@@ -77,6 +79,7 @@ export const useWPCOMDomainSearchCart = ( {
 	freeForFirstYearTlds,
 	onContinue,
 	beforeAddDomainToCart = ( domain ) => domain,
+	domainToReplace,
 }: UseWPCOMDomainSearchCartOptions ) => {
 	const { responseCart, replaceProductsInCart, removeProductFromCart } = useShoppingCart( cartKey );
 
@@ -230,7 +233,12 @@ export const useWPCOMDomainSearchCart = ( {
 					] );
 				}
 
-				const cartItems = await replaceProductsInCart( [ product, ...responseCart.products ] );
+				const cartItems = await replaceProductsInCart( [
+					product,
+					...responseCart.products.filter(
+						( item ) => ! domainToReplace || item.meta !== domainToReplace
+					),
+				] );
 
 				if ( ! flowAllowsMultipleDomainsInCart ) {
 					return onContinue( cartItems.products.filter( ( item ) => item.meta === domain_name ) );
@@ -344,7 +352,9 @@ export const useWPCOMDomainSearchCart = ( {
 
 		const isNextDomainFree = forceFirstNonPremiumDomainToBeFree
 			? freeDomainName === undefined
-			: responseCart.next_domain_is_free;
+			: responseCart.next_domain_is_free ||
+				// The plan's free year goes to whatever replaces the domain that has it.
+				( !! domainToReplace && responseCart.bundled_domain === domainToReplace );
 
 		return {
 			cart,
@@ -365,5 +375,6 @@ export const useWPCOMDomainSearchCart = ( {
 		flowAllowsMultipleDomainsInCart,
 		onContinue,
 		beforeAddDomainToCart,
+		domainToReplace,
 	] );
 };

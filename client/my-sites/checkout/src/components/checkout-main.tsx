@@ -96,10 +96,16 @@ import {
 	useSignupCartMemory,
 	useMarkSignupCheckout,
 } from './checkout-redesign';
+import { getSignupPlan } from './checkout-redesign/signup-plans';
+import { getPreviewSite } from './claim-preview/preview-sites-stub';
+import { SiteLive } from './claim-preview/site-live';
+import { stubPaymentProcessors } from './claim-preview/stub-payment';
+import { useChosenDomain } from './claim-preview/use-chosen-domain';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
 import PrePurchaseNotices from './prepurchase-notices';
 import type { CheckoutRedesignPreview } from './checkout-redesign';
+import type { LiveSitePurchase } from './claim-preview/site-live';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { User } from '@automattic/api-core';
 import type {
@@ -216,6 +222,8 @@ export default function CheckoutMain( {
 	notices,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
+	const previewSite = getPreviewSite( claimPreviewId );
+	const [ livePurchase, setLivePurchase ] = useState< LiveSitePurchase | null >( null );
 
 	// A logged-out checkout can create a site along with the account before the
 	// transaction; from then on, the purchase is for that site.
@@ -507,7 +515,8 @@ export default function CheckoutMain( {
 
 	// Leaving single-page signup, by Back or by emptying the cart, goes to the
 	// pricing page. Set from the address, not the arm, which an empty cart ends.
-	useMarkSignupCheckout( !! signupPlan );
+	useMarkSignupCheckout( !! signupPlan, previewSite?.previewUrl );
+	const previewDomain = useChosenDomain( responseCart.products );
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
 		useRemoveFromCartAndRedirect( cartKey, onLeave );
 
@@ -711,7 +720,7 @@ export default function CheckoutMain( {
 		]
 	);
 
-	const paymentProcessors = useMemo(
+	const realPaymentProcessors = useMemo(
 		() => ( {
 			'apple-pay': ( transactionData: unknown ) =>
 				webPayProcessor( 'apple-pay', transactionData, dataForProcessor ),
@@ -758,6 +767,10 @@ export default function CheckoutMain( {
 				payPalJsProcessor( transactionData, dataForProcessor ),
 		} ),
 		[ dataForProcessor, translate ]
+	);
+	const paymentProcessors = useMemo(
+		() => ( previewSite ? stubPaymentProcessors( realPaymentProcessors ) : realPaymentProcessors ),
+		[ previewSite, realPaymentProcessors ]
 	);
 
 	// Gravatar Theme
@@ -946,6 +959,17 @@ export default function CheckoutMain( {
 	// DO NOT PUT POST-CHECKOUT BEHAVIOR IN HERE! IT'S NOT WHAT YOU THINK!
 	const handlePaymentSubmitted = useCallback(
 		( args: PaymentEventCallbackArguments ) => {
+			if ( previewSite ) {
+				forgetCart();
+				setLivePurchase( {
+					planName: responseCart.products.find( ( product ) =>
+						getSignupPlan( product.product_slug )
+					)?.product_name,
+					domain: previewDomain,
+					email: contactDetails.email?.value || user?.email,
+				} );
+				return;
+			}
 			if ( isSignup ) {
 				forgetCart();
 				rememberSignupPurchase( { isNewUser: createUserAndSiteBeforeTransaction } );
@@ -956,7 +980,17 @@ export default function CheckoutMain( {
 				step_name: 'payment-method-step',
 			} );
 		},
-		[ isSignup, forgetCart, createUserAndSiteBeforeTransaction, onPaymentSubmittedAndProcessing ]
+		[
+			previewSite,
+			previewDomain,
+			responseCart,
+			contactDetails,
+			user,
+			isSignup,
+			forgetCart,
+			createUserAndSiteBeforeTransaction,
+			onPaymentSubmittedAndProcessing,
+		]
 	);
 
 	const handlePaymentError = useCallback(
@@ -1024,6 +1058,10 @@ export default function CheckoutMain( {
 		} ),
 		[]
 	);
+
+	if ( previewSite && livePurchase ) {
+		return <SiteLive site={ previewSite } purchase={ livePurchase } />;
+	}
 
 	return (
 		<CheckoutHostProvider
@@ -1103,6 +1141,8 @@ export default function CheckoutMain( {
 								showErrorMessageBriefly={ showErrorMessageBriefly }
 								siteId={ updatedSiteId }
 								siteUrl={ updatedSiteSlug }
+								previewSite={ previewSite }
+								previewDomain={ previewDomain }
 							/>
 						</CheckoutRedesignIdeasContext.Provider>
 						{
