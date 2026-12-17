@@ -51,6 +51,39 @@ export function Running( {
 			) }
 			sourceAddress={ sourceAddress }
 		>
+			<StepProgress currentStep={ currentStep } message={ progress?.message } />
+			<Notice variant="info" title={ __( 'You can close this screen' ) }>
+				{ /* Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538). */ }
+				<span key={ email ? 'email' : 'background' }>
+					{ email
+						? createInterpolateElement(
+								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
+								__( 'We’ll email <email /> when it’s done.' ),
+								{ email: <strong>{ email }</strong> }
+							)
+						: __( 'The migration will continue running in the background.' ) }
+				</span>
+			</Notice>
+			<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
+				{ __( 'Have a question? Contact us' ) }
+			</Button>
+		</MigrationSplitLayout>
+	);
+}
+
+/**
+ * The steps of a migration, each with its bar, and what the current one is doing. With every step behind it, they all read
+ * as done.
+ */
+export function StepProgress( {
+	currentStep,
+	message,
+}: {
+	currentStep: number;
+	message?: string;
+} ) {
+	return (
+		<>
 			<Grid columns={ MIGRATION_STEPS.length } gap="sm">
 				{ MIGRATION_STEPS.map( ( { label }, index ) => {
 					const settledValue = index < currentStep ? 100 : 0;
@@ -74,28 +107,11 @@ export function Running( {
 					<Stack key={ label } gap="md" align="flex-start" justify="space-between">
 						<Text>{ label }</Text>
 						{ index < currentStep && <Text variant="muted">{ __( 'Done' ) }</Text> }
-						{ index === currentStep && progress && (
-							<ProgressMessage message={ progress.message } />
-						) }
+						{ index === currentStep && message && <ProgressMessage message={ message } /> }
 					</Stack>
 				) ) }
 			</Stack>
-			<Notice variant="info" title={ __( 'You can close this screen' ) }>
-				{ /* Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538). */ }
-				<span key={ email ? 'email' : 'background' }>
-					{ email
-						? createInterpolateElement(
-								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
-								__( 'We’ll email <email /> when it’s done.' ),
-								{ email: <strong>{ email }</strong> }
-							)
-						: __( 'The migration will continue running in the background.' ) }
-				</span>
-			</Notice>
-			<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
-				{ __( 'Have a question? Contact us' ) }
-			</Button>
-		</MigrationSplitLayout>
+		</>
 	);
 }
 

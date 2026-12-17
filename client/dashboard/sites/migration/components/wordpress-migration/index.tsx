@@ -17,9 +17,11 @@ import { isSiteMigrationInProgress } from '../../../../utils/site-status';
 import { MigrationCancellation } from './cancellation';
 import { Connect } from './connect';
 import { Findings } from './findings';
+import { Finished } from './finished';
 import { MigrationCard, MigrationFooter, StatusIcon } from './migration-card';
 import { Running } from './running';
 import { getSourceAddress } from './source-address';
+import { MigrationPage } from './split-layout';
 import type { Site } from '@automattic/api-core';
 
 // How long a completed migration can leave its site locked before we stop asking the user to wait.
@@ -231,6 +233,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 					note={ note }
 					site={ site }
 					migration={ migration }
+					sourceAddress={ sourceAddress }
 					onBackToSetup={ () => {
 						// It isn't kept up while the run is going, and the source may have changed since.
 						queryClient.invalidateQueries( {
@@ -241,28 +244,10 @@ export function WordPressMigration( { site }: { site: Site } ) {
 				/>
 			) }
 			{ isCompleted && (
-				<MigrationCard
-					title={ __( 'Your site has been migrated' ) }
-					decoration={ <StatusIcon status="success" /> }
-					description={
-						isUnlockOverdue
-							? __( 'Loading your site is taking longer than it should.' )
-							: __( 'One moment while we finish up and load your site.' )
-					}
-					actions={
-						isUnlockOverdue && (
-							<>
-								<Button
-									__next40pxDefaultSize
-									variant="primary"
-									onClick={ () => window.location.reload() }
-								>
-									{ __( 'Reload' ) }
-								</Button>
-								{ contactUs }
-							</>
-						)
-					}
+				<Finished
+					sourceAddress={ sourceAddress }
+					isOverdue={ isUnlockOverdue }
+					contactUs={ contactUs }
 				/>
 			) }
 			{ /* A status this page doesn't know yet. */ }
@@ -278,6 +263,9 @@ export function WordPressMigration( { site }: { site: Site } ) {
 
 	// Connecting and copying take the whole page. What's left reads best in a column of its own.
 	const isSplitLayout =
-		( isConnecting && ! isConfigurationPending ) || migration?.status === 'running';
-	return isSplitLayout ? content : <div className="wordpress-migration__page">{ content }</div>;
+		( isConnecting && ! isConfigurationPending ) ||
+		migration?.status === 'running' ||
+		( !! migration && isStopped && ! isConnecting ) ||
+		isCompleted;
+	return isSplitLayout ? content : <MigrationPage>{ content }</MigrationPage>;
 }

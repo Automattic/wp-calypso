@@ -142,3 +142,17 @@ export function MigrationLogo() {
 		</Stack>
 	);
 }
+
+/**
+ * A migration state that isn't laid out in two columns, in a column of its own under the logo.
+ */
+export function MigrationPage( { children }: { children: React.ReactNode } ) {
+	return (
+		<div className="wordpress-migration-page">
+			<Stack className="wordpress-migration-page__top-bar">
+				<MigrationLogo />
+			</Stack>
+			<div className="wordpress-migration__page">{ children }</div>
+		</div>
+	);
+}

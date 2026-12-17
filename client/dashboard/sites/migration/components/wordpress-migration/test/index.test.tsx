@@ -1025,7 +1025,7 @@ describe( 'WordPressMigration', () => {
 			const isCompleted = status === 'completed';
 			expect(
 				screen.queryAllByRole( 'heading' ).map( ( heading ) => heading.textContent )
-			).toEqual( isCompleted ? [ 'Your site has been migrated' ] : [] );
+			).toEqual( isCompleted ? [ 'Your site is copied' ] : [] );
 			expect( screen.queryByRole( 'button', { name: 'Reload' } ) ).not.toBeInTheDocument();
 
 			act( () => vi.advanceTimersByTime( 30000 ) );

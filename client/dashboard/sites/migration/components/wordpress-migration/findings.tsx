@@ -3,13 +3,15 @@ import { useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useHelpCenter } from '../../../../app/help-center';
 import { getCurrentDashboard } from '../../../../app/routing';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import Notice from '../../../../components/notice';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
-import { MigrationCard, StatusIcon, getChangeSourceUrl } from './migration-card';
+import { getChangeSourceUrl } from './migration-card';
+import { MigrationSplitLayout } from './split-layout';
 import type {
 	Site,
 	WordPressMigrationFinding,
@@ -20,10 +22,12 @@ export function Findings( {
 	site,
 	note,
 	migration,
+	sourceAddress,
 	onBackToSetup,
 }: {
 	site: Site;
 	note: React.ReactNode;
+	sourceAddress: string;
 	migration: WordPressMigrationStatus;
 	onBackToSetup: () => void;
 } ) {
@@ -75,50 +79,16 @@ export function Findings( {
 			: __( 'We checked your site and it’s ready to migrate.' );
 	};
 
-	const getStatus = () => {
-		if ( hasError ) {
-			return 'error';
-		}
-		return findings.length > 0 ? 'warning' : 'pending';
-	};
-
 	return (
-		<MigrationCard
+		<MigrationSplitLayout
+			sourceAddress={ sourceAddress }
 			title={ isFailed ? __( 'Your migration stopped' ) : __( 'Before we migrate your site' ) }
 			description={ getDescription() }
-			decoration={ <StatusIcon status={ getStatus() } /> }
 			back={
 				hasError
 					? { label: __( 'Back to setup' ), onClick: onBackToSetup, disabled: run.isPending }
 					: undefined
 			}
-			actions={
-				<>
-					{ suggestsSourceChange && (
-						<Button
-							__next40pxDefaultSize
-							variant="primary"
-							href={ getChangeSourceUrl( site, migration.source_url ) }
-						>
-							{ getChangeSourceLabel( findings ) }
-						</Button>
-					) }
-					{ planButton }
-					<Button
-						__next40pxDefaultSize
-						variant={ requiresPlanChange || suggestsSourceChange ? 'secondary' : 'primary' }
-						isBusy={ run.isPending }
-						disabled={ run.isPending }
-						onClick={ () => run.mutate( { accept_findings: codes } ) }
-					>
-						{ getRunLabel( findings, isRetry ) }
-					</Button>
-					<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
-						{ __( 'Contact us' ) }
-					</Button>
-				</>
-			}
-			note={ note }
 		>
 			{ findings.map( ( finding, index ) => (
 				<Notice
@@ -129,7 +99,32 @@ export function Findings( {
 					<div className="wordpress-migration__message">{ getMessage( finding ) }</div>
 				</Notice>
 			) ) }
-		</MigrationCard>
+			<Stack direction="column" gap="md" className="wordpress-migration__actions">
+				{ suggestsSourceChange && (
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						href={ getChangeSourceUrl( site, migration.source_url ) }
+					>
+						{ getChangeSourceLabel( findings ) }
+					</Button>
+				) }
+				{ planButton }
+				<Button
+					__next40pxDefaultSize
+					variant={ requiresPlanChange || suggestsSourceChange ? 'secondary' : 'primary' }
+					isBusy={ run.isPending }
+					disabled={ run.isPending }
+					onClick={ () => run.mutate( { accept_findings: codes } ) }
+				>
+					{ getRunLabel( findings, isRetry ) }
+				</Button>
+				<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
+					{ __( 'Contact us' ) }
+				</Button>
+			</Stack>
+			{ note }
+		</MigrationSplitLayout>
 	);
 }
 
