@@ -67,27 +67,6 @@ export const restrictedImports = [
 	},
 ];
 
-// Syntax that the build ships as written, because some of the browsers Calypso supports can't run it
-// yet. Shared with `client/eslint.config.mjs`, which sets `no-restricted-syntax` itself and passes this
-// on to the Dashboard's config.
-export const restrictedSyntax = [
-	{
-		selector: 'VariableDeclaration[kind=/using/]',
-		message:
-			'`using` declarations break in Safari. Release the resource in a `finally` block instead.',
-	},
-	{
-		selector: 'Literal[regex.pattern=/(^|[^\\\\])\\(\\?([ims]+(-[ims]*)?|-[ims]+):/]',
-		message:
-			'Regular expression modifiers like `(?i:…)` break in older browsers. Use flags on the whole expression instead.',
-	},
-	{
-		selector: 'Literal[regex.pattern=/(^|[^\\\\])\\(\\?<([^=!>][^>]*)>.*[^\\\\]\\(\\?<\\2>/]',
-		message:
-			'Repeating a named capture group breaks in older browsers. Give each group its own name.',
-	},
-];
-
 // Code blocks in Markdown files are linted as virtual files named `<name>.md/<index>.<ext>`.
 const markdownCodeBlocks = [ 'js', 'cjs', 'ejs', 'jsx', 'ts', 'tsx' ].map(
 	( ext ) => `**/*.md/*.${ ext }`
@@ -210,8 +189,6 @@ function build( rootDir ) {
 				'no-constant-condition': [ 'error', { checkLoops: false } ],
 
 				'no-path-concat': 'error',
-
-				'no-restricted-syntax': [ 'error', ...restrictedSyntax ],
 
 				'one-var': [ 'error', 'never' ],
 

@@ -18,11 +18,7 @@ module.exports = function storybookDefaultConfig( {
 			const babelConfig = calypsoBabelConfig();
 			// Calypso's Babel config replaces Storybook's, whose only content is an override that needs
 			// `@babel/preset-env`, which Calypso doesn't install.
-			return {
-				cacheDirectory: babelCacheDirectory,
-				presets: babelConfig.presets,
-				plugins: babelConfig.plugins,
-			};
+			return { cacheDirectory: babelCacheDirectory, presets: babelConfig.presets };
 		},
 		staticDirs,
 		stories: stories && stories.length ? stories : [ '../src/**/*.stories.{js,jsx,ts,tsx}' ],

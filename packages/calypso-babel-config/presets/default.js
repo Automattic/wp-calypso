@@ -22,19 +22,23 @@ function modulesOption( opts ) {
 
 module.exports = ( api, opts ) => ( {
 	presets: [
-		// A preset, listed first so it runs last: after TypeScript has removed type-only exports.
-		...( modulesOption( opts ) === 'commonjs'
-			? [
-					{
-						plugins: [
+		// Listed first so it runs last, after TypeScript, where `@babel/preset-env` used to run.
+		{
+			plugins: [
+				// The only syntax `@babel/preset-env` still compiled for Calypso's browser targets.
+				require.resolve( '@babel/plugin-transform-explicit-resource-management' ),
+				require.resolve( '@babel/plugin-transform-regexp-modifiers' ),
+				require.resolve( '@babel/plugin-transform-duplicate-named-capturing-groups-regex' ),
+				...( modulesOption( opts ) === 'commonjs'
+					? [
 							require.resolve( '@babel/plugin-transform-modules-commonjs' ),
 							// `import()` becomes `require()`, and `export * as ns` needs compiling first.
 							require.resolve( '@babel/plugin-transform-dynamic-import' ),
 							require.resolve( '@babel/plugin-transform-export-namespace-from' ),
-						],
-					},
-				]
-			: [] ),
+						]
+					: [] ),
+			],
+		},
 		[
 			require.resolve( '@babel/preset-typescript' ),
 			// Babel 8 defaults this to true, which keeps imports used only as types unless written as
