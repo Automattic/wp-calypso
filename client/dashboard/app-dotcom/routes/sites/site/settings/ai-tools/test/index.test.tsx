@@ -878,6 +878,12 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 
 			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
 			expect( url.searchParams.get( 'source' ) ).toBe( 'agent-discovery-dashboard' );
+			expect( url.searchParams.get( 'redirect_to' ) ).toBe(
+				'https://email-assistant.wordpress.com/wp-admin/site-editor.php?canvas=edit&easy-mode=true&ai-open=true'
+			);
+			expect( url.searchParams.get( 'cancel_to' ) ).toBe(
+				`/sites/${ freeSimpleSite.slug }/settings/ai-tools`
+			);
 			for ( const eventName of [
 				'calypso_dashboard_upsell_impression',
 				'calypso_dashboard_upsell_click',
@@ -898,6 +904,7 @@ describe( '<SiteSettingsAIToolsScreen>', () => {
 
 			expect( url.pathname ).toBe( '/setup/plan-upgrade/' );
 			expect( url.searchParams.has( 'source' ) ).toBe( false );
+			expect( url.searchParams.get( 'redirect_to' ) ).toBe( url.searchParams.get( 'cancel_to' ) );
 			for ( const eventName of [
 				'calypso_dashboard_upsell_impression',
 				'calypso_dashboard_upsell_click',

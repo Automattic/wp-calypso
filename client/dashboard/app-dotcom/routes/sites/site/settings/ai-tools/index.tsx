@@ -74,6 +74,7 @@ import { collectNamespaces } from '../../../../../../sites/ai-tools/components/r
 import {
 	AGENT_DISCOVERY_TREATMENT,
 	AGENT_DISCOVERY_UPGRADE_SOURCE,
+	getAgentDiscoveryUpgradeRedirect,
 	useIsAgentDiscoveryTreatment,
 } from '../../../../../../sites/ai-tools/hooks/use-is-agent-discovery-treatment';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
@@ -517,6 +518,9 @@ export default function SiteSettingsAIToolsScreen( { siteSlug }: { siteSlug: str
 						upsellId="ai-tools"
 						upsellPlanRequirement="any"
 						source={ isAgentDiscoveryTreatment ? AGENT_DISCOVERY_UPGRADE_SOURCE : undefined }
+						redirectTo={
+							isAgentDiscoveryTreatment ? getAgentDiscoveryUpgradeRedirect( site ) : undefined
+						}
 						tracksProperties={
 							isAgentDiscoveryTreatment ? { variation: AGENT_DISCOVERY_TREATMENT } : undefined
 						}

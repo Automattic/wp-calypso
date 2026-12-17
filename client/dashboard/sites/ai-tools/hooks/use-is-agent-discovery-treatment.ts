@@ -1,5 +1,6 @@
 import { DotcomPlans } from '@automattic/api-core';
 import { isEnabled } from '@automattic/calypso-config';
+import { addQueryArgs } from '@wordpress/url';
 import { useExperiment } from 'calypso/lib/explat';
 import { useAppContext } from '../../../app/context';
 import { isP2, isSimple } from '../../../utils/site-types';
@@ -24,6 +25,18 @@ export const AGENT_DISCOVERY_FORCE_TREATMENT_FLAG = 'agent-discovery/force-treat
  * The purchase source that the AI tools upgrade link carries for the treatment.
  */
 export const AGENT_DISCOVERY_UPGRADE_SOURCE = 'agent-discovery-dashboard';
+
+/**
+ * Where the treatment's upgrade lands after checkout: the Site Editor with the agent open,
+ * as the paid plans' AI Editor menu item opens it.
+ */
+export function getAgentDiscoveryUpgradeRedirect( site: Site ): string {
+	return addQueryArgs( `${ site.options?.admin_url }site-editor.php`, {
+		canvas: 'edit',
+		'easy-mode': 'true',
+		'ai-open': 'true',
+	} );
+}
 
 export function useIsAgentDiscoveryTreatment( site: Site ): boolean {
 	const { supports } = useAppContext();
