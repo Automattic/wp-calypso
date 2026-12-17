@@ -1,8 +1,8 @@
 import { activeAgencyQuery, agencyLeadMatchingQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import LeadMatchingSummary from '../../../../agency/partner-directory/lead-matching/summary';
-import PartnerDirectoryPage from '../../../../agency/partner-directory/partner-directory-page';
+import LeadMatchingSummary from '../../../../agency/lead-matching/components/lead-matching-summary';
+import PartnerDirectoryPage from '../../../../agency/partner-directory/components/partner-directory-page';
 import { useAnalytics } from '../../../../app/analytics';
 
 export default function PartnerDirectoryLeadMatchingScreen() {

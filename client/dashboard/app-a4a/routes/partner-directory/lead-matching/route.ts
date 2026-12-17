@@ -1,11 +1,11 @@
 import { activeAgencyQuery, agencyLeadMatchingQuery, queryClient } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { hasApprovedDirectory } from '../../../../agency/partner-directory/lib';
 import {
 	PARTNER_DIRECTORY_LEAD_MATCHING_SEGMENT,
 	PARTNER_DIRECTORY_ROUTE,
 } from '../../../../agency/partner-directory/paths';
+import { hasApprovedDirectory } from '../../../../agency/partner-directory/utils/partner-directory';
 import { redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { partnerDirectoryRoute } from '../route';
 

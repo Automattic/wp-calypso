@@ -1,20 +1,20 @@
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
-import { ApprovalGate, useIsApprovalGated } from '../../../agency/approval-gate';
-import PartnerOffers from '../../../agency/marketplace/exclusive-offers/partner-offers';
+import {
+	ApprovalGate,
+	useIsApprovalGated,
+} from '../../../agency/approval/components/approval-gate';
+import PartnerOffers from '../../../agency/exclusive-offers/components/partner-offers';
+import { useMarketplaceType } from '../../../agency/referral-mode/hooks/use-marketplace-type';
 import {
 	MARKETPLACE_PRODUCTS_ROUTE,
 	getMarketplaceHostingSectionRoute,
 	getMarketplaceReferHostingRoute,
-} from '../../../agency/marketplace/paths';
-import { useMarketplaceType } from '../../../agency/marketplace/use-marketplace-type';
+} from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import type {
-	PartnerOffer,
-	PartnerOfferLinks,
-} from '../../../agency/marketplace/exclusive-offers/types';
+import type { PartnerOffer, PartnerOfferLinks } from '../../../agency/exclusive-offers/types';
 
 const LINKS: PartnerOfferLinks = {
 	hostingWpcom: getMarketplaceHostingSectionRoute( 'wpcom' ),

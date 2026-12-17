@@ -3,14 +3,14 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { home, globe, people, tag, trendingUp, currencyDollar } from '@wordpress/icons';
-import { getFeatureName as getAmplifyFeatureName } from '../../agency/amplify/constants';
+import { isAgencyApproved } from '../../agency/approval/utils';
 import SidebarPromo from '../../agency/components/sidebar-promo';
-import { crossoverLinkProps } from '../../agency/crossover/store';
+import { crossoverLinkProps } from '../../agency/crossover/utils/store';
 import {
 	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
-} from '../../agency/lib/dashboard-opt-in';
-import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
+} from '../../agency/dashboard-opt-in/utils';
+import { getFeatureName as getAmplifyFeatureName } from '../../agency/prospect-reports/constants';
 import { agencyAIRoute } from '../../app-a4a/routes/agency/ai/route';
 import { agencyTeamRoute } from '../../app-a4a/routes/agency/team/route';
 import { devToolsRoute } from '../../app-a4a/routes/dev-tools/route';

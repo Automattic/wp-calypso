@@ -6,7 +6,7 @@ import { CONTACT_URL_HASH_FRAGMENT } from 'calypso/a8c-for-agencies/components/a
 import {
 	canSwitchAgencyDashboard,
 	isOnNewAgencyDashboard,
-} from 'calypso/dashboard/agency/lib/dashboard-opt-in';
+} from 'calypso/dashboard/agency/dashboard-opt-in/utils';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency, isAgencyOwner } from 'calypso/state/a8c-for-agencies/agency/selectors';

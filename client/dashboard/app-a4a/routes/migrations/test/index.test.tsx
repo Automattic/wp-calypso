@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * Run: yarn test-client client/dashboard/agency/earn/migrations/test/index.test.tsx
+ * Run: yarn test-client client/dashboard/app-a4a/routes/migrations/test/index.test.tsx
  */
 
 import { screen } from '@testing-library/react';

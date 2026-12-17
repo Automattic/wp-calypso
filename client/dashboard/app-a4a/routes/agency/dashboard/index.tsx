@@ -8,11 +8,11 @@ import { Button, Modal, TextareaControl, ToggleControl } from '@wordpress/compon
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
-import DashboardFeedbackCard from '../../../../agency/dashboard-opt-in/feedback-card';
+import DashboardFeedbackCard from '../../../../agency/dashboard-opt-in/components/feedback-card';
 import {
 	canSwitchAgencyDashboard,
 	isOnNewAgencyDashboard,
-} from '../../../../agency/lib/dashboard-opt-in';
+} from '../../../../agency/dashboard-opt-in/utils';
 import { OWNER_ROLE } from '../../../../agency/team/constants';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';

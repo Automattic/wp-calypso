@@ -5,29 +5,26 @@ import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import FullscreenPage from '../../../agency/components/fullscreen-page';
-import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/marketplace/paths';
-import {
-	getCheckoutUrl,
-	getLegacyCheckoutUrl,
-} from '../../../agency/marketplace/products/lib/checkout-url';
-import { useCartLines } from '../../../agency/marketplace/products/use-cart-lines';
-import { useShoppingCart } from '../../../agency/marketplace/products/use-shopping-cart';
-import ReferralEmailPreviewModal from '../../../agency/marketplace/referral-checkout/email-preview-modal';
-import { getReferralLogoPreviewUrl } from '../../../agency/marketplace/referral-checkout/lib/logo';
+import { useCartLines } from '../../../agency/products/hooks/use-cart-lines';
+import { useShoppingCart } from '../../../agency/products/hooks/use-shopping-cart';
+import { getCheckoutUrl, getLegacyCheckoutUrl } from '../../../agency/products/utils/checkout-url';
+import ReferralEmailPreviewModal from '../../../agency/referral-checkout/components/email-preview-modal';
 import {
 	EmptyCartNotice,
 	MissingSitePlanNotice,
-} from '../../../agency/marketplace/referral-checkout/notices';
-import RequestClientPaymentForm from '../../../agency/marketplace/referral-checkout/request-form';
-import ReferralSummary from '../../../agency/marketplace/referral-checkout/summary';
-import { useDevSiteReferral } from '../../../agency/marketplace/referral-checkout/use-dev-site-referral';
-import { useRequestClientPayment } from '../../../agency/marketplace/referral-checkout/use-request-client-payment';
-import { useTermPricing } from '../../../agency/marketplace/use-term-pricing';
+} from '../../../agency/referral-checkout/components/referral-checkout-notices';
+import ReferralSummary from '../../../agency/referral-checkout/components/referral-checkout-summary';
+import RequestClientPaymentForm from '../../../agency/referral-checkout/components/request-form';
+import { useDevSiteReferral } from '../../../agency/referral-checkout/hooks/use-dev-site-referral';
+import { useRequestClientPayment } from '../../../agency/referral-checkout/hooks/use-request-client-payment';
+import { getReferralLogoPreviewUrl } from '../../../agency/referral-checkout/utils';
+import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pricing';
+import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { Notice } from '../../../components/notice';
 import { referralCheckoutRoute } from './route';
-import '../../../agency/marketplace/referral-checkout/style.scss';
+import '../../../agency/referral-checkout/style.scss';
 
 /**
  * Asks a client to pay for the referral cart, or for the plan of one of the

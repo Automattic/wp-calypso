@@ -17,11 +17,11 @@ import useDashboardOptIn from 'calypso/a8c-for-agencies/hooks/use-dashboard-opt-
 import useScheduleCall from 'calypso/a8c-for-agencies/hooks/use-schedule-call';
 import { getClassicPath } from 'calypso/a8c-for-agencies/lib/dashboard-opt-in';
 import { PARTNER_DIRECTORY_LEAD_MATCHING_SLUG } from 'calypso/a8c-for-agencies/sections/partner-directory/constants';
+import { REQUIRED_LEAD_MATCHING_FIELDS } from 'calypso/dashboard/agency/lead-matching/utils/form-data';
+import { getAnsweredMatchingProfileCount } from 'calypso/dashboard/agency/lead-matching/utils/matching-profile-visibility';
+import AgencyOverviewContent from 'calypso/dashboard/agency/overview/components/overview-content';
 import { PROGRAM_INCENTIVES_URL } from 'calypso/dashboard/agency/overview/constants';
-import { getAnsweredMatchingProfileCount } from 'calypso/dashboard/agency/overview/matching-profile-visibility';
-import AgencyOverviewContent from 'calypso/dashboard/agency/overview/overview-content';
-import { REQUIRED_LEAD_MATCHING_FIELDS } from 'calypso/dashboard/agency/partner-directory/lead-matching/form-data';
-import { isProPartnerOrHigher } from 'calypso/dashboard/agency/tiers/get-current-agency-tier';
+import { isProPartnerOrHigher } from 'calypso/dashboard/agency/tiers/utils';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getActiveAgency } from 'calypso/state/a8c-for-agencies/agency/selectors';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';

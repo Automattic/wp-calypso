@@ -4,16 +4,16 @@ import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
-import { useReferral } from '../../../../../agency/earn/referrals/hooks/use-referral';
-import { getOrderSummary } from '../../../../../agency/earn/referrals/lib/get-order-summary';
+import OrderSummary from '../../../../../agency/referrals/components/order-summary';
+import { useReferralActions } from '../../../../../agency/referrals/components/referral-actions';
+import ReferralNotFound from '../../../../../agency/referrals/components/referral-not-found';
+import { useReferral } from '../../../../../agency/referrals/hooks/use-referral';
+import { getOrderSummary } from '../../../../../agency/referrals/utils/order-summary';
+import { sortReferralOrders } from '../../../../../agency/referrals/utils/referral-orders';
 import {
 	getReferralDisplayStatus,
 	getReferralStatus,
-} from '../../../../../agency/earn/referrals/lib/get-referral-status';
-import { sortReferralOrders } from '../../../../../agency/earn/referrals/lib/referral-orders';
-import ReferralNotFound from '../../../../../agency/earn/referrals/referral/not-found';
-import OrderSummary from '../../../../../agency/earn/referrals/referral/order-summary';
-import { useReferralActions } from '../../../../../agency/earn/referrals/referral/referral-actions';
+} from '../../../../../agency/referrals/utils/referral-status';
 import { DataViews } from '../../../../../components/dataviews';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { PageHeader } from '../../../../../components/page-header';

@@ -2,9 +2,9 @@ import { __experimentalText as Text, __experimentalVStack as VStack } from '@wor
 import { __ } from '@wordpress/i18n';
 import { useCallback } from 'react';
 import { A4A_AGENCY_TIER_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
-import CertificationDevToolsSection from 'calypso/dashboard/agency/certification/dev-tools-section';
-import DevTools from 'calypso/dashboard/agency/resources/dev-tools/dev-tools-content';
-import SpacefastDevToolsSection from 'calypso/dashboard/agency/resources/dev-tools/spacefast-section';
+import CertificationDevToolsSection from 'calypso/dashboard/agency/certification/components/certification-dev-tools-section';
+import DevTools from 'calypso/dashboard/agency/dev-tools/components/dev-tools-content';
+import SpacefastDevToolsSection from 'calypso/dashboard/agency/dev-tools/components/spacefast-section';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { successNotice } from 'calypso/state/notices/actions';

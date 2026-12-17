@@ -9,9 +9,9 @@ import LayoutTop from 'calypso/a8c-for-agencies/components/layout/layout-with-pa
 import PagePlaceholder from 'calypso/a8c-for-agencies/components/page-placeholder';
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
 import { A4A_TEAM_INVITE_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
+import TeamMembersContent from 'calypso/dashboard/agency/team/components/team-members-content';
 import { useTeamActions } from 'calypso/dashboard/agency/team/dataviews/actions';
 import { DEFAULT_VIEW } from 'calypso/dashboard/agency/team/dataviews/views';
-import TeamMembersContent from 'calypso/dashboard/agency/team/team-members-content';
 import LayoutBody from 'calypso/layout/hosting-dashboard/body';
 import LayoutHeader, {
 	LayoutHeaderActions as Actions,
