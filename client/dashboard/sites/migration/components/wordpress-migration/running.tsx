@@ -71,7 +71,7 @@ export function Running( {
 			</Grid>
 			<Stack direction="column" gap="md">
 				{ MIGRATION_STEPS.map( ( { label }, index ) => (
-					<Stack key={ label } gap="md" align="center" justify="space-between">
+					<Stack key={ label } gap="md" align="flex-start" justify="space-between">
 						<Text>{ label }</Text>
 						{ index < currentStep && <Text variant="muted">{ __( 'Done' ) }</Text> }
 						{ index === currentStep && progress && (
