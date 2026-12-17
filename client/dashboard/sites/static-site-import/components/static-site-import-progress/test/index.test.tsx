@@ -34,7 +34,6 @@ const session = ( state: string, extra = {} ) => ( {
 	source_digest: 'digest',
 	preview_summary: { pages: 12 },
 	site_url: '',
-	connectable_domain: 'busybearscleaning.com',
 	...extra,
 } );
 
