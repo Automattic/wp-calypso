@@ -10,6 +10,7 @@ import '@wordpress/commands/build-style/style.css';
 import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import wpcom from 'calypso/lib/wp';
+import { captureChatGPTSettingsCallback } from '../account/social-logins/callback';
 import { captureMigrationAuthorization } from '../sites/migration/utils';
 import { AUTH_QUERY_KEY, getOAuthToken, loadInitialUser, requestOAuthToken } from './auth';
 import { handleOAuthCallback } from './auth/oauth-callback';
@@ -28,6 +29,7 @@ import './omnibar/style.scss';
 import '@automattic/omnibar/style.scss';
 
 function boot( config: AppConfig ) {
+	captureChatGPTSettingsCallback();
 	captureMigrationAuthorization();
 	if ( handleOAuthCallback() ) {
 		return;

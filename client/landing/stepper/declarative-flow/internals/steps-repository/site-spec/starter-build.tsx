@@ -38,7 +38,7 @@ export default function StarterBuild( {
 			{ id: 'prepare', label: translate( 'Setting up your site' ) },
 			{ id: 'details', label: translate( 'Adding your details' ) },
 			{ id: 'pages', label: translate( 'Writing your pages' ) },
-			{ id: 'images', label: translate( 'Adding your photos' ) },
+			{ id: 'images', label: translate( 'Preparing images' ) },
 			{ id: 'polish', label: translate( 'Putting it all together' ) },
 			{ id: 'publish', label: translate( 'Doing final checks' ) },
 		],

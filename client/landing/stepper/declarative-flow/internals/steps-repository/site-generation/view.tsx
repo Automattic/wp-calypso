@@ -220,8 +220,11 @@ function ErrorCanvas( { state, onReload }: { state: SiteGenerationState; onReloa
 	let description = translate( 'The site is missing from this page.' );
 	let actionLabel = translate( 'Reload' );
 
-	if ( failureReason === 'editor-unavailable' ) {
-		title = translate( 'Your site is ready, but we couldn’t open the editor' );
+	if ( failureReason === 'editor-unavailable' || failureReason === 'home-unavailable' ) {
+		title =
+			failureReason === 'home-unavailable'
+				? translate( 'Your site is ready, but we couldn’t open the homepage' )
+				: translate( 'Your site is ready, but we couldn’t open the editor' );
 		description = translate( 'Reload this page to try again.' );
 	}
 

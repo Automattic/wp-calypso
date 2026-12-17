@@ -1,5 +1,5 @@
-import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import { addQueryArgs } from '@wordpress/url';
+import { urlToSlug } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
 import { pollUntil } from './poll-until';
 import { createWowFunnelSite } from './wow-funnel-site';
@@ -14,9 +14,8 @@ import type { WowFunnelPending } from '@automattic/api-core';
  * the theme the funnel args name. The server takes a ready-made site from the fleet when it can,
  * and switches it to the theme.
  *
- * A signed-in visitor's preview is made with /sites/new and opened in the Site Editor. A visitor
- * who isn't signed in gets one from POST wow-funnel/preview-sites/anonymous instead: it's held by
- * WordPress.com's landing-page app until they keep it, through /setup/claim-preview, by signing up.
+ * The preview is made with /sites/new for the signed-in visitor (the flow signs them in, or up,
+ * first) and opened in the dashboard.
  */
 
 /** The funnel WordPress.com makes preview sites in. */
@@ -53,40 +52,6 @@ export type TryThemeFailure =
 	| 'failed';
 
 const SESSION_KEY = 'try-theme-site';
-const ANONYMOUS_SESSION_KEY = 'try-theme-anonymous-preview';
-
-/** Where an anonymous preview came from, for the server's Tracks (`landing_entry`). */
-export const TRY_THEME_ENTRY = 'theme-showcase';
-
-/**
- * A preview made for a visitor who isn't signed in. They can look at it, and keep it by signing up.
- */
-export type AnonymousTryThemePreview = {
-	blogId: number;
-	siteUrl: string;
-	status: 'ready' | 'setting_up';
-	/** The share link, which shows the unlaunched site without signing in. Null while setting up. */
-	previewUrl: string | null;
-	/** When the preview is taken down unless kept, in ISO 8601. Null while setting up. */
-	expiresAt: string | null;
-	/**
-	 * Opens the claim flow. It holds no secret: the create reply set the claim secret in an HttpOnly
-	 * cookie, `wpcom_preview_claim_<blog_id>`, that the claim request reads.
-	 */
-	claimUrl: string;
-	/** When this tab made it, in milliseconds, so a reload doesn't wait for the theme again. */
-	createdAt: number;
-};
-
-/** The anonymous create's reply. */
-type AnonymousPreviewReply = {
-	blog_id?: number;
-	site_url?: string;
-	status?: string;
-	preview_url?: string | null;
-	expires_at?: string | null;
-	claim_url?: string;
-};
 
 /** A theme or style variation slug, as the showcase links them: anything else is not a slug. */
 const SLUG = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -338,6 +303,17 @@ export async function waitForTryThemeInstall(
 }
 
 /**
+ * Fetches the preview site's current slug.
+ */
+export async function getTryThemeSiteSlug( site: TryThemeSite ): Promise< string > {
+	const { URL: url } = ( await wpcom.req.get(
+		{ path: `/sites/${ site.siteId }`, apiVersion: '1.1' },
+		{ fields: 'URL' }
+	) ) as { URL?: string };
+	return ( url && urlToSlug( url ) ) || site.siteSlug;
+}
+
+/**
  * Why /sites/new refused to make the site, from its error.
  * @param error What createTryThemeSite() threw.
  * @returns The reason, as the step explains it.
@@ -359,9 +335,6 @@ export function getTryThemeFailure( error: unknown ): TryThemeFailure {
 		case 'too_many_preview_site_themes':
 		case 'invalid_preview_site_source':
 		case 'invalid_funnel_args':
-		// No anonymous previews here (yet): not proxied, not launched, or the app isn't set up.
-		case 'rest_no_route':
-		case 'preview_site_app_unavailable':
 			return 'unavailable';
 		default:
 			return 'failed';
@@ -370,7 +343,7 @@ export function getTryThemeFailure( error: unknown ): TryThemeFailure {
 
 /**
  * The server's error code: `error` from a v1.1 endpoint such as `/sites/new`, `code` from a wpcom/v2
- * one such as the anonymous preview endpoint (a WP REST error).
+ * one (a WP REST error).
  * @param error What the request threw.
  * @returns The code, or null without one.
  */
@@ -412,148 +385,4 @@ export function getTryThemeFallbackUrl( request: TryThemeRequest, tier?: string 
 		query.set( 'premium', 'true' );
 	}
 	return `/start/with-theme?${ query }`;
-}
-
-function parseHttpsUrl( value: string | null | undefined ): URL | null {
-	try {
-		const url = new URL( value ?? '' );
-		return url.protocol === 'https:' ? url : null;
-	} catch {
-		return null;
-	}
-}
-
-/**
- * The share link as the step frames it, or null when it isn't one to frame: it must be https and on
- * the preview's own host, never wordpress.com or this page's origin, as the frame is given its own
- * origin's storage (`allow-same-origin`) and that is only safe for a site that isn't this one.
- * @param previewUrl The share link from the server.
- * @returns The link to frame.
- */
-export function toFramablePreviewUrl( previewUrl: string | null | undefined ): string | null {
-	const url = parseHttpsUrl( previewUrl );
-	if ( ! url ) {
-		return null;
-	}
-	const isWpcom = url.hostname === 'wordpress.com' || url.hostname.endsWith( '.wordpress.com' );
-	const isThisPage = typeof window !== 'undefined' && url.origin === window.location.origin;
-	return isWpcom || isThisPage ? null : url.href;
-}
-
-/** Where a preview is claimed: the only place Keep this site goes. */
-const CLAIM_PATH = '/setup/claim-preview';
-
-/**
- * The claim link as this Calypso should open it, or null when it isn't one to open. The server
- * builds it on wordpress.com; that opens on the host serving this page instead, so a local or
- * Calypso Live build claims through its own /setup/claim-preview. Only that path, on wordpress.com
- * over https, is taken: anything else, including a path a browser would read as another host
- * (`//host`, `/\\host`), is refused, so "Keep this site" never leads off WordPress.com.
- * @param claimUrl The claim link from the server.
- * @returns The local path to open.
- */
-export function toLocalClaimUrl( claimUrl: string ): string | null {
-	try {
-		const url = new URL( claimUrl, 'https://wordpress.com' );
-		if (
-			url.protocol !== 'https:' ||
-			url.hostname !== 'wordpress.com' ||
-			url.pathname !== CLAIM_PATH
-		) {
-			return null;
-		}
-		return `${ url.pathname }${ url.search }${ url.hash }`;
-	} catch {
-		return null;
-	}
-}
-
-/**
- * The anonymous create's reply as the step shows it, or null without a claim link to open. A share
- * link the step wouldn't frame (toFramablePreviewUrl()) is dropped.
- * @param reply     The create reply.
- * @param createdAt When it was made.
- * @returns The preview.
- */
-export function toAnonymousTryThemePreview(
-	reply: AnonymousPreviewReply,
-	createdAt: number
-): AnonymousTryThemePreview | null {
-	const claimUrl = toLocalClaimUrl( reply.claim_url ?? '' );
-	if ( ! reply.blog_id || ! claimUrl ) {
-		return null;
-	}
-	return {
-		blogId: Number( reply.blog_id ),
-		siteUrl: reply.site_url ?? '',
-		status: reply.status === 'ready' ? 'ready' : 'setting_up',
-		previewUrl: toFramablePreviewUrl( reply.preview_url ),
-		expiresAt: reply.expires_at || null,
-		claimUrl,
-		createdAt,
-	};
-}
-
-/**
- * The anonymous preview this tab made for a request, if it made one and it hasn't expired: a reload
- * shows it again rather than making another.
- * @param request What to try.
- * @returns The preview, or null.
- */
-export function getRememberedAnonymousTryThemePreview(
-	request: TryThemeRequest
-): AnonymousTryThemePreview | null {
-	try {
-		const stored = JSON.parse( window.sessionStorage.getItem( ANONYMOUS_SESSION_KEY ) ?? 'null' );
-		if ( stored?.key === getRequestKey( request ) && stored.preview ) {
-			const preview = stored.preview as AnonymousTryThemePreview;
-			// An expired preview is gone from the server: make a new one.
-			const expiresAt = preview.expiresAt ? Date.parse( preview.expiresAt ) : NaN;
-			if ( ! Number.isNaN( expiresAt ) && expiresAt <= Date.now() ) {
-				window.sessionStorage.removeItem( ANONYMOUS_SESSION_KEY );
-				return null;
-			}
-			return preview;
-		}
-	} catch {
-		// Unreadable or unavailable storage: make a new preview.
-	}
-	return null;
-}
-
-/**
- * Makes a preview of the theme for a visitor who isn't signed in, and remembers it for this tab.
- * WordPress.com limits these by IP address. Throws the server's error, which getTryThemeFailure()
- * explains.
- * @param request What to try.
- * @returns The preview.
- */
-export async function createAnonymousTryThemeSite(
-	request: TryThemeRequest
-): Promise< AnonymousTryThemePreview > {
-	const stylesheet = await getTryThemeStylesheet( request.theme );
-	const anonId = getTracksAnonymousUserId();
-	const reply = ( await wpcom.req.post(
-		{ path: '/wow-funnel/preview-sites/anonymous', apiNamespace: 'wpcom/v2' },
-		{
-			themes: [ stylesheet ],
-			...getStyleVariationArgs( request.styleVariation ),
-			entry: TRY_THEME_ENTRY,
-			// Links this visit to the account that keeps the preview.
-			...( anonId ? { anon_id: anonId } : {} ),
-		}
-	) ) as AnonymousPreviewReply;
-	const preview = toAnonymousTryThemePreview( reply, Date.now() );
-	if ( ! preview ) {
-		throw { error: 'invalid_preview_reply' };
-	}
-	try {
-		window.sessionStorage.setItem(
-			ANONYMOUS_SESSION_KEY,
-			JSON.stringify( { key: getRequestKey( request ), preview } )
-		);
-	} catch {
-		// Without storage a reload makes another preview, which the per-IP limits still bound.
-	}
-	return preview;
 }

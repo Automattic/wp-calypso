@@ -87,7 +87,7 @@ export function DomainSearchField( {
 	/** In place of the field-shaped button that opens the sheet. */
 	renderSheetTrigger?: ( open: () => void ) => ReactNode;
 } ) {
-	const { hasDomainSearchSheet, isSignup } = useCheckoutRedesignIdeas();
+	const { hasDomainSearchSheet, isSignup, isDomainSignup } = useCheckoutRedesignIdeas();
 	const isPhone = useViewportMatch( 'large', '<' );
 	const { query, setQuery, clearQuery } = useQueryHandler( {
 		initialQuery,
@@ -111,9 +111,10 @@ export function DomainSearchField( {
 			// The domain is already in checkout's cart; there's nowhere to go next.
 			onContinue: noop,
 			beforeAddDomainToCart: ( product: MinimalRequestCartProduct ) =>
-				isSignup ? getSignupDomain( product ) : product,
+				// Without a plan there's no site to set up, so the domain is added as it is.
+				isSignup && ! isDomainSignup ? getSignupDomain( product ) : product,
 		} ),
-		[ setQuery, clearQuery, isSignup ]
+		[ setQuery, clearQuery, isSignup, isDomainSignup ]
 	);
 
 	const field = (

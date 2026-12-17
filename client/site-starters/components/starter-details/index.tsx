@@ -6,7 +6,7 @@ import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
@@ -41,6 +41,13 @@ const loadPreview = () =>
 		'calypso/site-starters/components/starter-preview-modal'
 	);
 type PreviewModule = Awaited< ReturnType< typeof loadPreview > >;
+
+// The full preview gets its own history entry, so the browser's Back button closes it instead of
+// leaving the starter.
+const FULL_PREVIEW_HISTORY_KEY = 'siteStarterFullPreview';
+
+const getFullPreviewEntry = ( state: unknown ) =>
+	( state as Record< string, unknown > | null )?.[ FULL_PREVIEW_HISTORY_KEY ];
 
 function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -101,7 +108,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const customization = useStarterCustomization( starter.questions );
+	const customization = useStarterCustomization( getSupportedQuestions( starter.questions ) );
 	const prompt = getStarterPrompt( slug, starter.questions );
 	const isMobile = useMediaQuery( '(max-width: 782px)' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
@@ -114,8 +121,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	// With no questions to ask, Build on WordPress.com goes straight to signup.
-	const hasQuestions = getSupportedQuestions( starter.questions ).length > 0;
+	const hasQuestions = customization.questions.length > 0;
 	const showFields = hasQuestions && ! isMobile && isCustomizing;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
@@ -135,8 +141,59 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 			setPreviewModule( next );
 		}
 	}, [] );
-	const closeFullPreview = useCallback( () => changeFullPreview( null ), [ changeFullPreview ] );
-	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
+	// Each opening gets its own entry, told apart from ones an earlier opening left in the history.
+	const fullPreviewEntry = useRef< { id: string; href: string } | null >( null );
+	const openFullPreview = useCallback(
+		( next: PreviewModule ) => {
+			const id = `${ Date.now() }-${ Math.random() }`;
+			fullPreviewEntry.current = { id, href: window.location.href };
+			window.history.pushState( { ...window.history.state, [ FULL_PREVIEW_HISTORY_KEY ]: id }, '' );
+			changeFullPreview( next );
+		},
+		[ changeFullPreview ]
+	);
+	const closeFullPreview = useCallback( () => {
+		changeFullPreview( null );
+		if (
+			fullPreviewEntry.current &&
+			getFullPreviewEntry( window.history.state ) === fullPreviewEntry.current.id
+		) {
+			// Leave the preview's history entry without letting the router render the page again.
+			window.addEventListener( 'popstate', ( event ) => event.stopImmediatePropagation(), {
+				capture: true,
+				once: true,
+			} );
+			window.history.back();
+		}
+	}, [ changeFullPreview ] );
+	useEffect( () => {
+		if ( ! isFullPreviewOpen ) {
+			return;
+		}
+		// Capturing runs before the router's own listener, which would render the page again.
+		const onPopState = ( event: PopStateEvent ) => {
+			const entry = fullPreviewEntry.current;
+			if (
+				! entry ||
+				getFullPreviewEntry( event.state ) === entry.id ||
+				window.location.href !== entry.href
+			) {
+				return;
+			}
+			event.stopImmediatePropagation();
+			changeFullPreview( null );
+		};
+		window.addEventListener( 'popstate', onPopState, { capture: true } );
+		return () => window.removeEventListener( 'popstate', onPopState, { capture: true } );
+	}, [ isFullPreviewOpen, changeFullPreview ] );
+	const closeCustomization = useCallback( () => setIsCustomizing( false ), [] );
+	const openCustomization = () => {
+		if ( isFullPreviewOpen ) {
+			closeFullPreview();
+		}
+		recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
+		setIsCustomizing( true );
+	};
 
 	return (
 		<div className="site-starter-details">
@@ -188,7 +245,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
 											// Load the dialog before capturing the toolbar's view transition. If its
 											// chunk is gone, say after a deploy, the site opens in a new tab instead.
-											loadPreview().then( changeFullPreview, () =>
+											loadPreview().then( openFullPreview, () =>
 												window.open( preview_url, '_blank', 'noopener,noreferrer' )
 											);
 										} }
@@ -227,12 +284,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 									className="site-starter-details__customize-toggle"
 									variant={ showFields ? 'tertiary' : 'primary' }
 									aria-haspopup={ isMobile ? 'dialog' : undefined }
-									onClick={ () => {
-										if ( ! showFields ) {
-											recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
-										}
-										setIsCustomizing( ! showFields );
-									} }
+									onClick={ showFields ? closeCustomization : openCustomization }
 								>
 									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
 									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
@@ -240,8 +292,8 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							) }
 							{ showFields && (
 								<>
-									<StarterCustomize customization={ customization } />
-									<StarterActions slug={ slug } />
+									<StarterCustomize slug={ slug } customization={ customization } />
+									<StarterActions slug={ slug } formId={ customization.formId } />
 								</>
 							) }
 							{ ! hasQuestions && (
@@ -293,6 +345,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
+					onCustomize={ customization.formId ? openCustomization : undefined }
 				/>
 			) }
 
@@ -302,7 +355,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					title={ title }
 					previewSrc={ previewSrc }
 					customization={ customization }
-					onClose={ closeDrawer }
+					onClose={ closeCustomization }
 				/>
 			) }
 		</div>

@@ -37,7 +37,10 @@ function renderForm( teams: { slug: string }[] ) {
 	set( siteStarterQuery( 'en', 'plumber' ).queryKey, { slug: 'plumber', questions: [] } );
 	set( siteStarterQuery( 'en', 'dentist' ).queryKey, {
 		slug: 'dentist',
-		questions: [ { id: 'hours', label: 'When are you open?', required: false } ],
+		questions: [
+			{ id: 'hours', label: 'When are you open?', required: false },
+			{ id: 'city', label: 'City', required: true },
+		],
 	} );
 
 	return renderWithProvider( <StarterBuildForm />, { queryClient } );
@@ -57,6 +60,7 @@ describe( 'StarterBuildForm', () => {
 
 		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Starter' } ), 'dentist' );
 		await user.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Bright' );
+		await user.type( screen.getByRole( 'textbox', { name: 'City' } ), 'Portland' );
 		await user.type( screen.getByRole( 'textbox', { name: 'When are you open?' } ), 'Weekdays' );
 		await user.click( screen.getByRole( 'button', { name: 'Add a question' } ) );
 		await user.type( screen.getByRole( 'textbox', { name: 'Question' } ), 'Parking?' );
@@ -70,10 +74,12 @@ describe( 'StarterBuildForm', () => {
 			starter: 'dentist',
 			'answers[0][title]': 'Site name',
 			'answers[0][answer]': 'Bright',
-			'answers[1][title]': 'When are you open?',
-			'answers[1][answer]': 'Weekdays',
-			'answers[2][title]': 'Parking?',
-			'answers[2][answer]': 'Out front',
+			'answers[1][title]': 'City',
+			'answers[1][answer]': 'Portland',
+			'answers[2][title]': 'When are you open?',
+			'answers[2][answer]': 'Weekdays',
+			'answers[3][title]': 'Parking?',
+			'answers[3][answer]': 'Out front',
 			prompt: 'Calm',
 		} );
 	} );

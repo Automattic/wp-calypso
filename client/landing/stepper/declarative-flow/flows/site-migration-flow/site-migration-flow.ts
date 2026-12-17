@@ -544,7 +544,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: host ?? '',
 								isWpcom: !! isWpcom,
 								importIssue: '',
-								preview: '',
+								// A self-hosted WordPress site goes straight to a new preview, without picking a plan.
+								preview: platform === 'wordpress' && ! isWpcom ? '1' : '',
 							} )
 						);
 					}
