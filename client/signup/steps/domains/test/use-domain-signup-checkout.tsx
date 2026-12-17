@@ -165,6 +165,17 @@ describe( 'useDomainSignupCheckout', () => {
 		expect( readDomainSignupCart() ).toBeUndefined();
 	} );
 
+	it( 'leaves buyers to the usual checkout when the browser won’t store their picks', async () => {
+		const openCheckout = await open();
+		const setItem = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new DOMException( 'Full', 'QuotaExceededError' );
+		} );
+
+		expect( openCheckout( domains ) ).toBe( false );
+		setItem.mockRestore();
+		expect( assign ).not.toHaveBeenCalled();
+	} );
+
 	it( 'does nothing when it’s off', async () => {
 		saveDomainSignupCart( domains );
 		const openCheckout = await open( { isEnabled: false } );

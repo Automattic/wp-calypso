@@ -71,7 +71,8 @@ const getDomains = ( manager: ShoppingCartManager ) => {
  * opens with domains the buyer has since removed.
  *
  * Returns a function that opens checkout with the given domains. It returns
- * false, and does nothing, when they need the usual checkout.
+ * false, and leaves them to the usual checkout, when they need it or when the
+ * browser won't store them.
  */
 export function useDomainSignupCheckout( {
 	isEnabled,
@@ -140,7 +141,13 @@ export function useDomainSignupCheckout( {
 				return false;
 			}
 			const { responseCart } = cartManagerClient.forCartKey( 'no-user' ).getState();
-			saveDomainSignupCart( domainCart, responseCart.is_coupon_applied ? responseCart.coupon : '' );
+			const isSaved = saveDomainSignupCart(
+				domainCart,
+				responseCart.is_coupon_applied ? responseCart.coupon : ''
+			);
+			if ( ! isSaved ) {
+				return false;
+			}
 
 			// Left by another signup in this browser, they would choose this purchase's thank-you page.
 			clearSignupDestinationCookie();
