@@ -23,6 +23,23 @@ import {
 import { expect, tags, test } from '../../lib/pw-base';
 import { apiCloseAccount } from '../shared';
 
+/**
+ * A theme in WordPress.com's premium tier, from the public themes API.
+ */
+async function getPremiumThemeSlug(): Promise< string > {
+	const response = await fetch(
+		'https://public-api.wordpress.com/rest/v1.2/themes?tier=premium&number=20'
+	);
+	const { themes } = ( await response.json() ) as {
+		themes: Array< { id: string; theme_tier?: { slug?: string } } >;
+	};
+	const theme = themes.find( ( { theme_tier } ) => theme_tier?.slug === 'premium' );
+	if ( ! theme ) {
+		throw new Error( 'No premium-tier theme found' );
+	}
+	return theme.id;
+}
+
 test.describe(
 	'Lifecycle: Personal theme signup, onboard, launch and cancel subscription',
 	{ tag: [ tags.CALYPSO_RELEASE ] },
@@ -68,10 +85,26 @@ test.describe(
 			await test.step( 'Select a Personal theme and start signup', async () => {
 				const loggedOutThemesPage = new LoggedOutThemesPage( page );
 				await loggedOutThemesPage.filterBy( 'Personal' );
-				// The Personal plan includes premium-tier themes, and signup sends those to the
-				// marketplace thank-you page that a later step checks. Personal-tier themes, also
-				// listed here, go straight to design setup instead (see `getWithThemeDestination`).
-				themeSlug = await loggedOutThemesPage.startWithFirstTheme( 'premium' );
+				// The showcase's Get started takes WordPress.com themes, premium ones too, to the
+				// try-theme flow, which makes a preview site before any plan. This lifecycle covers
+				// signup with a premium-tier theme and the Personal plan, which /start/with-theme still
+				// runs (as try-theme's fallback). The Personal plan includes premium-tier themes, and
+				// signup sends those to the marketplace thank-you page that a later step checks.
+				// Personal-tier themes go straight to design setup instead (see `getWithThemeDestination`).
+				await expect(
+					loggedOutThemesPage.firstThemeCard.getByRole( 'link', { name: 'Get started' } ).first()
+				).toHaveAttribute( 'href', /\/setup\/try-theme\?theme=/, { timeout: 10 * 1000 } );
+
+				themeSlug = await getPremiumThemeSlug();
+				await page.goto(
+					DataHelper.getCalypsoURL( '/start/with-theme', {
+						ref: 'calypshowcase',
+						theme: themeSlug,
+						theme_type: 'premium',
+						intervalType: 'yearly',
+					} ),
+					{ waitUntil: 'domcontentloaded' }
+				);
 			} );
 
 			await test.step( 'Sign up as new user', async () => {
