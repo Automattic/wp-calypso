@@ -108,8 +108,9 @@ const ACCOUNT_REDIRECT_HOSTS = [
 	'agencies.automattic.com',
 ];
 
-// The login endpoint already checked this redirect against the hosts the user may go to, which
-// include their own custom domains, so only the scheme is checked here.
+// The login endpoint approved this redirect with `wp_validate_redirect()`, which allows WordPress.com,
+// Automattic sites and every site WordPress.com hosts, custom domains included, not only the user's
+// own sites. Only the scheme is checked here.
 function getServerApprovedRedirect( redirect ) {
 	if ( determineUrlType( redirect ) !== URL_TYPE.ABSOLUTE ) {
 		return getSafeUrl( redirect );

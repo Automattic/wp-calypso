@@ -427,7 +427,7 @@ export class UserStep extends Component {
 
 		this.props.loginSocialUser( socialInfo, query.redirect_to ?? '' ).then(
 			// Existing users are logged in here, without passing through wp-login.php, so keep the
-			// `redirect_to` the endpoint validated, which can be one of their custom domains.
+			// `redirect_to` the endpoint validated, which can be a custom domain.
 			() => submitSocial( this.props.getSanitizedRedirectTo() ),
 			() => submitSocial()
 		);
