@@ -8,7 +8,7 @@ import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from '../build-status-poller';
 import { getBuildWowApiOverride } from '../poller';
-import { useSiteGeneration } from '../use-site-generation';
+import { startStepTimer, useSiteGeneration } from '../use-site-generation';
 import { SiteGenerationView } from '../view';
 
 vi.mock( '../build-status-poller', async () => ( {
@@ -545,6 +545,19 @@ describe( 'useSiteGeneration', () => {
 		} );
 
 		expect( secondRender.result.current.steps[ 2 ].startedAt ).toBe( 1723032220000 );
+	} );
+
+	it( 'continues a first step that started before the screen opened', () => {
+		vi.setSystemTime( 1723032220000 );
+		startStepTimer( '123', STEPS[ 0 ].id, 1723032200000 );
+		const { result } = renderHook( () =>
+			useSiteGeneration( {
+				siteIdentifier: '123',
+				steps: STEPS,
+			} )
+		);
+
+		expect( result.current.steps[ 0 ].startedAt ).toBe( 1723032200000 );
 	} );
 
 	it( 'starts the next observed step at zero', () => {

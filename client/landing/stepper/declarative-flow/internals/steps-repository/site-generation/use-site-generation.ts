@@ -57,17 +57,30 @@ function getStoredObservedAt(
 	firstObservedAt: number,
 	now: number
 ): number {
-	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
-	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
-	const storedObservedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
-	if ( storedStepId === stepId && storedObservedAt > 0 && storedObservedAt <= now ) {
+	const storedObservedAt = readStepTimer( siteIdentifier, stepId, now );
+	if ( storedObservedAt !== null ) {
 		return storedObservedAt;
 	}
 
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const storedStepId = window.sessionStorage.getItem( `${ storageKey }:step` );
 	const observedAt = storedStepId === null ? firstObservedAt : now;
-	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
-	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( observedAt ) );
+	startStepTimer( siteIdentifier, stepId, observedAt );
 	return observedAt;
+}
+
+function readStepTimer( siteIdentifier: string, stepId: string, now: number ): number | null {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	const observedAt = Number( window.sessionStorage.getItem( `${ storageKey }:observed-at` ) );
+	const isStored = window.sessionStorage.getItem( `${ storageKey }:step` ) === stepId;
+	return isStored && observedAt > 0 && observedAt <= now ? observedAt : null;
+}
+
+/** Let a step's timer go on from a moment before the generation screen opened. */
+export function startStepTimer( siteIdentifier: string, stepId: string, startedAt: number ): void {
+	const storageKey = `${ STEP_TIMER_STORAGE_PREFIX }:${ siteIdentifier }`;
+	window.sessionStorage.setItem( `${ storageKey }:step`, stepId );
+	window.sessionStorage.setItem( `${ storageKey }:observed-at`, String( startedAt ) );
 }
 
 function clearStoredStepTimer( siteIdentifier: string ): void {
@@ -136,7 +149,12 @@ export function useSiteGeneration( {
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
 	const [ serverSteps, setServerSteps ] = useState< SiteGenerationStep[] | null >( null );
-	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( Date.now );
+	const [ fallbackStartedAt, setFallbackStartedAt ] = useState( () => {
+		const now = Date.now();
+		return (
+			( siteIdentifier && steps[ 0 ] && readStepTimer( siteIdentifier, steps[ 0 ].id, now ) ) || now
+		);
+	} );
 	const [ failure, setFailure ] = useState< GenerationFailure | null >( null );
 	const [ buildAttempt, setBuildAttempt ] = useState( 0 );
 	const [ isRetryingBuild, setIsRetryingBuild ] = useState( false );

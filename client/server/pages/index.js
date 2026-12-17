@@ -87,6 +87,7 @@ import { logSectionResponse } from './analytics';
 import { registerCspReportRoute } from './csp-report';
 import { getFrameHeaders } from './frame-options';
 import { isProbingPath } from './probing-paths';
+import { registerStarterHandoffRoute } from './starter-handoff';
 const debug = debugFactory( 'calypso:pages' );
 
 const calypsoEnv = config( 'env_id' );
@@ -1597,6 +1598,8 @@ export default function pages() {
 
 	// Register CSP report route
 	registerCspReportRoute( app );
+
+	registerStarterHandoffRoute( app );
 
 	// Multi-site Dashboard routing.
 	if ( isDashboardEnv() ) {

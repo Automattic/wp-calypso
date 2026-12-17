@@ -27,7 +27,7 @@ export function createPreviewFrame() {
 		`script-src 'nonce-${ nonce }'`,
 		"script-src-attr 'none'",
 		"style-src 'unsafe-inline'",
-		'img-src blob:',
+		'img-src blob: data:',
 		'font-src blob:',
 		"connect-src 'none'",
 		"frame-src 'none'",

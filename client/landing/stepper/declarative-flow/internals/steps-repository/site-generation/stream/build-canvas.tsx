@@ -5,6 +5,7 @@ import { check } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from 'react';
 import { BuildHtmlPreview } from './html-preview';
+import { keepsPagesInFinish } from './types';
 import { useBuildImagePreview } from './use-build-image-preview';
 import { ViewSwitch } from './view-switch';
 import type {
@@ -617,12 +618,22 @@ type CanvasProps = {
 	imageBaseUrl?: string;
 	hostState?: string;
 	isComplete?: boolean;
+	/** False for a build that takes its design from a starter, so there is none to follow. */
+	hasDesign?: boolean;
+	/** Whether the canvas has moved on to the page renders. */
+	onHandOff?: ( handedOff: boolean ) => void;
 	onPreviewReady?: ( ready: boolean ) => void;
 };
 
 function previewEpoch( stream: BuildWowStreamView | null ): string | null {
 	const previews = stream?.state.previews ?? {};
 	return previews[ '/' ]?.epoch ?? Object.values( previews )[ 0 ]?.epoch ?? null;
+}
+
+/** An epoch counts the starts of the writing and the finishing phase, such as `1:0`. */
+function isFinishOf( epoch: string, earlier: string ): boolean {
+	const [ prepare, finish ] = epoch.split( ':' );
+	return finish === '1' && earlier === `${ prepare }:0`;
 }
 
 function imagesSettled( stream: BuildWowStreamView | null ): boolean {
@@ -644,6 +655,8 @@ function Canvas( {
 	reassurance,
 	hostState,
 	isComplete: isCompleteProp = false,
+	hasDesign = true,
+	onHandOff,
 	onPreviewReady,
 }: CanvasProps ) {
 	const [ handedOff, setHandedOff ] = useState( false );
@@ -655,8 +668,13 @@ function Canvas( {
 	const epoch = previewEpoch( stream );
 	const [ seenEpoch, setSeenEpoch ] = useState( epoch );
 	if ( epoch !== null && epoch !== seenEpoch ) {
+		const continues =
+			seenEpoch !== null &&
+			stream !== null &&
+			keepsPagesInFinish( stream.info ) &&
+			isFinishOf( epoch, seenEpoch );
 		// A later epoch starts a new build and restores the design brief.
-		if ( seenEpoch !== null ) {
+		if ( seenEpoch !== null && ! continues ) {
 			setHandedOff( false );
 			setHomeRendered( false );
 			setChosenView( null );
@@ -715,6 +733,10 @@ function Canvas( {
 		onPreviewReady?.( previewReady );
 	}, [ onPreviewReady, previewReady ] );
 
+	useEffect( () => {
+		onHandOff?.( handedOff );
+	}, [ onHandOff, handedOff ] );
+
 	return (
 		<section
 			aria-label={ __( 'Live site build' ) }
@@ -729,24 +751,30 @@ function Canvas( {
 				</p>
 			) }
 
-			{ handedOff && canPreview && <ViewSwitch onChange={ setChosenView } view={ view } /> }
+			{ hasDesign && handedOff && canPreview && (
+				<ViewSwitch onChange={ setChosenView } view={ view } />
+			) }
 
 			<div className="site-generation-canvas__body">
-				<div
-					className="site-generation-canvas__design"
-					aria-hidden={ view !== 'design' }
-					inert={ view !== 'design' }
-				>
-					<DesignBrief
-						imageSources={ imageSources }
-						isComplete={ isComplete }
-						isFinishing={ isFinishing }
-						isGenerating={ isGenerating }
-						onJump={ canPreview && handedOff ? handleJump : undefined }
-						stream={ stream }
-					/>
-					{ reassurance && <p className="site-generation-canvas__reassurance">{ reassurance }</p> }
-				</div>
+				{ hasDesign && (
+					<div
+						className="site-generation-canvas__design"
+						aria-hidden={ view !== 'design' }
+						inert={ view !== 'design' }
+					>
+						<DesignBrief
+							imageSources={ imageSources }
+							isComplete={ isComplete }
+							isFinishing={ isFinishing }
+							isGenerating={ isGenerating }
+							onJump={ canPreview && handedOff ? handleJump : undefined }
+							stream={ stream }
+						/>
+						{ reassurance && (
+							<p className="site-generation-canvas__reassurance">{ reassurance }</p>
+						) }
+					</div>
+				) }
 				{ stream && canPreview && (
 					<div
 						className="site-generation-canvas__site"
