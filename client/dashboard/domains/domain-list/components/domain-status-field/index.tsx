@@ -1,6 +1,5 @@
 import { DomainStatus, DomainStatusCta } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
-import { Icon, info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { domainConnectionSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-connection-setup/route';
 import { domainTransferSetupRoute } from '../../../../app-dotcom/routes/domains/domain/domain-transfer-setup/route';
@@ -82,15 +81,7 @@ export const DomainStatusField = ( {
 				>
 					{ isActivating ? __( 'Activating' ) : label }
 				</Text>
-				{ isActivating && (
-					<Infotip
-						title={ __( 'Activating' ) }
-						description={ __( 'Can take up to 15 minutes' ) }
-						aria-label={ __( 'Activating' ) }
-					>
-						<Icon icon={ info } />
-					</Infotip>
-				) }
+				{ isActivating && <Infotip>{ __( 'Can take up to 15 minutes' ) }</Infotip> }
 			</Stack>
 			{ ! isActivating && domain.domain_status?.cta && getCtaLink( domain ) }
 		</Stack>

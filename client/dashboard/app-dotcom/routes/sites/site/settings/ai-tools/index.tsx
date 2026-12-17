@@ -14,12 +14,7 @@ import {
 import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	Button,
-	Icon,
-	ToggleControl,
-} from '@wordpress/components';
+import { __experimentalText as Text, Button, Icon, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -33,7 +28,7 @@ import {
 	seen,
 	termDescription,
 } from '@wordpress/icons';
-import { Badge, Popover, Stack } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
@@ -60,7 +55,6 @@ import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody, CardDivider, CardFooter } from '../../../../../../components/card';
 import ClipboardInputControl from '../../../../../../components/clipboard-input-control';
 import ConfirmModal from '../../../../../../components/confirm-modal';
-import { InfotipPopup } from '../../../../../../components/infotip';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
@@ -115,23 +109,10 @@ const features = [
 	__( 'Create beautiful images without leaving WordPress' ),
 ];
 
-const upgradeRequiredText = __( 'Upgrade your plan to enable this setting.' );
 const upgradeRequiredBadge = { text: __( 'Upgrade required' ), intent: 'informational' as const };
 
 function UpgradeRequiredBadge() {
-	return (
-		<Badge
-			intent={ upgradeRequiredBadge.intent }
-			infotip={ {
-				popover: Popover,
-				popup: (
-					<InfotipPopup title={ upgradeRequiredBadge.text } description={ upgradeRequiredText } />
-				),
-			} }
-		>
-			{ upgradeRequiredBadge.text }
-		</Badge>
-	);
+	return <Badge intent={ upgradeRequiredBadge.intent }>{ upgradeRequiredBadge.text }</Badge>;
 }
 
 const TELEGRAM_CONNECTION_PATH = '/me/agent';

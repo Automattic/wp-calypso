@@ -17,20 +17,10 @@ import type { DomainSummary, Site } from '@automattic/api-core';
 
 export function PrimaryDomainBadge() {
 	return (
-		<Infotip
-			title={ __( 'Primary site address' ) }
-			description={ __( 'The address people see when visiting your site.' ) }
-		>
-			<span
-				style={ {
-					...textOverflowStyles,
-					color: 'var(--dashboard__foreground-color-success)',
-					fontWeight: 'normal',
-				} }
-			>
-				{ __( 'Primary site address' ) }
-			</span>
-		</Infotip>
+		<Stack gap="xs" align="center">
+			<Text intent="success">{ __( 'Primary site address' ) }</Text>
+			<Infotip>{ __( 'The address people see when visiting your site.' ) }</Infotip>
+		</Stack>
 	);
 }
 

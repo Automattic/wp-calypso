@@ -589,7 +589,7 @@ describe( '<SiteDomainsScreen>', () => {
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Activating' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'More information' } ) ).toBeVisible();
 	} );
 
 	test( 'shows the activation time when hovering the icon after the activating status', async () => {
@@ -602,9 +602,9 @@ describe( '<SiteDomainsScreen>', () => {
 
 		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
-		await user.hover( await screen.findByRole( 'button', { name: 'Activating' } ) );
+		await user.hover( await screen.findByRole( 'button', { name: 'More information' } ) );
 
-		expect( await screen.findByRole( 'dialog', { name: 'Activating' } ) ).toHaveTextContent(
+		expect( await screen.findByRole( 'dialog', { name: 'More information' } ) ).toHaveTextContent(
 			'Can take up to 15 minutes'
 		);
 	} );
@@ -627,7 +627,7 @@ describe( '<SiteDomainsScreen>', () => {
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Activating' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'More information' } ) ).toBeVisible();
 	} );
 
 	test( 'shows a working domain as active while the backend still reports it as pending primary', async () => {

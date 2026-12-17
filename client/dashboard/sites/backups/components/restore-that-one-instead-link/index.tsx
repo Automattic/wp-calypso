@@ -6,7 +6,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Icon, info } from '@wordpress/icons';
 import { useCallback } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { Infotip } from '../../../../components/infotip';
@@ -146,14 +145,7 @@ export function RestoreThatOneInsteadLink( {
 				__( 'Instead, restore the <link>latest backup without known threats</link>.' ),
 				{ link: <RouterLink { ...target } /> }
 			) }{ ' ' }
-			<Infotip
-				title={ __( 'More info' ) }
-				description={ backupTime }
-				aria-label={ __( 'More info' ) }
-				style={ { verticalAlign: 'middle' } }
-			>
-				<Icon icon={ info } size={ 16 } />
-			</Infotip>
+			<Infotip>{ backupTime }</Infotip>
 		</>
 	);
 }

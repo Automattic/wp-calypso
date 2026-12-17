@@ -1,84 +1,56 @@
-import { Popover, VisuallyHidden } from '@wordpress/ui';
+import { __ } from '@wordpress/i18n';
+import { help } from '@wordpress/icons';
+import { Icon, Popover, VisuallyHidden } from '@wordpress/ui';
 import { clsx } from 'clsx';
-import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import './style.scss';
 
-interface InfotipPopupProps {
+interface InfotipProps {
 	/**
-	 * Names the popover for screen readers. Use the trigger's text, or what it's about.
+	 * Names the icon and the popover for screen readers.
 	 */
-	title: string;
+	label?: string;
 	/**
-	 * The explanation. Line breaks in a string are kept.
+	 * The icon that opens the popover.
 	 */
-	description?: ReactNode;
+	icon?: ComponentProps< typeof Icon >[ 'icon' ];
+	/**
+	 * What the popover shows: text, links or anything else. Line breaks in a string are kept.
+	 */
+	children: ReactNode;
+	className?: string;
 }
 
 /**
- * The popover on its own, for components that bring their own trigger, like `Badge` with its
- * `infotip` prop.
- */
-export function InfotipPopup( { title, description }: InfotipPopupProps ) {
-	return (
-		<Popover.Popup className="dashboard-infotip__popup">
-			<VisuallyHidden render={ <Popover.Title /> }>{ title }</VisuallyHidden>
-			<Popover.Description>{ description }</Popover.Description>
-		</Popover.Popup>
-	);
-}
-
-type InfotipProps = InfotipPopupProps &
-	Omit<
-		ComponentProps< typeof Popover.Trigger >,
-		'title' | 'openOnHover' | 'delay' | 'closeDelay' | 'nativeButton'
-	>;
-
-/**
- * Text, an icon or a button that explains itself in a popover on hover, tap, click or Enter. Use it
- * for explanations, and `Tooltip` from `@wordpress/ui` only to show the name of a control.
+ * An icon that opens a popover on hover, tap, click or Enter, to explain what's next to it. Unlike
+ * a tooltip, touch screens and screen readers get its content.
  *
- * Without a `description` nothing opens, so the trigger can stay mounted while it has none.
- *
- * To explain why a button is disabled, pass the button as `render` with `aria-disabled` and without
- * its `onClick`: a button with `disabled` can't open the popover.
+ * To explain why a button is disabled, put the icon by the button's label or heading, not on the
+ * button: nobody presses a disabled button to find out more.
  */
 export function Infotip( {
-	title,
-	description,
-	render,
-	className,
+	label = __( 'More information' ),
+	icon = help,
 	children,
-	...triggerProps
+	className,
 }: InfotipProps ) {
-	const [ isOpen, setIsOpen ] = useState( false );
-	const hasDescription = !! description;
-
 	return (
-		<Popover.Root
-			open={ isOpen && hasDescription }
-			onOpenChange={ ( open, eventDetails ) => {
-				// Ignoring the press isn't enough: the popover would remember it and no longer open on hover.
-				if ( open && ! hasDescription ) {
-					eventDetails.cancel();
-					return;
-				}
-				setIsOpen( open );
-			} }
-		>
+		<Popover.Root>
 			<Popover.Trigger
-				openOnHover={ hasDescription }
+				openOnHover
 				delay={ 200 }
 				closeDelay={ 200 }
-				render={ render }
-				className={ clsx( ! render && 'dashboard-infotip__trigger', className ) }
-				{ ...( ! hasDescription && { 'aria-haspopup': undefined, 'aria-expanded': undefined } ) }
-				{ ...triggerProps }
+				aria-label={ label }
+				className={ clsx( 'dashboard-infotip', className ) }
 			>
-				{ typeof children === 'string' && ! render ? <span>{ children }</span> : children }
+				<Icon icon={ icon } size={ 20 } />
 			</Popover.Trigger>
-			<InfotipPopup title={ title } description={ description } />
+			<Popover.Popup className="dashboard-infotip__popup">
+				<Popover.Arrow />
+				<VisuallyHidden render={ <Popover.Title /> }>{ label }</VisuallyHidden>
+				<Popover.Description render={ <div /> }>{ children }</Popover.Description>
+			</Popover.Popup>
 		</Popover.Root>
 	);
 }

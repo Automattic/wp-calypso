@@ -1,7 +1,4 @@
-import {
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
+import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
@@ -164,19 +161,17 @@ export function useFields( {
 					return item.created_on;
 				},
 				render: ( { item } ) => (
-					<div>
-						<Infotip
-							title={ __( 'Date' ) }
-							description={ getDeploymentTimeTooltipText(
+					<Stack gap="xs" align="center">
+						<TimeSince timestamp={ item.created_on } hideTitle />
+						<Infotip>
+							{ getDeploymentTimeTooltipText(
 								locale,
 								item.completed_on,
 								item.created_on,
 								item.status
 							) }
-						>
-							<TimeSince timestamp={ item.created_on } hideTitle />
 						</Infotip>
-					</div>
+					</Stack>
 				),
 			},
 			{

@@ -44,8 +44,12 @@ Our custom `Card` component serves as a wrapper around the WordPress Card to red
 
 Don't use `Tooltip` from `@wordpress/components`, which is deprecated.
 
-- To show the name of a control or an icon, use `Tooltip` from `@wordpress/ui`. Only people who see the screen and use a mouse or a keyboard get its text, so the control needs the same accessible name.
-- To explain something, such as a status or why a button is disabled, use `Infotip` (`client/dashboard/components/infotip`). It opens a popover on hover, tap, click or Enter, and screen readers announce it. For a `Badge`, use the badge's own `infotip` prop with `InfotipPopup`.
+To choose between a tooltip and an infotip, consider the purpose of the element people hover:
+
+- If its purpose is unrelated to opening the popup, such as an icon button, use `Tooltip` from `@wordpress/ui` to show its name. Only people who see the screen and use a mouse or a keyboard get the tooltip's text, so the element needs the same accessible name.
+- If its purpose is to open the popup, use `Infotip` (`client/dashboard/components/infotip`): a help icon that opens a popover on hover, tap, click or Enter, so touch screens and screen readers get its content too. Put it after what it explains. The popover shows its children, which can include links.
+
+To explain why a button is disabled, put the `Infotip` by the button's label or heading, and keep the button `disabled` with `accessibleWhenDisabled`. Nobody presses a disabled button to find out why.
 
 ## Additional Layout Components
 

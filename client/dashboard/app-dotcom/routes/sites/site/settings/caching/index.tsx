@@ -50,37 +50,12 @@ const form = {
 	fields: [ 'active' ],
 };
 
-function ClearCacheButton( {
-	label,
-	onClick,
-	isBusy,
-	disabled,
-	rateLimitReason,
-}: {
-	label: string;
-	onClick: () => void;
-	isBusy: boolean;
-	disabled: boolean;
-	rateLimitReason?: string;
-} ) {
-	const isRateLimited = !! rateLimitReason;
+function CacheTitle( { title, rateLimitReason }: { title: string; rateLimitReason?: string } ) {
 	return (
-		<Infotip
-			title={ label }
-			description={ rateLimitReason }
-			render={
-				<Button
-					variant="secondary"
-					size="compact"
-					isBusy={ isBusy }
-					disabled={ disabled && ! isRateLimited }
-					aria-disabled={ isRateLimited || undefined }
-					onClick={ isRateLimited ? undefined : onClick }
-				/>
-			}
-		>
-			{ label }
-		</Infotip>
+		<Stack gap="xs" align="center" render={ <span /> }>
+			{ title }
+			{ rateLimitReason && <Infotip>{ rateLimitReason }</Infotip> }
+		</Stack>
 	);
 }
 
@@ -233,16 +208,9 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 					description={ __( 'Clearing the cache may temporarily make your site less responsive.' ) }
 				>
 					<ActionList.ActionItem
-						title={ __( 'Global edge cache' ) }
-						description={ __( 'Edge caching enables faster content delivery.' ) }
-						actions={
-							<ClearCacheButton
-								label={ __( 'Clear' ) }
-								onClick={ handleClearEdgeCache }
-								isBusy={ edgeCacheClearMutation.isPending && ! isClearingAllCaches }
-								disabled={
-									! isEdgeCacheEnabled || edgeCacheClearMutation.isPending || isClearingAllCaches
-								}
+						title={
+							<CacheTitle
+								title={ __( 'Global edge cache' ) }
 								rateLimitReason={
 									isClearingEdgeCacheRateLimited
 										? __(
@@ -252,17 +220,30 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 								}
 							/>
 						}
+						description={ __( 'Edge caching enables faster content delivery.' ) }
+						actions={
+							<Button
+								variant="secondary"
+								size="compact"
+								onClick={ handleClearEdgeCache }
+								isBusy={ edgeCacheClearMutation.isPending && ! isClearingAllCaches }
+								disabled={
+									! isEdgeCacheEnabled ||
+									edgeCacheClearMutation.isPending ||
+									isClearingEdgeCacheRateLimited ||
+									isClearingAllCaches
+								}
+								accessibleWhenDisabled
+							>
+								{ __( 'Clear' ) }
+							</Button>
+						}
 					/>
 
 					<ActionList.ActionItem
-						title={ __( 'Object cache' ) }
-						description={ __( 'Data is cached using Memcached to reduce database lookups.' ) }
-						actions={
-							<ClearCacheButton
-								label={ __( 'Clear' ) }
-								onClick={ handleClearObjectCache }
-								isBusy={ objectCacheClearMutation.isPending && ! isClearingAllCaches }
-								disabled={ objectCacheClearMutation.isPending || isClearingAllCaches }
+						title={
+							<CacheTitle
+								title={ __( 'Object cache' ) }
 								rateLimitReason={
 									isClearingObjectCacheRateLimited
 										? __(
@@ -272,23 +253,48 @@ export default function SiteSettingsCachingScreen( { siteSlug }: { siteSlug: str
 								}
 							/>
 						}
+						description={ __( 'Data is cached using Memcached to reduce database lookups.' ) }
+						actions={
+							<Button
+								variant="secondary"
+								size="compact"
+								onClick={ handleClearObjectCache }
+								isBusy={ objectCacheClearMutation.isPending && ! isClearingAllCaches }
+								disabled={
+									objectCacheClearMutation.isPending ||
+									isClearingObjectCacheRateLimited ||
+									isClearingAllCaches
+								}
+								accessibleWhenDisabled
+							>
+								{ __( 'Clear' ) }
+							</Button>
+						}
 					/>
 				</ActionList>
 				<ActionList>
 					<ActionList.ActionItem
-						title={ __( 'Clear all caches' ) }
-						actions={
-							<ClearCacheButton
-								label={ __( 'Clear all' ) }
-								onClick={ handleClearAllCaches }
-								isBusy={ isClearingAllCaches }
-								disabled={ isClearingAllCaches }
+						title={
+							<CacheTitle
+								title={ __( 'Clear all caches' ) }
 								rateLimitReason={
 									isClearingAllCachesRateLimited
 										? __( 'You cleared all caches recently. Please wait a minute and try again.' )
 										: undefined
 								}
 							/>
+						}
+						actions={
+							<Button
+								variant="secondary"
+								size="compact"
+								onClick={ handleClearAllCaches }
+								isBusy={ isClearingAllCaches }
+								disabled={ isClearingAllCachesRateLimited || isClearingAllCaches }
+								accessibleWhenDisabled
+							>
+								{ __( 'Clear all' ) }
+							</Button>
 						}
 					/>
 				</ActionList>

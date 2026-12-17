@@ -134,40 +134,40 @@ const statusField: Field< Email > = {
 
 		if ( item.status === 'domain_activating' ) {
 			return (
-				<Infotip
-					title={ __( 'Activating' ) }
-					description={ __(
-						'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
-					) }
-				>
+				<Stack gap="xs" align="center">
 					<Text intent="warning">{ __( 'Activating' ) }</Text>
-				</Infotip>
+					<Infotip>
+						{ __(
+							'This domain is still activating. Mail sent to these addresses can bounce until activation finishes, usually within 30 minutes.'
+						) }
+					</Infotip>
+				</Stack>
 			);
 		}
 
 		if ( item.status === 'domain_not_connected' ) {
 			return (
-				<Infotip
-					title={ __( 'Domain removed' ) }
-					description={ __(
-						'This domain is no longer on WordPress.com. Your mailbox keeps working as long as the domain’s email DNS records stay in place.'
-					) }
-				>
+				<Stack gap="xs" align="center">
 					<Text intent="warning">{ __( 'Domain removed' ) }</Text>
-				</Infotip>
+					<Infotip>
+						{ __(
+							'This domain is no longer on WordPress.com. Your mailbox keeps working as long as the domain’s email DNS records stay in place.'
+						) }
+					</Infotip>
+				</Stack>
 			);
 		}
 
 		if ( item.status === 'mx_records_missing' ) {
 			return (
-				<Infotip
-					title={ __( 'Not receiving email' ) }
-					description={ __(
-						'The MX records of this domain do not point to Professional Email, so these mailboxes do not receive email. Add the Professional Email MX records at your DNS host.'
-					) }
-				>
+				<Stack gap="xs" align="center">
 					<Text intent="error">{ __( 'Not receiving email' ) }</Text>
-				</Infotip>
+					<Infotip>
+						{ __(
+							'The MX records of this domain do not point to Professional Email, so these mailboxes do not receive email. Add the Professional Email MX records at your DNS host.'
+						) }
+					</Infotip>
+				</Stack>
 			);
 		}
 
@@ -194,9 +194,10 @@ const statusField: Field< Email > = {
 
 		if ( item.status === 'deletion_refused' ) {
 			return (
-				<Infotip title={ __( 'Action required' ) } description={ item.deletionRefusedMessage }>
+				<Stack gap="xs" align="center">
 					<Text intent="error">{ __( 'Action required' ) }</Text>
-				</Infotip>
+					{ item.deletionRefusedMessage && <Infotip>{ item.deletionRefusedMessage }</Infotip> }
+				</Stack>
 			);
 		}
 

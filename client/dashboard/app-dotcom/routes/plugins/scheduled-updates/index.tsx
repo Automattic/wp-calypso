@@ -25,6 +25,7 @@ import { useToggleScheduleActive } from '../../../../plugins/scheduled-updates/h
 import { ScheduledUpdateRow } from '../../../../plugins/scheduled-updates/types';
 import { prepareScheduleName } from '../../../../plugins/scheduled-updates/utils';
 import { formatDate } from '../../../../utils/datetime';
+import { getIntlLocale } from '../../../../utils/locale';
 import { pluginsManageRoute } from '../manage/route';
 import { pluginsScheduledUpdatesEditRoute } from './edit/schedule/route';
 import { pluginsScheduledUpdatesNewRoute } from './new/route';
@@ -106,12 +107,11 @@ const getFields = (
 					} }
 				>
 					{ item.plugins.length }&nbsp;
-					<Infotip
-						title={ __( 'Plugins' ) }
-						description={ item.plugins.join( ', ' ) }
-						aria-label={ __( 'Plugins' ) }
-					>
-						<Icon icon={ info } size={ 16 } />
+					<Infotip icon={ info } label={ __( 'Plugins in this schedule' ) }>
+						{ new Intl.ListFormat( getIntlLocale( locale ), {
+							style: 'long',
+							type: 'conjunction',
+						} ).format( item.plugins ) }
 					</Infotip>
 				</span>
 			),

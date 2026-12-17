@@ -1,24 +1,18 @@
-.dashboard-infotip__trigger {
+.dashboard-infotip {
 	display: inline-flex;
 	align-items: center;
-	gap: var( --wpds-dimension-gap-xs );
-	max-width: 100%;
+	flex-shrink: 0;
 	padding: 0;
 	border: 0;
 	border-radius: var( --wpds-border-radius-sm );
 	background: none;
 	color: inherit;
-	font: inherit;
-	text-align: start;
-	cursor: pointer;
+	vertical-align: middle;
+	cursor: var( --wpds-cursor-control );
 
 	&:focus-visible {
 		outline: var( --wpds-border-width-focus ) solid var( --wpds-color-stroke-focus );
 		outline-offset: 2px;
-	}
-
-	> span {
-		text-decoration: underline dotted;
 	}
 }
 

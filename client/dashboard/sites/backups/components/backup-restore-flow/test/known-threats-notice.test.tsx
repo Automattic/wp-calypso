@@ -343,13 +343,13 @@ test( 'links to the latest backup without known threats', async () => {
 	);
 	// The backup's date and time are in an infotip, not the sentence, once the backup's time loads.
 	await waitFor( () =>
-		expect( screen.getByRole( 'button', { name: 'More info' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'button', { name: 'More information' } ) ).toHaveAttribute(
 			'aria-haspopup',
 			'dialog'
 		)
 	);
-	await userEvent.click( screen.getByRole( 'button', { name: 'More info' } ) );
-	expect( await screen.findByRole( 'dialog', { name: 'More info' } ) ).toHaveTextContent(
+	await userEvent.click( screen.getByRole( 'button', { name: 'More information' } ) );
+	expect( await screen.findByRole( 'dialog', { name: 'More information' } ) ).toHaveTextContent(
 		'Backup from October 17, 2026 at 12:28 PM GMT'
 	);
 	// One sentence with the warning: the link finishes it.
