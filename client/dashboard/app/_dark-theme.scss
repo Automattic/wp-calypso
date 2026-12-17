@@ -88,9 +88,7 @@
 }
 
 @mixin dashboard-dark-theme-help-center {
-	// `@automattic/help-center` and `@automattic/support-articles` use light colors and Calypso palette steps that
-	// the palette remap doesn't turn into WPDS roles; drop once they read WPDS tokens.
-	// Nested in the container so these beat the package's deeper selectors.
+	// The Help Center hardcodes light colors and Calypso palette steps; drop once it reads WPDS tokens.
 	.help-center > div.help-center__container {
 		--color-text-subtle: var( --wpds-color-foreground-content-neutral-weak );
 		color: var( --wpds-color-foreground-content-neutral );
@@ -130,7 +128,6 @@
 			border-color: var( --wpds-color-stroke-surface-neutral );
 		}
 
-		// The package sets the input borders with `!important`.
 		.help-center-contact-form
 			:is( .help-center-contact-form__message, input.components-text-control__input ) {
 			border-color: var( --wpds-color-stroke-interactive-neutral ) !important;
@@ -190,7 +187,6 @@
 		.help-center-support-chat__conversation-container {
 			border-color: var( --wpds-color-stroke-surface-neutral );
 
-			// The package sets its hover border with `!important`.
 			&:hover {
 				border-color: var( --wpds-color-stroke-surface-neutral-strong ) !important;
 			}
