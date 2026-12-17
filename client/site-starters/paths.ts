@@ -12,6 +12,16 @@ export function getCategoryPath( categorySlug: string, includeLocale = true ) {
 	return includeLocale ? addLocaleToPathLocaleInFront( path ) : path;
 }
 
+/**
+ * Whether a path is one starter's page (`/starters/:slug`, with or without a locale in front), not
+ * the gallery or a category.
+ */
+export function isStarterPagePath( path?: string | null ): boolean {
+	return /(^|\/)starters\/(?!category(\/|$))[^/?#]+\/?$/.test(
+		( path ?? '' ).split( /[?#]/ )[ 0 ]
+	);
+}
+
 export function getStarterPath( starterSlug: string, includeLocale = true ) {
 	const path = `/starters/${ encodeURIComponent( starterSlug ) }`;
 

@@ -38,7 +38,14 @@ function checkCategory( context: RouterContext, next: RouterNext ) {
 function checkStarter( context: RouterContext, next: RouterNext ) {
 	context.queryClient
 		.fetchQuery( siteStarterQuery( getLocale( context ), context.params.slug ) )
-		.then( () => renderStarter( context, next ) )
+		.then( () => {
+			// Opening a starter from another page in the browser (a "More like this" card at the
+			// bottom) starts at its top, as a full page load would.
+			if ( ! context.init ) {
+				window.scrollTo( 0, 0 );
+			}
+			renderStarter( context, next );
+		} )
 		.catch( ( error ) =>
 			isNotFoundError( error ) ? renderNotFound( context, next ) : next( error )
 		);
