@@ -163,11 +163,7 @@ export default function CheckoutMainWrapper( {
 								fromSiteSlug={ fromSiteSlug }
 								adminUrl={ adminUrl }
 								claimPreviewId={ claimPreviewId }
-								samplePreview={
-									config( 'env_id' ) === 'production'
-										? undefined
-										: getSamplePreview( claimPreviewId )
-								}
+								samplePreview={ getSamplePreview( claimPreviewId ) }
 							/>
 						</StripeHookProvider>
 					</CalypsoShoppingCartProvider>

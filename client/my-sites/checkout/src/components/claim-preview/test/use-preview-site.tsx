@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { fetchClaimablePreviewSite } from '@automattic/api-core';
+import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -26,6 +27,7 @@ const render = ( ...args: Parameters< typeof usePreviewSite > ) => {
 describe( 'usePreviewSite', () => {
 	beforeEach( () => {
 		vi.mocked( fetchClaimablePreviewSite ).mockReset();
+		config.enable( 'checkout/claim-preview-samples' );
 	} );
 
 	it( 'returns the preview to claim', async () => {
@@ -75,6 +77,11 @@ describe( 'usePreviewSite', () => {
 			'Jean-Luc Pâtisserie'
 		);
 		expect( fetchClaimablePreviewSite ).not.toHaveBeenCalled();
+	} );
+
+	it( 'has no samples, whose payment is pretend, without their flag', () => {
+		config.disable( 'checkout/claim-preview-samples' );
+		expect( getSamplePreview( 1 ) ).toBeUndefined();
 	} );
 
 	it( 'has no sample for a real preview', () => {

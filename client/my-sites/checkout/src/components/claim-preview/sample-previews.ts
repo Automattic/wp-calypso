@@ -1,3 +1,4 @@
+import config from '@automattic/calypso-config';
 import type { PreviewSite } from './use-preview-site';
 
 const themeDemo = ( blogId: number, title: string, theme: string ): PreviewSite => ( {
@@ -14,10 +15,13 @@ const SAMPLES: Record< number, PreviewSite > = {
 	3: themeDemo( 3, 'Yoga with Jenn', 'jenn' ),
 };
 
+/** Checkout only pretends to pay for a sample, so this must stay off wherever people really buy. */
+const SAMPLES_FLAG = 'checkout/claim-preview-samples';
+
 /**
- * For demos outside production: `claim_preview` 1, 2 and 3, which are never
- * previews, show public theme demos, and checkout only pretends to pay.
+ * For demos: `claim_preview` 1, 2 and 3, which are never previews, show public
+ * theme demos, and checkout only pretends to pay.
  */
 export function getSamplePreview( blogId: number | undefined ): PreviewSite | undefined {
-	return blogId ? SAMPLES[ blogId ] : undefined;
+	return blogId && config.isEnabled( SAMPLES_FLAG ) ? SAMPLES[ blogId ] : undefined;
 }
