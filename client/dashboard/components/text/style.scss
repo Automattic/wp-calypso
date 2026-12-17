@@ -20,3 +20,7 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+.dashboard-text:is( code, pre ) {
+	font-family: var( --wpds-typography-font-family-mono );
+}
