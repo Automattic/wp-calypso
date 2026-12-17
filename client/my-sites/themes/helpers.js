@@ -1,5 +1,6 @@
 import { isMagnificentLocale, addLocaleToPath } from '@automattic/i18n-utils';
 import { mapValues } from '@automattic/js-utils';
+import { addQueryArgs } from '@wordpress/url';
 import titlecase from 'to-title-case';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
@@ -73,7 +74,31 @@ export function localizeThemesPath( path, locale, isLoggedOut = true ) {
 		return addLocaleToPath( path, locale );
 	}
 
+	// Stepper keeps the query from step to step, through its account step, and logged-out Calypso
+	// reads its language from `?locale=`.
+	if ( path.startsWith( '/setup/try-theme' ) ) {
+		return addQueryArgs( path, { locale } );
+	}
+
 	return path;
+}
+
+/**
+ * Where a visitor starts a new site with a theme: the try-theme flow, which makes a preview site with
+ * the theme and opens its Site Editor, signing the visitor in or up first. Only free themes from
+ * WordPress.com (`pub/`), as the Activate picker's Create a new site.
+ * @param {Object|null|undefined} theme              The theme, as the themes API returns it.
+ * @param {string|undefined}      styleVariationSlug The style variation to start with.
+ * @returns {string|null} The flow's URL, or null for a theme it doesn't make sites with.
+ */
+export function getTryThemeUrl( theme, styleVariationSlug ) {
+	if ( theme?.theme_tier?.slug !== 'free' || ! theme?.stylesheet?.startsWith( 'pub/' ) ) {
+		return null;
+	}
+	return addQueryArgs( '/setup/try-theme', {
+		theme: theme.id,
+		...( styleVariationSlug && { style_variation: styleVariationSlug } ),
+	} );
 }
 
 export function addOptionsToGetUrl( options, { tabFilter, tierFilter, styleVariationSlug } ) {

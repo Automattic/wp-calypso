@@ -16,7 +16,11 @@ import { connect } from 'react-redux';
 import { compose, bindActionCreators } from 'redux';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import withIsFSEActive from 'calypso/data/themes/with-is-fse-active';
-import { localizeThemesPath, shouldSelectSite } from 'calypso/my-sites/themes/helpers';
+import {
+	getTryThemeUrl,
+	localizeThemesPath,
+	shouldSelectSite,
+} from 'calypso/my-sites/themes/helpers';
 import { getThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
@@ -384,7 +388,10 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 	const signup = {
 		label: signupLabel,
 		extendedLabel: signupLabel,
-		getUrl: ( state, themeId, siteId, options ) => getThemeSignupUrl( state, themeId, options ),
+		// A free theme from WordPress.com gets a site of its own straight away, after signing in or up.
+		getUrl: ( state, themeId, siteId, options ) =>
+			getTryThemeUrl( getTheme( state, 'wpcom', themeId ), options?.styleVariationSlug ) ??
+			getThemeSignupUrl( state, themeId, options ),
 		hideForTheme: ( state, themeId, siteId ) => isUserLoggedIn( state ) && siteId,
 	};
 

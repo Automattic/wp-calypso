@@ -1,5 +1,10 @@
 import { vi } from 'vitest';
-import { interlaceThemes, shouldEnableThemesColorScheme } from 'calypso/my-sites/themes/helpers';
+import {
+	getTryThemeUrl,
+	interlaceThemes,
+	localizeThemesPath,
+	shouldEnableThemesColorScheme,
+} from 'calypso/my-sites/themes/helpers';
 
 vi.mock( 'calypso/lib/analytics/ga', () => ( {
 	gaRecordEvent: vi.fn(),
@@ -94,6 +99,44 @@ describe( 'helpers', () => {
 					isLoggedIn: true,
 				} )
 			).toBe( false );
+		} );
+	} );
+
+	describe( 'getTryThemeUrl', () => {
+		const issue = { id: 'issue', stylesheet: 'pub/issue', theme_tier: { slug: 'free' } };
+
+		it( 'starts a site with a free WordPress.com theme in the try-theme flow', () => {
+			expect( getTryThemeUrl( issue ) ).toBe( '/setup/try-theme?theme=issue' );
+			expect( getTryThemeUrl( issue, 'antique' ) ).toBe(
+				'/setup/try-theme?theme=issue&style_variation=antique'
+			);
+		} );
+
+		it( 'leaves other themes to signup', () => {
+			expect(
+				getTryThemeUrl( {
+					id: 'lather',
+					stylesheet: 'premium/lather',
+					theme_tier: { slug: 'premium' },
+				} )
+			).toBeNull();
+			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'partner' } } ) ).toBeNull();
+			expect( getTryThemeUrl( { ...issue, stylesheet: undefined } ) ).toBeNull();
+			expect( getTryThemeUrl( undefined ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'localizeThemesPath', () => {
+		it( 'gives a logged-out visitor the try-theme flow in their language, as a query arg Stepper keeps', () => {
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'es' ) ).toBe(
+				'/setup/try-theme?theme=issue&locale=es'
+			);
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'es', false ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'en' ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
 		} );
 	} );
 } );
