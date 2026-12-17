@@ -1,4 +1,4 @@
-import { Button, Icon, Tooltip, __experimentalText as Text } from '@wordpress/components';
+import { Button, Icon, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
@@ -151,18 +151,17 @@ function BenefitRow( {
 			}
 			if ( action.id === 'generate-prospect-report' && isAtReportCap ) {
 				return (
-					<Tooltip key={ action.id } text={ __( 'You’ve used all your reports for this month.' ) }>
-						<Button
-							__next40pxDefaultSize
-							{ ...buttonProps }
-							// Tertiary buttons keep the accent color when disabled.
-							style={ { ...buttonProps.style, color: 'var(--color-text-subtle)' } }
-							disabled
-							accessibleWhenDisabled
-						>
-							{ action.label }
-						</Button>
-					</Tooltip>
+					<Button
+						key={ action.id }
+						__next40pxDefaultSize
+						{ ...buttonProps }
+						// Tertiary buttons keep the accent color when disabled.
+						style={ { ...buttonProps.style, color: 'var(--color-text-subtle)' } }
+						disabled
+						accessibleWhenDisabled
+					>
+						{ action.label }
+					</Button>
 				);
 			}
 			// Only in-app paths go through the router; absolute URLs and hash

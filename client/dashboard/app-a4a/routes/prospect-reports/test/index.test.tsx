@@ -134,7 +134,7 @@ describe( '<ProspectReportsScreen>', () => {
 		render( <ProspectReportsScreen /> );
 
 		expect( await screen.findByText( 'You’ve used all 15 reports this month' ) ).toBeVisible();
-		// Disabled but still focusable, so its tooltip can explain why.
+		// Disabled but still focusable; the notice above explains why.
 		expect( screen.getByRole( 'button', { name: 'New report' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'

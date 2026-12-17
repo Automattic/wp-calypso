@@ -191,12 +191,6 @@ html[dir='rtl'] .dashboard-amplify-score-preview__card {
 	text-align: start;
 }
 
-.dashboard-amplify-score-preview__cards[data-expanded='true']
-	.dashboard-amplify-score-preview__metric
-	> :first-child {
-	cursor: help;
-}
-
 .dashboard-amplify-score-preview__metric > strong {
 	font-size: 12px;
 	text-align: end;

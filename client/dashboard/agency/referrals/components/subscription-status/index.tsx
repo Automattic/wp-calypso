@@ -1,6 +1,6 @@
-import { Tooltip } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
+import { Infotip } from '../../../../components/infotip';
 import { getReferralDisplayStatus, getReferralStatus } from '../../utils/referral-status';
 import type { Referral } from '@automattic/api-core';
 
@@ -57,7 +57,7 @@ export default function SubscriptionStatus( { item }: { item: Referral } ) {
 		return badge;
 	}
 
-	const tooltipText = [
+	const breakdown = [
 		activeCount > 0 &&
 			sprintf( /* translators: %d is a count of referrals */ __( 'Active: %d' ), activeCount ),
 		pendingCount > 0 &&
@@ -72,5 +72,10 @@ export default function SubscriptionStatus( { item }: { item: Referral } ) {
 		.filter( Boolean )
 		.join( ', ' );
 
-	return <Tooltip text={ tooltipText }>{ badge }</Tooltip>;
+	return (
+		<Stack gap="xs" align="center">
+			{ badge }
+			<Infotip>{ breakdown }</Infotip>
+		</Stack>
+	);
 }

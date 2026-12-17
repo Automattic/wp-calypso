@@ -1,7 +1,8 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Tooltip } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import { Infotip } from '../../../../components/infotip';
 import useConsolidatedPayoutData from '../../../payouts/hooks/use-consolidated-payout-data';
 import useGetPayoutData from '../../../payouts/hooks/use-payout-data';
 import type { Referral } from '@automattic/api-core';
@@ -16,7 +17,7 @@ export default function CommissionsCell( { referral }: { referral: Referral } ) 
 		? formatCurrency( currentQuarterExpectedCommission, 'USD' )
 		: formatCurrency( previousQuarterExpectedCommission + currentQuarterExpectedCommission, 'USD' );
 
-	const tooltipText = [
+	const breakdown = [
 		! areNextAndCurrentPayoutDatesEqual &&
 			sprintf(
 				/* translators: %s is a formatted currency amount */
@@ -33,8 +34,9 @@ export default function CommissionsCell( { referral }: { referral: Referral } ) 
 		.join( '\n' );
 
 	return (
-		<Tooltip text={ tooltipText }>
-			<span>{ totalPendingCommission }</span>
-		</Tooltip>
+		<Stack gap="xs" align="center" render={ <span /> }>
+			{ totalPendingCommission }
+			<Infotip>{ breakdown }</Infotip>
+		</Stack>
 	);
 }

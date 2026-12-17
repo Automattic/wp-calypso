@@ -1,5 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, Icon } from '@wordpress/icons';
@@ -210,17 +210,7 @@ export default function ReferralSummary( {
 							) }
 						</>
 					) }
-					{ isUserUnverified ? (
-						<Tooltip
-							text={ __(
-								'Please verify your account’s email in order to begin referring products to clients.'
-							) }
-						>
-							<div>{ actions }</div>
-						</Tooltip>
-					) : (
-						actions
-					) }
+					{ actions }
 					{ isUserUnverified && (
 						<Text variant="muted" size={ 12 }>
 							{ createInterpolateElement(
