@@ -104,5 +104,5 @@ only the listed flags (`view-settings`, `full-view`, `mark-as-unread`, and
 enables the simplified layout and requests `note_context` from the first fetch.
 
 When the parameter is absent, as on Jetpack and Atomic sites, the panel enables
-full view, mark as unread, and mark all as read, and keeps the detailed layout.
+all four features by default.
 Dashboard and Reader keep their own flags.
