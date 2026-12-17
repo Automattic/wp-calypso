@@ -18,7 +18,6 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { login } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/route';
-import { getRequestedCheckoutRedesignVariant } from '../components/checkout-redesign/variant';
 import {
 	isCompleteAndValid,
 	prepareDomainContactValidationRequest,
@@ -47,17 +46,16 @@ const debug = debugFactory( 'calypso:composite-checkout:contact-validation' );
 const getEmailTakenLoginRedirectMessage = (
 	emailAddress: string,
 	translate: ReturnType< typeof useTranslate >,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup = false
 ) => {
-	const { href, pathname, search } = new URL( getCheckoutUrl() );
+	const { href, pathname } = new URL( getCheckoutUrl() );
 
 	// Users with a WP.com account should return to the checkout page
 	// once they are logged in to complete the process. The flow for them is
 	// checkout -> login -> checkout.
 	const currentURLQueryParameters = Object.fromEntries( new URL( href ).searchParams.entries() );
 	// Domain signup keeps its cart in the tab instead, so it needs no `cart`.
-	const isDomainSignup =
-		getRequestedCheckoutRedesignVariant( search ) === 'single_page_signup_domains';
 	if ( isDomainSignup ) {
 		delete currentURLQueryParameters.cart;
 	}
@@ -153,11 +151,12 @@ async function runContactValidationCheck(
 async function runLoggedOutEmailValidationCheck(
 	contactInfo: ManagedContactDetails,
 	translate: ReturnType< typeof useTranslate >,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup: boolean
 ): Promise< { validationResult: unknown; emailErrors: Record< string, string > } > {
 	const email = contactInfo.email?.value ?? '';
 	return getSignupEmailValidationResult( email, ( newEmail: string ) =>
-		getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl )
+		getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl, isDomainSignup )
 	);
 }
 
@@ -170,7 +169,8 @@ export async function validateContactDetails(
 	clearDomainContactErrorMessages: () => void,
 	translate: ReturnType< typeof useTranslate >,
 	shouldDisplayErrors: boolean,
-	getCheckoutUrl: () => string
+	getCheckoutUrl: () => string,
+	isDomainSignup = false
 ): Promise< boolean > {
 	debug( 'validating contact details; shouldDisplayErrors', shouldDisplayErrors );
 
@@ -207,7 +207,12 @@ export async function validateContactDetails(
 
 	if ( isLoggedOutCart ) {
 		const { validationResult: loggedOutValidationResult, emailErrors } =
-			await runLoggedOutEmailValidationCheck( contactInfo, translate, getCheckoutUrl );
+			await runLoggedOutEmailValidationCheck(
+				contactInfo,
+				translate,
+				getCheckoutUrl,
+				isDomainSignup
+			);
 		if ( shouldDisplayErrors ) {
 			handleContactValidationResult( {
 				translate,

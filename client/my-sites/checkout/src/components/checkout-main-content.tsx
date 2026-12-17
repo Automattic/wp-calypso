@@ -1290,7 +1290,8 @@ export default function CheckoutMainContent( {
 										clearDomainContactErrorMessages,
 										translate,
 										shouldDisplayValidationErrors,
-										getCheckoutUrl
+										getCheckoutUrl,
+										redesignIdeas.isDomainSignup
 									);
 									if ( validationResponse ) {
 										// When the contact details change, update the VAT details on the server.
