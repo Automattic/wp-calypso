@@ -47,11 +47,7 @@ function MoreDetailsModal( {
 	onChange,
 	onClose,
 }: MoreDetailsModalProps ) {
-	const prompt = promptSource
-		? getStarterPrompt( promptSource.slug, promptSource.questions, {
-				answered: promptSource.answered,
-			} )
-		: '';
+	const prompt = promptSource ? getStarterPrompt( promptSource ) : '';
 	const { status, copyPrompt } = usePromptCopy( prompt );
 
 	return (
@@ -93,7 +89,6 @@ function MoreDetailsModal( {
 						<section aria-labelledby="site-starter-customize-ai">
 							<h3 id="site-starter-customize-ai">{ __( 'Build with AI' ) }</h3>
 							<AiHandoff
-								{ ...promptSource }
 								prompt={ prompt }
 								status={ status }
 								onCopy={ copyPrompt }

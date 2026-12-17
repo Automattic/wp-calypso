@@ -246,8 +246,16 @@
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
-	height: clamp( 120px, 24dvh, 240px );
+	// The prompt is a line or three: the box fits it, rather than leaving a tall empty field.
+	height: 96px;
 	padding: 12px;
+
+	@supports ( field-sizing: content ) {
+		field-sizing: content;
+		height: auto;
+		max-height: 240px;
+	}
+
 	margin: 0;
 	resize: none;
 	overscroll-behavior: contain;

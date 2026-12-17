@@ -174,15 +174,12 @@ describe( 'SiteStarterDetails', () => {
 		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
-		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( prompt ).toContain( 'find out what the site is for' );
-		expect( prompt ).not.toContain( 'Questions:' );
-		expect( prompt ).not.toContain( 'interactive question tool' );
+		expect( prompt ).toBe(
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.'
+		);
 		const claudeUrl = new URL( claude.getAttribute( 'href' ) ?? '' );
 		expect( claudeUrl.origin + claudeUrl.pathname ).toBe( 'https://claude.ai/new' );
-		const claudePrompt = claudeUrl.searchParams.get( 'q' );
-		expect( claudePrompt ).toContain( 'copy the neighbourhood-bakery starter site' );
-		expect( claudePrompt ).toContain( 'interactive question tool' );
+		expect( claudeUrl.searchParams.get( 'q' ) ).toBe( prompt );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
 		expect( claude ).toAppearBefore( view );
@@ -290,7 +287,7 @@ describe( 'SiteStarterDetails', () => {
 	it.each( [
 		[ 'ChatGPT', 'https://chatgpt.com/' ],
 		[ 'Claude', 'https://claude.ai/new' ],
-	] )( 'opens a new %s chat that asks the starter’s questions', async ( name, chatUrl ) => {
+	] )( 'opens a new %s chat with the one-line prompt', async ( name, chatUrl ) => {
 		const user = userEvent.setup();
 		const unknown = {
 			...nameQuestion,
@@ -307,8 +304,8 @@ describe( 'SiteStarterDetails', () => {
 		const link = screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } );
 		const href = link.getAttribute( 'href' ) ?? '';
 		expect( href.startsWith( `${ chatUrl }?q=` ) ).toBe( true );
-		expect( new URL( href ).searchParams.get( 'q' ) ).toContain(
-			'\n\n1. What’s your bakery called?\n2. Town & opening hours'
+		expect( new URL( href ).searchParams.get( 'q' ) ).toBe(
+			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.'
 		);
 	} );
 
@@ -654,16 +651,20 @@ describe( 'SiteStarterDetails', () => {
 			}
 		);
 
-		it( 'keeps the starter’s own questions in the AI prompt while More details is off', async () => {
+		it( 'adds only the name and description to the AI prompt', async () => {
 			renderDetails( { data: { ...starter, questions: [ nameQuestion, story ] } } );
 			await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
+			await userEvent.type(
+				screen.getByRole( 'textbox', { name: 'Site description' } ),
+				'A bakery in town'
+			);
 			await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 			const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 			const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
 			const prompt = new URL( link.getAttribute( 'href' ) ?? '' ).searchParams.get( 'q' ) ?? '';
-			expect( prompt ).toContain( 'Site name: Crumbs' );
-			expect( prompt ).toContain( nameQuestion.label );
-			expect( prompt ).toContain( story.label );
+			expect( prompt ).toBe(
+				'Use the WordPress.com connector to copy the neighbourhood-bakery starter site, and help me make it mine.\n\nSite name: Crumbs\nSite description: A bakery in town'
+			);
 		} );
 
 		it( 'asks the starter’s own questions in Make it yours when More details is on', async () => {
@@ -682,10 +683,6 @@ describe( 'SiteStarterDetails', () => {
 			const dialog = within( screen.getByRole( 'dialog', { name: 'Make it yours' } ) );
 			await user.type( dialog.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs & Co' );
 			await user.type( dialog.getByRole( 'textbox', { name: story.label } ), 'Bread' );
-			expect( dialog.getByRole( 'link', { name: /Continue in Claude/ } ) ).toHaveAttribute(
-				'href',
-				expect.stringContaining( 'Bread' )
-			);
 			await user.click( dialog.getByRole( 'button', { name: 'Start with this design' } ) );
 
 			expect( submit ).toHaveBeenCalledTimes( 1 );
@@ -748,7 +745,7 @@ describe( 'SiteStarterDetails', () => {
 		} );
 	} );
 
-	it( 'keeps answers out of the signup link but passes them to the AI prompt when starter builds are off', async () => {
+	it( 'keeps the starter’s answers out of the signup link and the AI prompt when starter builds are off', async () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
 		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
@@ -762,7 +759,7 @@ describe( 'SiteStarterDetails', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 		const dialog = screen.getByRole( 'dialog', { name: 'Build with AI' } );
 		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
-		expect( link.getAttribute( 'href' ) ).toMatch( /Private/ );
+		expect( link.getAttribute( 'href' ) ).not.toMatch( /Private/ );
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
 		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
 	} );
