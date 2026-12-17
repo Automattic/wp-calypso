@@ -6,7 +6,7 @@ import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
@@ -41,6 +41,13 @@ const loadPreview = () =>
 		'calypso/site-starters/components/starter-preview-modal'
 	);
 type PreviewModule = Awaited< ReturnType< typeof loadPreview > >;
+
+// The full preview gets its own history entry, so the browser's Back button closes it instead of
+// leaving the starter.
+const FULL_PREVIEW_HISTORY_KEY = 'siteStarterFullPreview';
+
+const getFullPreviewEntry = ( state: unknown ) =>
+	( state as Record< string, unknown > | null )?.[ FULL_PREVIEW_HISTORY_KEY ];
 
 function StarterCategories( { categories }: Pick< SiteStarter, 'categories' > ) {
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
@@ -135,7 +142,51 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 			setPreviewModule( next );
 		}
 	}, [] );
-	const closeFullPreview = useCallback( () => changeFullPreview( null ), [ changeFullPreview ] );
+	// Each opening gets its own entry, told apart from ones an earlier opening left in the history.
+	const fullPreviewEntry = useRef< { id: string; href: string } | null >( null );
+	const openFullPreview = useCallback(
+		( next: PreviewModule ) => {
+			const id = `${ Date.now() }-${ Math.random() }`;
+			fullPreviewEntry.current = { id, href: window.location.href };
+			window.history.pushState( { ...window.history.state, [ FULL_PREVIEW_HISTORY_KEY ]: id }, '' );
+			changeFullPreview( next );
+		},
+		[ changeFullPreview ]
+	);
+	const closeFullPreview = useCallback( () => {
+		changeFullPreview( null );
+		if (
+			fullPreviewEntry.current &&
+			getFullPreviewEntry( window.history.state ) === fullPreviewEntry.current.id
+		) {
+			// Leave the preview's history entry without letting the router render the page again.
+			window.addEventListener( 'popstate', ( event ) => event.stopImmediatePropagation(), {
+				capture: true,
+				once: true,
+			} );
+			window.history.back();
+		}
+	}, [ changeFullPreview ] );
+	useEffect( () => {
+		if ( ! isFullPreviewOpen ) {
+			return;
+		}
+		// Capturing runs before the router's own listener, which would render the page again.
+		const onPopState = ( event: PopStateEvent ) => {
+			const entry = fullPreviewEntry.current;
+			if (
+				! entry ||
+				getFullPreviewEntry( event.state ) === entry.id ||
+				window.location.href !== entry.href
+			) {
+				return;
+			}
+			event.stopImmediatePropagation();
+			changeFullPreview( null );
+		};
+		window.addEventListener( 'popstate', onPopState, { capture: true } );
+		return () => window.removeEventListener( 'popstate', onPopState, { capture: true } );
+	}, [ isFullPreviewOpen, changeFullPreview ] );
 	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
 
 	return (
@@ -188,7 +239,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											recordSiteStartersEvent( 'calypso_site_starters_preview_click' );
 											// Load the dialog before capturing the toolbar's view transition. If its
 											// chunk is gone, say after a deploy, the site opens in a new tab instead.
-											loadPreview().then( changeFullPreview, () =>
+											loadPreview().then( openFullPreview, () =>
 												window.open( preview_url, '_blank', 'noopener,noreferrer' )
 											);
 										} }
