@@ -44,7 +44,8 @@ function renderSummary( {
 		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
 		primary_domain: false,
 		can_set_as_primary: true,
-		domain_status: { id: DomainStatus.ACTIVE },
+		// The domain-details endpoint returns no status unless the request sets `include_status`.
+		domain_status: null,
 		points_to_wpcom: true,
 		is_domain_only_site: false,
 		...customDomain,
@@ -121,6 +122,16 @@ describe( 'DomainPrimaryAddressSummary', () => {
 
 	test( 'is not shown for a domain that cannot become primary', () => {
 		renderSummary( { domain: { can_set_as_primary: false } } );
+
+		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'is not shown for a domain with a connection error', () => {
+		renderSummary( {
+			domain: {
+				domain_status: { id: DomainStatus.CONNECTION_ERROR, label: '', type: 'error' },
+			},
+		} );
 
 		expect( screen.queryByText( 'Primary site address' ) ).not.toBeInTheDocument();
 	} );
