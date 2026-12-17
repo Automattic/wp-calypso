@@ -382,6 +382,23 @@ describe( 'SiteStartersDirectory', () => {
 		);
 	} );
 
+	it( 'clears the search with its own button', async () => {
+		renderDirectory();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+
+		await userEvent.type( searchField, 'bookings' );
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Clear search' } ) );
+
+		expect( searchField ).toHaveValue( '' );
+		expect( searchField ).toHaveFocus();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'starts with a search from the header, and keeps the address in step with the box', async () => {
 		window.history.replaceState( null, '', '/starters?q=bookings' );
 		renderDirectory( { search: 'bookings' } );
@@ -493,11 +510,13 @@ describe( 'SiteStartersDirectory', () => {
 
 		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
 		expect(
-			screen.getByRole( 'heading', {
-				level: 2,
-				name: 'No Food and drink starters match, but these from other categories do',
-			} )
+			screen.getByText(
+				'No starters match in Food and drink. Showing results from all categories.'
+			)
 		).toBeVisible();
+		expect(
+			screen.queryByRole( 'heading', { name: 'More from other categories' } )
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByText( 'No starters match your search. Try other words.' )
 		).not.toBeInTheDocument();

@@ -177,18 +177,25 @@ export function SiteStartersDirectory() {
 						className="site-starters-directory__results"
 						aria-labelledby="site-starters-directory-other-results-heading"
 					>
-						<h2
-							id="site-starters-directory-other-results-heading"
-							className="site-starters-directory__results-heading"
-						>
-							{ starters.length > 0
-								? __( 'More from other categories' )
-								: sprintf(
-										/* translators: %s is a category name, e.g. "Local business". */
-										__( 'No %s starters match, but these from other categories do' ),
-										currentCategory?.name ?? ''
-									) }
-						</h2>
+						{ starters.length > 0 ? (
+							<h2
+								id="site-starters-directory-other-results-heading"
+								className="site-starters-directory__results-heading"
+							>
+								{ __( 'More from other categories' ) }
+							</h2>
+						) : (
+							<p
+								id="site-starters-directory-other-results-heading"
+								className="site-starters-directory__empty site-starters-directory__fallback-notice"
+							>
+								{ sprintf(
+									/* translators: %s is a category name, e.g. "Local business". */
+									__( 'No starters match in %s. Showing results from all categories.' ),
+									currentCategory?.name ?? ''
+								) }
+							</p>
+						) }
 						<StarterGrid
 							starters={ otherStarters }
 							aboveTheFoldCount={ starters.length ? 0 : ABOVE_THE_FOLD_COUNT }
