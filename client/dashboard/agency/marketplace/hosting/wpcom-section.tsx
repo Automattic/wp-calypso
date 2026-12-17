@@ -282,19 +282,21 @@ export default function WpcomSection( {
 	const selectTier = ( units: number ) => setQuantity( units - ownedSites );
 	const nextTier = getNextTier( allTiers, quantity + ownedSites, pricing.pricePerUnit );
 
+	// With a single plan the name adds nothing, so the heading keeps the old wording.
+	const siteCountName = hasPlanChoice ? plan.name : 'WordPress.com';
 	const siteCountLabel =
 		ownedSites > 0
 			? sprintf(
 					/* translators: %1$d is the number of new sites, %2$s the plan name, e.g. "WordPress.com Business". */
 					_n( '%1$d new %2$s site', '%1$d new %2$s sites', quantity ),
 					quantity,
-					plan.name
+					siteCountName
 				)
 			: sprintf(
 					/* translators: %1$d is the number of sites, %2$s the plan name, e.g. "WordPress.com Business". */
 					_n( '%1$d %2$s site', '%1$d %2$s sites', quantity ),
 					quantity,
-					plan.name
+					siteCountName
 				);
 
 	const isInCart = cartQuantity === quantity;
