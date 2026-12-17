@@ -14,6 +14,7 @@ import SetupYourSiteAIStep from '../index';
 
 let mockQueryParams = new URLSearchParams();
 let mockUntranslatedTexts: string[] = [];
+let mockIsEnglishLocale = true;
 let mockIsLoadingSite = false;
 
 vi.mock( '@automattic/components', () => ( {
@@ -67,6 +68,7 @@ vi.mock( '@automattic/i18n-utils', async () => ( {
 		'@automattic/i18n-utils'
 	) ),
 	useHasEnTranslation: () => ( text: string ) => ! mockUntranslatedTexts.includes( text ),
+	useIsEnglishLocale: () => mockIsEnglishLocale,
 } ) );
 
 vi.mock( 'calypso/lib/analytics/tracks', () => ( {
@@ -154,6 +156,7 @@ describe( 'SetupYourSiteAIStep', () => {
 		vi.clearAllMocks();
 		mockQueryParams = new URLSearchParams();
 		mockUntranslatedTexts = [];
+		mockIsEnglishLocale = true;
 		mockIsLoadingSite = false;
 		isEnabled.mockImplementation(
 			( flag: string ) =>
@@ -739,6 +742,17 @@ describe( 'SetupYourSiteAIStep', () => {
 
 		it( 'hides the AI tool card while its description is untranslated', () => {
 			mockUntranslatedTexts = [ 'Connect ChatGPT or Claude and build your site by chatting.' ];
+
+			renderStep();
+
+			expect( getButtonNames() ).toEqual( [
+				'Create a custom design',
+				'Start with a pre-made design',
+			] );
+		} );
+
+		it( 'hides the AI tool card in a language other than English', () => {
+			mockIsEnglishLocale = false;
 
 			renderStep();
 
