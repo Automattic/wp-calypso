@@ -53,7 +53,10 @@ export const siteMigrationOverviewRoute = createRoute( {
 				.catch( () => site );
 		}
 
-		if ( ! shouldShowMigrationOverview( site ) && ! search.preparing ) {
+		if (
+			! shouldShowMigrationOverview( site ) &&
+			! ( search.preparing && ! isWordPressMigration( site ) )
+		) {
 			throw dashboardRedirect( { to: siteOverviewRoute.fullPath, params: { siteSlug } } );
 		}
 	},

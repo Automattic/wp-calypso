@@ -16,7 +16,6 @@ import {
 	isAssistedWordPressMigration,
 	isSiteMigrationInProgress,
 	isWordPressMigration,
-	shouldShowMigrationOverview,
 } from '../../../../../utils/site-status';
 import type { Site, WordPressMigrationStatus } from '@automattic/api-core';
 
@@ -35,12 +34,12 @@ export default function SiteMigrationOverviewScreen( {
 		...siteBySlugQuery( siteSlug ),
 		// A site just set up as a migration may take a moment to read as one, so keep asking until it does.
 		refetchInterval: ( { state } ) =>
-			isPreparing && ! ( state.data && shouldShowMigrationOverview( state.data ) )
+			isPreparing && ! ( state.data && isWordPressMigration( state.data ) )
 				? PREPARING_POLL_INTERVAL
 				: false,
 	} );
 	const migrationInProgress = isSiteMigrationInProgress( site );
-	const isWaitingForMigration = isPreparing && ! shouldShowMigrationOverview( site );
+	const isWaitingForMigration = isPreparing && ! isWordPressMigration( site );
 
 	// The `beforeLoad` redirect only runs on navigation, so this handles the
 	// migration completing while the page is open (e.g. refetch on window focus).
