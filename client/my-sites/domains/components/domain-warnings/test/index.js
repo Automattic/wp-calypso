@@ -268,6 +268,13 @@ describe( 'index', () => {
 			expect( container ).not.toHaveTextContent( 'no longer available to manage or renew' );
 		} );
 
+		test( 'should not link to the renewal checkout while a renewal is in progress', () => {
+			const { container } = renderExpiredDomain( { isRenewable: false, isPendingRenewal: true } );
+
+			expect( screen.getByRole( 'link' ) ).not.toHaveAttribute( 'href', '/checkout/renew/123' );
+			expect( container ).not.toHaveTextContent( 'no longer available to manage or renew' );
+		} );
+
 		test( 'should say the domain cannot be renewed once it is not renewable', () => {
 			const { container } = renderExpiredDomain( { isRenewable: false } );
 

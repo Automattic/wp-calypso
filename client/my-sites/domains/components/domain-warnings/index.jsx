@@ -270,8 +270,8 @@ export class DomainWarnings extends PureComponent {
 			return null;
 		}
 
-		const expiredDomainsNotAuctionLocked = expiredDomains.filter(
-			( domain ) => ! isAuctionLocked( domain )
+		const renewableExpiredDomains = expiredDomains.filter(
+			( domain ) => ! domain.aftermarketAuction || domain.isRenewable
 		);
 
 		const { translate, moment } = this.props;
@@ -322,8 +322,8 @@ export class DomainWarnings extends PureComponent {
 				key={ expiredDomainsCanManageWarning }
 				text={ text }
 			>
-				{ expiredDomainsNotAuctionLocked.length > 0
-					? this.renewLink( expiredDomainsNotAuctionLocked, this.onExpiredDomainsNoticeClick )
+				{ renewableExpiredDomains.length > 0
+					? this.renewLink( renewableExpiredDomains, this.onExpiredDomainsNoticeClick )
 					: this.expiredDomainLink( this.onExpiredDomainsNoticeClick ) }
 				{ this.trackImpression( expiredDomainsCanManageWarning, expiredDomains.length ) }
 			</Notice>
