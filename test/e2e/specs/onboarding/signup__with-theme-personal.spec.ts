@@ -91,6 +91,7 @@ test.describe(
 				// runs (as try-theme's fallback). The Personal plan includes premium-tier themes, and
 				// signup sends those to the marketplace thank-you page that a later step checks.
 				// Personal-tier themes go straight to design setup instead (see `getWithThemeDestination`).
+				// The URL is the one the showcase's Get started had for it (getThemeSignupUrl()).
 				await expect(
 					loggedOutThemesPage.firstThemeCard.getByRole( 'link', { name: 'Get started' } ).first()
 				).toHaveAttribute( 'href', /\/setup\/try-theme\?theme=/, { timeout: 10 * 1000 } );
@@ -102,6 +103,8 @@ test.describe(
 						theme: themeSlug,
 						theme_type: 'premium',
 						intervalType: 'yearly',
+						// As getThemeSignupUrl() marks a premium theme: the domains step sets it up as one.
+						premium: 'true',
 					} ),
 					{ waitUntil: 'domcontentloaded' }
 				);
