@@ -4,7 +4,7 @@
 import { UserSitesResponse } from '@automattic/api-core';
 import { rawUserPreferencesQuery, userSitesQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import SitesVisibilityCard from '../sites-visibility-card';
@@ -117,6 +117,17 @@ describe( 'SitesVisibilityCard', () => {
 			expect( toggles[ 0 ] ).toBeChecked();
 			expect( toggles[ 1 ] ).not.toBeChecked();
 		} );
+	} );
+
+	test( 'renders the hidden state when data arrives after mount', async () => {
+		queryClient.clear();
+		renderWithClient( <SitesVisibilityCard userId={ userId } sitesEnabled /> );
+
+		act( () => seedSitesAndPrefs( sites, [ 2 ] ) );
+
+		const toggles = await screen.findAllByRole( 'checkbox' );
+		expect( toggles[ 0 ] ).toBeChecked();
+		expect( toggles[ 1 ] ).not.toBeChecked();
 	} );
 
 	test( 'toggling a site calls setSiteHidden with the inverse of visibility', async () => {
