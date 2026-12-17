@@ -342,22 +342,25 @@ export default function ContactForm( {
 	const revealedServerErrorKeyRef = useRef( '' );
 	const serverFieldErrorKey = Object.keys( serverFieldErrors ).sort().join( ',' );
 	useEffect( () => {
-		const revealedServerFieldIds = revealedServerErrorKeyRef.current.split( ',' );
-		revealedServerErrorKeyRef.current = isDirty ? serverFieldErrorKey : '';
 		if ( ! isDirty || ! fieldErrorKey ) {
 			revealedErrorKeyRef.current = '';
+			revealedServerErrorKeyRef.current = isDirty ? serverFieldErrorKey : '';
 			return;
 		}
 		if ( revealedErrorKeyRef.current === fieldErrorKey ) {
+			revealedServerErrorKeyRef.current = serverFieldErrorKey;
 			return;
 		}
-		revealedErrorKeyRef.current = fieldErrorKey;
+		const revealedServerFieldIds = revealedServerErrorKeyRef.current.split( ',' );
 		const hasNewServerFieldError = serverFieldErrorKey
 			.split( ',' )
 			.some( ( fieldId ) => fieldId && ! revealedServerFieldIds.includes( fieldId ) );
 
 		// Defer so DataForm has applied the custom validity to the inputs first.
+		// Record the keys only once the reveal runs, so a cancelled frame is retried.
 		const raf = requestAnimationFrame( () => {
+			revealedErrorKeyRef.current = fieldErrorKey;
+			revealedServerErrorKeyRef.current = serverFieldErrorKey;
 			const container = fieldsContainerRef.current;
 			if ( ! container ) {
 				return;
