@@ -230,9 +230,11 @@ export default function StorageAddOnCard( { siteId, actionPrimary }: Props ) {
 		<Container>
 			<Card className="storage-add-ons-card">
 				<CardHeader isBorderless className="storage-add-ons-card__header">
-					<div className="storage-add-ons-card__icon">
-						{ storageAddOns?.[ 0 ]?.icon && <Icon icon={ storageAddOns[ 0 ].icon } size={ 24 } /> }
-					</div>
+					{ storageAddOns?.[ 0 ]?.icon && (
+						<div className="storage-add-ons-card__icon">
+							<Icon icon={ storageAddOns[ 0 ].icon } size={ 24 } />
+						</div>
+					) }
 					<div className="storage-add-ons-card__name-tag">
 						<div className="storage-add-ons-card__name">{ translate( 'Storage' ) }</div>
 					</div>
