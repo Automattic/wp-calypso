@@ -1,13 +1,12 @@
-import { ComboboxControl, Icon, __experimentalText as Text } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { check } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
+import ComboboxControl from '../../../components/combobox-control';
 import SiteIcon from '../../../components/site-icon';
 import { getSiteDisplayName } from '../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
-import './style.scss';
 
 interface SiteOption {
 	value: string;
@@ -18,7 +17,7 @@ interface SiteOption {
 interface PreferencesLoginSiteDropdownProps {
 	sites: Site[];
 	value?: string;
-	onChange: ( value: string | null | undefined ) => void;
+	onChange: ( value: string ) => void;
 	label?: string;
 	hideLabelFromVision?: boolean;
 	isLoading?: boolean;
@@ -32,10 +31,7 @@ export default function PreferencesLoginSiteDropdown( {
 	hideLabelFromVision = false,
 	isLoading = false,
 }: PreferencesLoginSiteDropdownProps ) {
-	// ComboboxControl only ever filters on `option.label`, so the label has to carry both
-	// the site's name and its URL for either to be searchable. Keep it independent of the
-	// search term: the control tracks the highlighted option by reference, so rebuilding
-	// the options as you type makes it lose your place.
+	// The label doubles as the search text, so include both the site name and URL.
 	const options: SiteOption[] = useMemo(
 		() =>
 			sites.map( ( site: Site ) => {
@@ -59,51 +55,27 @@ export default function PreferencesLoginSiteDropdown( {
 		[ sites ]
 	);
 
-	// Custom render function for each option
-	const renderItem = ( { item }: { item: { value: string; label: string } } ) => {
-		// Find the matching site option that contains the full site data
-		const siteOption = options.find( ( option ) => option.value === item.value );
-		if ( ! siteOption ) {
-			return null;
-		}
-
-		const isSelected = item.value === value;
-
-		return (
-			<Stack gap="md" align="center" justify="space-between">
-				<Stack gap="md" align="center" justify="flex-start">
-					<SiteIcon site={ siteOption.site } size={ 32 } />
-					<Stack direction="column">
-						{ /**using inherit to allow the text to be styled as white when hovering, otherwise it won't be readable */ }
-						<Text as="div" weight={ 500 } size={ 14 } lineHeight={ 1.5 } color="inherit">
-							{ getSiteDisplayName( siteOption.site ) }
-						</Text>
-						<Text as="div" size={ 12 } weight={ 300 } lineHeight={ 1.2 } color="inherit">
-							{ getSiteDisplayUrl( siteOption.site ) }
-						</Text>
-					</Stack>
-				</Stack>
-				{ isSelected && (
-					<Icon
-						icon={ check }
-						size={ 24 }
-						className="dashboard-preferences__login-site-dropdown-icon"
-					/>
-				) }
-			</Stack>
-		);
-	};
-
 	return (
 		<ComboboxControl
-			className="dashboard-preferences__login-site-dropdown"
-			label={ hideLabelFromVision ? '' : label }
+			label={ label || __( 'Select site' ) }
+			hideLabelFromVision={ hideLabelFromVision }
 			value={ value }
 			onChange={ onChange }
 			options={ options }
-			allowReset={ false }
 			isLoading={ isLoading }
-			__experimentalRenderItem={ renderItem }
+			renderOption={ ( { site } ) => (
+				<Stack gap="md" align="center" justify="flex-start">
+					<SiteIcon site={ site } size={ 32 } />
+					<Stack direction="column">
+						<Text as="div" weight={ 500 } size={ 14 } lineHeight={ 1.5 } color="inherit">
+							{ getSiteDisplayName( site ) }
+						</Text>
+						<Text as="div" size={ 12 } weight={ 300 } lineHeight={ 1.2 } color="inherit">
+							{ getSiteDisplayUrl( site ) }
+						</Text>
+					</Stack>
+				</Stack>
+			) }
 		/>
 	);
 }

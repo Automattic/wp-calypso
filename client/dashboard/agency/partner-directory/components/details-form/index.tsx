@@ -8,7 +8,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
 	BaseControl,
 	Button,
-	ComboboxControl,
 	SelectControl,
 	TextareaControl,
 	TextControl,
@@ -23,6 +22,7 @@ import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
 import useDetailsForm, { getDetailsFormData } from '../../hooks/use-details-form';
@@ -341,13 +341,12 @@ export default function PartnerDirectoryDetailsContent( {
 						/>
 
 						<ComboboxControl
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
+							allowReset
 							label={ __( 'Company location' ) }
 							value={ formData.country }
 							options={ countryOptions }
 							onChange={ ( country ) => {
-								setFormFields( { country: country ?? '' } );
+								setFormFields( { country } );
 								updateValidationError( { country: undefined } );
 							} }
 							help={
