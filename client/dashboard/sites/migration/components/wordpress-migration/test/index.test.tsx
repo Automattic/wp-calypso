@@ -150,6 +150,49 @@ describe( 'WordPressMigration', () => {
 		).toBeVisible();
 	} );
 
+	test( 'installs the plugin through Jetpack when the source allows it, then points to connecting it', async () => {
+		const jetpackConfiguration = {
+			...configuration,
+			available_source_connections: [
+				{
+					...configuration.available_source_connections[ 0 ],
+					can_install_via_jetpack: true,
+					jetpack_install_blog_id: 777,
+				},
+			],
+		};
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, jetpackConfiguration ).persist();
+		const install = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration/install' )
+			.reply( 200, { slug: 'wpcom-migration', name: 'wpcom-migration/wpcom_migration' } );
+		const activate = mockApi()
+			.post( '/rest/v1.2/sites/777/plugins/wpcom-migration%2Fwpcom_migration', { active: true } )
+			.reply( 200, { id: 'wpcom-migration/wpcom-migration', active: true } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		const button = await screen.findByRole( 'button', { name: 'Install the plugin' } );
+		expect(
+			screen.getByText( /We’ll install and activate the Migrate to WordPress.com plugin/ )
+		).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /Open the plugin’s settings page/ ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: /The plugin is connected, start the migration/ } )
+		).not.toBeInTheDocument();
+		await waitFor( () => expect( button ).toBeEnabled() );
+		await userEvent.click( button );
+
+		expect( await screen.findByText( 'Plugin installed' ) ).toBeVisible();
+		expect( install.isDone() ).toBe( true );
+		expect( activate.isDone() ).toBe( true );
+		expect( screen.getByRole( 'link', { name: /connect it on your site/ } ) ).toHaveAttribute(
+			'href',
+			configuration.available_source_connections[ 0 ].connect_url
+		);
+	} );
+
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );

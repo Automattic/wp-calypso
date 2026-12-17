@@ -1,4 +1,6 @@
 import {
+	sitePluginActivateMutation,
+	sitePluginInstallMutation,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationConfigureMutation,
 	siteWordPressMigrationRunMutation,
@@ -25,6 +27,8 @@ import type {
 import type { ReactElement, ReactNode } from 'react';
 
 const MANUAL_INSTALL = 'manual-wpcom-install';
+const MIGRATION_PLUGIN_SLUG = 'wpcom-migration';
+const CONNECTION_POLL_INTERVAL = 2000;
 
 export function Connect( {
 	site,
@@ -58,6 +62,14 @@ export function Connect( {
 	);
 	const run = useMutation( withSnackbar( siteWordPressMigrationRunMutation( site.ID ), snackbar ) );
 	const isStarting = configure.isPending || run.isPending;
+	const installPlugin = useMutation( sitePluginInstallMutation() );
+	const activatePlugin = useMutation( sitePluginActivateMutation() );
+	const jetpackBlogId = connectionOption?.can_install_via_jetpack
+		? connectionOption.jetpack_install_blog_id
+		: null;
+	const isInstalling = installPlugin.isPending || activatePlugin.isPending;
+	const hasInstalled = activatePlugin.isSuccess;
+	const installError = installPlugin.error ?? activatePlugin.error;
 	const isConnected = !! connectionOption?.connected;
 	// A source that refused our key has the plugin, and its step has no install button to point to.
 	const isOnDestinationOnly =
@@ -71,6 +83,29 @@ export function Connect( {
 			{ source_connection: { method: MANUAL_INSTALL } },
 			{ onSuccess: () => run.mutate( {} ) }
 		);
+
+	const installViaJetpack = ( blogId: number ) =>
+		installPlugin.mutate(
+			{ siteId: blogId, pluginId: MIGRATION_PLUGIN_SLUG },
+			{
+				// The install replies with the plugin's file in `name`, and without an `id`.
+				onSuccess: ( { id, name } ) =>
+					activatePlugin.mutate(
+						{ siteId: blogId, pluginId: id ?? name },
+						{ onSuccess: () => refetch() }
+					),
+			}
+		);
+
+	// The plugin connects itself shortly after it's activated, so look for that rather than waiting for a refocus.
+	const isAwaitingConnection = hasInstalled && ! isConnected;
+	useEffect( () => {
+		if ( ! isAwaitingConnection ) {
+			return;
+		}
+		const interval = setInterval( () => refetch(), CONNECTION_POLL_INTERVAL );
+		return () => clearInterval( interval );
+	}, [ isAwaitingConnection, refetch ] );
 
 	const hasAutoStarted = useRef( false );
 	useEffect( () => {
@@ -103,6 +138,8 @@ export function Connect( {
 		changeSourceUrl,
 		connectionOption,
 		isStarting,
+		isInstalling,
+		onInstall: jetpackBlogId ? () => installViaJetpack( jetpackBlogId ) : undefined,
 		onRun: () => run.mutate( {} ),
 		onStart,
 	} );
@@ -164,6 +201,28 @@ export function Connect( {
 							'The Migrate to WordPress.com plugin is active on your WordPress.com site, but it needs to be on <domain />. Click the button below to install it.'
 						),
 						sourceAddress
+					) }
+				</Notice>
+			) }
+			{ ( installPlugin.isError || activatePlugin.isError ) && (
+				<Notice variant="error" title={ __( 'We couldn’t install the plugin' ) }>
+					<Stack direction="column" gap="xs">
+						{ installError && <span>{ installError.message }</span> }
+						<span>
+							{ __(
+								'Select Install the plugin to try again, or use the help below to install it yourself.'
+							) }
+						</span>
+					</Stack>
+				</Notice>
+			) }
+			{ isAwaitingConnection && (
+				<Notice variant="info" title={ __( 'Plugin installed' ) }>
+					{ createInterpolateElement(
+						__(
+							'We’re connecting it to WordPress.com. If this takes more than a moment, <link>connect it on your site</link>.'
+						),
+						{ link: linkTo( connectionOption?.connect_url ) }
 					) }
 				</Notice>
 			) }
@@ -278,6 +337,8 @@ function getConnectStep( {
 	changeSourceUrl,
 	connectionOption,
 	isStarting,
+	isInstalling,
+	onInstall,
 	onRun,
 	onStart,
 }: {
@@ -287,6 +348,9 @@ function getConnectStep( {
 	changeSourceUrl: string;
 	connectionOption?: WordPressMigrationSourceConnectionOption;
 	isStarting: boolean;
+	isInstalling: boolean;
+	// Set when the source's Jetpack connection can install our plugin there, which a click does instead of a link.
+	onInstall?: () => void;
 	onRun: () => void;
 	onStart: () => void;
 } ): {
@@ -368,19 +432,44 @@ function getConnectStep( {
 		title: __( 'Install our plugin to start the migration' ),
 		actions: (
 			<>
-				{ linkButton( connectionOption?.install_url, __( 'Install the plugin ↗' ) ) }
-				{ startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
+				{ onInstall ? (
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						isBusy={ isInstalling }
+						disabled={ isInstalling }
+						onClick={ onInstall }
+					>
+						{ __( 'Install the plugin' ) }
+					</Button>
+				) : (
+					linkButton( connectionOption?.install_url, __( 'Install the plugin ↗' ) )
+				) }
+				{ ! onInstall &&
+					startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
 			</>
 		),
 		isKeyInline: false,
 		steps: [
-			withDomain(
-				/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
-				__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
-				sourceAddress
-			),
-			__( 'Open the plugin’s settings page and connect to WordPress.com.' ),
-			__( 'Come back here and start the migration.' ),
+			onInstall
+				? withDomain(
+						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+						__(
+							'Select Install the plugin. We’ll install and activate the Migrate to WordPress.com plugin on <domain /> for you.'
+						),
+						sourceAddress
+					)
+				: withDomain(
+						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+						__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
+						sourceAddress
+					),
+			...( onInstall
+				? [ __( 'We’ll connect it to WordPress.com and start the migration for you.' ) ]
+				: [
+						__( 'Open the plugin’s settings page and connect to WordPress.com.' ),
+						__( 'Come back here and start the migration.' ),
+					] ),
 		],
 		fallbacks: [
 			createInterpolateElement(
