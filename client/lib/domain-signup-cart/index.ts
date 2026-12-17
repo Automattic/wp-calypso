@@ -38,10 +38,14 @@ export function forgetDomainSignupCart() {
 	} catch {}
 }
 
-export function saveDomainSignupCart( products: DomainSignupProduct[], coupon = '' ) {
+/**
+ * Returns whether the cart was saved. It isn't when the products need the usual
+ * checkout, or when the browser won't store it: domain signup would open empty.
+ */
+export function saveDomainSignupCart( products: DomainSignupProduct[], coupon = '' ): boolean {
 	if ( ! hasDomainSignupProducts( products ) ) {
 		forgetDomainSignupCart();
-		return;
+		return false;
 	}
 	try {
 		window.sessionStorage.setItem(
@@ -54,7 +58,10 @@ export function saveDomainSignupCart( products: DomainSignupProduct[], coupon = 
 				coupon,
 			} )
 		);
-	} catch {}
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export function readDomainSignupCart(): DomainSignupCart | undefined {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { vi } from 'vitest';
 import {
 	forgetDomainSignupCart,
 	hasDomainSignupProducts,
@@ -47,6 +48,16 @@ it.each(
 	].map( ( products ) => [ products ] )
 )( 'rejects unsupported carts %j', ( products ) => {
 	expect( hasDomainSignupProducts( products ) ).toBe( false );
+} );
+
+it( 'says whether the cart was saved', () => {
+	expect( saveDomainSignupCart( [ domain ] ) ).toBe( true );
+	expect( saveDomainSignupCart( [] ) ).toBe( false );
+	const setItem = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+		throw new DOMException( 'Full', 'QuotaExceededError' );
+	} );
+	expect( saveDomainSignupCart( [ domain ] ) ).toBe( false );
+	setItem.mockRestore();
 } );
 
 it( 'forgets picks when the cart is emptied or the purchase finishes', () => {
