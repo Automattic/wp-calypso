@@ -1,15 +1,11 @@
 import { useLocation } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalText as Text,
-	__experimentalHeading as Heading,
-	ToggleControl,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
 import './style.scss';
@@ -86,7 +82,7 @@ export default function McpGroupCard( {
 								{ title }
 							</Heading>
 							{ description && (
-								<Text truncate variant="muted" size={ 12 }>
+								<Text variant="body-sm" tone="muted" truncate>
 									{ description }
 								</Text>
 							) }

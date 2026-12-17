@@ -8,13 +8,7 @@ import {
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	CheckboxControl,
-	Modal,
-	Spinner,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, CheckboxControl, Modal, Spinner } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -26,6 +20,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import SuffixInputControl from '../../../../components/input-control/suffix-input-control';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { trackProvisioningSite } from '../../../sites/utils/provisioning-sites';
 import { useSiteAddress } from './use-site-address';
 import type { SiteAddress } from './use-site-address';
@@ -163,7 +158,7 @@ function ClientAccessField( {
  */
 function DevSiteClientAccess() {
 	return (
-		<Text variant="muted" as="p">
+		<Text tone="muted" render={ <p /> }>
 			{ createInterpolateElement(
 				__(
 					'Clients can’t access the <help>WordPress.com Help Center</help> or <hosting>hosting features</hosting> on development sites. Once the site is launched, enable access in Site Settings. <learn>Learn more</learn>'

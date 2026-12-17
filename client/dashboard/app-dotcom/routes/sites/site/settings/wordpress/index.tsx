@@ -7,7 +7,6 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -16,6 +15,7 @@ import InlineSupportLink from '../../../../../../components/inline-support-link'
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { BetaProgramNotice } from '../../../../../../sites/wordpress-version/components/beta-program-notice';
 import { EarlyAccessNotice } from '../../../../../../sites/wordpress-version/components/early-access-notice';
@@ -103,7 +103,7 @@ export default function SiteSettingsWordPressScreen( { siteSlug }: { siteSlug: s
 		return (
 			<Notice>
 				<Stack direction="column" gap="sm">
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ sprintf(
 							// translators: %s: WordPress version, e.g. 6.8
 							__( 'Every WordPress.com site runs the latest WordPress version (%s).' ),
@@ -111,7 +111,7 @@ export default function SiteSettingsWordPressScreen( { siteSlug }: { siteSlug: s
 						) }
 					</Text>
 					{ site.is_wpcom_atomic && (
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement(
 								__(
 									'Switch to a staging site to test a beta version of the next WordPress release. <learnMoreLink />'

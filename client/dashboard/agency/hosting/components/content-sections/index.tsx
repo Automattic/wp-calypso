@@ -1,9 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Icon,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, code, lock, plus, trendingUp } from '@wordpress/icons';
@@ -17,6 +13,7 @@ import standardTestimonial2 from 'calypso/assets/images/a8c-for-agencies/hosting
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody, CardHeader } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import jetpackDescriptor from '../../../images/jetpack-descriptor.svg';
 import type { ReactNode } from 'react';
 
@@ -135,7 +132,7 @@ export function HostingFeatures( { brand, showFreeDomain = true }: HostingFeatur
 									size={ 20 }
 									className="dashboard-marketplace-hosting__feature-icon"
 								/>
-								<Text variant="muted" size={ 11 } weight={ 500 } lineHeight="16px" upperCase>
+								<Text variant="heading-sm" tone="muted">
 									{ column.title }
 								</Text>
 							</Stack>
@@ -241,7 +238,7 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 				<div className="dashboard-marketplace-hosting__grid dashboard-marketplace-hosting__grid--2">
 					{ getTestimonials()[ brand ].map( ( testimonial ) => (
 						<Stack direction="column" gap="lg" justify="space-between" key={ testimonial.name }>
-							<Text as="p">{ testimonial.quote }</Text>
+							<Text render={ <p /> }>{ testimonial.quote }</Text>
 							<Stack gap="md" align="flex-start" justify="flex-start">
 								<img
 									src={ testimonial.avatar }
@@ -249,8 +246,8 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 									className="dashboard-marketplace-hosting__avatar"
 								/>
 								<VStack spacing={ 0.5 }>
-									<Text weight={ 600 }>{ testimonial.name }</Text>
-									<Text variant="muted">{ testimonial.title }</Text>
+									<Text variant="heading-md">{ testimonial.name }</Text>
+									<Text tone="muted">{ testimonial.title }</Text>
 									<Link openInNewTab href={ testimonial.link.url }>
 										{ testimonial.link.label }
 									</Link>

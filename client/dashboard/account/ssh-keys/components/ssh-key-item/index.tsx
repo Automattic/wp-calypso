@@ -1,15 +1,11 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	DropdownMenu,
-	MenuGroup,
-	MenuItem,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
 import { ActionList } from '../../../../components/action-list';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { getSshKeyLabel } from '../../utils';
 import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../ssh-key-badges';
@@ -47,7 +43,7 @@ export default function SshKeyItem( {
 			title={ label }
 			description={
 				<Stack direction="column" gap="sm" align="flex-start">
-					<Text variant="muted" lineHeight="20px" size="13px" style={ { wordBreak: 'break-all' } }>
+					<Text tone="muted" style={ { wordBreak: 'break-all' } }>
 						{ sshKey.sha256 }
 					</Text>
 					<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">

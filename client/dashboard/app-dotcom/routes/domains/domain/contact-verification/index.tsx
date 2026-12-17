@@ -1,6 +1,6 @@
 import { domainWhoisQuery, domainContactVerificationMutation } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, FormFileUpload, Button } from '@wordpress/components';
+import { FormFileUpload, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -15,6 +15,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../components/section-header';
+import { Text } from '../../../../../components/text';
 import { findRegistrantWhois } from '../../../../../utils/domain';
 import { domainContactInfoRoute } from '../contact-info/route';
 import { domainRoute } from '../route';
@@ -65,7 +66,7 @@ export default function DomainContactVerificationScreen() {
 
 	const renderSelectedFileList = () => {
 		if ( ! selectedFiles || selectedFiles.length === 0 ) {
-			return <Text variant="muted">{ __( 'No selected files yet' ) }</Text>;
+			return <Text tone="muted">{ __( 'No selected files yet' ) }</Text>;
 		}
 
 		const fileList = [ ...selectedFiles ].map( ( file: File ) => (
@@ -73,7 +74,7 @@ export default function DomainContactVerificationScreen() {
 		) );
 		return (
 			<>
-				<Text as="p">{ __( 'Selected files:' ) }</Text>
+				<Text render={ <p /> }>{ __( 'Selected files:' ) }</Text>
 				<ul>{ fileList }</ul>
 			</>
 		);
@@ -122,7 +123,7 @@ export default function DomainContactVerificationScreen() {
 	const renderInstructions = () => {
 		return (
 			<>
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						__(
 							'Please verify that the above information is correct and either <link>update</link> it or provide a photo of a document on which the above name and address are clearly visible. Some of the accepted documents are:'
@@ -157,7 +158,7 @@ export default function DomainContactVerificationScreen() {
 	const renderContactInformation = () => {
 		return (
 			<>
-				<Text as="p">{ __( 'This is your current contact information:' ) }</Text>
+				<Text render={ <p /> }>{ __( 'This is your current contact information:' ) }</Text>
 				<Stack
 					direction="column"
 					gap="xs"
@@ -167,20 +168,20 @@ export default function DomainContactVerificationScreen() {
 						padding: '16px',
 					} }
 				>
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ registrantWhoisData.fname } { registrantWhoisData.lname }
 					</Text>
 					{ registrantWhoisData.org && <Text>{ registrantWhoisData.org }</Text> }
-					<Text as="p">{ registrantWhoisData.email }</Text>
-					<Text as="p">{ registrantWhoisData.sa1 }</Text>
+					<Text render={ <p /> }>{ registrantWhoisData.email }</Text>
+					<Text render={ <p /> }>{ registrantWhoisData.sa1 }</Text>
 					{ registrantWhoisData.sa2 && <Text>{ registrantWhoisData.sa2 }</Text> }
-					<Text as="p">
+					<Text render={ <p /> }>
 						{ registrantWhoisData.city }
 						{ registrantWhoisData.sp && <span>, { registrantWhoisData.sp }</span> }
 						<span> { registrantWhoisData.pc }</span>
 					</Text>
-					<Text as="p">{ registrantWhoisData.country_code }</Text>
-					<Text as="p">{ registrantWhoisData.phone }</Text>
+					<Text render={ <p /> }>{ registrantWhoisData.country_code }</Text>
+					<Text render={ <p /> }>{ registrantWhoisData.phone }</Text>
 					{ registrantWhoisData.fax && <Text>{ registrantWhoisData.fax }</Text> }
 				</Stack>
 			</>
@@ -208,7 +209,7 @@ export default function DomainContactVerificationScreen() {
 							title={ __( 'Additional contact verification required for your domain' ) }
 							level={ 3 }
 						/>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ __(
 								'Nominet, the organization that manages .uk domains, requires us to verify the contact information of your domain.'
 							) }

@@ -1,9 +1,10 @@
-import { Button, Modal, TextControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import { getA4APluginInstallUrl, getJetpackConnectUrl } from '../../utils/add-new-site';
 import type { ConnectSiteAction } from '../../types';
 
@@ -74,7 +75,7 @@ export default function ConnectSiteModal( { action, onClose }: ConnectSiteModalP
 		<Modal title={ title } onRequestClose={ onClose } size="medium">
 			<form onSubmit={ onSubmit }>
 				<Stack direction="column" gap="lg">
-					<Text variant="muted" as="p">
+					<Text tone="muted" render={ <p /> }>
 						{ description }
 					</Text>
 					<TextControl

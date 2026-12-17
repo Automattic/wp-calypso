@@ -14,13 +14,7 @@ import {
 import config from '@automattic/calypso-config';
 import languages from '@automattic/languages';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalText as Text,
-	Button,
-	Icon,
-	ToggleControl,
-	Tooltip,
-} from '@wordpress/components';
+import { Button, Icon, ToggleControl, Tooltip } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -69,6 +63,7 @@ import RouterLinkSummaryButton from '../../../../../../components/router-link-su
 import { SectionHeader } from '../../../../../../components/section-header';
 import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
+import { Text } from '../../../../../../components/text';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
