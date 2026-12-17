@@ -94,6 +94,11 @@ const statusPath = '/wpcom/v2/sites/42/wordpress-migration/status';
 const configurePath = '/wpcom/v2/sites/42/wordpress-migration/configure';
 const runPath = '/wpcom/v2/sites/42/wordpress-migration/run';
 
+// A source that reads as connected starts copying on its own, so these hold the start back to look at the page before it.
+function holdAutoStart() {
+	mockApi().post( configurePath ).delay( 10000 ).reply( 200, configuration );
+}
+
 describe( 'WordPressMigration', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
@@ -227,7 +232,24 @@ describe( 'WordPressMigration', () => {
 		).toBeVisible();
 	} );
 
+	test( 'starts copying on its own when the source is already connected', async () => {
+		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, connectedConfiguration() );
+		const configure = mockApi()
+			.post( configurePath, { source_connection: { method: 'manual-wpcom-install' } } )
+			.reply( 200, configuration );
+		const run = mockApi().post( runPath, {} ).reply( 202, running );
+		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
+		expect( configure.isDone() ).toBe( true );
+		expect( run.isDone() ).toBe( true );
+	} );
+
 	test( 'tells people who connected the plugin to start the migration', async () => {
+		holdAutoStart();
 		const sourceUrl = 'https://www.example.com/shop/';
 		mockApi()
 			.get( statusPath )
@@ -258,6 +280,7 @@ describe( 'WordPressMigration', () => {
 	} );
 
 	test( 'notices the plugin being connected in another tab', async () => {
+		holdAutoStart();
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
@@ -275,6 +298,7 @@ describe( 'WordPressMigration', () => {
 	} );
 
 	test( 'warns when the plugin is active on the WordPress.com site, until the source is connected', async () => {
+		holdAutoStart();
 		const onDestination = ( connected: boolean ) => ( {
 			...configuration,
 			available_source_connections: [
