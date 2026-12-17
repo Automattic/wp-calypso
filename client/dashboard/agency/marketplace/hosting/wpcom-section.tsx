@@ -345,6 +345,9 @@ export default function WpcomSection( {
 	};
 
 	const getNudge = () => {
+		if ( ! hasVolumeTiers ) {
+			return __( 'Same price for every site. Volume pricing is on Business.' );
+		}
 		if ( nextTier ) {
 			return sprintf(
 				/* translators: %1$d is the number of sites to add, %2$d the discount percentage. */
@@ -549,7 +552,7 @@ export default function WpcomSection( {
 									<CardDivider />
 									<Stack direction="column" gap="md">
 										<Heading level={ 4 } size={ 13 }>
-											{ __( 'What’s included' ) }
+											{ __( 'What’s included with each site' ) }
 										</Heading>
 										<CheckGrid columns={ 3 } items={ planCopy.features } />
 									</Stack>
