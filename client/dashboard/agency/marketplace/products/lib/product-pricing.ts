@@ -151,6 +151,43 @@ export function getWpcomTierPrices( product: AgencyProduct, term: TermPricing ):
 	return options;
 }
 
+export interface WpcomTierRange {
+	/** The first site count of the range; picking the row selects it. */
+	units: number;
+	/** The last site count of the range; the top range has none. */
+	lastUnits?: number;
+	pricePerUnit: number;
+	regularPricePerUnit: number;
+	discountPercentage: number;
+}
+
+/** Groups the price ladder into rows of consecutive site counts at the same price. */
+export function getWpcomTierRanges( tiers: WpcomTierPrice[] ): WpcomTierRange[] {
+	const ranges: WpcomTierRange[] = [];
+	[ ...tiers ]
+		.sort( ( a, b ) => a.units - b.units )
+		.forEach( ( tier ) => {
+			const current = ranges[ ranges.length - 1 ];
+			if (
+				current &&
+				current.pricePerUnit === tier.pricePerUnit &&
+				current.regularPricePerUnit === tier.regularPricePerUnit
+			) {
+				return;
+			}
+			if ( current ) {
+				current.lastUnits = tier.units - 1;
+			}
+			ranges.push( {
+				units: tier.units,
+				pricePerUnit: tier.pricePerUnit,
+				regularPricePerUnit: tier.regularPricePerUnit,
+				discountPercentage: tier.discountPercentage,
+			} );
+		} );
+	return ranges;
+}
+
 export interface WpcomTieredPrice {
 	/** The regular per-site price for the term. */
 	basePricePerUnit: number;

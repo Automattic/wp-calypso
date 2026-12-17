@@ -25,6 +25,7 @@ import { getCartActionLabel } from '../products/lib/product-copy';
 import {
 	getWpcomPlanPrice,
 	getWpcomTierPrices,
+	getWpcomTierRanges,
 	hasWpcomVolumeTiers,
 } from '../products/lib/product-pricing';
 import { MAX_CART_ITEM_QUANTITY } from '../products/use-shopping-cart';
@@ -36,13 +37,11 @@ import OptionCards from './option-cards';
 import SelectedPlanCard from './selected-plan-card';
 import StepHeading from './step-heading';
 import { useSessionState } from './use-session-state';
-import WpcomTierTable, { getWpcomTierRanges } from './wpcom-tier-table';
+import WpcomTierTable from './wpcom-tier-table';
 import type { WpcomTierPrice } from '../products/lib/product-pricing';
 import type { TermPricing } from '../use-term-pricing';
 import type { AgencyProduct, AgencyProductPromotion } from '@automattic/api-core';
 
-// Past this many owned sites the volume tiers are all reached; the table goes away.
-const MAX_SITES_FOR_TIER_PICKER = 10;
 const FREE_DEV_LICENSES = 5;
 
 interface WpcomSectionProps {
@@ -269,25 +268,18 @@ export default function WpcomSection( {
 		formatCurrency( term === 'yearly' ? amount / 12 : amount, plan.currency );
 
 	const allTiers = getWpcomTierPrices( plan, term );
-	// The table counts total sites, owned ones included; ranges the agency has
-	// already passed are left out.
-	const tierRanges = getWpcomTierRanges( allTiers ).filter(
-		( range ) => range.lastUnits === undefined || range.lastUnits > ownedSites
-	);
-	const showTierPicker =
-		hasVolumeTiers && ! isReferralMode && ownedSites < MAX_SITES_FOR_TIER_PICKER;
+	// The table counts total sites, owned ones included: ranges the agency has
+	// already passed are left out, and a range it is inside starts at its next site.
+	const tierRanges = getWpcomTierRanges( allTiers )
+		.filter( ( range ) => range.lastUnits === undefined || range.lastUnits > ownedSites )
+		.map( ( range ) => ( { ...range, units: Math.max( range.units, ownedSites + 1 ) } ) );
+	// One range is no choice: every site left to buy costs the same.
+	const showTierPicker = hasVolumeTiers && ! isReferralMode && tierRanges.length > 1;
 	const totalSites = quantity + ownedSites;
 	const selectedTierRange = [ ...tierRanges ]
 		.reverse()
 		.find( ( range ) => range.units <= totalSites );
-	// A range already reached stays selected instead of pulling the quantity
-	// back down to its first count.
-	const selectTier = ( units: number ) => {
-		if ( selectedTierRange?.units === units ) {
-			return;
-		}
-		setQuantity( Math.max( 1, units - ownedSites ) );
-	};
+	const selectTier = ( units: number ) => setQuantity( units - ownedSites );
 	const nextTier = getNextTier( allTiers, quantity + ownedSites, pricing.pricePerUnit );
 
 	const siteCountLabel =
@@ -462,7 +454,7 @@ export default function WpcomSection( {
 											</Stack>
 										</Stack>
 										{ nudge && <Text variant="muted">{ nudge }</Text> }
-										{ showTierPicker && tierRanges.length > 0 && (
+										{ showTierPicker && (
 											<WpcomTierTable
 												ranges={ tierRanges }
 												selectedUnits={ selectedTierRange?.units }
