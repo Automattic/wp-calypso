@@ -1,11 +1,12 @@
 import { createElement, forwardRef } from 'react';
 import { Text } from '../text';
-import type { TextProps } from '../text';
+import type { BaseTextProps, TextColorProps } from '../text';
 
-export interface HeadingProps extends Omit< TextProps, 'render' | 'variant' > {
-	level: 1 | 2 | 3 | 4 | 5 | 6;
-	variant: Extract< TextProps[ 'variant' ], `heading-${ string }` >;
-}
+export type HeadingProps = Omit< BaseTextProps, 'render' | 'variant' > &
+	TextColorProps & {
+		level: 1 | 2 | 3 | 4 | 5 | 6;
+		variant: Extract< BaseTextProps[ 'variant' ], `heading-${ string }` >;
+	};
 
 function UnforwardedHeading(
 	{ level, ...props }: HeadingProps,

@@ -4,11 +4,14 @@ import { forwardRef } from 'react';
 
 import './style.scss';
 
-export interface TextProps extends React.ComponentProps< typeof CoreText > {
-	muted?: boolean;
+export type TextColorProps =
+	{ muted?: boolean; intent?: never } | { muted?: never; intent?: 'success' | 'warning' | 'error' };
+
+export type BaseTextProps = React.ComponentProps< typeof CoreText > & {
 	truncate?: boolean;
-	intent?: 'success' | 'warning' | 'error';
-}
+};
+
+export type TextProps = BaseTextProps & TextColorProps;
 
 function UnforwardedText(
 	{ muted, truncate, intent, className, ...props }: TextProps,
