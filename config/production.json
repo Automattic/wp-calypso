@@ -178,6 +178,7 @@
 		"themes/showcase-modern": true,
 		"themes/site-redesign": false,
 		"themes/site-redesign-fixtures": false,
+		"themes/start-with-ai": true,
 		"themes/universal-header": true,
 		"two-factor/enhanced-security": true,
 		"upgrades/redirect-payments": true,
