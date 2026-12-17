@@ -49,6 +49,7 @@ class PostComment extends PureComponent {
 		maxChildrenToShow: PropTypes.number,
 		onCommentSubmit: PropTypes.func,
 		maxDepth: PropTypes.number,
+		disableRepliesAtMaxDepth: PropTypes.bool,
 		showNestingReplyArrow: PropTypes.bool,
 		hidePingbacksAndTrackbacks: PropTypes.bool,
 		isInlineComment: PropTypes.bool,
@@ -216,6 +217,7 @@ class PostComment extends PureComponent {
 								showNestingReplyArrow={ this.props.showNestingReplyArrow }
 								depth={ depth + 1 }
 								maxDepth={ maxDepth }
+								disableRepliesAtMaxDepth={ this.props.disableRepliesAtMaxDepth }
 								key={ childId }
 								commentId={ childId }
 								commentsTree={ commentsTree }
@@ -495,6 +497,7 @@ class PostComment extends PureComponent {
 					comment={ comment }
 					activeReplyCommentId={ this.props.activeReplyCommentId }
 					handleReply={ this.handleReply }
+					hideReply={ this.props.disableRepliesAtMaxDepth && depth >= maxDepth }
 					onLikeToggle={ this.onLikeToggle }
 					onReplyCancel={ this.props.onReplyCancel }
 				/>
