@@ -57,7 +57,7 @@
 }
 
 // gizmodo fixes
-.reader-full-post.feed-10080096 {
+:is(.reader-full-post, .stream-post__content).feed-10080096 {
 	.align--bleed {
 		display: none;
 	}
@@ -71,8 +71,8 @@
 }
 
 // Hides Jetpack RP in Reader
-.reader-full-post .jp-relatedposts-headline,
-.reader-full-post .jp-relatedposts {
+:is(.reader-full-post, .stream-post__content) .jp-relatedposts-headline,
+:is(.reader-full-post, .stream-post__content) .jp-relatedposts {
 	display: none;
 }
 
@@ -106,8 +106,8 @@
 	}
 }
 
-.reader-full-post .embed-youtube,
-.reader-full-post .embed-vimeo {
+:is(.reader-full-post, .stream-post__content) .embed-youtube,
+:is(.reader-full-post, .stream-post__content) .embed-vimeo {
 	display: block;
 	margin-bottom: 25px;
 	position: relative;
@@ -124,11 +124,11 @@
 	}
 }
 
-.reader-full-post .embed-vimeo {
+:is(.reader-full-post, .stream-post__content) .embed-vimeo {
 	margin-bottom: 0;
 }
 
-.reader-full-post .is-type-wp-embed {
+:is(.reader-full-post, .stream-post__content) .is-type-wp-embed {
 	iframe {
 		width: 100%;
 	}
