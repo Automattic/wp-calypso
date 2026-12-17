@@ -7,6 +7,8 @@ import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import { getSignupUrl } from 'calypso/lib/login';
+import { cancelChatGPTConnector } from 'calypso/login/chatgpt-connector/redirect';
+import { getChatGPTConnectorRedirect } from 'calypso/login/chatgpt-connector/storage';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
 	getRequestError,
@@ -15,6 +17,7 @@ import {
 	getRequestSocialAccountError,
 	getRedirectToOriginal,
 	getSocialAccountIsLinking,
+	getSocialAccountLinkService,
 } from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -37,9 +40,31 @@ const isSafeContinueUrl = ( url ) => {
 	return getUrlParts( url ).protocol === 'https:' && isAllowedRedirectUrl( url, CONTINUE_HOSTS );
 };
 
+function ConnectorFailure( { destination, translate } ) {
+	return (
+		<Notice
+			status="is-error"
+			showDismiss={ false }
+			text={ translate( 'We couldn’t complete sign-in. Please try again from ChatGPT.' ) }
+		>
+			<NoticeAction
+				href={ destination + '&decline=1' }
+				onClick={ ( event ) => {
+					event.preventDefault();
+					cancelChatGPTConnector( destination );
+				} }
+			>
+				{ translate( 'Return to ChatGPT' ) }
+			</NoticeAction>
+		</Notice>
+	);
+}
 const GRANT_INVALID_SERVICES = { claude_grant_invalid: 'claude', grant_invalid: 'chatgpt' };
 
 class ErrorNotice extends Component {
+	// Terminal login failures clear storage before the notice renders. Retain only the decline action.
+	connectorDestination = getChatGPTConnectorRedirect();
+
 	static propTypes = {
 		createAccountError: PropTypes.object,
 		requestAccountError: PropTypes.object,
@@ -172,7 +197,7 @@ class ErrorNotice extends Component {
 			isLinking &&
 			isSafeContinueUrl( continueRedirectTo );
 
-		return (
+		const notice = (
 			<Notice status="is-error" showDismiss={ false } text={ message }>
 				{ canContinue && (
 					<NoticeAction
@@ -189,6 +214,19 @@ class ErrorNotice extends Component {
 				) }
 			</Notice>
 		);
+
+		if (
+			this.connectorDestination &&
+			config.isEnabled( 'sign-in-with-chatgpt' ) &&
+			( this.props.currentRoute?.startsWith( '/log-in/chatgpt/callback' ) ||
+				this.props.linkingService === 'chatgpt' ) &&
+			[ 'grant_invalid', 'email_unverified', 'sign_in_failed', 'link_conflict' ].includes(
+				error.code
+			)
+		) {
+			return <ConnectorFailure destination={ this.connectorDestination } translate={ translate } />;
+		}
+		return notice;
 	}
 }
 
@@ -202,6 +240,7 @@ export default connect(
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
 		isLinking: getSocialAccountIsLinking( state ),
+		linkingService: getSocialAccountLinkService( state ),
 		redirectTo: getRedirectToOriginal( state ),
 	} ),
 	{

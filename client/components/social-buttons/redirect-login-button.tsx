@@ -8,6 +8,10 @@ import ChatGPTIcon from 'calypso/components/social-icons/chatgpt';
 import ClaudeIcon from 'calypso/components/social-icons/claude';
 import GitHubIcon from 'calypso/components/social-icons/github';
 import PayPalIcon from 'calypso/components/social-icons/paypal';
+import {
+	getChatGPTConnectorRedirect,
+	withChatGPTConnector,
+} from 'calypso/login/chatgpt-connector/storage';
 
 import '@automattic/components/styles/wp-button-override.scss';
 import './style.scss';
@@ -82,7 +86,12 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 						clearStoredClaudeConnectorRedirect();
 					}
 
-					browserLocation.assign( getRedirectLoginStartUrl( service, redirectUri ) );
+					const start = getRedirectLoginStartUrl( service, redirectUri );
+					browserLocation.assign(
+						service === 'chatgpt' && rest.isLogin
+							? withChatGPTConnector( start, getChatGPTConnectorRedirect() )
+							: start
+					);
 				} }
 				{ ...rest }
 			/>

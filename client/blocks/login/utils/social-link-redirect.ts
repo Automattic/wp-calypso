@@ -1,5 +1,10 @@
 import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl, isSameOrigin } from '@automattic/calypso-url';
+import {
+	getChatGPTConnectorRedirect,
+	clearChatGPTConnectorRedirect,
+	isConnectorRedirect,
+} from 'calypso/login/chatgpt-connector/storage';
 import { getClaudeConnectorFallbackRedirect } from './claude-connector';
 
 /**
@@ -49,7 +54,12 @@ function isStoredService( service: unknown ): service is 'chatgpt' {
 }
 
 export function saveSocialLinkRedirect( service: unknown, redirectTo: unknown ): void {
-	if ( ! isStoredService( service ) || typeof redirectTo !== 'string' || ! redirectTo ) {
+	if (
+		! isStoredService( service ) ||
+		typeof redirectTo !== 'string' ||
+		! redirectTo ||
+		isConnectorRedirect( redirectTo )
+	) {
 		return;
 	}
 
@@ -60,6 +70,7 @@ export function saveSocialLinkRedirect( service: unknown, redirectTo: unknown ):
 }
 
 export function clearSocialLinkRedirect(): void {
+	clearChatGPTConnectorRedirect();
 	try {
 		getStorage()?.removeItem( SOCIAL_LINK_REDIRECT_KEY );
 	} catch {}
@@ -86,6 +97,7 @@ export function getSocialLinkRedirect( service: unknown, now = Date.now() ): str
 		! record ||
 		record.service !== service ||
 		! isSafeSocialLinkRedirect( record.redirectTo ) ||
+		isConnectorRedirect( record.redirectTo ) ||
 		! ( age >= 0 && age < SOCIAL_LINK_REDIRECT_TTL_MS )
 	) {
 		if ( record ) {
@@ -99,18 +111,23 @@ export function getSocialLinkRedirect( service: unknown, now = Date.now() ): str
 
 /**
  * The destination of a pending social link: the current one, else the stored Claude connector
- * request, else the destination stored for a ChatGPT link.
+ * request, then a live ChatGPT connector request before the generic link destination.
  */
 export function getSocialLinkFallbackRedirect< T >(
 	redirectTo: T,
 	service: string | null | undefined
 ): T | string {
+	if ( service === 'chatgpt' && ! config.isEnabled( 'sign-in-with-chatgpt' ) ) {
+		clearSocialLinkRedirect();
+		return redirectTo;
+	}
 	const fallback = getClaudeConnectorFallbackRedirect( redirectTo, service );
 	if ( fallback ) {
 		return fallback;
 	}
 
-	return getSocialLinkRedirect( service ) || fallback;
+	const connector = service === 'chatgpt' && getChatGPTConnectorRedirect();
+	return connector || getSocialLinkRedirect( service ) || fallback;
 }
 
 /**
@@ -118,7 +135,7 @@ export function getSocialLinkFallbackRedirect< T >(
  * back through its callback.
  */
 export function rememberLoginRedirect( redirectTo: unknown ): void {
-	if ( typeof redirectTo !== 'string' || ! redirectTo ) {
+	if ( typeof redirectTo !== 'string' || ! redirectTo || isConnectorRedirect( redirectTo ) ) {
 		return;
 	}
 

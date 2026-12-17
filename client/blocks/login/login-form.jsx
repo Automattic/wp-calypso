@@ -46,6 +46,13 @@ import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
 import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import { addQueryArgs } from 'calypso/lib/url';
+import { cancelChatGPTConnector } from 'calypso/login/chatgpt-connector/redirect';
+import {
+	bindChatGPTConnectorRedirect,
+	clearChatGPTConnectorRedirect,
+	getChatGPTConnectorRedirect,
+	isConnectorRedirect,
+} from 'calypso/login/chatgpt-connector/storage';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
@@ -204,6 +211,15 @@ export class LoginForm extends Component {
 
 	componentDidMount() {
 		const { disableAutoFocus } = this.props;
+		if (
+			! config.isEnabled( 'sign-in-with-chatgpt' ) ||
+			( ! this.isChatGPTCallback() &&
+				! ( this.isFocusedSocialLinking() && this.props.socialAccountLinkService === 'chatgpt' ) &&
+				! isConnectorRedirect( this.props.redirectTo ) &&
+				! this.isConnectorSwitchCallback() )
+		) {
+			clearSocialLinkRedirect();
+		}
 
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
@@ -938,8 +954,50 @@ export class LoginForm extends Component {
 		return true;
 	}
 
+	/** A return from the other provider chosen on the ChatGPT connector's login page. */
+	isConnectorSwitchCallback() {
+		const { socialService } = this.props;
+		return (
+			!! socialService &&
+			socialService !== 'chatgpt' &&
+			!! getChatGPTConnectorRedirect( socialService )
+		);
+	}
+
+	isChatGPTCallback() {
+		// SocialLoginButton selects the provider from the initial query, even after a route change.
+		const requestService = this.props.initialQuery?.service;
+		if ( requestService && requestService !== 'chatgpt' ) {
+			return false;
+		}
+
+		return (
+			this.props.socialService === 'chatgpt' ||
+			this.props.currentRoute?.startsWith( '/log-in/chatgpt/callback' )
+		);
+	}
+
 	handleSocialError = () => {
-		// A failed ChatGPT sign-in never returns to a stored Claude connector request.
+		if ( this.isChatGPTCallback() ) {
+			if ( ! getChatGPTConnectorRedirect() ) {
+				return false;
+			}
+			if ( this.props.currentQuery?.error === 'access_denied' ) {
+				return cancelChatGPTConnector();
+			}
+			// An exchange error can be retried. Only provider cancellation declines the request.
+			this.props.createSocialUserFailed(
+				{ service: 'chatgpt' },
+				{
+					code: 'sign_in_failed',
+					message: this.props.translate(
+						'We couldn’t complete sign-in. Please try again from ChatGPT.'
+					),
+				},
+				'login'
+			);
+			return true;
+		}
 		if (
 			! config.isEnabled( 'sign-in-with-claude' ) ||
 			this.props.currentRoute?.startsWith( '/log-in/chatgpt/' )
@@ -978,6 +1036,7 @@ export class LoginForm extends Component {
 				throw new Error( 'Missing login credentials' );
 			}
 
+			clearSocialLinkRedirect();
 			this.setState( {
 				chatGPTSignup: null,
 				isCreatingChatGPTAccount: false,
@@ -1094,6 +1153,13 @@ export class LoginForm extends Component {
 				}
 			}
 
+			if ( ! redirectTo && result.service !== 'chatgpt' ) {
+				redirectTo = getChatGPTConnectorRedirect( result.service );
+				if ( redirectTo ) {
+					clearChatGPTConnectorRedirect();
+				}
+			}
+
 			if ( ! redirectTo ) {
 				redirectTo = window.sessionStorage?.getItem( 'login_redirect_to' ) || connectorRedirectTo;
 			}
@@ -1197,7 +1263,12 @@ export class LoginForm extends Component {
 
 		// A new login drops the destination of an abandoned ChatGPT link. Proving ownership for the
 		// pending link (e.g. "Or confirm with GitHub") keeps it.
-		if ( ! this.isFocusedSocialLinking() ) {
+		const isOwnCallback =
+			service === 'chatgpt' ? this.isChatGPTCallback() : service === this.props.socialService;
+		const continuingConnector =
+			bindChatGPTConnectorRedirect( service, this.props.redirectTo ) ||
+			( isOwnCallback && getChatGPTConnectorRedirect( service ) );
+		if ( ! this.isFocusedSocialLinking() && ! continuingConnector ) {
 			clearSocialLinkRedirect();
 		}
 
@@ -1546,10 +1617,11 @@ export class LoginForm extends Component {
 				currentRoute={ this.props.currentRoute }
 				from={ this.props.currentQuery?.from }
 				showClaude={ config.isEnabled( 'sign-in-with-claude' ) }
-				showChatGPT={ shouldShowSignInWithChatGPT(
-					this.props.currentQuery,
-					this.props.initialQuery
-				) }
+				showChatGPT={
+					shouldShowSignInWithChatGPT( this.props.currentQuery, this.props.initialQuery ) ||
+					( config.isEnabled( 'sign-in-with-chatgpt' ) &&
+						isConnectorRedirect( this.props.redirectTo ) )
+				}
 			/>
 		);
 
