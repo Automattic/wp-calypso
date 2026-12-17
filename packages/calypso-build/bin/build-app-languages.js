@@ -15,20 +15,7 @@ const parse = require( 'gettext-parser' ).po.parse;
 const { hideBin } = require( 'yargs/helpers' );
 const yargs = require( 'yargs/yargs' );
 const { findModuleReference } = require( './find-module-reference' );
-
-/**
- * Wraps translations with the code needed to inject them in a WP context. This allows us to enqueue the translations via HTTPS (not via filesystem).
- * @param {Object} translations the translations object.
- * @param {string} domain the textdomain. Defauts to 'default'.
- * @returns {string} the wrapped translations.
- */
-function wrapWithJS( translations, domain = 'default' ) {
-	return `( function( domain, translations ) {
-	const { localeData } = translations;
-	localeData[""].domain = domain;
-	wp.i18n.setLocaleData( localeData, domain );
-} )( "${ domain }", { localeData: ${ JSON.stringify( translations ) } } )`;
-}
+const { wrapWithJS } = require( './wrap-with-js' );
 
 // Configure command-line options
 const argv = yargs( hideBin( process.argv ) )
