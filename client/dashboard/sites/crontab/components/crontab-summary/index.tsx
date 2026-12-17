@@ -5,7 +5,6 @@ import { Icon } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { scheduled } from '@wordpress/icons';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { hasHostingFeature } from '../../../../utils/site-features';
 import type { Site } from '@automattic/api-core';
 import type { Density } from '@automattic/components/src/summary-button/types';
@@ -23,10 +22,6 @@ export default function CrontabSettingsSummary( {
 		...siteCrontabsQuery( site.ID ),
 		enabled: hasSshFeature,
 	} );
-
-	if ( isDashboardBackport() ) {
-		return null;
-	}
 
 	const crontabCount = crontabs?.length ?? 0;
 
