@@ -33,7 +33,6 @@ const starter: SiteStarter = {
 	title: 'Neighbourhood bakery',
 	excerpt: 'A warm homepage with menu, opening hours and online orders.',
 	content: '<p>Everything a <strong>bakery</strong> needs.</p>',
-	user_prompt: 'Ask the owner for the bakery name.',
 	preview_url: 'https://neighbourhood-bakery-preview.wordpress.com',
 	images: [
 		{

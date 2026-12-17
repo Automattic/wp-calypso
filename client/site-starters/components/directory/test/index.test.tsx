@@ -150,7 +150,6 @@ describe( 'SiteStartersDirectory', () => {
 			...item,
 			categories: [],
 			content: '',
-			user_prompt: '',
 			preview_url: '',
 			questions: [],
 			link: '',
