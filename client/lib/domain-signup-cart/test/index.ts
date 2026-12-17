@@ -6,7 +6,7 @@ import {
 	hasDomainSignupProducts,
 	readDomainSignupCart,
 	saveDomainSignupCart,
-} from '../../domain-signup-cart';
+} from '../';
 
 const domain = {
 	...getEmptyResponseCartProduct(),
