@@ -67,6 +67,8 @@ import {
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { useTryThisThemeExperiment } from 'calypso/my-sites/themes/hooks/use-try-this-theme-experiment';
+import { useTryThisThemeImpression } from 'calypso/my-sites/themes/hooks/use-try-this-theme-impression';
 import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
@@ -122,6 +124,7 @@ import {
 	isInstallingTheme as getIsInstallingTheme,
 	hasActivatedTheme as getHasActivatedTheme,
 	getActiveTheme,
+	isThemeTryable,
 } from 'calypso/state/themes/selectors';
 import { getIsLoadingCart } from 'calypso/state/themes/selectors/get-is-loading-cart';
 import { getBackPath } from 'calypso/state/themes/themes-ui/selectors';
@@ -242,6 +245,10 @@ class ThemeSheet extends Component {
 		retired: PropTypes.bool,
 		// Connected props
 		isLoggedIn: PropTypes.bool,
+		// Whether the visitor gets "Try this theme" in place of Get started.
+		isTryThisThemeEnabled: PropTypes.bool,
+		// Whether that is still being decided.
+		isTryThisThemeLoading: PropTypes.bool,
 		isThemesColorSchemeEnabled: PropTypes.bool,
 		siteCount: PropTypes.number,
 		isActive: PropTypes.bool,
@@ -409,10 +416,20 @@ class ThemeSheet extends Component {
 		);
 	};
 
-	onButtonClick = ( event ) => {
-		const { isLoggedIn, siteCount, siteId } = this.props;
+	// Whether Activate first asks which site to activate the theme on. With "Try in a new site" beside
+	// it, a user with one site is asked too, rather than sent to make a new site.
+	shouldSelectSite = () => {
+		const { isLoggedIn, siteCount, siteId, isTryThisThemeEnabled } = this.props;
+		return shouldSelectSite( {
+			isLoggedIn,
+			siteCount,
+			siteId,
+			askWithOneSite: isTryThisThemeEnabled,
+		} );
+	};
 
-		if ( shouldSelectSite( { isLoggedIn, siteCount, siteId } ) ) {
+	onButtonClick = ( event ) => {
+		if ( this.shouldSelectSite() ) {
 			event?.preventDefault();
 			this.setState( { isSiteSelectorModalVisible: true } );
 			return;
@@ -785,6 +802,7 @@ class ThemeSheet extends Component {
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
 								: this.renderButton() ) }
+						{ this.renderTryInNewSiteButton() }
 						{ this.renderBlueprintButton() }
 					</div>
 					{ this.renderDisclaimer() }
@@ -971,7 +989,7 @@ class ThemeSheet extends Component {
 		const { defaultOption, isActive, isLoggedIn, siteId, translate } = this.props;
 		if ( isActive ) {
 			return translate( 'Customize site' );
-		} else if ( isLoggedIn && siteId ) {
+		} else if ( ( isLoggedIn && siteId ) || this.shouldSelectSite() ) {
 			return translate( 'Activate' );
 		}
 		return defaultOption.label;
@@ -989,10 +1007,10 @@ class ThemeSheet extends Component {
 			tier,
 			selectedStyleVariationSlug: styleVariationSlug,
 			themeType,
-			siteCount,
 			siteId,
 			themeTier,
 			retired,
+			isTryThisThemeLoading,
 		} = this.props;
 
 		// For retired themes, don't allow any action except if the theme is active, when customising it is allowed.
@@ -1016,7 +1034,7 @@ class ThemeSheet extends Component {
 						: null
 				}
 				onClick={ ( event ) => {
-					const action = shouldSelectSite( { isLoggedIn, siteCount, siteId } ) ? 'selectSite' : key;
+					const action = this.shouldSelectSite() ? 'selectSite' : key;
 
 					this.props.recordTracksEvent( 'calypso_theme_sheet_primary_button_click', {
 						theme: this.props.themeId,
@@ -1029,9 +1047,37 @@ class ThemeSheet extends Component {
 				} }
 				primary
 				busy={ this.isRequestingActivatingTheme() }
+				disabled={ this.isLoading() || isTryThisThemeLoading }
+			>
+				{ this.isLoaded() && ! isTryThisThemeLoading ? label : placeholder }
+			</Button>
+		);
+	};
+
+	// "Try in a new site", beside Activate for a user with sites who gets "Try this theme": they can try
+	// the theme on a new site without touching the ones they have.
+	renderTryInNewSiteButton = () => {
+		const { isTryThisThemeEnabled, options, retired, themeId, translate } = this.props;
+		const option = options?.tryThemeNewSite;
+		if ( ! isTryThisThemeEnabled || retired || ! option || option.hideForTheme?.( themeId ) ) {
+			return null;
+		}
+
+		return (
+			<Button
+				className="theme__sheet-try-new-site-button"
+				href={ option.getUrl( themeId, {
+					styleVariationSlug: this.getSelectedStyleVariation()?.slug,
+				} ) }
+				onClick={ () => {
+					this.onBeforeOptionAction();
+					option.action( themeId );
+				} }
 				disabled={ this.isLoading() }
 			>
-				{ this.isLoaded() ? label : placeholder }
+				{ translate( 'Try in a new site', {
+					comment: 'label for creating a new site with this theme active to try it out',
+				} ) }
 			</Button>
 		);
 	};
@@ -1444,6 +1490,7 @@ const ThemeSheetWithOptions = ( props ) => {
 		isPremium,
 		isThemePurchased,
 		isStandaloneJetpack,
+		isJetpack,
 		demoUrl,
 		showTryAndCustomize,
 		isThemeInstalled,
@@ -1453,6 +1500,7 @@ const ThemeSheetWithOptions = ( props ) => {
 		isMarketplaceThemeSubscribed,
 		isSiteWooExpressFreeTrial,
 		isThemeBundleWooCommerce,
+		siteCount,
 	} = props;
 	const isThemeAllowed = useIsThemeAllowedOnSite( siteId, props.themeId );
 	const themeTier = useThemeTierForTheme( props.themeId );
@@ -1461,13 +1509,31 @@ const ThemeSheetWithOptions = ( props ) => {
 	const needsJetpackPlanUpgrade = isStandaloneJetpack && isPremium && ! isThemePurchased;
 	const activeThemeId = useSelector( ( state ) => getActiveTheme( state, siteId ) );
 	const siteIntent = useSiteOption( 'site_intent' );
+	const tryThisTheme = useTryThisThemeExperiment();
+	// Only for a theme WordPress.com can make a site on, and not on a Jetpack site's sheet (like the
+	// Jetpack showcase); any other keeps the sheet as it is.
+	const isThemeTryableOnWpcom = useSelector( ( state ) => isThemeTryable( state, props.themeId ) );
+	const isTryable = isThemeTryableOnWpcom && ! isJetpack;
+	const isTryThisThemeEnabled = tryThisTheme.isTreatment && isTryable;
+	// Exposure, in both arms, for the themes treatment would offer Try this theme on. Retired themes
+	// get neither button.
+	useTryThisThemeImpression( {
+		source: 'sheet',
+		arm: tryThisTheme.arm,
+		theme: props.themeId,
+		tier: themeTier?.slug,
+		isEnabled: isTryable && ! props.retired,
+	} );
 
 	if ( ! showTryAndCustomize ) {
 		secondaryOption = null;
 	}
 
 	if ( ! isLoggedIn || ! siteId ) {
-		defaultOption = 'signup';
+		// "Try this theme" for someone with no site to activate it on. A user with sites activates it
+		// on one of them (`signup` asks which), with "Try in a new site" beside it.
+		defaultOption =
+			isTryThisThemeEnabled && ( ! isLoggedIn || ! siteCount ) ? 'tryTheme' : 'signup';
 		secondaryOption = null;
 	} else if ( isActive ) {
 		defaultOption = 'customize';
@@ -1513,6 +1579,8 @@ const ThemeSheetWithOptions = ( props ) => {
 			source="showcase-sheet"
 			activeThemeId={ activeThemeId }
 			siteIntent={ siteIntent }
+			isTryThisThemeEnabled={ isTryThisThemeEnabled }
+			isTryThisThemeLoading={ tryThisTheme.isLoading }
 		/>,
 		{
 			bodyClass: 'is-themes-dark-mode',
@@ -1595,6 +1663,7 @@ export default connect(
 			isActive: isThemeActive( state, themeId, siteId ),
 			isAtomic,
 			isFreePlan,
+			isJetpack,
 			isStandaloneJetpack,
 			isVip: isVipSite( state, siteId ),
 			isPremium: isThemePremium( state, themeId ),
