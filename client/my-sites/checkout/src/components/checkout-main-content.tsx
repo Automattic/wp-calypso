@@ -142,6 +142,8 @@ import {
 	SummaryCoupon,
 	SummaryPay,
 	SummaryRows,
+	SignupLoadingForm,
+	SignupLoadingSummary,
 	SummaryTotals,
 	useCheckoutRedesignIdeas,
 	useStepScreens,
@@ -928,7 +930,12 @@ export default function CheckoutMainContent( {
 
 	const checkoutSummary = (
 		<WPCheckoutSidebarContent className="checkout-sidebar-content">
-			{ isLoading && <LoadingSidebarContent /> }
+			{ isLoading &&
+				( redesignIdeas.isSignup ? (
+					<SignupLoadingSummary isLargeViewport={ isLargeViewport } />
+				) : (
+					<LoadingSidebarContent />
+				) ) }
 			{ ! isLoading && (
 				<>
 					{ isPhoneTitleInSummary && hasPageTitle && (
@@ -1151,6 +1158,9 @@ export default function CheckoutMainContent( {
 					isOnePage={ redesignIdeas.isOnePage }
 					store={ stepGroupStore }
 					loadingHeader={ loadingHeader }
+					loadingContent={
+						redesignIdeas.isSignup && <SignupLoadingForm isLargeViewport={ isLargeViewport } />
+					}
 					onStepChanged={ onStepChanged }
 					scrollToStepOnForwardNavigation={
 						! isLargeViewport && ! redesignIdeas.isOnePage && ! redesignIdeas.hasStepScreens
