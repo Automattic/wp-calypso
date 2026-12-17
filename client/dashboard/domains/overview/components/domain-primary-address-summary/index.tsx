@@ -43,7 +43,7 @@ export default function DomainPrimaryAddressSummary( {
 		return null;
 	}
 
-	const title = __( 'Primary site address' );
+	const title = __( 'Site address' );
 
 	if ( domain.primary_domain ) {
 		return (
