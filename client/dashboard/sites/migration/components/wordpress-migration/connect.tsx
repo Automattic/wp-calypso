@@ -10,7 +10,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, chevronDown, chevronUp, published } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import ConfirmModal from '../../../../components/confirm-modal';
@@ -31,11 +31,14 @@ export function Connect( {
 	note,
 	sourceAddress,
 	failure,
+	autoStart = false,
 }: {
 	site: Site;
 	note: React.ReactNode;
 	sourceAddress: string;
 	failure?: WordPressMigrationFinding;
+	// Starts the copy once the source reads as connected, for a migration that hasn't started yet.
+	autoStart?: boolean;
 } ) {
 	const snackbar = { error: __( 'Failed to start the migration.' ) };
 	const {
@@ -68,6 +71,15 @@ export function Connect( {
 			{ source_connection: { method: MANUAL_INSTALL } },
 			{ onSuccess: () => run.mutate( {} ) }
 		);
+
+	const hasAutoStarted = useRef( false );
+	useEffect( () => {
+		if ( ! autoStart || ! isConnected || failure || hasAutoStarted.current ) {
+			return;
+		}
+		hasAutoStarted.current = true;
+		startMigration();
+	} );
 
 	const onStart = () => {
 		// A key copied in by hand doesn't read as connected, so check rather than assume the source can't be reached.
