@@ -27,10 +27,9 @@
 		"svg-sprite"
 	],
 	"scripts": {
-		"build": "svgstore -o svg-sprite/material-icons.svg -p 'icon-' src/**/*.svg"
+		"build": "yarn dlx -p svgstore-cli@2.0.1 svgstore -o svg-sprite/material-icons.svg -p 'icon-' src/**/*.svg"
 	},
 	"devDependencies": {
-		"@automattic/calypso-typescript-config": "workspace:^",
-		"svgstore-cli": "^2.0.1"
+		"@automattic/calypso-typescript-config": "workspace:^"
 	}
 }
