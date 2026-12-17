@@ -1,0 +1,92 @@
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+// Modal's overlay and frame, with its own sizes, padding and corners taken off so the sheet and
+// the preview fill the screen.
+.site-starter-customize-drawer__overlay.components-modal__screen-overlay {
+	z-index: 100000;
+	background: var( --studio-white );
+}
+
+.site-starter-customize-drawer.components-modal__frame {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: var( --studio-white );
+	font-family: $font-sf-pro-text;
+
+	.components-modal__content {
+		margin: 0;
+		padding: 0;
+		overflow: hidden;
+	}
+
+	.components-modal__children-container {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		height: 100%;
+	}
+}
+
+// Pinned at the top, showing the site's phone layout.
+.site-starter-customize-drawer__preview.site-starter-preview {
+	flex: 1;
+	min-height: 0;
+	aspect-ratio: auto;
+	border-radius: 0;
+}
+
+.site-starter-customize-drawer__sheet {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: 58%;
+	margin-block-start: -16px;
+	border-radius: 16px 16px 0 0;
+	background: var( --studio-white );
+	box-shadow: 0 -4px 24px color-mix( in srgb, var( --studio-black ) 12%, transparent );
+	position: relative;
+}
+
+.site-starter-customize-drawer__header {
+	display: flex;
+	flex: none;
+	justify-content: space-between;
+	align-items: center;
+	padding-block: 8px 0;
+	padding-inline: 16px 8px;
+
+	h2 {
+		font-size: rem( 16px );
+		font-weight: 600;
+	}
+
+	.components-button.has-icon {
+		width: 44px;
+		height: 44px;
+		justify-content: center;
+	}
+}
+
+.site-starter-customize-drawer__body {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-block: 8px 16px;
+	padding-inline: 16px;
+}
+
+.site-starter-customize-drawer__footer {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	padding-block: 12px 24px;
+	padding-inline: 16px;
+	border-block-start: 1px solid var( --studio-gray-5 );
+}

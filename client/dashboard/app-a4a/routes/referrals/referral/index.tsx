@@ -7,26 +7,26 @@ import { useMemo } from 'react';
 import { AgencyNotices } from '../../../../agency/components/agency-notices';
 import MissingPaymentSettingsNotice, {
 	useMissingPaymentSettings,
-} from '../../../../agency/earn/missing-payment-settings-notice';
-import ConsolidatedViews from '../../../../agency/earn/referrals/consolidated-views';
-import { useReferral } from '../../../../agency/earn/referrals/hooks/use-referral';
-import { getOrderSummary } from '../../../../agency/earn/referrals/lib/get-order-summary';
-import { getProductName } from '../../../../agency/earn/referrals/lib/get-product-name';
-import { getPurchaseStatus } from '../../../../agency/earn/referrals/lib/get-purchase-status';
-import {
-	getReferralDisplayStatus,
-	getReferralStatus,
-} from '../../../../agency/earn/referrals/lib/get-referral-status';
+} from '../../../../agency/payouts/components/missing-payment-settings-notice';
+import ConsolidatedViews from '../../../../agency/referrals/components/consolidated-views';
+import OrderSummary from '../../../../agency/referrals/components/order-summary';
+import { usePlacePurchaseActions } from '../../../../agency/referrals/components/place-purchase';
+import PreviewListCard from '../../../../agency/referrals/components/preview-list-card';
+import { useReferralActions } from '../../../../agency/referrals/components/referral-actions';
+import ReferralNotFound from '../../../../agency/referrals/components/referral-not-found';
+import SubscriptionStatus from '../../../../agency/referrals/components/subscription-status';
+import { useReferral } from '../../../../agency/referrals/hooks/use-referral';
+import { getOrderSummary } from '../../../../agency/referrals/utils/order-summary';
+import { getProductName } from '../../../../agency/referrals/utils/product-name';
+import { getPurchaseStatus } from '../../../../agency/referrals/utils/purchase-status';
 import {
 	getActivePurchases,
 	sortReferralOrders,
-} from '../../../../agency/earn/referrals/lib/referral-orders';
-import ReferralNotFound from '../../../../agency/earn/referrals/referral/not-found';
-import OrderSummary from '../../../../agency/earn/referrals/referral/order-summary';
-import { usePlacePurchaseActions } from '../../../../agency/earn/referrals/referral/place-purchase';
-import PreviewListCard from '../../../../agency/earn/referrals/referral/preview-list-card';
-import { useReferralActions } from '../../../../agency/earn/referrals/referral/referral-actions';
-import SubscriptionStatus from '../../../../agency/earn/referrals/subscription-status';
+} from '../../../../agency/referrals/utils/referral-orders';
+import {
+	getReferralDisplayStatus,
+	getReferralStatus,
+} from '../../../../agency/referrals/utils/referral-status';
 import { useAnalytics } from '../../../../app/analytics';
 import { useLocale } from '../../../../app/locale';
 import Grid from '../../../../components/grid';
@@ -103,7 +103,7 @@ const getPurchaseFields = ( products?: AgencyProduct[] ): Field< PurchaseItem >[
 	},
 ];
 
-export default function ReferralOverview() {
+export default function ReferralScreen() {
 	const locale = useLocale();
 	const { referral, agencyId } = useReferral();
 	const { data: commissionPayout, isLoading: isLoadingCommissionPayout } = useQuery(

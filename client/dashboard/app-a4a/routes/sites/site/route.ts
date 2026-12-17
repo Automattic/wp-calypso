@@ -7,9 +7,9 @@ import {
 	sitePerformancePagesQuery,
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute, notFound } from '@tanstack/react-router';
-import { pressableLicensesQuery } from '../../../../agency/marketplace/hosting/lib/pressable-products';
-import { isPressableSite } from '../../../../agency/sites/lib';
-import { isTeamMemberWithoutSiteAccess } from '../../../../agency/sites/site/access';
+import { pressableLicensesQuery } from '../../../../agency/pressable/utils/products';
+import { isTeamMemberWithoutSiteAccess } from '../../../../agency/sites/utils/access';
+import { isPressableSite } from '../../../../agency/sites/utils/sites';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/redirect';
 import { getSiteTypeFeatureSupports } from '../../../../sites/utils/type-feature-support';
 import { getSiteDisplayName } from '../../../../utils/site-name';

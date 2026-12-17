@@ -12,7 +12,6 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
-import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { getProductionSiteId, isStagingSiteSyncing } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
@@ -41,9 +40,7 @@ export default function StagingSiteDeleteModal( {
 
 	const mutation = useMutation(
 		withSnackbar( stagingSiteDeleteMutation( site.ID, productionSiteId ?? 0 ), {
-			success: isDashboardBackport()
-				? undefined
-				: __( 'We are deleting your staging site. We will notify you when it is done.' ),
+			success: __( 'We are deleting your staging site. We will notify you when it is done.' ),
 			error: { source: 'server' },
 		} )
 	);
@@ -61,14 +58,12 @@ export default function StagingSiteDeleteModal( {
 			},
 			onSuccess: () => {
 				recordTracksEvent( 'calypso_hosting_configuration_staging_site_delete_success' );
-				if ( ! isDashboardBackport() ) {
-					onClose();
-					if ( productionSiteSlug ) {
-						navigate( {
-							to: '/sites/$siteSlug',
-							params: { siteSlug: productionSiteSlug },
-						} );
-					}
+				onClose();
+				if ( productionSiteSlug ) {
+					navigate( {
+						to: '/sites/$siteSlug',
+						params: { siteSlug: productionSiteSlug },
+					} );
 				}
 			},
 		} );

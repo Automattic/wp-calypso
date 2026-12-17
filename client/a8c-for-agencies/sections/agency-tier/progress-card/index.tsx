@@ -10,8 +10,8 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import { A4A_AGENCY_TIER_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
-import getCurrentAgencyTier from 'calypso/dashboard/agency/tiers/get-current-agency-tier';
-import InfluencedRevenue from 'calypso/dashboard/agency/tiers/influenced-revenue';
+import InfluencedRevenue from 'calypso/dashboard/agency/tiers/components/influenced-revenue';
+import getCurrentAgencyTier from 'calypso/dashboard/agency/tiers/utils';
 import { ButtonStack } from 'calypso/dashboard/components/button-stack';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';

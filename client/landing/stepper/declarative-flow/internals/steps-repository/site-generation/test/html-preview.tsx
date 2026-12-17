@@ -2,10 +2,11 @@
 
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { BuildHtmlPreview, humanizeRoute, isDirectStream } from '../stream/html-preview';
+import { BuildHtmlPreview, isDirectStream } from '../stream/html-preview';
 import { htmlPreviewDocument, preparePreviewDocument } from '../stream/html-preview-document';
 import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview-frame';
 import * as previewAssetLoader from '../stream/preview-asset-loader';
+import { humanizeRoute } from '../stream/preview-routes';
 import { applyStreamEvent, initialStreamState, stateFromSnapshot } from '../stream/reducer';
 import { parseStreamInfo } from '../stream/types';
 import { STALLED_DIRECT_LOAD_MS, useBuildHtmlPreview } from '../stream/use-build-html-preview';
@@ -70,6 +71,7 @@ it( 'keeps the previous document during an update, but clears it on page, epoch 
 	global.fetch = vi.fn().mockReturnValue( new Promise( () => {} ) );
 	rerender( { ref: { ...reference, documentId: 'b'.repeat( 64 ) }, view: stream } );
 	expect( result.current.html ).toBe( payload.html );
+	expect( result.current.documentId ).toBe( payload.document_id );
 	rerender( { ref: { ...reference, route: '/about/' }, view: stream } );
 	expect( result.current.html ).toBeNull();
 	rerender( { ref: { ...reference, epoch: '1:2' }, view: stream } );
@@ -461,13 +463,44 @@ it( 'loads the homepage and named companion routes concurrently without a picker
 	expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
 } );
 
+it.each( [
+	'mask-image:url(\'data:image/svg+xml;utf8,<svg viewBox="0 0 1 1"><circle r="1"/></svg>\')',
+	'mask:no-repeat center/contain url("data:image/svg+xml,%3Csvg viewBox=\'0 0 1 1\'/%3E")',
+] )( 'keeps an image inside a stylesheet, in both previews: %s', ( mask ) => {
+	const html = `<!doctype html><html><head><style>.photo{${ mask }}.hero{color:teal}</style></head><body><h1>Harbor</h1></body></html>`;
+	const kept = `.photo{${ mask.replace( /<(?=[/\w])/g, '\\3c ' ) }}.hero{color:teal}`;
+
+	for ( const output of [ htmlPreviewDocument( html ), preparePreviewDocument( html )!.html ] ) {
+		const doc = new DOMParser().parseFromString( output, 'text/html' );
+		expect( doc.querySelector( 'style' )?.textContent ).toBe( kept );
+		expect( doc.querySelector( 'svg, circle' ) ).toBeNull();
+	}
+	expect( htmlPreviewDocument( html ) ).toMatch( /img-src\s+data:;/ );
+	expect( createPreviewFrame().srcDoc ).toContain( 'img-src blob: data:;' );
+} );
+
+it( 'does not let a stylesheet close itself early', () => {
+	const html =
+		'<!doctype html><html><head></head><body><svg><style>a{content:"&lt;/style&gt;&lt;img src=x onerror=alert(1)&gt;"}</style></svg><h1>Harbor</h1></body></html>';
+	const output = new DOMParser().parseFromString( htmlPreviewDocument( html ), 'text/html' );
+
+	expect( output.querySelector( 'img, [onerror], script' ) ).toBeNull();
+	expect( output.querySelector( 'h1' )?.textContent ).toBe( 'Harbor' );
+} );
+
 describe( 'Direct pages before homepage readiness', () => {
 	// A Direct journal holds documents for planned pages, a discarded draft, and
 	// template and listing routes. Only the plan decides which of them show.
 	const previews = Object.fromEntries(
-		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/', '/shop/' ].map(
-			( route ) => [ route, { ...reference, route } ]
-		)
+		[
+			'/',
+			'/community/',
+			'/pastries/',
+			'/_templates/single/',
+			'/blog/',
+			'/shop/',
+			'/classes/Yin-%26-restore/',
+		].map( ( route ) => [ route, { ...reference, route } ] )
 	);
 	const confirmed: StreamPlan = {
 		status: 'developing',
@@ -493,6 +526,20 @@ describe( 'Direct pages before homepage readiness', () => {
 		[ { graph: undefined, mode: undefined }, false ],
 	] )( 'treats only a DSL run in Direct mode as Direct (%o)', ( info, expected ) => {
 		expect( isDirectStream( info ) ).toBe( expected );
+	} );
+
+	it( 'shows every page of a starter, which no plan names', async () => {
+		expect( isDirectStream( { graph: 'starter', mode: undefined } ) ).toBe( false );
+		expect( await requestedRoutes( { graph: 'starter', mode: undefined }, null ) ).toEqual(
+			new Set( [
+				'/',
+				'/community/',
+				'/pastries/',
+				'/blog/',
+				'/shop/',
+				'/classes/Yin-%26-restore/',
+			] )
+		);
 	} );
 
 	async function requestedRoutes(
@@ -589,7 +636,9 @@ describe( 'Direct pages before homepage readiness', () => {
 		[ '/our-story/', 'Our story' ],
 		[ '/faq_page/', 'Faq page' ],
 		[ '/blog/', 'Blog' ],
-	] )( 'titles an unnamed Direct page %s as %s', ( route, title ) => {
+		[ '/classes/Yin-%26-restore/', 'Yin & restore' ],
+		[ '/100%-yoga/', '100% yoga' ],
+	] )( 'titles an unnamed page %s as %s', ( route, title ) => {
 		expect( humanizeRoute( route ) ).toBe( title );
 	} );
 
@@ -645,6 +694,27 @@ describe( 'Direct pages before homepage readiness', () => {
 			expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
 		}
 	);
+} );
+
+it.each( [
+	[ 'starter', true ],
+	[ 'dsl', false ],
+] )( 'in a %s build, the finishing phase keeps the scene: %s', async ( graph, isKept ) => {
+	global.fetch = vi.fn().mockResolvedValue( { ok: true, json: async () => payload } );
+	const view = ( phases: Record< string, number > ) => ( {
+		...stream,
+		info: { ...stream.info, graph },
+		state: { ...stream.state, phases },
+	} );
+	const scene = ( phases: Record< string, number > ) => (
+		<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( phases ) } />
+	);
+	const { rerender } = render( scene( { prepare: 1 } ) );
+	const frame = await screen.findByTitle( 'Site preview' );
+	rerender( scene( { prepare: 1, finish_apply: 1 } ) );
+	expect( ( await screen.findByTitle( 'Site preview' ) ) === frame ).toBe( isKept );
+	rerender( scene( { prepare: 1, finish_apply: 2 } ) );
+	expect( await screen.findByTitle( 'Site preview' ) ).not.toBe( frame );
 } );
 
 it( 'keeps the first non-home route from becoming the homepage', async () => {
@@ -1189,8 +1259,8 @@ describe( 'a page that loses its content', () => {
 	} );
 } );
 
-describe( 'page order', () => {
-	async function roster( mode: string ) {
+describe( 'preview pages', () => {
+	async function roster( mode: string, overrides: Partial< BuildWowStreamView[ 'state' ] > = {} ) {
 		const port = {
 			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
 			postMessage: vi.fn(),
@@ -1230,10 +1300,11 @@ describe( 'page order', () => {
 				stream={ {
 					...stream,
 					info: { ...stream.info, graph: 'dsl', mode },
-					state: { ...stream.state, plan, previews },
+					state: { ...stream.state, plan, previews, ...overrides },
 				} }
 				isActive
 				isGenerating
+				isFinishing
 				isComplete={ false }
 			/>
 		);
@@ -1245,21 +1316,51 @@ describe( 'page order', () => {
 		await act( async () =>
 			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
 		);
-		const routes = port.postMessage.mock.calls
-			.map( ( [ message ] ) => message )
-			.filter( ( message ) => message.type === 'routes' )
-			.at( -1 )?.routes;
+		const messages = port.postMessage.mock.calls.map( ( [ message ] ) => message );
+		const routes = messages.find( ( message ) => message.type === 'routes' ).routes;
+		const finalPages = messages.find( ( message ) => message.type === 'config' ).finalPages;
 		unmount();
 		contentWindow.mockRestore();
 		global.MessageChannel = previousChannel;
-		return routes;
+		return { routes, finalPages };
 	}
 
 	it( 'sends Direct pages in plan order', async () => {
-		expect( await roster( 'direct' ) ).toEqual( [ '/', '/about/', '/community/', '/pastries/' ] );
+		expect( ( await roster( 'direct' ) ).routes ).toEqual( [
+			'/',
+			'/about/',
+			'/community/',
+			'/pastries/',
+		] );
 	} );
 
 	it( 'sends Fast pages in the order they arrived', async () => {
-		expect( await roster( 'fast' ) ).toEqual( [ '/', '/pastries/', '/community/', '/about/' ] );
+		expect( ( await roster( 'fast' ) ).routes ).toEqual( [
+			'/',
+			'/pastries/',
+			'/community/',
+			'/about/',
+		] );
+	} );
+
+	it( 'only offers a tour after generation completes with every planned page ready', async () => {
+		const previews = Object.fromEntries(
+			[ '/', '/about/', '/community/', '/pastries/' ].map( ( route ) => [
+				route,
+				{ ...reference, route, ready: true },
+			] )
+		);
+		const finished = { engineTerminal: 'completed' as const, previews };
+		expect( ( await roster( 'direct', { previews } ) ).finalPages ).toBeNull();
+		expect(
+			( await roster( 'direct', { ...finished, previews: { '/': previews[ '/' ] } } ) ).finalPages
+		).toBeNull();
+		expect(
+			( await roster( 'direct', { ...finished, previews: { ...previews, '/': reference } } ) )
+				.finalPages
+		).toBeNull();
+		expect( ( await roster( 'direct', finished ) ).finalPages ).toEqual(
+			Object.values( previews )
+		);
 	} );
 } );

@@ -11,7 +11,7 @@ import {
 	mockWooCountryRegions,
 	renderRoute,
 } from '../../../../../test-utils/render-route';
-import '../../../../../agency/marketplace/refer-hosting';
+import '../../../../../agency/refer-hosting/components/refer-hosting-form';
 import '../../../layout';
 
 describe( '/hosting/refer-pressable-premium-plan', () => {

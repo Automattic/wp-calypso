@@ -11,7 +11,7 @@ import { agencyRoute } from '../../route';
 import type { Referral } from '@automattic/api-core';
 
 // `/referrals/$referralId` – referral (client) detail view; hosts the tab routes
-export const earnReferralRoute = createRoute( {
+export const referralRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
 	head: ( { loaderData }: { loaderData?: { referral?: Referral } } ) => ( {
 		meta: [ { title: loaderData?.referral?.client.email || __( 'Referral details' ) } ],
@@ -34,11 +34,9 @@ export const earnReferralRoute = createRoute( {
 	component: Outlet,
 } );
 
-export const earnReferralOverviewRoute = createRoute( {
-	getParentRoute: () => earnReferralRoute,
+export const referralIndexRoute = createRoute( {
+	getParentRoute: () => referralRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'earn-referral-overview' )( { component: d.default } )
-	)
+	import( '.' ).then( ( d ) => createLazyRoute( 'referral-index' )( { component: d.default } ) )
 );

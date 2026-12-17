@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import AgencySiteOverview from '..';
+import AgencySiteOverviewScreen from '..';
 import { render } from '../../../../../test-utils';
 import type { Agency, AgencySite, Site } from '@automattic/api-core';
 
@@ -43,10 +43,10 @@ function renderOverview( { role, manageOptions }: { role: string; manageOptions:
 		user: { role, capabilities: [] },
 	} as unknown as Agency );
 
-	return render( <AgencySiteOverview />, { queryClient } );
+	return render( <AgencySiteOverviewScreen />, { queryClient } );
 }
 
-describe( '<AgencySiteOverview>', () => {
+describe( '<AgencySiteOverviewScreen>', () => {
 	test( 'asks a team member without access to request it', async () => {
 		renderOverview( { role: 'a4a_manager', manageOptions: false } );
 

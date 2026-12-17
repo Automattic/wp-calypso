@@ -1,18 +1,18 @@
 import { activeAgencyQuery, agencyLeadMatchingQuery, queryClient } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { hasApprovedDirectory } from '../../../../agency/partner-directory/lib';
 import {
 	PARTNER_DIRECTORY_LEAD_MATCHING_SEGMENT,
 	PARTNER_DIRECTORY_ROUTE,
 } from '../../../../agency/partner-directory/paths';
+import { hasApprovedDirectory } from '../../../../agency/partner-directory/utils/partner-directory';
 import { redirectAsNotAllowed } from '../../../../app/router/redirect';
-import { agencyPartnerDirectoryRoute } from '../route';
+import { partnerDirectoryRoute } from '../route';
 
 // `/partner-directory/lead-matching` – the preferences Hire an Expert
 // matches clients against. Like the profile details, only open once a
 // directory was approved.
-export const agencyPartnerDirectoryLeadMatchingRoute = createRoute( {
+export const partnerDirectoryLeadMatchingRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
@@ -20,7 +20,7 @@ export const agencyPartnerDirectoryLeadMatchingRoute = createRoute( {
 			},
 		],
 	} ),
-	getParentRoute: () => agencyPartnerDirectoryRoute,
+	getParentRoute: () => partnerDirectoryRoute,
 	path: PARTNER_DIRECTORY_LEAD_MATCHING_SEGMENT,
 	beforeLoad: async ( { cause } ) => {
 		if ( cause === 'preload' ) {
@@ -40,12 +40,12 @@ export const agencyPartnerDirectoryLeadMatchingRoute = createRoute( {
 	},
 } );
 
-export const agencyPartnerDirectoryLeadMatchingIndexRoute = createRoute( {
-	getParentRoute: () => agencyPartnerDirectoryLeadMatchingRoute,
+export const partnerDirectoryLeadMatchingIndexRoute = createRoute( {
+	getParentRoute: () => partnerDirectoryLeadMatchingRoute,
 	path: '/',
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'agency-partner-directory-lead-matching' )( {
+		createLazyRoute( 'partner-directory-lead-matching-index' )( {
 			component: d.default,
 		} )
 	)

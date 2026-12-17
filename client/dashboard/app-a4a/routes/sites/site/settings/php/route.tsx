@@ -5,7 +5,7 @@ import { hasHostingFeature } from '../../../../../../utils/site-features';
 import { agencySiteRoute } from '../../route';
 import { agencySiteSettingsRoute } from '../route';
 
-export const agencySiteSettingsPHPRoute = createRoute( {
+export const agencySiteSettingsPhpRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsServer' },
 	head: () => ( { meta: [ { title: 'PHP' } ] } ),
 	getParentRoute: () => agencySiteSettingsRoute,

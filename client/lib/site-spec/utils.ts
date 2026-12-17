@@ -3,6 +3,7 @@ import { WooLogo } from '@automattic/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { createElement, type ReactElement } from 'react';
+import type { ExampleRunProvider } from './example-run-provider';
 
 // Raw config structure from the server
 interface SiteSpecRawConfig {
@@ -40,6 +41,7 @@ export interface SiteSpecConfig {
 	agentId?: string;
 	buildSiteUrl?: string;
 	authProvider?: () => Promise< Record< string, string > >;
+	exampleRun?: ExampleRunProvider;
 	// Blueprint identifier when building from a blueprint. Forwarded by the widget
 	// to the agent (metadata.blueprint_id) so it can run a blueprint-aware interview.
 	blueprintId?: string;
@@ -458,5 +460,15 @@ export function getBuildWowSiteSpecConfig( {
 			links: 'social',
 			designPicker: !! designPicker,
 		},
+	};
+}
+
+export function getExampleRunSiteSpecConfig( exampleRun: ExampleRunProvider ): SiteSpecConfig {
+	const defaultConfig = getDefaultSiteSpecConfig();
+	const { buildSiteUrl: _omittedBuildSiteUrl, features: _omittedFeatures, ...rest } = defaultConfig;
+
+	return {
+		...rest,
+		exampleRun,
 	};
 }

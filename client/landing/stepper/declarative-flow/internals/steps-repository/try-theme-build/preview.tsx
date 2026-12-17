@@ -93,7 +93,6 @@ export function TryThemePreview( {
 				themeName={ themeName }
 				screenshot={ screenshot }
 				variationPreviewUrl={ variationPreviewUrl }
-				isLoggedIn={ false }
 			/>
 		);
 	}

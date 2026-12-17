@@ -133,6 +133,34 @@ it( 'never fetches templates or routes absent from the plan', async () => {
 	).toEqual( [ '/', '/our-story/' ] );
 } );
 
+it( 'shows every page of a starter, and keeps them when the finishing phase starts', async () => {
+	const starter = ( epoch: string ): BuildWowStreamView => ( {
+		...stream,
+		info: { ...stream.info, graph: 'starter' },
+		state: {
+			...stream.state,
+			plan: null,
+			previews: {
+				'/': reference( '/', epoch ),
+				'/classes/yin/': reference( '/classes/yin/', epoch ),
+				'/_templates/page/': reference( '/_templates/page/', epoch ),
+			},
+		},
+	} );
+	fetchMock.mockImplementation( async ( url: string ) =>
+		documentResponse( new URL( url ).searchParams.get( 'route' )!, content, 'run-1', '1:0' )
+	);
+	const { rerender } = render( <BuildHtmlPreviewFallback stream={ starter( '1:0' ) } /> );
+	const homepage = await screen.findByTitle( 'Homepage — static preview' );
+	const page = await screen.findByTitle( 'Yin — static preview' );
+	expect( screen.getAllByRole( 'heading' ) ).toHaveLength( 2 );
+
+	fetchMock.mockReturnValue( new Promise( () => {} ) );
+	rerender( <BuildHtmlPreviewFallback stream={ starter( '1:1' ) } /> );
+	expect( screen.getByTitle( 'Homepage — static preview' ) ).toBe( homepage );
+	expect( screen.getByTitle( 'Yin — static preview' ) ).toBe( page );
+} );
+
 it( 'keeps a waiting homepage when a secondary page arrives first', async () => {
 	render(
 		<BuildHtmlPreviewFallback

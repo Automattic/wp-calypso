@@ -1,6 +1,6 @@
 import { activeAgencyQuery, agencyQuery, queryClient } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
-import { needsPreviousAgencyDashboard } from '../../agency/lib/dashboard-opt-in';
+import { needsPreviousAgencyDashboard } from '../../agency/dashboard-opt-in/utils';
 import { dashboardRedirect, redirectAsNotAllowed } from '../../app/router/redirect';
 import { rootRoute } from '../../app/router/root';
 import { a4aLink } from '../../utils/link';

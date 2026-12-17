@@ -9,7 +9,7 @@ import { __ } from '@wordpress/i18n';
 import { agencySiteRoute } from '../../route';
 import { agencySiteSettingsRoute } from '../route';
 
-export const agencySiteSettingsRedirectRoute = createRoute( {
+export const agencySiteSettingsSiteRedirectRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'settingsGeneralRedirect' },
 	head: () => ( { meta: [ { title: __( 'Site Redirect' ) } ] } ),
 	getParentRoute: () => agencySiteSettingsRoute,
@@ -23,7 +23,7 @@ export const agencySiteSettingsRedirectRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '../../../../../../app-dotcom/routes/sites/site/settings/site-redirect' ).then( ( d ) =>
-		createLazyRoute( 'agency-site-settings-redirect' )( {
+		createLazyRoute( 'agency-site-settings-site-redirect' )( {
 			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)

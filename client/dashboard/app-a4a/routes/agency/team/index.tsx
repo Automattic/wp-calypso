@@ -8,13 +8,17 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useMemo, useState } from 'react';
-import { ApprovalGate, useIsApprovalGated } from '../../../../agency/approval-gate';
-import { MilestoneFeedbackModal, useMilestoneFeedback } from '../../../../agency/feedback';
+import {
+	ApprovalGate,
+	useIsApprovalGated,
+} from '../../../../agency/approval/components/approval-gate';
+import MilestoneFeedbackModal from '../../../../agency/milestone-feedback/components/milestone-feedback-modal';
+import { useMilestoneFeedback } from '../../../../agency/milestone-feedback/hooks/use-milestone-feedback';
+import InviteTeamMemberModal from '../../../../agency/team/components/invite-team-member-modal';
+import TeamActionModal from '../../../../agency/team/components/team-action-modal';
+import TeamMembersContent from '../../../../agency/team/components/team-members-content';
 import { useTeamActions, type TeamActionRequest } from '../../../../agency/team/dataviews/actions';
 import { DEFAULT_VIEW } from '../../../../agency/team/dataviews/views';
-import InviteTeamMemberModal from '../../../../agency/team/invite-team-member-modal';
-import TeamActionModal from '../../../../agency/team/team-action-modal';
-import TeamMembersContent from '../../../../agency/team/team-members-content';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
@@ -28,7 +32,7 @@ import type { TeamMember } from '@automattic/api-core';
 const REMOVE_USERS_CAPABILITY = 'a4a_remove_users';
 const INVITE_USERS_CAPABILITY = 'a4a_edit_user_invites';
 
-export default function AgencyTeam() {
+export default function AgencyTeamScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const { user } = useAuth();
 	const { data: activeAgency } = useQuery( activeAgencyQuery() );

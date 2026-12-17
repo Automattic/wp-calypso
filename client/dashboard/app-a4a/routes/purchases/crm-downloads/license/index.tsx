@@ -14,9 +14,9 @@ import {
 	getConnectionErrorMessage,
 	getDownloadErrorMessage,
 	getExtensionsErrorMessage,
-} from '../../../../../agency/marketplace/purchases/crm-downloads/errors';
-import { getExtensionDescription } from '../../../../../agency/marketplace/purchases/crm-downloads/extension-descriptions';
-import { isJetpackCrmLicenseKey } from '../../../../../agency/marketplace/purchases/license-status';
+} from '../../../../../agency/licenses/utils/crm-downloads-errors';
+import { getExtensionDescription } from '../../../../../agency/licenses/utils/crm-extension-descriptions';
+import { isJetpackCrmLicenseKey } from '../../../../../agency/licenses/utils/license-status';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { ActionList } from '../../../../../components/action-list';
 import { Card, CardBody } from '../../../../../components/card';
@@ -26,7 +26,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { TextSkeleton } from '../../../../../components/text-skeleton';
-import { marketplacePurchasesCrmDownloadsRoute } from './route';
+import { purchasesCrmDownloadsRoute } from './route';
 import type { JetpackCrmExtension } from '@automattic/api-core';
 
 const JETPACK_CRM_APP_URL =
@@ -211,7 +211,7 @@ export function CrmDownloadsContent( { licenseKey }: { licenseKey: string } ) {
 	);
 }
 
-export default function CrmDownloads() {
-	const { licenseKey } = marketplacePurchasesCrmDownloadsRoute.useParams();
+export default function PurchasesCrmDownloadsScreen() {
+	const { licenseKey } = purchasesCrmDownloadsRoute.useParams();
 	return <CrmDownloadsContent licenseKey={ licenseKey } />;
 }

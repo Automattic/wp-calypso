@@ -8,12 +8,12 @@ import {
 } from '@automattic/api-queries';
 import { createRoute, createLazyRoute } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { pressableLicensesQuery } from '../../../agency/marketplace/hosting/lib/pressable-products';
-import { agencyLicensesQuery } from '../../../agency/marketplace/lib/wpcom-hosting';
+import { agencyLicensesQuery } from '../../../agency/hosting/utils/wpcom-hosting';
+import { pressableLicensesQuery } from '../../../agency/pressable/utils/products';
 import { agencyRoute } from '../route';
 
 // `/products` – à la carte products an agency can buy or refer
-export const marketplaceProductsRoute = createRoute( {
+export const productsRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_marketplace' },
 	head: () => ( {
 		meta: [
@@ -50,7 +50,7 @@ export const marketplaceProductsRoute = createRoute( {
 	},
 } ).lazy( () =>
 	import( '.' ).then( ( d ) =>
-		createLazyRoute( 'marketplace-products' )( {
+		createLazyRoute( 'products' )( {
 			component: d.default,
 		} )
 	)

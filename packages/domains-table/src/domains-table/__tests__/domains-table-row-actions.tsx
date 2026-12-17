@@ -160,3 +160,33 @@ describe( 'change site address action', () => {
 		expect( screen.queryByText( 'Change site address' ) ).not.toBeInTheDocument();
 	} );
 } );
+
+describe( 'renew action for a domain in auction', () => {
+	const openMenu = async ( domainProps: Partial< ResponseDomain > ) => {
+		const auctionDomain = {
+			...domain,
+			subscriptionId: '123',
+			currentUserCanManage: true,
+			aftermarketAuction: true,
+			...domainProps,
+		} as ResponseDomain;
+
+		render( <DomainsTableRowActions { ...defaultProps } domain={ auctionDomain } /> );
+
+		await act( async () => {
+			screen.getByRole( 'button', { name: 'Domain actions' } ).click();
+		} );
+	};
+
+	test( 'is shown while the domain is renewable', async () => {
+		await openMenu( { isRenewable: true, isRedeemable: false } );
+
+		await waitFor( () => expect( screen.getByText( 'Renew now' ) ).toBeVisible() );
+	} );
+
+	test( 'is hidden when the domain is only redeemable', async () => {
+		await openMenu( { isRenewable: false, isRedeemable: true } );
+
+		expect( screen.queryByText( 'Renew now' ) ).not.toBeInTheDocument();
+	} );
+} );

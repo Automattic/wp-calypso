@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { earnPayoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
-import { earnReferralsRoute } from '../../../app-a4a/routes/referrals/route';
+import { payoutSettingsRoute } from '../../../app-a4a/routes/payout-settings/route';
+import { referralsRoute } from '../../../app-a4a/routes/referrals/route';
 import {
 	isAllowedByCapabilities,
 	isRouteAllowedByCapabilities,
@@ -104,10 +104,10 @@ describe( 'getEarnSectionRoutes', () => {
 		getEarnSectionRoutes().find( ( route ) => isRouteAllowedByCapabilities( route, capabilities ) );
 
 	test( 'sends referral users to Referrals', () => {
-		expect( firstAllowed( [ 'a4a_read_referrals' ] ) ).toBe( earnReferralsRoute );
+		expect( firstAllowed( [ 'a4a_read_referrals' ] ) ).toBe( referralsRoute );
 	} );
 
 	test( 'lets migrations-only users reach Payout settings', () => {
-		expect( firstAllowed( [ 'a4a_read_migrations' ] ) ).toBe( earnPayoutSettingsRoute );
+		expect( firstAllowed( [ 'a4a_read_migrations' ] ) ).toBe( payoutSettingsRoute );
 	} );
 } );

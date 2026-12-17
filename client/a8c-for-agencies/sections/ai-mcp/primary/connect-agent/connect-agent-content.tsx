@@ -1,6 +1,6 @@
 import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import McpConnectAgent from 'calypso/dashboard/agency/resources/mcp/connect-agent-content';
+import McpConnectAgent from 'calypso/dashboard/agency/mcp/components/connect-agent-content';
 import { useRecordMcpTracksEvent } from '../../use-record-mcp-tracks-event';
 
 export default function AiMcpConnectAgentContent() {

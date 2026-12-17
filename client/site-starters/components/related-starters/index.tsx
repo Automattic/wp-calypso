@@ -1,10 +1,10 @@
 import { siteStartersQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
 import { StarterCard } from 'calypso/site-starters/components/starter-card';
 import { useSiteStartersContext } from 'calypso/site-starters/context';
-import { getCategoryPath } from 'calypso/site-starters/paths';
+import { getStartersPath } from 'calypso/site-starters/paths';
 import type { SiteStarter } from '@automattic/api-core';
 
 import './style.scss';
@@ -32,15 +32,9 @@ export function RelatedStarters( { category, excludeSlug }: RelatedStartersProps
 		<section className="site-starters-related" aria-labelledby="site-starters-related-heading">
 			<div className="site-starters-related__inner">
 				<div className="site-starters-related__header">
-					<h2 id="site-starters-related-heading">
-						{ sprintf(
-							/* translators: %s is a category name, e.g. "Local business". */
-							__( 'More %s starters' ),
-							category.name
-						) }
-					</h2>
-					<LocalizedLink href={ getCategoryPath( category.slug, false ) }>
-						{ __( 'See all' ) }
+					<h2 id="site-starters-related-heading">{ __( 'More like this' ) }</h2>
+					<LocalizedLink href={ getStartersPath( false ) }>
+						{ __( 'See all starter projects' ) }
 					</LocalizedLink>
 				</div>
 

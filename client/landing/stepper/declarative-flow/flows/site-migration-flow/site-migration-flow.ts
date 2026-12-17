@@ -373,8 +373,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 				},
 				dashboardLink( path )
 			);
+		// The site was only just set up as a migration, so its page waits for it to read as one.
 		const migrationPageUrl = ( destinationSlug: string ) =>
-			dashboardUrl( `/sites/${ destinationSlug }/migration-overview` );
+			dashboardUrl( `/sites/${ destinationSlug }/migration-overview`, { preparing: 'true' } );
 		// Trying an import again leaves its error out of history, so Back from the Overview skips it.
 		const isRetry = !! urlQueryParams.get( 'importIssue' );
 		const showDestination = ( destinationId: number, destinationSlug: string, from: string ) => {

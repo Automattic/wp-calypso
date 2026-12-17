@@ -25,7 +25,7 @@ import Grid from '../../../components/grid';
 import UpsellCTAButton from '../../../components/upsell-cta-button';
 import { DomainUpsellIllustraction } from '../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
 import { formatDate } from '../../../utils/datetime';
-import { dashboardLinkWithBackport } from '../../../utils/link';
+import { dashboardLink } from '../../../utils/link';
 import { useSiteLaunch } from '../../site-launch/hooks/use-site-launch';
 import { withJetpackSso } from '../../static-site-import/utils';
 import SitePreview from '../site-preview';
@@ -239,7 +239,7 @@ export default function PreviewSiteOverview( {
 	const launch = useSiteLaunch( site, {
 		tracksContext: 'site-overview-preview',
 		backTo: siteOverviewUrl,
-		postLaunchUrl: dashboardLinkWithBackport( siteOverviewUrl ),
+		postLaunchUrl: dashboardLink( siteOverviewUrl ),
 		hideFreePlan: true,
 		recordTracksEvent,
 	} );
@@ -301,8 +301,8 @@ export default function PreviewSiteOverview( {
 							</HStack>
 							<Text as="p" variant="muted">
 								{ sprintf(
-									/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
-									__( 'We’ll keep it until %s, and every edit gives you more time.' ),
+									/* translators: %s: the date the preview site expires, e.g. "January 13, 2027" */
+									__( 'Expires on %s' ),
 									formatDate( expiresAt, locale, { dateStyle: 'long' } )
 								) }
 							</Text>
