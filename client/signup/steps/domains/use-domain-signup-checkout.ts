@@ -7,7 +7,7 @@ import {
 	readDomainSignupCart,
 	saveDomainSignupCart,
 } from 'calypso/lib/domain-signup-cart';
-import { addQueryArgs, pathToUrl } from 'calypso/lib/url';
+import { addQueryArgs } from 'calypso/lib/url';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
 import {
 	clearSignupDestinationCookie,
@@ -51,7 +51,8 @@ function getCheckoutUrl( {
 			checkout_redesign: 'signup',
 			...( referrer && { ref: referrer } ),
 			...( coupon && { coupon } ),
-			checkoutBackUrl: pathToUrl( searchUrl ),
+			// The picks are kept for this origin, which on Calypso Live isn't the configured hostname.
+			checkoutBackUrl: window.location.origin + searchUrl,
 		},
 		withLocale( '/checkout/no-site', locale )
 	);

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { siteByIdQuery } from '@automattic/api-queries';
+import { disable, enable } from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
@@ -151,5 +152,55 @@ describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 		} );
 
 		expect( renderSiteless().result.current ).toBe( 'https://wordpress.studio/pricing' );
+	} );
+} );
+
+describe( 'useValidCheckoutBackUrl on domain signup', () => {
+	const getBackUrl = ( query: Record< string, string > ) => {
+		( getInitialQueryArguments as Mock ).mockReturnValue( query );
+		const wrapper = ( { children }: { children: ReactNode } ) => (
+			<QueryClientProvider client={ new QueryClient() }>{ children }</QueryClientProvider>
+		);
+		return renderHook(
+			() => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType: 'domainonly' } ),
+			{ wrapper }
+		).result.current;
+	};
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		( useSelector as Mock ).mockImplementation( ( selector ) => selector( {} ) );
+		( getSiteId as Mock ).mockReturnValue( null );
+		enable( 'checkout/single-page-signup-domains' );
+	} );
+
+	afterEach( () => disable( 'checkout/single-page-signup-domains' ) );
+
+	it( 'goes to the domain search when the address has no way back', () => {
+		expect( getBackUrl( { checkout_redesign: 'signup' } ) ).toBe(
+			`${ window.location.origin }/start/domain/domain-only`
+		);
+	} );
+
+	it( 'keeps the search the buyer came from', () => {
+		const checkoutBackUrl = `${ window.location.origin }/start/domain/domain-only?new=example`;
+		expect( getBackUrl( { checkout_redesign: 'signup', checkoutBackUrl } ) ).toBe(
+			checkoutBackUrl
+		);
+	} );
+
+	it( 'ignores a way back to another site', () => {
+		expect(
+			getBackUrl( { checkout_redesign: 'signup', checkoutBackUrl: 'https://evil.example/start' } )
+		).toBeUndefined();
+	} );
+
+	it( 'changes nothing for other domain-only checkouts, or with the flag off', () => {
+		const checkoutBackUrl = `${ window.location.origin }/start/domain/domain-only`;
+		expect( getBackUrl( {} ) ).toBeUndefined();
+		expect( getBackUrl( { checkoutBackUrl } ) ).toBeUndefined();
+		disable( 'checkout/single-page-signup-domains' );
+		expect( getBackUrl( { checkout_redesign: 'signup' } ) ).toBeUndefined();
+		expect( getBackUrl( { checkout_redesign: 'signup', checkoutBackUrl } ) ).toBeUndefined();
 	} );
 } );
