@@ -438,6 +438,7 @@ const sections = [
 	// The Reader landing page gets its own link-preview tags (Open Graph and Twitter card). Section
 	// paths match as prefixes, so the trailing `/?$` keeps these tags off every other Reader URL,
 	// such as shared post permalinks. It has to come before the section below, which also matches `/reader`.
+	// Section config can't call translate(), so locale routes like `/es/reader` get this English text.
 	{
 		name: 'reader',
 		paths: [
