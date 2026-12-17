@@ -553,12 +553,16 @@ describe( 'SiteStarterDetails', () => {
 		);
 	} );
 
-	it( 'shows the questions on the page above both buttons on a phone', () => {
+	it( 'asks for a name and description above both buttons on a phone, leaving the starter’s questions to the AI', () => {
 		vi.mocked( useMediaQuery ).mockReturnValue( true );
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
-		const question = screen.getByRole( 'textbox', { name: nameQuestion.label } );
+		const question = screen.getByRole( 'textbox', { name: 'Site name' } );
 		expect( question ).toBeVisible();
+		expect( question ).toAppearBefore(
+			screen.getByRole( 'textbox', { name: 'Site description' } )
+		);
+		expect( screen.queryByRole( 'textbox', { name: nameQuestion.label } ) ).not.toBeInTheDocument();
 		for ( const later of [
 			screen.getByRole( 'button', { name: 'Build with AI' } ),
 			screen.getByRole( 'link', { name: 'Start with this design' } ),
@@ -570,8 +574,8 @@ describe( 'SiteStarterDetails', () => {
 
 	it( 'keeps the answers through full preview when the window narrows', async () => {
 		const user = userEvent.setup();
-		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
-		await user.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs' );
+		renderDetails();
+		await user.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
 		await user.click( screen.getByRole( 'button', { name: 'Full preview' } ) );
 		const preview = within( await screen.findByRole( 'dialog' ) );
 
@@ -581,7 +585,7 @@ describe( 'SiteStarterDetails', () => {
 			'Full preview of Neighbourhood bakery'
 		);
 		await user.click( preview.getByRole( 'button', { name: 'Back to Neighbourhood bakery' } ) );
-		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Crumbs' );
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( 'Crumbs' );
 	} );
 
 	describe( 'when starter builds are enabled', () => {
@@ -614,14 +618,12 @@ describe( 'SiteStarterDetails', () => {
 				const submit = vi.fn( ( event: Event ) => event.preventDefault() );
 				form.addEventListener( 'submit', submit );
 
-				// The starter's own questions are left to the AI prompt while More details is off.
 				const [ name, description, ...rest ] = screen.getAllByRole( 'textbox' );
 				expect( rest ).toHaveLength( 0 );
 				expect( name ).toHaveAccessibleName( 'Site name' );
 				expect( name ).not.toBeRequired();
 				expect( description ).toHaveAccessibleName( 'Site description' );
 				expect( description.tagName ).toBe( 'TEXTAREA' );
-				expect( screen.queryByRole( 'button', { name: 'More details' } ) ).not.toBeInTheDocument();
 
 				await user.type( name, 'Crumbs' );
 				await user.type( description, 'A bakery{Enter}in town' );
@@ -648,7 +650,7 @@ describe( 'SiteStarterDetails', () => {
 			}
 		);
 
-		it( 'keeps the starter’s own questions in the AI prompt while More details is off', async () => {
+		it( 'leaves the starter’s own questions to the AI prompt', async () => {
 			renderDetails( { data: { ...starter, questions: [ nameQuestion, story ] } } );
 			await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
 			await userEvent.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
@@ -658,42 +660,6 @@ describe( 'SiteStarterDetails', () => {
 			expect( prompt ).toContain( 'Site name: Crumbs' );
 			expect( prompt ).toContain( nameQuestion.label );
 			expect( prompt ).toContain( story.label );
-		} );
-
-		it( 'asks the starter’s own questions in Make it yours when More details is on', async () => {
-			const user = userEvent.setup();
-			vi.mocked( isEnabled ).mockImplementation( ( flag ) =>
-				[ 'site-spec/example-runs', 'site-starters/more-details' ].includes( flag )
-			);
-			renderDetails( { data: { ...starter, questions: [ nameQuestion, story ] } } );
-			const form = screen.getByRole< HTMLButtonElement >( 'button', {
-				name: 'Start with this design',
-			} ).form!;
-			const submit = vi.fn( ( event: Event ) => event.preventDefault() );
-			form.addEventListener( 'submit', submit );
-
-			await user.click( screen.getByRole( 'button', { name: 'More details' } ) );
-			const dialog = within( screen.getByRole( 'dialog', { name: 'Make it yours' } ) );
-			await user.type( dialog.getByRole( 'textbox', { name: nameQuestion.label } ), 'Crumbs & Co' );
-			await user.type( dialog.getByRole( 'textbox', { name: story.label } ), 'Bread' );
-			expect( dialog.getByRole( 'link', { name: /Continue in Claude/ } ) ).toHaveAttribute(
-				'href',
-				expect.stringContaining( 'Bread' )
-			);
-			await user.click( dialog.getByRole( 'button', { name: 'Start with this design' } ) );
-
-			expect( submit ).toHaveBeenCalledTimes( 1 );
-			expect( Object.fromEntries( new FormData( form ) ) ).toEqual( {
-				starter: starter.slug,
-				'answers[0][title]': 'Site name',
-				'answers[0][answer]': '',
-				'answers[1][title]': 'Site description',
-				'answers[1][answer]': '',
-				'answers[2][title]': nameQuestion.label,
-				'answers[2][answer]': 'Crumbs & Co',
-				'answers[3][title]': story.label,
-				'answers[3][answer]': 'Bread',
-			} );
 		} );
 
 		it( 'asks for a name and description without starter questions and preserves the locale', () => {
@@ -746,7 +712,7 @@ describe( 'SiteStarterDetails', () => {
 		renderDetails( { data: { ...starter, questions: [ nameQuestion ] } } );
 
 		expect( screen.getByRole( 'group', { name: 'Tell us about your site' } ) ).toBeVisible();
-		await userEvent.type( screen.getByRole( 'textbox', { name: nameQuestion.label } ), 'Private' );
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Private' );
 
 		const start = new URL(
 			screen.getByRole( 'link', { name: 'Start with this design' } ).getAttribute( 'href' ) ?? ''
@@ -758,27 +724,13 @@ describe( 'SiteStarterDetails', () => {
 		const link = within( dialog ).getByRole( 'link', { name: /Continue in Claude/ } );
 		expect( link.getAttribute( 'href' ) ).toMatch( /Private/ );
 		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
-		expect( screen.getByRole( 'textbox', { name: nameQuestion.label } ) ).toHaveValue( 'Private' );
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( 'Private' );
 	} );
 
-	it( 'asks the starter’s questions without a preview URL', () => {
-		renderDetails( { data: { ...starter, preview_url: '', questions: [ nameQuestion ] } } );
+	it( 'asks for a name without a preview URL', () => {
+		renderDetails( { data: { ...starter, preview_url: '' } } );
 
-		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toBeVisible();
-	} );
-
-	it( 'omits the fieldset when all question types are unknown', () => {
-		renderDetails( {
-			data: {
-				...starter,
-				preview_url: '',
-				questions: [ { ...nameQuestion, type: 'select' } as unknown as SiteStarterQuestion ],
-			},
-		} );
-
-		expect(
-			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
-		).not.toBeInTheDocument();
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toBeVisible();
 	} );
 
 	it( 'clears the answers when another starter opens', async () => {
@@ -811,24 +763,21 @@ describe( 'SiteStarterDetails', () => {
 
 		renderWithProvider( <Switcher />, { queryClient } );
 
-		await userEvent.type(
-			screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ),
-			'Crumbs'
-		);
+		await userEvent.type( screen.getByRole( 'textbox', { name: 'Site name' } ), 'Crumbs' );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Switch' } ) );
 
 		expect( screen.getByRole( 'heading', { level: 1, name: 'Coffee shop' } ) ).toBeVisible();
-		expect( screen.getByRole( 'textbox', { name: 'What’s your bakery called?' } ) ).toHaveValue(
-			''
-		);
+		expect( screen.getByRole( 'textbox', { name: 'Site name' } ) ).toHaveValue( '' );
 	} );
 
-	it( 'asks no questions when the starter has none', () => {
+	it( 'asks for a name and description when the starter has no questions', () => {
 		renderDetails();
 
-		expect(
-			screen.queryByRole( 'group', { name: 'Tell us about your site' } )
-		).not.toBeInTheDocument();
+		const group = within( screen.getByRole( 'group', { name: 'Tell us about your site' } ) );
+		expect( group.getAllByRole( 'textbox' ) ).toEqual( [
+			group.getByRole( 'textbox', { name: 'Site name' } ),
+			group.getByRole( 'textbox', { name: 'Site description' } ),
+		] );
 	} );
 
 	it( 'goes straight to signup from Start with this design when there are no questions', () => {

@@ -80,7 +80,7 @@ export function getStarterPrompt(
 
 export type StarterAnswer = { label: string; answer: string };
 
-export type StarterPromptSource = {
+type StarterPromptSource = {
 	slug: string;
 	questions: SiteStarterQuestion[];
 	answered?: StarterAnswer[];
@@ -134,72 +134,22 @@ function AgentLinks( { slug, questions, answered }: StarterPromptSource ) {
 
 type CopyStatus = 'copying' | 'copied' | 'failed' | 'recopied';
 
-/**
- * Copies the prompt, and says how it went. The write starts in the click handler while the browser
- * still has a user gesture. The app links work independently, even if the clipboard is blocked.
- */
-export function usePromptCopy( prompt: string ) {
-	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const [ status, setStatus ] = useState< CopyStatus | null >( null );
-	const attempt = useRef( 0 );
-
-	useEffect( () => {
-		if ( status === 'recopied' ) {
-			const timeout = setTimeout( () => setStatus( 'copied' ), COPIED_DURATION_MS );
-			return () => clearTimeout( timeout );
-		}
-	}, [ status ] );
-
-	const copyPrompt = async () => {
-		if ( status === 'copying' ) {
-			return;
-		}
-		const request = ++attempt.current;
-		setStatus( 'copying' );
-		try {
-			await navigator.clipboard.writeText( prompt );
-		} catch {
-			if ( request === attempt.current ) {
-				setStatus( 'failed' );
-			}
-			return;
-		}
-		if ( request === attempt.current ) {
-			setStatus( status === 'copied' || status === 'recopied' ? 'recopied' : 'copied' );
-			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
-		}
-	};
-
-	const reset = () => {
-		// A late clipboard response must not bring the status back.
-		attempt.current++;
-		setStatus( null );
-	};
-
-	return { status, copyPrompt, reset };
-}
-
-type AiHandoffProps = StarterPromptSource & {
-	/** The prompt to copy: the one any app can use. */
+type PromptModalProps = StarterPromptSource & {
 	prompt: string;
-	status: CopyStatus | null;
+	status: CopyStatus;
 	onCopy: () => void;
-	intro?: string;
+	onClose: () => void;
 };
 
-/**
- * The apps to open the prompt in, the prompt to copy or read, and the setup guide: the body of the
- * Build with AI dialog, and the AI half of Make it yours.
- */
-export function AiHandoff( {
+function PromptModal( {
 	slug,
 	questions,
 	answered,
 	prompt,
 	status,
 	onCopy,
-	intro,
-}: AiHandoffProps ) {
+	onClose,
+}: PromptModalProps ) {
 	const locale = useLocale();
 	const promptId = useId();
 	const promptRef = useRef< HTMLTextAreaElement >( null );
@@ -215,9 +165,26 @@ export function AiHandoff( {
 	}, [ expanded, status ] );
 
 	return (
-		<>
+		<Modal
+			className="site-starter-prompt-modal"
+			overlayClassName="site-starter-prompt-modal__overlay"
+			__experimentalHideHeader
+			contentLabel={ __( 'Build with AI' ) }
+			onRequestClose={ onClose }
+		>
+			<div className="site-starter-prompt-modal__header">
+				<h2>{ __( 'Build with AI' ) }</h2>
+				<Button
+					className="site-starter-prompt-modal__close"
+					__next40pxDefaultSize
+					size="compact"
+					icon={ close }
+					label={ __( 'Close' ) }
+					onClick={ onClose }
+				/>
+			</div>
 			<p className="site-starter-prompt-modal__intro">
-				{ intro ?? __( 'Choose an app to start a chat about this design.' ) }
+				{ __( 'Choose an app to start a chat about this design.' ) }
 			</p>
 			<AgentLinks slug={ slug } questions={ questions } answered={ answered } />
 
@@ -229,7 +196,6 @@ export function AiHandoff( {
 						className={ copied ? 'is-copied' : undefined }
 					/>
 					<span>
-						{ ! status && __( 'Your prompt' ) }
 						{ status === 'copied' && __( 'Prompt copied to your clipboard' ) }
 						{ status === 'recopied' && __( 'Prompt copied again' ) }
 						{ status === 'copying' && __( 'Copying prompt…' ) }
@@ -282,52 +248,50 @@ export function AiHandoff( {
 					{ __( 'Connect any AI to WordPress.com' ) }
 				</ExternalLink>
 			</p>
-		</>
-	);
-}
-
-type PromptModalProps = StarterPromptSource & {
-	prompt: string;
-	status: CopyStatus;
-	onCopy: () => void;
-	onClose: () => void;
-};
-
-function PromptModal( { prompt, status, onCopy, onClose, ...source }: PromptModalProps ) {
-	return (
-		<Modal
-			className="site-starter-prompt-modal"
-			overlayClassName="site-starter-prompt-modal__overlay"
-			__experimentalHideHeader
-			contentLabel={ __( 'Build with AI' ) }
-			onRequestClose={ onClose }
-		>
-			<div className="site-starter-prompt-modal__header">
-				<h2>{ __( 'Build with AI' ) }</h2>
-				<Button
-					className="site-starter-prompt-modal__close"
-					__next40pxDefaultSize
-					size="compact"
-					icon={ close }
-					label={ __( 'Close' ) }
-					onClick={ onClose }
-				/>
-			</div>
-			<AiHandoff { ...source } prompt={ prompt } status={ status } onCopy={ onCopy } />
 		</Modal>
 	);
 }
 
 /** The sidebar and full preview use the same handoff to the visitor's AI app. */
 export function StarterPrompt( {
+	slug,
+	questions,
+	answered,
 	className,
-	...source
 }: StarterPromptSource & { className?: string } ) {
-	const prompt = getStarterPrompt( source.slug, source.questions, {
-		answered: source.answered,
-	} );
+	const prompt = getStarterPrompt( slug, questions, { answered } );
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const { status, copyPrompt, reset } = usePromptCopy( prompt );
+	const [ status, setStatus ] = useState< CopyStatus | null >( null );
+	const attempt = useRef( 0 );
+
+	useEffect( () => {
+		if ( status === 'recopied' ) {
+			const timeout = setTimeout( () => setStatus( 'copied' ), COPIED_DURATION_MS );
+			return () => clearTimeout( timeout );
+		}
+	}, [ status ] );
+
+	// Start the write in the click handler while the browser still has a user gesture.
+	// The app links work independently, even if the browser declines clipboard access.
+	const copyPrompt = async () => {
+		if ( status === 'copying' ) {
+			return;
+		}
+		const request = ++attempt.current;
+		setStatus( 'copying' );
+		try {
+			await navigator.clipboard.writeText( prompt );
+		} catch {
+			if ( request === attempt.current ) {
+				setStatus( 'failed' );
+			}
+			return;
+		}
+		if ( request === attempt.current ) {
+			setStatus( status === 'copied' || status === 'recopied' ? 'recopied' : 'copied' );
+			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
+		}
+	};
 
 	return (
 		<>
@@ -350,11 +314,17 @@ export function StarterPrompt( {
 			</Button>
 			{ status && (
 				<PromptModal
-					{ ...source }
+					slug={ slug }
+					questions={ questions }
+					answered={ answered }
 					prompt={ prompt }
 					status={ status }
 					onCopy={ copyPrompt }
-					onClose={ reset }
+					onClose={ () => {
+						// A late clipboard response must not reopen the dialog.
+						attempt.current++;
+						setStatus( null );
+					} }
 				/>
 			) }
 		</>

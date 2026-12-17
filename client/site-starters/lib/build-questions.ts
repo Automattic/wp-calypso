@@ -13,13 +13,19 @@ export function getBuildQuestionTitle( { id, label }: SiteStarterQuestion ) {
 	}
 }
 
-export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
+function isSiteQuestion( question: SiteStarterQuestion ) {
+	const title = getBuildQuestionTitle( question );
+	return title === 'Site name' || title === 'Site description';
+}
+
+/**
+ * The site's name and description, neither required, so a visitor can start from the design with no
+ * answers at all. The starter's own questions are left to the AI prompt.
+ */
+export function getSiteQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
 	const name = questions.find( ( question ) => getBuildQuestionTitle( question ) === 'Site name' );
 	const description = questions.find(
 		( question ) => getBuildQuestionTitle( question ) === 'Site description'
-	);
-	const starterQuestions = questions.filter(
-		( question ) => question !== name && question !== description
 	);
 
 	return [
@@ -39,7 +45,15 @@ export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStart
 			placeholder: description?.placeholder ?? '',
 			required: false,
 		},
-		// Nothing is required yet: a visitor can start from the design with no answers at all.
-		...starterQuestions.map( ( question ) => ( { ...question, required: false } ) ),
+	];
+}
+
+export function getBuildQuestions( questions: SiteStarterQuestion[] ): SiteStarterQuestion[] {
+	const starterQuestions = questions.filter( ( question ) => ! isSiteQuestion( question ) );
+
+	return [
+		...getSiteQuestions( questions ),
+		...starterQuestions.filter( ( question ) => question.required ),
+		...starterQuestions.filter( ( question ) => ! question.required ),
 	];
 }
