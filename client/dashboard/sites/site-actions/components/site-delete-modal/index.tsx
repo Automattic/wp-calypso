@@ -129,10 +129,13 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 function SiteDeleteConfirmContent( {
 	site,
 	isPreview,
+	restoresFreeSite,
 	onClose,
 }: {
 	site: Site;
 	isPreview: boolean;
+	/** Whether deleting this preview turns it back into the free site it was, rather than deleting it. */
+	restoresFreeSite: boolean;
 	onClose: () => void;
 } ) {
 	const router = useRouter();
@@ -141,11 +144,17 @@ function SiteDeleteConfirmContent( {
 	const mutation = useMutation(
 		isPreview
 			? withSnackbar( previewSiteDeleteMutation( site.ID ), {
-					success: sprintf(
-						/* translators: %s: site name */
-						__( '%s is being deleted.' ),
-						site.slug
-					),
+					success: restoresFreeSite
+						? sprintf(
+								/* translators: %s: site name */
+								__( '%s is going back to being a free site.' ),
+								site.slug
+							)
+						: sprintf(
+								/* translators: %s: site name */
+								__( '%s is being deleted.' ),
+								site.slug
+							),
 					error: { source: 'server' },
 				} )
 			: withSnackbar( siteDeleteMutation( site.ID ), {
@@ -222,13 +231,21 @@ function SiteDeleteConfirmContent( {
 					) }
 				</Text>
 			</Notice>
-			{ isPreview ? (
+			{ isPreview && restoresFreeSite && (
+				<Text as="p">
+					{ __(
+						'This site was a free site before it became a preview, so it goes back to being one, with its posts, pages and media. Its plugins, and a theme a free site can’t use, are removed. That takes a few minutes; then you can delete it.'
+					) }
+				</Text>
+			) }
+			{ isPreview && ! restoresFreeSite && (
 				<Text as="p">
 					{ __(
 						'This preview site and everything on it go offline within minutes. Deletion is irreversible.'
 					) }
 				</Text>
-			) : (
+			) }
+			{ ! isPreview && (
 				<>
 					<Text as="p">
 						{ __(
@@ -271,7 +288,7 @@ function SiteDeleteConfirmContent( {
 							isBusy={ mutation.isPending || mutation.isSuccess }
 							disabled={ formData.domain !== site.slug }
 						>
-							{ __( 'Delete site' ) }
+							{ restoresFreeSite ? __( 'Make it a free site' ) : __( 'Delete site' ) }
 						</Button>
 					</ButtonStack>
 				</Stack>
@@ -287,7 +304,11 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 	} );
 
 	// A preview site is a Free site on Atomic, but no plan is being removed from it.
-	const { isLoading: isLoadingPreview, isPreview } = useSiteIsPreview( site );
+	const {
+		isLoading: isLoadingPreview,
+		isPreview,
+		deleteRestoresFreeSite,
+	} = useSiteIsPreview( site );
 
 	const canBeDeleted =
 		isPreview ||
@@ -304,7 +325,12 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 		<Modal title={ title } size="medium" onRequestClose={ onClose }>
 			<Stack direction="column" gap="lg">
 				{ canBeDeleted ? (
-					<SiteDeleteConfirmContent site={ site } isPreview={ isPreview } onClose={ onClose } />
+					<SiteDeleteConfirmContent
+						site={ site }
+						isPreview={ isPreview }
+						restoresFreeSite={ deleteRestoresFreeSite }
+						onClose={ onClose }
+					/>
 				) : (
 					<SiteDeleteWarningContent site={ site } onClose={ onClose } />
 				) }

@@ -304,6 +304,7 @@ export default function SiteOverviewScreen( {
 				<PreviewSiteOverview
 					site={ site }
 					expiresAt={ preview.expiresAt }
+					endsAsFreeSite={ preview.endsAsFreeSite }
 					shareUrl={ preview.shareUrl }
 				/>
 			) }
