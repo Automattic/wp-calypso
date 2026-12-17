@@ -73,3 +73,34 @@ html.is-starter-preview-transition {
 		}
 	}
 }
+
+// The preview's frame morphs between sizes; the rest of the page holds still. Not while Full
+// preview is open or opening, or the hidden page preview would be drawn over it.
+html:not( .is-starter-preview-transition ):not( :has( .site-starter-preview-modal ) ) {
+	.site-starter-details__viewport .site-starter-preview,
+	.theme__sheet-web-preview.has-dock .theme-preview__frame-wrapper {
+		view-transition-name: preview-device;
+	}
+}
+
+html.is-preview-device-transition {
+	&::view-transition-group( preview-device ) {
+		overflow: clip;
+		animation-duration: 380ms;
+		animation-timing-function: cubic-bezier( 0.2, 0, 0, 1 );
+	}
+
+	&::view-transition-old( preview-device ),
+	&::view-transition-new( preview-device ) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top;
+		animation-duration: 240ms;
+	}
+
+	&::view-transition-old( root ),
+	&::view-transition-new( root ) {
+		animation: none;
+	}
+}

@@ -1,0 +1,67 @@
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-build-actions {
+	display: grid;
+	gap: 8px;
+	width: 100%;
+
+	.components-button {
+		justify-content: center;
+		gap: 8px;
+		border-radius: 4px;
+		font-size: rem( 14px );
+	}
+}
+
+.site-starter-build-actions__studio.components-button {
+	min-height: 48px;
+	font-size: rem( 15px );
+	font-weight: 500;
+}
+
+.site-starter-build-actions__agents {
+	display: grid;
+	// Fixed columns: an auto-fit grid reserves a second row while the sidebar measures it.
+	grid-template-columns: minmax( 0, 1fr ) minmax( 0, 1fr ) auto;
+	gap: 8px;
+
+	@media ( max-width: 400px ) {
+		grid-template-columns: minmax( 0, 1fr ) auto;
+
+		.site-starter-build-actions__more {
+			grid-area: 1 / 2;
+		}
+	}
+}
+
+.site-starter-build-actions__agent.components-button.is-secondary {
+	min-height: 44px;
+	padding-inline: 12px;
+	white-space: nowrap;
+	color: var( --studio-gray-100 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	img {
+		flex: none;
+	}
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
+}
+
+.site-starter-build-actions__more.components-button.is-secondary {
+	width: 44px;
+	min-height: 44px;
+	color: var( --studio-gray-80 );
+	box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
+		background: var( --studio-gray-0 );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+	}
+}

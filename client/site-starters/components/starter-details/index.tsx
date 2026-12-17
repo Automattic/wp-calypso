@@ -1,4 +1,5 @@
 import { siteStarterQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useLocalizeUrl } from '@automattic/i18n-utils';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
@@ -9,6 +10,7 @@ import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
+import { BuildActions, StudioButton } from 'calypso/site-starters/components/build-actions';
 import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/page-view-tracker';
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
@@ -22,7 +24,7 @@ import {
 	StarterPreviewDock,
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
-import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { getStarterPrompt, StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -104,6 +106,14 @@ function StarterTheme( { theme }: { theme: SiteStarterTheme } ) {
 	);
 }
 
+/**
+ * What WordPress Studio builds the site from. It isn't translated, since it's written for the agent.
+ */
+function getStarterStudioPrompt( { slug, title, theme }: SiteStarter ): string {
+	const onTheme = theme ? ` It uses the ${ theme.name } theme (${ theme.link }).` : '';
+	return `Build me a site like the "${ title }" starter from WordPress.com (https://wordpress.com/starters/${ slug }).${ onTheme }`;
+}
+
 function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
@@ -122,6 +132,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
 	const hasQuestions = customization.questions.length > 0;
 	const showFields = hasQuestions && ! isMobile && isCustomizing;
+	const hasBuildActions = isEnabled( 'site-starters/build-actions' );
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -266,40 +277,65 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
-							{ ! showFields && (
-								<div className="site-starter-details__options">
-									<h2>{ __( 'Make it yours' ) }</h2>
-									<p>
-										{ __(
-											'Open this starter in your AI app and tell it what you’d like to change.'
-										) }
-									</p>
-									<StarterPrompt slug={ slug } questions={ starter.questions } />
-								</div>
-							) }
-							{ hasQuestions && (
-								<Button
-									__next40pxDefaultSize
-									className="site-starter-details__customize-toggle"
-									variant={ showFields ? 'tertiary' : 'primary' }
-									aria-haspopup={ isMobile ? 'dialog' : undefined }
-									onClick={ showFields ? closeCustomization : openCustomization }
-								>
-									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
-									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
-								</Button>
-							) }
-							{ showFields && (
+							{ hasBuildActions ? (
+								<BuildActions
+									studioPrompt={ getStarterStudioPrompt( starter ) }
+									getAgentPrompt={ ( tool ) =>
+										getStarterPrompt( slug, starter.questions, {
+											namesQuestionTool: tool?.namesQuestionTool,
+										} )
+									}
+									onStudioClick={ () =>
+										recordSiteStartersEvent( 'calypso_site_starters_studio_click' )
+									}
+									onAgentClick={ ( tool ) =>
+										recordSiteStartersEvent( 'calypso_site_starters_prompt_open', { tool } )
+									}
+									onCopyClick={ () =>
+										recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' )
+									}
+								/>
+							) : (
 								<>
-									<StarterCustomize slug={ slug } customization={ customization } />
-									<StarterActions slug={ slug } formId={ customization.formId } />
+									{ ! showFields && (
+										<div className="site-starter-details__options">
+											<h2>{ __( 'Make it yours' ) }</h2>
+											<p>
+												{ __(
+													'Open this starter in your AI app and tell it what you’d like to change.'
+												) }
+											</p>
+											<StarterPrompt slug={ slug } questions={ starter.questions } />
+										</div>
+									) }
+									{ hasQuestions && (
+										<Button
+											__next40pxDefaultSize
+											className="site-starter-details__customize-toggle"
+											variant={ showFields ? 'tertiary' : 'primary' }
+											aria-haspopup={ isMobile ? 'dialog' : undefined }
+											onClick={ showFields ? closeCustomization : openCustomization }
+										>
+											<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
+											{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
+										</Button>
+									) }
+									{ showFields && (
+										<>
+											<StarterCustomize slug={ slug } customization={ customization } />
+											<StarterActions slug={ slug } formId={ customization.formId } />
+										</>
+									) }
+									{ ! hasQuestions && (
+										<StarterActions
+											className="site-starter-details__customize-toggle"
+											slug={ slug }
+										>
+											<Icon icon={ wordpress } size={ 22 } />
+											{ __( 'Build on WordPress.com' ) }
+										</StarterActions>
+									) }
 								</>
-							) }
-							{ ! hasQuestions && (
-								<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
-									<Icon icon={ wordpress } size={ 22 } />
-									{ __( 'Build on WordPress.com' ) }
-								</StarterActions>
 							) }
 						</div>
 					</aside>
@@ -337,10 +373,21 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 			{ previewModule && previewSrc && (
 				<previewModule.StarterPreviewModal
 					previewUrl={ preview_url }
-					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					questions={ starter.questions }
+					{ ...( hasBuildActions
+						? {
+								actions: (
+									<StudioButton
+										className="site-starter-preview-modal__start"
+										prompt={ getStarterStudioPrompt( starter ) }
+										onClick={ () =>
+											recordSiteStartersEvent( 'calypso_site_starters_studio_click' )
+										}
+									/>
+								),
+							}
+						: { slug, questions: starter.questions } ) }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }

@@ -20,6 +20,7 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { isWithinBreakpoint, subscribeIsWithinBreakpoint } from '@automattic/viewport';
 import { useQuery } from '@tanstack/react-query';
 import {
+	Button as WPButton,
 	MenuItem,
 	Dropdown,
 	Notice,
@@ -28,7 +29,7 @@ import {
 	privateApis,
 } from '@wordpress/components';
 import { createHigherOrderComponent } from '@wordpress/compose';
-import { chevronDown, chevronUp, Icon, external } from '@wordpress/icons';
+import { chevronDown, chevronUp, Icon, external, fullscreen } from '@wordpress/icons';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
 import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
@@ -71,6 +72,12 @@ import {
 import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
+import { BuildActions, StudioButton } from 'calypso/site-starters/components/build-actions';
+import {
+	PreviewDeviceToggle,
+	StarterPreviewDock,
+} from 'calypso/site-starters/components/starter-preview-dock';
+import { getPreviewFrameUrl } from 'calypso/site-starters/lib/preview-frame-url';
 import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -136,6 +143,12 @@ import ThemeStyleVariations from './theme-style-variations';
 import ThemeSupportTab from './theme-support-tab';
 
 import './style.scss';
+
+const loadFullPreview = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-site-starters-components-starter-preview-modal" */
+		'calypso/site-starters/components/starter-preview-modal'
+	);
 
 const loadJitm = () =>
 	import( /* webpackChunkName: "async-load-calypso-blocks-jitm" */ 'calypso/blocks/jitm' );
@@ -287,6 +300,8 @@ class ThemeSheet extends Component {
 	 * Its assigned to state to guarantee the initial state will be the same for SSR
 	 */
 	state = {
+		previewDevice: 'desktop',
+		fullPreview: null,
 		showUnlockStyleUpgradeModal: false,
 		isAtomicTransferCompleted: false,
 		isRedirectingToEditorWebPreview: false,
@@ -305,6 +320,13 @@ class ThemeSheet extends Component {
 	};
 
 	componentDidMount() {
+		// Fetch the full preview's code once the page is idle, so it opens without a wait.
+		if ( this.isBuildFlow() ) {
+			( window.requestIdleCallback ?? window.setTimeout )( () =>
+				loadFullPreview().catch( () => {} )
+			);
+		}
+
 		this.isThemeSelectedTask = window.location.hash === HOSTING_THEME_SELCETED_HASH;
 
 		this.scrollToTop();
@@ -645,6 +667,63 @@ class ThemeSheet extends Component {
 	}
 
 	/**
+	 * The page built around starting in Studio or an AI app. People signed in with a site picked keep
+	 * the page they know, where Activate puts the theme on that site, and so do paid partner themes.
+	 */
+	isBuildFlow = () =>
+		config.isEnabled( 'themes/build-actions' ) &&
+		! ( this.props.isLoggedIn && this.props.siteId ) &&
+		// Studio and a new site can't install partner or marketplace themes, which are bought.
+		! this.props.isExternallyManagedTheme;
+
+	getStudioPrompt = () =>
+		`Build me a site with the ${ this.props.name } theme from WordPress.com (https://wordpress.com/theme/${ this.props.themeId }).`;
+
+	getAgentPrompt = () =>
+		`Use the WordPress.com connector to create a new site with the ${ this.props.themeId } theme (https://wordpress.com/theme/${ this.props.themeId }). Then, ask the user what the site is for, and edit the text and images on the site to fit.`;
+
+	openFullPreview = () => {
+		this.props.recordTracksEvent( 'calypso_theme_sheet_full_preview_click', {
+			theme: this.props.themeId,
+		} );
+		// If the chunk is gone, say after a deploy, the demo opens in a new tab instead.
+		loadFullPreview().then(
+			( fullPreview ) => this.setState( { fullPreview } ),
+			() => window.open( this.props.demoUrl, '_blank', 'noopener,noreferrer' )
+		);
+	};
+
+	renderFullPreview = () => {
+		const { demoUrl, name, themeId } = this.props;
+		const { fullPreview, previewDevice } = this.state;
+		if ( ! fullPreview || ! demoUrl ) {
+			return null;
+		}
+		return (
+			<fullPreview.StarterPreviewModal
+				title={ name }
+				src={ getPreviewFrameUrl( demoUrl ) ?? demoUrl }
+				previewUrl={ demoUrl }
+				device={ previewDevice }
+				onDeviceChange={ ( device ) => this.setState( { previewDevice: device } ) }
+				onClose={ () => this.setState( { fullPreview: null } ) }
+				actions={
+					<StudioButton
+						className="site-starter-preview-modal__start"
+						prompt={ this.getStudioPrompt() }
+						onClick={ () =>
+							this.props.recordTracksEvent( 'calypso_theme_sheet_use_theme_studio_click', {
+								theme: themeId,
+								source: 'full_preview',
+							} )
+						}
+					/>
+				}
+			/>
+		);
+	};
+
+	/**
 	 * Render web preview for wpcom themes.
 	 */
 	renderWebPreview = () => {
@@ -665,6 +744,70 @@ class ThemeSheet extends Component {
 		const iframeToken = themeId;
 		if ( typeof document !== 'undefined' ) {
 			iframeToken.concat( '-', getTracksAnonymousUserId() ?? siteSlug );
+		}
+
+		if ( this.isBuildFlow() ) {
+			// Clicking the preview opens Full preview too; keyboard users have the button in the dock.
+			// The full preview sits outside it, so its clicks don't bubble back up through the portal.
+			return (
+				<>
+					{ /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */ }
+					<div
+						className={ clsx( 'theme__sheet-web-preview has-dock', {
+							'is-zoomable': this.shouldRenderPreviewButton(),
+						} ) }
+						data-device={ this.state.previewDevice }
+						// The screenshot shows at once, until the live site has loaded over it.
+						style={
+							this.props.screenshot
+								? {
+										'--theme-screenshot': `image-set(url(${ photon( this.props.screenshot, {
+											width: 1000,
+										} ) }) 1x, url(${ photon( this.props.screenshot, {
+											width: 1000,
+											zoom: 2,
+										} ) }) 2x)`,
+									}
+								: undefined
+						}
+						onClick={ ( e ) => {
+							if (
+								this.shouldRenderPreviewButton() &&
+								! e.target.closest( '.site-starter-preview-dock' )
+							) {
+								this.openFullPreview();
+							}
+						} }
+					>
+						<ThemeWebPreview
+							url={ url }
+							inlineCss={ baseStyleVariationInlineCss + selectedStyleVariationInlineCss }
+							iframeScaleRatio={ 0.75 }
+							iframeToken={ iframeToken }
+							isShowFrameBorder={ false }
+							isShowDeviceSwitcher={ false }
+						/>
+						<StarterPreviewDock className="theme__sheet-preview-dock" transitionActive={ false }>
+							<PreviewDeviceToggle
+								device={ this.state.previewDevice }
+								onChange={ ( previewDevice ) => this.setState( { previewDevice } ) }
+							/>
+							{ this.shouldRenderPreviewButton() && (
+								<WPButton
+									__next40pxDefaultSize
+									size="compact"
+									className="theme__sheet-full-preview"
+									onClick={ this.openFullPreview }
+								>
+									<Icon icon={ fullscreen } size={ 18 } />
+									{ translate( 'Full preview' ) }
+								</WPButton>
+							) }
+						</StarterPreviewDock>
+					</div>
+					{ this.renderFullPreview() }
+				</>
+			);
 		}
 
 		if ( ! this.shouldRenderPreviewButton() ) {
@@ -715,6 +858,7 @@ class ThemeSheet extends Component {
 
 	renderSectionContent = () => {
 		const { isPremium, supportDocumentation, themeId } = this.props;
+		const isBuildFlow = this.isBuildFlow();
 
 		return (
 			<div className="theme__sheet-content">
@@ -728,7 +872,7 @@ class ThemeSheet extends Component {
 				{ this.isLoaded() && (
 					<>
 						{ this.renderOverviewTab() }
-						{ ! isPremium && supportDocumentation && this.renderSetupTab() }
+						{ ! isBuildFlow && ! isPremium && supportDocumentation && this.renderSetupTab() }
 						<ThemeSupportTab themeId={ themeId } />
 					</>
 				) }
@@ -781,7 +925,7 @@ class ThemeSheet extends Component {
 						<span className="theme__sheet-main-info-tag">{ tag }</span>
 					</div>
 					<div className="theme__sheet-main-actions">
-						{ this.renderPreviewButton() }
+						{ ! this.isBuildFlow() && this.renderPreviewButton() }
 						{ shouldRenderButton &&
 							( this.shouldRenderUnlockStyleButton()
 								? this.renderUnlockStyleButton()
@@ -790,7 +934,7 @@ class ThemeSheet extends Component {
 					</div>
 					{ this.renderDisclaimer() }
 				</div>
-				{ ! retired && this.renderStyleVariations() }
+				{ ! retired && ! this.isBuildFlow() && this.renderStyleVariations() }
 			</div>
 		);
 	};
@@ -841,7 +985,8 @@ class ThemeSheet extends Component {
 	};
 
 	renderDescription = () => {
-		if ( this.props.descriptionLong ) {
+		// The narrow sidebar shows the short description; the long one carries screenshots.
+		if ( this.props.descriptionLong && ! this.isBuildFlow() ) {
 			// eslint-disable-next-line react/no-danger
 			return <div dangerouslySetInnerHTML={ { __html: this.props.descriptionLong } } />;
 		}
@@ -1000,6 +1145,23 @@ class ThemeSheet extends Component {
 		const shouldHideButton = retired && ( ! isActive || key !== 'customize' );
 		if ( shouldHideButton ) {
 			return null;
+		}
+
+		if ( ! isActive && this.isBuildFlow() ) {
+			const record = ( eventName, properties = {} ) =>
+				this.props.recordTracksEvent( eventName, { theme: this.props.themeId, ...properties } );
+			return (
+				<BuildActions
+					studioPrompt={ this.getStudioPrompt() }
+					getAgentPrompt={ this.getAgentPrompt }
+					onStudioClick={ () => record( 'calypso_theme_sheet_use_theme_studio_click' ) }
+					onAgentClick={ ( tool ) =>
+						record( 'calypso_theme_sheet_use_theme_agent_open', { tool } )
+					}
+					onCopyClick={ () => record( 'calypso_theme_sheet_use_theme_prompt_copy' ) }
+					onMoreClick={ () => record( 'calypso_theme_sheet_use_theme_more_click' ) }
+				/>
+			);
 		}
 
 		return (
@@ -1296,6 +1458,7 @@ class ThemeSheet extends Component {
 
 		const isRemoved = this.isRemoved();
 		const columnsClassName = clsx( 'theme__sheet-columns', {
+			'is-preview-first': this.isBuildFlow(),
 			'is-removed': isRemoved,
 		} );
 
@@ -1305,7 +1468,11 @@ class ThemeSheet extends Component {
 		];
 
 		return (
-			<Main className="theme__sheet">
+			<Main
+				className={ clsx( 'theme__sheet', {
+					'is-build-flow': this.isBuildFlow(),
+				} ) }
+			>
 				<QueryCanonicalTheme themeId={ this.props.themeId } siteId={ siteId } />
 				<QueryProductsList />
 				<QueryUserPurchases />
