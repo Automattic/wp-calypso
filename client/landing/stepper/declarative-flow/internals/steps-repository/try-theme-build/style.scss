@@ -28,6 +28,10 @@
 			cursor: default;
 		}
 
+		.mshots-image__loader {
+			background: var( --wp-components-color-gray-300, #ddd );
+		}
+
 		&.is-placeholder {
 			background: var( --wp-components-color-gray-100, #f0f0f0 );
 		}
