@@ -1583,24 +1583,24 @@ describe( 'Site Migration Flow', () => {
 				} );
 			} );
 
-			it.each( [ 'wordpress', 'wix' ] )(
-				'drops an import problem for another address (%s)',
-				( platform ) => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/non-wordpress-source'
-					);
-					const from = 'https://other-source.example.com';
-					const destination = runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
-						query: { importIssue: 'refused' },
-						dependencies: { action: 'continue', from, platform, staticSiteImportable: true },
-					} );
-					expect( destination ).toMatchDestination( {
-						step: STEPS.SITE_MIGRATION_CHECK,
-						query: { from, platform, importIssue: '', preview: '' },
-					} );
-				}
-			);
+			it.each( [
+				[ 'wordpress', '1' ],
+				[ 'wix', '' ],
+			] )( 'drops an import problem for another address (%s)', ( platform, preview ) => {
+				vi.spyOn( config, 'isEnabled' ).mockImplementation(
+					( flag ) => flag === 'migration/non-wordpress-source'
+				);
+				const from = 'https://other-source.example.com';
+				const destination = runNavigation( {
+					from: STEPS.SITE_MIGRATION_IDENTIFY,
+					query: { importIssue: 'refused' },
+					dependencies: { action: 'continue', from, platform, staticSiteImportable: true },
+				} );
+				expect( destination ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_CHECK,
+					query: { from, platform, importIssue: '', preview },
+				} );
+			} );
 
 			describe( 'signed out', () => {
 				it( 'defers the destination to PICK_SITE, as the account’s sites are unknown', () => {

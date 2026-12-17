@@ -1,11 +1,12 @@
 import {
 	sitePluginActivateMutation,
+	sitePluginsQuery,
 	sitePluginInstallMutation,
 	siteWordPressMigrationConfigurationQuery,
 	siteWordPressMigrationConfigureMutation,
 	siteWordPressMigrationRunMutation,
 } from '@automattic/api-queries';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
@@ -67,8 +68,15 @@ export function Connect( {
 	const jetpackBlogId = connectionOption?.can_install_via_jetpack
 		? connectionOption.jetpack_install_blog_id
 		: null;
-	const isInstalling = installPlugin.isPending || activatePlugin.isPending;
-	const hasInstalled = activatePlugin.isSuccess;
+	const queryClient = useQueryClient();
+	const [ isLookingForPlugin, setIsLookingForPlugin ] = useState( false );
+	const [ lookupFailed, setLookupFailed ] = useState( false );
+	// Active, it only needs connecting. Inactive, Jetpack can activate it instead of installing it.
+	const isActiveOnSource = connectionOption?.source_plugin_status === 'active';
+	const isInstalledOnSource = connectionOption?.source_plugin_status === 'inactive';
+	const isInstalling = installPlugin.isPending || activatePlugin.isPending || isLookingForPlugin;
+	const [ wasAlreadyActive, setWasAlreadyActive ] = useState( false );
+	const hasInstalled = activatePlugin.isSuccess || wasAlreadyActive;
 	const installError = installPlugin.error ?? activatePlugin.error;
 	const isConnected = !! connectionOption?.connected;
 	// A source that refused our key has the plugin, and its step has no install button to point to.
@@ -84,21 +92,55 @@ export function Connect( {
 			{ onSuccess: () => run.mutate( {} ) }
 		);
 
-	const installViaJetpack = ( blogId: number ) =>
+	const activateInstalled = ( blogId: number, pluginId: string ) =>
+		activatePlugin.mutate( { siteId: blogId, pluginId }, { onSuccess: () => refetch() } );
+
+	// Reads the source's plugin list for the migration plugin and activates it, unless it's already active.
+	const activateExisting = async ( blogId: number ) => {
+		setIsLookingForPlugin( true );
+		setLookupFailed( false );
+		try {
+			const { plugins } = await queryClient.fetchQuery( {
+				...sitePluginsQuery( blogId ),
+				staleTime: 0,
+			} );
+			const existing = plugins.find( ( { slug } ) => slug === MIGRATION_PLUGIN_SLUG );
+			if ( ! existing ) {
+				setLookupFailed( true );
+				return;
+			}
+			installPlugin.reset();
+			if ( existing.active ) {
+				setWasAlreadyActive( true );
+				refetch();
+			} else {
+				activateInstalled( blogId, existing.id ?? existing.name );
+			}
+		} catch {
+			setLookupFailed( true );
+		} finally {
+			setIsLookingForPlugin( false );
+		}
+	};
+
+	const installViaJetpack = ( blogId: number ) => {
+		// The source already has it, so there's nothing to install.
+		if ( isInstalledOnSource ) {
+			return activateExisting( blogId );
+		}
 		installPlugin.mutate(
 			{ siteId: blogId, pluginId: MIGRATION_PLUGIN_SLUG },
 			{
 				// The install replies with the plugin's file in `name`, and without an `id`.
-				onSuccess: ( { id, name } ) =>
-					activatePlugin.mutate(
-						{ siteId: blogId, pluginId: id ?? name },
-						{ onSuccess: () => refetch() }
-					),
+				onSuccess: ( { id, name } ) => activateInstalled( blogId, id ?? name ),
+				// It may have been put there since the configuration was read: use it.
+				onError: () => activateExisting( blogId ),
 			}
 		);
+	};
 
 	// The plugin connects itself shortly after it's activated, so look for that rather than waiting for a refocus.
-	const isAwaitingConnection = hasInstalled && ! isConnected;
+	const isAwaitingConnection = ( hasInstalled || isActiveOnSource ) && ! isConnected;
 	useEffect( () => {
 		if ( ! isAwaitingConnection ) {
 			return;
@@ -139,6 +181,8 @@ export function Connect( {
 		connectionOption,
 		isStarting,
 		isInstalling,
+		isInstalledOnSource,
+		isActiveOnSource,
 		onInstall: jetpackBlogId ? () => installViaJetpack( jetpackBlogId ) : undefined,
 		onRun: () => run.mutate( {} ),
 		onStart,
@@ -204,20 +248,24 @@ export function Connect( {
 					) }
 				</Notice>
 			) }
-			{ ( installPlugin.isError || activatePlugin.isError ) && (
-				<Notice variant="error" title={ __( 'We couldn’t install the plugin' ) }>
-					<Stack direction="column" gap="xs">
-						{ installError && <span>{ installError.message }</span> }
-						<span>
-							{ __(
-								'Select Install the plugin to try again, or use the help below to install it yourself.'
-							) }
-						</span>
-					</Stack>
-				</Notice>
-			) }
+			{ ( installPlugin.isError || activatePlugin.isError || lookupFailed ) &&
+				! isLookingForPlugin && (
+					<Notice variant="error" title={ __( 'We couldn’t install the plugin' ) }>
+						<Stack direction="column" gap="xs">
+							{ installError && <span>{ installError.message }</span> }
+							<span>
+								{ __(
+									'Select the button to try again, or use the help below to set up the plugin yourself.'
+								) }
+							</span>
+						</Stack>
+					</Notice>
+				) }
 			{ isAwaitingConnection && (
-				<Notice variant="info" title={ __( 'Plugin installed' ) }>
+				<Notice
+					variant="info"
+					title={ hasInstalled ? __( 'Plugin installed' ) : __( 'The plugin is active' ) }
+				>
 					{ createInterpolateElement(
 						__(
 							'We’re connecting it to WordPress.com. If this takes more than a moment, <link>connect it on your site</link>.'
@@ -338,6 +386,8 @@ function getConnectStep( {
 	connectionOption,
 	isStarting,
 	isInstalling,
+	isInstalledOnSource,
+	isActiveOnSource,
 	onInstall,
 	onRun,
 	onStart,
@@ -349,6 +399,10 @@ function getConnectStep( {
 	connectionOption?: WordPressMigrationSourceConnectionOption;
 	isStarting: boolean;
 	isInstalling: boolean;
+	// The source has the plugin but it isn't active, so the button activates it.
+	isInstalledOnSource: boolean;
+	// The plugin is active on the source but not connected, so there's nothing to install.
+	isActiveOnSource: boolean;
 	// Set when the source's Jetpack connection can install our plugin there, which a click does instead of a link.
 	onInstall?: () => void;
 	onRun: () => void;
@@ -428,6 +482,31 @@ function getConnectStep( {
 		};
 	}
 
+	let firstStep: ReactNode;
+	if ( onInstall && isInstalledOnSource ) {
+		firstStep = withDomain(
+			/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+			__(
+				'Select Activate the plugin. We’ll activate the Migrate to WordPress.com plugin on <domain /> for you.'
+			),
+			sourceAddress
+		);
+	} else if ( onInstall ) {
+		firstStep = withDomain(
+			/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+			__(
+				'Select Install the plugin. We’ll install and activate the Migrate to WordPress.com plugin on <domain /> for you.'
+			),
+			sourceAddress
+		);
+	} else {
+		firstStep = withDomain(
+			/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+			__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
+			sourceAddress
+		);
+	}
+
 	const install = {
 		title: __( 'Install our plugin to start the migration' ),
 		actions: (
@@ -440,7 +519,7 @@ function getConnectStep( {
 						disabled={ isInstalling }
 						onClick={ onInstall }
 					>
-						{ __( 'Install the plugin' ) }
+						{ isInstalledOnSource ? __( 'Activate the plugin' ) : __( 'Install the plugin' ) }
 					</Button>
 				) : (
 					linkButton( connectionOption?.install_url, __( 'Install the plugin ↗' ) )
@@ -451,19 +530,7 @@ function getConnectStep( {
 		),
 		isKeyInline: false,
 		steps: [
-			onInstall
-				? withDomain(
-						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
-						__(
-							'Select Install the plugin. We’ll install and activate the Migrate to WordPress.com plugin on <domain /> for you.'
-						),
-						sourceAddress
-					)
-				: withDomain(
-						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
-						__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
-						sourceAddress
-					),
+			firstStep,
 			...( onInstall
 				? [ __( 'We’ll connect it to WordPress.com and start the migration for you.' ) ]
 				: [
@@ -507,6 +574,28 @@ function getConnectStep( {
 			),
 			actions: startButton( onStart ),
 			connected: failure ? 'hint' : 'notice',
+		};
+	}
+
+	// Already active on the source, it connects itself shortly: the link to its settings page is for when it doesn't.
+	if ( isActiveOnSource ) {
+		return {
+			...install,
+			title: __( 'Connect our plugin to start the migration' ),
+			actions: (
+				<>
+					{ linkButton( connectionOption?.connect_url, __( 'Connect the plugin ↗' ) ) }
+					{ startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
+				</>
+			),
+			steps: [
+				withDomain(
+					/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+					__( 'On <domain />, open the plugin’s settings page and connect to WordPress.com.' ),
+					sourceAddress
+				),
+				__( 'Come back here and start the migration.' ),
+			],
 		};
 	}
 

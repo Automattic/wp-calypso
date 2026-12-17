@@ -63,6 +63,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { PerformanceTrackerStop } from 'calypso/lib/performance-tracking';
 import ActivationModal from 'calypso/my-sites/themes/activation-modal';
 import {
+	canTryTheme,
 	localizeThemesPath,
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
@@ -1334,8 +1335,7 @@ class ThemeSheet extends Component {
 				<ThemeSiteSelectorModal
 					isOpen={ this.state.isSiteSelectorModalVisible }
 					newSiteTheme={
-						[ 'free', 'personal', 'premium' ].includes( this.props.themeTier?.slug ) &&
-						/^(pub|premium)\//.test( this.props.stylesheet ?? '' )
+						! this.props.retired && canTryTheme( this.props.stylesheet, this.props.themeTier?.slug )
 							? this.props.themeId
 							: undefined
 					}
