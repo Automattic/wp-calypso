@@ -212,14 +212,17 @@ function AiChatExample( { siteName }: { siteName: string } ) {
 	);
 }
 
-/** The Overview of a preview site: launching it, when it is deleted, and what its owner can do until then. */
+/** The Overview of a preview site: launching it, when it ends, and what its owner can do until then. */
 export default function PreviewSiteOverview( {
 	site,
 	expiresAt,
+	endsAsFreeSite = false,
 	shareUrl,
 }: {
 	site: Site;
 	expiresAt: Date;
+	/** Whether it becomes a free site when it ends unbought, rather than being deleted. */
+	endsAsFreeSite?: boolean;
 	shareUrl?: string;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
@@ -300,11 +303,19 @@ export default function PreviewSiteOverview( {
 								) }
 							</HStack>
 							<Text as="p" variant="muted">
-								{ sprintf(
-									/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
-									__( 'We’ll keep it until %s, and every edit gives you more time.' ),
-									formatDate( expiresAt, locale, { dateStyle: 'long' } )
-								) }
+								{ endsAsFreeSite
+									? sprintf(
+											/* translators: %s: the date the preview site becomes a free site, e.g. "January 13, 2027" */
+											__(
+												'Without a plan, it becomes a free site on %s, without its plugins. Every edit gives you more time.'
+											),
+											formatDate( expiresAt, locale, { dateStyle: 'long' } )
+										)
+									: sprintf(
+											/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
+											__( 'We’ll keep it until %s, and every edit gives you more time.' ),
+											formatDate( expiresAt, locale, { dateStyle: 'long' } )
+										) }
 							</Text>
 						</VStack>
 					</VStack>

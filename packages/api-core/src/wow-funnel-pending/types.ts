@@ -19,8 +19,19 @@ export interface WowFunnelPreviewSite {
 	site_slug: string;
 	/** The address that lets visitors past Coming Soon; empty until the preview's first build is done. */
 	share_url?: string;
-	/** When the preview is deleted unless it is bought, in Unix seconds; each build and edit moves it later. */
+	/** When the preview ends unless it is bought, in Unix seconds; each build and edit moves it later. */
 	expires_at: number;
+	/**
+	 * What happens at `expires_at` unless it is bought: it is deleted, or it goes back to being a
+	 * free site that keeps its posts, pages and media (a preview an agent made). Absent from servers
+	 * that predate it, where a preview is always deleted.
+	 */
+	at_end?: 'deleted' | 'free_site';
+	/**
+	 * What its owner deleting it does: it is deleted, or, for a free site its owner turned into a
+	 * preview, it goes back to being that free site. Absent from servers that predate it.
+	 */
+	on_delete?: 'deleted' | 'free_site';
 	/** Where its owner buys it, chosen by how it was built; absent for a preview of changes to a live site. */
 	launch_url?: string;
 	/** The themes it was asked to install; absent when none were. */

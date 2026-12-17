@@ -102,6 +102,35 @@ describe( '<PlanCard>', () => {
 		);
 	} );
 
+	test( 'tells the owner of a preview an agent made that it becomes a free site', async () => {
+		const preview = {
+			...site,
+			slug: 'test.wpcomstaging.com',
+			plan: { is_free: true },
+		} as Site;
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/wow-funnel/pending' )
+			.query( true )
+			.reply( 200, {
+				preview_sites: [
+					{
+						blog_id: preview.ID,
+						site_slug: preview.slug,
+						expires_at: Date.UTC( 2026, 11, 16, 12 ) / 1000,
+						at_end: 'free_site',
+					},
+				],
+			} );
+		mockMediaStorage().reply( 200, mediaStorage );
+
+		render( <PlanCard site={ preview } /> );
+
+		expect(
+			await screen.findByText( /becomes a free site on December 16, 2026, without its plugins/ )
+		).toBeVisible();
+		expect( screen.queryByText( /deleted/ ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'links a preview to where WordPress.com says to buy it', async () => {
 		const preview = {
 			...site,

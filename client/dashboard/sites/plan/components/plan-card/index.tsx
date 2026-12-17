@@ -212,29 +212,42 @@ function WpcomStagingSitePlanCard( { site }: { site: Site } ) {
 	);
 }
 
-// A preview reads as a Free site, but it is not one to upgrade: it is deleted unless a plan is
-// bought for it, on the date the server gives.
+// A preview reads as a Free site, but it is not one to upgrade: unless a plan is bought for it,
+// on the date the server gives, it is deleted, or, for one an agent made, it becomes a free site.
 function PreviewPlanCard( {
 	site,
 	expiresAt,
+	endsAsFreeSite,
 	launchUrl,
 }: {
 	site: Site;
 	expiresAt: Date;
+	endsAsFreeSite: boolean;
 	launchUrl?: string;
 } ) {
 	const locale = useLocale();
+	const date = formatDate( expiresAt, locale, { dateStyle: 'long' } );
 
 	return (
 		<OverviewCard
 			title={ __( 'Plan' ) }
 			icon={ wordpress }
 			heading={ __( 'Preview' ) }
-			description={ sprintf(
-				/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
-				__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
-				formatDate( expiresAt, locale, { dateStyle: 'long' } )
-			) }
+			description={
+				endsAsFreeSite
+					? sprintf(
+							/* translators: %s: the date the preview site becomes a free site, e.g. "December 16, 2026" */
+							__(
+								'Choose a plan to keep your site as it is. Without one, it becomes a free site on %s, without its plugins.'
+							),
+							date
+						)
+					: sprintf(
+							/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
+							__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
+							date
+						)
+			}
 			externalLink={ getPreviewBuyUrl( site, launchUrl ) }
 			tracksId="site-overview-plan"
 			bottom={ <SitePlanStats site={ site } /> }
@@ -269,7 +282,12 @@ export default function PlanCard( { site }: { site: Site } ) {
 	const purchase = purchases?.find( ( sitePurchase ) => sitePurchase.ID === plan?.id );
 
 	// Until this answers, a preview would read as a Free site.
-	const { isLoading: isLoadingPreview, expiresAt, launchUrl } = useSiteIsPreview( site );
+	const {
+		isLoading: isLoadingPreview,
+		expiresAt,
+		endsAsFreeSite,
+		launchUrl,
+	} = useSiteIsPreview( site );
 
 	const isLoading = isLoadingPlan || isLoadingPurchases || isLoadingPreview;
 
@@ -286,7 +304,14 @@ export default function PlanCard( { site }: { site: Site } ) {
 	}
 
 	if ( expiresAt ) {
-		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } launchUrl={ launchUrl } />;
+		return (
+			<PreviewPlanCard
+				site={ site }
+				expiresAt={ expiresAt }
+				endsAsFreeSite={ endsAsFreeSite }
+				launchUrl={ launchUrl }
+			/>
+		);
 	}
 
 	return (
