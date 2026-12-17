@@ -301,8 +301,8 @@ export default function PreviewSiteOverview( {
 							</HStack>
 							<Text as="p" variant="muted">
 								{ sprintf(
-									/* translators: %s: the date the preview site is deleted, e.g. "January 13, 2027" */
-									__( 'We’ll keep it until %s, and every edit gives you more time.' ),
+									/* translators: %s: the date the preview site expires, e.g. "January 13, 2027" */
+									__( 'Expires on %s' ),
 									formatDate( expiresAt, locale, { dateStyle: 'long' } )
 								) }
 							</Text>
