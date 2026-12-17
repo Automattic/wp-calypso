@@ -98,7 +98,7 @@ describe( 'WordPressMigration', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
 		nock( 'https://s0.wp.com' )
-			.head( /^\/mshots\/v1\// )
+			.get( /^\/mshots\/v1\// )
 			.reply( 200 )
 			.persist();
 	} );

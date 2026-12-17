@@ -10,8 +10,8 @@ import './split-layout.scss';
 
 const MAX_SCREENSHOT_ATTEMPTS = 8;
 
-// The screenshot service answers with a placeholder until it has taken the shot, which it marks with a redirect, so
-// ask again until it's ready, rather than leaving the placeholder up.
+// The screenshot service answers with an animated placeholder until it has taken the shot, sometimes through a
+// redirect, so ask again until a real image comes back, rather than leaving the placeholder up.
 function SourceScreenshot( { sourceAddress }: { sourceAddress: string } ) {
 	const src = `https://s0.wp.com/mshots/v1/${ encodeURIComponent(
 		`https://${ sourceAddress }`
@@ -28,11 +28,14 @@ function SourceScreenshot( { sourceAddress }: { sourceAddress: string } ) {
 			async () => {
 				try {
 					const response = await fetch( `${ src }&countToRefresh=${ attempt }`, {
-						method: 'HEAD',
 						cache: 'no-cache',
 						signal: controller.signal,
 					} );
-					if ( response.ok && ! response.redirected ) {
+					if (
+						response.ok &&
+						! response.redirected &&
+						! response.headers.get( 'content-type' )?.includes( 'gif' )
+					) {
 						setIsReady( true );
 					} else {
 						setAttempt( attempt + 1 );
@@ -77,32 +80,29 @@ export function MigrationSplitLayout( {
 	children?: React.ReactNode;
 } ) {
 	return (
-		<div className="wordpress-migration-split">
-			<Stack
-				gap="lg"
-				align="center"
-				justify="flex-start"
-				className="wordpress-migration-split__top-bar"
-			>
-				<Stack gap="xs" align="center" justify="flex-start">
-					<WordPressLogo size={ 24 } />
-					<span className="wordpress-migration-split__wordmark">{ __( 'WordPress.com' ) }</span>
+		<div className="wordpress-migration-page wordpress-migration-split">
+			<div className="wordpress-migration-split__column">
+				<Stack
+					gap="lg"
+					align="center"
+					justify="flex-start"
+					className="wordpress-migration-page__top-bar"
+				>
+					<MigrationLogo />
+					{ back && (
+						<Button
+							__next40pxDefaultSize
+							size="compact"
+							variant="tertiary"
+							icon={ isRTL() ? chevronRight : chevronLeft }
+							disabled={ back.disabled }
+							onClick={ back.onClick }
+							href={ back.href }
+						>
+							{ back.label }
+						</Button>
+					) }
 				</Stack>
-				{ back && (
-					<Button
-						__next40pxDefaultSize
-						size="compact"
-						variant="tertiary"
-						icon={ isRTL() ? chevronRight : chevronLeft }
-						disabled={ back.disabled }
-						onClick={ back.onClick }
-						href={ back.href }
-					>
-						{ back.label }
-					</Button>
-				) }
-			</Stack>
-			<div className="wordpress-migration-split__body">
 				<main className="wordpress-migration-split__content">
 					<Stack direction="column" gap="xl">
 						<Stack direction="column" gap="md">
@@ -114,15 +114,27 @@ export function MigrationSplitLayout( {
 						{ children }
 					</Stack>
 				</main>
-				{ sourceAddress && (
-					<aside className="wordpress-migration-split__panel" aria-hidden="true">
-						<div className="wordpress-migration-split__frame">
-							<div className="wordpress-migration-split__address">{ sourceAddress }</div>
-							<SourceScreenshot sourceAddress={ sourceAddress } />
-						</div>
-					</aside>
-				) }
 			</div>
+			{ sourceAddress && (
+				<aside className="wordpress-migration-split__panel" aria-hidden="true">
+					<div className="wordpress-migration-split__frame">
+						<div className="wordpress-migration-split__address">{ sourceAddress }</div>
+						<SourceScreenshot sourceAddress={ sourceAddress } />
+					</div>
+				</aside>
+			) }
 		</div>
+	);
+}
+
+/**
+ * The logo and name that stand in for the dashboard's sidebar and omnibar.
+ */
+export function MigrationLogo() {
+	return (
+		<Stack gap="xs" align="center" justify="flex-start">
+			<WordPressLogo size={ 24 } className="wordpress-migration-page__logo" />
+			<span className="wordpress-migration-page__wordmark">{ __( 'WordPress.com' ) }</span>
+		</Stack>
 	);
 }

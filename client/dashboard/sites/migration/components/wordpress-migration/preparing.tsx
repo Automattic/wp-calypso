@@ -1,8 +1,7 @@
-import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Progress, Stack } from '@wordpress/ui';
-
+import { MigrationLogo } from './split-layout';
 import './split-layout.scss';
 
 /**
@@ -11,28 +10,22 @@ import './split-layout.scss';
  */
 export function PreparingMigration() {
 	return (
-		<div className="wordpress-migration-split">
-			<Stack
-				gap="xs"
-				align="center"
-				justify="flex-start"
-				className="wordpress-migration-split__top-bar"
-			>
-				<WordPressLogo size={ 24 } />
-				<span className="wordpress-migration-split__wordmark">{ __( 'WordPress.com' ) }</span>
+		<div className="wordpress-migration-page">
+			<Stack className="wordpress-migration-page__top-bar">
+				<MigrationLogo />
 			</Stack>
 			<Stack
 				direction="column"
 				gap="xl"
 				align="center"
 				justify="center"
-				className="wordpress-migration-split__loader"
+				className="wordpress-migration-page__loader"
 			>
 				<Heading level={ 1 } className="wordpress-migration-split__title">
 					{ __( 'Setting up your new site' ) }
 				</Heading>
 				<Progress.Root
-					className="wordpress-migration-split__loader-bar"
+					className="wordpress-migration-page__loader-bar"
 					aria-label={ __( 'Setting up your new site' ) }
 					value={ null }
 				>
