@@ -66,7 +66,7 @@ export function PreviewDomainField( {
 		};
 	}, [ isInlineSearch ] );
 
-	const label = String( translate( 'Change domain' ) );
+	const label = String( translate( 'Change your domain' ) );
 	const renderAddress = ( open: () => void ) => (
 		<button
 			type="button"
