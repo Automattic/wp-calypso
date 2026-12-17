@@ -30,7 +30,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   let port = null, active = false, complete = false, finishing = false, early = false, starter = false;
-  let dealt = 0, nextDeal = 0;
+  let dealt = 0, nextDeal = 0, deckEnd = 0;
   let version = 0, bytes = 0, frame = 0, disposed = false;
   let waitingText = '', nextPageText = '', imageErrorText = '';
   let homeReady = false, hasPlaceholders = false, homeTimer = null;
@@ -480,14 +480,23 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     [[0,0,-4,.82]],
     [[-11,-8,-5,.67],[13,11,6,.61]],
     [[-13,-11,-4,.62],[20,-11,8,.48],[-4,16,2,.54]],
-    [[-13.5,-11,-5,.62],[25,-20,7,.395],[-23.5,22,5,.41],[8,21,-4,.445],[25,8,8,.375]]
+    [[-13.5,-11,-5,.62],[25,-20,7,.395],[-23.5,22,5,.41],[8,21,-4,.445]]
   ];
   const portraitSlots=[
     [[0,0,-4,.88]],
     [[-5,-23,-5,.8],[10,23,6,.71]],
     [[-5,-31,-5,.78],[12,1,7,.64],[-10,33,-4,.67]],
-    [[-6,-36,-5,.76],[14,-12,7,.6],[-16,17,5,.54],[9,37,-4,.64],[19,12,8,.49]]
+    [[-6,-36,-5,.76],[14,-12,7,.6],[-16,17,5,.54],[9,37,-4,.64]]
   ];
+  // Continue below the directory composition, alternating the tilt and offset every row.
+  function nextDeckSlot(index,portrait) {
+    const right=index%2===1;
+    const row=Math.floor(index/2);
+    const offset=row%2?-3:3;
+    if (portrait) return [(right?12:-12)+offset,68+31*index,right?5:-5,.62];
+    const angle=(right?5:-5)*(row%2?-1:1);
+    return [(right?20:-20)+offset,57+37*row+(right?7:0),angle,right ? .42 : .44];
+  }
   function waitingForImages(page) {
     if (page.imageIds.some(id=>!resourceUrl(id) && !failedImages.has(id))) return true;
     const images=page.root.querySelectorAll('img[data-preview-image]:not([data-preview-loaded]):not([data-preview-error])');
@@ -495,7 +504,6 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   }
   function layoutDeck() {
     scene.dataset.presentation=presentation;
-    scene.style.height='';
     // Measure before unhiding a card, so it never transitions from its unscaled size.
     const width=viewport.clientWidth,height=viewport.clientHeight;
     const now=performance.now(), moving=!media.matches && !complete;
@@ -558,16 +566,23 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const layouts=portrait?portraitSlots:deckSlots;
     const slots=layouts[Math.min(companions.length,layouts.length-1)];
     const center='translate('+(-WIDTH/2)+'px,'+(-CARD_HEIGHT/2)+'px)';
+    let bottom=height;
     cards.forEach((page,index)=>{
       if (!page) return;
-      // On a longer site, start another layer around the cover.
-      const slot=index===0?0:1+(index-1)%(slots.length-1);
-      const [dx,dy,angle,scale]=slots[slot];
-      const tilt=index<slots.length?angle:angle+(index%2?4:-4);
+      const [dx,dy,angle,scale]=slots[index] || nextDeckSlot(index-slots.length,portrait);
       const x=width/2+size*dx/100, y=height/2+size*dy/(portrait?100:160);
       page.position.style.zIndex=String(index===0?2:index===1?1:index+1);
-      page.position.style.transform='translate('+x+'px,'+y+'px) rotate('+tilt+'deg) scale('+size*scale/WIDTH+') '+center;
+      page.position.style.transform='translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+size*scale/WIDTH+') '+center;
+      if (!page.position.hidden) {
+        // Leave room for the rotated corners and the shadow below the last card.
+        bottom=Math.max(bottom,Math.ceil(y+size*scale*.38+height*.05));
+      }
     });
+    const follow=!tourInterrupted && (cameraFrame || viewport.scrollTop>=deckEnd-2);
+    scene.style.height=bottom+'px';
+    const end=bottom-height;
+    if (active && follow && end!==deckEnd) glideTo(end,DEAL_INTERVAL);
+    deckEnd=end;
     return Promise.resolve();
   }
   function layout(animate,duration=360) {
@@ -602,6 +617,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const mainHeight=Math.max(1,usable-(companionHeight?companionHeight+gap:0));
     const mainWidth=Math.max(1,companions.length && !narrow?(width-gap)/1.6:Math.min(936,width));
     const moves=[],placements=[];
+    if (starter && presentation==='returning' && !tourInterrupted) moves.push(glideTo(0,duration));
     function place(page,x,y,scale) {
       const old=page.position.style.transform;
       const transform='translate('+x+'px,'+y+'px) scale('+scale+')';

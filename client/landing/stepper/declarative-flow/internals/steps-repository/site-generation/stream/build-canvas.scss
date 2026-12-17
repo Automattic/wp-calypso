@@ -135,6 +135,12 @@ $site-generation-half-beat: 1400ms;
 // Without a design brief to fade out, the starter deck handles its own entrance.
 .site-generation-canvas__site:only-child {
 	transition: none;
+
+	// Keep the iframe at the full canvas height during the mobile handoff.
+	.site-generation-live__html-preview {
+		display: grid;
+		grid-template: minmax( 0, 1fr ) / minmax( 0, 1fr );
+	}
 }
 
 .site-generation-canvas__design {

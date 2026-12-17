@@ -1004,6 +1004,66 @@ describe( 'homepage section presentation', () => {
 		expect( roots ).toHaveLength( 3 );
 	} );
 
+	it.each( [
+		[ 1090, 800 ],
+		[ 350, 476 ],
+	] )(
+		'extends the starter deck downward at %i × %i and follows new cards until a manual scroll',
+		async ( width, height ) => {
+			const viewport = document.querySelector< HTMLElement >( '.preview-viewport' )!;
+			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+			Object.defineProperty( viewport, 'clientWidth', { value: width } );
+			Object.defineProperty( viewport, 'clientHeight', { value: height } );
+			const routes = [
+				'/',
+				'/story/',
+				'/hours/',
+				'/team/',
+				'/visit/',
+				'/shop/',
+				'/events/',
+				'/join/',
+			];
+			send( { type: 'config', active: true, generating: true, complete: false, starter: true } );
+			const addPages = async ( from: number, to: number ) => {
+				send( { type: 'routes', routes: routes.slice( 0, to ) } );
+				routes.slice( from, to ).forEach( ( route ) => starterPage( route, true, 1 ) );
+				await vi.advanceTimersByTimeAsync( 2500 );
+			};
+			const positions = () =>
+				Array.from(
+					scene.querySelectorAll< HTMLElement >( '.preview-page:not([hidden])' ),
+					( card ) => card.style.transform
+				);
+
+			await addPages( 0, 4 );
+			const firstFour = positions();
+			expect( firstFour ).toHaveLength( 4 );
+			expect( viewport.scrollTop ).toBe( 0 );
+			await addPages( 4, 7 );
+			const seven = positions();
+			expect( seven.slice( 0, 4 ) ).toEqual( firstFour );
+			expect( seven ).toHaveLength( 7 );
+			const centers = seven.map( ( transform ) =>
+				Number( transform.match( /translate\([^,]+,\s*([\d.]+)px/ )?.[ 1 ] )
+			);
+			for ( let index = 4; index < centers.length; index++ ) {
+				expect( centers[ index ] ).toBeGreaterThan( Math.max( ...centers.slice( 0, index ) ) );
+			}
+			const bottom = parseFloat( scene.style.height );
+			expect( bottom ).toBeGreaterThan( height );
+			expect( viewport.scrollTop ).toBe( bottom - height );
+
+			viewport.dispatchEvent( new WheelEvent( 'wheel' ) );
+			viewport.scrollTop = 0;
+			await addPages( 7, 8 );
+			expect( parseFloat( scene.style.height ) ).toBeGreaterThan( bottom );
+			expect( viewport.scrollTop ).toBe( 0 );
+			send( { type: 'routes', routes: routes.slice( 0, 4 ) } );
+			expect( parseFloat( scene.style.height ) ).toBe( height );
+		}
+	);
+
 	it( 'drops unfilled slots when the starter roster shrinks or the host finishes', async () => {
 		const config = {
 			type: 'config',
