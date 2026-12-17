@@ -58,19 +58,24 @@ export default function SiteMigrationOverviewScreen( {
 		}
 	}, [ migrationInProgress, isWaitingForMigration, navigate, siteSlug, site.ID, queryClient ] );
 
+	// The WordPress steps lay out their own pages, without the dashboard's header.
+	if ( isWaitingForMigration ) {
+		return <PreparingMigration />;
+	}
+
+	if ( isWordPressMigration( site ) ) {
+		return <WordPressMigration site={ site } />;
+	}
+
 	return (
 		<PageLayout size="small" header={ <PageHeader title={ getSiteDisplayName( site ) } /> }>
-			{ isWaitingForMigration ? <PreparingMigration /> : <MigrationView site={ site } /> }
+			<MigrationView site={ site } />
 		</PageLayout>
 	);
 }
 
 // The WordPress views go by the migration type the site reports, the older ones by their flow sticker.
 function MigrationView( { site }: { site: Site } ) {
-	if ( isWordPressMigration( site ) ) {
-		return <WordPressMigration site={ site } />;
-	}
-
 	if ( isAssistedWordPressMigration( site ) ) {
 		return <AssistedWordPressMigration site={ site } />;
 	}

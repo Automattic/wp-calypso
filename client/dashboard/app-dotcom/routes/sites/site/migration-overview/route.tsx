@@ -35,6 +35,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 	},
 	getParentRoute: () => siteRoute,
 	path: 'migration-overview',
+	staticData: { isFullscreen: true },
 	validateSearch: ( search: Record< string, unknown > ) => ( {
 		// Set by the flow that just set the site up as a migration, which the site may not read as yet.
 		preparing: search.preparing === true || search.preparing === 'true' ? true : undefined,

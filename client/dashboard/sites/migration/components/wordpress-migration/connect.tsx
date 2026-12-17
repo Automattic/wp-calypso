@@ -15,11 +15,13 @@ import { Icon, chevronDown, chevronUp, published } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { ButtonStack } from '../../../../components/button-stack';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import ConfirmModal from '../../../../components/confirm-modal';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
-import { MigrationCard, StatusIcon, getChangeSourceUrl } from './migration-card';
+import { getChangeSourceUrl } from './migration-card';
+import { MigrationSplitLayout } from './split-layout';
 import type {
 	Site,
 	WordPressMigrationFinding,
@@ -42,7 +44,8 @@ export function Connect( {
 	note: React.ReactNode;
 	sourceAddress: string;
 	failure?: WordPressMigrationFinding;
-	// Starts the copy once the source reads as connected, for a migration that hasn't started yet.
+	// Starts the copy once the plugin we just installed reads as connected, for a migration that hasn't started yet.
+	// A source connected by hand waits for the button.
 	autoStart?: boolean;
 } ) {
 	const snackbar = { error: __( 'Failed to start the migration.' ) };
@@ -151,7 +154,7 @@ export function Connect( {
 
 	const hasAutoStarted = useRef( false );
 	useEffect( () => {
-		if ( ! autoStart || ! isConnected || failure || hasAutoStarted.current ) {
+		if ( ! autoStart || ! hasInstalled || ! isConnected || failure || hasAutoStarted.current ) {
 			return;
 		}
 		hasAutoStarted.current = true;
@@ -173,20 +176,22 @@ export function Connect( {
 		setHasSeenKey( true );
 	};
 
-	const { title, actions, steps, fallbacks, isKeyInline, connected } = getConnectStep( {
-		failure,
-		isConnected,
-		sourceAddress,
-		changeSourceUrl,
-		connectionOption,
-		isStarting,
-		isInstalling,
-		isInstalledOnSource,
-		isActiveOnSource,
-		onInstall: jetpackBlogId ? () => installViaJetpack( jetpackBlogId ) : undefined,
-		onRun: () => run.mutate( {} ),
-		onStart,
-	} );
+	const { title, description, actions, steps, fallbacks, isKeyInline, connected } = getConnectStep(
+		{
+			failure,
+			isConnected,
+			sourceAddress,
+			changeSourceUrl,
+			connectionOption,
+			isStarting,
+			isInstalling,
+			isInstalledOnSource,
+			isActiveOnSource,
+			onInstall: jetpackBlogId ? () => installViaJetpack( jetpackBlogId ) : undefined,
+			onRun: () => run.mutate( {} ),
+			onStart,
+		}
+	);
 
 	const keyField = connectionOption && (
 		<ClipboardInputControl
@@ -197,16 +202,15 @@ export function Connect( {
 	);
 
 	return (
-		<MigrationCard
+		<MigrationSplitLayout
 			title={ title }
-			decoration={ <StatusIcon status="pending" /> }
+			description={ description }
+			sourceAddress={ sourceAddress }
 			back={ {
-				label: __( 'Change the address of the site you’re migrating from' ),
+				label: __( 'Back' ),
 				href: changeSourceUrl,
 				disabled: isStarting,
 			} }
-			actions={ actions }
-			note={ note }
 		>
 			{ /* What stopped the last run stays until the next one, even once the source reads as connected: it may still refuse. */ }
 			{ failure && (
@@ -274,11 +278,6 @@ export function Connect( {
 					) }
 				</Notice>
 			) }
-			{ connected === 'notice' && (
-				<Notice variant="success" title={ __( 'Plugin installed and connected' ) }>
-					{ __( 'Your site is connected to WordPress.com.' ) }
-				</Notice>
-			) }
 			{ /* Hidden, not removed: swapping it out under Google Translate can crash the page (react/react#11538). */ }
 			<Stack
 				direction="column"
@@ -329,7 +328,7 @@ export function Connect( {
 						onClick={ toggleFallbacks }
 						className="wordpress-migration__fallbacks-toggle"
 					>
-						{ __( 'Having trouble? Click here for help.' ) }
+						{ __( 'Having trouble connecting?' ) }
 					</Button>
 					{ isShowingFallbacks && connectionOption && (
 						<Stack direction="column" gap="lg" id={ fallbacksId }>
@@ -371,7 +370,13 @@ export function Connect( {
 					sourceAddress
 				) }
 			</ConfirmModal>
-		</MigrationCard>
+			{ actions && (
+				<ButtonStack justify="flex-start" wrap>
+					{ actions }
+				</ButtonStack>
+			) }
+			{ note }
+		</MigrationSplitLayout>
 	);
 }
 
@@ -409,6 +414,7 @@ function getConnectStep( {
 	onStart: () => void;
 } ): {
 	title: string;
+	description?: ReactNode;
 	actions: ReactNode;
 	steps: ReactNode[];
 	fallbacks: ReactNode[];
@@ -437,7 +443,7 @@ function getConnectStep( {
 			disabled={ ! connectionOption || isStarting }
 			onClick={ onClick }
 		>
-			{ label ?? __( 'Start the migration' ) }
+			{ label ?? __( 'Start copying' ) }
 		</Button>
 	);
 
@@ -446,12 +452,12 @@ function getConnectStep( {
 	// connected may be connected to another account.
 	if ( failure?.code === 'source_connection_failed' ) {
 		return {
-			title: __( 'Add the migration key' ),
+			title: __( 'Connect your site' ),
 			// Only a run: configuring again would forget what was accepted, like an unverified certificate.
 			actions: (
 				<>
 					{ linkButton( connectionOption?.manual_url, __( 'Open the migration key page ↗' ) ) }
-					{ startButton( onRun, __( 'The key is added, start the migration' ) ) }
+					{ startButton( onRun, __( 'The key is added, start copying' ) ) }
 				</>
 			),
 			isKeyInline: true,
@@ -461,7 +467,7 @@ function getConnectStep( {
 					__( 'On <domain />, copy the migration key into the plugin’s settings page.' ),
 					sourceAddress
 				),
-				__( 'Come back here and start the migration.' ),
+				__( 'Come back here to start copying.' ),
 			],
 			fallbacks: [
 				// The key page link goes to the usual wp-admin address, which some sites move or hide.
@@ -502,13 +508,13 @@ function getConnectStep( {
 	} else {
 		firstStep = withDomain(
 			/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
-			__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
+			__( 'Install and activate our plugin on <domain />, your current site.' ),
 			sourceAddress
 		);
 	}
 
 	const install = {
-		title: __( 'Install our plugin to start the migration' ),
+		title: __( 'Connect your site' ),
 		actions: (
 			<>
 				{ onInstall ? (
@@ -524,8 +530,7 @@ function getConnectStep( {
 				) : (
 					linkButton( connectionOption?.install_url, __( 'Install the plugin ↗' ) )
 				) }
-				{ ! onInstall &&
-					startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
+				{ ! onInstall && startButton( onStart, __( 'The plugin is connected, start copying' ) ) }
 			</>
 		),
 		isKeyInline: false,
@@ -534,8 +539,8 @@ function getConnectStep( {
 			...( onInstall
 				? [ __( 'We’ll connect it to WordPress.com and start the migration for you.' ) ]
 				: [
-						__( 'Open the plugin’s settings page and connect to WordPress.com.' ),
-						__( 'Come back here and start the migration.' ),
+						__( 'In the plugin, connect it to WordPress.com.' ),
+						__( 'Come back here to start copying.' ),
 					] ),
 		],
 		fallbacks: [
@@ -567,11 +572,17 @@ function getConnectStep( {
 	if ( isConnected ) {
 		return {
 			...install,
-			title: sprintf(
-				/* translators: %s: the domain of the site being migrated, e.g. example.com. */
-				__( 'Ready to migrate %s' ),
-				sourceAddress
-			),
+			// After a failed run the source may still refuse, so it isn't announced as ready.
+			title: failure ? __( 'Connect your site' ) : __( 'Plugin connected' ),
+			description: failure
+				? undefined
+				: withDomain(
+						/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+						__(
+							'We’re ready to copy <domain />. Your current site stays live and unchanged while we copy it.'
+						),
+						sourceAddress
+					),
 			actions: startButton( onStart ),
 			connected: failure ? 'hint' : 'notice',
 		};
@@ -581,11 +592,11 @@ function getConnectStep( {
 	if ( isActiveOnSource ) {
 		return {
 			...install,
-			title: __( 'Connect our plugin to start the migration' ),
+			title: __( 'Connect your site' ),
 			actions: (
 				<>
 					{ linkButton( connectionOption?.connect_url, __( 'Connect the plugin ↗' ) ) }
-					{ startButton( onStart, __( 'The plugin is connected, start the migration' ) ) }
+					{ startButton( onStart, __( 'The plugin is connected, start copying' ) ) }
 				</>
 			),
 			steps: [
@@ -594,7 +605,7 @@ function getConnectStep( {
 					__( 'On <domain />, open the plugin’s settings page and connect to WordPress.com.' ),
 					sourceAddress
 				),
-				__( 'Come back here and start the migration.' ),
+				__( 'Come back here to start copying.' ),
 			],
 		};
 	}

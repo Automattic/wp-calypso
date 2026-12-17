@@ -1,13 +1,14 @@
 import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { Progress, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
 import Grid from '../../../../components/grid';
+import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
-import { MigrationCard, StatusIcon } from './migration-card';
+import { MigrationSplitLayout } from './split-layout';
 import type { WordPressMigrationStatus } from '@automattic/api-core';
 import './style.scss';
 
@@ -39,55 +40,62 @@ export function Running( {
 	const currentStep = MIGRATION_STEPS.findIndex( ( { phases } ) => phases.includes( phase ) );
 
 	return (
-		<MigrationCard
-			title={ sprintf(
-				/* translators: %s: the domain of the site being migrated, e.g. example.com. */
-				__( 'Migrating %s' ),
-				sourceAddress
+		<MigrationSplitLayout
+			title={ __( 'Copying your site' ) }
+			description={ createInterpolateElement(
+				/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+				__(
+					'We’re copying <domain /> to WordPress.com. Your current site stays live and unchanged.'
+				),
+				{ domain: <code className="wordpress-migration__domain">{ sourceAddress }</code> }
 			) }
-			decoration={ <StatusIcon status="pending" /> }
-			actions={
-				<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
-					{ __( 'Have a question? Contact us' ) }
-				</Button>
-			}
-			note={
-				// Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538).
-				<Text key={ email ? 'email' : 'background' } variant="muted">
-					{ email
-						? createInterpolateElement(
-								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
-								__( 'You can leave this page. We’ll email <email /> when it’s done.' ),
-								{ email: <strong>{ email }</strong> }
-							)
-						: __(
-								'You can leave this page. The migration will continue running in the background.'
-							) }
-				</Text>
-			}
+			sourceAddress={ sourceAddress }
 		>
 			<Grid columns={ MIGRATION_STEPS.length } gap="sm">
 				{ MIGRATION_STEPS.map( ( { label }, index ) => {
 					const settledValue = index < currentStep ? 100 : 0;
 					return (
-						<Stack direction="column" gap="sm" key={ label }>
-							<Progress.Root
-								className="wordpress-migration__progress-bar"
-								aria-label={ label }
-								// No value animates the bar, which marks the step in progress.
-								value={ index === currentStep ? null : settledValue }
-							>
-								<Progress.Track>
-									<Progress.Indicator />
-								</Progress.Track>
-							</Progress.Root>
-							<Text variant="muted">{ label }</Text>
-						</Stack>
+						<Progress.Root
+							key={ label }
+							className="wordpress-migration__progress-bar"
+							aria-label={ label }
+							// No value animates the bar, which marks the step in progress.
+							value={ index === currentStep ? null : settledValue }
+						>
+							<Progress.Track>
+								<Progress.Indicator color="var( --wp-admin-theme-color )" />
+							</Progress.Track>
+						</Progress.Root>
 					);
 				} ) }
 			</Grid>
-			{ progress && <ProgressMessage message={ progress.message } /> }
-		</MigrationCard>
+			<Stack direction="column" gap="md">
+				{ MIGRATION_STEPS.map( ( { label }, index ) => (
+					<Stack key={ label } gap="md" align="center" justify="space-between">
+						<Text>{ label }</Text>
+						{ index < currentStep && <Text variant="muted">{ __( 'Done' ) }</Text> }
+						{ index === currentStep && progress && (
+							<ProgressMessage message={ progress.message } />
+						) }
+					</Stack>
+				) ) }
+			</Stack>
+			<Notice variant="info" title={ __( 'You can close this screen' ) }>
+				{ /* Keyed, so losing the email swaps the whole element; avoids a Google Translate DOM crash (react/react#11538). */ }
+				<span key={ email ? 'email' : 'background' }>
+					{ email
+						? createInterpolateElement(
+								/* translators: <email /> is the address we notify when the migration is ready, e.g. a@example.com. */
+								__( 'We’ll email <email /> when it’s done.' ),
+								{ email: <strong>{ email }</strong> }
+							)
+						: __( 'The migration will continue running in the background.' ) }
+				</span>
+			</Notice>
+			<Button variant="link" onClick={ () => setShowHelpCenter( true ) }>
+				{ __( 'Have a question? Contact us' ) }
+			</Button>
+		</MigrationSplitLayout>
 	);
 }
 

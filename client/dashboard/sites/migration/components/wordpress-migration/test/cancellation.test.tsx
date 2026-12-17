@@ -49,6 +49,10 @@ const openDialog = async () => {
 };
 
 beforeEach( () => {
+	nock( 'https://s0.wp.com' )
+		.head( /^\/mshots\/v1\// )
+		.reply( 200 )
+		.persist();
 	mockApi()
 		.get( base + '/configure' )
 		.query( true )

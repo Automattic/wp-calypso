@@ -1,26 +1,46 @@
-import { Button } from '@wordpress/components';
+import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Notice } from '../../../../components/notice';
-import { MigrationCard, StatusIcon } from './migration-card';
+import { Progress, Stack } from '@wordpress/ui';
+
+import './split-layout.scss';
 
 /**
- * The first step of a WordPress migration while its new site is still being set up: the same card, with the
- * start held back until the site reads as a migration and the real step takes its place.
+ * The first step of a WordPress migration while its new site is still being set up: a full page that waits, until
+ * the site reads as a migration and the real step takes its place.
  */
 export function PreparingMigration() {
 	return (
-		<MigrationCard
-			title={ __( 'Getting ready to migrate' ) }
-			decoration={ <StatusIcon status="pending" /> }
-			actions={
-				<Button __next40pxDefaultSize variant="primary" disabled isBusy>
-					{ __( 'Start the migration' ) }
-				</Button>
-			}
-		>
-			<Notice variant="info" title={ __( 'Setting up your new site' ) }>
-				{ __( 'We’re getting this site ready for your migration. This only takes a moment.' ) }
-			</Notice>
-		</MigrationCard>
+		<div className="wordpress-migration-split">
+			<Stack
+				gap="xs"
+				align="center"
+				justify="flex-start"
+				className="wordpress-migration-split__top-bar"
+			>
+				<WordPressLogo size={ 24 } />
+				<span className="wordpress-migration-split__wordmark">{ __( 'WordPress.com' ) }</span>
+			</Stack>
+			<Stack
+				direction="column"
+				gap="xl"
+				align="center"
+				justify="center"
+				className="wordpress-migration-split__loader"
+			>
+				<Heading level={ 1 } className="wordpress-migration-split__title">
+					{ __( 'Setting up your new site' ) }
+				</Heading>
+				<Progress.Root
+					className="wordpress-migration-split__loader-bar"
+					aria-label={ __( 'Setting up your new site' ) }
+					value={ null }
+				>
+					<Progress.Track>
+						<Progress.Indicator />
+					</Progress.Track>
+				</Progress.Root>
+			</Stack>
+		</div>
 	);
 }

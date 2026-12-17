@@ -6,6 +6,9 @@
 .wordpress-migration__progress-message {
 	position: relative;
 	overflow: hidden;
+	// A step's message sits at the end of its row, which a long one shouldn't push out of the column.
+	min-width: 0;
+	text-align: end;
 }
 
 .wordpress-migration__progress-message-line {
@@ -204,4 +207,13 @@
 		flex-direction: column;
 		align-items: flex-start;
 	}
+}
+
+// Without the sidebar, the steps that aren't laid out as a split page sit in a column of their own.
+.wordpress-migration__page {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 720px;
+	margin-inline: auto;
+	padding: 48px 16px;
 }
