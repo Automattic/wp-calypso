@@ -22,7 +22,7 @@ import {
 	StarterPreviewDock,
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
-import { getStarterPrompt, StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
 import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
@@ -109,7 +109,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const customization = useStarterCustomization( getSupportedQuestions( starter.questions ) );
-	const prompt = getStarterPrompt( slug, starter.questions );
 	const isMobile = useMediaQuery( '(max-width: 782px)' );
 	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
 	// would only flash it and lose the scroll position.
@@ -275,7 +274,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 											'Open this starter in your AI app and tell it what you’d like to change.'
 										) }
 									</p>
-									<StarterPrompt prompt={ prompt } />
+									<StarterPrompt slug={ slug } questions={ starter.questions } />
 								</div>
 							) }
 							{ hasQuestions && (
@@ -341,7 +340,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					slug={ slug }
 					title={ title }
 					src={ previewSrc }
-					prompt={ prompt }
+					questions={ starter.questions }
 					device={ device }
 					onDeviceChange={ setSelectedDevice }
 					onClose={ closeFullPreview }
