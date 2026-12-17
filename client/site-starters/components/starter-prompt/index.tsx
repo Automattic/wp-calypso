@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
-import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
 import type { SiteStarterQuestion } from '@automattic/api-core';
 
@@ -35,8 +34,8 @@ const AI_TOOLS = [
  * The message the AI app starts with. It isn't translated, since it's written for the agent.
  */
 export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[] ): string {
-	const labels = getSupportedQuestions( questions )
-		.filter( ( { label } ) => label.trim() )
+	const labels = questions
+		.filter( ( { type, label } ) => ( type === 'text' || type === 'textarea' ) && label.trim() )
 		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
 
 	const ask = labels.length

@@ -1,3 +1,4 @@
+import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { useWindowDimensions } from '@automattic/viewport';
 import { Button, Modal, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
@@ -41,6 +42,10 @@ export function StarterPreviewModal( {
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
+	const locale = useLocale();
+	const startUrl = new URL( localizeUrl( 'https://wordpress.com/start', locale ) );
+	startUrl.searchParams.set( 'starter', slug );
+
 	// On a narrow screen a full-width iframe would still render the mobile layout.
 	const minWidth = device === 'tablet' ? 768 : 1024;
 	const scale = device !== 'mobile' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
@@ -109,7 +114,9 @@ export function StarterPreviewModal( {
 						/>
 					</div>
 					<StarterPrompt className="site-starter-preview-modal__ask" prompt={ prompt } />
-					<StarterActions className="site-starter-preview-modal__start" slug={ slug } />
+					<StarterActions className="site-starter-preview-modal__start" href={ startUrl.href }>
+						{ __( 'Start with this design' ) }
+					</StarterActions>
 				</div>
 			</StarterPreviewDock>
 		</Modal>

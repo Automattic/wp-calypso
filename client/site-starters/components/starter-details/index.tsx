@@ -5,7 +5,7 @@ import { Button } from '@wordpress/components';
 import { useMediaQuery } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { arrowLeft, fullscreen, Icon, wordpress } from '@wordpress/icons';
+import { fullscreen, Icon, wordpress } from '@wordpress/icons';
 import { useCallback, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LocalizedLink } from 'calypso/my-sites/patterns/components/localized-link';
@@ -13,8 +13,6 @@ import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/pa
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
-import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
-import { StarterCustomizeDrawer } from 'calypso/site-starters/components/starter-customize-drawer';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
 import {
@@ -23,10 +21,8 @@ import {
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
 import { getStarterPrompt, StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
-import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
-import { useStarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
 import { getPreviewFrameUrl } from 'calypso/site-starters/lib/preview-frame-url';
 import { getCategoryPath, getStartersPath } from 'calypso/site-starters/paths';
 import { useSelector } from 'calypso/state';
@@ -101,11 +97,7 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const { slug, title, excerpt, content, images, categories, theme, preview_url } = starter;
 	const primaryCategory = categories[ 0 ];
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
-	const customization = useStarterCustomization( starter.questions );
 	const prompt = getStarterPrompt( slug, starter.questions );
-	const isMobile = useMediaQuery( '(max-width: 782px)' );
-	// The preview site doesn't read the visitor's choices yet, so it isn't reloaded with them: that
-	// would only flash it and lose the scroll position.
 	const previewSrc = preview_url ? getPreviewFrameUrl( preview_url ) : undefined;
 	const isPhone = useMediaQuery( '(max-width: 600px)' );
 	const [ selectedDevice, setSelectedDevice ] = useState< PreviewDevice >();
@@ -113,10 +105,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const [ previewModule, setPreviewModule ] = useState< PreviewModule | null >( null );
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
-	const [ isCustomizing, setIsCustomizing ] = useState( false );
-	// With no questions to ask, Build on WordPress.com goes straight to signup.
-	const hasQuestions = getSupportedQuestions( starter.questions ).length > 0;
-	const showFields = hasQuestions && ! isMobile && isCustomizing;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -136,7 +124,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 		}
 	}, [] );
 	const closeFullPreview = useCallback( () => changeFullPreview( null ), [ changeFullPreview ] );
-	const closeDrawer = useCallback( () => setIsCustomizing( false ), [] );
 
 	return (
 		<div className="site-starter-details">
@@ -210,46 +197,22 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							{ theme && <StarterTheme theme={ theme } /> }
 						</div>
 						<div className="site-starter-details__actions">
-							{ ! showFields && (
-								<div className="site-starter-details__options">
-									<h2>{ __( 'Make it yours' ) }</h2>
-									<p>
-										{ __(
-											'Open this starter in your AI app and tell it what you’d like to change.'
-										) }
-									</p>
-									<StarterPrompt prompt={ prompt } />
-								</div>
-							) }
-							{ hasQuestions && (
-								<Button
-									__next40pxDefaultSize
-									className="site-starter-details__customize-toggle"
-									variant={ showFields ? 'tertiary' : 'primary' }
-									aria-haspopup={ isMobile ? 'dialog' : undefined }
-									onClick={ () => {
-										if ( ! showFields ) {
-											recordSiteStartersEvent( 'calypso_site_starters_customize_open' );
-										}
-										setIsCustomizing( ! showFields );
-									} }
-								>
-									<Icon icon={ showFields ? arrowLeft : wordpress } size={ 22 } />
-									{ showFields ? __( 'Back to options' ) : __( 'Build on WordPress.com' ) }
-								</Button>
-							) }
-							{ showFields && (
-								<>
-									<StarterCustomize customization={ customization } />
-									<StarterActions slug={ slug } />
-								</>
-							) }
-							{ ! hasQuestions && (
-								<StarterActions className="site-starter-details__customize-toggle" slug={ slug }>
-									<Icon icon={ wordpress } size={ 22 } />
-									{ __( 'Build on WordPress.com' ) }
-								</StarterActions>
-							) }
+							<div className="site-starter-details__options">
+								<h2>{ __( 'Make it yours' ) }</h2>
+								<p>
+									{ __(
+										'Open this starter in your AI app and tell it what you’d like to change.'
+									) }
+								</p>
+								<StarterPrompt prompt={ prompt } />
+							</div>
+							<StarterActions
+								className="site-starter-details__start"
+								href={ `https://app.wordpress.studio/?prompt=${ encodeURIComponent( prompt ) }` }
+							>
+								<Icon icon={ wordpress } size={ 22 } />
+								{ __( 'Build on WordPress.com' ) }
+							</StarterActions>
 						</div>
 					</aside>
 				</div>
@@ -295,16 +258,6 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 					onClose={ closeFullPreview }
 				/>
 			) }
-
-			{ isMobile && isCustomizing && ! isFullPreviewOpen && (
-				<StarterCustomizeDrawer
-					slug={ slug }
-					title={ title }
-					previewSrc={ previewSrc }
-					customization={ customization }
-					onClose={ closeDrawer }
-				/>
-			) }
 		</div>
 	);
 }
@@ -322,7 +275,6 @@ export function SiteStarterDetails() {
 
 	return (
 		<SiteStartersContext.Provider value={ { ...context, category: starter.categories[ 0 ]?.slug } }>
-			{ /* A new starter starts fresh: nothing typed or picked carries over from the last one. */ }
 			<StarterDetailsContent key={ starter.slug } starter={ starter } />
 		</SiteStartersContext.Provider>
 	);
