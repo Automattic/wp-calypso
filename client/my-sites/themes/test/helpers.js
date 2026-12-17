@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import {
+	canTryTheme,
 	getTryThemeUrl,
 	interlaceThemes,
 	localizeThemesPath,
@@ -102,6 +103,26 @@ describe( 'helpers', () => {
 		} );
 	} );
 
+	describe( 'canTryTheme', () => {
+		it( 'allows WordPress.com themes in the free, personal and premium tiers', () => {
+			expect( canTryTheme( 'pub/issue', 'free' ) ).toBe( true );
+			expect( canTryTheme( 'pub/quennell', 'personal' ) ).toBe( true );
+			expect( canTryTheme( 'pub/lather', 'premium' ) ).toBe( true );
+			expect( canTryTheme( 'premium/lather', 'premium' ) ).toBe( true );
+		} );
+
+		it( 'refuses other tiers and themes from elsewhere', () => {
+			expect( canTryTheme( 'solarone', 'partner' ) ).toBe( false );
+			expect( canTryTheme( 'pub/course', 'sensei' ) ).toBe( false );
+			expect( canTryTheme( 'pub/tsubaki', 'woocommerce' ) ).toBe( false );
+			expect( canTryTheme( 'pub/issue', 'community' ) ).toBe( false );
+			expect( canTryTheme( 'issue', 'free' ) ).toBe( false );
+			expect( canTryTheme( 'pubx/issue', 'free' ) ).toBe( false );
+			expect( canTryTheme( undefined, 'free' ) ).toBe( false );
+			expect( canTryTheme( 'pub/issue', undefined ) ).toBe( false );
+		} );
+	} );
+
 	describe( 'getTryThemeUrl', () => {
 		const issue = { id: 'issue', stylesheet: 'pub/issue', theme_tier: { slug: 'free' } };
 
@@ -117,6 +138,13 @@ describe( 'helpers', () => {
 				getTryThemeUrl( {
 					id: 'lather',
 					stylesheet: 'pub/lather',
+					theme_tier: { slug: 'premium' },
+				} )
+			).toBe( '/setup/try-theme?theme=lather' );
+			expect(
+				getTryThemeUrl( {
+					id: 'lather',
+					stylesheet: 'premium/lather',
 					theme_tier: { slug: 'premium' },
 				} )
 			).toBe( '/setup/try-theme?theme=lather' );
