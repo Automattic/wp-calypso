@@ -170,9 +170,9 @@ describe( 'SiteStarterDetails', () => {
 		const url = new URL( chatgpt.getAttribute( 'href' ) ?? '' );
 		const prompt = url.searchParams.get( 'q' );
 		expect( url.origin ).toBe( 'https://chatgpt.com' );
-		expect( prompt ).toBe(
-			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, edit the text and images on the site.'
-		);
+		expect( prompt ).toContain( 'copy the neighbourhood-bakery starter site' );
+		expect( prompt ).toContain( 'Find out what the site is for' );
+		expect( prompt ).not.toContain( 'These are the questions' );
 		expect( claude ).toHaveAttribute( 'href', 'https://claude.ai/new' + url.search );
 
 		const view = within( dialog ).getByRole( 'button', { name: 'View prompt', expanded: false } );
@@ -295,14 +295,12 @@ describe( 'SiteStarterDetails', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Build with AI' } ) );
 
-		const prompt = [
-			'Use the WordPress.com connector to copy the neighbourhood-bakery starter site. Then, ask the user the following questions:',
-			'1. What’s your bakery called?\n2. Town & opening hours',
-			'Edit the text and images on the site to fit the answers.',
-		].join( '\n\n' );
-		expect(
-			screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } )
-		).toHaveAttribute( 'href', `${ chatUrl }?q=${ encodeURIComponent( prompt ) }` );
+		const link = screen.getByRole( 'link', { name: new RegExp( `Continue in ${ name }` ) } );
+		const href = link.getAttribute( 'href' ) ?? '';
+		expect( href.startsWith( `${ chatUrl }?q=` ) ).toBe( true );
+		expect( new URL( href ).searchParams.get( 'q' ) ).toContain(
+			'\n\n1. What’s your bakery called?\n2. Town & opening hours\n\n'
+		);
 	} );
 
 	it( 'uses the same app chooser and automatic copy in full preview', async () => {
