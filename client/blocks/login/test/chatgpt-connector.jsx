@@ -469,6 +469,19 @@ describe( 'ChatGPT connector login', () => {
 		await confirm( store );
 	} );
 
+	test( 'a regular ChatGPT login does not resume an abandoned connector request', async () => {
+		startConnector();
+		const { assignCalls } = stubTrackedLocation( 'https://wordpress.com/log-in' );
+		const store = createTestStore();
+		store.dispatch( setRoute( '/log-in', {} ) );
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+
+		await userEvent.click( screen.getByRole( 'button', { name: /Continue with ChatGPT/i } ) );
+
+		expect( new URL( assignCalls[ 0 ] ).searchParams.has( 'chatgpt_resume' ) ).toBe( false );
+		expect( getChatGPTConnectorRedirect() ).toBeNull();
+	} );
+
 	test( 'post-logout ChatGPT button starts the same connector and keeps it through code and Connect', async () => {
 		startConnector();
 		const { assignCalls } = stubTrackedLocation(

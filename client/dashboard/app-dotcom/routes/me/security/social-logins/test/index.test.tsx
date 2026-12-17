@@ -100,29 +100,15 @@ describe( '<SecuritySocialLoginsScreen>', () => {
 		expect( exchanges ).toEqual( [] );
 	} );
 
-	test.each( [
-		[ 'hides', [ 'sign-in-with-chatgpt' ], '' ],
-		[ 'hides', [ 'sign-in-with-chatgpt' ], '?signin_chatgpt=0' ],
-		[ 'hides', [], '?signin_chatgpt=1' ],
-		[ 'shows', [ 'sign-in-with-chatgpt' ], '?signin_chatgpt=1' ],
-	] )( '%s the ChatGPT row with the flags %o and the query "%s"', ( name, flags, query ) => {
-		enableFlags( ...flags );
-		renderPage( { query } );
-		expect( rowTitles().includes( 'ChatGPT' ) ).toBe( name === 'shows' );
-	} );
-
-	test( 'keeps the ChatGPT row after Connect clears the query', async () => {
+	test( 'shows the ChatGPT row when sign-in-with-chatgpt is on', () => {
 		enableFlags( 'sign-in-with-chatgpt' );
-		renderPage( { query: '?signin_chatgpt=1' } );
-		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
-		act( () => window.history.replaceState( {}, '', PAGE ) );
-		await userEvent.click( screen.getAllByRole( 'button', { name: 'Connect' } )[ 2 ] );
+		renderPage();
 		expect( rowTitles() ).toContain( 'ChatGPT' );
 	} );
 
 	test( 'starts a new ChatGPT connection with the clean settings URL', async () => {
 		enableFlags( 'sign-in-with-chatgpt' );
-		renderPage( { query: '?signin_chatgpt=1&unrelated=1' } );
+		renderPage( { query: '?unrelated=1' } );
 		const redirectUri = window.location.origin + PAGE;
 		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
 		await userEvent.click( screen.getAllByRole( 'button', { name: 'Connect' } )[ 2 ] );

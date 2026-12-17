@@ -56,14 +56,13 @@ export function captureChatGPTSettingsCallback() {
 	};
 }
 
-// Whether this page load is a return from ChatGPT. Read it before the row's button handles it.
 export function hasChatGPTSettingsCallback() {
 	return pending?.pathname === window.location.pathname;
 }
 
 export function useChatGPTSettingsCallback( enabled: boolean ) {
 	const [ callback ] = useState( () =>
-		enabled && pending?.pathname === window.location.pathname ? pending : undefined
+		enabled && hasChatGPTSettingsCallback() ? pending : undefined
 	);
 	useEffect( () => {
 		if ( enabled && pending === callback ) {

@@ -64,7 +64,6 @@ const renderedServices = ( container ) =>
 const userExists = { error: 'user_exists', email: 'a@example.com' };
 
 const routeQuery = ( query ) => ( { route: { query: { current: query, initial: query } } } );
-const chatGPTEntry = routeQuery( { signin_chatgpt: '1' } );
 
 const createTestStore = () =>
 	createStore(
@@ -123,12 +122,10 @@ describe( 'SocialSignupForm', () => {
 		mockFlags.chatgpt = false;
 	} );
 
-	test( 'renders the ChatGPT button after Claude with signin_chatgpt=1', () => {
+	test( 'renders the ChatGPT button after Claude', () => {
 		mockFlags.claude = true;
 		mockFlags.chatgpt = true;
-		const { container } = render( <SocialSignupForm { ...defaultProps } />, {
-			initialState: chatGPTEntry,
-		} );
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		const button = screen.getByRole( 'button', { name: 'Continue with ChatGPT' } );
 		expect( button ).toBeVisible();
@@ -143,28 +140,12 @@ describe( 'SocialSignupForm', () => {
 	} );
 
 	test( 'hides the ChatGPT button when sign-in-with-chatgpt is off', () => {
-		const { container } = render( <SocialSignupForm { ...defaultProps } />, {
-			initialState: chatGPTEntry,
-		} );
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
 
 		expect( renderedServices( container ) ).not.toContain( 'chatgpt' );
 	} );
 
-	test.each( [
-		[ 'without a query', {} ],
-		[ 'with signin_chatgpt=0', { signin_chatgpt: '0' } ],
-		[ 'with only signin_claude=1', { signin_claude: '1' } ],
-	] )( 'hides the ChatGPT button %s', ( name, query ) => {
-		mockFlags.claude = true;
-		mockFlags.chatgpt = true;
-		const { container } = render( <SocialSignupForm { ...defaultProps } />, {
-			initialState: routeQuery( query ),
-		} );
-
-		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
-	} );
-
-	test( 'finishes a ChatGPT signup on the return from ChatGPT without signin_chatgpt', async () => {
+	test( 'finishes a ChatGPT signup on return from ChatGPT', async () => {
 		mockFlags.chatgpt = true;
 		vi.stubGlobal( 'fetch', async () => ( {
 			ok: true,
@@ -190,7 +171,7 @@ describe( 'SocialSignupForm', () => {
 		mockFlags.chatgpt = true;
 		const { container } = render(
 			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
-			{ initialState: { ...chatGPTEntry, ui: { section: { name: section } } } }
+			{ initialState: { ui: { section: { name: section } } } }
 		);
 
 		expect( renderedServices( container ) ).toContain( 'google' );
