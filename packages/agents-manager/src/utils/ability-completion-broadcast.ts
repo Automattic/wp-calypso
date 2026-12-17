@@ -32,9 +32,8 @@ export function reportsFailure( result: unknown ): boolean {
 }
 
 /**
- * Announce a finished ability to listeners on the page and, for a chat call, to Tracks. Until
- * this, which abilities ran, and whether they worked, was only visible in Langfuse. Prop names
- * follow the AI Tracks standard (`ability_name`, `outcome`), as `wpcom_mcp_tool_called` does.
+ * Announce a finished ability to listeners on the page and, for a chat call, to Tracks. Prop
+ * names follow the AI Tracks standard (`ability_name`, `outcome`), as `wpcom_mcp_tool_called` does.
  * @param name       The ability name, in either form.
  * @param ok         Whether it did what it was asked.
  * @param isChatCall Whether the chat made the call.
