@@ -17,6 +17,7 @@ import cookieParser from 'cookie-parser';
 import debugFactory from 'debug';
 import express from 'express';
 import { stringify } from 'qs';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import {
@@ -509,7 +510,8 @@ function setUpLoggedInRoute( req, res, next ) {
 		const protocol = req.get( 'X-Forwarded-Proto' ) === 'https' ? 'https' : 'http';
 
 		redirectUrl = login( {
-			redirectTo: protocol + '://' + config( 'hostname' ) + req.originalUrl,
+			redirectTo:
+				protocol + '://' + config( 'hostname' ) + stripChatGPTSettingsCallback( req.originalUrl ),
 		} );
 
 		if ( ! req.context.isLoggedIn ) {
