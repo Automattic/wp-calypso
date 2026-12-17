@@ -227,8 +227,12 @@ export function CartCards( {
 	if ( show === 'preview' ) {
 		return (
 			preview && (
-				<PreviewSiteCard site={ preview.site } domain={ preview.domain }>
-					{ previewProduct ? (
+				<PreviewSiteCard
+					site={ preview.site }
+					domain={ preview.domain }
+					hasFreeFirstYear={ plansWithFreeDomain.length > 0 }
+				>
+					{ previewProduct && (
 						<PreviewDomainTerms
 							product={ previewProduct }
 							onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
@@ -238,12 +242,6 @@ export function CartCards( {
 							isFreeYearUnsettled={ !! planDomain && listedDomains.length > 0 }
 							remove={ getRemove( previewProduct ) }
 						/>
-					) : (
-						plansWithFreeDomain.length > 0 && (
-							<p className="claim-preview-card__offer">
-								{ translate( 'Pick your own domain. First year is free.' ) }
-							</p>
-						)
 					) }
 				</PreviewSiteCard>
 			)

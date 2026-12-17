@@ -25,15 +25,21 @@ export function SitePicture( {
 	const ref = useResizeObserver( ( [ entry ] ) => setWidth( entry.contentRect.width ) );
 	const [ loadedUrl, setLoadedUrl ] = useState< string >();
 	const label = translate( 'The home page of %(title)s', { args: { title }, textOnly: true } );
+	const isLoaded = !! url && loadedUrl === url;
 	const isFramed = ! screenshotUrl && !! url?.startsWith( 'https://' );
 
 	return (
 		<div className="claim-preview-picture" ref={ ref }>
-			{ ! screenshotUrl && <Icon icon={ globe } size={ 32 } /> }
+			{ ! screenshotUrl && ! isLoaded && (
+				<div className="claim-preview-picture__placeholder">
+					<Icon icon={ globe } size={ 32 } />
+					<span>{ title }</span>
+				</div>
+			) }
 			{ screenshotUrl && <img src={ screenshotUrl } alt={ label } /> }
 			{ isFramed && url && (
 				<iframe
-					className={ loadedUrl === url ? 'is-loaded' : undefined }
+					className={ isLoaded ? 'is-loaded' : undefined }
 					title={ label }
 					// Without the cookie, admin and "Keep this site" bars.
 					src={ addQueryArgs( url, {

@@ -11,18 +11,21 @@ const isInDialog = ( element: Element | null ) =>
 	!! element?.closest( 'dialog, [role="dialog"], [role="alertdialog"]' );
 
 /**
- * The preview's address as a field. Pressing it turns it into the domain search,
- * with suggestions for the site already listed (in a sheet on phones). Picking a
- * domain puts it in the old one's place and turns the field back.
+ * The preview's address, as a browser's address bar. Pressing it turns it into
+ * the domain search, with suggestions for the site already listed (in a sheet on
+ * phones). Picking a domain puts it in the old one's place and turns the bar back.
  */
 export function PreviewDomainField( {
 	address,
 	domain,
 	siteTitle,
+	offer,
 }: {
 	address: string;
 	domain?: string;
 	siteTitle: string;
+	/** A short reason to pick a domain, beside the action. */
+	offer?: string;
 } ) {
 	const translate = useTranslate();
 	const { hasDomainSearchSheet } = useCheckoutRedesignIdeas();
@@ -71,14 +74,17 @@ export function PreviewDomainField( {
 		<button
 			type="button"
 			className="claim-preview-domain__address"
-			aria-label={ `${ address }, ${ label }` }
+			aria-label={ [ address, label, offer ].filter( Boolean ).join( ', ' ) }
 			onClick={ open }
 		>
 			<Icon icon={ globe } size={ 20 } />
 			<span className="claim-preview-domain__text">
 				<Flash value={ address }>{ address }</Flash>
 			</span>
-			<Icon icon={ pencil } size={ 20 } />
+			{ /* Words where they fit, a pencil where they'd squeeze the address. */ }
+			{ offer && <span className="claim-preview-domain__offer">{ offer }</span> }
+			<span className="claim-preview-domain__action">{ label }</span>
+			<Icon className="claim-preview-domain__pencil" icon={ pencil } size={ 20 } />
 		</button>
 	);
 
@@ -118,7 +124,9 @@ export function PreviewDomainField( {
 		>
 			{ isSheet || isInlineSearch ? (
 				// A new domain starts the search over from its own name.
-				<div key={ domain }>{ search }</div>
+				<div key={ domain } className={ isSheet ? undefined : 'claim-preview-domain__search' }>
+					{ search }
+				</div>
 			) : (
 				renderAddress( () => setIsSearching( true ) )
 			) }

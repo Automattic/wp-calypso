@@ -20,23 +20,62 @@
 	margin: 0 0 16px;
 }
 
-// The picture beside everything; on phones, beside the title only.
-.claim-preview-card__site {
-	align-items: start;
-	background: var( --studio-white );
+// A plain browser window: three dots, the address, the site. Nothing here clips,
+// so the search's list can float past the window.
+.claim-preview-browser {
 	border-radius: 8px;
 	box-shadow: 0 0 0 1px rgba( $black, 0.1 );
-	display: grid;
-	gap: 8px 16px;
-	grid-template-columns: 176px minmax( 0, 1fr );
-	grid-template-rows: auto 1fr;
-	padding: 16px;
-	position: relative;
 
-	@media (max-width: #{ $break-mobile }) {
-		gap: 16px;
-		grid-template-columns: 112px minmax( 0, 1fr );
+	.claim-preview-picture {
+		aspect-ratio: 16 / 9;
+		border-radius: 0 0 8px 8px;
 	}
+}
+
+// Above the picture, for the search's list.
+.claim-preview-browser__bar {
+	background: $gray-100;
+	border-radius: 8px 8px 0 0;
+	container: claim-preview-bar / inline-size;
+	padding: 8px 8px 8px 16px;
+	position: relative;
+	z-index: 1;
+}
+
+.claim-preview-browser__controls {
+	align-items: center;
+	display: flex;
+	gap: 16px;
+}
+
+.claim-preview-browser__dots {
+	display: flex;
+	flex-shrink: 0;
+	gap: 6px;
+
+	span {
+		background: #ff5f57;
+		border-radius: $radius-round;
+		height: 10px;
+		width: 10px;
+
+		&:nth-child( 2 ) {
+			background: #febc2e;
+		}
+
+		&:nth-child( 3 ) {
+			background: #28c840;
+		}
+	}
+}
+
+// Only where the address bar has no room for it.
+.claim-preview-browser__offer {
+	color: var( --studio-green-60 );
+	display: none;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	margin: 8px 0 4px;
 }
 
 .claim-preview-picture {
@@ -45,14 +84,6 @@
 	overflow: hidden;
 	position: relative;
 	width: 100%;
-
-	// Under the site, until it's there.
-	> svg {
-		fill: var( --studio-gray-30 );
-		inset: 0;
-		margin: auto;
-		position: absolute;
-	}
 
 	img {
 		display: block;
@@ -78,48 +109,45 @@
 	}
 }
 
-.claim-preview-card__picture {
-	border-radius: $radius-medium;
-	grid-row: 1 / span 2;
-	overflow: hidden;
-
-	@media (max-width: #{ $break-mobile }) {
-		grid-row: auto;
-	}
-}
-
-.claim-preview-card__title {
+// Until the site is there.
+.claim-preview-picture__placeholder {
+	align-items: center;
+	color: var( --studio-gray-60 );
+	display: flex;
+	flex-direction: column;
 	font-size: $font-size-large;
-	font-weight: 500;
-	line-height: 24px;
-	margin: 0;
+	gap: 8px;
+	inset: 0;
+	justify-content: center;
+	padding: 16px;
+	position: absolute;
+	text-align: center;
 
-	@media (max-width: #{ $break-mobile }) {
-		align-self: center;
+	svg {
+		fill: var( --studio-gray-30 );
 	}
 }
 
-.claim-preview-card__domain {
+.claim-preview-domain {
+	flex: 1;
 	min-width: 0;
-
-	@media (max-width: #{ $break-mobile }) {
-		grid-column: 1 / -1;
-	}
-}
-
-.claim-preview-card__offer {
-	color: var( --studio-green-60 );
-	font-size: $font-size-medium;
-	line-height: 20px;
-	margin: 8px 0 0;
 }
 
 // The same box as the search's field, so one turns into the other in place.
+.claim-preview-domain__address,
+.claim-preview-domain__search .domain-search-inline__field {
+	background: var( --studio-white );
+	border: 1px solid transparent;
+	border-radius: 8px;
+	height: 36px;
+}
+
+.claim-preview-domain__search .domain-search-inline__field:focus-within {
+	border-color: var( --color-primary );
+}
+
 .claim-preview-domain__address {
 	align-items: center;
-	background: var( --studio-white );
-	border: 1px solid var( --studio-gray-10 );
-	border-radius: $radius-small;
 	box-sizing: border-box;
 	color: inherit;
 	cursor: pointer;
@@ -127,7 +155,6 @@
 	font: inherit;
 	font-size: $font-size-medium;
 	gap: 8px;
-	height: 40px;
 	padding: 0 12px 0 8px;
 	text-align: start;
 	width: 100%;
@@ -138,7 +165,7 @@
 	}
 
 	&:hover {
-		border-color: $gray-700;
+		border-color: var( --studio-gray-20 );
 	}
 
 	&:focus-visible {
@@ -155,13 +182,35 @@
 	white-space: nowrap;
 }
 
-// The list reaches under the picture too, so names and prices fit.
-.claim-preview-domain .domain-search-inline__results {
-	inset-inline-start: -192px;
+.claim-preview-domain__offer {
+	color: var( --studio-green-60 );
+	white-space: nowrap;
+}
+
+.claim-preview-domain__action {
+	color: var( --color-primary );
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.claim-preview-domain__pencil {
+	display: none;
+}
+
+@container claim-preview-bar (max-width: 479px) {
+	.claim-preview-browser__offer,
+	.claim-preview-domain__pencil {
+		display: block;
+	}
+
+	.claim-preview-domain__offer,
+	.claim-preview-domain__action {
+		display: none;
+	}
 }
 
 .claim-preview-terms {
-	margin-block-start: 8px;
+	margin-block-start: 12px;
 }
 
 .claim-preview-terms__row {

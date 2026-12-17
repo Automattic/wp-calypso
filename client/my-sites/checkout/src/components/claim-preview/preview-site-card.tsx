@@ -8,43 +8,57 @@ import type { ReactNode } from 'react';
 import './style.scss';
 
 /**
- * The preview the buyer is about to keep, at the top of checkout, laid out like
- * the site in the launch dialog. Its address is where a domain is picked, so
- * the domain's terms (`children`) are here too.
+ * The preview the buyer is about to keep, at the top of checkout, in a plain
+ * browser window. Its address bar is where a domain is picked, so the domain's
+ * terms (`children`) are under the window.
  */
 export function PreviewSiteCard( {
 	site,
 	domain,
+	hasFreeFirstYear = false,
 	children,
 }: {
 	site: PreviewSite;
 	domain?: string;
+	/** The plan gives a domain its first year free, and the address bar says so until one is picked. */
+	hasFreeFirstYear?: boolean;
 	children?: ReactNode;
 } ) {
 	const translate = useTranslate();
+	const hasOffer = hasFreeFirstYear && ! domain;
 	return (
 		<section className="claim-preview-card" aria-labelledby="claim-preview-card-heading">
 			<h2 id="claim-preview-card-heading" className="claim-preview-card__heading">
 				{ translate( 'Keep your site' ) }
 			</h2>
-			<div className="claim-preview-card__site">
-				<div className="claim-preview-card__picture">
-					{ site.screenshotUrl ? (
-						<SitePicture screenshotUrl={ site.screenshotUrl } title={ site.title } />
-					) : (
-						<PreviewPicture blogId={ site.blogId } title={ site.title } />
+			<div className="claim-preview-browser">
+				<div className="claim-preview-browser__bar">
+					<div className="claim-preview-browser__controls">
+						<span className="claim-preview-browser__dots" aria-hidden>
+							<span />
+							<span />
+							<span />
+						</span>
+						<PreviewDomainField
+							address={ domain ?? site.address }
+							domain={ domain }
+							siteTitle={ site.title }
+							offer={ hasOffer ? String( translate( 'First year free' ) ) : undefined }
+						/>
+					</div>
+					{ hasOffer && (
+						<p className="claim-preview-browser__offer">
+							{ translate( 'Pick your own domain. First year is free.' ) }
+						</p>
 					) }
 				</div>
-				<p className="claim-preview-card__title">{ site.title }</p>
-				<div className="claim-preview-card__domain">
-					<PreviewDomainField
-						address={ domain ?? site.address }
-						domain={ domain }
-						siteTitle={ site.title }
-					/>
-					{ children }
-				</div>
+				{ site.screenshotUrl ? (
+					<SitePicture screenshotUrl={ site.screenshotUrl } title={ site.title } />
+				) : (
+					<PreviewPicture blogId={ site.blogId } title={ site.title } />
+				) }
 			</div>
+			{ children }
 		</section>
 	);
 }
