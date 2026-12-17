@@ -94,13 +94,14 @@ const statusPath = '/wpcom/v2/sites/42/wordpress-migration/status';
 const configurePath = '/wpcom/v2/sites/42/wordpress-migration/configure';
 const runPath = '/wpcom/v2/sites/42/wordpress-migration/run';
 
+// A source that reads as connected starts copying on its own, so these hold the start back to look at the page before it.
+function holdAutoStart() {
+	mockApi().post( configurePath ).delay( 10000 ).reply( 200, configuration );
+}
+
 describe( 'WordPressMigration', () => {
 	beforeEach( () => {
 		window.localStorage.clear();
-		nock( 'https://s0.wp.com' )
-			.get( /^\/mshots\/v1\// )
-			.reply( 200 )
-			.persist();
 	} );
 
 	afterEach( () => {
@@ -121,7 +122,7 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration ).persist();
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( invokeEvent ).not.toHaveBeenCalled();
 	} );
 
@@ -134,7 +135,9 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Migrating example.com/shop/' } )
+		).toBeVisible();
 	} );
 
 	test( 'installs the plugin through Jetpack when the source allows it, then points to connecting it', async () => {
@@ -166,7 +169,7 @@ describe( 'WordPressMigration', () => {
 		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /Open the plugin’s settings page/ ) ).not.toBeInTheDocument();
 		expect(
-			screen.queryByRole( 'button', { name: /The plugin is connected, start copying/ } )
+			screen.queryByRole( 'button', { name: /The plugin is connected, start the migration/ } )
 		).not.toBeInTheDocument();
 		await waitFor( () => expect( button ).toBeEnabled() );
 		await userEvent.click( button );
@@ -232,7 +235,9 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Connect our plugin to start the migration' } )
+		).toBeVisible();
 		expect( screen.queryByText( /Install the plugin/ ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'link', { name: /Connect the plugin/ } ) ).toHaveAttribute(
 			'href',
@@ -320,14 +325,16 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		const [ manualInstall ] = configuration.available_source_connections;
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Install our plugin to start the migration' } )
+		).toBeVisible();
 		await waitFor( () =>
 			expect( screen.getByRole( 'link', { name: /Install the plugin/ } ) ).toHaveAttribute(
 				'href',
 				manualInstall.install_url
 			)
 		);
-		expect( screen.queryByRole( 'heading', { name: 'Plugin connected' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Plugin installed and connected' ) ).not.toBeInTheDocument();
 		expect(
 			screen.getByRole( 'link', { name: /Have our team handle this migration/ } )
 		).toHaveAttribute( 'href', `/sites/${ site.slug }/migration-overview/assisted` );
@@ -356,10 +363,10 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 
 		await userEvent.click(
-			screen.getByRole( 'button', { name: 'The plugin is connected, start copying' } )
+			screen.getByRole( 'button', { name: 'The plugin is connected, start the migration' } )
 		);
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect(
 			screen.getAllByRole( 'progressbar' ).map( ( bar ) => bar.getAttribute( 'aria-label' ) )
 		).toEqual( [ 'Verifying', 'Copying', 'Finishing' ] );
@@ -393,7 +400,7 @@ describe( 'WordPressMigration', () => {
 		).toBeVisible();
 	} );
 
-	test( 'waits for the button when the source was connected by hand', async () => {
+	test( 'starts copying on its own when the source is already connected', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, connectedConfiguration() );
 		const configure = mockApi()
@@ -404,17 +411,13 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Plugin connected' } ) ).toBeVisible();
-		expect( configure.isDone() ).toBe( false );
-
-		await userEvent.click( screen.getByRole( 'button', { name: 'Start copying' } ) );
-
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( configure.isDone() ).toBe( true );
 		expect( run.isDone() ).toBe( true );
 	} );
 
 	test( 'tells people who connected the plugin to start the migration', async () => {
+		holdAutoStart();
 		const sourceUrl = 'https://www.example.com/shop/';
 		mockApi()
 			.get( statusPath )
@@ -433,31 +436,37 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Plugin connected' } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Plugin connected' } ) ).toBeVisible();
+		expect( await screen.findByText( 'Plugin installed and connected' ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Ready to migrate example.com/shop/' } )
+		).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /Install and activate our plugin/ ) ).not.toBeVisible();
+		expect( screen.queryByText( /install and activate/ ) ).not.toBeVisible();
 		expect(
 			screen.getByRole( 'button', { name: /Having trouble/, hidden: true } )
 		).not.toBeVisible();
 	} );
 
 	test( 'notices the plugin being connected in another tab', async () => {
+		holdAutoStart();
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Install our plugin to start the migration' } )
+		).toBeVisible();
 
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, connectedConfiguration() );
 		act( () => focusManager.setFocused( true ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Plugin connected' } ) ).toBeVisible();
+		expect( await screen.findByText( 'Plugin installed and connected' ) ).toBeVisible();
 	} );
 
 	test( 'warns when the plugin is active on the WordPress.com site, until the source is connected', async () => {
+		holdAutoStart();
 		const onDestination = ( connected: boolean ) => ( {
 			...configuration,
 			available_source_connections: [
@@ -484,7 +493,7 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( configurePath ).query( true ).reply( 200, onDestination( true ) );
 		act( () => focusManager.setFocused( true ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Plugin connected' } ) ).toBeVisible();
+		expect( await screen.findByText( 'Plugin installed and connected' ) ).toBeVisible();
 		expect(
 			screen.queryByText( 'Install the plugin on the site you’re migrating from' )
 		).not.toBeInTheDocument();
@@ -497,7 +506,7 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		expect( await screen.findByText( lastAttempt( 'source_plugin_unreachable' ) ) ).toBeVisible();
-		expect( screen.queryByRole( 'heading', { name: 'Plugin connected' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Plugin installed and connected' ) ).not.toBeInTheDocument();
 
 		// Connected in another tab, then back to this one. The source may still refuse a run, so the refusal stays,
 		// without a success notice beside it, and the steps give way to how the source reads now.
@@ -509,9 +518,9 @@ describe( 'WordPressMigration', () => {
 			expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument()
 		);
 		expect( screen.getByText( lastAttempt( 'source_plugin_unreachable' ) ) ).toBeVisible();
-		expect( screen.queryByRole( 'heading', { name: 'Plugin connected' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Plugin installed and connected' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( /appears to have the plugin installed/ ) ).toBeVisible();
-		expect( screen.queryByText( /Install and activate our plugin/ ) ).not.toBeVisible();
+		expect( screen.queryByText( /install and activate/ ) ).not.toBeVisible();
 		expect( screen.getByRole( 'button', { name: /Having trouble/ } ) ).toBeVisible();
 
 		const configure = mockApi()
@@ -520,9 +529,9 @@ describe( 'WordPressMigration', () => {
 		const run = mockApi().post( runPath, {} ).reply( 202, running );
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Start copying' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start the migration' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( configure.isDone() ).toBe( true );
 		expect( run.isDone() ).toBe( true );
 	} );
@@ -534,7 +543,7 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		const back = await screen.findByRole( 'link', {
-			name: 'Back',
+			name: 'Change the address of the site you’re migrating from',
 		} );
 		const url = new URL( back.getAttribute( 'href' ) ?? '' );
 		expect( url.pathname ).toBe( '/setup/site-migration/site-migration-identify' );
@@ -577,7 +586,9 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Back to setup' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Install our plugin to start the migration' } )
+		).toBeVisible();
 		expect( screen.getByText( lastAttempt( 'source_not_wordpress' ) ) ).toBeVisible();
 	} );
 
@@ -623,7 +634,7 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByText( /latest version of the Migrate/ ) ).toHaveTextContent(
+		expect( await screen.findByText( /plugin on/ ) ).toHaveTextContent(
 			'Install and activate the latest version of the Migrate to WordPress.com plugin on www.example.com.'
 		);
 		expect( screen.getByText( /If the plugin is active and up to date/ ) ).toBeVisible();
@@ -682,11 +693,11 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 
 		await waitFor( () =>
-			expect( screen.getByRole( 'button', { name: 'Start copying' } ) ).toBeEnabled()
+			expect( screen.getByRole( 'button', { name: 'Start the migration' } ) ).toBeEnabled()
 		);
-		await userEvent.click( screen.getByRole( 'button', { name: 'Start copying' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Start the migration' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( configure.isDone() ).toBe( true );
 	} );
@@ -718,7 +729,7 @@ describe( 'WordPressMigration', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 	} );
 
 	test( 'sends a migration stopped for a missing plan to choose one, then try again', async () => {
@@ -781,7 +792,9 @@ describe( 'WordPressMigration', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Back to setup' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Install our plugin to start the migration' } )
+		).toBeVisible();
 		expect( screen.getByText( lastAttempt( 'migration_failed' ) ) ).toBeVisible();
 		await waitFor( () =>
 			expect( screen.getByRole( 'button', { name: /Having trouble/ } ) ).toBeEnabled()
@@ -794,10 +807,10 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 
 		await userEvent.click(
-			screen.getByRole( 'button', { name: 'The plugin is connected, start copying' } )
+			screen.getByRole( 'button', { name: 'The plugin is connected, start the migration' } )
 		);
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 
 		// When that run stops too, it shows what stopped it instead of going back to setup.
 		act( () => {
@@ -826,8 +839,11 @@ describe( 'WordPressMigration', () => {
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Back to setup' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'Ready to migrate example.com' } )
+		).toBeVisible();
 		expect( screen.getByText( lastAttempt( 'generic_failure' ) ) ).toBeVisible();
+		expect( screen.queryByText( 'Plugin installed and connected' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( /appears to have the plugin installed/ ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: /Having trouble/ } ) ).toBeVisible();
 	} );
@@ -904,7 +920,7 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		// Even when the source reads as connected: that can be another account's connection.
-		expect( await screen.findByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Add the migration key' } ) ).toBeVisible();
 		expect( screen.getByText( lastAttempt( 'source_connection_failed' ) ) ).toBeVisible();
 		expect( screen.getByRole( 'textbox', { name: 'Migration key' } ) ).toHaveValue( 'public-key' );
 		expect( screen.getByRole( 'link', { name: /Open the migration key page/ } ) ).toHaveAttribute(
@@ -923,10 +939,10 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 
 		await userEvent.click(
-			screen.getByRole( 'button', { name: 'The key is added, start copying' } )
+			screen.getByRole( 'button', { name: 'The key is added, start the migration' } )
 		);
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( run.isDone() ).toBe( true );
 		expect( configure.isDone() ).toBe( false );
 	} );
@@ -939,17 +955,19 @@ describe( 'WordPressMigration', () => {
 
 		await waitFor( () =>
 			expect(
-				screen.getByRole( 'button', { name: 'The plugin is connected, start copying' } )
+				screen.getByRole( 'button', { name: 'The plugin is connected, start the migration' } )
 			).toBeEnabled()
 		);
 		await userEvent.click(
-			screen.getByRole( 'button', { name: 'The plugin is connected, start copying' } )
+			screen.getByRole( 'button', { name: 'The plugin is connected, start the migration' } )
 		);
 		await userEvent.click( screen.getByRole( 'button', { name: 'Go back' } ) );
 
 		// Nothing was started: going back leaves the connect step as it was.
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'heading', { name: 'Connect your site' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Install our plugin to start the migration' } )
+		).toBeVisible();
 	} );
 
 	test( 'leaves out the email promise when no one will be notified', async () => {
@@ -962,9 +980,11 @@ describe( 'WordPressMigration', () => {
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect(
-			screen.getByText( 'The migration will continue running in the background.' )
+			screen.getByText(
+				'You can leave this page. The migration will continue running in the background.'
+			)
 		).toBeVisible();
 		expect( screen.queryByText( /We will email you/ ) ).not.toBeInTheDocument();
 	} );
@@ -982,7 +1002,7 @@ describe( 'WordPressMigration', () => {
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Continue' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 	} );
 
 	test( 'says so when the migration can’t be loaded, and loads it on another try', async () => {
@@ -996,7 +1016,7 @@ describe( 'WordPressMigration', () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, running ).persist();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
-		expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( screen.queryByText( /We couldn’t load your migration/ ) ).not.toBeInTheDocument();
 	} );
 
