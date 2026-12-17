@@ -107,14 +107,15 @@
 		}
 	}
 
-	// A plain button in the bar, as tall and round as the others.
+	// Neutral, not WordPress.com blue, as on the starter page: AI leads in near-black.
 	.site-starter-preview-modal__ask.components-button {
 		width: auto;
 		min-height: 32px;
 		padding-inline: 6px 12px;
 		border-radius: 24px;
 		box-shadow: none;
-		background: transparent;
+		color: var( --studio-white );
+		background: var( --studio-gray-100 );
 		min-width: 0;
 		white-space: normal;
 		text-align: center;
@@ -130,7 +131,14 @@
 
 		&:hover:not( :disabled ) {
 			box-shadow: none;
-			background: var( --studio-gray-5 );
+			color: var( --studio-white );
+			background: var( --studio-gray-80 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+			box-shadow: none;
 		}
 	}
 
@@ -175,6 +183,24 @@
 	height: auto;
 	text-align: center;
 	white-space: normal;
+
+	// Neutral outline, following the AI button.
+	&.is-primary {
+		color: var( --studio-gray-100 );
+		background: var( --studio-white );
+		box-shadow: inset 0 0 0 1px var( --studio-gray-10 );
+
+		&:hover:not( :disabled ) {
+			color: var( --studio-gray-100 );
+			background: var( --studio-gray-0 );
+			box-shadow: inset 0 0 0 1px var( --studio-gray-30 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-gray-100 );
+			outline-offset: 2px;
+		}
+	}
 
 	@media ( max-width: $break-mobile ) {
 		padding-inline: 12px;
