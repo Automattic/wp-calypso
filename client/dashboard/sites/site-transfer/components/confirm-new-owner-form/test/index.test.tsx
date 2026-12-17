@@ -23,8 +23,9 @@ describe( '<ConfirmNewOwnerForm>', () => {
 		const onSubmit = vi.fn();
 
 		render( <ConfirmNewOwnerForm site={ site } newOwnerEmail="" onSubmit={ onSubmit } /> );
-		await userEvent.click( screen.getByRole( 'textbox', { name: /Email/ } ) );
-		await userEvent.paste( 'new@example.com' );
+		await userEvent.type( screen.getByRole( 'textbox', { name: /Email/ } ), 'new@example.com', {
+			delay: null,
+		} );
 
 		const button = screen.getByRole( 'button', { name: 'Continue' } );
 		await waitFor( () => expect( nock.pendingMocks() ).toHaveLength( 0 ) );
